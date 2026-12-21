@@ -76,6 +76,7 @@ __declspec(dllimport) void *__stdcall
 CreateFileA(const char *name, unsigned long access, unsigned long share, void *sa,
             unsigned long disposition, unsigned long flags, void *templ);
 __declspec(dllimport) unsigned long __stdcall GetLastError(void);
+__declspec(dllimport) unsigned int __stdcall GetDriveTypeA(const char *root);
 __declspec(dllimport) void __stdcall Sleep(unsigned long ms);
 }
 
@@ -235,6 +236,22 @@ extern "C" int FileExists_Internal(const char *name)
         return 0;
     FindClose(h);
     return 1;
+}
+
+// GetDriveKind(const char *) [inferred]  (OG 0x004a4bc0, 0x7d bytes; PC-only) -- the kind of drive a path starts on.
+int GetDriveKind(const char *path)
+{
+    char root[12];
+    fmemcpy(root, path, 3);
+    root[3] = 0;
+    switch (GetDriveTypeA(root)) {
+    case 2: return 0;   // DRIVE_REMOVABLE
+    case 3: return 1;   // DRIVE_FIXED
+    case 4: return 2;   // DRIVE_REMOTE
+    case 5: return 4;   // DRIVE_CDROM
+    case 6: return 3;   // DRIVE_RAMDISK
+    }
+    return 5;
 }
 
 // cCompressedArchive::cCompressedArchive  (OG FUN_004a4820, 0xb3 bytes)

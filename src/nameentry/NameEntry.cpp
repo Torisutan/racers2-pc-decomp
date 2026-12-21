@@ -140,6 +140,17 @@ void cNameEntry::AddNameChar(int row, int col)
     HighlightUnderString(1);
 }
 
+// cNameEntry::RemoveNameChar() [inferred]  (OG 0x00424c40, 0x40 bytes) -- step back one slot, end the name there and
+// clear the slot's text string.
+void cNameEntry::RemoveNameChar()
+{
+    HighlightUnderString(0);
+    m_player--;
+    m_name[m_player] = 0;
+    m_slots5c[m_player]->SetText(-1, 0, 0);
+    HighlightUnderString(1);
+}
+
 // cNameEntry::HighlightActiveChars(int)  (OG 0x00424c80, 0x90; PS2 0x320400) -- body-confirmed.
 // Tint whatever the cursor is currently over. The colour is picked exactly as in
 // HighlightUnderString above (white when not highlighted, else NiceRed/NiceBlue on the menu

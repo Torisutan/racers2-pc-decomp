@@ -92,3 +92,9 @@ afterEditor:;
     g_frameStarted = 0;
     TimeBar_Stop(hTotal);
 }
+
+// ShutDownAllObjects() [inferred]  (OG 0x004a3ca0, 0x0c bytes; PC-only)
+void ShutDownAllObjects()
+{
+    cObjectList::GetpObjList()->ShutDownAllObjects();
+}

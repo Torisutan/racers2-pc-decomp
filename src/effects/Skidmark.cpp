@@ -173,7 +173,7 @@ int cEffectSkidmarks::StartSkidmark(float t, const Vector &a, const Vector &b, c
         cWheelTrack *q = m_tracks;
         do {
             if (q->m_inUse == 0) {
-                m_tracks[i].Fill(t, a, b, c, this);
+                m_tracks[i].Open(t, a, b, c, this);
                 return i;
             }
             i++;
@@ -184,7 +184,7 @@ int cEffectSkidmarks::StartSkidmark(float t, const Vector &a, const Vector &b, c
     if (count >= quadCapacity)
         return -1;
 
-    m_tracks[count].Fill(t, a, b, c, this);
+    m_tracks[count].Open(t, a, b, c, this);
     quadCount = quadCount + 1;
     return count;
 }
@@ -253,6 +253,20 @@ int cWheelTrack::GenerateStrip(sSkidQuad &quad, const Vector &a, const Vector &b
         quad.m_index = m_quadIndex;
     }
     return 1;
+}
+
+// cWheelTrack::Close()  (OG 0x0047a200, 0xa1 bytes) -- free the slot again.
+void cWheelTrack::Close()
+{
+    m_width = 0;
+    m_points[0] = Vector(0.0f, 0.0f, 0.0f);
+    m_points[1] = Vector(0.0f, 0.0f, 0.0f);
+    m_dirA = Vector(0.0f, 0.0f, 0.0f);
+    m_dirB = Vector(0.0f, 0.0f, 0.0f);
+    m_dirC = Vector(0.0f, 0.0f, 0.0f);
+    m_colour = cBGRA(0, 0, 0, 0);
+    m_inUse = 0;
+    m_quadIndex = 0;
 }
 // cEffectSkidmarks::GetNumRingQuads()  (OG 0x0047a810, 0xd; the PS2 has no such function, name [inferred])
 int cEffectSkidmarks::GetNumRingQuads()
@@ -357,4 +371,19 @@ cWheelTrack::cWheelTrack()
     m_inUse = 0;
     m_quadIndex = 0;
     m_texV = 0;
+}
+
+// cWheelTrack::Open(float, const Vector &, const Vector &, const cBGRA &, cEffectSkidmarks *)  (OG 0x00479f30, 0xd0 bytes)
+// -- start a trail at one point; the first step gives it its width. b is not used.
+void cWheelTrack::Open(float t, const Vector &a, const Vector &b, const cBGRA &c, cEffectSkidmarks *owner)
+{
+    m_width = t;
+    m_points[0] = a;
+    m_points[1] = a;
+    m_colour = c;
+    m_dirA = a;
+    m_dirB = Vector(0.0f, 0.0f, 0.0f);
+    m_dirC = Vector(0.0f, 0.0f, 0.0f);
+    m_inUse = 1;
+    m_quadIndex = owner->GetNewQuadIndex();
 }

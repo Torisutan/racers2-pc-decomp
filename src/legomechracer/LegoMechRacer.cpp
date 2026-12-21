@@ -149,6 +149,12 @@ void cLegoMechRacer::InitModeJumping()
     m_cameraMode = 8;
 }
 
+// cLegoMechRacer::SetIgnorePlayerInputs(int)  (OG 0x00446630, 0x0d bytes; PS2 0x00330610, vtable slot 31)
+void cLegoMechRacer::SetIgnorePlayerInputs(int ignore)
+{
+    SetIgnoreControllerInputs(ignore);
+}
+
 // cLegoMechRacer::GetObjectSize()  (OG 0x00445f30, 0x6 bytes; PS2 0x003317b0, vtable slot 20) -- the cObject
 // size of a cLegoMechRacer. PC 0x228 == PS2 0x22c minus the 4-byte racer layout shift. LR2.MAP: multidef.
 int cLegoMechRacer::GetObjectSize() { return 0x228; }

@@ -26,6 +26,7 @@ struct cSoundSystemBlock { cSoundInterface *Construct(void *arg); };   // FUN_00
 #include "Application.h"        // cApplication::GetPhysicsFPS
 #include "Object.h"             // a sound's owner is a cObject
 #include "MobilePhysics.h"
+#include "ReverbArea.h"         // EnsureGetcObject
 #include "FloatToInt.h"
 #include "IntConstants.h"
 
@@ -719,6 +720,36 @@ void cPS2SoundInterface::ReleaseStreamingMusic()
     }
 }
 
+// OG 0x004f1320
+DWORD WINAPI cStreamingMusic::WorkerThread(void *music)
+{
+    if (music)
+        return RunWorker((cStreamingMusic *)music, music);
+    return 0;
+}
+
+// Refills the buffer each time DirectSound signals, until a WM_QUIT comes in. (OG 0x004f1340)
+DWORD WINAPI cStreamingMusic::RunWorker(cStreamingMusic *music, void *unused)
+{
+    MSG msg;
+    int quit = 0;
+    do {
+        switch (MsgWaitForMultipleObjects(1, &music->m_workerEvent, FALSE, INFINITE, QS_ALLEVENTS)) {
+        case WAIT_OBJECT_0:
+            if (music->m_playing == 1)
+                music->FillBuffer(2);
+            break;
+        case WAIT_OBJECT_0 + 1:
+            while (PeekMessage(&msg, 0, 0, 0, PM_REMOVE)) {
+                if (msg.message == WM_QUIT)
+                    quit = 1;
+            }
+            break;
+        }
+    } while (quit == 0);
+    return 0;
+}
+
 // OG 0x004f13e0
 cStreamingMusic::cStreamingMusic(const char *path, int loop, IDirectSound8 *device)
 {
@@ -823,8 +854,8 @@ int cStreamingMusic::Rewind()
 {
     if (m_ring) {
         m_ring->m_unk00 = 0;
-        m_ring->m_unk04 = 0;
-        m_ring->m_unk08 = 0;
+        m_ring->m_readPosition = 0;
+        m_ring->m_samplesRead = 0;
         if (m_filePosition != m_dataOffset)
             SetFilePointer(m_file, m_dataOffset, 0, FILE_BEGIN);
         return 1;
@@ -850,6 +881,94 @@ void cStreamingMusic::ReleasePlaybackBuffer()
         m_buffer->Release();
         m_buffer = 0;
     }
+}
+
+// A looping buffer of half a second, with an event at the end of every eighth. (OG 0x004f1c00)
+void cStreamingMusic::CreatePlaybackBuffer(IDirectSound8 *device, int frequency, int channels)
+{
+    IDirectSoundNotify *notify = 0;
+    DSBUFFERDESC desc;
+    DSBPOSITIONNOTIFY positions[8];
+
+    m_device = device;
+    ClearBlock(&m_bufferFormat, sizeof(m_bufferFormat));
+    m_bufferFormat.wFormatTag = WAVE_FORMAT_PCM;
+    m_bufferFormat.nChannels = m_format.nChannels;
+    m_bufferFormat.nSamplesPerSec = m_format.nSamplesPerSec;
+    m_bufferFormat.nBlockAlign = m_format.nChannels * 2;
+    m_bufferFormat.nAvgBytesPerSec = m_bufferFormat.nBlockAlign * m_format.nSamplesPerSec;
+    m_bufferFormat.wBitsPerSample = 16;
+    m_bufferFormat.cbSize = 0;
+    m_chunkSize = m_format.nChannels * (m_format.nSamplesPerSec >> 4) * 2;
+    m_bufferSize = m_chunkSize * 8;
+
+    ClearBlock(&desc, sizeof(desc));
+    desc.dwSize = sizeof(desc);
+    desc.dwFlags = DSBCAPS_GETCURRENTPOSITION2 | DSBCAPS_CTRLPOSITIONNOTIFY | DSBCAPS_CTRLVOLUME;
+    desc.dwBufferBytes = m_bufferSize;
+    desc.lpwfxFormat = &m_bufferFormat;
+    m_device->CreateSoundBuffer(&desc, &m_buffer, 0);
+    m_buffer->QueryInterface(IID_IDirectSoundNotify, (void **)&notify);
+    for (int i = 0; i < 8; i++) {
+        positions[i].dwOffset = m_chunkSize * (i + 1) - 1;
+        positions[i].hEventNotify = m_workerEvent;
+    }
+    notify->SetNotificationPositions(8, positions);
+    notify->Release();
+}
+
+// OG 0x004f1d40
+void cStreamingMusic::SetVolume(float volume)
+{
+    if (m_buffer)
+        m_buffer->SetVolume((long)((volume * 4.0f - 4.0f) * 1000.0f));
+}
+
+// Copies up to `count` samples to `dest`, decoding blocks as needed; past the end of the file the rest is silence
+// unless the music loops. (OG 0x004f1fa0)
+int cStreamingMusic::ReadSamples(short *dest, int count)
+{
+    int done = 0;
+    while (done < count) {
+        if (m_ring->m_samplesRead >= m_numSamples) {
+            if (m_loop == 0) {
+                ClearBlock(dest + done, (count - done) * 2);
+                break;
+            }
+            Rewind();
+        }
+        if (m_ring->m_readPosition == 0)
+            DecodeBlock();
+        int size = count - done;
+        int left = m_ring->m_numSamples - m_ring->m_readPosition;
+        if (size >= left)
+            size = left;
+        CopyBlock(dest + done, m_ring->m_samples + m_ring->m_readPosition, size * 2);
+        done += size;
+        m_ring->m_readPosition += size;
+        if (m_ring->m_readPosition >= m_ring->m_numSamples)
+            m_ring->m_readPosition -= m_ring->m_numSamples;
+    }
+    return done;
+}
+
+// OG 0x004f2070
+int cStreamingMusic::Read(void *dest, unsigned int size)
+{
+    DWORD bytesRead;
+    if (!ReadFile(m_file, dest, size, &bytesRead, 0))
+        return 0;
+    if (bytesRead != size)
+        return 0;
+    m_filePosition += bytesRead;
+    return 1;
+}
+
+// OG 0x004f20c0
+void cStreamingMusic::Skip(int size)
+{
+    SetFilePointer(m_file, size, 0, FILE_CURRENT);
+    m_filePosition += size;
 }
 
 // Switches to another file with the same loop flag and device. (OG 0x004f1d10)
@@ -1150,6 +1269,12 @@ int cSoundOutputBasic::Rewind(IDirectSoundBuffer *buffer)
 }
 
 // ---- the objects that make and hear sounds ----
+
+// OG 0x004f11a0
+cObject *FindSoundOwner(String24 name)
+{
+    return EnsureGetcObject(name, 1, 0);
+}
 
 // OG 0x004f11c0
 int SoundOwnerHasBody(void *owner)

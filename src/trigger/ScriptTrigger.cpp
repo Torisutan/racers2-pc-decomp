@@ -127,6 +127,9 @@ void cScriptTrigger::Activate()
     }
 }
 
+// The registration object; its inline ctor is the load-time initializer 0x0047ede0.
+cRegisterScriptTrigger gRegisterScriptTrigger;
+
 // cRegisterScriptTrigger::MakeGameObj(int, void*)  (OG 0x47ee00, 0x25 bytes) — allocate a cScriptTrigger (0x188) and construct it from
 // the init data; null on allocation failure. Correlated to PS2 cRegisterScriptTrigger::MakeGameObj by unique object size 0x188.
 void *cRegisterScriptTrigger::MakeGameObj(int version, void *initData)

@@ -670,7 +670,7 @@ extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f
 // @0x0053e49c / @0x0053e4a8). **UNATTESTED: LR2.MAP names nothing at this address, so it keeps an
 // ADDRESS-BASED placeholder rather than an invented name.** __stdcall is not a guess -- the caller
 // pushes two arguments and never cleans them (callee-cleaned thiscall) (its only `add esp,4` belongs to GetSoundSystem).
-// (now declared as cGameManager::Fn40a600 in GameControl.h -- the callers pass `this` in ecx)
+// (now cGameManager::GetInstallPath [inferred], defined at the end of this file)
 
 // 0x0049a390 -- ORACLE-ATTESTED. LR2.MAP 704-710 ("PS2 Play Movie.c") gives
 // `GetVideoPlayer__15cVideoInterfaceFv`, the local static object `VideoInterface$1644`, and the player
@@ -705,7 +705,7 @@ void cGameManager::PlayBootVideos()
     paths[2] = "Game Data\\Movies\\ATD splash.mpg";
     paths[3] = "Game Data\\Movies\\LR2 splash.mpg";
     paths[0] = DAT_553888;
-    Fn40a600(paths, 0);
+    GetInstallPath(paths, 0);
 
     cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
     if (snd->IsSuspended() == 0)
@@ -738,7 +738,7 @@ void cGameManager::PlayMusic(int type, int track)
     sFileName file;
     const char *path[1];
     path[0] = DAT_553888;
-    Fn40a600(path, 0);
+    GetInstallPath(path, 0);
     const char *name;
     switch (type) {
     case 1:
@@ -1244,6 +1244,89 @@ int cGameManager::GetObjectSize() { return 0x9be0; }
 #include <windows.h>
 #include <shfolder.h>   // SHGetFolderPathA + CSIDL_PERSONAL/CSIDL_FLAG_CREATE (Platform SDK; imported from SHFOLDER.dll)
 #include <string.h>     // strcat -> inlined (/O2 /Oi) to the OG's scasb + rep-movs append
+#include "File.h"       // cFileCat, FileExists, GetDriveKind
+
+// cGameManager::RegistryLanguage(int, int *)  (OG 0x0040a540, 0xb9 bytes; PC-only, name [inferred]) -- write or read
+// the "Language" value of the current user's key. 1 when a language number below 9 went through.
+int cGameManager::RegistryLanguage(int write, int *language)
+{
+    HKEY key = 0;
+    DWORD disposition = 0;
+    int result = 0;
+    RegCreateKeyExA(HKEY_CURRENT_USER, "Software\\LEGO media\\games\\LEGO Racers 2", 0, 0, 0, KEY_ALL_ACCESS, 0,
+                    &key, &disposition);
+    if (write) {
+        if (*language >= 0 && *language < 9) {
+            RegSetValueExA(key, "Language", 0, REG_DWORD, (const BYTE *)language, 4);
+            result = 1;
+        }
+    } else if (disposition == REG_OPENED_EXISTING_KEY) {
+        int value;
+        DWORD size = 4;
+        if (RegQueryValueExA(key, "Language", 0, 0, (BYTE *)&value, &size) == 0) {
+            *language = value;
+            if (value >= 0 && value < 9)
+                result = 1;
+        }
+    }
+    RegCloseKey(key);
+    return result;
+}
+
+// cGameManager::GetInstallPath(const char **, int) [inferred]  (OG 0x0040a600, 0xcb bytes; PC-only) -- the CD or movie
+// path the installer left in the registry, with a closing backslash.
+int cGameManager::GetInstallPath(const char **path, int cdPath)
+{
+    static char installPath[MAX_PATH];   // 0x005542f4
+    const char *value = "CDpath";
+    if (cdPath == 0)
+        value = "moviespath";
+    HKEY key = 0;
+    DWORD disposition = 0;
+    RegCreateKeyExA(HKEY_LOCAL_MACHINE, "SOFTWARE\\LEGO media\\games\\LEGO Racers 2", 0, 0, 0, KEY_ALL_ACCESS, 0,
+                    &key, &disposition);
+    int result = 0;
+    if (disposition == REG_OPENED_EXISTING_KEY) {
+        DWORD size = 0x100;
+        if (RegQueryValueExA(key, value, 0, 0, (BYTE *)installPath, &size) == 0) {
+            int length = strlen(installPath);
+            if (length > 0 && installPath[length - 1] != '\\') {
+                installPath[length] = '\\';
+                installPath[length + 1] = 0;
+            }
+            *path = installPath;
+            result = 1;
+        }
+    }
+    RegCloseKey(key);
+    return result;
+}
+
+// IsSwedishCDPresent() [inferred]  (OG 0x0040a6d0, 0x90 bytes; PC-only, no caller) -- 1 if the installed CD path is a CD
+// drive holding the Swedish export file. The catalog is off during the check.
+int IsSwedishCDPresent()
+{
+    int present = 0;
+    const char *path;
+    if (gTheGameManager.GetInstallPath(&path, 1)) {
+        sFileName file;
+        sprintf(file.name, "%slanguage\\export.Swe", path);
+        cFileCat::GetFileCat()->SetMounted(1, 1);
+        if (FileExists(file.name) && GetDriveKind(file.name) == 4)
+            present = 1;
+        cFileCat::GetFileCat()->SetMounted(1, 0);
+    }
+    return present;
+}
+
+// cGameManager::SetUpPhotoDirectory() [inferred]  (OG 0x0040a760, 0x67 bytes; PC-only)
+void cGameManager::SetUpPhotoDirectory()
+{
+    sDirectoryName directory;
+    GetLR2DirectoryPath(directory, 1);
+    strcat(directory.path, "\\Photos");
+    SetScreenshotDirectory(directory);
+}
 
 // cGameManager::GetLR2DirectoryPath(sDirectoryName&, int)  (OG 0x0040a7d0, 0x91; LR2.MAP-named, PC-only body)
 // -- "<My Documents>\Games\LEGO Racers 2", creating each level on the way when makeDirs is set.

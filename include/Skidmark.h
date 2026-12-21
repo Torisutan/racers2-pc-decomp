@@ -51,8 +51,7 @@ struct cWheelTrack {
     int    m_quadIndex;    // +0x48 GetNewQuadIndex result, copied into sSkidQuad::m_index
     float  m_texV;         // +0x4c running texture V along the trail
     cWheelTrack();         // 0x00479e80 (PS2 0x002fa650)
-    // PC-only extraction of StartSkidmark's inline open (the PS2 duplicates it in both arms): no PS2 name.
-    void Fill(float t, const Vector &a, const Vector &b, const cBGRA &c, cEffectSkidmarks *owner); // 0x00479f30
+    void Open(float t, const Vector &a, const Vector &b, const cBGRA &c, cEffectSkidmarks *owner); // 0x00479f30
     void Close();          // 0x0047a200
     int  CalculateDirections(const Vector &a, const Vector &b, Vector &side, Vector &step);  // PS2 0x2fa3f0
     int  GenerateStrip(sSkidQuad &quad, const Vector &a, const Vector &b, const cBGRA &c,

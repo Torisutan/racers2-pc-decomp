@@ -61,6 +61,8 @@ int DefaultNumberOfLapsPerTrack[5][5] = {          // 0x0053ee68  (values read f
     { 3, 3, 3, 3, 3 },
     { 3, 4, 3, 4, 3 },
 };
+const char *SavedGamesFolder = "Saved Games";
+const char *SavedGameFile = "GameSave";
 #include "SecondaryControls.h"   // cSecondaryControls sub-object @this+0x78 (cross-TU input aggregator)
 #include "MouseControl.h"        // cMouseControl @this+0x7c (inline ctor + Initialise in B7)
 #include "EdgeControlData.h"     // sEdgeControlData -- what GetEdgeControlData(n) points at (16 B, 4 masks)
@@ -1227,7 +1229,7 @@ extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f
 // `mov ecx,0x5543f8` immediately before the call -- the same dead-this shape include/GameControl.h
 // documents for SetShieldAnimator 0x0045e9b0. GameControl.cpp, where ECX is already live as `this`,
 // keeps its own free-__stdcall declaration; neither declaration is oracle-attested (TODO).
-// 17.12.2026: now the real member cGameManager::Fn40a600 (include/GameControl.h) -- the view is gone, and
+// 17.12.2026: now the real member cGameManager::GetInstallPath (include/GameControl.h) -- the view is gone, and
 // GameControl.cpp's free-__stdcall declaration with it (both callers there also set ecx = this).
 
 // TU-LOCAL VIEW, NOT A NEW CLASS. cSecondaryManager is owned by this compiland (LR2.MAP) but declared on
@@ -1257,7 +1259,7 @@ void cSecondaryManager::SetVideoToPlay(const char *video)
 {
     const char *path;
     path = DAT_553888;
-    gTheGameManager.Fn40a600(&path, 0);
+    gTheGameManager.GetInstallPath(&path, 0);
     sprintf(m_videoToPlay.name, "%s%s", path, video);
 }
 
@@ -1417,6 +1419,36 @@ void cControlData::ClearData()
         m_axis[i] = 0;
     m_buttons[0] = 0;
     m_buttons[1] = 0;
+}
+
+#include <string.h>   // strcat
+#include "File.h"
+// cSecondaryManager::BeginLoadGame()  (OG 0x00429400, 0x176 bytes; LR2.MAP name) -- read the saved game file if it is
+// there and has the right size, and take its data over. 1 on success.
+int cSecondaryManager::BeginLoadGame()
+{
+    int loaded = 0;
+    cFileCat::GetFileCat()->SetMounted(1, 1);
+    sDirectoryName path;
+    gTheGameManager.GetLR2DirectoryPath(path, 0);
+    strcat(path.path, "\\");
+    strcat(path.path, SavedGamesFolder);
+    strcat(path.path, "\\");
+    strcat(path.path, SavedGameFile);
+    if (FileExists(path.path)) {
+        cFile file(path.path, kFileRead, 0);
+        int size = file.Size();
+        if (size == 0x9df0) {
+            loaded = file.Read(LoadSaveDataBuffer, size, 1);
+            file.CloseFile();
+            if (loaded)
+                loaded = CopyLoadedDataFromBuffer();
+        }
+    }
+    cFileCat::GetFileCat()->SetMounted(1, 0);
+    if (loaded)
+        SetUpStuffAfterLoadingGameData();
+    return loaded;
 }
 
 // cSecondaryManager::SetUpStuffAfterLoadingGameData()  (OG 0x00429580, 0x94 bytes; PS2 0x002a5ba0) -- push the

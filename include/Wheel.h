@@ -67,6 +67,7 @@ struct cWheel : cGeneralMobileFadable, cPassiveForceObject {
     // 0x004cca60 (PS2 PreventCollisionImpulse__6cWheelFP14cCollisionInfo). Slot 13 of the SECONDARY
     // vtable 0x00536814 -- an override of the cMobilePhysics virtual (`this` = +0x58 subobject).
     void YouveBeenLinked();     // 0x004cca10, PAL 0x00221e00
+    void objVirt3();            // 0x004cca40 cObject slot 3, the unlink notify
     int PreventCollisionImpulse(struct cCollisionInfo *info);   // 0x004cca60
     void StoreSpecialContact(struct cCollisionInfo *info);      // 0x004cca80, PAL 0x00221e90
     // 0x004cd6a0 (PS2 ZeroKineticEnergy__6cWheelFv 0x00222a90, 92 bytes, oracle owner Wheel.cpp).

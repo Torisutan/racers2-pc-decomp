@@ -25,6 +25,8 @@ struct cNameEntry : cMenuItem {
     void SetClipWindow(const sPoint &a, const sPoint &b);                     // 0x00425560 (PS2 0x320e50)
     // append the grid char at (row,col) -- row 5 (buttons) appends a space -- and advance the player slot.
     void AddNameChar(int row, int col);                                       // 0x00424bb0 (LR2.MAP; no PS2 body)
+    // take the last character off again [inferred]
+    void RemoveNameChar();                                                    // 0x00424c40
 
     // Own data (04.12.2026) from the ctor 0x004243b0 and the bodies in Name Entry.cpp; names [inferred].
     unsigned short m_name[10];          // +0x48  the entered (wide) name; GetName returns it while m_nameValid

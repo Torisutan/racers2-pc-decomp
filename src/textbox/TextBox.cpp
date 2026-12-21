@@ -3,6 +3,7 @@
 
 #include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "TextBox.h"
+#include <float.h>   // FLT_MAX
 #include "GameData.h"   // gpGameData @0x0053e3bc — the per-player controller-mappings table base
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "LegoSpecialChars.h"   // cSpecialCharManager -- the special strings and icons CopyOverText expands
@@ -437,6 +438,19 @@ void cTextBoxManager::InitialiseObject()
         } while (i < 1);
     }
     cObject::InitialiseObject();                      // cObject::InitialiseObject 0x004a2f10
+}
+
+// cTextBox::SetTextSpeed(float)  (OG 0x00438b50, 0x86 bytes) -- scale the jibber's pitch and the typewriter time per
+// character. Speed 0 leaves the text standing.
+void cTextBox::SetTextSpeed(float f)
+{
+    m_jibberPitch = f;
+    if (m_jibber)
+        m_jibber->SetPitch(f == 0.0f ? 1.0f : f);
+    for (int i = 0; i < 4; i++) {
+        if (m_strings[i])
+            m_strings[i]->props.charPeriod = f == 0.0f ? FLT_MAX : m_charTime / f;
+    }
 }
 
 // cTextBoxManager::SetTextSpeed(float)  (OG 0x00439040, 0x10; PS2 SetTextSpeed__15cTextBoxManagerFf

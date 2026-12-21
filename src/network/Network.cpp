@@ -24,10 +24,12 @@
 
 #include <windows.h>
 #include <dplay8.h>       // IDirectPlay8Peer at cNetworkManager+0x04 (discovery docs/ai/discovery/Network.md s0)
+#include <mmsystem.h>     // timeGetTime
 #include <dplobby8.h>     // IDirectPlay8LobbiedApplication at +0x08 (Shutdown: Close = slot +0x24, Release = +0x08)
 #include "MemorySystem.h" // cMemorySystem::GetMemorySys()->GetMemory / FreeMemory (0x004a40d0 / 0x004a4150)
 #include "FMemcpy.h"      // fmemcpy (owner-approved asm helper): EnumerateDevices' 16-byte GUID copy
 #include "PS2Network.h"   // cNetworkManager (34 virtuals) + its [local view] records + NetworkManager / gpNetworkManager
+#include "ControlInterface.h"  // g_controlInterface
 #include "ControlGeneric.h"   // cController (its +0x178 flag RegisterController writes)
 #include <string.h>
 #include "FMemclear.h"     // fmemclear (owner-approved asm helper, LR2.MAP fmemclear__FPvi)
@@ -57,19 +59,95 @@ struct cNetSessionRecord {             // 0xd0, m_sessions: ConnectToSession 0x0
 };
 
 
-// 0x004f2fd0 -- the static __stdcall adapter CloseClient registers through interface slot +0x0c.
-// NO ledger row, no name possible (thunk class + closed map, packet s5.5); modelled TU-local per
-// the queue work order so CloseClient's push lands as a relocation. OG bytes at 0x004f2fd0 repack
-// the 3 callback args, mov ecx,0x00654768 (the singleton; vptr store at 0x004b14cd) and call the
-// rowless member 0x004f3010 with a constant 4th arg 0.
-// Discovery 2026-12-17 (Network.md s0): this is the PFNDPNMESSAGEHANDLER that Initialise (0x004b1684),
-// CloseClient and CloseServer pass to IDirectPlay8Peer::Initialize, not a close callback; it lives in PC
-// compiland B (0x004f2fb0..). Name kept until that compiland is split out (TODO, [inferred]).
-static HRESULT WINAPI CloseClientCallback_004f2fd0(PVOID a, DWORD b, PVOID c)
+// The message side of the class. Retail keeps the rows from 0x004f2fd0 to 0x004f490a in a second .obj, between the
+// start-up 2*PI copies 0x004f2fc0 and 0x004f4920; its file name is unknown. TODO split. Names [inferred].
+
+// OG 0x004f2fd0
+long __stdcall NetworkPeerMessageHandler(void* userContext, unsigned long messageId, void* data)
 {
-    return NetworkManager.HandleMessage(a, b, c, 0);
+    return NetworkManager.HandleMessage(userContext, messageId, data, 0);
 }
 
+// OG 0x004f2ff0
+long __stdcall NetworkLobbyMessageHandler(void* userContext, unsigned long messageId, void* data)
+{
+    NetworkManager.HandleMessage(userContext, messageId, data, 1);
+    return 0;
+}
+
+// Queue the message for the next Update, or handle it at once on DirectPlay's thread. (OG 0x004f3010)
+long cNetworkManager::HandleMessage(void* userContext, unsigned long messageId, void* data, int lobby)
+{
+    sNetworkMessage msg;
+    int size = GetMessageSize(messageId, lobby);
+    msg.userContext = userContext;
+    msg.messageId = messageId;
+    msg.data = data;
+    msg.size = size;
+    msg.lobby = lobby;
+    if (size > 0) {
+        m_incoming.Push(&msg);
+        return 0;
+    }
+    return ProcessMessage(&msg);
+}
+
+// OG 0x004f3080
+int cNetworkManager::GetMessageSize(unsigned long messageId, int lobby)
+{
+    if (lobby != 1) {
+        switch (messageId) {
+        case DPN_MSGID_CREATE_PLAYER:
+        case DPN_MSGID_HOST_MIGRATE:
+            return sizeof(DPNMSG_CREATE_PLAYER);
+        case DPN_MSGID_DESTROY_PLAYER:
+        case DPN_MSGID_TERMINATE_SESSION:
+            return sizeof(DPNMSG_DESTROY_PLAYER);
+        case DPN_MSGID_CONNECT_COMPLETE:
+        case DPN_MSGID_RECEIVE:
+            return sizeof(DPNMSG_CONNECT_COMPLETE);
+        case DPN_MSGID_SEND_COMPLETE:
+            return sizeof(DPNMSG_SEND_COMPLETE);
+        }
+    }
+    return 0;
+}
+
+// OG 0x004f3550
+void cNetworkManager::ProcessInternalMessage(int* msg, int size, int sender)
+{
+    switch (msg[0]) {
+    case -100:
+        ReceiveControlData((sNetworkControlMessage *)msg, sender);
+        break;
+    case -1000:
+        SendRequestedControlData(msg, sender);
+        break;
+    case -10:
+        SetPlayerGameID(msg[1], msg[2]);
+        break;
+    case -1:
+        SetPlayerGameID(msg[1], msg[2]);
+        if (GetLocalPlayerGameID() != msg[2]) {
+            int reply[3];
+            reply[0] = -10;
+            reply[2] = GetLocalPlayerGameID();
+            reply[1] = GetLocalDpnid();
+            TransmitMessage((unsigned char *)reply, 0xc, 3, msg[2], *m_tracker.GetTracker());
+        }
+        break;
+    }
+}
+
+// The host tells everyone which GameID a new player has. (OG 0x004f3620)
+void cNetworkManager::AnnouncePlayerGameID(unsigned long dpnid, int gameId)
+{
+    int msg[3];
+    msg[0] = -1;
+    msg[1] = dpnid;
+    msg[2] = gameId;
+    TransmitMessage((unsigned char *)msg, 0xc, 0xb, gameId, *m_tracker.GetTracker());
+}
 
 // cNetworkManager::SetDeadPlayerCallback(void (*)(int, unsigned))  (OG 0x004b14e0, 0xa bytes) --
 // vtable slot 1. cNetworkControl::StartServer registers its DeadPlayerCallback here; StartServer and
@@ -127,7 +205,7 @@ int cNetworkManager::CloseSession()
 
 // cNetworkManager::CloseClient()  (OG 0x004b23e0, 0x2f bytes, ret 0) --
 // same slot +0x60 gate first (0x004b23eb; nonzero -> return 0), then register the static adapter
-// thunk through slot +0x0c with (0, &CloseClientCallback_004f2fd0, 0) (pushes at 0x004b23f9..0x004b2404,
+// thunk through slot +0x0c with (0, &NetworkPeerMessageHandler, 0) (pushes at 0x004b23f9..0x004b2404,
 // call at 0x004b2405) and normalise the result with the neg/sbb/inc idiom: returns 1 iff the call
 // returned 0.
 int cNetworkManager::CloseClient()
@@ -135,7 +213,7 @@ int cNetworkManager::CloseClient()
     if (m_pPeer->Close(0) != 0) {
         return 0;
     }
-    return m_pPeer->Initialize(NULL, CloseClientCallback_004f2fd0, 0) == 0;
+    return m_pPeer->Initialize(NULL, NetworkPeerMessageHandler, 0) == 0;
 }
 
 // cNetworkManager::GetLocalPlayerGameID()  (OG 0x004b27d0, 0x10 bytes, ret 0) --
@@ -167,6 +245,244 @@ void cNetworkManager::FreeMessage(unsigned int msgId)
     pendingTable.ReleasePendingMessage(msgId, 0);
 }
 
+// OG 0x004f3930
+void cNetPendingTable::Shutdown()
+{
+    while (guard == 1)
+        ;
+    guard = 1;
+    delete [] slots;
+    slots = 0;
+    cMemorySystem *ms = cMemorySystem::GetMemorySys();
+    ms->FreeMemory(memory);
+    memory = 0;
+    guard = 0;
+}
+
+// OG 0x004f3a90
+void cNetPendingTable::ReleasePendingMessage(unsigned short msgId, int flag)
+{
+    while (guard == 1)
+        ;
+    guard = 1;
+    cNetPacketSlot *end = &slots[count];
+    for (cNetPacketSlot *slot = slots; slot < end; slot++) {
+        if (slot->GetId() == msgId) {
+            slot->inUse = 0;
+            break;
+        }
+    }
+    guard = 0;
+}
+
+// OG 0x004f3b00
+void cNetMsgStatus::Cancel(IDirectPlay8Peer *peer)
+{
+    if (status == 1)
+        peer->CancelAsyncOperation(handle, 0);
+}
+
+// OG 0x004f3b20
+void cNetMsgStatus::Start(unsigned short msgId)
+{
+    id = msgId;
+    startTime = timeGetTime();
+    status = 1;
+}
+
+// OG 0x004f3b40
+void cNetMsgStatusTable::Initialise(int numItems)
+{
+    capacity = numItems;
+    used = 0;
+    limit = numItems / 4 * 3;
+    items = new cNetMsgStatus[numItems];
+}
+
+// OG 0x004f3ba0
+void cNetMsgStatusTable::Shutdown(IDirectPlay8Peer *peer)
+{
+    while (guard == 1)
+        ;
+    guard = 1;
+    cNetMsgStatus *item = items;
+    for (int i = 0; i < capacity; i++, item++) {
+        if (item->status != 0) {
+            item->Cancel(peer);
+            item->Reset();
+        }
+    }
+    peer->CancelAsyncOperation(0, DPNCANCEL_SEND);
+    delete [] items;
+    items = 0;
+    used = 0;
+    capacity = 0;
+    guard = 0;
+}
+
+// OG 0x004f3c20
+cNetMsgStatus *cNetMsgStatusTable::Allocate(unsigned short msgId)
+{
+    cNetMsgStatus *result = 0;
+    while (guard == 1)
+        ;
+    guard = 1;
+    cNetMsgStatus *item = items;
+    for (int i = 0; i < capacity; i++, item++) {
+        if (item->status == 0) {
+            used++;
+            item->Start(msgId);
+            result = item;
+            break;
+        }
+    }
+    guard = 0;
+    return result;
+}
+
+// OG 0x004f3c90
+int cNetMsgStatusTable::SetResult(unsigned short msgId, int error)
+{
+    int status = (error != 0) + 2;
+    while (guard == 1)
+        ;
+    guard = 1;
+    cNetMsgStatus *item = items;
+    for (int i = 0; i < capacity; i++, item++) {
+        if (item->id == msgId) {
+            item->status = status;
+            guard = 0;
+            return 1;
+        }
+    }
+    guard = 0;
+    return 0;
+}
+
+// OG 0x004f3d00
+unsigned int cNetMsgStatusTable::GetStatus(unsigned short msgId)
+{
+    unsigned int status = 0;
+    while (guard == 1)
+        ;
+    guard = 1;
+    cNetMsgStatus *item = items;
+    for (int i = 0; i < capacity; i++, item++) {
+        if (item->id == msgId) {
+            status = item->status;
+            break;
+        }
+    }
+    guard = 0;
+    return status;
+}
+
+// OG 0x004f3d60
+void cNetMsgStatusTable::FreeEntry(unsigned short msgId)
+{
+    while (guard == 1)
+        ;
+    guard = 1;
+    cNetMsgStatus *item = items;
+    for (int i = 0; i < capacity; i++, item++) {
+        if (item->id == msgId) {
+            used--;
+            item->Reset();
+            break;
+        }
+    }
+    guard = 0;
+}
+
+// Forget the oldest messages while the table is more than three quarters full. (OG 0x004f3dd0)
+void cNetMsgStatusTable::Expire()
+{
+    unsigned long now = timeGetTime();
+    while (guard == 1)
+        ;
+    guard = 1;
+    while (used > limit) {
+        cNetMsgStatus *item = items;
+        int oldest = -1;
+        unsigned long oldestAge = 0;
+        for (int i = 0; i < capacity; i++, item++) {
+            if (item->status != 0 && oldestAge < now - item->startTime) {
+                oldestAge = now - item->startTime;
+                oldest = i;
+            }
+        }
+        if (oldest == -1)
+            break;
+        used--;
+        items[oldest].Reset();
+    }
+    guard = 0;
+}
+
+// OG 0x004f3e70
+void cNetRingBuffer::Initialise(int bytes)
+{
+    base = read = write = (char *)cMemorySystem::GetMemorySys()->GetMemoryHigh(bytes, "Network receive buffer");
+    end = base + bytes;
+    size = bytes;
+    bytesUsed = bytesHeld = count = 0;
+}
+
+// OG 0x004f3eb0
+void cNetRingBuffer::Shutdown()
+{
+    while (guard == 1)
+        ;
+    guard = 1;
+    cMemorySystem *ms = cMemorySystem::GetMemorySys();
+    ms->FreeMemory(base);
+    base = 0;
+    guard = 0;
+}
+
+// OG 0x004f3ef0
+int cNetRingBuffer::Reserve(int bytes, int *used)
+{
+    int total = *used + bytes;
+    if (total <= size) {
+        *used = total;
+        return 1;
+    }
+    return 0;
+}
+
+// Give back what the last Pop handed out, then hand out the next message. A message that would not fit before the
+// end of the buffer starts at its base. (OG 0x004f40d0)
+int cNetRingBuffer::Pop(void **msg)
+{
+    while (guard == 1)
+        ;
+    guard = 1;
+    bytesUsed -= bytesHeld;
+    bytesHeld = 0;
+    if (base == 0 || read == write) {
+        guard = 0;
+        return 0;
+    }
+    if (read + 4 > end) {
+        bytesHeld = end - read;
+        read = base;
+    }
+    int length = *(int *)read;
+    read += 4;
+    bytesHeld += 4;
+    if (read + length > end) {
+        bytesHeld += end - read;
+        read = base;
+    }
+    *msg = read;
+    read += length;
+    bytesHeld += length;
+    count--;
+    guard = 0;
+    return 1;
+}
+
 // cNetworkManager::RequestControlData(cController*, unsigned int)  (OG 0x004f4450, 0x6b; vtable slot 29)
 // PS2 0x?: an empty stub there (the PS2 build has no networking), so the PC body is the only evidence.
 // Ask the player owning `controller` to resend `frame`: message tag -1000, then the frame.
@@ -184,6 +500,36 @@ void cNetworkManager::RequestControlData(cController *controller, unsigned int f
     }
 }
 
+// Takes a player's controller frame; the host also passes it on to everyone else. (OG 0x004f44c0)
+void cNetworkManager::ReceiveControlData(sNetworkControlMessage *msg, int sender)
+{
+    int i;
+    cNetPlayerRecord *player;
+    cController *controller;
+    for (i = 0; i < playerCount; i++) {
+        if (playerTable[i].gameId == msg->gameId) {
+            player = &playerTable[i];
+            controller = playerTable[i].controller;
+            break;
+        }
+    }
+    if (i < playerCount) {
+        controller->AddNewData(msg->data, msg->frame, msg->frame);
+        player->AddReceivedFrame(msg->frame);
+        if (GetHostPlayerGameID() == GetLocalPlayerGameID()) {
+            int j = 0x40;
+            while (j--) {
+                if (player->sentFrames[j] == msg->frame)
+                    return;
+            }
+            sNetworkControlMessage relay = *msg;
+            unsigned int tracker;
+            TransmitMessage((unsigned char *)&relay, sizeof(relay), 0x4a, 0, tracker);
+            player->AddSentFrame(msg->frame);
+        }
+    }
+}
+
 // cNetworkManager::IsFrameAvailable(cController*, unsigned int)  (OG 0x004f46a0, 0x6c; vtable slot 30)
 // PS2: a `return 1` stub. Has `frame` arrived from the player owning `controller`? Unknown controllers
 // never block (1); otherwise scan the 64-entry received-frame ring from the top.
@@ -192,20 +538,93 @@ int cNetworkManager::IsFrameAvailable(cController *controller, unsigned int fram
     int available = 1;
     for (int i = 0; i < playerCount; i++) {
         if (playerTable[i].controller == controller) {
-            unsigned int *received = &playerTable[i].receivedFrames[0x3f];
-            int j = 0x3f;
-            while (1) {
-                if (*received == frame)
+            cNetPlayerRecord *player = &playerTable[i];
+            int j = 0x40;
+            while (j--) {
+                if (player->receivedFrames[j] == frame)
                     return 1;
-                received--;
-                if (j-- == 0)
-                    break;
             }
             available = 0;
             break;
         }
     }
     return available;
+}
+
+// cNetworkManager::StopForData(cController*, unsigned int)  (OG 0x004f4710, 0xaa; vtable slot 31)
+// PS2: an empty stub. Hold the game until `frame` of the player owning `controller` has arrived.
+void cNetworkManager::StopForData(cController *controller, unsigned int frame)
+{
+    m_stopFrame = frame;
+    m_stopPlayer = 0;
+    m_stopController = controller;
+    for (int i = 0; i < playerCount; i++) {
+        if (playerTable[i].controller == controller) {
+            m_stopPlayer = &playerTable[i];
+            break;
+        }
+    }
+    if (m_stopPlayer != 0) {
+        g_controlInterface->SetPaused(1);
+        g_controlInterface->StartStopWatch();
+        while (HasStopFrameArrived(0) == 0)
+            Update();
+        g_controlInterface->SetPaused(0);
+    }
+}
+
+// Has the frame StopForData waits for arrived? If not, ask for it again every 90 ms. (OG 0x004f47c0)
+int cNetworkManager::HasStopFrameArrived(int unused)
+{
+    if (m_stopPlayer == 0)
+        return 1;
+    int i = 0x40;
+    while (i--) {
+        if (m_stopPlayer->receivedFrames[i] == m_stopFrame) {
+            m_stopPlayer = 0;
+            return 1;
+        }
+    }
+    unsigned int sec;
+    unsigned int usec;
+    g_controlInterface->GetStopWatch(sec, usec);
+    if (sec > 0 || usec > 90000) {
+        RequestControlData(m_stopController, m_stopFrame);
+        g_controlInterface->StartStopWatch();
+    }
+    return 0;
+}
+
+// OG 0x004f4870
+void cNetMessageTracker::Initialise()
+{
+    for (int i = 0; i < 0x40; i++) {
+        ids[i] = 0;
+        inUse[i] = 0;
+    }
+}
+
+// OG 0x004f4890
+unsigned int *cNetMessageTracker::GetTracker()
+{
+    for (int i = 0; i < 0x40; i++) {
+        if (inUse[i] == 0) {
+            inUse[i] = 1;
+            return &ids[i];
+        }
+    }
+    return 0;
+}
+
+// OG 0x004f48c0
+void cNetMessageTracker::Update()
+{
+    for (int i = 0; i < 0x40; i++) {
+        if (inUse[i] == 1 && gpNetworkManager->GetMessageStatus(ids[i]) > 1) {
+            gpNetworkManager->FreeMessage(ids[i]);
+            inUse[i] = 0;
+        }
+    }
 }
 
 // cNetworkManager::IsServerReady()  (OG 0x004b1500, 0x7 bytes, ret 0) --
@@ -271,6 +690,39 @@ void cNetworkManager::GetActiveGameIDs(int* ids, int& outCount)
     }
 }
 
+// cNetworkManager::GetPlayerDpnid(int) [inferred]  (OG 0x004b2670, 0x3c bytes) -- the DPNID of a GameID.
+unsigned long cNetworkManager::GetPlayerDpnid(int gameId)
+{
+    for (int i = 0; i < playerCount; i++) {
+        if (playerTable[i].gameId == gameId) {
+            return playerTable[i].dpnid;
+        }
+    }
+    return 0;
+}
+
+// cNetworkManager::GetHostDpnid() [inferred]  (OG 0x004b26b0, 0x32 bytes) -- the DPNID of the host player.
+unsigned long cNetworkManager::GetHostDpnid()
+{
+    for (int i = 0; i < playerCount; i++) {
+        if (playerTable[i].isHost == 1) {
+            return playerTable[i].dpnid;
+        }
+    }
+    return 0;
+}
+
+// cNetworkManager::GetLocalPlayerRecord() [inferred]  (OG 0x004b26f0, 0x35 bytes) -- the local player's record.
+cNetPlayerRecord* cNetworkManager::GetLocalPlayerRecord()
+{
+    for (int i = 0; i < playerCount; i++) {
+        if (playerTable[i].dpnid == localPlayerIndex) {
+            return &playerTable[i];
+        }
+    }
+    return 0;
+}
+
 // cNetworkManager::SetPlayerInfo(unsigned char*)  (OG 0x004b2730, 0x52 bytes, ret 4) --
 // the local player record (GetLocalPlayerRecord, 0 stack args) and the info pointer must both be
 // non-null; an info string longer than 0x1f chars is truncated in place (info[0x1f] = 0, the
@@ -285,6 +737,22 @@ void cNetworkManager::SetPlayerInfo(unsigned char* info)
         }
         strcpy(rec->playerName, (const char*)info);
     }
+}
+
+// cNetworkManager::SetPlayerGameID(unsigned long,int) [inferred]  (OG 0x004b2790, 0x36 bytes)
+void cNetworkManager::SetPlayerGameID(unsigned long dpnid, int gameId)
+{
+    for (int i = 0; i < playerCount; i++) {
+        if (playerTable[i].dpnid == dpnid) {
+            playerTable[i].gameId = gameId;
+        }
+    }
+}
+
+// cNetworkManager::GetLocalDpnid() [inferred]  (OG 0x004b27e0, 4 bytes)
+unsigned long cNetworkManager::GetLocalDpnid()
+{
+    return localPlayerIndex;
 }
 
 // The DirectPlay application GUID {69E5D608-7FA4-11D2-90DC-00409503B8D0}, .rdata just before the vtable
@@ -340,7 +808,7 @@ int cNetworkManager::CreateSession(unsigned char *name)
 // cNetworkManager::CloseServer()  (OG 0x004b2370, 0x62 bytes, ret 0) --
 // clear +0x20, then the interface's +0x90 slot with (0,0,0) (0x004b2387..0x004b2391) gates the close:
 // a nonzero result returns 0. Next the same EndSession slot +0x60 (0x004b23a7) and the RegisterCallback
-// slot +0x0c with (0, &CloseClientCallback_004f2fd0, 0) (0x004b23c1); each nonzero result returns 0.
+// slot +0x0c with (0, &NetworkPeerMessageHandler, 0) (0x004b23c1); each nonzero result returns 0.
 // Only when all three return 0 is the +0xd8 ServerIsReady flag cleared and 1 returned.
 int cNetworkManager::CloseServer()
 {
@@ -351,7 +819,7 @@ int cNetworkManager::CloseServer()
     if (m_pPeer->Close(0) != 0) {
         return 0;
     }
-    if (m_pPeer->Initialize(NULL, CloseClientCallback_004f2fd0, 0) != 0) {
+    if (m_pPeer->Initialize(NULL, NetworkPeerMessageHandler, 0) != 0) {
         return 0;
     }
     serverIsReady = 0;
@@ -407,6 +875,58 @@ void cNetworkManager::Shutdown()
     }
 }
 
+// cNetworkManager::AllocatePlayer() [inferred]  (OG 0x004b17e0, 0x22 bytes) -- the next free player record, 0 if full.
+cNetPlayerRecord* cNetworkManager::AllocatePlayer()
+{
+    if (playerCount >= m_maxPlayers) {
+        return 0;
+    }
+    return &playerTable[playerCount++];
+}
+
+// cNetworkManager::FindPlayer(unsigned long) [inferred]  (OG 0x004b1810, 0x3a bytes) -- player record of a DPNID.
+cNetPlayerRecord* cNetworkManager::FindPlayer(unsigned long dpnid)
+{
+    for (int i = 0; i < playerCount; i++) {
+        if (playerTable[i].dpnid == dpnid) {
+            return &playerTable[i];
+        }
+    }
+    return 0;
+}
+
+// cNetworkManager::AllocateSession() [inferred]  (OG 0x004b1910, 0x4a bytes) -- the next free session record.
+cNetSessionRecord* cNetworkManager::AllocateSession()
+{
+    if (m_numSessions >= m_maxSessions) {
+        return 0;
+    }
+    m_sessions[m_numSessions].pHostAddr = 0;
+    m_sessions[m_numSessions].pDeviceAddr = 0;
+    return &m_sessions[m_numSessions++];
+}
+
+// cNetworkManager::RemoveSession(cNetSessionRecord*) [inferred]  (OG 0x004b1960, 0x8a bytes) -- release the
+// session's two addresses and close the gap in the table.
+void cNetworkManager::RemoveSession(cNetSessionRecord* session)
+{
+    for (int i = 0; i < m_numSessions; i++) {
+        if (&m_sessions[i] == session) {
+            if (m_sessions[i].pHostAddr) {
+                m_sessions[i].pHostAddr->Release();
+            }
+            if (m_sessions[i].pDeviceAddr) {
+                m_sessions[i].pDeviceAddr->Release();
+            }
+            for (int j = i; j < m_numSessions - 1; j++) {
+                m_sessions[j] = m_sessions[j + 1];
+            }
+            m_numSessions--;
+            return;
+        }
+    }
+}
+
 // cNetworkManager::EnumerateDevices(int)  (OG 0x004b1db0, 0x126 bytes, ret 4; PS2 stub 0x00321fb0 returns 1)
 // -- enumerate the devices of service provider `provider` into a temporary DPN_SERVICE_PROVIDER_INFO block
 // and copy each GUID (inlined fmemcpy, 0x004b1e58) + narrowed name into the device table. Network.md s1.
@@ -454,7 +974,7 @@ int cNetworkManager::Update()
 {
     void *msg;
     while (m_incoming.Pop(&msg) == 1)
-        ProcessMessage(msg);
+        ProcessMessage((sNetworkMessage *)msg);
     m_tracker.Update();
     msgTable.Expire();
     return 1;

@@ -32,10 +32,16 @@ struct cStartLights {
     virtual void Shutdown();             // slot 4, PC 0x0040f0a0, PAL 0x002b3900
     cParticle *m_particles[6];           // +0x04..+0x18  light particles from gParticleManager
     int        m_numParticles;           // +0x1c  how many slots Initialise filled
-    char       pad20[0x24 - 0x20];
+    int        m_20;                     // +0x20  cleared by the ctor, not read yet
     int        m_state;                  // +0x24  sequence state (Render draws only when 1)
     float      m_brightness;               // +0x28, read by Update
     cStartLightsManager *m_manager;         // +0x2c, ctor stores the containing manager
+    cStartLights(cStartLightsManager *manager)   // inlined in cStartLightsManager's ctor 0x0040f320
+        : m_numParticles(0), m_20(0), m_state(0), m_manager(manager)
+    {
+        for (int i = 0; i < 6; i++)
+            m_particles[i] = 0;
+    }
     // [inferred] Scalar setter, inlined by the manager (PC 0x40ffe2).
     void SetBrightness(float brightness) { m_brightness = brightness; }
     void SetupLights();                  // 0x0040f0e0 (PS2 SetupLights__12cStartLightsFv 0x2b3970)
@@ -52,7 +58,8 @@ struct cStartLightsManager : cObject {
     cMaterial     *m_lightSlots[3];      // +0x8c  per-light records (SetLightColour writes a colour at +0x30)
     int            m_sequence;           // +0x98  (End resets to -1)
     float          m_sequenceTimeRemaining; // +0x9c  seconds until the next light [inferred]
-    cSoundEffect *m_sounds[2];          // +0xa0/+0xa4 start-sound objects (RemoveStartSounds / End)
+    cSoundEffect *m_sound321;           // +0xa0  "321.vag"; two members, not an array: the ctor initialises both before
+    cSoundEffect *m_soundGo;            // +0xa4  "Go.vag"   its vptr store, which VC6 only does for named members
     int            m_coloursInitialised; // +0xa8, first update binds the lap line and clears light colours
     cObject       *m_lightObject;        // +0xac  child game object (cLight embedded at +0x58, colour at +0x68)
     int            m_texture;            // +0xb0  texture handle (ShutDownObject unloads it)

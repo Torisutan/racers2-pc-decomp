@@ -13,14 +13,18 @@
 #include "String24.h"
 #include "FileName.h"         // sFileName
 
+class cObject;
 struct IDirectSound8;
 struct IDirectSoundBuffer;
 struct IDirectSound3DBuffer;
 // Head of the decoded-sample ring, allocated per file. Rewind clears the first three words.
 struct sStreamingMusicRing {
     unsigned int m_unk00;
-    unsigned int m_unk04;
-    unsigned int m_unk08;
+    int          m_readPosition;   // +0x04 [inferred] in m_samples; 0 = decode the next block first
+    int          m_samplesRead;    // +0x08 [inferred]
+    int          m_numSamples;     // +0x0c [inferred] in the decoded block
+    unsigned int m_unk10;
+    short       *m_samples;        // +0x14 [inferred]
 };
 
 // 0xb0 bytes. A worker thread refills the looping DirectSound buffer.
@@ -32,6 +36,12 @@ public:
     int  OpenWaveFile(const char *path, int loop, IDirectSound8 *device); // 0x004f14e0
     int  CloseWaveFile();                                                 // 0x004f1800
     void ReleasePlaybackBuffer();                                         // 0x004f1bc0
+    void CreatePlaybackBuffer(IDirectSound8 *device, int frequency, int channels);   // 0x004f1c00
+    void SetVolume(float volume);                                         // 0x004f1d40
+    int  DecodeBlock();                                                   // 0x004f1d70
+    int  ReadSamples(short *dest, int count);                             // 0x004f1fa0
+    int  Read(void *dest, unsigned int size);                             // 0x004f2070
+    void Skip(int size);                                                  // 0x004f20c0
     int  Play(int from, int volume);                                      // 0x004f1860
     int  StopBuffer();                                                    // 0x004f18c0
     int  Rewind();                                                        // 0x004f1970
@@ -41,6 +51,7 @@ public:
     void ChangeFile(const char *path);                                    // 0x004f1d10
 
     static DWORD WINAPI WorkerThread(void *music);                        // 0x004f1320
+    static DWORD WINAPI RunWorker(cStreamingMusic *music, void *unused);  // 0x004f1340
 
     HANDLE               m_file;               // +0x00
     HANDLE               m_extraFile;          // +0x04  closed with the file, never opened here
@@ -48,7 +59,9 @@ public:
     WAVEFORMATEX         m_format;             // +0x0c  the `fmt ` chunk
     unsigned short       m_samplesPerBlock;    // +0x1e  MS-ADPCM extension
     unsigned short       m_numCoefficients;    // +0x20
-    short                m_coefficients[25];   // +0x22
+    short                m_coefficients[14];   // +0x22  seven pairs
+    short                m_unk3e;              // +0x3e
+    WAVEFORMATEX         m_bufferFormat;       // +0x40  16-bit PCM, set by CreatePlaybackBuffer
     sStreamingMusicRing *m_ring;               // +0x54
     unsigned int         m_factSampleCount;    // +0x58
     unsigned int         m_dataOffset;         // +0x5c
@@ -71,7 +84,7 @@ public:
     unsigned int         m_blockHeaderSize;    // +0xa0
     unsigned int         m_samplesPerBlockTwice; // +0xa4
     unsigned int         m_numBlocks;          // +0xa8
-    unsigned int         m_numSamples;         // +0xac
+    int                  m_numSamples;         // +0xac  compared signed (0x004f1fc2)
 };
 
 typedef char StreamingMusicSizeCheck[(sizeof(cStreamingMusic) == 0xb0) ? 1 : -1];
@@ -201,12 +214,16 @@ struct cSoundOutput {
 extern cSoundOutput *gpSoundOutput;   // 0x00653124
 
 // Where a sound's owner is, how fast it moves and which way it faces. Free functions, names [inferred].
+cObject *FindSoundOwner(String24 name);                                          // 0x004f11a0
 int  SoundOwnerHasBody(void *owner);                                             // 0x004f11c0
 void GetSoundOwnerPosition(void *owner, Vector *position);                       // 0x004f11e0
 void GetSoundOwnerVelocity(void *owner, Vector *velocity);                       // 0x004f1240
 void GetSoundOwnerAxes(void *owner, Vector *right, Vector *up, Vector *front);   // 0x004f1270
 float GetSoundFrameTime();                                                       // 0x004f12e0
 // Finds the format and the samples of a .wav image. The DirectX SDK's dsutil.c has the same helper. [inferred]
+// The same copy and clear loops as fmemcpy and fmemclear, as ordinary functions. [inferred]
+void CopyBlock(void *dest, const void *source, int size);               // 0x00503390
+void ClearBlock(void *dest, int size);                                  // 0x005033c0
 int  DSParseWaveResource(const void *resource, WAVEFORMATEX **header, unsigned char **data, int *size, void *unused);   // 0x00502fc0
 void ReportDirectSoundError(HRESULT result, const char *text);                   // 0x005032f0
 

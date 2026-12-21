@@ -13,6 +13,12 @@ extern "C" double sqrt(double);
 #include "MobilePhysics.h"
                                // new (OG 0x004a4190) and placement new, formerly declared locally here
 
+// cWheel::objVirt3()  (OG 0x004cca40, 0x0b bytes; cObject slot 3) -- unlinked: nothing to link back to.
+void cWheel::objVirt3()
+{
+    m_requestedParent = 0;
+}
+
 // PC 0x004cca50, PAL 0x00221e40.
 cCar *cWheel::GetpCar()
 {

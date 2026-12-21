@@ -921,6 +921,22 @@ void cControlInterface::ReadController(void *obj, void *data, int mode, int forc
     }
 }
 
+// cControlInterface::StartStopWatch() [inferred]  (OG 0x004b9030, 0x0d bytes)
+void cControlInterface::StartStopWatch()
+{
+    GetTime(m_stopWatchStart);
+}
+
+// cControlInterface::GetStopWatch(unsigned int &, unsigned int &) [inferred]  (OG 0x004b9040, 0x6c bytes) -- the time since
+// StartStopWatch, borrowing whole seconds like GetTime.
+void cControlInterface::GetStopWatch(unsigned int &sec, unsigned int &usec)
+{
+    GetClock_4b2960()->GetRawTime(&m_stopWatchTime.m_sec, &m_stopWatchTime.m_usec);
+    m_stopWatchTime -= m_stopWatchStart;
+    sec = m_stopWatchTime.m_sec;
+    usec = m_stopWatchTime.m_usec;
+}
+
 // PC 0x004b90b0 [inferred name]. The PAL Control Generic.cpp cluster goes
 // from SetPaused straight to ReplayAllowed, and its race finish has no save call.
 void cControlInterface::SaveControlData(int, const sFileName &name)

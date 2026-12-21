@@ -3,12 +3,6 @@
   "include/CullingPlanes.h": {
    "RAWCAST": 4
   },
-  "include/Explosion.h": {
-   "CHARARITH": 1
-  },
-  "src/ai/CarAI.cpp": {
-   "OFFSET": 2
-  },
   "src/bonusgame/BonusGamesCommon.cpp": {
    "RAWCAST": 1
   },
@@ -32,18 +26,11 @@
   "src/events2/ScriptedEvents.cpp": {
    "OFFSET": 1
   },
-  "src/explosion/ExplosionManager.cpp": {
-   "CHARARITH": 2
-  },
   "src/memory/Memory.cpp": {
-   "CHARARITH": 1,
    "OFFSET": 1
   },
   "src/menu/Menu.cpp": {
    "ADDRLIT": 7
-  },
-  "src/menu_box/MenuBox.cpp": {
-   "RAWCAST": 1
   },
   "src/overlay/Overlay.cpp": {
    "RAWCAST": 1
@@ -65,15 +52,8 @@
   "src/timing/Timing.cpp": {
    "ASM": 3
   },
-  "src/viz/VisualizationObjectsInternal.cpp": {
-   "CHARARITH": 1
-  },
   "src/weapons/WeaponBloodhound.cpp": {
    "RAWCAST": 1
-  },
-  "src/weapons/WeaponSlizer.cpp": {
-   "OFFSET": 23,
-   "RAWCAST": 3
   }
  },
  "note": "ratchet baseline for tools/audit_no_asm_raw.py - counts may only go DOWN"

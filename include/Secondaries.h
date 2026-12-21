@@ -195,7 +195,7 @@ struct cSecondaryManager : cObject {
     unsigned short *GetButtonString(const struct sLegoControllerMappings &mappings, int button);   // 0x00415570 (PS2 0x003295b0)
     void FindKeyboardLayoutType();                   // 0x0042ab00
     void FindAndStoreAvailableScreenReses();         // 0x0042a870 (defined in Secondaries.cpp)
-    void BeginLoadGame();                            // 0x00429400 [declared-only]
+    int  BeginLoadGame();                            // 0x00429400
 };
 
 // The secondary-manager pointer @0x00554470. THE STORAGE IS A MEMBER, NOT A STANDALONE GLOBAL:
@@ -229,6 +229,10 @@ extern int NumUnlockableCars;    // 0x0053ee64
 // 0x0053ee68..0x0053eecb with pointer data right after. The readers' `mov edx,[edx*4+0053EE64h]` with index
 // kind*5+track is laps[kind][track-1] folded into the displacement (SelectMenuItem 0x00421974, 0x004287a2).
 extern int DefaultNumberOfLapsPerTrack[5][5];   // 0x0053ee68
+
+// The saved game's folder and file below "<My Documents>\Games\LEGO Racers 2". Names [inferred].
+extern const char *SavedGamesFolder;   // 0x0053eecc
+extern const char *SavedGameFile;      // 0x0053eed0
 
 // Secondaries.cpp globals. LoadSaveDataBuffer NAME ATTESTED (LR2.MAP .bss 40432 B = 0x277c dwords); the rest [inferred].
 extern int LoadSaveDataBuffer[];   // 0x00561b60 (LoadSaveDataBuffer — 0x277c-dword save-data staging area)

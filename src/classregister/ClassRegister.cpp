@@ -10,8 +10,44 @@
 #include "ClassRegistration.h"   // cClassRegistration (m_vt @+0, m_name @+4)
 #include "String24.h"            // String24 + its two ctors (0x004a2170 / 0x004a2130, both rowed)
 #include "LoadWorld.h"           // cClassRegister + g_classRegister @0x0067a1cc
+#include <string.h>              // _stricmp
 
 inline void *operator new(unsigned int, void *p) { return p; }   // placement new
+
+cClassRegistration *cClassRegister::m_classes[81];
+unsigned int cClassRegister::m_numClasses;
+
+// cClassRegister::Register(cClassRegistration *)  (OG 0x004bd0d0, 0x72 bytes) -- insert in name order.
+void cClassRegister::Register(cClassRegistration *reg)
+{
+    unsigned int i;
+    for (i = 0; i < m_numClasses; i++) {
+        if (_stricmp(reg->GetName(), m_classes[i]->GetName()) < 0)
+            break;
+    }
+    for (unsigned int j = m_numClasses; j > i; j--)
+        m_classes[j] = m_classes[j - 1];
+    m_classes[i] = reg;
+    m_numClasses++;
+}
+
+// cClassRegister::GetClassRegistration(const String24 &)  (OG 0x004bd150, 0x55 bytes) -- binary search by name.
+cClassRegistration *cClassRegister::GetClassRegistration(const String24 &name)
+{
+    unsigned int low = 0;
+    unsigned int high = m_numClasses - 1;
+    do {
+        unsigned int middle = (low + high) / 2;
+        int order = _stricmp(name.d, m_classes[middle]->GetName());
+        if (order < 0)
+            high = middle - 1;
+        else if (order != 0)
+            low = middle + 1;
+        else
+            return m_classes[middle];
+    } while (low <= high);
+    return 0;
+}
 
 // The base vtable this ctor installs; every derived cRegisterX ctor overwrites it immediately after.
 

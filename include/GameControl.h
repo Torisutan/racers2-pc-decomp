@@ -6,6 +6,7 @@
 
 #include "RaceData.h"   // sRaceData (embedded @+0x80ec) + gpRaceData
 struct sDirectoryName;   // FileName.h (GetLR2DirectoryPath takes one by reference)
+extern void SetScreenshotDirectory(const sDirectoryName &directory);   // 0x004bb1f0 [declared-only, inferred name]
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 
 // Game Control.cpp — cGameManager (the central game/world/session manager). PS2 oracle:
@@ -218,8 +219,10 @@ struct cGameManager : cObject {
     void ShutDownObject();                                        // 0x00407f40 (PS2 0x2b79d0)
     void PlayMusic(int type, int track);                           // 0x0040a290 (PS2 0x002bb630)
     // 0x0040a600: PC-only install-path lookup (registry). A MEMBER: every caller loads ecx with the manager
-    // (Secondaries.cpp passes &gTheGameManager). UNATTESTED name, so an address placeholder.
-    void Fn40a600(const char **paths, int which);                 // 0x0040a600
+    // (Secondaries.cpp passes &gTheGameManager). Returns 1 when the registry holds the path. Name [inferred].
+    int  GetInstallPath(const char **path, int cdPath);            // 0x0040a600
+    // PC-only: keep the screenshots in "<My Documents>\Games\LEGO Racers 2\Photos". Name [inferred].
+    void SetUpPhotoDirectory();                                    // 0x0040a760
     void StopMusic();                                              // 0x0040a3b0
     void AssignController(cLegoRacer *racer);                      // 0x00409fc0
     void UnassignController(cLegoRacer *racer);                    // 0x00409fe0

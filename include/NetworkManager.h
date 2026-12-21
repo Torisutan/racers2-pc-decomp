@@ -1,6 +1,8 @@
 #ifndef LR2_NETWORKMANAGER_H
 #define LR2_NETWORKMANAGER_H
 
+#include "ControlData.h"      // cControlData
+
 // cNetworkManager -- the network manager (PS2 Network.cpp; PC src/network/Network.cpp). Named after the class,
 // not the compiland: a "Network.h" is shadowed by the VC98 SDK's network.h for every src/ includer. One real polymorphic
 // class since 2026-12-11: it replaces the owner model that carried a hand `void* vptr` field (Network.cpp)
@@ -44,15 +46,32 @@ struct cNetworkSessionDescription {     // 0x8c, GetSessions 0x004b25cf.. (Netwo
     int  reserved88;                   // always 0
 };
 
+// One controller frame on the wire (type -100, 0x10 B). [inferred]
+struct sNetworkControlMessage {
+    int          type;                 // +0x00
+    int          gameId;               // +0x04 whose controller
+    cControlData data;                 // +0x08
+    unsigned int frame;                // +0x0c
+};
+
 // Internal records (defined in src/network/Network.cpp: they hold SDK types). [inferred] names.
 struct cNetDeviceRecord;               // 0x90: GUID guid; char name[0x80]          (EnumerateDevices)
 struct cNetProviderRecord;             // 0x9c: GUID guid; char name[0x80]; int f90, f94, f98
 struct cNetSessionRecord;              // 0xd0: DPN_APPLICATION_DESC; 2 x IDirectPlay8Address*; char name[0x80]
 
+// One DirectPlay message as it waits in the ring buffer (0x14 B; 0x004f3010 builds it, Push copies it). [inferred]
+struct sNetworkMessage {
+    void*         userContext;         // +0x00  the three arguments of the DirectPlay message handler
+    unsigned long messageId;           // +0x04  DPN_MSGID_*
+    void*         data;                // +0x08  DPNMSG_* record
+    int           size;                // +0x0c  bytes of that record to queue, 0 = handle at once
+    int           lobby;               // +0x10  1 = from the lobby interface
+};
+
 // [inferred] incoming-message ring buffer embedded at manager+0x9c (0x24 B; packet s4). Methods have
 // ledger rows, PC-only, no PS2 symbol: names [inferred].
 struct cNetRingBuffer {
-    int   guard;                       // +0x00 spin test-and-set
+    volatile int guard;                // +0x00 spin test-and-set
     char* base;                        // +0x04
     char* read;                        // +0x08
     char* write;                       // +0x0c
@@ -61,8 +80,11 @@ struct cNetRingBuffer {
     int   bytesUsed;                   // +0x18
     int   bytesHeld;                   // +0x1c bytes held by the last Pop
     int   count;                       // +0x20 message count
-    int   Pop(void** msg);             // [inferred] 0x004f40d0, returns 1/0
+    void  Initialise(int bytes);       // [inferred] 0x004f3e70
     void  Shutdown();                  // [inferred] 0x004f3eb0: guard, FreeMemory(base), base = 0 (cNetworkManager::Shutdown)
+    int   Reserve(int bytes, int* used);   // [inferred] 0x004f3ef0: adds bytes to *used if the buffer has room
+    int   Push(sNetworkMessage* msg);  // [inferred] 0x004f3f20, returns 1/0
+    int   Pop(void** msg);             // [inferred] 0x004f40d0, returns 1/0
 };
 
 // [inferred] 64-entry sent-message tracker embedded at manager+0xf0 (0x140 B; packet s4). Same shape as
@@ -70,6 +92,8 @@ struct cNetRingBuffer {
 struct cNetMessageTracker {
     unsigned int ids[0x40];            // +0x000
     char         inUse[0x40];          // +0x100
+    void Initialise();                 // [inferred] 0x004f4870
+    unsigned int* GetTracker();        // [inferred] 0x004f4890: a free entry, 0 when full
     void Update();                     // [inferred] 0x004f48c0
 };
 
@@ -83,37 +107,100 @@ struct cNetPlayerRecord {                 // 0x250, POD (no ctor/dtor); layout: 
     int           isHost;                 // +0x028 DPNPLAYER_HOST (0x004f3236; GetHostPlayerGameID scans ==1) [inferred]
     char          _gap2c[0x44 - 0x2c];    // +0x02c untouched by every measured body
     struct cController* controller;       // +0x044 the controller RegisterController binds to this record
-    unsigned int  receivedFrames[0x40];   // +0x048 frames received from this player (writer 0x004f44c0; -1 on create)
-    unsigned int  sentFrames[0x40];       // +0x148 frames sent/relayed for this player (0x004f4190, 0x004f44c0)
-    int           sentCursor;             // +0x248 wraps at 0x40
-    int           receivedCursor;         // +0x24c wraps at 0x40
+    volatile unsigned int receivedFrames[0x40];   // +0x048 frames received from this player (writer 0x004f44c0; -1 on create)
+    volatile unsigned int sentFrames[0x40];       // +0x148 frames sent/relayed for this player (0x004f4190, 0x004f44c0)
+    volatile int  sentCursor;             // +0x248 wraps at 0x40
+    volatile int  receivedCursor;         // +0x24c wraps at 0x40
+
+    // [inferred], always inlined
+    void AddReceivedFrame(unsigned int frame)
+    {
+        receivedFrames[receivedCursor] = frame;
+        receivedCursor++;
+        if (receivedCursor == 0x40)
+            receivedCursor = 0;
+    }
+    void AddSentFrame(unsigned int frame)
+    {
+        sentFrames[sentCursor] = frame;
+        sentCursor++;
+        if (sentCursor == 0x40)
+            sentCursor = 0;
+    }
+};
+
+// One sent message whose outcome is still wanted (0x10 B). [inferred] names.
+struct cNetMsgStatus {
+    cNetMsgStatus() { Reset(); }
+    void Reset() { id = 0; handle = 0; status = 0; }
+    void Cancel(IDirectPlay8Peer* peer);           // [inferred] 0x004f3b00
+    void Start(unsigned short msgId);              // [inferred] 0x004f3b20
+
+    unsigned short id;                             // +0x00
+    unsigned long  handle;                         // +0x04 DPNHANDLE of the asynchronous SendTo
+    int            status;                         // +0x08 0 free, 1 being sent, 2 sent, 3 failed
+    unsigned long  startTime;                      // +0x0c timeGetTime()
 };
 
 // [local view] sent-message status table embedded at manager+0xc0 (packet s6): +0x00 hand-rolled
-// test-and-set guard (s6.2), +0x04 items, +0x08 capacity, +0x0c used; 16 B records, u16 id at +0,
-// u32 status at +8. Both helpers have ledger rows (IDENTIFIED, names unrecoverable).
+// test-and-set guard (s6.2), +0x04 items, +0x08 capacity, +0x0c used. Names unrecoverable.
 // +0x10: the eviction limit Expire compares `used` against (0x004f3dd0; discovery Network.md s4).
 struct cNetMsgStatusTable {
-    int guard;
-    int items;
+    volatile int   guard;
+    cNetMsgStatus* items;
     int capacity;
     int used;
     int limit;                                     // +0x10 [inferred name]
+    void Initialise(int numItems);                 // [inferred] 0x004f3b40
+    void Shutdown(IDirectPlay8Peer* peer);         // [inferred] 0x004f3ba0: cancels each live entry, then every send, frees items
+    cNetMsgStatus* Allocate(unsigned short msgId); // [inferred] 0x004f3c20, 0 when full
+    int  SetResult(unsigned short msgId, int error);   // [inferred] 0x004f3c90, returns 1 if the message is known
     unsigned int GetStatus(unsigned short msgId);  // [local] FUN_004f3d00
     void FreeEntry(unsigned short msgId);          // [local] FUN_004f3d60
     void Expire();                                 // [inferred] 0x004f3dd0 (timeGetTime eviction)
-    void Shutdown(IDirectPlay8Peer* peer);         // [inferred] 0x004f3ba0: cancels each live entry, then peer slot +0x14 (CancelAsyncOperation(0, 4)), frees items
 };
 
-// [local view] pending-message table embedded at manager+0x70 (packet s6): +0x00 guard (same
-// idiom), +0x08 record base (stride 12 B), +0x0c count.
+// A packet as it goes on the wire (0x004f3980 fills it). [inferred] names.
+struct cNetPacket {
+    int            size;                           // +0x00 whole packet, this header included; the message follows it
+    unsigned short checksum;                       // +0x04 sum of every byte, taken while this is 0
+    unsigned short id;                             // +0x06 message id, never below 0x10
+};
+
+// One entry of the packet pool (0xc B). [inferred] names.
+struct cNetPacketSlot {
+    cNetPacketSlot() { packet = 0; inUse = 0; size = 0; }
+    unsigned short GetId()
+    {
+        if (inUse == 1)
+            return packet->id;
+        return 0;
+    }
+
+    cNetPacket* packet;                            // +0x00
+    int         inUse;                             // +0x04
+    int         size;                              // +0x08 room for the packet
+};
+
+// [local view] pending-message table embedded at manager+0x70 (0x2c B; packet s6): a pool of packet buffers in
+// three sizes, a quarter of them small, half of them medium, a quarter large.
 struct cNetPendingTable {
-    int   guard;
-    int   pad04;
-    void* base;
-    int   count;
-    void ReleasePendingMessage(unsigned short msgId, int flag); // [local] FUN_004f3a90, 2nd arg unread (s5.4)
+    volatile int    guard;                         // +0x00
+    char*           memory;                        // +0x04 "Network packets"
+    cNetPacketSlot* slots;                         // +0x08 the small ones first, then medium, then large
+    int             count;                         // +0x0c
+    int             smallSize;                     // +0x10
+    int             mediumSize;                    // +0x14
+    int             largeSize;                     // +0x18
+    int             numSmall;                      // +0x1c
+    int             numMedium;                     // +0x20
+    int             numLarge;                      // +0x24
+    unsigned short  lastId;                        // +0x28 id of the newest packet; 0x10 in the ctor (0x004b148a)
+    void Initialise(int numPackets, int maxSize, int typicalSize);   // [inferred] 0x004f3820
     void Shutdown();                                             // [inferred] 0x004f3930: guard, free +0x08 and +0x04 blocks
+    cNetPacket* CreatePacket(const void* data, int size);        // [inferred] 0x004f3980, 0 when no buffer is free
+    cNetPacket* FindBuffer(int size);                            // [inferred] 0x004f3a30
+    void ReleasePendingMessage(unsigned short msgId, int flag); // [local] FUN_004f3a90, 2nd arg unread (s5.4)
 };
 
 // Field offsets beyond +0x2c/+0xd8 are cited inline; all measured from the 2026-10-18 row bodies.
@@ -187,10 +274,7 @@ struct cNetworkManager {
     int   m_maxDevices;                             // +0x64  config+8
     int   m_numDevices;                             // +0x68  EnumerateDevices
     int   pad6c;                                    // +0x6c  ctor 0, meaning unidentified
-    cNetPendingTable pendingTable;                  // +0x70  (0x28 B; the view models +0x00..+0x0f)
-    int   pad80[6];                                 // +0x80..+0x97 rest of the pending table (Init 0x004f3820)
-    short pad98;                                    // +0x98  = 0x10 in the ctor (0x004b148a), meaning unidentified
-    short pad9a;                                    // +0x9a
+    cNetPendingTable pendingTable;                  // +0x70  (0x2c B)
     cNetRingBuffer m_incoming;                      // +0x9c  incoming-message ring buffer
     cNetMsgStatusTable msgTable;                    // +0xc0
     volatile int m_sessionsLock;                    // +0xd4  spin guard, GetSessions 0x004b258a: the wait loop re-loads it
@@ -206,8 +290,28 @@ struct cNetworkManager {
 
     // helpers this batch CALLS but does not own (bodies are other IDENTIFIED ledger rows):
     cNetPlayerRecord* GetLocalPlayerRecord();       // [local] FUN_004b26f0, thiscall 0 args (s5.1/s7)
-    void ProcessMessage(void *msg);                 // [inferred] 0x004f3100 (0x40a B, switch on msg type)
-    long HandleMessage(void* a, unsigned long b, void* c, int d); // [inferred] 0x004f3010 DirectPlay message entry (compiland B; NetworkB.md) -- placeholder
+    // Table helpers of the DirectPlay message handler; PC-only, names [inferred].
+    cNetPlayerRecord* AllocatePlayer();                   // 0x004b17e0
+    cNetPlayerRecord* FindPlayer(unsigned long dpnid);    // 0x004b1810
+    cNetSessionRecord* AllocateSession();                 // 0x004b1910
+    void RemoveSession(cNetSessionRecord* session);       // 0x004b1960
+    unsigned long GetPlayerDpnid(int gameId);             // 0x004b2670
+    unsigned long GetHostDpnid();                         // 0x004b26b0
+    void SetPlayerGameID(unsigned long dpnid, int gameId); // 0x004b2790
+    unsigned long GetLocalDpnid();                        // 0x004b27e0
+    long ProcessMessage(sNetworkMessage* msg);      // [inferred] 0x004f3100 (0x40a B, switch on msg type)
+    long HandleMessage(void* userContext, unsigned long messageId, void* data, int lobby); // [inferred] 0x004f3010 DirectPlay message entry
+    int  GetMessageSize(unsigned long messageId, int lobby);     // [inferred] 0x004f3080: bytes to queue, 0 = handle at once
+    void ProcessInternalMessage(int* msg, int size, int sender); // [inferred] 0x004f3550: the messages with a negative type
+    void AnnouncePlayerGameID(unsigned long dpnid, int gameId);  // [inferred] 0x004f3620
+    void ReceiveControlData(sNetworkControlMessage* msg, int sender);   // [inferred] 0x004f44c0 (-100)
+    void SendRequestedControlData(int* msg, int sender);         // [inferred] 0x004f4600 (-1000)
+    int  HasStopFrameArrived(int unused);                        // [inferred] 0x004f47c0
 };
+
+// The handlers Initialise (0x004b1684 / 0x004b16ac), CloseClient and CloseServer give to DirectPlay: the PFNDPNMESSAGEHANDLER
+// type spelled without windows.h. Names [inferred].
+long __stdcall NetworkPeerMessageHandler(void* userContext, unsigned long messageId, void* data);    // 0x004f2fd0
+long __stdcall NetworkLobbyMessageHandler(void* userContext, unsigned long messageId, void* data);   // 0x004f2ff0
 
 #endif // LR2_NETWORKMANAGER_H

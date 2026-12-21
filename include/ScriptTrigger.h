@@ -55,9 +55,12 @@ struct cScriptTrigger : cObject {
     void Render();               // 0x0047ed20
 };
 typedef char _chk_cScriptTrigger_size[(sizeof(cScriptTrigger) == 0x188) ? 1 : -1];
-struct cRegisterScriptTrigger {
-    void *MakeGameObj(int version, void *initData);   // 0x47ee00  new(0x188) + cScriptTrigger ctor
+#include "ClassRegistration.h"   // cClassRegistration
+struct cRegisterScriptTrigger : cClassRegistration {
+    cRegisterScriptTrigger() : cClassRegistration((char *)"cScriptTrigger") {}
+    virtual void *MakeGameObj(int version, void *initData);   // 0x47ee00  new(0x188) + cScriptTrigger ctor
 };
+extern cRegisterScriptTrigger gRegisterScriptTrigger;   // 0x00572d20
 
 extern float g_three_53325c;       // 0x0053325c  (= 3.0f) marker height offset
 

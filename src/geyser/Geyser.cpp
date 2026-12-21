@@ -10,13 +10,15 @@
 #include "Renderer.h"    // cRenderer::UnloadTexture (0x4c0ee0)
 #include "Maths.h"       // Vector (the spawn position copied into +0xc)
 #include "Overlay.h"     // cBGRA (the particle tint stored at +0x24)
+#include "EffectRenderer.h"   // cEffectRenderer, the vtable-only base
 #include "MathsConstants.h"
 extern void Fatal(const char *fmt, ...);   // 0x004ab2a0 (Debug Handling.cpp)
 // The starvation message is a pooled literal, homed in src/data/StringConstants.cpp. Our text was
 // "Not enough Particals to generate a Geyser\n" (0 occurrences in the whole image); the OG pushes
 // 0x0054788c at 0x00477ed0, i.e. "...the Geyser effect\r\n" -- a CR+LF terminator, not a bare LF.
 
-struct cGeyserObject {
+struct cGeyserObject : cEffectRenderer {
+    cGeyserObject();
     // ROTATION FIXED t539. The declaration now matches the REAL vtable at .rdata 0x00532f80, which was
     // read TWICE this tick by independent routes -- Ghidra (`memory read` / `listing`) and a direct
     // PE-section decode of `docs/reference/LR2/LEGO Racers 2.exe` -- and both agree slot for slot:
@@ -37,7 +39,7 @@ struct cGeyserObject {
     // `call dword ptr [eax+#]` and in `lea esi,[ecx+#]`, i.e. precisely the slot index and the start
     // offset that distinguish these four bodies.
     virtual void Initialise();                // slot 0 = 0x004775a0
-    virtual void Update();                    // slot 1 = 0x00477830
+    virtual int  Update();                    // slot 1 = 0x00477830
     virtual void Render();                    // slot 2 = 0x00477f20
     virtual void RenderDirectly(void *ctx);   // slot 3 = 0x00477f50 -- VTABLE-ATTESTED (was `V3`)
     virtual void Shutdown();                  // slot 4 = 0x004777a0
@@ -46,7 +48,7 @@ struct cGeyserObject {
 
     // DATA (03.12.2026, from GetParticles/Shutdown/Render/RenderDirectly; size 0x298 = the ctor's malloc).
     // Names [inferred] from the writes in GetParticles unless noted.
-    int        _unk04;              // +0x004  not touched by any reconstructed body (TODO)
+    float      m_04;                // +0x004  4.0f, set only by the ctor (TODO)
     int        m_active;            // +0x008  GetParticles: 1
     Vector     m_pos;               // +0x00c  spawn position (Render hands &m_pos to cRenderer::GetZOrder)
     char       _unk18[0x24 - 0x18]; // +0x018  not touched by any reconstructed body (TODO)
@@ -56,12 +58,18 @@ struct cGeyserObject {
     float      m_rateA;             // +0x030  GetParticles: 30.0f
     float      m_rateB;             // +0x034  GetParticles: 10.0f
     cParticle *m_particles[0x80];   // +0x038  the 128 claimed water particles
-    char       _unk238[0x288 - 0x238];
+    cTextureRect m_frames[4];       // +0x238  one per texture
     int        m_textures[4];       // +0x288  texture handles (Shutdown unloads them back to front)
 };
 typedef char _chk_cGeyserObject_particles[((unsigned)&((cGeyserObject *)0)->m_particles == 0x38) ? 1 : -1];
 typedef char _chk_cGeyserObject_size[(sizeof(cGeyserObject) == 0x298) ? 1 : -1];
 
+
+// cGeyserObject::cGeyserObject()  (OG 0x00477550, 0x4e bytes)
+cGeyserObject::cGeyserObject()
+    : m_04(4.0f)
+{
+}
 
 // cGeyserObject::Render()  (OG 0x00477f20, 0x2e bytes; vtable slot 2 of the cEffectRenderer family) -- when the
 // geyser owns particles (@+0x38), dispatch the batch through the renderer context (cRenderer+0x7c) vtable slot 0,

@@ -73,4 +73,6 @@ public:
     void RenderAll(unsigned int delta);                 // FUN_004aa8e0 [inferred]
 };
 
+void ShutDownAllObjects();   // 0x004a3ca0 [inferred], ShutDownAllObjects on the master list (engine shutdown 0x004f6360)
+
 #endif // LR2_OBJECTLIST_H

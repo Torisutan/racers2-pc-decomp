@@ -57,6 +57,13 @@ cStartLightsManager::~cStartLightsManager()
 {
 }
 
+// cStartLightsManager::cStartLightsManager(sInitCObject*)  (OG 0x0040f320, 0x70 bytes; PS2 takes sInitStartLightsManager*)
+cStartLightsManager::cStartLightsManager(sInitCObject *init)
+    : cObject(9, init, 0), m_checkPoint(0), m_lights(this), m_sequence(-1), m_sound321(0), m_soundGo(0),
+      m_coloursInitialised(0)
+{
+}
+
 // cStartOfRace::cStartOfRace(sInitStartOfRace*) (PC 0x00410340, PAL 0x002b4f00)
 cStartOfRace::cStartOfRace(sInitStartOfRace *init)
     : cObject(9, init, 0), m_state(6), m_elapsedTime(0.0f), m_lightsMgr(0)
@@ -88,15 +95,15 @@ void cStartLightsManager::ShutDownObject()
 void cStartLightsManager::RemoveStartSounds()
 {
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    cSoundEffect *h = m_sounds[1];
+    cSoundEffect *h = m_soundGo;
     if (h != 0) {
         ss->SfxRemoveSound((cSoundEffect *)h);
-        m_sounds[1] = 0;
+        m_soundGo = 0;
     }
-    h = m_sounds[0];
+    h = m_sound321;
     if (h != 0) {
         ss->SfxRemoveSound((cSoundEffect *)h);
-        m_sounds[0] = 0;
+        m_sound321 = 0;
     }
 }
 
@@ -130,8 +137,8 @@ void cStartLightsManager::End()
     SetLightColour(2, 0);
     cStartLights *lights = &m_lights;
     lights->Shutdown();
-    m_sounds[0]->StopSound();
-    m_sounds[1]->StopSound();
+    m_sound321->StopSound();
+    m_soundGo->StopSound();
 }
 
 #include "Lighting.h"   // cLight::SwitchLight 0x004bed30 (oracle-attested, byte-DONE in src/lighting)
@@ -225,19 +232,19 @@ int cStartLightsManager::UpdateObject(float dt)
         cSoundEffect *sound = 0;
         switch (m_sequence) {
         case 1:
-            sound = m_sounds[0];
+            sound = m_sound321;
             SetLightColour(0, 1);
             break;
         case 2:
-            sound = m_sounds[0];
+            sound = m_sound321;
             SetLightColour(1, 1);
             break;
         case 3:
-            sound = m_sounds[0];
+            sound = m_sound321;
             SetLightColour(2, 1);
             break;
         case 4:
-            sound = m_sounds[1];
+            sound = m_soundGo;
             SetLightColour(0, 2);
             SetLightColour(1, 2);
             SetLightColour(2, 2);
@@ -678,7 +685,7 @@ void cStartLightsManager::Begin(int mode)
 // guard/destructor registration, with the original sound descriptor constructor.
 void cStartLightsManager::LoadStartSounds()
 {
-    if (m_sounds[0] == 0 && m_sounds[1] == 0) {
+    if (m_sound321 == 0 && m_soundGo == 0) {
         cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
         String24 name321("321");
         String24 nameGo("Go");
@@ -688,8 +695,8 @@ void cStartLightsManager::LoadStartSounds()
         static sInitSoundEffect EffectGo(nameGo, FilenameGo, m_objName);
         sound->SfxAddSound(&Effect321, this, 0);
         sound->SfxAddSound(&EffectGo, this, 0);
-        m_sounds[0] = sound->SfxGetSound(this, &name321);
-        m_sounds[1] = sound->SfxGetSound(this, &nameGo);
+        m_sound321 = sound->SfxGetSound(this, &name321);
+        m_soundGo = sound->SfxGetSound(this, &nameGo);
     }
 }
 

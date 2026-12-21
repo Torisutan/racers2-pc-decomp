@@ -20,6 +20,17 @@ struct cInputDevice;
 // i.e. an inline zeroing default ctor.
 struct cPhysicsTimeInfo {
     cPhysicsTimeInfo() : m_sec(0), m_usec(0), m_elapsedSec(0), m_elapsedUsec(0), m_ticks(0), m_elapsedTicks(0) {}
+    // Borrows whole seconds from m_sec while m_usec is negative. [inferred], always inlined
+    cPhysicsTimeInfo &operator-=(const cPhysicsTimeInfo &other)
+    {
+        m_usec -= other.m_usec;
+        while (m_usec & 0x80000000) {
+            m_usec += 1000000;
+            m_sec--;
+        }
+        m_sec -= other.m_sec;
+        return *this;
+    }
     int m_sec;            // +0x00
     int m_usec;           // +0x04
     int m_elapsedSec;     // +0x08
@@ -57,6 +68,9 @@ struct cControlInterface {
     unsigned        field88;     // +0x88  timing: recorded start, microseconds (both builds compare it unsigned)
     int             field8c_90[2]; // +0x8c..0x93
     int             field94;     // +0x94  timing: recorded start, ticks
+    int             field98;     // +0x98
+    cPhysicsTimeInfo m_stopWatchStart;   // +0x9c [inferred]
+    cPhysicsTimeInfo m_stopWatchTime;    // +0xb4 [inferred]
 
     // Slot names are PS2-attested via the derived cPS2ControlInterface::__vt (0x0039a6b8); the base's own
     // table (0x0039a6d8) is all pure. Lock returns the token Unlock takes back (Restart spins until non-zero).
@@ -97,6 +111,8 @@ struct cControlInterface {
     void GetTime(struct cPhysicsTimeInfo &info);
     void GetRealTimePhysicsFrame(unsigned int &sec, unsigned int &usec, unsigned int &ticks);
     int  GetRealTimeInputFrame();
+    void StartStopWatch();                                       // 0x004b9030 [inferred]: notes the time in +0x9c
+    void GetStopWatch(unsigned int &sec, unsigned int &usec);    // 0x004b9040 [inferred]: time since then
     int  GetInputDelay() { return field1c; }   // [inferred]
 };
 

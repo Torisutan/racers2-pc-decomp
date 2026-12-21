@@ -41,7 +41,7 @@ struct cClassRegister {
     // GetClassRegistration__14cClassRegisterFRC8String24 (ClassRegister.cpp). Like `Register` below it
     // carries no address of its own because it sits in the map's ADDRESS-LESS symbol list; the PC
     // address is pinned by ObjectFactory's own first call. Returns the registration or null.
-    struct cClassRegistration *GetClassRegistration(const String24 &name);   // 0x004bd150 [declared-only]
+    struct cClassRegistration *GetClassRegistration(const String24 &name);   // 0x004bd150
     // 0x004bd0d0 -- sorted-insert a cClassRegistration into the table at 0x0067a1d0, keeping the count
     // at 0x0067a314. Every cRegisterX ctor reaches it through cClassRegistration's base ctor.
     //
@@ -54,6 +54,10 @@ struct cClassRegister {
     // ADDRESS-LESS symbol list -- the second entry class, which names PC functions the PS2 inlined -- so
     // grepping the addressed table alone finds nothing and looks like proof of absence.
     void Register(struct cClassRegistration *reg);
+
+    // Sorted by name. STATIC: Register and GetClassRegistration never read `this`. Names [inferred].
+    static struct cClassRegistration *m_classes[81];   // 0x0067a1d0, up to the count
+    static unsigned int m_numClasses;                  // 0x0067a314
 };
 extern cClassRegister g_classRegister;   // 0x0067a1cc
 
