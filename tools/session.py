@@ -164,6 +164,10 @@ def cmd_start(a):
     print(live_claims if (rc == 0 and live_claims.strip()) else ("- none" if rc == 0 else
           f"- COULD NOT READ shared claims (coord.py exit {rc}) - treat every queued TU as possibly taken; "
           "`lr2 claim` will still refuse a BUSY target"))
+    # Conversations with collaborators (questions to this person, answers to their items): only unseen entries,
+    # capped, one line when nothing is new. Answer with `journal.py reply <id> "..." [--close]`.
+    rc_in, inbox = run("inbox.py", show=False)
+    print("\n" + (inbox.strip() if rc_in == 0 and inbox.strip() else f"inbox: could not read (exit {rc_in})"))
     for sec in ("Next action", "Raw-cleanup queue", "Match queue"):
         s = state_section(sec)
         if s:
