@@ -4,6 +4,7 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
+#include <math.h>        // sqrt
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -35,7 +36,19 @@ void *cRegisterBergAIObject::MakeGameObj(int version, void *initData)
 #include "RaceData.h"   // gpRaceData
 
 // Berg reset halves this speed before applying the race difficulty.
+// Steering tuning. [inferred] names, retail order.
+static const float LineSteerDamping = 0.5f;  // 0x00531ee4  share of the line offset that is not steered away
+static const float LineBrakeDistance = 9.0f; // 0x00531ee8
+static const float LineBrakeOffset = 0.6f;   // 0x00531eec  offset as a share of the line width
+static const float AvoidTurnAngle = 50.0f;   // 0x00531ef0  degrees
+static const float MaxOffLineTime = 1.5f;    // 0x00531ef4
+static const float AvoidTime = 0.21f;        // 0x00531ef8  time spent in state 2
+static const float MaxStuckTime = 2.5f;      // 0x00531efc  seconds on one node before giving up
+static const float CornerCoastSpeed = 15.0f; // 0x00531f04
+static const float AvoidBrakeSpeed = 30.0f;  // 0x00531f08
 static const float BergMaxSpeed = 42.0f;   // 0x00531f0c [name inferred]
+static const float CheckpointCoastSpeed = 20.0f;   // 0x00531f10
+static const float AvoidMinSpeed = 5.0f;           // 0x00531f14
 
 // cBergAIObject::ResetObject (OG 0x00453500; PAL 0x0035dff0). Same reset as cMechAIObject's, plus the smash timers.
 void cBergAIObject::ResetObject()
@@ -63,7 +76,7 @@ void cBergAIObject::ResetObject()
     m_cutSceneState = 1;
     m_reachedTarget = 1;
     m_recoverTimer = 0.0f;
-    m_smashing = 0;
+    m_smashing = 0.0f;
     m_smashCooldown = 10000.0f;
     m_tracked = 0;
     m_i1f8 = 1;
@@ -172,7 +185,7 @@ void cBergAIObject::BergSMASH()
     gTheGameManager.m_weaponsMgr->ProcessMessage(LRMSG_PlayerFiresWeapon,
         ((cBergSkeleton *)m_mobile)->m_racer);
     float c = m_smashCooldown - g_pt05_52fae0;
-    m_smashing = 0;
+    m_smashing = 0.0f;
     m_smashCooldown = c;
     if (c < g_one52f2d0)
         m_smashCooldown = 1.0f;
@@ -181,6 +194,272 @@ void cBergAIObject::BergSMASH()
 // The percept classes ExaminePerception tries, in order: checkpoints (5), then obstacles (0).
 // LR2.MAP: PerceptPriority (object,local) .rodata, 8 bytes, this compiland.
 static const int PerceptPriority[2] = { 5, 0 };   // 0x00531f18
+
+// cBergAIObject::UpdateObject(float)  (OG 0x00453640, 0x403; PS2 0x0035e120) -- remember a good position every two seconds,
+// spread the look-around work over a 25-tick cycle, then run the current state.
+int cBergAIObject::UpdateObject(float dt)
+{
+    if (gTheGameManager.m_gameMode == 3)
+        return 0;
+
+    m_checkpointElapsed += dt;
+    m_recoverTimer -= dt;
+    if (m_recoverTimer < 0.0f) {
+        m_spawnPos = *m_mobile->GetPosition();
+        m_spawnOri = *m_mobile->GetQuaternion();
+        m_recoverTimer = 2.0f;
+    }
+    m_smashing += dt;
+    if (m_smashing > m_smashCooldown)
+        BergSMASH();
+
+    m_i1f8++;
+    if (m_i1f8 & 1) {
+        Matrix *m = m_mobile->GetRotationMat();
+        Vector heading;
+        float hx = m->m[2];
+        heading.x = hx;
+        float hy = m->m[5];
+        heading.y = hy;
+        float hz = m->m[8];
+        heading.z = hz;
+        m_velocityDirection = m_mobile->m_vel;
+        if (m_supervisor->m_i58 > 0 && m_section) {
+            m_prevSection = m_section;
+            m_prevSectionNode = m_sectionNode;
+            m_supervisor->FindNextPoint(&m_section, &m_sectionNode, *m_mobile->GetPosition(), heading, m_lineDirection,
+                                        0, 0);
+        }
+        if (m_velocityDirection.GetLengthSquared() < 0.001f)
+            m_speed = 0.0f;
+        else
+            m_speed = m_velocityDirection.Normalise();
+    }
+    if (m_i1f8 == 25)
+        m_i1f8 = 0;
+
+    if (m_supervisor->m_i58 > 0 && m_section) {
+        float floor = m_section->m_fA4;
+        if (m_mobile->GetPosition()->y < floor) {
+            m_prevSection = m_section;
+            m_prevSectionNode = m_sectionNode;
+            m_supervisor->FindWhereIAm(&m_section, &m_sectionNode, *m_mobile->GetPosition());
+            floor = m_section->m_fA4;
+            Vector *pos = m_mobile->GetPosition();
+            if (floor - 100.0f > pos->y)
+                PinkMe();
+        }
+    }
+
+    if (m_i1f8 == 1)
+        PerceiveEnvironment();
+    if (m_i1f8 == 9) {
+        if (gTheGameManager.m_gameMode == 4)
+            CheckpointTest(m_checkpointElapsed);
+        m_checkpointElapsed = 0.0f;
+    }
+    if (m_i1f8 == 17 && m_cutSceneState == 0)
+        ExaminePerception();
+
+    switch (m_state) {
+    case 7:
+        Recovering();
+        break;
+    case 2:
+    case 5:
+    case 6:
+        m_windUpTimer -= dt;
+        if (m_windUpTimer < 0.0f) {
+            m_state = 1;
+            m_cutSceneState = 0;
+        }
+        break;
+    }
+
+    if (m_state != 0 && m_state != 7 && m_supervisor->m_i58 > 0 && m_section) {
+        if (m_prevSection == m_section && m_prevSectionNode == m_sectionNode)
+            m_stuckTime += dt;
+        else
+            m_stuckTime = 0.0f;
+    }
+
+    if (m_state == 0) {
+        m_windUpTimer -= dt;
+        if (m_windUpTimer < 0.0f) {
+            m_state = 1;
+            m_cutSceneState = 0;
+        }
+    } else if (m_stuckTime > MaxStuckTime) {
+        m_control.m_axis[0] = 127;
+        m_control.SetButton(1, 0);
+        m_control.SetButton(4, 1);
+        PinkMe();
+        m_cutSceneState = 1;
+        m_stuckTime = 0.0f;
+    } else {
+        DecideWhereToGo(dt);
+    }
+
+    if (m_weaponTime > 0.0f)
+        m_weaponTime -= dt;
+    else
+        m_control.SetButton(8, 0);
+    return 1;
+}
+
+// cBergAIObject::DecideWhereToGo(float)  (OG 0x00453a60, 0x605) -- steer in the ground plane towards the racing line's
+// averaged curve (state 1) or the stored direction. On the line the steering is pulled towards its middle; the
+// pedals follow the distance from the line and the slowdown of the node. Lost for 1.5 s: state 7 (Recovering).
+void cBergAIObject::DecideWhereToGo(float dt)
+{
+    cAISection::sAINode *node = 0;
+    if (m_supervisor->m_i58 > 0 && m_section)
+        node = &m_section->m_nodes[m_sectionNode];
+
+    Vector dir;
+    if (m_state == 1) {
+        Matrix *m = m_mobile->GetRotationMat();
+        Vector heading;
+        float hx = m->m[2];
+        heading.x = hx;
+        float hy = m->m[5];
+        heading.y = hy;
+        float hz = m->m[8];
+        heading.z = hz;
+        if (m_supervisor->m_i58 > 0 && m_section)
+            m_supervisor->GetAverageCurve(&m_section, &m_sectionNode, *m_mobile->GetPosition(), m_lineDirection, dir,
+                                          0, heading);
+        else
+            dir = m_steeringDirection;
+    } else {
+        dir = m_steeringDirection;
+    }
+
+    Matrix *m = m_mobile->GetRotationMat();
+    Vector axis;
+    float ax = m->m[2];
+    axis.x = ax;
+    float ay = m->m[5];
+    axis.y = ay;
+    float az = m->m[8];
+    axis.z = az;
+    axis.y = 0.0f;
+    dir.y = 0.0f;
+    if (dir.GetLengthSquared() < 0.001f)
+        dir = Vector(0.0f, 0.0f, 1.0f);
+    if (axis.GetLengthSquared() < 0.001f)
+        axis = Vector(0.0f, 0.0f, 1.0f);
+    axis.Normalise();
+    dir.Normalise();
+
+    float alignment = dir.y * axis.y + dir.x * axis.x + dir.z * axis.z;
+    if (alignment > 1.0f)
+        alignment = 1.0f;
+    else if (alignment < -1.0f)
+        alignment = -1.0f;
+    float steer = (float)sqrt(1.0f - alignment);
+
+    m = m_mobile->GetRotationMat();
+    float rx = m->m[0];
+    axis.x = rx;
+    float ry = m->m[3];
+    axis.y = ry;
+    float rz = m->m[6];
+    axis.z = rz;
+    axis.y = 0.0f;
+    if (axis.GetLengthSquared() < 0.001f)
+        axis = Vector(1.0f, 0.0f, 0.0f);
+    axis.Normalise();
+    if (dir.y * axis.y + dir.x * axis.x + dir.z * axis.z < 0.0f)
+        steer = -steer;
+
+    if (m_state == 1 && node) {
+        axis = node->pos;
+        axis -= *m_mobile->GetPosition();
+        axis.y = 0.0f;
+        Vector tangent = node->dir;
+        if (m_lineDirection == 0) {
+            tangent.x = -tangent.x;
+            tangent.z = -tangent.z;
+        }
+        Vector up(0.0f, 1.0f, 0.0f);
+        Vector lateral;
+        CrossProduct(lateral, up, tangent);
+        lateral.Normalise();
+
+        float offset = lateral.z * axis.z;
+        offset += lateral.x * axis.x;
+        offset += lateral.y * axis.y;
+        float leftWidth = node->leftWidth;
+        float rightWidth = node->rightWidth;
+        float distance;
+        if (offset >= 0.0f) {
+            distance = offset;
+            if (m_lineDirection) {
+                offset /= leftWidth;
+                float pull = LineSteerDamping;
+                pull *= offset;
+                steer += offset - pull;
+            } else {
+                offset /= rightWidth;
+                float pull = LineSteerDamping;
+                pull *= offset;
+                steer += offset - pull;
+            }
+        } else {
+            distance = -offset;
+            offset = distance;
+            if (m_lineDirection)
+                offset /= rightWidth;
+            else
+                offset /= leftWidth;
+            float pull = LineSteerDamping;
+            pull *= offset;
+            steer -= offset - pull;
+        }
+
+        if (distance < LineBrakeDistance && offset > LineBrakeOffset && m_speed > CornerCoastSpeed) {
+            m_control.SetButton(2, 1);
+            steer *= m_targetDist + 1.0f;
+            m_windUpTimer += dt;
+        } else if (offset > 1.0f) {
+            m_control.SetButton(1, 0);
+            steer *= m_targetDist + 1.0f;
+            m_windUpTimer += dt;
+        } else {
+            m_control.SetButton(2, 0);
+            m_control.SetButton(1, 1);
+            m_control.SetButton(4, 0);
+            m_windUpTimer = 0.0f;
+        }
+
+        if (node->slowdown > 0) {
+            float corner = 1.0f - node->slowdown * 0.00125f;
+            float coastSpeed = (BergMaxSpeed - CornerCoastSpeed) * corner + CornerCoastSpeed;
+            float brakeSpeed = (BergMaxSpeed - AvoidBrakeSpeed) * corner + AvoidBrakeSpeed;
+            if (m_speed > brakeSpeed)
+                m_control.SetButton(2, 1);
+            else if (m_speed > coastSpeed)
+                m_control.SetButton(1, 0);
+        }
+        if (m_speed > m_speedThreshold)
+            m_control.SetButton(1, 0);
+
+        if (m_windUpTimer > MaxOffLineTime) {
+            m_prevSection = m_section;
+            m_prevSectionNode = m_sectionNode;
+            m_supervisor->FindWhereIAm(&m_section, &m_sectionNode, *m_mobile->GetPosition());
+            m_state = 7;
+        }
+    }
+
+    float axisValue = steer;
+    if (steer < -1.0f)
+        axisValue = -1.0f;
+    else if (steer > 1.0f)
+        axisValue = 1.0f;
+    m_control.m_axis[0] = (signed char)(axisValue * 127.0f);
+}
 
 // cBergAIObject::ExaminePerception()  (OG 0x00454070, 0x172; PS2 ExaminePerception__13cBergAIObjectFv) --
 // when the driven mobile is a racer (type 3): bubble-sort the perceived targets by descending cosAngle,
@@ -241,6 +520,132 @@ void cBergAIObject::ExaminePerception()
         if (!done)
             m_tracked = saved;
     }
+}
+
+// cBergAIObject::DoObstacleAvoid()  (OG 0x004541f0, 0x2a8; PS2 0x0035f330) -- turn away from the tracked obstacle when
+// the mobile is fast enough and would hit it within a second. Returns 1 when the move starts.
+int cBergAIObject::DoObstacleAvoid()
+{
+    if (m_speed < AvoidMinSpeed)
+        return 0;
+
+    Vector target = *m_tracked->GetPosition();
+    float urgency = m_tracked->m_owner->m_occlRadius;
+    float time = ApproxCollisionPredict(target, urgency);
+    if (time > 1.0f)
+        return 0;
+
+    urgency = 1.0f - time;
+    target = *m_tracked->GetPosition();
+    target -= *m_mobile->GetPosition();
+
+    Matrix *m = m_mobile->GetRotationMat();
+    Vector heading;
+    float hx = m->m[2];
+    heading.x = hx;
+    float hy = m->m[5];
+    heading.y = hy;
+    float hz = m->m[8];
+    heading.z = hz;
+
+    Vector dir;
+    if (m_state == 1 && m_supervisor->m_i58 > 0 && m_section)
+        m_supervisor->GetAverageCurve(&m_section, &m_sectionNode, *m_mobile->GetPosition(), m_lineDirection, dir, 0,
+                                      heading);
+    else
+        dir = heading;
+
+    Vector up(0.0f, 1.0f, 0.0f);
+    Vector side;
+    CrossProduct(side, up, target);
+    side.Normalise();
+    float angle = (dir.x * side.x + dir.y * side.y + dir.z * side.z < 0.0f) ? -(AvoidTurnAngle * (PI * (1.0f / 180.0f)))
+                                                                           : AvoidTurnAngle * (PI * (1.0f / 180.0f));
+    float turn = urgency * 0.5f;
+    turn += 0.5f;
+    RotVectorAroundAnAxis(dir, up, turn * angle, 0);
+
+    m_steeringDirection = dir;
+    m_state = 2;
+    m_windUpTimer = AvoidTime;
+    m_control.SetButton(1, 1);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
+    if (m_speed > AvoidBrakeSpeed) {
+        if (urgency > 0.5f)
+            m_control.SetButton(1, 0);
+        if (urgency > 0.8f)
+            m_control.SetButton(2, 1);
+    }
+    return 1;
+}
+
+// cBergAIObject::DoCheckpointInteraction()  (OG 0x004544a0, 0x2e4; PS2 0x0035f700) -- turn across the tracked checkpoint
+// when the mobile and the checkpoint face each other. Returns 1 when the move starts.
+int cBergAIObject::DoCheckpointInteraction()
+{
+    int started = 0;
+
+    Matrix *m = m_mobile->GetRotationMat();
+    Vector heading;
+    float hx = m->m[2];
+    heading.x = hx;
+    float hy = m->m[5];
+    heading.y = hy;
+    float hz = m->m[8];
+    heading.z = hz;
+    Vector target = *m_tracked->GetPosition();
+    target -= *m_mobile->GetPosition();
+    if (FindQuadrant(heading, target, Vector(0.0f, 1.0f, 0.0f)) == 0) {
+        m = m_tracked->GetRotationMat();
+        Vector facing;
+        float fx = m->m[2];
+        facing.x = fx;
+        float fy = m->m[5];
+        facing.y = fy;
+        float fz = m->m[8];
+        facing.z = fz;
+        if (m_lineDirection) {
+            facing.x = -facing.x;
+            facing.y = -facing.y;
+            facing.z = -facing.z;
+        }
+        Vector back;
+        back.x = -target.x;
+        back.y = -target.y;
+        back.z = -target.z;
+        if (FindQuadrant(facing, back, Vector(0.0f, 1.0f, 0.0f)) == 0) {
+            Vector at = *m_tracked->GetPosition();
+            float time = m_tracked->m_owner->m_occlRadius;
+            time = ApproxCollisionPredict(at, time);
+            if (time > 1.0f)
+                time = 1.0f;
+            else if (time < 0.8f)
+                return 0;
+
+            Vector up(0.0f, 1.0f, 0.0f);
+            Vector side;
+            CrossProduct(side, up, target);
+            side.Normalise();
+            float angle;
+            if (heading.x * side.x + heading.y * side.y + heading.z * side.z >= 0.0f)
+                angle = -90.0f * (PI * (1.0f / 180.0f));
+            else
+                angle = 90.0f * (PI * (1.0f / 180.0f));
+            RotVectorAroundAnAxis(heading, up, angle * (time / 2.0f), 0);
+
+            m_steeringDirection = heading;
+            m_state = 2;
+            m_windUpTimer = AvoidTime;
+            m_control.SetButton(1, 1);
+            m_control.SetButton(2, 0);
+            m_control.SetButton(4, 0);
+            if (time > 0.9f && m_speed > CheckpointCoastSpeed)
+                m_control.SetButton(1, 0);
+            started = 1;
+        }
+    }
+    return started;
 }
 
 // cBergAIObject::PinkMe()  (OG 0x00454790, 0x1ff; PS2 PinkMe__13cBergAIObjectFv; slot 24) -- put the Berg

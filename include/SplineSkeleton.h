@@ -29,8 +29,8 @@
 struct sInitSplineSkeleton : sInitCObject {
     String24 splineName;     // +0x34  copied to cSplineSkeleton::m_splineName (InitialiseObject)
     String24 skeletonName;   // +0x4c  copied to cSplineSkeleton::m_skeletonName
-    int      f64;            // +0x64  -> m_ac (version 2 blobs default it to 0) [meaning TODO]
-    int      f68;            // +0x68  -> m_b0 (version 2 default 0) [meaning TODO]
+    float    f64;            // +0x64  -> m_ac (version 2 blobs default it to 0) [meaning TODO]
+    float    f68;            // +0x68  -> m_b0 (version 2 default 0) [meaning TODO]
     float    speedPercent;   // +0x6c  -> m_speedPercent (version 2 default 0)
     float    animSpeed;      // +0x70  -> m_animSpeed (versions 2 and 3 default it to 1.0f). cScriptActor::
                              //        Initialise 0x0047c090 does NOT write it (the OG passes stack residue;
@@ -42,8 +42,8 @@ struct sInitSplineSkeleton : sInitCObject {
     sInitSplineSkeleton(int ctl, const String24 &name, const String24 &owner)
         : sInitCObject(ctl, name, owner), splineName(""), skeletonName("")
     {
-        f64 = 0;
-        f68 = 0;
+        f64 = 0.0f;
+        f68 = 0.0f;
         speedPercent = 0.0f;
     }
 };
@@ -57,6 +57,7 @@ struct cSplineSkeleton : cObject {
     // before InitialiseObject 0x2c61c0.
     cSplineSkeleton(sInitSplineSkeleton *init);   // 0x004d62b0 [declared-only ctor; masked reloc]
     void InitialiseObject();  // 0x004d6350 (vtable slot 4; PS2 InitialiseObject__15cSplineSkeletonFv @0x002c61c0)
+    int  UpdateObject(float dt);  // 0x004d65d0 (vtable slot 6; PS2 0x002c6590)
     void ResetAnimParams();   // 0x004d6aa0 (PS2 ResetAnimParams__15cSplineSkeletonFv @0x002c6990)
     void StartMotion();       // 0x004d6530 (PS2 StartMotion__15cSplineSkeletonFv     @0x002c6480)
     void StopMotion();        // 0x004d65a0 (PS2 StopMotion__15cSplineSkeletonFv      @0x002c6540)
@@ -71,12 +72,12 @@ struct cSplineSkeleton : cObject {
     cSpline     *m_spline;         // +0x88  the path (ctor 0)
     cSkeleton   *m_skeleton;       // +0x8c  the driven skeleton (ctor 0)
     float        m_splineLength;   // +0x90  copy of m_spline->m_length
-    int          _unk94;           // +0x94  ctor 0; not read by any reconstructed body (TODO)
+    float        _unk94;           // +0x94  ctor 0; UpdateObject keeps the z of the skeleton's root move here
     float        m_speed;          // +0x98  m_splineLength * m_speedPercent * 0.01f (ctor 0)
     unsigned int m_flags;          // +0x9c  bit 0x20 = motion stopped / unresolved; ctor 2
     Vector       m_a0;             // +0xa0  zeroed by ctor and InitialiseObject [meaning TODO]
-    int          m_ac;             // +0xac  from init->f64 [meaning TODO]
-    int          m_b0;             // +0xb0  from init->f68 [meaning TODO]
+    float        m_ac;             // +0xac  from init->f64 [meaning TODO]
+    float        m_b0;             // +0xb0  from init->f68 [meaning TODO]
     float        m_speedPercent;   // +0xb4  from init->speedPercent (percent of the spline length per second)
     float        m_animSpeed;      // +0xb8  from init->animSpeed; ResetAnimParams seeds the anim master with it
     int          m_animReset;      // +0xbc  InitialiseObject 1, ResetAnimParams 0 [name inferred]

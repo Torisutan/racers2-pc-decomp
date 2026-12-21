@@ -4,6 +4,8 @@
 // cRGBA -- the 4-byte colour in r, g, b, a order. Name attested by the PS2 mangling vizSetColour__FRC5cRGBA. It is
 // a different type from cBGRA (BGRA.h), which has the opposite channel order. Split out of VisualizationObjects.h
 // so that the light classes can embed one.
+struct cBGRA;
+
 struct cRGBA {
     unsigned char r, g, b, a;
 
@@ -12,6 +14,7 @@ struct cRGBA {
     cRGBA() {}
     cRGBA(unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha)
         : r(red), g(green), b(blue), a(alpha) {}
+    cRGBA(const cBGRA &c);   // inline in BGRA.h
 };
 
 #endif // LR2_RGBA_H

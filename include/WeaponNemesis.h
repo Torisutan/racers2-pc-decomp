@@ -12,6 +12,14 @@
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + StopSound (slot 15) — ShutDownObject stops 4 sounds
 #include "SoundEffect.h"   // cSoundEffect -- the four handles @+0x4598 (PAL cPS2SoundEffect slots)
 
+// What the Nemesis passes to cLegoRacer::HitRacerWithWeapon: its blast (0x00487a6f, m_direct 1) or a push away
+// from it (PreparePhysics 0x00487f82, m_direct 0). [inferred] names.
+struct sNemesisHit {
+    int    m_direct;      // +0x00
+    float  m_strength;    // +0x04
+    Vector m_direction;   // +0x08
+};
+
 // **`cWeaponNemesis : cLegoWeapon`, attested 2026-08-07 from .rdata.** Primary vtable 0x00533898, anchored
 // by slot 20 = 0x00486c30 = cWeaponNemesis::GetObjectSize (byte-matched); slot 4 = 0x00486c60, slot 6 =
 // 0x004878b0, slot 7 = 0x00487690, slot 12 = 0x004882e0 all already rowed to this class. Secondary vtable

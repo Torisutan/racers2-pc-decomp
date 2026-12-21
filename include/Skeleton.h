@@ -26,6 +26,15 @@ typedef char _chk_sInitSkeleton_size[(sizeof(sInitSkeleton) == 0x1f0) ? 1 : -1];
 struct cRenderSkin;
 struct cBone;
 
+// The start of a .bsb file as InitialiseObject reads it. [inferred] names
+struct sSkeletonData {
+    char _unk00[0x10];
+    int  numBones;             // +0x10
+    int  boneOffset;           // +0x14  sInitBone[numBones], from the start of the file
+    char _unk18[0x20 - 0x18];
+    int  headBone;             // +0x20
+};
+
 // **BASE CHAIN ATTESTED 2026-08-06: `cSkeleton : cGeneralMobileFadable`.** Proven from the OG ctor
 // 0x004c1ee0, whose base-ctor call `e8 d5d9f7ff` targets 0x0043f8d0 = cGeneralMobileFadable's ctor, and
 // which stores primary 0x00536550 @+0 and secondary 0x00536500 @+0x58. Those two vtable addresses are
@@ -41,6 +50,7 @@ struct cSkeleton : cGeneralMobileFadable {
     virtual int UpdatePhysics();        // slot 11 -> @88@ thunk 0x00493420
     virtual int PreparePhysics();       // slot 12 -> @88@ thunk 0x00493430
     cSkeleton(sInitSkeleton &init);   // 0x004c1ee0 [declared-only ctor; masked reloc]
+    void InitialiseObject();            // 0x004c1f50 (PS2 0x0021f9e0), vtable slot 4
     int GetObjectSize();   // 0x004c1f40 (PS2 cSkeleton::GetObjectSize) -- return 0x2a4
     void HeadOverride(int i);   // 0x004c26e0 (thiscall)
     void SetHeadMaxViewAngle(float degrees);   // 0x004c2770
@@ -56,7 +66,7 @@ struct cSkeleton : cGeneralMobileFadable {
     virtual void PreRenderFunc();       // 0x004c1e70  slot 11: skin the attached model
     int  UpdateObject(float dt);        // 0x004c1da0 (PS2 0x21f640, vtable slot 6)
     void RefreshSkeletonForNewFrame();  // 0x004c22c0 [declared-only]
-    void CalculateHeadPoint(float dt);  // 0x004c2790 [declared-only]
+    void CalculateHeadPoint(float dt);  // 0x004c2790 (PS2 0x00220330)
     // 0x004c2b60 [declared-only] -- ORACLE-NAMED: PS2 cLegoMiniFig::PositionFigHead 0x0028f170 calls
     // GetHeadPosAndOrient__9cSkeletonFR6VectorR10Quaternion. ADDED 27.11.2026, non-virtual: no layout change.
     void GetHeadPosAndOrient(Vector &pos, struct Quaternion &orient);
@@ -73,12 +83,13 @@ struct cSkeleton : cGeneralMobileFadable {
     cBone         *m_animBuf;       // +0x194  bone array allocated by InitialiseObject
     int            m_headBone;      // +0x198  head bone index; < 0 = no head (HeadOverride)
     Vector         m_headTarget;    // +0x19c  head look-at target (cLegoMiniFig ModeInit* write it)
-    char           _unk1a8[0x1b4 - 0x1a8];  // +0x1a8
+    Vector         m_headForward;   // +0x1a8  [inferred] the head's forward axis in its parent, set by InitialiseObject
     int            m_headMode;      // +0x1b4  1 = head override active (HeadOverride / UpdateObject)
     float          m_headMaxViewCos; // +0x1b8  [inferred] dot-product cutoff in CalculateHeadPoint
     Quaternion     m_headLook;      // +0x1bc  head look rotation (HeadOverride resets it to identity)
     float          m_headBlend;     // +0x1cc  head override blend weight (1.0f when enabled)
-    char           _unk1d0[0x1e4 - 0x1d0];  // +0x1d0
+    int            m_headFlags;     // +0x1d0  [inferred] bit 0: restart the blend (CalculateHeadPoint)
+    Quaternion     m_headLastLook;  // +0x1d4  [inferred] the rotation CalculateHeadPoint gave the head
     struct cAnimMaster *m_animMaster;   // +0x1e4  owned anim master (ctor 0; ShutDownObject deletes it;
                                         //         its own m_owner points back here)
     char           _unk1e8[0x1ec - 0x1e8];  // +0x1e8

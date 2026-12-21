@@ -46,4 +46,12 @@ struct cBGRA {
     }
 };
 
+inline cRGBA::cRGBA(const cBGRA &c)   // [inferred], inlined in ShieldMaterialAnimator 0x0045e6d9
+{
+    r = c.r;
+    g = c.g;
+    b = c.b;
+    a = c.a;
+}
+
 #endif // LR2_BGRA_H

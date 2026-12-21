@@ -27,14 +27,15 @@ struct cGeneralMobile;
 // sInitSplineLinker -- the spawn descriptor cSplineLinker's ctor (0x004d6b00) reads. Only the fields the
 // ctor copies are spelled; +0x34..+0x63 are not read by it. Names [inferred] from the ctor's use.
 struct sInitSplineLinker : sInitCObject {
-    char  _unk34[0x64 - 0x34];   // +0x34
+    String24 splineName;         // +0x34  -> +0x58 [inferred]
+    String24 mobileName;         // +0x4c  -> +0x70 [inferred]
     float velocity;              // +0x64  -> cSplineLinker::velocity
     int   startFlag;             // +0x68  non-zero -> flags = 4 (the value StartMotion sets when told to loop)
     float fa0;                   // +0x6c  -> +0xa0; non-zero sets flag 2
     float fa4;                   // +0x70  -> +0xa4; non-zero sets flag 8
-    int   fa8;                   // +0x74  -> +0xa8
-    int   fac;                   // +0x78  -> +0xac
-    int   fb0;                   // +0x7c  -> +0xb0
+    float fa8;                   // +0x74  -> +0xa8
+    float fac;                   // +0x78  -> +0xac
+    float fb0;                   // +0x7c  -> +0xb0
     int   flag10;                // +0x80  non-zero sets flag 0x10
 };
 
@@ -45,13 +46,13 @@ struct cSplineLinker : cObject {
     cGeneralMobile *m_mobile;    // +0x8c  StartMotion's mobile argument
     float    m_splineLength;     // +0x90  StartMotion copies spline+0x68 here [role inferred]
     float velocity;      // +0x94  set by SetVelocity; role from the oracle name, offset from the bytes
-    int      m_state;            // +0x98
+    float    m_distance;         // +0x98  how far along the spline [inferred], a float in FollowSpline 0x004d6e78
     int      m_flags;            // +0x9c  4 / 2 / 8 / 0x10 bits (ctor, StartMotion)
     float    m_fa0;              // +0xa0
     float    m_fa4;              // +0xa4
-    int      m_fa8;              // +0xa8
-    int      m_fac;              // +0xac
-    int      m_fb0;              // +0xb0
+    float    m_fa8;              // +0xa8
+    float    m_fac;              // +0xac
+    float    m_fb0;              // +0xb0  start position in percent of the length
     Vector   m_offset;           // +0xb4  from the spline's start to the mobile [inferred]
 
     cSplineLinker(sInitSplineLinker *init);   // 0x004d6b00 (PS2 0x2c6a70)
@@ -59,6 +60,7 @@ struct cSplineLinker : cObject {
 
     // 0x004d6e30 (PS2 0x002c6f10) -- slot 6 override of cObject::UpdateObject. Returns 0 once the
     // +0x9c 0x80 "stopped" bit is set, otherwise steps the spline and returns 1.
+    virtual void InitialiseObject();          // 0x004d6c00 (PS2 0x002c6c00)
     virtual int UpdateObject(float dt);
     // 0x004d6e60 (PS2 0x002c6f50) -- declared only here; body not reconstructed yet.
     void FollowSpline(cSpline *spline, cGeneralMobile *mobile, float dt);

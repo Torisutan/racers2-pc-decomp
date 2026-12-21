@@ -42,6 +42,7 @@ struct cLegoWheel : cWheel {
     // 0x0044c040 (PS2 PreventCollisionImpulse__10cLegoWheelFP14cCollisionInfo). Slot 13 of the
     // SECONDARY (cMobilePhysics) vtable 0x00531a38 (+0x34 = 0x0044c040, read 30.11.2026): an OVERRIDE of
     // the cMobilePhysics virtual, so `this` is the +0x58 subobject (the body never reads it).
+    void StoreSubFrameState(const Vector &pos, const Quaternion &rot);   // 0x0044bde0, PAL 0x00353450
     int PreventCollisionImpulse(struct cCollisionInfo *info);   // 0x0044c040
     // Header inline: LR2.MAP lists __dt__10cLegoWheelFv as multidef (copy in Lego Car.cpp); the OG ??_G 0x0044b360
     // inlines it together with the inline base dtors (cWheel, cPassiveForceObject, cGeneralMobileFadable).

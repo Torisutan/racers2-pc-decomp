@@ -14,6 +14,8 @@
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + StopSound (slot 15) — RemoveSounds
 #include "LegoWeapon.h"       // cLegoWeapon::m_kind (+0x180) -- GetCinematicInterestRating / IsStealthy
 #include "SoundEffect.h"      // cSoundEffect::StartSound (PlaySound)
+#include "InitSoundEffect.h"
+#include "RaceData.h"
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
 #include "MiniFigConstants.h"
@@ -361,6 +363,47 @@ void cLegoRacer::StartSequenceInitiated()
 // cLegoRacer::GetObjectSize()  (OG 0x004487a0, 0x6 bytes; PS2 0x0028c420, vtable slot 20) -- the cObject size of
 // a cLegoRacer. PC 0x1f4 == PS2 0x1f8 minus the 4-byte racer layout shift (same as cLegoBergRacer/cLegoMechRacer).
 int cLegoRacer::GetObjectSize() { return 0x1f4; }
+
+char *RacerSoundFiles[6] = {
+    "Game Data\\sounds\\common\\Checkpt.vag",
+    "Game Data\\sounds\\fanfare\\ff_flap.vag",
+    "Game Data\\sounds\\fanfare\\ff_win.vag",
+    "Game Data\\sounds\\fanfare\\ff_lose.vag",
+    "Game Data\\sounds\\fanfare\\ff_gold.vag",
+    "Game Data\\sounds\\fanfare\\ff_carbo.vag"
+};
+
+// cLegoRacer::LoadSounds()  (OG 0x0044a920, 0x261; PS2 0x0028b8d0) -- load the racer's own sounds. A racer whose
+// +0x6c is not 1 has none, and the golden brick sound is only needed in the adventure.
+void cLegoRacer::LoadSounds()
+{
+    static String24 RacerSoundNames[6] = {
+        "RacerSoundCheckPoint", "RacerSoundFinalLap", "RacerSoundWin",
+        "RacerSoundLose", "RacerSoundGoldenBrick", "RacerSoundCarBonus"
+    };   // 0x0056ebb0
+
+    cSoundInterface *sfx = cSoundInterface::GetSoundSystem(1);
+    for (int i = 0; i < 6; i++) {
+        int load = 1;
+        if (m_raceResult != 1)
+            load = 0;
+        else if (i == RacerSoundGoldenBrick && gpRaceData->m_storyActive == 0)
+            load = 0;
+        if (!load) {
+            m_sounds[i] = 0;
+        } else {
+            sInitSoundEffect init(RacerSoundNames[i], RacerSoundFiles[i], m_objName, 1);
+            sfx->SfxAddSound(&init, this, 0);
+            m_sounds[i] = sfx->SfxGetSound(this, &RacerSoundNames[i]);
+            float volume = 0.75f;
+            if (i != 0)
+                volume = 1.0f;
+            m_sounds[i]->SetPriority(6);
+            m_sounds[i]->SetVol(volume, volume);
+            m_sounds[i]->SetFlags(0x100);
+        }
+    }
+}
 
 // cLegoRacer::RemoveSounds()  (OG 0x0044ab90, 0x3a bytes; PS2 0x0028bd00) — walk this racer's 6 sound handles
 // from @+0x1e4 down to @+0x1d0 and, for each live one, ask the sound system to stop it (StopSound, slot 15) and

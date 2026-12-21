@@ -9,6 +9,10 @@
 #include <math.h>
 #include "MathsConstants.h"
 #include "skeleton.h"
+#include "File.h"
+#include "MemorySystem.h"
+#include "Models.h"      // cModel::m_skin
+#include "RenderObject.h"
 #include "Bone.h"        // cBone -- RefreshSkeletonForNewFrame walks the bone array
 
 
@@ -267,4 +271,136 @@ int cRegisterSkeleton::ConvertInitDataToNewFormat(void *, unsigned int &size, in
             return 1;
     }
     return 0;
+}
+
+// cSkeleton::InitialiseObject()  (OG 0x004c1f50, 0x326; PS2 0x0021f9e0) -- on the first call read the .bsb file and
+// build the bones and the animation master; then reset the pose, attach the model's skin and find out where the
+// head bone looks.
+void cSkeleton::InitialiseObject()
+{
+    if ((m_objControl & 0x800000) == 0) {
+        cFile file(m_skeletonFile.name, kFileRead, 0);
+        int size = file.Size();
+        unsigned char *data = (unsigned char *)cMemorySystem::GetMemorySys()->GetMemory(size, "skeleton buffer space");
+        file.Read(data, size, 1);
+
+        sSkeletonData *header = (sSkeletonData *)data;
+        m_animBufSize = header->numBones;
+        m_headBone = header->headBone;
+        m_animBuf = new cBone[m_animBufSize];
+        cBone *bone = m_animBuf;
+        sInitBone *init = (sInitBone *)(data + header->boneOffset);
+        int count = m_animBufSize;
+        for (int i = 0; i < count; i++) {
+            bone->Initialise(init, this);
+            bone++;
+            init++;
+        }
+
+        m_animMaster = new cAnimMaster(this, data);
+        m_animMaster->InitialiseObject();
+        unsigned &ctl = m_animMaster->m_objControl;
+        ctl |= 0x400000;
+        cMemorySystem::GetMemorySys()->FreeMemory(data);
+    }
+
+    cGeneralMobile::InitialiseObject();
+    m_skelFlags &= ~1;
+    m_rootPos = Vector(0.0f, 0.0f, 0.0f);
+    m_rootMove = Vector(0.0f, 0.0f, 0.0f);
+    RefreshSkeletonForNewFrame();
+
+    m_attachment = m_renderObject->m_model->m_skin;
+    if (m_attachment) {
+        m_attachment->skel = this;
+        m_attachment->dirty = 1;
+        m_skelFlags |= 0x1000;
+    }
+
+    if (m_headBone > 0) {
+        cBone *head = &m_animBuf[m_headBone];
+        Matrix headMat;
+        headMat = head->rot;
+        Vector forward;
+        float fx = headMat.m[0];
+        forward.x = fx;
+        float fy = headMat.m[3];
+        forward.y = fy;
+        float fz = headMat.m[6];
+        forward.z = fz;
+        Quaternion parentRot = head->parent->rot;
+        parentRot.x = -parentRot.x;
+        parentRot.y = -parentRot.y;
+        parentRot.z = -parentRot.z;
+        Matrix parentMat;
+        parentMat = parentRot;
+        forward *= parentMat;
+        m_headForward = forward;
+        m_headBlend = 0.0f;
+        m_headMaxViewCos = 0.0f;
+        m_headMode = 0;
+        m_headFlags = 0;
+        m_headTarget = Vector(0.0f, 0.0f, 0.0f);
+        m_headLook = Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+    }
+}
+
+// cSkeleton::CalculateHeadPoint(float)  (OG 0x004c2790, 0x3cb; PS2 0x00220330) -- turn the head bone towards
+// m_headTarget, blending with its animated rotation, and back again when the target is out of view.
+void cSkeleton::CalculateHeadPoint(float dt)
+{
+    if (m_headBone >= 0) {
+        cBone *head = &m_animBuf[m_headBone];
+        cBone *parent = &m_animBuf[head->parentIndex];
+        Vector look = m_headTarget;
+        look -= *GetPosition();
+
+        Quaternion bodyRot = *GetQuaternion();
+        bodyRot.x = -bodyRot.x;
+        bodyRot.y = -bodyRot.y;
+        bodyRot.z = -bodyRot.z;
+        Matrix mat;
+        mat = bodyRot;
+        look *= mat;
+
+        Quaternion headRot(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+        Quaternion parentRot = parent->rot;
+        parentRot.x = -parentRot.x;
+        parentRot.y = -parentRot.y;
+        parentRot.z = -parentRot.z;
+        mat = parentRot;
+        look *= mat;
+        look.Normalise();
+        headRot.CreateLineOfSightOri(look, Vector(0.0f, 0.0f, 0.0f), m_headForward, 1);
+
+        Vector forward(0.0f, 0.0f, 1.0f);
+        mat = parentRot;
+        forward *= mat;
+        if (look.x * forward.x + forward.y * look.y + forward.z * look.z < m_headMaxViewCos) {
+            if (m_headFlags & 1) {
+                m_headFlags &= ~1;
+                m_headBlend = 0.0f;
+            }
+            float blend = m_headBlend;
+            if (blend < 1.0f) {
+                Quaternion from = head->localRotation;
+                Quaternion to = m_headLook;
+                headRot.LinearInterpolatation(from, to, blend);
+                m_headBlend += dt;
+            } else {
+                headRot = head->localRotation;
+            }
+        } else if (m_headBlend > 0.0f) {
+            m_headBlend -= dt;
+            if (m_headBlend < 0.0f)
+                m_headBlend = 0.0f;
+            Quaternion from = m_headLook;
+            Quaternion to = headRot;
+            headRot.LinearInterpolatation(from, to, m_headBlend);
+        }
+
+        head->localRotation = headRot;
+        head->CalcBonePos();
+        m_headLastLook = m_headLook = headRot;
+    }
 }

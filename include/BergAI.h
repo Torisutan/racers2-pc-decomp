@@ -27,10 +27,13 @@ struct cBergAIObject : cLegoAIObject {
     int   m_lineDirection;         // +0x2d4  direction passed to IsPointInFront (as cMechAIObject)
     float m_weaponTime;            // +0x2d8
     int   _unk2dc;                 // +0x2dc  not yet modelled
-    int   m_smashing;              // +0x2e0  cleared by BergSMASH
+    float m_smashing;              // +0x2e0  time since the last BergSMASH (fadd at 0x004536e6)
     float m_smashCooldown;         // +0x2e4  start 2.0; BergSMASH winds it down by 0.05, clamped at 1.0
 
     cBergAIObject(sInitCObject &init);   // 0x00453480 (PS2 __ct__13cBergAIObjectFR12sInitCObject)
+    int  UpdateObject(float dt);   // 0x00453640 (PS2 0x0035e120), vtable slot 6
+    void DecideWhereToGo(float dt); // 0x00453a60
+    void Recovering();             // 0x0045a4e0, folded with the Mech one
     void ResetObject();            // 0x00453500 (PS2 0x35dff0)
     int  GetObjectSize();          // 0x004534d0 (PS2 cBergAIObject::GetObjectSize) -- return 0x2e8
     void StartSequenceInitiated(); // 0x00453620 (PS2 0x35e100)  arm start-sequence timers @+0x2a8=0.8f, +0x2e4=2.0f
@@ -38,8 +41,8 @@ struct cBergAIObject : cLegoAIObject {
     void BergSMASH();              // 0x00454b00 (PS2 BergSMASH__13cBergAIObjectFv 0x35ff30)
     void ExaminePerception();      // 0x00454070 (PS2 ExaminePerception__13cBergAIObjectFv)
     virtual void PinkMe();         // 0x00454790 (PS2 PinkMe__13cBergAIObjectFv; cLegoAIObject slot 24)
-    int  DoObstacleAvoid();        // 0x004541f0 [declared-only]
-    int  DoCheckpointInteraction(); // 0x004544a0 [declared-only]
+    int  DoObstacleAvoid();        // 0x004541f0 (PS2 0x0035f330)
+    int  DoCheckpointInteraction(); // 0x004544a0 (PS2 0x0035f700)
 };
 typedef char _chk_cBergAIObject_size[(sizeof(cBergAIObject) == 0x2e8) ? 1 : -1];
 

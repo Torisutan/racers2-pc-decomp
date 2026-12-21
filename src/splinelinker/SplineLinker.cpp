@@ -10,6 +10,8 @@
 #include "SplineLinker.h"
 #include "MathsConstants.h"
 #include "Spline.h"       // cSpline::m_length @+0x68
+#include "ScratchName.h"   // DAT_553888
+#include "ReverbArea.h"    // EnsureGetcObject 0x004a37f0
 #include "GenMobile.h"     // cGeneralMobile: the cMobilePhysics flags (m_immobile)
 
 // cSplineLinker::SetVelocity(float)  (OG 0x004d7260, 0xd bytes; PS2 0x2c72e0 size 0x8) -- one-line
@@ -30,7 +32,7 @@ cSplineLinker::cSplineLinker(sInitSplineLinker *init)
     : cObject(9, init, 0), m_spline(0), m_mobile(0), velocity(init->velocity),
       m_fa0(init->fa0), m_fa4(init->fa4), m_fa8(init->fa8), m_fac(init->fac), m_fb0(init->fb0)
 {
-    m_state = 0;
+    m_distance = 0.0f;
     m_flags = 0;
     if (init->startFlag)
         m_flags = 4;
@@ -66,7 +68,7 @@ void cSplineLinker::StartMotion(cSpline *spline, cGeneralMobile *mobile, int a, 
     m_mobile = mobile;
     mobile->SetImmobile(1);
     m_splineLength = m_spline->GetLength();
-    m_state = 0;
+    m_distance = 0.0f;
 }
 
 // cSplineLinker::StopMotion()  (OG 0x004d7300, 0x21; PS2 0x002c73a0) -- free the mobile's immobile bit
@@ -98,10 +100,137 @@ int cRegisterSplineLinker::ConvertInitDataToNewFormat(void *data, unsigned int &
             return 0;
         size = 0x84;
         sInitSplineLinker *init = (sInitSplineLinker *)data;
-        init->fa8 = 0;
-        init->fac = 0;
-        init->fb0 = 0;
+        init->fa8 = 0.0f;
+        init->fac = 0.0f;
+        init->fb0 = 0.0f;
         return 1;
     }
     return 0;
+}
+
+// [inferred] helper: both names are compared through a reference with a fresh empty name
+static inline int IsEmptyName(const String24 &name)
+{
+    String24 empty(DAT_553888);
+    return name == empty;
+}
+
+// cSplineLinker::InitialiseObject()  (OG 0x004d6c00, 0x223; PS2 0x002c6c00) -- find the spline and the mobile by
+// name, limit the look-ahead distance to half the spline and remember where the mobile starts.
+void cSplineLinker::InitialiseObject()
+{
+    cObject::InitialiseObject();
+
+    sInitSplineLinker *init = (sInitSplineLinker *)m_objInit;
+    m_name58 = init->splineName;
+    m_name70 = init->mobileName;
+
+    if (!IsEmptyName(m_name58))
+        m_spline = (cSpline *)EnsureGetcObject(m_name58, 1, 0);
+    else
+        m_flags |= 0x80;
+    if (!IsEmptyName(m_name70)) {
+        m_mobile = (cGeneralMobile *)EnsureGetcObject(m_name70, 1, 0);
+        m_mobile->m_physics->SetImmobile(1);
+
+        if (m_spline)
+            m_splineLength = m_spline->GetLength();
+        else
+            m_splineLength = 0.0f;
+
+        if (m_flags & 8) {
+            if (m_fa4 > 0.0f) {
+                float limit = m_splineLength * 0.5f;
+                if (limit < m_fa4)
+                    m_fa4 = limit;
+            } else {
+                float limit = m_splineLength * -0.5f;
+                if (limit > m_fa4)
+                    m_fa4 = limit;
+            }
+        }
+        m_distance = m_fb0 * m_splineLength * 0.01f;
+
+        if ((m_flags & 0x10) && m_mobile && m_spline) {
+            Vector mobilePos = ((sInitGeneralMobile *)m_mobile->m_objInit)->mobilePhysics.pos;
+            Vector splineStart;
+            m_spline->GetPoint(splineStart, 0, 0.0f);
+            Vector offset = mobilePos;
+            offset -= splineStart;
+            m_offset = offset;
+        }
+    } else {
+        m_flags |= 0x80;
+    }
+}
+
+// [inferred] helper
+static inline void ScaleVector(Vector &out, const Vector &v, float scale)
+{
+    out.x = scale * v.x;
+    out.y = scale * v.y;
+    out.z = scale * v.z;
+}
+
+// cSplineLinker::FollowSpline(cSpline*,cGeneralMobile*,float)  (OG 0x004d6e60, 0x3fd; PS2 0x002c6f50) -- move the
+// mobile along the spline, wrapping at both ends, and turn it into the direction of travel when flag 4 is set.
+void cSplineLinker::FollowSpline(cSpline *spline, cGeneralMobile *mobile, float dt)
+{
+    float distance = dt * velocity + m_distance;
+    if (distance >= m_splineLength)
+        distance -= m_splineLength;
+    else if (distance < 0.0f)
+        distance += m_splineLength;
+
+    Vector splinePos;
+    int section;
+    float t = spline->GetPointAtDistance(splinePos, distance, section);
+    m_distance = distance;
+    Quaternion orientation(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+
+    if (m_flags & 4) {
+        Vector look;
+        Vector eye;
+        if (m_flags & 8) {
+            spline->GetPointAtDistance(look, distance, section);
+        } else {
+            spline->GetDirection(look, section, t);
+            eye = Vector(0.0f, 0.0f, 0.0f);
+        }
+        Vector up;
+        spline->GetNormal(up, section, t);
+        if (velocity < 0.0f)
+            up *= -1.0f;
+        orientation.CreateLineOfSightOri(look, eye, up, 0);
+    }
+
+    Vector pos(m_fa8, m_fac, 0.0f);
+    Matrix rotation;
+    rotation = orientation;
+    pos *= rotation;
+    pos += splinePos;
+    if (m_flags & 0x10)
+        pos += m_offset;
+
+    Vector vel;
+    if (mobile->IsMobile(0)) {
+        vel = pos;
+        vel -= *mobile->GetPosition();
+        Vector angVel(0.0f, 0.0f, 0.0f);
+        vel *= 1.0f / dt;
+        mobile->GetVel() = vel;
+        Vector &mobileAngVel = mobile->m_angVel;
+        mobileAngVel = angVel;
+        Vector zero(0.0f, 0.0f, 0.0f);
+        ScaleVector(mobile->m_angMomentum, mobile->GetVel(), mobile->m_mass);   // retail puts the linear momentum here and clears +0xa8
+        mobile->m_linMomentum = zero;
+    }
+
+    vel = pos;
+    vel -= *mobile->GetPosition();
+    vel *= 1.0f / dt;
+    mobile->GetVel() = vel;
+    mobile->SetPosition(pos);
+    if (m_flags & 4)
+        mobile->SetOrientation(orientation);
 }

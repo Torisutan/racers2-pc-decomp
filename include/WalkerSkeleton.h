@@ -69,6 +69,7 @@ struct cWalkerSkeleton : cSkeleton {
     void InitialiseWalkingValues(struct cLegoRacer *racer, int flag);
     // 0x00452a80 (PS2 SteerWalkerSkeletonByAngle__15cWalkerSkeletonFf 0x0034b4e0)
     void SteerWalkerSkeletonByAngle(float angle);
+    void MoveWalkerSkeleton(float speed, int flag);   // 0x004525b0 (PS2 0x0034b040)
     void ProcessFootsteps(int leg);   // 0x00453210 (PS2 0x34bbd0)
     // 0x00452a40 (0x39; PS2 0x0034b4a0, Walker Skeleton.cpp) -- build a rotation Matrix from the
     // quaternion and store its THIRD COLUMN (m[2], m[5], m[8]) as the forward direction at +0x2b8.

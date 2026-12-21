@@ -31,6 +31,20 @@ struct cLegoWeapon;   // opaque here; DoWeaponUsage takes the weapon handle
 // Berg AI.cpp cluster, 0x00455d10 in the Car AI.cpp one (PS2 order matches cCarAIObject::HasAIReachedTarget
 // there) -- labels kept as recorded; TODO re-attribute by address.
 // novtable + int category: see cAIObject (AISystem.h) for the PC evidence.
+// The cross product of the AI steering code, z first. [inferred] helper
+inline void CrossProduct(Vector &out, const Vector &a, const Vector &b)
+{
+    float left = a.x * b.y;
+    float right = a.y * b.x;
+    out.z = left - right;
+    left = a.z * b.x;
+    right = a.x * b.z;
+    out.y = left - right;
+    left = a.y * b.z;
+    right = a.z * b.y;
+    out.x = left - right;
+}
+
 struct __declspec(novtable) cLegoAIObject : cAIObject {
     cLegoAIObject(int type, sInitCObject *init) : cAIObject(type, init) {}
     int        m_i1f8;              // +0x1f8

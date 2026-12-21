@@ -24,7 +24,7 @@ cSplineSkeleton::cSplineSkeleton(sInitSplineSkeleton *init)
     : cObject(7, init, 0),
       m_spline(0),
       m_skeleton(0),
-      _unk94(0),
+      _unk94(0.0f),
       m_a0(0.0f, 0.0f, 0.0f),
       m_ac(init->f64),
       m_b0(init->f68),
@@ -142,8 +142,8 @@ int cRegisterSplineSkeleton::ConvertInitDataToNewFormat(void *data, unsigned int
         if (avail < 0x74)
             return 0;
         size = 0x74;
-        init->f64 = 0;
-        init->f68 = 0;
+        init->f64 = 0.0f;
+        init->f68 = 0.0f;
         init->speedPercent = 0.0f;
         init->animSpeed = 1.0f;
         return 1;
@@ -227,4 +227,75 @@ haveSkeleton:
             ResetAnimParams();
         m_a0 = Vector(0.0f, 0.0f, 0.0f);
     }
+}
+
+// cSplineSkeleton::UpdateObject(float)  (OG 0x004d65d0, 0x3f3; PS2 0x002c6590) -- move the skeleton along the spline
+// by the root movement of its animation and turn it into the direction of travel. Same steps as
+// cSplineLinker::FollowSpline.
+int cSplineSkeleton::UpdateObject(float dt)
+{
+    if (m_flags & 0x20)
+        return 0;
+    if (m_animReset && m_skeleton->m_animMaster)
+        ResetAnimParams();
+
+    float distance;
+    {
+        Vector move = m_skeleton->m_rootMove;
+        _unk94 = move.z;
+        m_a0.x += move.x * dt;
+        m_a0.y += move.y * dt;
+        distance = move.z * dt + m_speed;
+    }
+    if (distance >= m_splineLength) {
+        if (m_flags & 2)
+            distance -= m_splineLength;
+        else
+            distance = m_splineLength;
+    } else if (distance < 0.0f) {
+        if (m_flags & 2)
+            distance += m_splineLength;
+        else
+            distance = 0.0f;
+    }
+
+    Vector pos;
+    int section;
+    float t = m_spline->GetPointAtDistance(pos, distance, section);
+    m_speed = distance;
+    Vector up(0.0f, 1.0f, 0.0f);
+    if (m_flags & 4)
+        m_spline->GetNormal(up, section, t);
+    Vector direction;
+    m_spline->GetDirection(direction, section, t);
+    Quaternion orientation(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+    Vector eye(0.0f, 0.0f, 0.0f);
+    orientation.CreateLineOfSightOri(direction, eye, up, 0);
+
+    Vector offset = m_a0;
+    offset.x += m_ac;
+    offset.y += m_b0;
+    Matrix rotation;
+    rotation = orientation;
+    offset *= rotation;
+    pos += offset;
+
+    if (m_skeleton->IsMobile(0)) {
+        {
+            Vector vel = pos;
+            vel -= *m_skeleton->GetPosition();
+            vel *= 1.0f / dt;
+            m_skeleton->GetVel() = vel;
+        }
+        m_skeleton->m_angVel = Vector(0.0f, 0.0f, 0.0f);
+        cSkeleton *skeleton = m_skeleton;
+        float mass = skeleton->m_mass;
+        skeleton->m_angMomentum.x = mass * skeleton->m_vel.x;
+        skeleton->m_angMomentum.y = mass * skeleton->m_vel.y;
+        skeleton->m_angMomentum.z = mass * skeleton->m_vel.z;
+        m_skeleton->m_linMomentum = Vector(0.0f, 0.0f, 0.0f);
+    }
+    m_skeleton->SetPosition(pos);
+    m_skeleton->SetOrientation(orientation);
+    return 1;
 }

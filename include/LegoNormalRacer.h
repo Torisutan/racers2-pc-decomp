@@ -16,13 +16,7 @@ struct cGeneralMobile;   // referenced only; incomplete type suffices
 
 #include "Minifigs.h"   // cLegoMiniFig (ChangeMiniFigMode 0x0044f6e0, ForceMinifigPosition 0x0044f7c0)
 #include "LegoCar.h"    // cLegoCar (DisableCar/EnableCar/RepairChassis/SpeedBoost/...; cCar slot 21)
-#include "Lighting.h"   // cLight (SwitchLight 0x004bed30)
-
-// The racer's headlight (@+0x204): a cObject whose cLight part sits at +0x58 -- ShutDownObject switches it
-// off through `this+0x58` (PS2 twin: SwitchLight__6cLightFUi(obj + 0x58)) and deletes it through cObject
-// slot 0. CLASS NAME NOT RECOVERED (the PS2 InitialiseObject does not create it) -- [inferred] local model.
-struct cNRHeadlight : cObject, cLight {
-};
+#include "Lighting.h"   // cSpotLight: UpdateObject calls its slot 20 (SetDirection) and SetLightInfo 0x004befe0
 
 // LAYOUT 02.12.2026 (raw cleanup): a real cLegoRacer subclass (flat spine, sizeof 0x1f4 = cLegoRacer::
 // GetObjectSize), own fields 0x1f4..0x20b. PS2 reads each own field +4 higher (the racer-variant shift).
@@ -31,7 +25,7 @@ struct cLegoNormalRacer : cLegoRacer {
     cLegoCar     *m_car;         // +0x1f8  PS2 +0x1fc (InitialiseObject: CreateALegoCar)
     float         m_wheelieTime; // +0x1fc  StartWheelie/DoWheelie (PS2 +0x200)
     float         m_wheelieAngle; // +0x200  PS2 +0x204: UpdateWheelie ramps it 0..1 at 2/s [name inferred]
-    cNRHeadlight *m_headlight;   // +0x204  PS2 +0x208
+    cSpotLight   *m_headlight;   // +0x204  PS2 +0x208
 
     // Class statics. LR2.MAP names exactly four on this class -- m_WheelieUpTime, m_WheelieInvUpTime,
     // m_MaxWheelieTime and m_MaxWheelieAngle. RE-ASSIGNED 21.12.2026 (was: 5.0 = m_WheelieUpTime, from the
@@ -40,12 +34,16 @@ struct cLegoNormalRacer : cLegoRacer {
     // TurboBoost multiplier) for m_MaxWheelieTime and 0.2 (UpdateWheelie's pitch scale) for m_MaxWheelieAngle.
     // All four are variables, not literals: the OG emits `fld [mem]; fmul [arg]`, the reverse of VC6's
     // literal normalisation.
+    static const float m_SlizerDamage;       // 0x005317f8 [inferred] (= 8.0f)
+    static const float m_SlizerLift;         // 0x005317fc [inferred] (= 20.0f)
     static const float m_MaxWheelieAngle;    // 0x00531800 (= 0.2f)
     static const float m_MaxWheelieTime;     // 0x00531804 (= 5.0f)
     static const float m_WheelieUpTime;      // 0x00531808 (= 0.5f)
     static const float m_WheelieInvUpTime;   // 0x0056eb50 (= 1 / m_WheelieUpTime, dynamic init 0x004472a0)
 
     cLegoNormalRacer(sInitLegoRacer *init);   // 0x004472c0 (PS2 __ct__16cLegoNormalRacerFP14sInitLegoRacer 0x0032b8c0)
+    void InitialiseObject();             // 0x00447300 (PS2 0x0032b900) cObject vtable slot 4
+    int  UpdateObject(float dt);         // 0x00447540 (PS2 0x0032bc60) cObject vtable slot 6
     void SetModeStanding();              // 0x00447a00 (PS2 0x0032c2b0)
     void SetModeOnFoot();                // 0x00447930 (PS2 0x0032c1d0)
     void SetModeDriving();               // 0x00447990 (PS2 0x0032c240)

@@ -18,7 +18,11 @@ struct cMechSkeleton;
 struct cLegoMechRacer : cLegoRacer {
     cMechSkeleton *m_skeleton;     // +0x1f4  the mech walker skeleton (its +0x39c links back)
     cAnimMaster   *m_animMaster;   // +0x1f8  the skeleton's anim master (ModeStanding drives slots 0/1)
-    char           _pad1fc[0x220 - 0x1fc];   // +0x1fc  no access modelled in this TU
+    int            m_idleAnimId;   // +0x1fc  FindAnimationID("IDLE_LOOP") -> anim slot 0
+    int            m_i200;         // +0x200  TODO
+    int            m_runAnimId;    // +0x204  FindAnimationID("SUPERRUN_LOOP") -> anim slot 1
+    char           _pad208[0x214 - 0x208];   // +0x208  no access modelled
+    Vector         m_v214;         // +0x214  zeroed by InitialiseObject; meaning TODO
     float          m_runScale;     // +0x220  anim slot 1 speed
     float          m_standBlend;   // +0x224  stand->run blend weight, decays to 0 in ModeStanding
 
@@ -26,6 +30,8 @@ struct cLegoMechRacer : cLegoRacer {
     // function in Lego Mech Racer.cpp). Run the cLegoRacer base ctor (0x004484b0) and install this class's
     // vtable (0x0053175c) at +0x00. Single inheritance: one vptr, no MI secondary.
     cLegoMechRacer(sInitLegoRacer *init);   // 0x00445ef0
+    void InitialiseObject();       // 0x00445f40 (PS2 0x0032fc80), vtable slot 4
+    int  UpdateObject(float dt);   // 0x004461e0 (PS2 0x00330070), vtable slot 6
     int  GetObjectSize();       // 0x00445f30 (vtable slot 20) -- return 0x228 (PS2 0x22c, racer -4)
     void InitModeRunning();     // 0x004464c0  mode@+0xdc = 7
     void InitModeStanding();    // 0x00446410  mode@+0xdc = 6
@@ -57,6 +63,8 @@ struct cLegoMechRacer : cLegoRacer {
     // 7 (= the running mode InitModeRunning writes). It is NOT the oracle's neighbouring
     // cLegoMechRacer::SetDefaultMode(), which takes no arguments. Named Fn446380 by address, per the
     // cResMgr::Fn4be860 convention, until the oracle pins it.
+    void ModeJumping(float dt);    // 0x004ef550 empty; shares its `ret 4` with other empty bodies
+    void SetupFootsteps();         // 0x00446790 (PS2 0x00330930)
     void ChangeMechMode(int mode); // 0x00446380 (LR2.MAP)
     void InitModeJumping();     // 0x00446620  mode@+0xdc = 8
     void ShutdownFootsteps();   // 0x00447120  stop the 6 mech footstep sounds
@@ -80,5 +88,7 @@ struct cMechSkeleton : cWalkerSkeleton {
 };
 typedef char _chk_cMechSkeleton_size[(sizeof(cMechSkeleton) == 0x3a0) ? 1 : -1];
 typedef char _chk_cLegoMechRacer_size[(sizeof(cLegoMechRacer) == 0x228) ? 1 : -1];   // GetObjectSize 0x00445f30
+
+extern sInitSkeleton g_bossMechInit;   // 0x0056e2a0 (also the Boss-Mech actor's spawn descriptor)
 
 #endif // LR2_LEGOMECHRACER_H

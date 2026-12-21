@@ -3033,3 +3033,47 @@ void cLegoCar::StoreSubFrameState(const Vector &pos, const Quaternion &rot)
     seatRot *= racer->m_seatOrient;
     cObject::StoreSubFrameState(seatPos, seatRot);
 }
+
+// cLegoCar::ShutDownObject()  (OG 0x004425a0, 0x186; PS2 0x00283ca0) -- shut down the wheels, the bricks and the
+// car itself, stop its sounds and delete the parts.
+void cLegoCar::ShutDownObject()
+{
+    ManageTextureAnimation(0, m_renderObject);
+
+    int i;
+    for (i = 3; i >= 0; i--) {
+        cLegoWheel *wheel = wheels[i];
+        if (racer->CanHaveShield() == 1)
+            gTheGameManager.RemoveFromShieldAnimator(wheel->m_renderObject);
+        if (kindDescriptor->m_kind <= 8 && gpRenderer->UsesShadowVolumes() == 1)
+            wheel->m_renderObject->SetShadowable(0, 0, 1);
+        wheel->ShutDownObject();
+    }
+
+    brickManager->ShutDownObject();
+    if (racer->CanHaveShield() == 1)
+        gTheGameManager.RemoveFromShieldAnimator(m_renderObject);
+    cCar::ShutDownObject();
+
+    cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
+    ss->SfxRemoveSound(soundObjects[8]);
+    ss->SfxRemoveSound(soundObjects[7]);
+    ss->SfxRemoveSound(soundObjects[6]);
+    ss->SfxRemoveSound(soundObjects[5]);
+    ss->SfxRemoveSound(soundObjects[4]);
+    ss->SfxRemoveSound(soundObjects[3]);
+    ss->SfxRemoveSound(soundObjects[2]);
+    ss->SfxRemoveSound(soundObjects[1]);
+    ss->SfxRemoveSound(soundObjects[0]);
+
+    delete brickManager;
+    for (i = 3; i >= 0; i--) {
+        if (b_248) {
+            operator delete(wheelRecords[i]);
+            cCollisionShell *shell = wheels[i]->cMobilePhysics::m_collObj->m_shell;
+            shell->m_shape.m_spheres = 0;
+            shell->m_shape.m_numSpheres = 0;
+        }
+        delete wheels[i];
+    }
+}

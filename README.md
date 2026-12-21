@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **37.0 %** of game code bytes `###########...................`  
-Byte-identical: **71.3 %** of game functions `#####################.........`
+Byte-identical: **38.7 %** of game code bytes `############..................`  
+Byte-identical: **71.7 %** of game functions `######################........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,147 (71.3 %) | 390,689 (37.0 %) |
+| Byte-identical with the original | 5,172 (71.7 %) | 408,482 (38.7 %) |
 | Reimplemented, accepted near-match | 108 | 29,161 |
-| Written, not yet byte-identical | 410 | 269,153 |
-| Not yet written | 1,550 | 367,623 |
+| Written, not yet byte-identical | 408 | 267,473 |
+| Not yet written | 1,527 | 351,510 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -45,9 +45,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 |---|---:|---:|
 | `src/actorfactory/ActorFactory.cpp` | 28/28 | 100.0 % |
 | `src/ai/AISystem.cpp` | 62/71 | 48.6 % |
-| `src/ai/BergAI.cpp` | 23/23 | 100.0 % |
+| `src/ai/BergAI.cpp` | 26/26 | 100.0 % |
 | `src/ai/CarAI.cpp` | 42/57 | 24.1 % |
-| `src/ai/MechAI.cpp` | 23/23 | 100.0 % |
+| `src/ai/MechAI.cpp` | 28/28 | 100.0 % |
 | `src/anim/AnimMaster.cpp` | 26/27 | 98.5 % |
 | `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |
 | `src/animhandler/AnimHandler.cpp` | 8/8 | 100.0 % |
@@ -61,7 +61,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/BonusGamesCommon.cpp` | 50/57 | 60.0 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
 | `src/bonusgame/BonusVortex.cpp` | 30/31 | 56.0 % |
-| `src/bonusgame/BonusgameAI.cpp` | 15/18 | 43.5 % |
+| `src/bonusgame/BonusgameAI.cpp` | 16/19 | 50.5 % |
 | `src/bonusgame/CCBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/LOMBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/SandyBonusGame.cpp` | 26/29 | 80.9 % |
@@ -79,9 +79,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/camera/CinematicSpline.cpp` | 7/7 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 12/12 | 100.0 % |
 | `src/car/Car.cpp` | 14/14 | 100.0 % |
-| `src/car/LegoCar.cpp` | 58/77 | 23.1 % |
+| `src/car/LegoCar.cpp` | 59/78 | 24.5 % |
 | `src/car/LegoCarBricks.cpp` | 39/44 | 70.5 % |
-| `src/car/LegoWheel.cpp` | 24/28 | 26.0 % |
+| `src/car/LegoWheel.cpp` | 25/29 | 30.9 % |
 | `src/car/Wheel.cpp` | 17/20 | 31.5 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 77/80 | 69.1 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 30/33 | 65.3 % |
@@ -161,9 +161,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/leaguetracks/LeagueTracks.cpp` | 11/12 | 74.8 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 32/32 | 100.0 % |
 | `src/legocheats/LegoCheats.cpp` | 11/13 | 49.8 % |
-| `src/legomechracer/LegoMechRacer.cpp` | 29/29 | 100.0 % |
+| `src/legomechracer/LegoMechRacer.cpp` | 33/33 | 100.0 % |
 | `src/legomessages/LegoObjectMessages.cpp` | 28/28 | 100.0 % |
-| `src/legonormalracer/LegoNormalRacer.cpp` | 31/32 | 57.6 % |
+| `src/legonormalracer/LegoNormalRacer.cpp` | 34/34 | 100.0 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
 | `src/legoterrain/LegoTerrain.cpp` | 14/14 | 100.0 % |
 | `src/lighting/Lighting.cpp` | 26/26 | 100.0 % |
@@ -175,7 +175,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/loadworld/LoadWorld.cpp` | 41/42 | 84.0 % |
 | `src/localisation/LocalisationStrings.cpp` | 9/10 | 84.0 % |
 | `src/magnatrack/MagnaTrack.cpp` | 17/17 | 100.0 % |
-| `src/materialanimators/MaterialAnimators.cpp` | 21/24 | 42.8 % |
+| `src/materialanimators/MaterialAnimators.cpp` | 22/25 | 49.0 % |
 | `src/maths/Bezier.cpp` | 3/3 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
 | `src/maths/Maths.cpp` | 19/30 | 35.1 % |
@@ -187,7 +187,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/menu_items/MenuItems.cpp` | 58/61 | 90.6 % |
 | `src/messagebox/MessageBox.cpp` | 6/6 | 100.0 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 13/13 | 100.0 % |
-| `src/minifigs/Minifigs.cpp` | 59/68 | 70.4 % |
+| `src/minifigs/Minifigs.cpp` | 59/67 | 74.7 % |
 | `src/models/Models.cpp` | 32/37 | 35.2 % |
 | `src/motion/ObjectMotion.cpp` | 6/8 | 9.6 % |
 | `src/mousecontrol/MouseControl.cpp` | 16/16 | 100.0 % |
@@ -226,7 +226,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/race/RaceControl.cpp` | 33/35 | 42.0 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 43/47 | 73.6 % |
-| `src/racer/LegoRacer.cpp` | 41/48 | 30.4 % |
+| `src/racer/LegoRacer.cpp` | 42/49 | 34.3 % |
 | `src/rain/Rain.cpp` | 12/12 | 100.0 % |
 | `src/random/Random.cpp` | 5/5 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 6/6 | 100.0 % |
@@ -248,7 +248,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/shadows/Shadows.cpp` | 7/11 | 14.2 % |
 | `src/shootingstars/ShootingStars.cpp` | 8/11 | 31.5 % |
 | `src/skeleton/Bone.cpp` | 4/4 | 100.0 % |
-| `src/skeleton/Skeleton.cpp` | 19/19 | 100.0 % |
+| `src/skeleton/Skeleton.cpp` | 21/21 | 100.0 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 19/22 | 38.6 % |
 | `src/skinprocess/SkinProcess.cpp` | 4/6 | 33.3 % |
 | `src/skybox/Skybox.cpp` | 10/10 | 100.0 % |
@@ -258,9 +258,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/sound/cSound.cpp` | 5/5 | 100.0 % |
 | `src/specialchars/SpecialChars.cpp` | 13/15 | 80.8 % |
 | `src/spinner/cSpinner.cpp` | 9/9 | 100.0 % |
-| `src/splinelinker/SplineLinker.cpp` | 11/11 | 100.0 % |
+| `src/splinelinker/SplineLinker.cpp` | 13/13 | 100.0 % |
 | `src/splines/Splines.cpp` | 25/27 | 48.2 % |
-| `src/splineskeleton/SplineSkeleton.cpp` | 11/12 | 63.1 % |
+| `src/splineskeleton/SplineSkeleton.cpp` | 12/13 | 81.6 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 9/9 | 100.0 % |
 | `src/story/StoryControl.cpp` | 62/68 | 79.0 % |
 | `src/sunshine/Sunshine.cpp` | 8/9 | 24.0 % |

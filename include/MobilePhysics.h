@@ -320,6 +320,12 @@ struct cMobilePhysics : cAtomPhysics {
     void UpdateVelAndw();
     // LR2.MAP GetVel__14cMobilePhysicsFv (func,multidef): a header inline; PS2 body eturn this + 0xc0.
     Vector &GetVel() { return m_vel; }
+    void SetVel(const Vector &vel)   // [inferred] name; the twin of GetVel
+    {
+        m_linMomentum = vel;
+        m_linMomentum *= m_mass;
+        UpdateVelAndw();
+    }
     // The base mobile-physics step methods (Rigid Physics.cpp), reached non-virtually. ATTESTED by
     // LR2.MAP (InitMobilePhysics__14cMobilePhysicsFP7cObject / StandardPreparePhysics__14cMobilePhysicsFv
     // / StandardUpdatePhysics__14cMobilePhysicsFv). cGeneralMobile's InitialiseObject/Prepare/Update

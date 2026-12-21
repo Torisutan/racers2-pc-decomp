@@ -1,6 +1,7 @@
 // Actor Factory.cpp — cActorFactory. PS2 twin Actor Factory.cpp / cActorFactory. Backend base.
 
 #include "ActorFactory.h"
+#include "LegoMechRacer.h"   // g_bossMechInit
 #include "Bodyparts.h"   // cBodypartManager + gBodypartMgr (0x00554494)
 #include "Maths.h"      // Vector -- the value type NewRocketRacer stages
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)

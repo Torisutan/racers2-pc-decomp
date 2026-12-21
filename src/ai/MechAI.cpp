@@ -8,6 +8,7 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
+#include <math.h>        // sqrt
 #include "GenMobile.h"   // cGeneralMobile (m_mobile->m_objControl in ExaminePerception)
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
@@ -51,7 +52,19 @@ void cMechAIObject::InitialiseObject()
 }
 
 // Mech reset halves this speed before applying the race difficulty.
+// Steering tuning. [inferred] names, retail order.
+static const float LineSteerDamping = 0.5f;  // 0x00532224  share of the line offset that is not steered away
+static const float LineBrakeDistance = 9.0f; // 0x00532228
+static const float LineBrakeOffset = 0.7f;   // 0x0053222c  offset as a share of the line width
+static const float AvoidTurnAngle = 50.0f;   // 0x00532230  degrees
+static const float MaxOffLineTime = 1.5f;    // 0x00532234
+static const float AvoidTime = 0.21f;        // 0x00532238  time spent in state 2
+static const float MaxStuckTime = 2.5f;      // 0x0053223c  seconds on one node before giving up
+static const float CornerCoastSpeed = 15.0f; // 0x00532240
+static const float AvoidBrakeSpeed = 30.0f;  // 0x00532244
 static const float MechMaxSpeed = 45.0f;   // 0x00532248 [name inferred]
+static const float CheckpointCoastSpeed = 20.0f;   // 0x0053224c
+static const float AvoidMinSpeed = 5.0f;           // 0x00532250
 
 // cMechAIObject::ResetObject (OG 0x004599a0; PAL 0x00331870).
 void cMechAIObject::ResetObject()
@@ -143,6 +156,316 @@ void cMechAIObject::CheckpointTest(float dt)
 // LR2.MAP: PerceptPriority (object,local) .rodata, 8 bytes, this compiland.
 static const int PerceptPriority[2] = { 5, 0 };   // 0x00532254
 
+// cMechAIObject::UpdateObject(float)  (OG 0x00459ad0, 0x3d9; PS2 0x00331990) -- remember a good position every two seconds,
+// spread the look-around work over a 25-tick cycle, then run the current state.
+int cMechAIObject::UpdateObject(float dt)
+{
+    if (gTheGameManager.m_gameMode == 3)
+        return 0;
+
+    m_checkpointElapsed += dt;
+    m_recoverTimer -= dt;
+    if (m_recoverTimer < 0.0f) {
+        m_spawnPos = *m_mobile->GetPosition();
+        m_spawnOri = *m_mobile->GetQuaternion();
+        m_recoverTimer = 2.0f;
+    }
+
+    m_i1f8++;
+    if (m_i1f8 & 1) {
+        Matrix *m = m_mobile->GetRotationMat();
+        Vector heading;
+        float hx = m->m[2];
+        heading.x = hx;
+        float hy = m->m[5];
+        heading.y = hy;
+        float hz = m->m[8];
+        heading.z = hz;
+        m_velocityDirection = m_mobile->m_vel;
+        if (m_supervisor->m_i58 > 0 && m_section) {
+            m_prevSection = m_section;
+            m_prevSectionNode = m_sectionNode;
+            m_supervisor->FindNextPoint(&m_section, &m_sectionNode, *m_mobile->GetPosition(), heading, m_lineDirection,
+                                        0, 0);
+        }
+        if (m_velocityDirection.GetLengthSquared() < 0.001f)
+            m_speed = 0.0f;
+        else
+            m_speed = m_velocityDirection.Normalise();
+    }
+    if (m_i1f8 == 25)
+        m_i1f8 = 0;
+
+    if (m_supervisor->m_i58 > 0 && m_section) {
+        float floor = m_section->m_fA4;
+        if (m_mobile->GetPosition()->y < floor) {
+            m_prevSection = m_section;
+            m_prevSectionNode = m_sectionNode;
+            m_supervisor->FindWhereIAm(&m_section, &m_sectionNode, *m_mobile->GetPosition());
+            floor = m_section->m_fA4;
+            Vector *pos = m_mobile->GetPosition();
+            if (floor - 100.0f > pos->y)
+                PinkMe();
+        }
+    }
+
+    if (m_i1f8 == 1)
+        PerceiveEnvironment();
+    if (m_i1f8 == 9) {
+        if (gTheGameManager.m_gameMode == 4)
+            CheckpointTest(m_checkpointElapsed);
+        m_checkpointElapsed = 0.0f;
+    }
+    if (m_i1f8 == 17 && m_cutSceneState == 0)
+        ExaminePerception();
+
+    switch (m_state) {
+    case 7:
+        Recovering();
+        break;
+    case 2:
+    case 5:
+    case 6:
+        m_stateTime -= dt;
+        if (m_stateTime < 0.0f) {
+            m_state = 1;
+            m_cutSceneState = 0;
+        }
+        break;
+    }
+
+    if (m_state != 0 && m_state != 7 && m_supervisor->m_i58 > 0 && m_section) {
+        if (m_prevSection == m_section && m_prevSectionNode == m_sectionNode)
+            m_stuckTime += dt;
+        else
+            m_stuckTime = 0.0f;
+    }
+
+    if (m_state == 0) {
+        m_stateTime -= dt;
+        if (m_stateTime < 0.0f) {
+            m_state = 1;
+            m_cutSceneState = 0;
+        }
+    } else if (m_stuckTime > MaxStuckTime) {
+        m_control.m_axis[0] = 127;
+        m_control.SetButton(1, 0);
+        m_control.SetButton(4, 1);
+        PinkMe();
+        m_stuckTime = 0.0f;
+    } else {
+        DecideWhereToGo(dt);
+    }
+
+    if (m_weaponTime > 0.0f)
+        m_weaponTime -= dt;
+    else
+        m_control.SetButton(8, 0);
+    return 1;
+}
+
+// cMechAIObject::DecideWhereToGo(float)  (OG 0x00459ed0, 0x605) -- steer in the ground plane towards the racing line's
+// averaged curve (state 1) or the stored direction. On the line the steering is pulled towards its middle; the
+// pedals follow the distance from the line and the slowdown of the node. Lost for 1.5 s: state 7 (Recovering).
+void cMechAIObject::DecideWhereToGo(float dt)
+{
+    cAISection::sAINode *node = 0;
+    if (m_supervisor->m_i58 > 0 && m_section)
+        node = &m_section->m_nodes[m_sectionNode];
+
+    Vector dir;
+    if (m_state == 1) {
+        Matrix *m = m_mobile->GetRotationMat();
+        Vector heading;
+        float hx = m->m[2];
+        heading.x = hx;
+        float hy = m->m[5];
+        heading.y = hy;
+        float hz = m->m[8];
+        heading.z = hz;
+        if (m_supervisor->m_i58 > 0 && m_section)
+            m_supervisor->GetAverageCurve(&m_section, &m_sectionNode, *m_mobile->GetPosition(), m_lineDirection, dir,
+                                          0, heading);
+        else
+            dir = m_steeringDirection;
+    } else {
+        dir = m_steeringDirection;
+    }
+
+    Matrix *m = m_mobile->GetRotationMat();
+    Vector axis;
+    float ax = m->m[2];
+    axis.x = ax;
+    float ay = m->m[5];
+    axis.y = ay;
+    float az = m->m[8];
+    axis.z = az;
+    axis.y = 0.0f;
+    dir.y = 0.0f;
+    if (dir.GetLengthSquared() < 0.001f)
+        dir = Vector(0.0f, 0.0f, 1.0f);
+    if (axis.GetLengthSquared() < 0.001f)
+        axis = Vector(0.0f, 0.0f, 1.0f);
+    axis.Normalise();
+    dir.Normalise();
+
+    float alignment = dir.y * axis.y + dir.x * axis.x + dir.z * axis.z;
+    if (alignment > 1.0f)
+        alignment = 1.0f;
+    else if (alignment < -1.0f)
+        alignment = -1.0f;
+    float steer = (float)sqrt(1.0f - alignment);
+
+    m = m_mobile->GetRotationMat();
+    float rx = m->m[0];
+    axis.x = rx;
+    float ry = m->m[3];
+    axis.y = ry;
+    float rz = m->m[6];
+    axis.z = rz;
+    axis.y = 0.0f;
+    if (axis.GetLengthSquared() < 0.001f)
+        axis = Vector(1.0f, 0.0f, 0.0f);
+    axis.Normalise();
+    if (dir.y * axis.y + dir.x * axis.x + dir.z * axis.z < 0.0f)
+        steer = -steer;
+
+    if (m_state == 1 && node) {
+        axis = node->pos;
+        axis -= *m_mobile->GetPosition();
+        axis.y = 0.0f;
+        Vector tangent = node->dir;
+        if (m_lineDirection == 0) {
+            tangent.x = -tangent.x;
+            tangent.z = -tangent.z;
+        }
+        Vector up(0.0f, 1.0f, 0.0f);
+        Vector lateral;
+        CrossProduct(lateral, up, tangent);
+        lateral.Normalise();
+
+        float offset = lateral.z * axis.z;
+        offset += lateral.x * axis.x;
+        offset += lateral.y * axis.y;
+        float leftWidth = node->leftWidth;
+        float rightWidth = node->rightWidth;
+        float distance;
+        if (offset >= 0.0f) {
+            distance = offset;
+            if (m_lineDirection) {
+                offset /= leftWidth;
+                float pull = LineSteerDamping;
+                pull *= offset;
+                steer += offset - pull;
+            } else {
+                offset /= rightWidth;
+                float pull = LineSteerDamping;
+                pull *= offset;
+                steer += offset - pull;
+            }
+        } else {
+            distance = -offset;
+            offset = distance;
+            if (m_lineDirection)
+                offset /= rightWidth;
+            else
+                offset /= leftWidth;
+            float pull = LineSteerDamping;
+            pull *= offset;
+            steer -= offset - pull;
+        }
+
+        if (distance < LineBrakeDistance && offset > LineBrakeOffset && m_speed > CornerCoastSpeed) {
+            m_control.SetButton(2, 1);
+            steer *= m_targetDist + 1.0f;
+            m_stateTime += dt;
+        } else if (offset > 1.0f) {
+            m_control.SetButton(1, 0);
+            steer *= m_targetDist + 1.0f;
+            m_stateTime += dt;
+        } else {
+            m_control.SetButton(2, 0);
+            m_control.SetButton(1, 1);
+            m_control.SetButton(4, 0);
+            m_stateTime = 0.0f;
+        }
+
+        if (node->slowdown > 0) {
+            float corner = 1.0f - node->slowdown * 0.00125f;
+            float coastSpeed = (MechMaxSpeed - CornerCoastSpeed) * corner + CornerCoastSpeed;
+            float brakeSpeed = (MechMaxSpeed - AvoidBrakeSpeed) * corner + AvoidBrakeSpeed;
+            if (m_speed > brakeSpeed)
+                m_control.SetButton(2, 1);
+            else if (m_speed > coastSpeed)
+                m_control.SetButton(1, 0);
+        }
+        if (m_speed > m_speedThreshold)
+            m_control.SetButton(1, 0);
+
+        if (m_stateTime > MaxOffLineTime) {
+            m_prevSection = m_section;
+            m_prevSectionNode = m_sectionNode;
+            m_supervisor->FindWhereIAm(&m_section, &m_sectionNode, *m_mobile->GetPosition());
+            m_state = 7;
+        }
+    }
+
+    float axisValue = steer;
+    if (steer < -1.0f)
+        axisValue = -1.0f;
+    else if (steer > 1.0f)
+        axisValue = 1.0f;
+    m_control.m_axis[0] = (signed char)(axisValue * 127.0f);
+}
+
+// cMechAIObject::Recovering()  (OG 0x0045a4e0, 0x25f; PS2 0x00332640) -- steer back to the racing line. Close to the
+// node the mech is following again; up to four widths away the aim is blended with the average curve.
+void cMechAIObject::Recovering()
+{
+    if (m_supervisor->m_i58 > 0 && m_section) {
+        float stuck = cMobilePhysics::DeltaTime * 0.2f;
+        m_stuckTime += stuck;
+        cAISection::sAINode *node = &m_section->m_nodes[m_sectionNode];
+        m_steeringDirection = node->pos;
+        Vector pos = *m_mobile->GetPosition();
+        pos.y -= 4.0f;
+        m_steeringDirection -= pos;
+        if (m_steeringDirection.GetLengthSquared() < 0.001f)
+            m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);
+        float dist = m_steeringDirection.Normalise();
+        float left = node->leftWidth;
+        float right = node->rightWidth;
+        float width = left < right ? node->leftWidth : node->rightWidth;
+        if (dist < width) {
+            m_state = 1;
+            m_stuckTime = 0.0f;
+        } else if (width * 4.0f > dist) {
+            float t = (dist - width) / (width * 3.0f);
+            Matrix *m = m_mobile->GetRotationMat();
+            Vector heading;
+            float hx = m->m[2];
+            heading.x = hx;
+            float hy = m->m[5];
+            heading.y = hy;
+            float hz = m->m[8];
+            heading.z = hz;
+            Vector curve;
+            m_supervisor->GetAverageCurve(&m_section, &m_sectionNode, *m_mobile->GetPosition(), m_lineDirection,
+                                          curve, 0, heading);
+            curve.x = (1.0f - t) * curve.x;
+            curve.y = (1.0f - t) * curve.y;
+            curve.z = (1.0f - t) * curve.z;
+            m_steeringDirection.x = t * m_steeringDirection.x;
+            m_steeringDirection.y = t * m_steeringDirection.y;
+            m_steeringDirection.z = t * m_steeringDirection.z;
+            m_steeringDirection += curve;
+        }
+    }
+    m_control.SetButton(1, 1);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
+}
+
 // cMechAIObject::ExaminePerception()  (OG 0x0045a740, 0x172; PS2 ExaminePerception__13cMechAIObjectFv) -- same body as the Berg twin --
 // when the driven mobile is a racer (type 3): bubble-sort the perceived targets by descending cosAngle,
 // then walk them once per PerceptPriority class (checkpoints / obstacles), tracking each in turn and
@@ -202,6 +525,132 @@ void cMechAIObject::ExaminePerception()
         if (!done)
             m_tracked = saved;
     }
+}
+
+// cMechAIObject::DoObstacleAvoid()  (OG 0x0045a8c0, 0x2a8; PS2 0x00332b60) -- turn away from the tracked obstacle when
+// the mobile is fast enough and would hit it within a second. Returns 1 when the move starts.
+int cMechAIObject::DoObstacleAvoid()
+{
+    if (m_speed < AvoidMinSpeed)
+        return 0;
+
+    Vector target = *m_tracked->GetPosition();
+    float urgency = m_tracked->m_owner->m_occlRadius;
+    float time = ApproxCollisionPredict(target, urgency);
+    if (time > 1.0f)
+        return 0;
+
+    urgency = 1.0f - time;
+    target = *m_tracked->GetPosition();
+    target -= *m_mobile->GetPosition();
+
+    Matrix *m = m_mobile->GetRotationMat();
+    Vector heading;
+    float hx = m->m[2];
+    heading.x = hx;
+    float hy = m->m[5];
+    heading.y = hy;
+    float hz = m->m[8];
+    heading.z = hz;
+
+    Vector dir;
+    if (m_state == 1 && m_supervisor->m_i58 > 0 && m_section)
+        m_supervisor->GetAverageCurve(&m_section, &m_sectionNode, *m_mobile->GetPosition(), m_lineDirection, dir, 0,
+                                      heading);
+    else
+        dir = heading;
+
+    Vector up(0.0f, 1.0f, 0.0f);
+    Vector side;
+    CrossProduct(side, up, target);
+    side.Normalise();
+    float angle = (dir.x * side.x + dir.y * side.y + dir.z * side.z < 0.0f) ? -(AvoidTurnAngle * (PI * (1.0f / 180.0f)))
+                                                                           : AvoidTurnAngle * (PI * (1.0f / 180.0f));
+    float turn = urgency * 0.5f;
+    turn += 0.5f;
+    RotVectorAroundAnAxis(dir, up, turn * angle, 0);
+
+    m_steeringDirection = dir;
+    m_state = 2;
+    m_stateTime = AvoidTime;
+    m_control.SetButton(1, 1);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
+    if (m_speed > AvoidBrakeSpeed) {
+        if (urgency > 0.5f)
+            m_control.SetButton(1, 0);
+        if (urgency > 0.8f)
+            m_control.SetButton(2, 1);
+    }
+    return 1;
+}
+
+// cMechAIObject::DoCheckpointInteraction()  (OG 0x0045ab70, 0x2e4; PS2 0x00332f30) -- turn across the tracked checkpoint
+// when the mobile and the checkpoint face each other. Returns 1 when the move starts.
+int cMechAIObject::DoCheckpointInteraction()
+{
+    int started = 0;
+
+    Matrix *m = m_mobile->GetRotationMat();
+    Vector heading;
+    float hx = m->m[2];
+    heading.x = hx;
+    float hy = m->m[5];
+    heading.y = hy;
+    float hz = m->m[8];
+    heading.z = hz;
+    Vector target = *m_tracked->GetPosition();
+    target -= *m_mobile->GetPosition();
+    if (FindQuadrant(heading, target, Vector(0.0f, 1.0f, 0.0f)) == 0) {
+        m = m_tracked->GetRotationMat();
+        Vector facing;
+        float fx = m->m[2];
+        facing.x = fx;
+        float fy = m->m[5];
+        facing.y = fy;
+        float fz = m->m[8];
+        facing.z = fz;
+        if (m_lineDirection) {
+            facing.x = -facing.x;
+            facing.y = -facing.y;
+            facing.z = -facing.z;
+        }
+        Vector back;
+        back.x = -target.x;
+        back.y = -target.y;
+        back.z = -target.z;
+        if (FindQuadrant(facing, back, Vector(0.0f, 1.0f, 0.0f)) == 0) {
+            Vector at = *m_tracked->GetPosition();
+            float time = m_tracked->m_owner->m_occlRadius;
+            time = ApproxCollisionPredict(at, time);
+            if (time > 1.0f)
+                time = 1.0f;
+            else if (time < 0.8f)
+                return 0;
+
+            Vector up(0.0f, 1.0f, 0.0f);
+            Vector side;
+            CrossProduct(side, up, target);
+            side.Normalise();
+            float angle;
+            if (heading.x * side.x + heading.y * side.y + heading.z * side.z >= 0.0f)
+                angle = -90.0f * (PI * (1.0f / 180.0f));
+            else
+                angle = 90.0f * (PI * (1.0f / 180.0f));
+            RotVectorAroundAnAxis(heading, up, angle * (time / 2.0f), 0);
+
+            m_steeringDirection = heading;
+            m_state = 2;
+            m_stateTime = AvoidTime;
+            m_control.SetButton(1, 1);
+            m_control.SetButton(2, 0);
+            m_control.SetButton(4, 0);
+            if (time > 0.9f && m_speed > CheckpointCoastSpeed)
+                m_control.SetButton(1, 0);
+            started = 1;
+        }
+    }
+    return started;
 }
 
 // cMechAIObject::PinkMe()  (OG 0x0045ae60, 0x1ff; PS2 PinkMe__13cMechAIObjectFv; slot 24; same body as the Berg twin) -- put the Mech

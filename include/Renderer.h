@@ -50,9 +50,7 @@ typedef char _chk_cSimpleList_size[(sizeof(cSimpleList) == 0x10) ? 1 : -1];
 struct cBaseTexture;
 struct cMultiFrameTexture;
 
-// Renderer.cpp-local 4-byte BGRA -- the sret return type of ConvertHSVToBGR (see the note in the .cpp:
-// the OG returns it through a hidden pointer, which a 4-byte POD would not do).
-struct cRenderBGRA;
+#include "BGRA.h"   // cBGRA -- what ConvertHSVToBGR returns through a hidden pointer (it has constructors)
 
 struct Vector;
 struct Matrix;      // emitted slot 12 SetWorldMatrix overload (LR2.MAP:14135)
@@ -177,7 +175,7 @@ struct cRenderer {
     virtual int GetTextureMemory();   // slot 101  -> PC 0x004aec60
     virtual int UsingHardwareTransformation();   // slot 102  -> PC 0x004ac120
     // 0x004be460 (PS2 ConvertHSVToBGR__9cRendererFiii) -- 10-bit fixed-point HSV -> packed BGRA.
-    cRenderBGRA ConvertHSVToBGR(int h, int s, int v);
+    cBGRA ConvertHSVToBGR(int h, int s, int v);
     // 0x004bdf00. **NAME NOW ORACLE-ATTESTED** (2026-08-13): the PS2 twin of cWeaponCorkScrew::Render calls
     // it as `GetZOrder__9cRendererFPC6Vector`, which also fixes the parameter type (`PC6Vector` = const
     // Vector *). It had been carried as the invented placeholder `PrepareBatch4bdf00` -- a name containing

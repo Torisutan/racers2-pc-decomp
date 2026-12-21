@@ -11,6 +11,14 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
+#include "AISystem.h"             // cAISupervisor, cKillSphereSupervisor
+#include "CarAI.h"                // cLegoAIObject::PinkMe
+#include "Terrain2.h"
+#include "RaceData.h"
+#include "LegoObjectMessages.h"
+#include "WeaponNemesis.h"   // sNemesisHit
+#include "InputDevice.h"     // cInputDevice::ApplyRumble
+#include <string.h>
 
 // 0x005544a4 is ONE object; this TU's `cWeaponsManager` view is kept (it models only the slots/fields this
 // consumer uses) but now reaches the canonical global by cast -- a cast-only view adds no symbol.
@@ -23,6 +31,8 @@ struct cWeaponsManager;
 const float cLegoNormalRacer::m_MaxWheelieAngle = 0.2f;    // 0x00531800
 const float cLegoNormalRacer::m_MaxWheelieTime = 5.0f;     // 0x00531804
 const float cLegoNormalRacer::m_WheelieUpTime = 0.5f;      // 0x00531808
+const float cLegoNormalRacer::m_SlizerDamage = 8.0f;       // 0x005317f8
+const float cLegoNormalRacer::m_SlizerLift = 20.0f;        // 0x005317fc
 const float cLegoNormalRacer::m_WheelieInvUpTime = 1.0f / cLegoNormalRacer::m_WheelieUpTime;   // 0x0056eb50
 
 // cLegoNormalRacer::cLegoNormalRacer(sInitLegoRacer*)  (OG 0x004472c0, 0x2d bytes; PS2 0x0032b8c0)
@@ -32,6 +42,142 @@ cLegoNormalRacer::cLegoNormalRacer(sInitLegoRacer *init)
     m_wheelieTime = 0.0f;
     m_wheelieAngle = 0.0f;
     m_headlight = 0;
+}
+
+// cLegoNormalRacer::InitialiseObject()  (OG 0x00447300, 0x1c6; PS2 0x0032b900) -- create the driver and the car
+// on the first call, initialise both and name the AI object that belongs to this kind of racer.
+void cLegoNormalRacer::InitialiseObject()
+{
+    if ((m_objControl & 0x800000) == 0) {
+        sInitLegoMiniFig figInit(this, 1, 0, 0, 0, NoName);
+        m_miniFig = new cLegoMiniFig(figInit);
+
+        char carName[24];
+        strcpy(carName, m_objName.d);
+        strcat(carName, " Car");
+        m_car = cLegoCar::CreateALegoCar(this, carName, Vector(0.0f, 0.0f, 7.0f));
+        m_mobile = m_car;
+    }
+
+    m_miniFig->InitialiseObject();
+    unsigned &figCtl = m_miniFig->m_objControl;
+    figCtl |= 0x400000;
+
+    m_car->InitialiseObject();
+    unsigned &carCtl = m_car->m_objControl;
+    carCtl |= 0x400000;
+    m_car->cObject::m_control.SetFlags13_20(3);
+    m_car->skidLevel = 0.0f;
+    m_mobile = m_car;
+
+    m_wheelieTime = 0.0f;
+    m_wheelieAngle = 0.0f;
+
+    if (m_i64 != 1 && m_i64 != 5 && m_i64 != 6) {
+        if (m_i64 == 3) {
+            String24 aiName("cBonusAIObject");
+            m_aiName = aiName;
+        }
+    } else {
+        String24 aiName("cCarAIObject");
+        m_aiName = aiName;
+    }
+
+    cLegoRacer::InitialiseObject();
+    SetDefaultMode();
+}
+
+// cLegoNormalRacer::UpdateObject(float)  (OG 0x00447540, 0x3d3; PS2 0x0032bc60) -- follow the car or the walking
+// driver, recover from kill zones and from leaving the terrain, handle hits and weapons, and move the headlight.
+int cLegoNormalRacer::UpdateObject(float dt)
+{
+    unsigned int lightOn = 0;
+
+    cLegoRacer::UpdateObject(dt);
+    UpdateWheelie(dt);
+
+    switch (m_cameraMode) {
+    default: {
+        Vector *pos = &m_position;
+        *pos = *m_car->GetPosition();
+        pos->x = m_seatOffset.x + pos->x;
+        pos->y = m_seatOffset.y + pos->y;
+        pos->z = m_seatOffset.z + pos->z;
+        m_orientation = *m_car->GetQuaternion();
+        m_orientation *= m_seatOrient;
+        break;
+    }
+    case 2:
+        m_position = *m_miniFig->skeleton->GetPosition();
+        m_position += m_seatOffset;
+        m_orientation = *m_miniFig->skeleton->GetQuaternion();
+        m_orientation *= m_seatOrient;
+        break;
+    }
+
+    if (m_car->brickManager) {
+        if (m_cameraMode != 4 && m_aiSupervisor) {
+            cGeneralMobile *mobile = m_mobile;
+            cLegoAIObject *ai = (cLegoAIObject *)m_aiSupervisor->GetAIObject(mobile);
+            cKillSphereSupervisor *killSpheres = gTheGameManager.m_killSphereSupervisor;
+            if (killSpheres && killSpheres->TestPosition(*m_mobile->GetPosition()))
+                ai->PinkMe();
+            cTerrain2 *terrain = (cTerrain2 *)gpRaceData->m_terrain;
+            if (terrain) {
+                int minX, minZ, maxX, maxZ;
+                if (!terrain->GetTerrainCoverage(*m_mobile->GetPosition(), 6.0f, minX, minZ, maxX, maxZ))
+                    ai->PinkMe();
+            }
+        }
+
+        switch (m_cameraMode) {
+        default: {
+            float damage = m_car->f_230;
+            if (damage != 0.0f) {
+                Vector hit;
+                m_miniFig->TellMiniFigAboutCarHit(&hit);
+                m_car->f_230 = 0.0f;
+                m_car->DamageCar(damage);
+                m_car->racer->TriggerShield(0.0f);
+                UpdateRage(0.2f);
+            }
+            if (((sEdgeControlData *)GetEdgeControlData(0))->buttonEdge & 8) {
+                gTheGameManager.m_weaponsMgr->ProcessMessage(LRMSG_PlayerFiresWeapon, this);
+                SetWeaponFiredTimer();
+            }
+            if (GetControlData(0)->m_driving.flag4)
+                m_rageRequest = 1.0f;
+            if (m_car->chassisHp / m_car->f_2b0 == 0.0f)
+                SetModeOnFoot();
+            lightOn = 1;
+            break;
+        }
+        case 2:
+            if (m_car->chassisHp / m_car->f_2b0 != 0.0f)
+                SetModeDriving();
+            if (GetControlData(0)->m_driving.flag4)
+                m_rageRequest = 1.0f;
+            break;
+        case 4:
+        case 5:
+            break;
+        }
+
+        if (m_headlight) {
+            Matrix rotation;
+            rotation = *GetOrientation();
+            Vector direction(0.0f, -0.39f, 0.91f);
+            Vector position(0.0f, 0.0f, 3.0f);
+            direction *= rotation;
+            m_headlight->SetDirection(direction);
+            position *= rotation;
+            position += *GetPosition();
+            m_headlight->m_position = position;
+            m_headlight->SetLightInfo();
+            m_headlight->SwitchLight(lightOn);
+        }
+    }
+    return 1;
 }
 
 // cLegoNormalRacer::SetModeStanding()  (OG 0x00447a00, 0x34 bytes; PS2 0x0032c2b0)
@@ -93,6 +239,89 @@ void cLegoNormalRacer::SetModeDriving()
     m_cameraMode = 1;
     if (m_camera != 0)
         m_camera->m_target = m_car;
+}
+
+// cLegoNormalRacer::HitRacerWithWeapon(int,float,void*)  (OG 0x00447e50, 0x4b0; PS2 0x0032c820) -- damage the car,
+// break its shield and throw it upwards. `weapon` is the weapon kind; only the Nemesis (1) passes `source`.
+void cLegoNormalRacer::HitRacerWithWeapon(int weapon, float strength, void *source)
+{
+    if (m_rating19c > 0.0f)
+        return;
+
+    switch (weapon) {
+    case 1:
+        if (m_mobile == m_car) {
+            sNemesisHit *hit = (sNemesisHit *)source;
+            switch (hit->m_direct) {
+            default: {
+                Vector vel = m_car->GetVel();
+                Vector push = hit->m_direction;
+                push *= hit->m_strength;
+                vel += push;
+                m_car->SetVel(vel);
+                break;
+            }
+            case 1: {
+                Vector vel = m_car->GetVel();
+                vel *= 0.5f;
+                vel.y += 20.0f;
+                m_car->SetVel(vel);
+                m_rating19c += 2.0f;
+                m_flags |= 2;
+                break;
+            }
+            }
+        }
+        break;
+    case 3:
+    case 4:
+    case 6:
+        if (m_feedback.m_device)
+            m_feedback.m_device->ApplyRumble(80.0f, 1.0f, 1.0f);
+        if (m_mobile == m_car) {
+            strength *= 1.0f / 34.133f;
+            Vector vel = m_car->GetVel();
+            m_car->DamageCar(strength);
+            m_car->racer->TriggerShield(0.0f);
+            vel.x *= 0.5f;
+            vel.y += strength * 2.0f;
+            vel.z *= 0.5f;
+            m_rating19c += 2.0f;
+            m_car->SetVel(vel);
+        }
+        break;
+    case 9:
+        if (m_mobile == m_car) {
+            Vector vel = m_car->GetVel();
+            strength *= 1.0f / 34.133f;
+            m_car->DamageCar(strength * 0.1f);
+            m_car->racer->TriggerShield(0.0f);
+            vel.x *= 0.5f;
+            vel.y += strength * 2.0f;
+            vel.z *= 0.5f;
+            m_rating19c += 2.0f;
+            m_car->SetVel(vel);
+        }
+        break;
+    case 5:
+        if (m_mobile == m_car) {
+            Vector vel = m_car->GetVel();
+            m_car->DamageCar(m_SlizerDamage);
+            m_car->racer->TriggerShield(0.0f);
+            vel.x *= 0.5f;
+            vel.z *= 0.5f;
+            float up = vel.y;
+            vel.y = up + m_SlizerLift;
+            m_car->SetVel(vel);
+            m_rating19c += 2.0f;
+            m_flags |= 2;
+        }
+        break;
+    default:
+        if (m_mobile == m_car)
+            m_car->DamageCar(1.0f);
+        break;
+    }
 }
 
 // cLegoNormalRacer::SetWeaponFiredTimer()  (OG 0x00448330, 0x62 bytes; PS2 0x0032cc60)

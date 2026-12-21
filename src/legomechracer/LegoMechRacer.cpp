@@ -8,6 +8,25 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
+#include "Skeleton.h"         // sInitSkeleton
+#include "PoolConstants.h"
+#include "StringConstants.h"
+#include "Models.h"           // cModel (m_boundingBox, m_shadowInfo)
+#include "ShadowInfo.h"
+#include "CollisionSystem.h"
+#include "InitSoundEffect.h"
+#include "SoundEffect.h"
+
+// The mech skeleton's init descriptor, the twin of BergInitSkel. cActorFactory::NewBossMech uses it too.
+sInitSkeleton g_bossMechInit = sInitSkeleton(   // 0x0056e2a0
+    sInitGeneralMobile(
+        sInitCObject(0, String24("BIG STOMPY MECH RACER")),
+        sInitMobilePhysics(
+            sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.2f, 0),
+            2000.0f, MatDiag(0.005f, 0.005f, 0.005f)),
+        "game data\\animation\\bluemech\\bluemech.md2", 1),
+    "game data\\animation\\bluemech\\bluemech.bsb",
+    "game data\\animation\\bluemech\\bluemech.skn");
 
 // cLegoMechRacer::cLegoMechRacer(sInitLegoRacer*)  (OG 0x00445ef0, 0x19 = 25 bytes, terminator `c2 04 00`
 // at 0x00445f06 then seven 0x90 -- SIZE VERIFIED AT THE TERMINATOR FROM THE PE).
@@ -317,4 +336,154 @@ void cLegoMechRacer::ModeRunning(float dt)
     m_animMaster->SetManualParameters(1, m_runScale, m_standBlend, 0.0f);
     if (m_runScale > 0.0f)
         m_skeleton->ProcessFootsteps(1);
+}
+
+// cLegoMechRacer::InitialiseObject()  (OG 0x00445f40, 0x233; PS2 0x0032fc80) -- create the mech skeleton on the
+// first call, set up its shadow, collisions and the two animations, then run the cLegoRacer part and start
+// standing. Twin of cLegoBergRacer::InitialiseObject; only the mech can carry a shield.
+void cLegoMechRacer::InitialiseObject()
+{
+    int created = 0;
+
+    if ((m_objControl & 0x800000) == 0) {
+        created = 1;
+        m_skeleton = new cMechSkeleton(g_bossMechInit);
+        m_skeleton->m_objControl |= 0x400000;
+        m_skeleton->m_racer = this;
+        SetupFootsteps();
+    }
+
+    m_skeleton->InitialiseObject();
+    m_mobile = m_skeleton;
+
+    if (created == 1) {
+        cRenderObject *ro = m_mobile->m_renderObject;
+        cModel *model = ro->m_model;
+        ro->SetShadowable(1, g_miniShadow542348, 0);
+        model->m_shadowInfo->SetDimensions(*model->m_boundingBox, 1.5f, 1.25f);
+        model->m_shadowInfo->SetNoOffset();
+    }
+
+    unsigned &ctl = m_skeleton->m_objControl;
+    ctl = (ctl & 0xffe01fff) | 0xc000;
+    cCollisionSystem::EnableCollisions(m_skeleton->m_collObj);
+
+    {
+        String24 aiName("cMechAIObject");
+        m_aiName = aiName;
+    }
+
+    m_animMaster = m_skeleton->m_animMaster;
+    m_animMaster->m_mode = 1;
+    m_idleAnimId = m_animMaster->FindAnimationID("IDLE_LOOP", 1);
+    m_runAnimId = m_animMaster->FindAnimationID("SUPERRUN_LOOP", 1);
+    m_animMaster->InitAnimIDIntoSlot(m_idleAnimId, 0);
+    m_animMaster->InitAnimIDIntoSlot(m_runAnimId, 1);
+    m_animMaster->SetManualParameters(0, 1.0f, 1.0f, 0.0f);
+    m_animMaster->SetManualParameters(1, 1.0f, 0.0f, 0.0f);
+
+    m_runScale = m_MechMinRunScale;
+    m_standBlend = 0.0f;
+    m_v214 = Vector(0.0f, 0.0f, 0.0f);
+
+    m_skeleton->InitialiseWalkingValues(this, 1);
+    cLegoRacer::InitialiseObject();
+    if (CanHaveShield() == 1)
+        gTheGameManager.AddToShieldAnimator(m_skeleton->m_renderObject, 0.0f);
+    m_skeleton->m_renderObject->SetFading(0);
+    SetDefaultMode();
+}
+
+// cLegoMechRacer::UpdateObject(float)  (OG 0x004461e0, 0x164; PS2 0x00330070) -- the racer update, the shield
+// look of the skeleton, the current mode and the steering.
+int cLegoMechRacer::UpdateObject(float dt)
+{
+    int r = cLegoRacer::UpdateObject(dt);
+
+    if (CanHaveShield() == 1) {
+        m_skeleton->m_renderObject->SetForcedMaterial((short)m_forcedMaterial);
+        m_skeleton->m_renderObject->SetForcedTexture((cTextureBlend &)m_forcedTexture);
+        m_skeleton->m_renderObject->m_flags |= 0x20;
+        if (m_shieldDuration > 0.0f)
+            gTheGameManager.SetShieldAnimator(m_skeleton->m_renderObject, GetShieldStrength());
+    }
+
+    switch (m_cameraMode) {
+    case 6: ModeStanding(dt); break;
+    case 7: ModeRunning(dt);  break;
+    case 8: ModeJumping(dt);  break;
+    }
+
+    cControlData control = *GetControlData(0);
+    float axis = (float)control.m_axis[0] * gAnalogScale;
+    float turn = 0.0f;
+    if (axis > 0.1f)
+        turn = 100.0f;
+    else if (axis < -0.1f)
+        turn = -100.0f;
+
+    m_skeleton->SteerWalkerSkeletonByAngle(turn);
+    m_skeleton->MoveWalkerSkeleton(1.0f, 0);
+    return r;
+}
+
+// cLegoMechRacer::SetupFootsteps()  (OG 0x00446790, 0x927; PS2 0x00330930) -- load the foot, piston and swivel sounds
+// of both legs and lay out the six steps of the walk. Twin of cLegoBergRacer::SetupFootsteps; the descriptor names
+// follow its PS2 static BergSound1 and are [inferred].
+void cLegoMechRacer::SetupFootsteps()
+{
+    sWalkerFootsteps *fs = &m_skeleton->m_footsteps;
+    fs->enabled = 1;
+
+    cSoundInterface *sfx = cSoundInterface::GetSoundSystem(1);
+
+    String24 &name = m_skeleton->m_objName;
+    static sInitSoundEffect MechSound1("Thud", "game data\\sounds\\mars\\bluemech\\foot.vag", name, 1);
+    static sInitSoundEffect MechSound2("Piston", "game data\\sounds\\mars\\bluemech\\pressure.vag", name, 1);
+    static sInitSoundEffect MechSound3("Swivel", "game data\\sounds\\mars\\bluemech\\turner.vag", name, 1);
+    static sInitSoundEffect MechSound4("Thud2", "game data\\sounds\\mars\\bluemech\\foot.vag", name, 1);
+    static sInitSoundEffect MechSound5("Piston2", "game data\\sounds\\mars\\bluemech\\pressure.vag", name, 1);
+    static sInitSoundEffect MechSound6("Swivel2", "game data\\sounds\\mars\\bluemech\\turner.vag", name, 1);
+
+    sfx->SfxAddSound(&MechSound1, m_skeleton, 0);
+    sfx->SfxAddSound(&MechSound2, m_skeleton, 0);
+    sfx->SfxAddSound(&MechSound3, m_skeleton, 0);
+    sfx->SfxAddSound(&MechSound4, m_skeleton, 0);
+    sfx->SfxAddSound(&MechSound5, m_skeleton, 0);
+    sfx->SfxAddSound(&MechSound6, m_skeleton, 0);
+
+    fs->sounds[0] = sfx->SfxGetSound(m_skeleton, &String24("Thud"));
+    fs->sounds[1] = sfx->SfxGetSound(m_skeleton, &String24("Piston"));
+    fs->sounds[2] = sfx->SfxGetSound(m_skeleton, &String24("Swivel"));
+    fs->sounds[3] = sfx->SfxGetSound(m_skeleton, &String24("Thud2"));
+    fs->sounds[4] = sfx->SfxGetSound(m_skeleton, &String24("Piston2"));
+    fs->sounds[5] = sfx->SfxGetSound(m_skeleton, &String24("Swivel2"));
+    fs->m_08 = 6;
+
+    for (int i = 0; i < 6; i++) {
+        fs->sounds[i]->SetVol(0.5f, 0.5f);
+        fs->sounds[i]->SetPitch(1.0f);
+        fs->sounds[i]->SetFlags(0x80);
+        fs->sounds[i]->StopSound();
+    }
+
+    fs->m_stepCount = 6;
+    fs->m_steps[0].trigger = 0.0f;
+    fs->m_steps[0].surface = 0;
+    fs->m_steps[0].m_4 = 8.0f;
+    fs->m_steps[1].trigger = 2.0f;
+    fs->m_steps[1].surface = 1;
+    fs->m_steps[1].m_4 = 0.0f;
+    fs->m_steps[2].trigger = 5.0f;
+    fs->m_steps[2].surface = 2;
+    fs->m_steps[2].m_4 = 0.0f;
+    fs->m_steps[3].trigger = 15.0f;
+    fs->m_steps[3].surface = 3;
+    fs->m_steps[3].m_4 = 8.0f;
+    fs->m_steps[4].trigger = 17.0f;
+    fs->m_steps[4].surface = 4;
+    fs->m_steps[4].m_4 = 0.0f;
+    fs->m_steps[5].trigger = 20.0f;
+    fs->m_steps[5].surface = 5;
+    fs->m_steps[5].m_4 = 0.0f;
 }

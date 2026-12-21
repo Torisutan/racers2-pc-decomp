@@ -508,6 +508,44 @@ int CrystalMaterialAnimator2(cMaterial *material, int mode)
     return 1;
 }
 
+// ShieldMaterialAnimator(cMaterial*,int)  (OG 0x0045e520, 0x24e; PS2 0x003647f0) -- like MechShieldMaterialAnimator,
+// and mode 1 also runs the colour of the shield once round the hue circle in five seconds.
+int ShieldMaterialAnimator(cMaterial *material, int mode)
+{
+    static Matrix RotationMatrix;                       // 0x00570ad0
+    static Vector Translation(0.0f, 0.0f, 0.0f);        // 0x005703b0
+    static Vector Rotation(0.0f, 0.0f, 0.0f);           // 0x005703d0
+    static unsigned int Hue = 0;                        // 0x00570c24  16.16 degrees
+    static int HueStep = (360 << 16) / (cAtomPhysics::PhysicsFPS * 5);   // 0x005703ac
+
+    if (mode == 0) {
+        cRenderObject *obj = gpRenderer->currentObject;
+        gpRenderer->SetMapTypeTransform((eMapType)1, RotationMatrix, Translation);
+        int n = NumShieldLinks;
+        sShieldLink *link = ShieldLinks;
+        for (int i = 0; i < n; i++, link++) {
+            if (link->obj == obj) {
+                float rate = link->rate;
+                material->props.m_unknown44 = rate;
+                return 1;
+            }
+        }
+    } else if (mode == 1) {
+        Rotation.x += 0.03f;
+        Rotation.y += 0.05f;
+        Rotation.z += 0.02f;
+        RotationMatrix.RotAnglesToMatrix(Rotation);
+        Hue += HueStep;
+        cRGBA colour = gpRenderer->ConvertHSVToBGR((int)(Hue >> 16) % 360, 1023, 1023);
+        sColour &light = material->props.m_lightColour;
+        light.r = (float)colour.r * (1.0f / 255.0f);
+        light.g = (float)colour.g * (1.0f / 255.0f);
+        light.b = (float)colour.b * (1.0f / 255.0f);
+        light.a = (float)colour.a * (1.0f / 255.0f);
+    }
+    return 1;
+}
+
 // MechShieldMaterialAnimator(cMaterial*,int)  (OG 0x0045e7a0, 0x152; PS2 0x00364b20)
 // PS2 shape: mode 0 takes the renderer's current object, hands over the map transform, then gives the
 // material the rate of the first shield link naming that object; mode 1 spins the rotation.

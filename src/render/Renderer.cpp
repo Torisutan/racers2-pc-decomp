@@ -256,14 +256,6 @@ cBaseTexture::cBaseTexture(unsigned char bits)
 // MSVC only does that for a type that is not trivially returnable -- a 4-byte POD would come back in EAX.
 // The declared-only destructor is what makes it non-trivial; nothing in this function calls it. Uniquely
 // named, per the documented dup-ratchet escape already used by cExplBGRA in include/Explosion.h.
-struct cRenderBGRA {
-    unsigned char b, g, r, a;
-    // INLINE EMPTY body, not declared-only: it still makes the type non-trivially-destructible (which
-    // is what forces sret), but emits no symbol. A declared-only dtor would mint an unresolved extern
-    // that corresponds to NO function in the OG -- a modelling artifact leaking into the link metric.
-    ~cRenderBGRA() {}
-};
-
 // cRenderer::ConvertHSVToBGR(int, int, int)  (OG 0x004be460, 0x144; PS2 ConvertHSVToBGR__9cRendererFiii
 // @0x2f74a0) -- the standard HSV->RGB sector algorithm in 10-bit fixed point (0x400 == 1.0), returning a
 // packed BGRA with alpha forced opaque.
@@ -273,7 +265,7 @@ struct cRenderBGRA {
 // three interpolants are the usual p/q/t, and each divide by 0x400 carries MSVC's signed-division fixup
 // (`>> 31 & 0x3ff` added before the shift), so they are written as plain `/ 0x400` here. Channels are
 // finally narrowed 10-bit -> 8-bit by `>> 2`.
-cRenderBGRA cRenderer::ConvertHSVToBGR(int h, int s, int v)
+cBGRA cRenderer::ConvertHSVToBGR(int h, int s, int v)
 {
     int pRaw = (0x400 - s) * v;
     int sec  = (h / 60) * 0x400;
@@ -299,7 +291,7 @@ cRenderBGRA cRenderer::ConvertHSVToBGR(int h, int s, int v)
     default:     bb = s; gg = s; rr = s; break;
     }
 
-    cRenderBGRA out;
+    cBGRA out;
     out.b = (unsigned char)(bb >> 2);
     out.g = (unsigned char)(gg >> 2);
     out.r = (unsigned char)(rr >> 2);

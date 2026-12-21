@@ -93,6 +93,65 @@ void cBonusAIObject::ResetObject()
     m_control.m_axis[1] = 0;
 }
 
+// cBonusAIObject::UpdateObject(float)  (OG 0x00454eb0, 0x1bf; PS2 0x002d2570) -- a five-tick cycle: look around on
+// tick 4, find the next node on odd ticks and chase on even ones, then run the current state.
+int cBonusAIObject::UpdateObject(float dt)
+{
+    if (m_supervisor->m_i58 > 0 && m_section) {
+        m_i1f8++;
+        if (m_i1f8 == 4)
+            PerceiveEnvironment();
+
+        if (m_i1f8 & 1) {
+            Matrix *m = m_mobile->GetRotationMat();
+            Vector heading;
+            float hx = m->m[2];
+            heading.x = hx;
+            float hy = m->m[5];
+            heading.y = hy;
+            float hz = m->m[8];
+            heading.z = hz;
+            m_supervisor->FindNextPoint(&m_section, &m_sectionNode, *m_mobile->GetPosition(), heading, 1, 0, 0);
+        } else {
+            Vector vel = m_mobile->m_vel;
+            float lengthSq = vel.y * vel.y;
+            lengthSq += vel.z * vel.z;
+            lengthSq += vel.x * vel.x;
+            if (lengthSq < 0.001f)
+                m_currentSpeed = 0.0f;
+            else
+                m_currentSpeed = vel.Normalise();
+            if (m_cutSceneDone != 3)
+                ChaseStuff();
+        }
+        if (m_i1f8 == 5)
+            m_i1f8 = 0;
+
+        switch (m_cutSceneDone) {
+        case 7:
+            Recovering();
+            break;
+        case 3:
+            Following(dt);
+            break;
+        }
+
+        if (m_cutSceneDone == 0) {
+            m_chaseCooldown -= dt;
+            if (m_chaseCooldown < 0.0f) {
+                m_supervisor->FindWhereIAm(&m_section, &m_sectionNode, *m_mobile->GetPosition());
+                m_cutSceneDone = 1;
+            }
+        } else {
+            DecideWhereToGo(dt);
+        }
+    }
+
+    if (m_retargetTimer > 0.0f)
+        m_retargetTimer -= dt;
+    return 1;
+}
+
 // cBonusAIObject::Following(float)  (OG 0x00455610, 0x18c; PS2 Following__14cBonusAIObjectFf 0x2d2ee0) -- steer at
 // the tracked target. While the gap keeps growing the chase cooldown runs down; once it is spent, or the target
 // leaves the forward quadrant, give up (state +0x260 = 7, retarget in 10 s). Accelerate unless within 4 units.

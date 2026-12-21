@@ -53,6 +53,7 @@ struct cBonusAIObject : cLegoAIObject {
     cBonusAIObject(sInitCObject &init);          // 0x00454ce0
     virtual ~cBonusAIObject() { --BonusAIRefCount; }    // deleting destructor 0x00454d40 (PS2 0x002d34f0)
 
+    virtual int  UpdateObject(float dt);     // slot 6   0x00454eb0 (PS2 0x002d2570)
     virtual void ResetObject();              // slot 20  0x00454d80 (PS2 ResetObject__14cBonusAIObjectFv 0x2d2440)
     virtual void PinkMe();                   // slot 24  0x00455900 (PS2 PinkMe__14cBonusAIObjectFv 0x2d32c0)
     void DecideWhereToGo(float dt);          // 0x00455070 (PS2 DecideWhereToGo__14cBonusAIObjectFf 0x2d27c0)

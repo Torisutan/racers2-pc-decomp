@@ -247,6 +247,7 @@ struct cLegoRacer : cObject {
     // (its only parameter indexes the session table), so this is a static member, not a method.
     // Return type is not attested (LR2.MAP demangles parameters only); cLegoRacer* is our own spine type.
     static cLegoRacer *CreateARacer(int idx);      // 0x004487b0
+    void LoadSounds();                             // 0x44a920 (PS2 0x0028b8d0)
     void RemoveSounds();                           // 0x44ab90 -- stop + clear this racer's 6 sound handles (@+0x1d0..+0x1e4)
     void ShutDownObject();                         // 0x448f40 (cObject vtable slot 7; PS2 0x00289520)
     void InitialiseObject();                       // 0x448980 (cObject vtable slot 4; PS2 0x00288e80) [declared-only]
@@ -311,6 +312,7 @@ typedef char _chk_cRacerGhostCar_size[(sizeof(cRacerGhostCar) == 0x46538) ? 1 : 
 
 // The music is turned down while a racer sound plays. Names [inferred]; users 0x0044abd0, cLegoRacer's
 // InitialiseObject and UpdateObject.
+extern char *RacerSoundFiles[6];      // 0x00542c98 [inferred] indexed by eRacerSounds
 extern float             gRacerSoundTime;      // 0x0056ec44  time left, 0 = music at full volume
 extern float             gRacerMusicVolume;    // 0x0056ec48  volume to go back to
 extern const cLegoRacer *gRacerSoundOwner;     // 0x0056ec4c  the racer that counts the time down

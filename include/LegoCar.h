@@ -188,6 +188,7 @@ struct cLegoCar : cCar {
     // 0x00442f20 (PS2 PreparePhysics__8cLegoCarFv @0x284aa0) -- seed this frame's force/torque
     // accumulators; three paths (wheels-on-ground / bonus-game mode / base handoff).
     int  PreparePhysics();
+    static cLegoCar *CreateALegoCar(cLegoRacer *racer, char *name, const Vector &pos);   // 0x00443360 (PS2 0x00284e40)
     int  UpdateObject(float dt);             // 0x00442730 UpdateObject, PAL 0x00284040
     cLegoCar(sInitLegoCar *init);        // 0x004408a0 (PS2 __ct__8cLegoCarFP12sInitLegoCar)
     void StoreSubFrameState(const Vector &pos, const Quaternion &rot);   // 0x004436e0 (PS2 0x00285600, slot 1)
@@ -222,6 +223,7 @@ struct cLegoCar : cCar {
     // same convention as cCar::InitialiseObject (include/Car.h:27) -- it HIDES the base rather
     // than overriding it, so declaring it moves no slot and no offset. Additive 2026-10-17.
     void  InitialiseObject();
+    void  ShutDownObject();              // 0x004425a0 (PS2 0x00283ca0), vtable slot 7
     void  PinkEffectRepair();            // 0x00444960 (PS2 PinkEffectRepair__8cLegoCarFv 0x00286e70)
     void  ZeroKineticEnergy();           // 0x004449a0 (PS2 ZeroKineticEnergy__8cLegoCarFv 0x00286ed0) --
                                          // override of cMobilePhysics slot 19: `this` = +0x58 subobject
