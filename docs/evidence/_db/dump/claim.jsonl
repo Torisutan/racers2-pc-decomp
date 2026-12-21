@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["docs/evidence/_audit/strict_exempt.json", "port1", null, "2026-12-21T19:23:50", "2026-12-21T14:53:50"]
+["src/actorfactory/ActorFactory.cpp", "port1", null, "2026-12-21T19:14:42", "2026-12-21T14:44:42"]
