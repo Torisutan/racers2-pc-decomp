@@ -364,26 +364,21 @@ void cWeaponsManager::GiveRacerStolenWeapon(cLegoWeapon* weapon, cLegoRacer* rac
     }
 }
 
-// cWeaponsManager::WeaponIsInactive(cLegoWeapon*, cLegoRacer*)  (OG 0x004901b0, 0x53 bytes)
-// Find the weapon, swap-remove it (copy the last pair into its slot), decrement the count.
+// cWeaponsManager::WeaponIsInactive(cLegoWeapon*, cLegoRacer*)  (OG 0x004901b0, 0x54 bytes; PS2 0x002e18f0)
+// Find the weapon, swap-remove it (copy the last pair into its slot), decrement the count. Statement shape from
+// the PS2 twin: the count read once into n, a plain counted for, the field-by-field copy, then the decrement.
 void cWeaponsManager::WeaponIsInactive(cLegoWeapon* weapon, cLegoRacer* racer)
 {
     int n = m_numActive;
-    int i = 0;
-    if (n > 0) {
-        cLegoWeapon** p = &m_active[0].weapon;
-        do {
-            if (*p == weapon) {
-                if (i != n) {
-                    m_active[i].weapon = m_active[n - 1].weapon;
-                    m_active[i].racer = m_active[n - 1].racer;
-                }
-                m_numActive--;
-                return;
+    for (int i = 0; i < n; i++) {
+        if (m_active[i].weapon == weapon) {
+            if (i != n) {
+                m_active[i].weapon = m_active[n - 1].weapon;
+                m_active[i].racer = m_active[n - 1].racer;
             }
-            i++;
-            p += 2;
-        } while (i < n);
+            m_numActive--;
+            return;
+        }
     }
 }
 
