@@ -16,11 +16,12 @@ float Factorial(int n)
 // the sum of each point weighted by its Bernstein polynomial n!/(i!(n-i)!) * t^i * (1-t)^(n-i).
 void GetBezierPoint(const Vector *points, int count, float t, Vector &out)
 {
-    out = Vector(0.0f, 0.0f, 0.0f);
     int n = count - 1;
+    out = Vector(0.0f, 0.0f, 0.0f);
     for (int i = 0; i < n + 1; i++) {
         float weight = Factorial(n) / Factorial(i) / Factorial(n - i);
-        weight = weight * (float)pow(t, i) * (float)pow(1.0f - t, n - i);
+        weight *= (float)pow(t, i);
+        weight *= (float)pow(1.0f - t, n - i);
         out.x += points[i].x * weight;
         out.y += points[i].y * weight;
         out.z += points[i].z * weight;
