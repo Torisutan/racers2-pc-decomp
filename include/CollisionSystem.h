@@ -321,6 +321,7 @@ struct scOBox {
     // FindMax = the SUPPORT POINT in a direction (PS2 0x0034e490); FindCollisionDepth returns a float
     // penetration depth clamped at >= 0 (PS2 0x00350600, attested by a single-slot order bracket).
     void  FindMax(const Vector &dir, Vector *out) const;                   // OG 0x00505370
+    void  FindMin(const Vector &dir, Vector *out) const;                   // OG 0x005054d0 (LR2.MAP FindMin__6scOBoxCFRC6VectorP6Vector) [declared-only]
     float FindCollisionDepth(const Vector &a, const Vector &b) const;      // OG 0x00506cf0
     int Intersect(scSphere &sphere, int reversed); // PC 0x00505630, PAL scOBBox.cpp
     // Separating-axis test against `box` (PS2 0x0034ecf0). Fills the 15 candidate axes and their

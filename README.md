@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **33.1 %** of game code bytes `##########....................`  
+Byte-identical: **33.2 %** of game code bytes `##########....................`  
 Byte-identical: **66.5 %** of game functions `####################..........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,797 (66.5 %) | 350,227 (33.1 %) |
-| Reimplemented, accepted near-match | 104 | 28,878 |
+| Byte-identical with the original | 4,798 (66.5 %) | 350,344 (33.2 %) |
+| Reimplemented, accepted near-match | 105 | 29,108 |
 | Written, not yet byte-identical | 508 | 282,973 |
-| Not yet written | 1,806 | 394,548 |
+| Not yet written | 1,804 | 394,201 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -107,7 +107,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScShell.cpp` | 9/11 | 32.0 % |
 | `src/collision/ScSphere.cpp` | 3/5 | 30.7 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
-| `src/collision/ScTriangle.cpp` | 9/12 | 16.3 % |
+| `src/collision/ScTriangle.cpp` | 10/13 | 19.7 % |
 | `src/control/ControlGeneric.cpp` | 19/28 | 20.4 % |
 | `src/control/SecondaryControls.cpp` | 9/11 | 35.5 % |
 | `src/controllerconfig/ControllerConfig.cpp` | 28/29 | 99.9 % |
@@ -125,7 +125,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/effects/FlareFX.cpp` | 9/11 | 50.7 % |
 | `src/effects/Skidmark.cpp` | 15/19 | 58.0 % |
 | `src/effects/Sparkles.cpp` | 6/7 | 50.1 % |
-| `src/effects/Wind.cpp` | 3/3 | 100.0 % |
+| `src/effects/Wind.cpp` | 3/4 | 20.4 % |
 | `src/engine/EngineLinking.cpp` | 3/3 | 100.0 % |
 | `src/engine/EnsureObjectsLinked.cpp` | 3/3 | 100.0 % |
 | `src/engine/InitEngine.cpp` | 3/3 | 100.0 % |

@@ -20,15 +20,15 @@ cEffectWind::cEffectWind()
 }
 
 // cEffectWind::GetGust(float)  (OG 0x0047b400; PS2 GetGust__11cEffectWindFf @0x2cff90) -- scale the amount to 0.003x,
-// draw three values from the second random stream and store them as the gust vector at +0x24.
-void cEffectWind::GetGust(float amount)
+// draw three values from the second random stream into a gust Vector, store it at +0x24 and return it (PS2
+// returns this+0x24; the OG builds a named stack Vector, copies it in and returns lea [esi+0x24]).
+Vector &cEffectWind::GetGust(float amount)
 {
-    float x, y, z;
-    amount = 0.003f * amount;
-    x = 2.0f * (amount * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat()) - amount;
-    y = 2.0f * (amount * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat()) - amount;
-    z = 2.0f * (amount * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat()) - amount;
-    gust[0] = x;
-    gust[1] = y;
-    gust[2] = z;
+    Vector g;
+    amount *= 0.003f;
+    g.x = amount * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f - amount;
+    g.y = amount * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f - amount;
+    g.z = amount * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f - amount;
+    gust = g;
+    return gust;
 }
