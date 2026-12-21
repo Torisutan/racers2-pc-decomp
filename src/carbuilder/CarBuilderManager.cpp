@@ -2,6 +2,7 @@
 // PS2 oracle: Car Builder Manager.cpp. See include/CarBuilderManager.h. Backend: base.
 
 #include "CarBuilderManager.h"
+#include "LegoCar.h"   // gLegoWheelModelFileNames (0x0056d998, Lego Car.cpp)
 #include "MathsConstants.h"
 #include "Lighting.h"   // cLight::SwitchLight 0x004bed30 plus cAmbientLight/cDirectionalLight::SetLightInfo (all PS2-attested)
 #include "MiniFigConstants.h"
@@ -171,8 +172,8 @@ void cCarBuilderManager::LoadWheelModels()
     void *buf = cMemorySystem::GetMemorySys()->GetMemoryHigh(0x38, "Stored wheel models for car builder");
     m_wheelModels = (cModel **)buf;
     for (int i = 0; i < 14; i++) {
-        if (g_wheelModelNames[i][0] != '\0')
-            m_wheelModels[i] = cModel::Read(g_wheelModelNames[i], 0, 0, 0);
+        if (gLegoWheelModelFileNames[i].name[0] != '\0')
+            m_wheelModels[i] = cModel::Read(gLegoWheelModelFileNames[i].name, 0, 0, 0);
         else
             m_wheelModels[i] = 0;
     }

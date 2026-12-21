@@ -876,6 +876,67 @@ float cPS2Renderer::GetProjectedSize(float size, float depth)
     return size * (scale / depth);
 }
 
+// cPS2Renderer::TransformAndProject(const Vector&,Vector&)  (0x004ddc00, slot 24; PS2 0x00311ee0). Run `in`
+// through the combined world*view*projection matrix; in front of the eye divide by w and hand back 1/w,
+// otherwise hand back w itself (callers test the sign, FlareFX). PS2 does the same on VU0. The matrix is
+// read straight off the member each time: a `const D3DMATRIX &` alias reorders VC6's sums (79.0%).
+float cPS2Renderer::TransformAndProject(const Vector &in, Vector &out)
+{
+    out.x = in.x * transforms.worldViewProjection._11
+            + in.y * transforms.worldViewProjection._21
+            + in.z * transforms.worldViewProjection._31;
+    out.y = in.x * transforms.worldViewProjection._12
+            + in.y * transforms.worldViewProjection._22
+            + in.z * transforms.worldViewProjection._32;
+    out.z = in.x * transforms.worldViewProjection._13
+            + in.y * transforms.worldViewProjection._23
+            + in.z * transforms.worldViewProjection._33;
+    float w = in.x * transforms.worldViewProjection._14
+              + in.y * transforms.worldViewProjection._24
+              + in.z * transforms.worldViewProjection._34;
+    out.x += transforms.worldViewProjection._41;
+    out.y += transforms.worldViewProjection._42;
+    out.z += transforms.worldViewProjection._43;
+    w += transforms.worldViewProjection._44;
+    if (w > 0.0f) {
+        w = 1.0f / w;
+        out.x *= w;
+        out.y *= w;
+        out.z *= w;
+    }
+    return w;
+}
+
+// cPS2Renderer::TransformProjectAndScale(const Vector&,Vector&)  (0x004ddce0, slot 25; PS2 0x00311fe0). The
+// same as TransformAndProject through the world-to-screen matrix, so `out` lands in pixels; ProcessPoint
+// tests the returned value for > 0.
+float cPS2Renderer::TransformProjectAndScale(const Vector &in, Vector &out)
+{
+    out.x = in.x * transforms.worldToScreen._11
+            + in.y * transforms.worldToScreen._21
+            + in.z * transforms.worldToScreen._31;
+    out.y = in.x * transforms.worldToScreen._12
+            + in.y * transforms.worldToScreen._22
+            + in.z * transforms.worldToScreen._32;
+    out.z = in.x * transforms.worldToScreen._13
+            + in.y * transforms.worldToScreen._23
+            + in.z * transforms.worldToScreen._33;
+    float w = in.x * transforms.worldToScreen._14
+              + in.y * transforms.worldToScreen._24
+              + in.z * transforms.worldToScreen._34;
+    out.x += transforms.worldToScreen._41;
+    out.y += transforms.worldToScreen._42;
+    out.z += transforms.worldToScreen._43;
+    w += transforms.worldToScreen._44;
+    if (w > 0.0f) {
+        w = 1.0f / w;
+        out.x *= w;
+        out.y *= w;
+        out.z *= w;
+    }
+    return w;
+}
+
 // cPS2Renderer::SetTextureCoordModifier(cTextureBlend*,eTextureModifier)  (0x004dfd10, slot 72; PAL 0x227700
 // is an empty platform stub). Picks the stage's coordinate-generation nibble (high 4 bits of m_b6): map
 // type 1 -> 3; map type 9 -> 1 when modifier 1 is asked for and the bound texture has flag bit 3, else 3;

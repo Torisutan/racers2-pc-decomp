@@ -62,7 +62,7 @@ int cTerrain2::BuildCollisionVertices(scTerrain &terrain, int minX, int minZ, in
             }
             const sHMapPoint &point = ((const sHMapPoint *)mip->points)
                                      [(z - grid->originZ) * mip->width + x - grid->originX];
-            *hollow = point.flags & 1;
+            *hollow = point.hollow;
             if (*hollow == 0)
                 ++solidCount;
             Vector &position = vertex->m_a;
@@ -266,7 +266,7 @@ int cTerrain2::GetSupportPoint(const Vector &pos, Vector &support, Vector &norma
             corner[i][j].z = ((float)(z + j) - m_centerZ) * m_scale.z;
         }
     }
-    if (!(points[1][1]->flags & 1)) {
+    if (!points[1][1]->hollow) {
         const Vector &base = corner[0][0];
         Vector a = corner[0][1];
         Vector b = corner[1][1];
@@ -401,5 +401,5 @@ int cTerrain2::GetCornerPoints(int gx, int gz, Vector *out)
     out[3].x = x1;
     out[3].z = z1;
     out[3].y = (float)h11->height * m_scale.y;
-    return ~h11->flags & 1;
+    return !h11->hollow;
 }

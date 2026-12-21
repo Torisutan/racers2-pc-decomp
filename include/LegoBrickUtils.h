@@ -8,6 +8,7 @@ struct cLegoBrickObject;
 
 class cLegoBrickUtils {
 public:
+    static cLegoBrickObject *CreateALegoBrick();               // 0x00403fd0 (PS2 0x002c19e0)
     static void DestroyALegoBrick(cLegoBrickObject *brick);   // 0x004042a0
 };
 

@@ -17,12 +17,20 @@
 struct cWeaponsManager;
 // g_weaponsManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
+// The four wheelie statics (LR2.MAP; see the header for how the names are assigned). The reciprocal is a
+// DYNAMIC initializer (0x004472a0, via the jump thunk 0x00447290): VC6 does not fold a division by another
+// const float, so it emits `fld 1.0; fdiv [m_WheelieUpTime]; fstp [m_WheelieInvUpTime]`.
+const float cLegoNormalRacer::m_MaxWheelieAngle = 0.2f;    // 0x00531800
+const float cLegoNormalRacer::m_MaxWheelieTime = 5.0f;     // 0x00531804
+const float cLegoNormalRacer::m_WheelieUpTime = 0.5f;      // 0x00531808
+const float cLegoNormalRacer::m_WheelieInvUpTime = 1.0f / cLegoNormalRacer::m_WheelieUpTime;   // 0x0056eb50
+
 // cLegoNormalRacer::cLegoNormalRacer(sInitLegoRacer*)  (OG 0x004472c0, 0x2d bytes; PS2 0x0032b8c0)
 cLegoNormalRacer::cLegoNormalRacer(sInitLegoRacer *init)
     : cLegoRacer(init)
 {
     m_wheelieTime = 0.0f;
-    m_i200 = 0;
+    m_wheelieAngle = 0.0f;
     m_headlight = 0;
 }
 
@@ -122,6 +130,38 @@ void cLegoNormalRacer::DoWheelie(float dt)
     m_wheelieTime = m_wheelieTime + dt;
 }
 
+// cLegoNormalRacer::UpdateWheelie(float)  (OG 0x00447c80, 0x1c1; PS2 UpdateWheelie__16cLegoNormalRacerFf
+// 0x0032c670) -- re-seat the driver at the car's seat turned by the car's rotation; while a wheelie runs
+// (time left or the nose still up) ramp the pitch up at 1/m_WheelieUpTime per second, else back down,
+// pitch the seat orientation by up to m_MaxWheelieAngle and let the car offset the seat for it.
+// Statement shape is the PS2 twin's.
+void cLegoNormalRacer::UpdateWheelie(float dt)
+{
+    Vector seat = m_car->m_seatPos;
+    seat *= *m_car->GetRotationMat();
+    m_seatOffset = seat;
+    if (m_wheelieAngle != 0.0f || m_wheelieTime != 0.0f) {
+        float step = m_WheelieInvUpTime * dt;
+        if (m_wheelieTime > 0.0f) {
+            m_wheelieTime -= dt;
+            if (m_wheelieTime < 0.0f)
+                m_wheelieTime = 0.0f;
+            m_wheelieAngle += step;
+            if (m_wheelieAngle > 1.0f)
+                m_wheelieAngle = 1.0f;
+        } else {
+            m_wheelieAngle -= step;
+            if (m_wheelieAngle < 0.0f) {
+                m_seatOrient = Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+                m_wheelieAngle = 0.0f;
+            }
+        }
+        m_seatOrient = Quaternion(Vector(-(m_MaxWheelieAngle * m_wheelieAngle), 0.0f, 0.0f), 0.9f);
+        m_seatOrient.Normalise();
+        m_car->CalcWheeliePosOffset(m_seatOffset, m_seatOrient);
+    }
+}
+
 // The car's physics sub-object is its cMobilePhysics base at car+0x58 (`lea ecx,[eax+0x58]` +
 // `mov <vptr>,[eax+0x58]`): SetPosition/SetOrientation/GetPosition/GetQuaternion are cMobilePhysics slots
 // 8/9/5/7, reached as real virtuals through the cLegoCar* (member calls take the base adjust without a
@@ -204,10 +244,9 @@ void cLegoNormalRacer::StopPlayerMoving(int stop)
 // SOURCE ORDER IS `four * delta` (fixed 02.12.2026): VC6 evaluates the extern*extern pair right-to-left here,
 // and the reverse order emitted `fld [0x5303a4]` first -- an ID-CONFLICT the old reloc-masked golden hid.
 
-// The class static TurboBoost multiplies by. Same lever as the pair above: the OG emits
-// `fld [0x531804]` BEFORE `fmul <arg>`, and VC6 normalises a literal `k * x` the other way round, so
-// this is necessarily a variable read. See the header for how the name is assigned.
-const float cLegoNormalRacer::m_WheelieUpTime = 5.0f;   // 0x00531804
+// TurboBoost multiplies by the class static m_MaxWheelieTime (0x00531804, defined at the top of this file).
+// Same lever as the pair above: the OG emits `fld [0x531804]` BEFORE `fmul <arg>`, and VC6 normalises a
+// literal `k * x` the other way round, so this is necessarily a variable read.
 
 // cLegoNormalRacer::KillPlayerMotion()  (OG 0x00447b70, 0x1c bytes, ends 0x00447b8c then FOUR `90`;
 // PS2 KillPlayerMotion 0x0032c4b0) -- ask the car to kill the player's motion for four physics steps.
@@ -253,7 +292,7 @@ void cLegoNormalRacer::TurboBoost(float amount)
     if (car->f_1f4 > 1.0f)
         car->f_1f4 = 1.0f;
     m_car->SpeedBoost(amount);
-    StartWheelie(cLegoNormalRacer::m_WheelieUpTime * amount);
+    StartWheelie(cLegoNormalRacer::m_MaxWheelieTime * amount);
 }
 
 // cLegoNormalRacer::HitThePits(float)  (OG 0x00447c10, 0x34 bytes; PS2 0x0032c600)

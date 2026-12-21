@@ -96,7 +96,7 @@ struct cRenderer {
     virtual void ProcessAndRenderGeometryNoSetup(cRenderGroup &) = 0;   // slot  20  -> PC 0x004dd900 (LR2.MAP signature)
     virtual int ProcessPoint(const Vector &, Vector &) = 0;   // slot  21  -> PC 0x004dd9f0 (PS2 cPS2Renderer::ProcessPoint(const Vector&,Vector&), int)
     virtual float GetProjectedSize(float, float) = 0; // slot 22 -> PC 0x004ddb30; PAL cPS2Renderer::GetProjectedSize(float,float)
-    virtual int TransformVector(int, int) = 0;   // slot  23  -> PC 0x004ddb70 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
+    virtual void TransformVector(const Vector &, Vector &) = 0;   // slot  23  -> PC 0x004ddb70 (PS2 TransformVector__12cPS2RendererFRC6VectorR6Vector 0x311e70; ret 8, eax unset)
     virtual float TransformAndProject(const Vector &, Vector &) = 0;   // slot  24  -> PC 0x004ddc00 (PS2 cPS2Renderer::TransformAndProject(const Vector&,Vector&); ret 8; result left in ST0)
     virtual float TransformProjectAndScale(const Vector &, Vector &) = 0;   // slot  25  -> PC 0x004ddce0 (PS2 0x311fe0; ProcessPoint fcomps its ST0 result)
     virtual void CalculateMatrices() = 0;   // slot  26  -> PC 0x004abf00 (PS2 void; PC body ends in a bare ret)

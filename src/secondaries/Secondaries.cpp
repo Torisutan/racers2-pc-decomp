@@ -353,6 +353,41 @@ void cSecondaryManager::InitialiseObject()
 #include "CharacterInfo.h"  // sCharacterInfo -- the minifig a racer wears
 #include "Bodyparts.h"      // cBodypartManager::GetCharacterInfo 0x0044df70
 #include "RaceData.h"       // gpRaceData @0x0053e3c0 -- world, game mode, track, racers
+#include "StoryControl.h"   // sStoryData::GetCharacter / GetCarCreationData (gTheGameManager.m_storyMgr)
+
+// cSecondaryManager::ChooseCars()  (OG 0x00428c50, 0x1e8; PS2 0x002a4a50) -- give every racer of the race
+// data its car and minifig: computer racers (control 2), and humans when ChooseAIPlayers dressed them too
+// (its cheat result), take the chosen default car and character; otherwise an adventure human takes the
+// story's character and that world's car (the +0x234 build in the world-0 mode-4 race); a control-4 racer
+// copies the player its +0x18 index (low two bits) names. Branch order is the PS2 twin's.
+void cSecondaryManager::ChooseCars()
+{
+    sCharacterInfo characters[8];
+    int cars[8];
+    int aiDressedHumans = ChooseAIPlayers(characters, cars);
+    for (int i = 0; i < gpRaceData->m_numRacers; i++) {
+        sRacePlayerRecord &player = gpRaceData->m_players[i];
+        if (player.m_control == 1) {
+            if (aiDressedHumans) {
+                player.m_carData = *m_carCreationData[cars[i]];
+                player.m_character = characters[i];
+            } else if (gpRaceData->m_storyActive) {
+                player.m_character = *gTheGameManager.m_storyMgr->m_current.GetCharacter(i != 0, player.m_characterId);
+                if (gpRaceData->m_gameMode == 4 && gpRaceData->m_world == 0)
+                    player.m_carData = *m_carCreationData[45];
+                else
+                    player.m_carData = *gTheGameManager.m_storyMgr->m_current.GetCarCreationData(i != 0, gpRaceData->m_world);
+            }
+        } else if (player.m_control == 2) {
+            player.m_carData = *m_carCreationData[cars[i]];
+            player.m_character = characters[i];
+        } else if (player.m_control == 4) {
+            sRacePlayerRecord &source = gpRaceData->m_players[player.m_unk18 & 3];
+            player.m_carData = source.m_carData;
+            player.m_character = source.m_character;
+        }
+    }
+}
 
 // cSecondaryManager::ChooseAIPlayers(sCharacterInfo*,int*)  (OG 0x00428e40, 0x20c; PS2 0x002a4fa0) -- dress
 // the computer racers: each AI slot i takes an NPC by world -- the generic line-up in order, Xalax's racers on
@@ -946,6 +981,75 @@ void cSecondaryManager::DestroyStuffNeededForCDCheck()
     m_camera->m_active = 0;
     ((cCDCharMgr *)gTheGameManager.m_specialCharMgr)->UnloadTextures();
     gTheGameManager.m_fontMgr->DestroyFonts(2);
+}
+
+// cSecondaryManager::FinishFrontEnd(int)  (OG 0x0042a380, 0x1c9 bytes; PS2 0x002a6f50) -- close the front end
+// once the CD check passes: optionally build the race data, stop the menu music and mouse, destroy the
+// builders, shut down and delete the pooled lights, minifig and 3D cameras, unload the NPCs, body parts and
+// cursor textures, and hand the sound system back. Statement order and the 2-down-to-0 pool loops are the
+// PS2 twin's.
+#include "UniqueBlocks.h"   // cLegoUniqueBlocks @this+0x74
+#include "NPCText.h"        // cNPCTextManager::DestroyNPCs
+#include "OverlayTextures.h"   // cOverlayTextureManager::RemovePlayerFaceTextures / RemoveMouseCursorTextures
+#include "DemoMode.h"       // cDemoManager::Sleep
+#include "SoundInterface.h" // cSoundInterface::GetSoundSystem
+void cSecondaryManager::FinishFrontEnd(int a)
+{
+    if (DoCDCheck(1)) {
+        m_frontEndLoaded = 0;
+        if (a)
+            SetRaceData();
+        gOverlayManager.SetNumLayersOnTop(0);
+        gTheGameManager.StopMusic();
+        m_mouse->End();
+        if (m_i68 == -1) {
+            DestroyLanguageStrings();
+            m_circularThing->End();
+            m_background->End();
+            gTheGameManager.m_overlayTextureMgr->RemovePlayerFaceTextures(0);
+            m_charBuilder->Destroy();
+        }
+        m_carBuilder->Destroy();
+        if (m_uniqueBlocks) {
+            m_uniqueBlocks->ShutDownObject();
+            delete m_uniqueBlocks;
+            m_uniqueBlocks = 0;
+        }
+        int i;
+        for (i = 2; i >= 0; i--) {
+            if (m_dirLights[i]) {
+                m_dirLights[i]->ShutDownObject();
+                delete m_dirLights[i];
+                m_dirLights[i] = 0;
+            }
+        }
+        if (m_ambientLight) {
+            m_ambientLight->ShutDownObject();
+            delete m_ambientLight;
+            m_ambientLight = 0;
+        }
+        if (m_miniFig) {
+            m_miniFig->ShutDownObject();
+            delete m_miniFig;
+            m_miniFig = 0;
+        }
+        for (i = 2; i >= 0; i--) {
+            if (m_cameras3D[i]) {
+                m_cameras3D[i]->ShutDownObject();
+                delete m_cameras3D[i];
+                m_cameras3D[i] = 0;
+            }
+        }
+        gTheGameManager.m_npcTextMgr->DestroyNPCs(-1);
+        gTheGameManager.m_bodypartMgr->TrashAllTheThingsThatNeedTrashing();
+        gTheGameManager.m_overlayTextureMgr->RemoveMouseCursorTextures();
+        gTheGameManager.DestroyEverPresentThings(1);
+        cSoundInterface::GetSoundSystem(1)->ListenerRemove(m_camera);
+        m_camera->m_active = 0;
+        gTheGameManager.m_demoMgr->Sleep();
+        cSoundInterface::GetSoundSystem(1)->UpdateSoundSystem(-1);
+        cSoundInterface::GetSoundSystem(1)->FlushCache(0);
+    }
 }
 
 // 0x004ba3b0 is cCamera::SetCameraActive() -- UNIQUE in LR2.MAP (Camera.cpp). The old cCDViewportPrep

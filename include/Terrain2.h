@@ -25,7 +25,10 @@ struct sHMapPoint {
     // Bitfields, as both builds treat them: PS2 InterpolateHMapPoints 0x00309b20 stores the four layer weights
     // nibble by nibble (byte 6 low/high, byte 7 low/high) and the top flag bit alone; PC 0x004cace0 copies that
     // bit with VC6's xor/and/xor bitfield insert. Names [inferred].
-    unsigned char flags : 7;       // bit 0: the point is hollow (TerrainCollision)
+    // Bit 0 is its own field: GetTerrainHoles 0x004cbd10 (PS2 0x0030b370) sets it and topFlag as two separate
+    // one-bit stores (PS2 & 0xfe | 1, & 0x7f | 0x80). Names [inferred].
+    unsigned char hollow : 1;      // the point is hollow (TerrainCollision; GetTerrainHoles from newholes.tga)
+    unsigned char flags : 6;
     unsigned char topFlag : 1;
     unsigned short weight0 : 4;    // layer weights, one per surface layer (GetSurfacePropsCoverage)
     unsigned short weight1 : 4;
@@ -121,7 +124,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     int            m_gridSpanX, m_gridSpanZ;        // +0x1c8/+0x1cc sample extents [inferred]
     struct sGridInfo *m_grids;                    // +0x1d0 grid-info array (stride 0x120; ShutDownObject deletes it)
     int            m_maxMipLevels;                // +0x1d4 one past the highest mip level any grid built (CreateMipLevels) [inferred name]
-    char           _unk1d8[0x1dc - 0x1d8];
+    int            m_holeMipShift;                // +0x1d8 GetTerrainHoles: 3/2/1 for a hole map 8/4/2 samples per pixel [inferred name]
     float          m_mipDists[4];                 // +0x1dc squared mip switch distances, each level 2x the last (SetupDynamicMipDists) [inferred name]
     float          m_mipNegHalfDiag;              // +0x1ec -(m_mipMaxDiag / 2)  (SetupMipDists)
     float          m_mipMaxDiag;                  // +0x1f0 largest 3D grid diagonal (SetupMipDists)
@@ -148,7 +151,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     char           _unk4ad0[8];
     int            m_editDirty;                   // +0x4ad8
     int            m_useTemporaryName;            // +0x4adc  use the temporary ModData.hmd filename
-    char           _unk4ae0[0x4ae4 - 0x4ae0];
+    int            m_useTemporaryHoles;           // +0x4ae0 use the temporary newholes.tga filename (GetTerrainHoles) [inferred name]
     void          *m_buf4ae4;                     // +0x4ae4 heap block (FreeMemory) [meaning TODO]
     int            m_numGridBufsA;                // +0x4ae8 per-grid heap buffers @grid+0x98 (stride 0x20 walk)
     int            m_numGridBufsB;                // +0x4aec per-grid heap buffers @grid+0x90
@@ -160,6 +163,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     void  CalcSurfaceNormal(Vector &normal, int x, int z);   // 0x004c9260 (PS2 CalcSurfaceNormal__9cTerrain2FR6Vectorii 0x307b80)
     void  ShutDownObject();                       // 0x004c8fe0 (PS2 0x307840, vtable slot 7): free all terrain resources
     void  ApplyOffsetHeights();                   // 0x004cbb80 (PAL 0x0030b150)
+    void  GetTerrainHoles();                      // 0x004cbd10 (PS2 0x0030b370)
     void  eInitEditorData();                      // 0x004f6df0 (PS2 0x306460) [TerrainEditor.cpp slice]
     void  eWriteDataToDisk(int mode);             // 0x004f6eb0 (PS2 0x306590) [TerrainEditor.cpp slice]
     // ??1 0x004c9210 + ??_G 0x0044b190 + adjustor{88} thunk 0x004cc7f0, all three from this declaration.

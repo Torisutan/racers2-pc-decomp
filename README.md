@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **32.7 %** of game code bytes `##########....................`  
-Byte-identical: **66.2 %** of game functions `####################..........`
+Byte-identical: **32.9 %** of game code bytes `##########....................`  
+Byte-identical: **66.3 %** of game functions `####################..........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,773 (66.2 %) | 345,403 (32.7 %) |
-| Reimplemented, accepted near-match | 100 | 27,677 |
-| Written, not yet byte-identical | 517 | 285,860 |
-| Not yet written | 1,825 | 397,686 |
+| Byte-identical with the original | 4,781 (66.3 %) | 347,580 (32.9 %) |
+| Reimplemented, accepted near-match | 101 | 28,398 |
+| Written, not yet byte-identical | 513 | 283,640 |
+| Not yet written | 1,820 | 397,008 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -72,7 +72,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/LegoBrickUtils.cpp` | 3/4 | 26.1 % |
 | `src/brick/LegoBricks.cpp` | 20/21 | 82.6 % |
 | `src/builder/BuilderCommon.cpp` | 69/82 | 55.0 % |
-| `src/builder/CarDisplay.cpp` | 11/12 | 43.0 % |
+| `src/builder/CarDisplay.cpp` | 12/12 | 100.0 % |
 | `src/camera/Camera.cpp` | 41/44 | 68.1 % |
 | `src/camera/CinematicCamera.cpp` | 22/22 | 100.0 % |
 | `src/camera/CinematicOperator.cpp` | 49/58 | 56.4 % |
@@ -163,7 +163,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/legocheats/LegoCheats.cpp` | 11/13 | 49.8 % |
 | `src/legomechracer/LegoMechRacer.cpp` | 28/28 | 100.0 % |
 | `src/legomessages/LegoObjectMessages.cpp` | 28/28 | 100.0 % |
-| `src/legonormalracer/LegoNormalRacer.cpp` | 28/30 | 41.2 % |
+| `src/legonormalracer/LegoNormalRacer.cpp` | 31/32 | 57.6 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
 | `src/legoterrain/LegoTerrain.cpp` | 14/14 | 100.0 % |
 | `src/lighting/Lighting.cpp` | 26/26 | 100.0 % |
@@ -181,7 +181,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/maths/Maths.cpp` | 14/30 | 26.3 % |
 | `src/mech/StomperMech.cpp` | 13/13 | 100.0 % |
 | `src/memory/Memory.cpp` | 14/20 | 36.5 % |
-| `src/menu/Menu.cpp` | 84/92 | 20.5 % |
+| `src/menu/Menu.cpp` | 85/92 | 21.8 % |
 | `src/menu/MenuCtor.cpp` | 4/6 | 19.4 % |
 | `src/menu_box/MenuBox.cpp` | 48/51 | 57.4 % |
 | `src/menu_items/MenuItems.cpp` | 56/59 | 90.2 % |
@@ -231,16 +231,16 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/random/Random.cpp` | 5/5 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 6/6 | 100.0 % |
 | `src/render/Renderer.cpp` | 15/24 | 35.9 % |
-| `src/render/Rendering.cpp` | 96/122 | 49.1 % |
+| `src/render/Rendering.cpp` | 98/124 | 50.5 % |
 | `src/render/VertexBuffers.cpp` | 18/23 | 62.1 % |
-| `src/renderobject/RenderObject.cpp` | 12/12 | 100.0 % |
+| `src/renderobject/RenderObject.cpp` | 12/13 | 77.9 % |
 | `src/reverb/cReverbArea.cpp` | 40/42 | 89.5 % |
 | `src/scfileread/scFileRead.cpp` | 7/8 | 85.1 % |
 | `src/scfilewrite/scFileWrite.cpp` | 6/6 | 100.0 % |
 | `src/screenfades/ScreenFades.cpp` | 6/7 | 62.5 % |
 | `src/screenprint/ScreenPrint.cpp` | 9/10 | 63.6 % |
 | `src/sea/Sea.cpp` | 9/14 | 10.7 % |
-| `src/secondaries/Secondaries.cpp` | 57/71 | 28.6 % |
+| `src/secondaries/Secondaries.cpp` | 58/71 | 32.3 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 9/9 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 8/8 | 100.0 % |
 | `src/selectcar/SelectCar.cpp` | 42/42 | 100.0 % |

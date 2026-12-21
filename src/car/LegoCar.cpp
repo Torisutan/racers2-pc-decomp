@@ -2308,7 +2308,7 @@ inline sCarWheelInitPack::sCarWheelInitPack()
     sCarWheelInit composite;                    // [esp+00000BA0h] .. [esp+00000C8Fh]
     composite.init = rec;                       // 0x00440B0D  `mov ecx,0Dh`
     composite.phys = phys;                      // 0x00440B22  `mov ecx,0Eh`
-    *(sCarD32 *)&composite.dir = *(sCarD32 *)g_wheelModelNames[0];  // 0x00440B35  `mov ecx,20h`
+    *(sCarD32 *)&composite.dir = *(sCarD32 *)&gLegoWheelModelFileNames[0];  // 0x00440B35  `mov ecx,20h`
     composite.pad = 0;                          // 0x00440B48  the 4-byte tail pad of the 0xF0 record
     wheel = composite;                          // 0x00440B4F  `mov ecx,3Ch` -> the static at 0x0056E098
 
@@ -2470,7 +2470,7 @@ void cLegoCar::InitialiseObject()
                                                                   // this->kindDescriptor -- retail
                                                                   // shape, keep it.
             *(sCarD32 *)&s_wheelInitPack.wheel.dir =
-                *(sCarD32 *)g_wheelModelNames[desc->m_kind];              // 0x00440D55
+                *(sCarD32 *)&gLegoWheelModelFileNames[desc->m_kind];      // 0x00440D55
 
             cLegoWheel *wheel = (cLegoWheel *) operator new(0x2C8);   // 0x00440D0E/0x00440D57
             this->wheels[i] = wheel ? new (wheel) cLegoWheel(
@@ -2789,7 +2789,7 @@ void cLegoCar::InitialiseObject()
     sWheelData *kd = gpRaceData->m_players[kind2].m_wheelData;
     this->f_224 = 0.3f;                                   // 0x00442071
     this->kindDescriptor = kd;                            // 0x0044207D
-    *(Vector *) this->rec_208 = kd->m_seat;   // 0x00442086..0x00442099 (3 dwords)
+    m_seatPos = kd->m_seat;   // 0x00442086..0x00442099 (3 dwords)
 
     // ---- 0x0044209C..0x00442355  PHASE 9: the second counted loop (EBX = 0..3) ----
     // `inc ebx / cmp ebx,4 / mov [esp+14h],ebx / jb 0044209C` at 0x00442348..0x00442350, i.e. a

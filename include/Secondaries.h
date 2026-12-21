@@ -74,7 +74,8 @@ struct cSecondaryManager : cObject {
     int  m_stateStarted;         // +0x5c =1 on entering load/save/memcard state
     int  m_pendingMenu;          // +0x60 Begin() clears it when it is -1
     int  m_frontEndLoaded;       // +0x64 !=0: front end up (StartTheRace -> FinishFrontEnd), 0: SetNewLanguage always reloads
-    char _pad68[0x6c - 0x68];    // +0x68
+    int  m_i68;                  // +0x68 FinishFrontEnd: -1 => also drop the language strings, circular thing,
+                                 //        background, face textures and character builder [meaning unidentified]
     cCarBuilderManager       *m_carBuilder;       // +0x6c new(0x27e4)
     cCharacterBuilderManager *m_charBuilder;      // +0x70 new(0x27b4)
     class cLegoUniqueBlocks *m_uniqueBlocks;   // +0x74  handed to every cCarDisplay ctor (its +0x04) [inferred]
@@ -163,6 +164,7 @@ struct cSecondaryManager : cObject {
     void UpdateMenu(struct sEdgeControlData *controls, float dt);   // 0x00427eb0 [declared-only]
     void UpdateLoadSave(float dt);                             // 0x00428270 [declared-only]
     int  ChooseAIPlayers(struct sCharacterInfo *characters, int *cars);   // 0x00428e40 (PS2 0x2a4fa0; param names [inferred])
+    void ChooseCars();                                         // 0x00428c50 (PS2 0x2a4a50)
     void ResetCameraViewport();                                // 0x0042aac0
     cLegoRacer *InformRaceHasFinished();                        // 0x0042a7e0
     // thiscall (dead-this): ScriptedEventList's ProcessStateYesNo golden passes the singleton in ecx to

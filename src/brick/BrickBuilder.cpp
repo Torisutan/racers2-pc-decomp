@@ -1027,7 +1027,7 @@ unsigned cBrickManager::FindBestGridPos(int col, int flags, sBCDGridVector &pos,
 //   939: // than fabricated. THAT IS THE NAMED RESIDUAL.
 //   940: // [ADDRESS-NAMED, no rows: 0x00404f90, 0x00403fd0, 0x00401410 (eObjType), 0x004a3cd0.]
 // The five externs at file lines 942-946 survive COMPLETE (frag 874 / 3342091) -- restore them verbatim:
-// g_wheelModelNames is already declared in the tree as char[14][128] @0x0056d998; NOT redeclared here.
+// gLegoWheelModelFileNames is already declared in the tree (CarBuilderManager.h, sFileName[14] @0x0056d998); NOT redeclared here.
 // The 14 there independently cross-checks the literal 14 this function stores into the init block.
 /* TODO(0x00403060) -- no surviving body; golden target is NONE (floored REIMPLEMENTED) */
 void cBrickManager::StoreOutCarCreationData(int save)

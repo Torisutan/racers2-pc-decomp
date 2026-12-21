@@ -398,6 +398,39 @@ void cRenderer::RemoveTerrainFromShadowList(void *terrain)
 
 void operator delete(void *p);   // 0x004a41b0
 
+// cRenderer::InitialiseProjectedShadows()  (OG 0x004be650, 0x206 bytes; PS2 InitialiseProjectedShadows__9cRendererFv
+// 0x002f7740, Renderer.cpp) -- the counterpart of ShutdownProjectedShadows below. Refcounted: only the first
+// caller builds the shared shadow resources (a blend-mode-6 material, the shadow texture and one render group
+// with a 0x400-vertex / 0x1686-index buffer pair), every caller bumps the count.
+// Statement shape is the PS2 twin's: the material record is constructed before the test (its three inline-ctor
+// stores lead the PC body), the group is filled through the renderer's own virtuals, then the blend block is
+// cleared and given the one texture stage, and the group is finalised. Same header inlines as
+// cShootingStars::InitialiseObject 0x00479100 (cMaterialProps / cRenderGroup / cTextureBlends).
+void cRenderer::InitialiseProjectedShadows()
+{
+    cMaterialProps props;
+    if (m_shadowRefCount == 0) {
+        props.props.m_colour0 = sColour(0, 0, 0, 0);
+        props.props.m_colour10 = sColour(0, 0, 0, 0);
+        props.props.m_colour20 = sColour(0, 0, 0, 0);
+        props.props.m_lightColour = sColour(0, 0, 0, 0);
+        props.props.m_unknown40 = 0;
+        props.props.m_unknown44 = 0.5f;
+        props.props.m_blendMode = 6;
+        m_shadowMaterial = LoadMaterial(&props, 0);
+        m_shadowTexture = LoadTexture("game data\\common\\effects\\shadow\\shadow.tga", 0, -1, 1, 1);
+        m_shadowGroup = new cRenderGroup;
+        m_shadowGroup->fc = CreateVertexBuffer(0xd, 0x400, 1, 1);
+        m_shadowGroup->f10 = CreatePrimitiveBuffer(PRIMITIVE_TYPE_0, 0x1686);
+        m_shadowGroup->m_flag6 = 1;
+        m_shadowGroup->SetMaterial(m_shadowMaterial);
+        m_shadowGroup->m_textureBlends.Clear();
+        m_shadowGroup->m_textureBlends.AddBlend(0, m_shadowTexture, 0, 0);
+        FinaliseRenderGroup(*m_shadowGroup);
+    }
+    m_shadowRefCount++;
+}
+
 void cRenderer::ShutdownProjectedShadows()
 {
     if (m_shadowRefCount != 0 && --m_shadowRefCount == 0) {

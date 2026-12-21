@@ -76,13 +76,13 @@ cOcclusionDeterminer::~cOcclusionDeterminer()
     m1->FreeMemory(m_visibilityData);
     cMemorySystem *m2 = cMemorySystem::GetMemorySys();
     m2->FreeMemory(bufac);
-    if (buf100 != 0) {
+    if (m_visibleGrids != 0) {
         cMemorySystem *m3 = cMemorySystem::GetMemorySys();
-        m3->FreeMemory(buf100);
+        m3->FreeMemory(m_visibleGrids);
     }
-    if (buff8 != 0) {
+    if (m_gridCells != 0) {
         cMemorySystem *m4 = cMemorySystem::GetMemorySys();
-        m4->FreeMemory(buff8);
+        m4->FreeMemory(m_gridCells);
     }
     pOcclusionDeter = 0;
 }
@@ -431,6 +431,40 @@ int ExitGridCheck(int x, int z)
         return 0;
     }
     return 1;
+}
+
+// cOcclusionDeterminer::SetupVisibleGridList(const Vector&)  (OG 0x004d3f00, 0x196; PS2 0x0030da40) -- rebuild
+// the list of grid cells the viewer can see. For every cell that is not fully hidden (visibility bit 2),
+// walk the grid from the viewer to each of the cell's four corners with ExitGridCheck, which raises
+// gMaxGridHeight over the cells on the way; the cell is visible once a corner's walk peaks above the
+// cell's top. Statement shape is the PS2 twin's; the PC keeps GetGridCluster out of line.
+void cOcclusionDeterminer::SetupVisibleGridList(const Vector &viewer)
+{
+    float vx = m_invCellX * viewer.x;
+    float vz = m_invCellZ * viewer.z;
+    gpOccluder = this;
+    gpTerrain = m_terrain;
+    m_numVisibleGrids = 0;
+    sOcclusionGridCell *cell = m_gridCells;
+    for (int i = 0; i < m_numGridCells; i++, cell++) {
+        int x = cell->x;
+        int z = cell->z;
+        cOcclusionGridInfo *info = &grids[0][x + (z << m_rowShift)];
+        float top = info->m_halfExtent.y + info->m_center.y;
+        if ((GetTerrainGridVisibility(x, z) & 4) == 0) {
+            gExitCluster = GetGridCluster(x, z);
+            for (int corner = 0; corner < 4; corner++) {
+                gMaxGridHeight = -2147483648.0f;
+                float dx = (float)(x + (corner & 1)) - vx;
+                float dz = (float)(z + ((corner >> 1) & 1)) - vz;
+                Rasterise(vx, vz, dx, dz, m_width, m_depth, ExitGridCheck);
+                if (gMaxGridHeight > top)
+                    break;
+            }
+            if (gMaxGridHeight > top)
+                m_visibleGrids[m_numVisibleGrids++] = &bufac[(cell->x + cell->z * m_width) * count];
+        }
+    }
 }
 
 #include "FloatToInt.h"   // FloatToInt -- the approved round-to-nearest helper (the OG's fld/fistp pair)

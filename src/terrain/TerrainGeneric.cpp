@@ -1162,3 +1162,53 @@ void cTerrain2::ApplyOffsetHeights()
         m_heightOffsets = 0;
     }
 }
+
+// cTerrain2::GetTerrainHoles()  (OG 0x004cbd10, 0x212; PS2 GetTerrainHoles__9cTerrain2Fv 0x0030b370) -- mark the
+// hollow height-map points from newholes.tga: with no image every point is solid; otherwise the image covers the
+// map at 2/4/8 points per pixel (stored as the shift +0x1d8), the first row and column stay solid, and a point is
+// hollow where its pixel's brightness times its alpha reaches one half. Statement shape is the PS2 twin's.
+#include "TGAReader.h"   // cTGABitmap (header-inline ctor), LoadFile / GetPixelColor / ~cTGABitmap
+void cTerrain2::GetTerrainHoles()
+{
+    sFileName name;
+    dataDir.GetFileName(name, "newholes.tga");
+    if (m_useTemporaryHoles)
+        name.MakeNameTemporary();
+    cTGABitmap bitmap;
+    if (bitmap.LoadFile(name.name, 0) == 0) {
+        for (int x = 0; x < m_dimX; x++) {
+            for (int z = 0; z < m_dimZ; z++) {
+                sHMapPoint &point = m_heightMap[z * m_dimX + x];
+                point.hollow = 0;
+                point.topFlag = 0;
+            }
+        }
+    } else {
+        int scaleX = (m_dimX - 1) / bitmap.m_width;
+        int scaleZ = (m_dimZ - 1) / bitmap.m_height;
+        if (scaleX == 8)
+            m_holeMipShift = 3;
+        else if (scaleX == 4)
+            m_holeMipShift = 2;
+        else if (scaleX == 2)
+            m_holeMipShift = 1;
+        for (int x = 0; x < m_dimX; x++) {
+            for (int z = 0; z < m_dimZ; z++) {
+                sHMapPoint &point = m_heightMap[z * m_dimX + x];
+                if (x == 0 || z == 0) {
+                    point.hollow = 0;
+                    point.topFlag = 0;
+                } else {
+                    const cBGRA &colour = bitmap.GetPixelColor((x - 1) / scaleX, (z - 1) / scaleZ);
+                    if ((float)(colour.r + colour.g + colour.b) * (1.0f / 765.0f) * ((float)colour.a * (1.0f / 255.0f)) >= 0.5f) {
+                        point.hollow = 1;
+                        point.topFlag = 1;
+                    } else {
+                        point.hollow = 0;
+                        point.topFlag = 0;
+                    }
+                }
+            }
+        }
+    }
+}

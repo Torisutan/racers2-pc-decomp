@@ -98,10 +98,10 @@ struct cMenuManager : cObject {
     int        m_fadePhase;                  // +0x1a8  0 idle, 1 fading out, 2 fading in
     float      m_fadeTime;                   // +0x1ac  fade accumulator (seconds)
     sPoint     m_menuPos;                    // +0x1b0  menu anchor (CreateMenu)
-    int        m_menuMin[2];                 // +0x1b8  menu bounds (sPoint images, copied as dwords by
-    int        m_menuMax[2];                 // +0x1c0   GetMenuBounds 0x00423090)
-    int        m_tabMin[2];                  // +0x1c8  tab bounds (copied as dwords by
-    int        m_tabMax[2];                  // +0x1d0   GetMenuTabBounds 0x004230d0)
+    sPoint     m_menuMin;                    // +0x1b8  menu bounds (LR2.MAP GetMenuBounds(sPoint&,sPoint&);
+    sPoint     m_menuMax;                    // +0x1c0   UpdateMenuTab adds MenuTabOffset to them as floats)
+    sPoint     m_tabMin;                     // +0x1c8  tab bounds (LR2.MAP GetMenuTabBounds(sPoint&,sPoint&);
+    sPoint     m_tabMax;                     // +0x1d0   UpdateMenuTab grows them by the widest tab)
     int        m_pendingAction;              // +0x1d8  returned once by UpdateMenuFade, then cleared
     int        m_unk1dc;                     // +0x1dc  CreateMenu flag (role not attested)
     unsigned   m_controlFlags;               // +0x1e0  bit0 controls inactive, bit1 wait for key press
@@ -144,15 +144,17 @@ struct cMenuManager : cObject {
     // --- menu logic (src/menu/Menu.cpp; non-virtual) ---
     void HighlightItem(int index, int selected);   // 0x004235a0 (PS2 0x002a0750)
     void FindMenuBounds();                   // 0x00423260
-    void UpdateMenuTab(int which);           // 0x0041d1e0
+    void UpdateMenuTab(int which);           // 0x0041d1e0 (PS2 0x00297af0)
+    // 0x0041d360 (PS2 SetUpMenuTab__12cMenuManagerFi9eMenuTypeiRC6sPointR6sPoint); eMenuType carried as int
+    void SetUpMenuTab(int selected, int menuType, int tab, const sPoint &pos, sPoint &size);
     void SetMenuClipWindow(const sPoint &mn, const sPoint &mx);  // 0x004236a0 (PS2 0x002a0900)
     int  GetMenuItem(int e);                 // 0x00420c80 (PS2 0x0029bd40; returns cMenuItem* there -- TODO)
     void SetActivePlayers(int v);            // 0x00422fd0
     void SetNextActivePlayers(int v);        // 0x00422ff0
     void FindNumMenuOptions();               // 0x00423060
     int  GetParentMenuType();                // 0x004231d0
-    int  GetMenuBounds(int *a, int *b);      // 0x00423090  (PS2 GetMenuBounds(sPoint&,sPoint&))
-    void GetMenuTabBounds(int *a, int *b);   // 0x004230d0  (PS2 GetMenuTabBounds(sPoint&,sPoint&))
+    int  GetMenuBounds(sPoint &mn, sPoint &mx);      // 0x00423090 (LR2.MAP)
+    void GetMenuTabBounds(sPoint &mn, sPoint &mx);   // 0x004230d0 (LR2.MAP)
     int  IsOptionValid(int i);               // 0x00423020
     int  GetGrannyMenuType();                // 0x00423200
     int  GetRootMenuType();                  // 0x00423230

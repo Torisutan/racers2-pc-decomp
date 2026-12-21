@@ -12,9 +12,9 @@ struct cLegoMiniFig;
 class cLegoUniqueBlocks;
 // g_secondaryManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
-// Wheel-model filename table walked by LoadWheelModels: 14 fixed-width (0x80) name slots; an empty first byte
-// means "no model" (a null handle is stored). Table end = &g_wheelModelNames[14] (0x0056e098).
-extern char g_wheelModelNames[14][0x80];   // 0x0056d998
+#include "FileName.h"                    // sFileName (the table's element type)
+
+// gLegoWheelModelFileNames (LoadWheelModels' table) is declared in LegoCar.h, its PS2 compiland's header.
 
 
 struct sBrickCreationWrapper;   // opaque (passed through into the menu-item descriptor)

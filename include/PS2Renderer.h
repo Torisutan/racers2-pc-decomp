@@ -148,7 +148,9 @@ struct cPS2Renderer : cRenderer {
     virtual void ProcessAndRenderGeometryNoSetup(cRenderGroup &);   // slot  20  -> PC 0x004dd900
     virtual int ProcessPoint(const Vector &, Vector &);   // slot  21  -> PC 0x004dd9f0; PS2 0x311d90
     virtual float GetProjectedSize(float, float); // slot 22 -> PC 0x004ddb30; PAL cPS2Renderer::GetProjectedSize(float,float)
-    virtual int TransformVector(int, int);   // slot  23  -> PC 0x004ddb70
+    // slot 23 -> PC 0x004ddb70, not reconstructed: FLOOR-NEEDS-ASM (an EBP frame with no locals, the
+    // world*view matrix read off gMDRenderer's absolute address instead of `this`, hand-paired fxch/faddp).
+    virtual void TransformVector(const Vector &, Vector &);
     virtual float TransformAndProject(const Vector &, Vector &);   // slot  24  -> PC 0x004ddc00
     virtual float TransformProjectAndScale(const Vector &, Vector &);   // slot  25  -> PC 0x004ddce0
     // slot 26 -> PC 0x004abf00; PS2 0x312080 (PS2 Rendering Support.cpp). Header inline on PC: ProcessPoint and

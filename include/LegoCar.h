@@ -9,6 +9,16 @@ struct cLegoRacer;
 
 #include "Car.h"   // cCar -- the ATTESTED DIRECT base
 #include "WheelData.h"   // sWheelData
+#include "FileName.h"    // sFileName -- gLegoWheelModelFileNames' element
+
+// Wheel-model filename table walked by LoadWheelModels: 14 sFileName slots; an empty first byte means "no
+// model" (a null handle is stored). Table end = &gLegoWheelModelFileNames[14] (0x0056e098).
+// NAME + TYPE from the PS2 MAP: gLegoWheelModelFileNames, 0x700 B (= 14 x 0x80) in Lego Car.cpp. The element is
+// an sFileName: PS2 cCarDisplay::Initialise 0x003213b0 and PC 0x0046a2e0 copy one entry by value (0x80-byte
+// block, `mov ecx,20h; rep movsd`) into sInitGeneralStatic::modelFile. Defined by Lego Car.cpp (PS2 MAP), so
+// declared here (rule 9; moved from CarBuilderManager.h 21.12.2026).
+extern sFileName gLegoWheelModelFileNames[14];   // 0x0056d998
+
 
 // **`cLegoCar : cCar`, ATTESTED 2026-08-07 by DECODING THE CTOR 0x004408a0**, whose base call targets
 // 0x004c7c60 = cCar::cCar (identified via the byte-matched cCar::GetObjectSize 0x004c7c90 at slot 20 of the
@@ -80,7 +90,7 @@ struct cLegoCar : cCar {
     float f_1f4;                  // +0x1f4 float (fld 0x00442a02) MED-HIGH
     Vector m_airborneForward;     // +0x1f8, saved horizontal correction direction
     int   i_204;                  // +0x204 wheel index/count (BestWheelSpeed 0x00444280, Slip 0x00444311)
-    char  rec_208[12];            // +0x208 embedded 12-byte sub-record; a dword is copied into its +8 (0x00442099)
+    Vector m_seatPos;             // +0x208 the kit's driver seat (sKitData m_seat, copied at 0x00442086); UpdateWheelie [name inferred]
     unsigned int flags_214;       // +0x214 byte-tested for bit 4 (0x00443c01 then test al,4 at 0x00443c0d)
     float f_218;                  // +0x218 float built from racer+0x7c (fstp 0x004423d8) HIGH
     float f_21c;                  // +0x21c float from racer+0x74; read by GetSurfaceGrip 0x00444d8a HIGH

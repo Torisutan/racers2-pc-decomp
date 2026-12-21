@@ -116,6 +116,33 @@ void cRenderObject::ShutDown()
     }
 }
 
+// cRenderObject::Render()  (OG 0x004a9bd0, 0xd6; PS2 Render__13cRenderObjectFv 0x0020d340, slot 1) -- cache
+// the projected size, ask for the lights again (mask -1) around the bounding-box centre or, without a box,
+// around the object's position, draw the shadow volume when shadowable and big enough, then the model.
+// Statement order and both SetupLights spellings are the PS2 twin's. The OG loads the model pointer once
+// before the box test and uses it in both arms, hence the local. REQUEUE 95.7%: the bbox arm pushes the
+// solid-shadow int before re-reading `extent`, and the significance fstp sits after `lea &m_activeLights`
+// (an `int` local for the solid flag reaches 98.6% but has no evidence, so it is not written).
+void cRenderObject::Render()
+{
+    if (m_model != 0) {
+        float depth = m_depth;
+        float radius = m_model->m_radius;
+        m_shadowSignificance = gpRenderer->GetProjectedSize(radius, depth);
+        m_activeLights.mask = 0xffffffff;
+        cModel *model = m_model;
+        if (m_bbox != 0) {
+            float extent = m_bbox->m_unk70;
+            gpRenderer->SetupLights(GetCentreOffset(), extent, model->m_solidShadow, m_activeLights);
+        } else {
+            gpRenderer->SetupLights(&m_position, model->GetRadius(), model->m_solidShadow, m_activeLights);
+        }
+        if ((m_flags & 2) == 2 && m_shadowSignificance > g_pt02666667_535470)
+            m_model->RenderShadowVolume(*this);
+        m_model->Render(*this);
+    }
+}
+
 // cRenderObject::RenderShadow()  (OG 0x004a9cb0, 0x68; PS2 RenderShadow__13cRenderObjectFv) -- ask the
 // renderer for the projected size, cache the answer at +0xbc, and run the frustum cull only when the object
 // is shadowable AND the answer clears the threshold. Slot 22 is MAP-named cPS2Renderer::GetProjectedSize

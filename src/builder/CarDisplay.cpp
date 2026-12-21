@@ -13,7 +13,39 @@
 #include "MiniFigConstants.h"
 
 
-#include "LegoBrickUtils.h"   // cLegoBrickUtils::DestroyALegoBrick 0x004042a0
+#include "LegoBrickUtils.h"   // cLegoBrickUtils::CreateALegoBrick 0x00403fd0 / DestroyALegoBrick 0x004042a0
+#include "InitGeneralStatic.h"   // sInitGeneralStatic (the wheel objects' spawn descriptor)
+#include "CarBuilderManager.h"
+#include "LegoCar.h"   // gLegoWheelModelFileNames (0x0056d998, Lego Car.cpp)
+
+// cCarDisplay::Initialise()  (OG 0x0046a2e0, 0x1b1 bytes; PS2 Initialise__11cCarDisplayFv 0x003213b0) -- take the
+// 36-slot brick block from the high heap and fill it with fresh bricks, then build the 9 x 4 wheel grid: one
+// row per wheel model (gLegoWheelModelFileNames[row]), four cGeneralStatic objects per row, each initialised
+// and flagged (control bit 22) before the next is made.
+// The descriptor is the cScrollingMenu::InitIconObjects one (0x004624c0): control 0xe (PS2 builds it with
+// cObjectControl(1,1,1,0,0,0,0), which VC6 folds to the immediate), default names, a zero/identity
+// sInitAtomPhysics; only the model changes per row (PS2 re-copies the 0x80-byte name at the row head).
+void cCarDisplay::Initialise()
+{
+    m_bricks = (cLegoBrickObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x90,
+                                                         "lego brick array in Car Display in car builder");
+    for (int i = 0; i < 36; i++)
+        m_bricks[i] = cLegoBrickUtils::CreateALegoBrick();
+
+    sInitGeneralStatic init(sInitCObject(0xe),
+                            sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f),
+                                             0.0f, 0.0f, 0),
+                            gLegoWheelModelFileNames[0]);
+    for (int row = 0; row < 9; row++) {
+        init.modelFile = gLegoWheelModelFileNames[row];
+        for (int j = 0; j < 4; j++) {
+            m_wheels[row][j] = new cGeneralStatic(9, &init);
+            m_wheels[row][j]->InitialiseObject();
+            unsigned int &ctl = m_wheels[row][j]->m_objControl;
+            ctl |= 0x400000;
+        }
+    }
+}
 
 // cCarDisplay::ShutDown()  (OG 0x0046a4a0, 0x5e bytes) -- tear the display down in three stages.
 //

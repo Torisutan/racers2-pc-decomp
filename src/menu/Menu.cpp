@@ -332,24 +332,20 @@ int cMenuManager::GetParentMenuType()
 }
 
 // cMenuManager::GetMenuBounds(sPoint&,sPoint&)  (OG FUN_00423090, 64B; [inferred, LR2.MAP])
-int cMenuManager::GetMenuBounds(int *a, int *b)
+int cMenuManager::GetMenuBounds(sPoint &mn, sPoint &mx)
 {
     if (m_fadePhase == 1)
         return 0;
-    a[0] = m_menuMin[0];
-    a[1] = m_menuMin[1];
-    b[0] = m_menuMax[0];
-    b[1] = m_menuMax[1];
+    mn = m_menuMin;
+    mx = m_menuMax;
     return 1;
 }
 
 // cMenuManager::GetMenuTabBounds(sPoint&,sPoint&)  (OG FUN_004230d0, 45B; [inferred, LR2.MAP])
-void cMenuManager::GetMenuTabBounds(int *a, int *b)
+void cMenuManager::GetMenuTabBounds(sPoint &mn, sPoint &mx)
 {
-    a[0] = m_tabMin[0];
-    a[1] = m_tabMin[1];
-    b[0] = m_tabMax[0];
-    b[1] = m_tabMax[1];
+    mn = m_tabMin;
+    mx = m_tabMax;
 }
 
 // cMenuManager::PlayMenuSound(int)  (OG 0x00423000, 0x19; PS2 0x002A00B0 size 0x24 [LR2.MAP L16594]) --
@@ -1899,6 +1895,110 @@ int cMenuManager::UpdateMenuFade(float dt)
     }
     return ret;
 }
+
+// cMenuManager::FindMenuBounds()  (OG 0x00423260, 0x2d1; PS2 FindMenuBounds__12cMenuManagerFv 0x002a0460) --
+// grow an inverted box over the first eight non-empty text strings and every enabled menu item that is not
+// hidden (+0x24), then pin the left/right edges: the 0x16 menu is a fixed half-unit band round its anchor,
+// and the 0x17 menu (when serving) also covers its longest label (text 267) before restoring 243.
+void cMenuManager::FindMenuBounds()
+{
+    m_menuMin = sPoint(1.0f, 1.0f);
+    m_menuMax = sPoint(0.0f, 0.0f);
+    int i;
+    for (i = 0; i < 8; i++) {
+        if (m_text[i]->text[0] != 0) {
+            sPoint mn, mx;
+            m_text[i]->GetStringBounds(mn, mx);
+            if (mn.x < m_menuMin.x)
+                m_menuMin.x = mn.x;
+            if (mn.y < m_menuMin.y)
+                m_menuMin.y = mn.y;
+            if (mx.x > m_menuMax.x)
+                m_menuMax.x = mx.x;
+            if (mx.y > m_menuMax.y)
+                m_menuMax.y = mx.y;
+        }
+    }
+    for (i = 0; i < 18; i++) {
+        cMenuItem *item = m_items[i];
+        if (item != 0 && item->enabled != 0 && item->f24 == 0) {
+            sPoint mn = item->boundsMin;
+            sPoint mx = item->boundsMax;
+            if (mn.x < m_menuMin.x)
+                m_menuMin.x = mn.x;
+            if (mn.y < m_menuMin.y)
+                m_menuMin.y = mn.y;
+            if (mx.x > m_menuMax.x)
+                m_menuMax.x = mx.x;
+            if (mx.y > m_menuMax.y)
+                m_menuMax.y = mx.y;
+        }
+    }
+    float left = -1.0f;
+    float right = -1.0f;
+    switch (m_currentMenu) {
+    case 0x16:
+        left = m_menuPos.x - 0.25f;
+        right = m_menuPos.x + 0.25f;
+        break;
+    case 0x17:
+        if (gTheGameManager.m_networkControl->m_netMode == 1) {
+            m_text[1]->SetText(267, 1, 0.0f);
+            sPoint mn, mx;
+            m_text[1]->GetStringBounds(mn, mx);
+            if (mn.x < m_menuMin.x)
+                m_menuMin.x = mn.x;
+            if (mn.y < m_menuMin.y)
+                m_menuMin.y = mn.y;
+            if (mx.x > m_menuMax.x)
+                m_menuMax.x = mx.x;
+            if (mx.y > m_menuMax.y)
+                m_menuMax.y = mx.y;
+            m_text[1]->SetText(243, 1, 0.0f);
+        }
+        break;
+    }
+    if (left >= 0.0f)
+        m_menuMin.x = left;
+    if (right >= 0.0f)
+        m_menuMax.x = right;
+}
+
+// cMenuManager::UpdateMenuTab(int)  (OG 0x0041d1e0, 0x176; PS2 UpdateMenuTab__12cMenuManagerFi 0x00297af0) --
+// place the tab strip just past the menu's right edge. With `which` set, lay out every tab whose label is
+// not empty to measure the widest and tallest one and grow the tab bounds by that; otherwise reuse the
+// stored bounds. Then draw the selected tab of the current stack record. Statement order is the PS2 twin's.
+void cMenuManager::UpdateMenuTab(int which)
+{
+    if (m_unk1dc != 0) {
+        sPoint pos;
+        pos.x = m_menuMax.x;
+        pos.y = m_menuMin.y;
+        pos += MenuTabOffset;
+        sPoint size;
+        if (which != 0) {
+            sPoint biggest(0.0f, 0.0f);
+            for (int tab = 0; tab <= 5; tab++) {
+                if (m_text[tab]->text[0] != 0) {
+                    SetUpMenuTab(0, m_currentMenu, tab, pos, size);
+                    if (size.x > biggest.x)
+                        biggest.x = size.x;
+                    if (size.y > biggest.y)
+                        biggest.y = size.y;
+                }
+            }
+            size = biggest;
+            m_tabMin = pos;
+            m_tabMax = pos;
+            m_tabMax += biggest;
+        } else {
+            size = m_tabMax;
+            size -= m_tabMin;
+        }
+        SetUpMenuTab(1, m_currentMenu, m_stack[m_depth - 1].item, pos, size);
+    }
+}
+
 // cMenuManager::UpdateLeftRightMenuItems(const sEdgeControlData &, int &, int &)
 // (OG 0x00422b30, 0x129 bytes; PS2 UpdateLeftRightMenuItems__12cMenuManagerFRK16sEdgeControlDataRiS3_
 //  0x0029f8f0, 0x244 -- the PS2 inlines both callees, PC wins) -- body-confirmed.

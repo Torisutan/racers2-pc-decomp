@@ -30,16 +30,20 @@ struct cLegoNormalRacer : cLegoRacer {
     cLegoMiniFig *m_miniFig;     // +0x1f4  PS2 +0x1f8 (InitialiseObject: new cLegoMiniFig)
     cLegoCar     *m_car;         // +0x1f8  PS2 +0x1fc (InitialiseObject: CreateALegoCar)
     float         m_wheelieTime; // +0x1fc  StartWheelie/DoWheelie (PS2 +0x200)
-    int           m_i200;        // +0x200  PS2 InitialiseObject zeroes +0x204; meaning TODO
+    float         m_wheelieAngle; // +0x200  PS2 +0x204: UpdateWheelie ramps it 0..1 at 2/s [name inferred]
     cNRHeadlight *m_headlight;   // +0x204  PS2 +0x208
 
     // Class statics. LR2.MAP names exactly four on this class -- m_WheelieUpTime, m_WheelieInvUpTime,
-    // m_MaxWheelieTime and m_MaxWheelieAngle -- and the PC constant pool carries 5.0 @0x00531804 with
-    // its EXACT reciprocal 0.2 @0x00531800 adjacent, each referenced from exactly one .text site in the
-    // wheelie code. The pairing is what assigns the two names. TurboBoost's operand ORDER is the
-    // independent proof that this is a VARIABLE and not a literal: VC6 normalises `k * x` on a literal
-    // to `fld x; fmul k`, but the OG emits `fld [mem]; fmul [arg]`.
-    static const float m_WheelieUpTime;      // 0x00531804 (= 5.0f)
+    // m_MaxWheelieTime and m_MaxWheelieAngle. RE-ASSIGNED 21.12.2026 (was: 5.0 = m_WheelieUpTime, from the
+    // 5.0/0.2 reciprocal pairing): the dynamic initializer 0x004472a0 stores `1.0f / [0x00531808]` (= 0.5)
+    // into 0x0056eb50, which is exactly m_WheelieInvUpTime = 1 / m_WheelieUpTime. That leaves 5.0 (the
+    // TurboBoost multiplier) for m_MaxWheelieTime and 0.2 (UpdateWheelie's pitch scale) for m_MaxWheelieAngle.
+    // All four are variables, not literals: the OG emits `fld [mem]; fmul [arg]`, the reverse of VC6's
+    // literal normalisation.
+    static const float m_MaxWheelieAngle;    // 0x00531800 (= 0.2f)
+    static const float m_MaxWheelieTime;     // 0x00531804 (= 5.0f)
+    static const float m_WheelieUpTime;      // 0x00531808 (= 0.5f)
+    static const float m_WheelieInvUpTime;   // 0x0056eb50 (= 1 / m_WheelieUpTime, dynamic init 0x004472a0)
 
     cLegoNormalRacer(sInitLegoRacer *init);   // 0x004472c0 (PS2 __ct__16cLegoNormalRacerFP14sInitLegoRacer 0x0032b8c0)
     void SetModeStanding();              // 0x00447a00 (PS2 0x0032c2b0)
@@ -60,6 +64,7 @@ struct cLegoNormalRacer : cLegoRacer {
     void SetWeaponFiredTimer();          // 0x00448330 (PS2 0x0032cc60)
     void StartWheelie(float t);          // 0x00447c50 (PS2 0x0032c650)
     void DoWheelie(float dt);            // 0x00447c60 (PS2 0x0032c660)
+    void UpdateWheelie(float dt);        // 0x00447c80 (PS2 0x0032c670)
     void StopPlayerMoving(int stop);     // 0x00447b20 (PS2 0x0032c450)
     // 0x00447b70 (PS2 KillPlayerMotion 0x0032c4b0). NAME BY ELIMINATION + BRACKETING: on PS2 exactly two
     // symbols sit between StopPlayerMoving and RepairRacer -- KillPlayerMotion() and

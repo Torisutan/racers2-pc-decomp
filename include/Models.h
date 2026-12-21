@@ -76,6 +76,9 @@ struct cModel {
     static cModel *Read(const char *name, int a, int b, int c);   // 0x004a7d40
     static float MipScreenSize; // PC 0x00549bd8, PAL/MAP name
     static int NoMipping;      // PC 0x0058a170, PAL/MAP name
+    // [inferred name] Header inline: cRenderObject::Render 0x004a9bd0 hands the radius to SetupLights as
+    // `fld [model+8]` / `fstp [esp]` -- a float RETURN value -- while its plain member reads move as dwords.
+    float GetRadius() const { return m_radius; }
     void Render(struct cRenderObject &object); // PC 0x004a7250, PAL 0x00209a90
     void RenderDirectly(struct cRenderObject &object) const; // PC 0x004a7510, PAL 0x00209e80
 

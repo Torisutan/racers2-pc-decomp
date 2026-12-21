@@ -18,6 +18,15 @@ struct sOcclusionResultTable {
     int unknown4;
 };
 
+// One +0xf8 record (16 bytes): the cell and the exit cluster it belongs to. SetupVisibleGridList reads x/z,
+// GetGridCluster 0x004d3e10 returns m_cluster for a matching x/z. Names [inferred].
+struct sOcclusionGridCell {
+    int x;            // +0x0
+    int z;            // +0x4
+    int m_unknown8;   // +0x8
+    int m_cluster;    // +0xc
+};
+
 // cOcclusionDeterminer — the terrain occlusion state. Only the fields the destructor frees are mapped.
 // The two-bit visibility states. Names [inferred].
 enum eOcclusionState {
@@ -87,10 +96,15 @@ struct cOcclusionDeterminer {
     int    m_gridsPerCell;             // +0xe8  terrain grids along each side of a level-0 cell [inferred]
     char   padec[0xf4 - 0xec];
     unsigned int m_levelShift;         // +0xf4  world-grid -> level-0 cell shift (gx >> m_levelShift)
-    void  *buff8;                      // +0xf8  buffer (conditional free)
-    char   padfc[0x100 - 0xfc];
-    void  *buf100;                     // +0x100 buffer (conditional free)
-    char   pad104[0x1a0 - 0x104];
+    // +0xf8..+0x107 MODELLED 21.12.2026 from SetupVisibleGridList (PC 0x004d3f00 / PS2 0x0030da40): the grid
+    // cells to test (16-byte records, x/z first, cluster id at +0xc -- GetGridCluster scans the same table)
+    // and the per-frame list of visible cells it fills, each a pointer into the +0xac level table. Both
+    // are freed by the dtor. Names [inferred].
+    sOcclusionGridCell *m_gridCells;   // +0xf8
+    int    m_numGridCells;             // +0xfc
+    sOcclusionLevelInfo **m_visibleGrids; // +0x100
+    int    m_numVisibleGrids;          // +0x104
+    char   pad108[0x1a0 - 0x108];
     void  *rg1a0;                      // +0x1a0 render group (Teardown + delete)
     char   pad1a4[0x1ac - 0x1a4];
     struct cSourceVertexBuffer *m_gridVertices;    // +0x1ac  one terrain grid's vertices (GetPolygons) [inferred]
@@ -114,6 +128,8 @@ struct cOcclusionDeterminer {
     // LR2.MAP GetGridCluster__20cOcclusionDeterminerFii (stripped on PS2: inlined into ExitGridCheck and
     // SetupVisibleGridList). Scans the +0xf8 records (count +0xfc) for (x, z), returns the record's +0xc or 0.
     int  GetGridCluster(int x, int z);                                  // 0x004d3e10 (return type, names [inferred])
+    int  GetTerrainGridVisibility(int x, int z);                        // 0x004d42e0 (PS2 GetTerrainGridVisibility__20cOcclusionDeterminerFii)
+    void SetupVisibleGridList(const Vector &viewer);                     // 0x004d3f00 (PS2 0x0030da40)
     // Returns how cell (gx, gz) looks from cell (viewX, viewZ): an eOcclusionState.
     int  CreateStaticInformation2(struct cTerrain2 &terrain, int gx, int gz, int viewX, int viewZ); // 0x004d5310
     void GetPolygons(struct cTerrain2 &terrain, int gx, int gz, int &count);  // 0x004d54f0
