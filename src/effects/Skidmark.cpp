@@ -117,20 +117,16 @@ unsigned int cEffectSkidmarks::GetNewQuadIndex()
 
 // cEffectSkidmarks::GetTextureAspectRatio()  (OG 0x0047a990; PS2 cEffectSkidmarks::GetTextureAspectRatio const)
 // -- skid (0) and cork-furrow (1) trails use a 4:1 texture; ice-cracks (2) and anything else use 1:1.
-// REIMPLEMENTED floor (functionally exact, 52.6%): the OG lowers the {0,1}->4.0f / else->1.0f dispatch as a
-// per-value `sub eax,0 / jz / dec / jz / dec` cascade (case 2 folded into default, leaving a dead dec). VC6
-// instead emits a RANGE check for the contiguous {0,1} cases (`test eax; jl def; cmp eax,1; jg def; fld`), and
-// jump-tables the explicit 3-case form. RE-TESTED 2026-07-25 with the sparse-switch lever (which cracked the
-// 0/8 SetShotParameters switch) -- it does NOT help here: contiguous case values force VC6's range-check, not
-// the OG's decrement cascade. Genuine switch-lowering floor -- not blessed.
+// Statement shape from the PS2 twin 0x002fb4e0: case 2 is spelled out (1:1) before 0 and 1 (4:1). That explicit
+// case is what makes VC6 emit the OG's sub/jz/dec cascade (the earlier {0,1}+default form gave a range check,
+// recorded as a 52.6% 'switch-lowering floor'; it was source shape).
 float cEffectSkidmarks::GetTextureAspectRatio() const
 {
     switch (type) {
-    case 0:
-    case 1:
-        return 4.0f;
-    default:
-        return 1.0f;
+    case 2: return 1.0f;
+    case 0: return 4.0f;
+    case 1: return 4.0f;
+    default: return 1.0f;
     }
 }
 
