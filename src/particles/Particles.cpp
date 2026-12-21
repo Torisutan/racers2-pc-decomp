@@ -100,31 +100,25 @@ void cParticleManager::UnregisterRenderer(cEffectRenderer *r)
 // PS2 twin cParticleManager::GetParticle 0x002c5f00.
 cParticle *cParticleManager::GetParticle()
 {
-    int zero = 0;
     cParticle *p = freeHead;
-    if (p == (cParticle *)zero)
+    if (p == 0)
         return 0;
     freeHead = p->next;
     p->next = activeHead;
-    p->prev = (cParticle *)zero;
-    if (activeHead != (cParticle *)zero)
+    p->prev = 0;
+    if (activeHead != 0)
         activeHead->prev = p;
     activeHead = p;
 
-    int *f = (int *)p;
-    int neg = -1;
-    f[7] = neg;           // +0x1c
-    f[3] = neg;           // +0x0c
-    int one = 0x3f800000; // 1.0f
-    f[0xe] = one;         // +0x38
-    f[0xf] = one;         // +0x3c
-    f[0xd] = one;         // +0x34
-    f[0x12] = zero;       // +0x48
-    f[0] = zero;          // +0x00
-    f[0x11] = zero;       // +0x44
-    f[0x10] = zero;       // +0x40
-    f[1] = zero;          // +0x04
-    f[2] = zero;          // +0x08
+    p->m_tint = cBGRA(0xffffffff);
+    p->m_colour = cBGRA(0xffffffff);
+    p->m_f38 = 1.0f;
+    p->m_f3c = 1.0f;
+    p->m_size = 1.0f;
+    p->m_mode = TRANSPARENCY_OPAQUE;
+    p->m_vel = Vector(0.0f, 0.0f, 0.0f);
+    p->m_depthBias = 0.0f;
+    p->m_f40 = 0;
     return p;
 }
 

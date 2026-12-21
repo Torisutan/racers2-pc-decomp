@@ -600,40 +600,20 @@ void cLayerMask::FlipLayer(unsigned char nn)
 
 // cObject::GetcObject(const String24&, int, cLayerMask*)  (OG FUN_004a3780, 0x6d bytes; PS2 0x216dc0) --
 // find the object whose 24-char name (+0x10) equals `key`; when `layer` is given, also require the object's
-// layer (field @+0x08, >>5) to be enabled in it. `this` is dead (iterates the master list). The String24
-// compare is INLINED on PC (PS2 calls String24::operator==): a bounded (<=24) char loop that reaches the key
-// via a precomputed (key - name) byte offset so only the name pointer walks.
-// BACKEND = pack (the inline-strncmp loop rotation is pack-specific: base/sp5/rtm rotate it wrong at ~64% CF,
-// pack/pack5 reach CF-100). REG-ALLOC FLOOR: 88.9% skeleton / 100% control-flow on pack. Behaviorally EXACT;
-// the residual is whole-function register coloring (OG parks cObjectList::NumOfWorldObjects in ecx + a redundant early xor eax,
-// ours colors count into eax) -- invariant, same class as the other search-loop coloring floors. No golden.
+// layer (m_control.layer) to be enabled in it. `this` is dead (iterates the master list). String24::operator== is
+// inlined on PC (PS2 calls it). The hit goes through a result local + break: per-hit returns lose the OG's
+// `xor eax,eax` before the loop test.
 cObject *cObject::GetcObject(const String24 &key, int unused, cLayerMask *layer)
 {
-    unsigned int i = 0;
-    if (i < cObjectList::NumOfWorldObjects) {
-      do {
+    cObject *found = 0;
+    for (unsigned int i = 0; i < cObjectList::NumOfWorldObjects; i++) {
         cObject *obj = cObjectList::MainpObjectList[i];
-        const char *name = obj->m_objName.d;
-        int off = (int)((const char *)&key - name);
-        int j = 0;
-        do {
-            char c = *name;
-            if (name[off] != c)
-                goto next;
-            if (c == 0)
-                break;
-            name++;
-            j++;
-        } while (j < 0x18);
-        if (layer == 0)
-            return obj;
-        if (layer->IsLayerOn((unsigned char)((unsigned int)obj->m_objControl >> 5)))
-            return obj;
-    next:
-        i++;
-      } while (i < cObjectList::NumOfWorldObjects);
+        if (obj->m_objName == key && (layer == 0 || layer->IsLayerOn(obj->m_control.layer))) {
+            found = obj;
+            break;
+        }
     }
-    return 0;
+    return found;
 }
 
 // cObject::cObject(eObjType, sInitCObject*, cAtomPhysics*)  (OG FUN_004a2e20, 0xaa bytes; PS2 0x215d50) --

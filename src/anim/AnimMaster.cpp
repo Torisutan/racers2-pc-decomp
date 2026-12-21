@@ -36,36 +36,33 @@ void cAnimMaster::InitialiseObject()
 }
 
 // cAnimMaster::UpdateObject(float)  (OG 0x004c5340, 0x5e; PS2 0x002d0c70, vtable slot 6) -- the per-frame
-// tick. Runs only in states 1 and 2; every other state returns 0 without touching anything.
+// tick. Mode 2 runs the auto animation first and falls into mode 1; every other mode returns 0.
 //
 // SHAPES PINNED FROM THE OG (--dump-og), ALL LOAD-BEARING:
-//  (1) A `switch` WITH TWO CASES SHARING ONE BODY. The OG dispatches on the state @+0x84 with
-//      `mov eax,[esi+132] / dec eax / jz L / dec eax / jz L`, MSVC's dense-switch lowering (the 27u
-//      lever). An `if (s != 1 && s != 2)` comparand chain emits `cmp`/`je` instead and does not match.
+//  (1) A `switch` whose case 2 falls into case 1 (PS2 twin): `dec eax / jz <case 1> / dec eax / jz <case 2>`.
 //  (2) THE 0x4000 FLAG IS A BYTE-GRANULAR READ-MODIFY-WRITE. The OG reads the whole dword
 //      (`mov ecx,[eax+396]`) but tests and clears through CH: `test ch,64` / `and ch,191`. Keep the
 //      field a 32-bit int and mask with 0x4000 -- MSVC picks the CH form itself.
 //  (3) `dt` IS FORWARDED, NOT USED. It is loaded once into a CALLEE-SAVED register (`mov ebx,[esp+8]`)
 //      because it is passed on to two different callees across an intervening call.
 //
-// The state is read ONCE, before the calls, and `reset` is seeded to 0 before the flag test so the
+// `reset` is seeded to 0 before the flag test so the
 // not-set path still has a value to pass on -- both callees receive it.
 int cAnimMaster::UpdateObject(float dt)
 {
-    int state = m_mode;
-    if (state == 1 || state == 2) {
-        cSkeleton *owner;
-        int  reset;
+    switch (m_mode) {
+    case 2:
         Helper4c5b50(dt);
-        owner = m_owner;
-        reset = 0;
-        if (owner->m_skelFlags & 0x4000) {
-            owner->m_skelFlags &= ~0x4000;
+    case 1: {
+        int reset = 0;
+        if (m_owner->m_skelFlags & 0x4000) {
+            m_owner->ClearAnimReset();
             reset = 1;
         }
         Helper4c5750(dt, reset);
         BlendActiveAnims(reset);
         return 1;
+    }
     }
     return 0;
 }

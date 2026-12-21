@@ -34,10 +34,7 @@ void scPartitionerInfo::Disable()
 
 // scPartitionerInfo::SetGroup(const int&)  (OG 0x004fb740, 0x59 bytes) — set the group/type @+0x4. If the
 // object is registered and the static-vs-mobile-ness flips (group 0 <-> nonzero), re-register it.
-// FUNCTIONAL FLOOR (63.9%, behaviorally exact): block placement matches after restructuring, but the
-// two-boolean flip test ((group==0) ^ (this->group==0)) gets a different whole-function register coloring
-// (our build spills to ebx + uses mov/test where the OG uses a direct cmp [mem],0 / sete). Not
-// source-controllable (tried !=/^, operand-order swap).
+// One `group = newGroup` after the nested tests; VC6 duplicates it into the three exits.
 void scPartitionerInfo::SetGroup(const int &newGroup)
 {
     if (tag != -1) {
@@ -45,11 +42,7 @@ void scPartitionerInfo::SetGroup(const int &newGroup)
             Disable();
             group = newGroup;
             Enable();
-            group = newGroup;
-            return;
         }
-        group = newGroup;
-        return;
     }
     group = newGroup;
 }

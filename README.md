@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **33.3 %** of game code bytes `##########....................`  
+Byte-identical: **33.4 %** of game code bytes `##########....................`  
 Byte-identical: **66.9 %** of game functions `####################..........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,824 (66.9 %) | 352,314 (33.3 %) |
+| Byte-identical with the original | 4,829 (66.9 %) | 352,901 (33.4 %) |
 | Reimplemented, accepted near-match | 107 | 29,235 |
-| Written, not yet byte-identical | 481 | 280,881 |
+| Written, not yet byte-identical | 476 | 280,294 |
 | Not yet written | 1,803 | 394,196 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -48,7 +48,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/ai/BergAI.cpp` | 23/23 | 100.0 % |
 | `src/ai/CarAI.cpp` | 40/55 | 23.9 % |
 | `src/ai/MechAI.cpp` | 23/23 | 100.0 % |
-| `src/anim/AnimMaster.cpp` | 25/27 | 94.5 % |
+| `src/anim/AnimMaster.cpp` | 26/27 | 98.5 % |
 | `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |
 | `src/animhandler/AnimHandler.cpp` | 8/8 | 100.0 % |
 | `src/award/AwardDisplay.cpp` | 14/14 | 100.0 % |
@@ -58,7 +58,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/AdventurersBonusGame.cpp` | 14/14 | 100.0 % |
 | `src/bonusgame/ArcticBonusGame.cpp` | 16/17 | 53.1 % |
 | `src/bonusgame/BonusGamePickups.cpp` | 28/29 | 87.5 % |
-| `src/bonusgame/BonusGamesCommon.cpp` | 47/57 | 51.9 % |
+| `src/bonusgame/BonusGamesCommon.cpp` | 48/57 | 54.6 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
 | `src/bonusgame/BonusVortex.cpp` | 30/31 | 56.0 % |
 | `src/bonusgame/BonusgameAI.cpp` | 15/18 | 43.5 % |
@@ -200,7 +200,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/npctext/NPCText.cpp` | 15/15 | 100.0 % |
 | `src/npctext/NPCTextCtor.cpp` | 3/3 | 100.0 % |
 | `src/object/AppMainLoop.cpp` | 0/1 | 0.0 % |
-| `src/object/ObjectControl.cpp` | 23/28 | 68.6 % |
+| `src/object/ObjectControl.cpp` | 24/28 | 72.8 % |
 | `src/object/ObjectRendering.cpp` | 5/8 | 18.8 % |
 | `src/object/TimeController.cpp` | 1/1 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 51/52 | 97.7 % |
@@ -208,9 +208,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/parser/AsciiParser.cpp` | 7/8 | 65.9 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 13/13 | 100.0 % |
 | `src/parser/ScriptParsing.cpp` | 32/33 | 94.2 % |
-| `src/particles/Particles.cpp` | 10/13 | 42.9 % |
+| `src/particles/Particles.cpp` | 11/13 | 61.8 % |
 | `src/partitioner/scPartitioner.cpp` | 17/17 | 100.0 % |
-| `src/partitioner/scPartitionerInfo.cpp` | 9/11 | 80.7 % |
+| `src/partitioner/scPartitionerInfo.cpp` | 10/11 | 93.3 % |
 | `src/partitioner/scPartitionerList.cpp` | 20/24 | 64.5 % |
 | `src/partitioner/scPartitionerMobile.cpp` | 36/36 | 100.0 % |
 | `src/partitioner/scPartitionerStatic.cpp` | 16/16 | 100.0 % |

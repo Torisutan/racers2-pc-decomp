@@ -1000,17 +1000,13 @@ void cBonusGameManager::UpdateHUD()
 // of what are really floats -- and each axis is then accumulated onto it.
 void cBonusGameManager::GetMapDotPosition(sPoint &out, const Vector &pos)
 {
-    float fz = (pos.z - m_mapMinZ) * m_mapInvDepth;
-    float u = ((-((g_one52f2d0 - fz) - g_half52f408) + g_half52f408) * g_pt8_52f3f8 + g_pt05_52fae0)
-              * m_mapSize.x;
-
-    float fx = (pos.x - m_mapMinX) * m_mapInvWidth;
-    float v = (((fx - g_half52f408) + g_half52f408) * g_pt8_52f3f8 + g_pt05_52fae0)
-              * m_mapSize.y;
-
+    sPoint p;
+    float t = -(g_one52f2d0 - (pos.z - m_mapMinZ) * m_mapInvDepth - g_half52f408);
+    p.x = ((t + g_half52f408) * g_pt8_52f3f8 + g_pt05_52fae0) * m_mapSize.x;
+    p.y = (((pos.x - m_mapMinX) * m_mapInvWidth - g_half52f408 + g_half52f408) * g_pt8_52f3f8 + g_pt05_52fae0)
+          * m_mapSize.y;
     out = m_mapOrigin;
-    out.x = u + out.x;
-    out.y = v + out.y;
+    out += p;
 }
 
 // ---------------------------------------------------------------------------------------------------
