@@ -27,9 +27,9 @@ Byte-identical: **66.5 %** of game functions `####################..........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,800 (66.5 %) | 350,442 (33.2 %) |
+| Byte-identical with the original | 4,801 (66.5 %) | 350,494 (33.2 %) |
 | Reimplemented, accepted near-match | 106 | 29,150 |
-| Written, not yet byte-identical | 505 | 282,833 |
+| Written, not yet byte-identical | 504 | 282,781 |
 | Not yet written | 1,804 | 394,201 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -130,7 +130,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/engine/EnsureObjectsLinked.cpp` | 3/3 | 100.0 % |
 | `src/engine/InitEngine.cpp` | 3/3 | 100.0 % |
 | `src/events/ScriptActor.cpp` | 23/25 | 73.7 % |
-| `src/events/ScriptedEventList.cpp` | 37/46 | 61.2 % |
+| `src/events/ScriptedEventList.cpp` | 38/46 | 62.4 % |
 | `src/events2/ScriptedEvents.cpp` | 55/56 | 92.3 % |
 | `src/explosion/ExplosionEffects.cpp` | 24/35 | 26.1 % |
 | `src/explosion/ExplosionManager.cpp` | 26/28 | 38.0 % |

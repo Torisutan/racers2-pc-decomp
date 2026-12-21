@@ -21253,7 +21253,7 @@
 ["0x0047f630", "pc_size", "\"0x65\""]
 ["0x0047f630", "ps2_addr", "\"0x002d7140\""]
 ["0x0047f6a0", "floor_class", "\"unclassified\""]
-["0x0047f6a0", "match", "\"FLOOR 88.2% (behaviorally exact). UpdateActors(dt); if(g_secondaryMgr(0x554470)->+0x58 not in {2,3,4}) this->+0x58=2; return 1. RESIDUAL: OG reuses one reg for the ptr->state load-chain (mov eax,[glob];mov eax,[eax+0x58]); MSVC pins eax for 'return 1' -> loads ptr via ecx. flat base/sp5/rtm. No golden.\""]
+["0x0047f6a0", "match", "\"BYTE-OK\""]
 ["0x0047f6a0", "notes", "\"Name CONFIRMED (PS2 body @0x2d71d0). register-alloc floor. || [flr217 2026-10-21 hk-restatement-217: DISPOSITION (c) UNKNOWN -- the screen cannot be run against this row from recorded evidence: no DIFF COMPOSITION record, so REGISTER_ALLOC dominance is unknown; no OG-vs-ours instruction counts, so delta is unknown; no numeric control-flow figure; register-normalized never measured. Recorded here: a percentage and a floor assertion only. Settling check: one scored run at the row pinned (backend, flags) reporting INSN COUNTS plus DIFF COMPOSITION, then the floor-retest-tranche screen: misclassified if delta != 0 or LOGIC > REGISTER_ALLOC; candidate genuine floor only if delta == 0 and REGISTER_ALLOC dominates. No mechanism asserted either way; floor_class and state UNCHANGED by this pass.]\\nFLOOR_CLASS FIELD RESTATED 2026-10-21 (hk-floor-class-field-disagrees-with-the-flr217-restate): structured label WIPED to unclassified because this row owns DISPOSITION text above that disbelieves it; provenance is field (a curated triage verdict), not no-evidence. state/ps2_addr/owner unchanged by this field fix.\""]
 ["0x0047f6a0", "pc_addr", "\"0x0047f6a0\""]
 ["0x0047f6a0", "pc_size", "\"0x34\""]

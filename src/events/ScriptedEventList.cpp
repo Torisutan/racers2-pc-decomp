@@ -227,14 +227,14 @@ void cEventList::UpdateActors(float dt)
 // cEventList::ProcessStateSparkyMenu(float)  (OG 0x0047f6a0, 0x34 bytes; PS2 0x2d71d0) -- per-frame update while
 // the Sparky pop-up menu is open: tick the actors, and once the secondary manager leaves its menu states
 // (its +0x58 is no longer 2/3/4) drop this list back to the playing state (2). Always returns 1 (still active).
-// REIMPL FLOOR (88.2%, behaviorally exact): the OG reuses ONE register for the g_secondaryManager pointer->state
-// load-chain (`mov eax,[glob]; mov eax,[eax+0x58]`); MSVC pins eax for the `return 1` and loads the pointer via
-// ecx instead (`mov ecx,[glob]; mov eax,[ecx+0x58]`). Flat across base/sp5/rtm (pack worse). No golden.
+// The PS2 twin keeps the menu test in a bool local (same shape as cLegoPauseController::UpdatePauseMode's
+// secondaries + bool); the named manager pointer is what gives the OG its single-register load chain.
 int cEventList::ProcessStateSparkyMenu(float dt)
 {
     UpdateActors(dt);
-    int menuState = gTheGameManager.m_secondaryMgr->m_state;
-    if (menuState != 2 && menuState != 3 && menuState != 4)
+    cSecondaryManager *secondaries = gTheGameManager.m_secondaryMgr;
+    bool inMenu = secondaries->m_state == 2 || secondaries->m_state == 3 || secondaries->m_state == 4;
+    if (!inMenu)
         m_state = 2;
     return 1;
 }
