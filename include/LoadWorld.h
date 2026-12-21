@@ -57,7 +57,7 @@ struct cClassRegister {
     void Register(struct cClassRegistration *reg);
 
     // Sorted by name. STATIC: Register and GetClassRegistration never read `this`. Names [inferred].
-    static struct cClassRegistration *m_classes[81];   // 0x0067a1d0, up to the count
+    static struct cClassRegistration *m_classes[80];   // 0x0067a1d0, up to this .obj's TWO_PI 0x0067a310
     static unsigned int m_numClasses;                  // 0x0067a314
 };
 extern cClassRegister g_classRegister;   // 0x0067a1cc

@@ -27,10 +27,10 @@ Byte-identical: **70.2 %** of game functions `#####################.........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,064 (70.2 %) | 370,873 (35.1 %) |
+| Byte-identical with the original | 5,067 (70.2 %) | 370,884 (35.1 %) |
 | Reimplemented, accepted near-match | 106 | 28,857 |
 | Written, not yet byte-identical | 448 | 276,621 |
-| Not yet written | 1,597 | 380,275 |
+| Not yet written | 1,594 | 380,264 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -89,7 +89,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/cinematicdirector/CinematicDirector.cpp` | 24/24 | 100.0 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 17/17 | 100.0 % |
 | `src/circularthing/CircularThing.cpp` | 27/31 | 32.5 % |
-| `src/classregister/ClassRegister.cpp` | 4/4 | 100.0 % |
+| `src/classregister/ClassRegister.cpp` | 7/7 | 100.0 % |
 | `src/clouds/Clouds.cpp` | 9/11 | 18.8 % |
 | `src/collision/BoundingBox.cpp` | 5/5 | 100.0 % |
 | `src/collision/CollisionPhysics.cpp` | 5/8 | 23.8 % |

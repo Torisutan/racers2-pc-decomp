@@ -17,7 +17,7 @@ inline void *operator new(unsigned int, void *p) { return p; }   // placement ne
 
 cClassRegister g_classRegister;   // 0x0067a1cc
 
-cClassRegistration *cClassRegister::m_classes[81];
+cClassRegistration *cClassRegister::m_classes[80];
 unsigned int cClassRegister::m_numClasses;
 
 // cClassRegister::Register(cClassRegistration *)  (OG 0x004bd0d0, 0x72 bytes) -- insert in name order.
