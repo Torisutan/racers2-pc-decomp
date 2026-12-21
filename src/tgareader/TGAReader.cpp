@@ -9,8 +9,8 @@
 // two owned image buffers (+0x04 then +0x00) to the memory system, clearing each pointer.
 void cTGABitmap::ReleaseBitmap()
 {
-    if (buf4 != 0) {
-        cMemorySystem::GetMemorySys()->FreeMemory(buf4);
+    if (GetBuffer() != 0) {
+        cMemorySystem::GetMemorySys()->FreeMemory(GetBuffer());
         buf4 = 0;
     }
     if (buf0 != 0) {

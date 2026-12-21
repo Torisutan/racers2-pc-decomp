@@ -17,37 +17,37 @@ inline void *operator new(unsigned int, void *p) { return p; }   // placement ne
 
 cClassRegister g_classRegister;   // 0x0067a1cc
 
-cClassRegistration *cClassRegister::m_classes[80];
-unsigned int cClassRegister::m_numClasses;
+cClassRegistration *cClassRegister::pClassRegs[80];
+unsigned int cClassRegister::NumClasses;
 
 // cClassRegister::Register(cClassRegistration *)  (OG 0x004bd0d0, 0x72 bytes) -- insert in name order.
 void cClassRegister::Register(cClassRegistration *reg)
 {
     unsigned int i;
-    for (i = 0; i < m_numClasses; i++) {
-        if (_stricmp(reg->GetName(), m_classes[i]->GetName()) < 0)
+    for (i = 0; i < NumClasses; i++) {
+        if (_stricmp(reg->GetName(), pClassRegs[i]->GetName()) < 0)
             break;
     }
-    for (unsigned int j = m_numClasses; j > i; j--)
-        m_classes[j] = m_classes[j - 1];
-    m_classes[i] = reg;
-    m_numClasses++;
+    for (unsigned int j = NumClasses; j > i; j--)
+        pClassRegs[j] = pClassRegs[j - 1];
+    pClassRegs[i] = reg;
+    NumClasses++;
 }
 
 // cClassRegister::GetClassRegistration(const String24 &)  (OG 0x004bd150, 0x55 bytes) -- binary search by name.
 cClassRegistration *cClassRegister::GetClassRegistration(const String24 &name)
 {
     unsigned int low = 0;
-    unsigned int high = m_numClasses - 1;
+    unsigned int high = NumClasses - 1;
     do {
         unsigned int middle = (low + high) / 2;
-        int order = _stricmp(name.d, m_classes[middle]->GetName());
+        int order = _stricmp(name.d, pClassRegs[middle]->GetName());
         if (order < 0)
             high = middle - 1;
         else if (order != 0)
             low = middle + 1;
         else
-            return m_classes[middle];
+            return pClassRegs[middle];
     } while (low <= high);
     return 0;
 }

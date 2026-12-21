@@ -25,9 +25,15 @@ void Vector::LinearInterpolation(const Vector &from, const Vector &to, float t)
 Vector &Vector::TransposedMatMul(const Matrix &rotation)
 {
     const float *m = rotation.m;
-    float nx = m[6] * z + m[3] * y + m[0] * x;
-    float ny = m[7] * z + m[4] * y + m[1] * x;
-    float nz = m[8] * z + m[5] * y + m[2] * x;
+    float nx = m[6] * z;
+    nx += m[3] * y;
+    nx += m[0] * x;
+    float ny = m[7] * z;
+    ny += m[4] * y;
+    ny += m[1] * x;
+    float nz = m[8] * z;
+    nz += m[5] * y;
+    nz += m[2] * x;
     z = nz;
     y = ny;
     x = nx;
@@ -37,12 +43,16 @@ Vector &Vector::TransposedMatMul(const Matrix &rotation)
 // PC 0x004a4ea0, PAL 0x002e3bb0. Multiply the rows of left by the columns of right.
 Matrix &Matrix::GetMatMul(const Matrix &left, const Matrix &right)
 {
-    for (int row = 0; row < 3; ++row) {
+    for (unsigned int row = 0; row < 3; row++) {
         float x = left.m[row * 3];
         float y = left.m[row * 3 + 1];
         float z = left.m[row * 3 + 2];
-        for (int col = 0; col < 3; ++col)
-            m[row * 3 + col] = z * right.m[col + 6] + y * right.m[col + 3] + x * right.m[col];
+        for (unsigned int col = 0; col < 3; col++) {
+            float sum = x * right.m[col];
+            sum += y * right.m[col + 3];
+            sum += z * right.m[col + 6];
+            m[row * 3 + col] = sum;
+        }
     }
     return *this;
 }

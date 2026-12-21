@@ -40,12 +40,9 @@ void cWeaponIcespikes::ActivateWeapon(cLegoRacer *racer)
 void cWeaponIcespikes::DeactivateWeapon()
 {
     cLegoWeapon::DeactivateWeapon();
-    if ((m_objControl & 4) != 4)
-        m_objControl |= 4;
-    if ((m_objControl & 8) != 8)
-        m_objControl |= 8;
-    if ((m_objControl & 2) != 2)
-        m_objControl |= 2;
+    m_control.SetSleepingUpdate(1);
+    m_control.SetSleepingRender(1);
+    m_control.SetFlag1(1);
 }
 
 #include "Random.h"   // cRandomWrapper::GetRandomWrapper 0x004b99b0

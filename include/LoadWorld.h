@@ -56,9 +56,10 @@ struct cClassRegister {
     // grepping the addressed table alone finds nothing and looks like proof of absence.
     void Register(struct cClassRegistration *reg);
 
-    // Sorted by name. STATIC: Register and GetClassRegistration never read `this`. Names [inferred].
-    static struct cClassRegistration *m_classes[80];   // 0x0067a1d0, up to this .obj's TWO_PI 0x0067a310
-    static unsigned int m_numClasses;                  // 0x0067a314
+    // Sorted by name. STATIC: Register and GetClassRegistration never read `this`. Names attested: LR2.MAP
+    // pClassRegs__14cClassRegister (.bss, 320 B = 80 pointers) and NumClasses__14cClassRegister.
+    static struct cClassRegistration *pClassRegs[80];   // 0x0067a1d0, up to this .obj's TWO_PI 0x0067a310
+    static unsigned int NumClasses;                  // 0x0067a314
 };
 extern cClassRegister g_classRegister;   // 0x0067a1cc
 

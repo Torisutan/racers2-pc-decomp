@@ -23,13 +23,13 @@ matcher compares against.
 *Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **35.1 %** of game code bytes `###########...................`  
-Byte-identical: **70.2 %** of game functions `#####################.........`
+Byte-identical: **70.3 %** of game functions `#####################.........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,067 (70.2 %) | 370,884 (35.1 %) |
+| Byte-identical with the original | 5,071 (70.3 %) | 371,191 (35.1 %) |
 | Reimplemented, accepted near-match | 106 | 28,857 |
-| Written, not yet byte-identical | 448 | 276,621 |
+| Written, not yet byte-identical | 444 | 276,314 |
 | Not yet written | 1,594 | 380,264 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-21)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 19
-- PS2 functions paired with their PC counterpart: 3,434
+- PS2 functions paired with their PC counterpart: 3,434 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -178,7 +178,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/materialanimators/MaterialAnimators.cpp` | 21/24 | 42.8 % |
 | `src/maths/Bezier.cpp` | 3/3 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
-| `src/maths/Maths.cpp` | 16/30 | 29.0 % |
+| `src/maths/Maths.cpp` | 18/30 | 32.8 % |
 | `src/mech/StomperMech.cpp` | 14/14 | 100.0 % |
 | `src/memory/Memory.cpp` | 14/20 | 36.5 % |
 | `src/menu/Menu.cpp` | 85/92 | 21.8 % |
@@ -272,7 +272,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 45/48 | 43.3 % |
 | `src/textures/Textures.cpp` | 32/34 | 67.8 % |
-| `src/tgareader/TGAReader.cpp` | 5/6 | 81.5 % |
+| `src/tgareader/TGAReader.cpp` | 6/6 | 100.0 % |
 | `src/thruster/ThrusterMobile.cpp` | 10/11 | 27.1 % |
 | `src/timing/MultimediaTimer.cpp` | 10/10 | 100.0 % |
 | `src/timing/Timing.cpp` | 9/12 | 69.6 % |
@@ -291,7 +291,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 34/36 | 78.7 % |
 | `src/weapons/WeaponCorkScrew.cpp` | 29/31 | 78.0 % |
-| `src/weapons/WeaponIcespikes.cpp` | 21/24 | 33.5 % |
+| `src/weapons/WeaponIcespikes.cpp` | 22/24 | 36.1 % |
 | `src/weapons/WeaponNemesis.cpp` | 19/20 | 26.0 % |
 | `src/weapons/WeaponOilslick.cpp` | 16/17 | 62.4 % |
 | `src/weapons/WeaponPickups.cpp` | 19/20 | 91.1 % |

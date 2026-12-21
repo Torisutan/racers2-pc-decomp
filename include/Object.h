@@ -149,7 +149,9 @@ struct cObject {
             unsigned int editorSleepAll : 1;
             unsigned int layer : 8;
             unsigned int flags13_20 : 8;   // [inferred] extent: cLegoCarBrick::InitialiseObject stores 1 (PS2 mask 0xffe01fff)
-            unsigned int flags21_31 : 11;
+            unsigned int flags21_24 : 4;
+            unsigned int flag25 : 1;       // set when SetSleepingRender clears sleepRender (wake request) [inferred]
+            unsigned int flags26_31 : 6;
 
             // [inferred] name: the update-bit twin of the MAP-attested cObjectControl::SetSleepingRender(int).
             // Same "store only on change" test, seen inlined in cCinematicCamera and cLapTimerManager::GetLapTimer.
@@ -157,6 +159,24 @@ struct cObject {
             {
                 if (sleepUpdate != (unsigned int)sleep)
                     sleepUpdate = sleep;
+            }
+
+            // MAP-attested SetSleepingRender__14cObjectControlFi. Body from the copies inlined in
+            // cWeaponIcespikes::DeactivateWeapon (PC 0x00486030, PS2 0x00363410).
+            void SetSleepingRender(int sleep)
+            {
+                if (sleepRender != (unsigned int)sleep) {
+                    sleepRender = sleep;
+                    if (!sleepRender)
+                        flag25 = 1;
+                }
+            }
+
+            // [inferred] name: the same setter for bit 1, inlined after the two above in DeactivateWeapon.
+            void SetFlag1(int value)
+            {
+                if (flag1 != (unsigned int)value)
+                    flag1 = value;
             }
 
             // [inferred] name and inline form: cPassiveForceObject::ForceObjectIsSleeping 0x004cd820 forms the address of
