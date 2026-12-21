@@ -37,7 +37,7 @@ struct scNodeBuffer {
     void      *GetItem(int index);                    // 0x00507520  pool[index].item
     int        GetTag(scNodePtr *node);               // 0x005074f0  node's index in the pool
     int        Delete(scNodePtr *&node);              // 0x005074b0  free a node back to the pool
-    void       Delete(void *item, scNodePtr *&head);  // 0x00507470  find, unlink + free
+    int        Delete(void *item, scNodePtr *&head);  // 0x00507470  find, unlink + free; 0 if absent
 };
 
 // The sorted intrusive list view. `compare` (+0xc) orders insertions; a null comparator appends.

@@ -76,18 +76,12 @@ Matrix &Matrix::GetMatMulTransposedFirst(const Matrix &left, const Matrix &right
 // PC 0x004a52c0, PAL 0x002e40b0. Left-multiply the rotation transpose by a diagonal matrix.
 Matrix &Matrix::TransposedDiagMatMul(const MatDiag &diag, const Matrix &rotation)
 {
-    float *out = m;
-    const float *diagonal = diag.m;
-    const float *column = rotation.m;
-    int rows = 3;
-    do {
-        float scale = *diagonal++;
-        out[0] = scale * column[0];
-        out[1] = scale * column[3];
-        out[2] = scale * column[6];
-        ++column;
-        out += 3;
-    } while (--rows);
+    for (unsigned int i = 0; i < 3; i++) {
+        float scale = diag.m[i];
+        m[i * 3] = scale * rotation.m[i];
+        m[i * 3 + 1] = scale * rotation.m[i + 3];
+        m[i * 3 + 2] = scale * rotation.m[i + 6];
+    }
     return *this;
 }
 

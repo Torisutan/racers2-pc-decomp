@@ -63,15 +63,13 @@ int scAABBtree::Read(int cursor)
 // rebase its three vertex pointers from the old base onto the new one. Returns the cursor past both arrays.
 int scMesh::Read(int cursor)
 {
-    int nt = m_numTriangles;
-    m_triangles = nt != 0 ? (scTriangle *)cursor : 0;
-    int p = cursor + nt * sizeof(scTriangle);
-    int nv = m_numVertices;
+    m_triangles = m_numTriangles ? (scTriangle *)cursor : 0;
+    cursor += m_numTriangles * sizeof(scTriangle);
     scVertex *old = m_vertices;
-    m_vertices = nv != 0 ? (scVertex *)p : 0;
-    int r = p + nv * sizeof(scVertex);
+    m_vertices = m_numVertices ? (scVertex *)cursor : 0;
+    int vertexBytes = m_numVertices * sizeof(scVertex);
     ResetTriangleIndices(old);
-    return r;
+    return cursor + vertexBytes;
 }
 
 // scMesh::ResetTriangleIndices(scVertex*)  (OG 0x004faa50, 0x37) -- walk the triangle array @+0 (count

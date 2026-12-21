@@ -148,7 +148,8 @@ struct cObject {
             unsigned int sleepRender : 1;
             unsigned int editorSleepAll : 1;
             unsigned int layer : 8;
-            unsigned int flags13_31 : 19;
+            unsigned int flags13_20 : 8;   // [inferred] extent: cLegoCarBrick::InitialiseObject stores 1 (PS2 mask 0xffe01fff)
+            unsigned int flags21_31 : 11;
 
             // [inferred] name: the update-bit twin of the MAP-attested cObjectControl::SetSleepingRender(int).
             // Same "store only on change" test, seen inlined in cCinematicCamera and cLapTimerManager::GetLapTimer.
@@ -157,6 +158,15 @@ struct cObject {
                 if (sleepUpdate != (unsigned int)sleep)
                     sleepUpdate = sleep;
             }
+
+            // [inferred] name and inline form: cPassiveForceObject::ForceObjectIsSleeping 0x004cd820 forms the address of
+            // the control word before reading it, as an inlined member call does; PS2 tests the same two bits.
+            int IsSleeping() const { return flag1 | editorSleepAll; }
+
+            // [inferred] name and inline form. The field is a byte: LR2.MAP's cObjectControl ctor takes two unsigned
+            // chars (FiiiiUciUciii), the layer and this one. Stored through this member, cLegoCarBrick::InitialiseObject
+            // 0x0043f920 is byte-identical; stored directly it is not.
+            void SetFlags13_20(unsigned char value) { flags13_20 = value; }
         } m_control;
     };
     unsigned int   m_objSavedControl;// +0x0c  control word snapshot (InitialiseObject restores/saves it)

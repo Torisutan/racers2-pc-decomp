@@ -130,17 +130,16 @@ int scNodeBuffer::Delete(scNodePtr *&node)
 
 // scNodeBuffer::Delete(void*, scNodePtr*&)  (OG 0x00507470, 0x40 bytes) — find `item` in the list, fix
 // the head if it was the match, then free the node.
-// FUNCTIONAL FLOOR (90.6%, behaviorally exact): body identical; only the found==0 early-out rotates —
-// the OG places the body out-of-line (jnz body; ret) while our build inlines it (jz ret; body).
-// Block-ordering, not source-controllable (tried early-return and if-wrap forms).
-void scNodeBuffer::Delete(void *item, scNodePtr *&head)
+// Returns 0 if absent, else Delete(node)'s result, like scListPtr::Remove(scNodePtr*): the OG leaves the value in
+// eax on both paths, and the int return is what places the body out of line.
+int scNodeBuffer::Delete(void *item, scNodePtr *&head)
 {
     scNodePtr *found = Find(item, head);
     if (found == 0)
-        return;
+        return 0;
     if (found == head)
         head = head->next;
-    Delete(found);
+    return Delete(found);
 }
 
 // scListPtr::GetItem(int) const  (OG 0x00507780, 0x10 bytes) — the item at `index` in the node buffer.

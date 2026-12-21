@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **34.9 %** of game code bytes `##########....................`  
-Byte-identical: **69.3 %** of game functions `#####################.........`
+Byte-identical: **35.0 %** of game code bytes `##########....................`  
+Byte-identical: **69.4 %** of game functions `#####################.........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,003 (69.3 %) | 369,208 (34.9 %) |
+| Byte-identical with the original | 5,008 (69.4 %) | 369,549 (35.0 %) |
 | Reimplemented, accepted near-match | 106 | 28,857 |
-| Written, not yet byte-identical | 453 | 276,962 |
+| Written, not yet byte-identical | 448 | 276,621 |
 | Not yet written | 1,653 | 381,599 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-21)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 19
-- PS2 functions paired with their PC counterpart: 3,434
+- PS2 functions paired with their PC counterpart: 3,434 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -80,7 +80,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/camerashaker/CameraShaker.cpp` | 12/12 | 100.0 % |
 | `src/car/Car.cpp` | 14/14 | 100.0 % |
 | `src/car/LegoCar.cpp` | 54/75 | 20.7 % |
-| `src/car/LegoCarBricks.cpp` | 37/43 | 64.1 % |
+| `src/car/LegoCarBricks.cpp` | 38/43 | 66.3 % |
 | `src/car/LegoWheel.cpp` | 24/28 | 26.0 % |
 | `src/car/Wheel.cpp` | 17/20 | 31.5 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 72/76 | 67.9 % |
@@ -141,7 +141,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/flare/cFlare.cpp` | 10/12 | 53.9 % |
 | `src/font/Font.cpp` | 4/6 | 23.9 % |
 | `src/fonts/Fonts.cpp` | 5/6 | 75.0 % |
-| `src/force/BaseForceObjects.cpp` | 9/11 | 59.0 % |
+| `src/force/BaseForceObjects.cpp` | 10/11 | 64.3 % |
 | `src/force/ForceObjects.cpp` | 10/11 | 58.3 % |
 | `src/force/MaterialPoint.cpp` | 7/9 | 51.3 % |
 | `src/foyer/Foyer.cpp` | 38/42 | 75.2 % |
@@ -178,7 +178,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/materialanimators/MaterialAnimators.cpp` | 19/22 | 42.4 % |
 | `src/maths/Bezier.cpp` | 3/3 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
-| `src/maths/Maths.cpp` | 15/30 | 27.5 % |
+| `src/maths/Maths.cpp` | 16/30 | 29.0 % |
 | `src/mech/StomperMech.cpp` | 13/13 | 100.0 % |
 | `src/memory/Memory.cpp` | 14/20 | 36.5 % |
 | `src/menu/Menu.cpp` | 85/92 | 21.8 % |
@@ -211,7 +211,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/particles/Particles.cpp` | 11/13 | 61.8 % |
 | `src/partitioner/scPartitioner.cpp` | 17/17 | 100.0 % |
 | `src/partitioner/scPartitionerInfo.cpp` | 10/11 | 93.3 % |
-| `src/partitioner/scPartitionerList.cpp` | 20/24 | 64.5 % |
+| `src/partitioner/scPartitionerList.cpp` | 21/24 | 70.6 % |
 | `src/partitioner/scPartitionerMobile.cpp` | 36/36 | 100.0 % |
 | `src/partitioner/scPartitionerStatic.cpp` | 16/16 | 100.0 % |
 | `src/patches/Patches.cpp` | 7/7 | 100.0 % |
@@ -235,7 +235,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/render/VertexBuffers.cpp` | 27/30 | 78.1 % |
 | `src/renderobject/RenderObject.cpp` | 12/13 | 77.9 % |
 | `src/reverb/cReverbArea.cpp` | 40/42 | 89.5 % |
-| `src/scfileread/scFileRead.cpp` | 7/8 | 85.1 % |
+| `src/scfileread/scFileRead.cpp` | 8/8 | 100.0 % |
 | `src/scfilewrite/scFileWrite.cpp` | 6/6 | 100.0 % |
 | `src/screenfades/ScreenFades.cpp` | 6/7 | 62.5 % |
 | `src/screenprint/ScreenPrint.cpp` | 10/10 | 100.0 % |

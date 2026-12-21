@@ -73,19 +73,12 @@ struct cForceContactBody {
 // records qualifies, return 1 (sleeping). Body-confirmed == PS2 ForceObjectIsSleeping.
 int cPassiveForceObject::ForceObjectIsSleeping()
 {
-    int i = 0;
-    cMaterialPoint *pt = pts;
-    while (true) {
-        cAtomPhysics *body = pt->m_body;
-        if (body->IsMobile(0) != 0
-            && (body->m_owner->m_control.flag1 | body->m_owner->m_control.editorSleepAll) == 0)
-            break;
-        i = i + 1;
-        pt++;
-        if (i >= 2)
-            return 1;
+    for (int i = 0; i < 2; i++) {
+        cAtomPhysics *body = pts[i].m_body;
+        if (body->IsMobile(0) && !body->m_owner->m_control.IsSleeping())
+            return 0;
     }
-    return 0;
+    return 1;
 }
 
 // cPassiveForceObject::ApplyForce(int)  (OG 0x004cd910, 0x1e2 bytes; PS2 0x2125a0

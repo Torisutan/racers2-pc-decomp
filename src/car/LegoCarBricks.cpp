@@ -81,43 +81,14 @@ void Vector::Max(const Vector &v)
 //
 // SIZE CONFIRMED: `ret` at 0x0043f967, 0x0043f968 onward is `90` padding, so 0x48 is exact.
 //
-// THE FLAG EDIT IS A MASK-AND-SET, AND THE PS2 TWIN GIVES THE HONEST MASK. PS2 emits
-// `f = (f & 0xffe01fff) | 0x2000` -- clear the 8-bit field at bits 13..20, then set it to 1. The PC emits
-// `and eax,0xffe03fff` instead, i.e. it does NOT bother clearing bit 13 because the following `or` sets it
-// regardless (and VC6 renders that `or` as the byte-sized `or ah,0x20`). Both compute the same value, so
-// the source is written with the PS2 mask and VC6 performs the narrowing itself. Writing 0xffe03fff in the
-// source would be encoding a compiler artefact as intent.
-//
-// THE GUARD READS THE NEW VALUE, NOT THE FIELD. The OG computes the flags word in EAX, tests EAX, and only
-// then stores it (`test eax,0x800000` / `mov [esi+8],eax` / `jnz`), so the tested value is the freshly
-// computed one and there is no second load -- hence the local `f` rather than a re-read of +0x8. Bit 23
-// survives the mask untouched, so this is a genuine "was it already set" guard. PS2 tests the same bit
-// (byte +6 bit 7 of its +4 word = bit 23).
-//
-// BRANCH ARM: both `jnz` and `jne` leave for the epilogue, so both tests are the SKIP direction -- the body
-// runs when bit 23 is CLEAR and CanHaveShield() returns exactly 1.
-//
-// PARKED at 77.3% skeleton / 100% control flow, 22 vs 22 instructions. Instructions 1-8 are IDENTICAL; the
-// ENTIRE residual is how the three-load receiver chain is coloured:
-//     OG    mov ecx,[esi+18ch] / mov edx,[ecx+58h] / mov ecx,[edx+1bch]   (fresh EDX intermediate)
-//     ours  mov eax,[esi+18ch] / mov ecx,[eax+58h] / mov ecx,[ecx+1bch]   (ECX self-overwrite)
-// plus the knock-on register for the +0x48 load it frees up. Same value computed either way.
-//
-// THIS IS NOT A SOURCE-SHAPE PROBLEM, and the proof is next door: ShutDownObject below runs the IDENTICAL
-// chain and BYTE-MATCHES -- and its golden shows the OG emitting `mov eax,[esi+18ch] / mov ecx,[eax+58h] /
-// mov ecx,[ecx+1bch]`, i.e. OUR colouring. So VC6's preference for this chain is stable and correct; it is
-// the OG's InitialiseObject that colours it differently, for a reason the source does not express.
-// Three source shapes were measured and all three fold to byte-identical output (single-use temporaries
-// have nothing to permute): three named locals, one fully-chained expression, and a single `&&` condition.
-// A five-backend sweep (base/sp5/rtm/pack/pack5) is flat at 77.3% -- not a backend artefact either.
-// NOTE this is NOT the "extra callee-saved register" floor signature: instruction counts are equal and
-// both use only ESI. UNTRIED HYPOTHESIS for a later pass: the OG source may reach +0x18c/+0x58/+0x1bc
-// through inline accessors (e.g. GetOwner()->GetRacer()) rather than raw loads, which could change the
-// evaluation order the allocator sees without changing which loads are emitted.
+// THE FLAG EDIT IS A BITFIELD STORE: the 8-bit field at bits 13..20 gets 1. PS2 clears the whole field, the PC
+// skips bit 13 because the `or` sets it, which is how VC6 stores a constant 1 into a bitfield. Written as a
+// hand mask-and-set, the owner chain below got other registers (the old 77.3% "colouring floor").
+// The bit-23 test reads the packed word; as a bitfield read it does not match.
 void cLegoCarBrick::InitialiseObject()
 {
     cGeneralMobile::InitialiseObject();   // cGeneralMobile::InitialiseObject 0x004bced0
-    this->cObject::m_objControl = (this->cObject::m_objControl & 0xffe01fff) | 0x2000;
+    this->cObject::m_control.SetFlags13_20(1);
     if ((this->cObject::m_objControl & 0x800000) == 0
         && m_manager->m_car->racer->CanHaveShield() == 1)
         gTheGameManager.AddToShieldAnimator(this->cObject::m_renderObject, 0.0f);
