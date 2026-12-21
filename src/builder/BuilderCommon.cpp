@@ -712,32 +712,19 @@ void cScrollingTextString::Update(float dt)
 
 // cScrollingTextString::RepeatString(unsigned short*, int, float)  (OG 0x00463a60, 0x82 bytes)
 // Set the string, then append it enough times to fill the scroll width.
-// [2026-09-03 tick 227] THE "TOOLCHAIN-CONFIG FLOOR" BELOW WAS WRONG AND IS NOW REFUTED: 72.5 -> 86.5,
-// control flow 84.2 -> 94.1, by writing the conversion as inline __asm fld/fistp in the body. The old
-// note had the DIAGNOSIS exactly right -- the OG inlines fistp, we emitted an __ftol CALL -- but it
-// tested only /QIfist and concluded the toolchain could not be steered. A compiler SWITCH was never the
-// lever; SOURCE-LEVEL __asm is. See memory ftol-inline-asm-lever.
-//   (original note, kept for the record) FUNCTIONAL FLOOR (~73%, behaviorally exact): the OG inlines the
-//   (int)(numerator/width+bias) float->int as an FISTP (store-temp/reload/fistp, forcing an EBP frame);
-//   the vendored VC6 toolchain emits an __ftol library CALL instead. /QIfist did not flip it across
-//   base/pack/pack5 -- a toolchain-config floor.
-// REMAINING (53 v 51): the OG keeps `count` in a register (xor edi,edi) and parks the float temp in an
-// argument home slot; ours does the reverse. Same two-slot swap as scPartitionerStatic::Add. Declaring
-// the temp at function scope instead of block scope is INERT -- measured, both 86.5.
+// PS2 0x277240: a counted loop, and the three constants are literals; with named externs the store of m_width
+// is scheduled before the compare. The conversion is the FloatToInt header inline.
 void cScrollingTextString::RepeatString(unsigned short* str, int arg, float f)
 {
     m_textString->SetText(str, arg, f);
     m_textString->SetScale(m_scale);
-    float width = m_textString->cachedWidth;
-    m_width = width;
     int count = 0;
-    if (width > gRepeatWidthThreshold) {
-        count = FloatToInt(g_one52f2d0 / width + gRepeatRoundBias);
-    }
-    while (count > 0) {
+    m_width = m_textString->cachedWidth;
+    if (m_width > 0.0001f)
+        count = FloatToInt(1.0f / m_width + 0.49999f);
+    for (int i = 0; i < count; i++) {
         m_textString->CatText(str, 0);
         m_textString->SetScale(m_scale);
-        count--;
     }
 }
 

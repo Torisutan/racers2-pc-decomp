@@ -103,28 +103,28 @@ void cOverlayTextureManager::RemoveCharacterFaceTextures(int world)
 // LoadPlayerFaceTextures__22cOverlayTextureManagerFPC14sCharacterInfo) — when info!=0, record this character's
 // face into the first free of two live-player slots (@+0x15e4/+0x15e8, -1 = empty) and LoadPlayerFace it; do
 // nothing if both slots are taken. When info==0, load ALL 100..0xa3 face textures once (guarded by flag bit 3).
+// PS2 0x3427c0 shape: the early-out tests come first, then a second test of info selects the work.
 void cOverlayTextureManager::LoadPlayerFaceTextures(const sCharacterInfo *info)
 {
-    if (info != 0) {
-        if (m_playerFace[0] == -1 || m_playerFace[1] == -1) {
-            int idx = GetPlayerFaceIndex(info);
-            if (m_playerFace[0] == -1) {
-                m_playerFace[0] = idx;
-                LoadPlayerFace(idx);
-            } else {
-                m_playerFace[1] = idx;
-                LoadPlayerFace(idx);
-            }
-        }
+    if (info) {
+        if (m_playerFace[0] != -1 && m_playerFace[1] != -1)
+            return;
     } else {
-        if ((m_loaded & 8) == 0) {
-            m_loaded |= 8;
-            int i = 100;
-            do {
-                LoadPlayerFace(i);
-                i++;
-            } while (i <= 0xa3);
-        }
+        if (m_loaded & 8)
+            return;
+        m_loaded |= 8;
+    }
+
+    if (info) {
+        int idx = GetPlayerFaceIndex(info);
+        if (m_playerFace[0] == -1)
+            m_playerFace[0] = idx;
+        else
+            m_playerFace[1] = idx;
+        LoadPlayerFace(idx);
+    } else {
+        for (int i = 100; i <= 163; i++)
+            LoadPlayerFace(i);
     }
 }
 

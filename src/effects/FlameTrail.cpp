@@ -386,48 +386,23 @@ void cEffectFlameTrails::StartANewTrail(Vector &pos, Vector &dir, cAtomPhysics *
 // not-greater arm pays for that with the out-of-line `fstp st0` at 0x00476dbf. `test ah,0x41` is C0|C3, so
 // `jnz` = NOT GREATER and the FALL-THROUGH is the normalise path. The second compare is `fcomp` (pop), so
 // its arm needs no fixup and both false exits share `xor eax,eax / ret 0xC` at 0x00476dc1.
-// THE TESTED COMPONENT IS COPIED OVER d.x FIRST (`fld d.y / fstp d.x` at 0x00476d91-95) and the absolute
-// value is the INTEGER sign-bit clear through that same slot (`mov eax,[slot]` / `and eax,0x7fffffff` /
-// `mov [slot],eax` at 0x00476d99-a2). `fabs()` would emit the one-byte x87 `fabs` and cannot match, and a
-// single in-place `&=` expression is what collapses to a memory AND -- so the mask is spelled as a separate
-// int local that is loaded, masked and stored back (same lesson as src/collision/ScOBBox.cpp:119-131).
-// `this` (ECX) is NEVER read; the member signature is kept because the call sites set ECX. The three
-// constants are pool slots referenced as externs (include/PoolConstants.h) so VC6 keeps the OG
-// `fcom/fdivr/fcomp dword ptr [mem]` operand form instead of folding a literal: 1e-4f @0x0052fb5c (the
-// canonical name for that slot is gRepeatWidthThreshold -- its role prefix belongs to the builder, the
-// VALUE is what this row uses), 1.0f @0x0052f2d0 as the NUMERATOR (`fdivr`, so 1.0/len), 0.75f @0x0052f498.
-//
-// REIMPL FLOOR 2026-10-16: 75.8 skeleton / 75.8 register-normalized / 100.0 control-flow, ours 27 insns
-// vs OG 39, and sp5/base/rtm agree exactly. Insns #0-#13 are BYTE-IDENTICAL -- the statement-wise
-// `len2 = len2 + ...` accumulation below is what forces the OG y,z,x order (a flat `a+b+c` makes VC6 emit
-// x,z,y). Everything from #14 is ONE divergence class in three parts, all x87 store-forwarding with no
-// source lever found: (a) the OG scales all three components in place (`fld m32 / fmul st(1) / fstp m32`
-// x3, then `fstp st0` retires `inv`), while VC6 proves d.z is never read and that d.x's surviving value
-// comes only from d.y, so it folds the three stores into the single live product; (b) the `fld d.y /
-// fstp d.x` copy then disappears into that product; (c) the load/mask/store collapses to
-// `and dword ptr [esp+4],imm`. Shapes tried, each worse or identical: volatile float* alias (71.1); a
-// real 3-iteration float* loop (it DOES keep the stores, the `fstp st0` and the GPR mask, but VC6 does
-// not unroll it -- lea/mov ecx/add/dec/jnz overhead instead of three constant-displacement bodies);
-// Vector* and float* pointer aliases (folded away); a static inline reference-parameter scaling helper
-// (inlined, then folded); flat sum (63.6); pack/pack5 backends (69.7, they also swap `test ah,41` for
-// `and eax,4100`); `/Og-` and `/O1` (both add a `push ebp` prologue the OG does not have, which also
-// disproves them as the OG's flags). FUNCTIONAL EQUIVALENCE ACCEPTED: identical predicate, identical pool
-// slots, and the folded stores wrote only the caller's popped argument block -- nothing observable.
+// The absolute value is an integer sign-bit clear through the d.x slot (fabs() would emit the x87 `fabs`), i.e. an
+// inlined by-value helper as in Car.cpp and ScOBBox.cpp.
+// IDENTIFIED, 82.4% (21.12.2026): the sum x + z + y and the literal constants match; the OG also keeps the three
+// normalised components it never reads again (`fld / fmul st(1) / fstp` x3), and VC6 folds them away here. Tried
+// without effect: operator*=, by-reference and by-pointer scale helpers, a Vector copy, a union in the abs helper.
+static inline float FlameFAbs(float x)   // [inferred]
+{
+    int i = *(int *)&x & 0x7fffffff;
+    return *(float *)&i;
+}
+
 int cEffectFlameTrails::IsFlameVertical(Vector d)
 {
-    float len2 = d.y * d.y;
-    len2 = len2 + d.z * d.z;
-    len2 = len2 + d.x * d.x;
-    if (len2 > gRepeatWidthThreshold) {
-        float inv = g_one52f2d0 / (float) sqrt(len2);
-        d.x = d.x * inv;
-        d.y = d.y * inv;
-        d.z = d.z * inv;
-        d.x = d.y;
-        int bits = *(int *) &d.x;
-        bits = bits & 0x7fffffff;
-        *(int *) &d.x = bits;
-        if (d.x > g_pt75_52f498)
+    float len2 = d.x * d.x + d.z * d.z + d.y * d.y;
+    if (len2 > 0.0001f) {
+        d *= 1.0f / (float) sqrt(len2);
+        if (FlameFAbs(d.y) > 0.75f)
             return 1;
     }
     return 0;

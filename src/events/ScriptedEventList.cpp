@@ -151,37 +151,23 @@ void cEventList::StartSound(int actor) const
 // StartScript() hook (actor array @+0x6c, stride 0x94, count @+0x70), hand the level's viewport/camera-set id
 // to the cinematic director, reset the fast-forward counters (@+0xa24/+0xa28), then for the two sub-objects
 // @+0xa1c/+0xa20 clear the "active" flag bit2 of their +8 flag word.
-// REIMPL FLOOR (behaviorally exact): the OG zeroes the two adjacent dwords (+0xa24/+0xa28) via a shared zeroed
-// register (`xor ecx,ecx` + two direct `mov [esi+disp],ecx`); MSVC won't reproduce that from any clean C here
-// (plain assignment -> immediate stores; inline memset -> register but an extra `lea` base). The 6-byte size
-// delta then cascades. Everything else (actor loop, viewport hand-off, flag loop) is byte-identical. No golden.
+// Three counted loops (PS2 twin); the shared zero register at +0xa24/+0xa28 comes from the middle one.
 void cEventList::Start()
 {
     cScriptActor *actor = m_actors;
-    int i = 0;
-    if (m_numActors > 0) {
-        do {
-            actor->StartScript();
-            i++;
-            actor++;
-        } while (i < m_numActors);
-    }
-    int levelIdx = m_racer->m_playerSlot;
-    int stateId = gpRaceData->m_players[levelIdx].m_viewport;
-    cCinematicDirector::Instance()->SetViewportState(stateId, 2);
+    for (int i = 0; i < m_numActors; i++, actor++)
+        actor->StartScript();
 
-    m_linkerSpeed[0] = 0;
-    m_linkerSpeed[1] = 0;
-    cSplineLinker **pp = m_linkers;
-    int n = 2;
-    do {
-        unsigned int *pf = &(*pp)->m_objControl;
-        unsigned int f = *pf;
-        if (f & 4)
-            *pf = f & 0xfffffffb;
-        pp++;
-        n--;
-    } while (n != 0);
+    int viewport = gpRaceData->m_players[m_racer->m_playerSlot].m_viewport;
+    cCinematicDirector::Instance()->SetViewportState(viewport, 2);
+
+    for (int j = 0; j < 2; j++)
+        m_linkerSpeed[j] = 0;
+    for (int k = 0; k < 2; k++) {
+        unsigned int *control = &m_linkers[k]->m_objControl;
+        if (*control & 4)
+            *control &= ~4;
+    }
 }
 
 // cEventList::End()  (OG 0x0047fda0, 0x5e bytes; PS2 0x2d7d90) -- end playback: run every actor's EndScript()

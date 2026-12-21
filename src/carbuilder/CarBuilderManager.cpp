@@ -688,24 +688,22 @@ void cCarBuilderManager::SetBricksLeftText()
 // (0x00463ec0), same shape at different offsets. Body-confirmed vs PS2 0x26d220.
 // The two embedded members are constructed by the member-initialiser list (m_overlays default, m_menu(800)).
 // The OG stores the four head words BEFORE constructing m_overlays/m_menu: they are mem-initialisers of the
-// earlier-declared members, which C++ runs in declaration order (60.6, was 48.4 as body stores). Residual:
-// the OG feeds the head zeros as immediates and splits the later zero/-1 stores over separate registers.
+// earlier-declared members, which C++ runs in declaration order. The array resets are counted loops as in the PS2
+// twin (3 light slots, then 4 words and 2 words at +0x74 / +0x84); the camera-slot loop is from the PC bytes.
 cCarBuilderManager::cCarBuilderManager()
     : m_mode(0), m_world(-1), m_state(-1), m_i14(0), m_menu(800)
 {
     m_ambientSlot = -1;
     m_minifigSlot = -1;
-    m_cameraSlot[0] = -1;
-    m_cameraSlot[1] = -1;
-    m_lightSlots[0] = -1;
-    m_lightSlots[1] = -1;
-    m_lightSlots[2] = -1;
-    m_texts[0] = 0;
-    m_texts[1] = 0;
-    m_texts[2] = 0;
-    m_texts[3] = 0;
-    m_texts[4] = 0;
-    m_texts[5] = 0;
+    int i;
+    for (i = 0; i < 2; i++)
+        m_cameraSlot[i] = -1;
+    for (i = 0; i < 3; i++)
+        m_lightSlots[i] = -1;
+    for (i = 0; i < 4; i++)
+        m_texts[i] = 0;
+    for (i = 4; i < 6; i++)
+        m_texts[i] = 0;
 }
 
 // cCarBuilderManager::GoBackToScrollingMenu()  (OG 0x00469630, 0xa1 bytes; PS2 0x0026f9c0) — leave the

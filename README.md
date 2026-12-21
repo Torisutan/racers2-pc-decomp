@@ -27,9 +27,9 @@ Byte-identical: **70.8 %** of game functions `#####################.........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,105 (70.8 %) | 373,553 (35.4 %) |
+| Byte-identical with the original | 5,109 (70.8 %) | 374,072 (35.4 %) |
 | Reimplemented, accepted near-match | 106 | 28,857 |
-| Written, not yet byte-identical | 432 | 274,977 |
+| Written, not yet byte-identical | 428 | 274,458 |
 | Not yet written | 1,572 | 379,239 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -71,7 +71,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 4/4 | 100.0 % |
 | `src/brick/LegoBricks.cpp` | 20/21 | 82.6 % |
-| `src/builder/BuilderCommon.cpp` | 73/82 | 58.9 % |
+| `src/builder/BuilderCommon.cpp` | 74/82 | 59.9 % |
 | `src/builder/CarDisplay.cpp` | 12/12 | 100.0 % |
 | `src/camera/Camera.cpp` | 41/44 | 68.1 % |
 | `src/camera/CinematicCamera.cpp` | 22/22 | 100.0 % |
@@ -83,7 +83,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/LegoCarBricks.cpp` | 38/43 | 66.3 % |
 | `src/car/LegoWheel.cpp` | 24/28 | 26.0 % |
 | `src/car/Wheel.cpp` | 17/20 | 31.5 % |
-| `src/carbuilder/CarBuilderManager.cpp` | 76/80 | 68.0 % |
+| `src/carbuilder/CarBuilderManager.cpp` | 77/80 | 69.1 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 30/33 | 65.3 % |
 | `src/checkpoint/CheckPoint.cpp` | 26/34 | 32.5 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 24/24 | 100.0 % |
@@ -130,7 +130,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/engine/EnsureObjectsLinked.cpp` | 3/3 | 100.0 % |
 | `src/engine/InitEngine.cpp` | 3/3 | 100.0 % |
 | `src/events/ScriptActor.cpp` | 24/25 | 79.1 % |
-| `src/events/ScriptedEventList.cpp` | 39/46 | 65.1 % |
+| `src/events/ScriptedEventList.cpp` | 40/46 | 68.1 % |
 | `src/events2/ScriptedEvents.cpp` | 55/56 | 92.3 % |
 | `src/explosion/ExplosionEffects.cpp` | 24/35 | 26.1 % |
 | `src/explosion/ExplosionManager.cpp` | 26/28 | 38.0 % |
@@ -204,7 +204,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/object/ObjectRendering.cpp` | 5/8 | 18.8 % |
 | `src/object/TimeController.cpp` | 1/1 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 53/53 | 100.0 % |
-| `src/overlaytextures/OverlayTextures.cpp` | 23/36 | 13.8 % |
+| `src/overlaytextures/OverlayTextures.cpp` | 24/36 | 14.7 % |
 | `src/parser/AsciiParser.cpp` | 7/8 | 65.9 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 13/13 | 100.0 % |
 | `src/parser/ScriptParsing.cpp` | 32/33 | 94.2 % |
