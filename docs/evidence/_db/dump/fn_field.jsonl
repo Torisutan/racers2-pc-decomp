@@ -39153,7 +39153,6 @@
 ["0x0050bfd0", "pc_size", "\"0x3ba\""]
 ["0x0050bfd0", "ps2_addr", "\"0x0022b810\""]
 ["0x0050c390", "evidence", "\"ledger cycle F 2026-10-17 from pending-newrow-rows-2026-10-17.json (ledgerfix-ctri1-newrow_0050c390): staged by ledgerfix-ctri1-newrow_0050c390 :: new row in status.json[functions] (0x75 bytes of .text, no row anywhere) | verbatim row spec: \\\"ADD ROW: pc_addr 0x0050c390, pc_size 0x75, og_size 0x75, state IDENTIFIED, src EMPTY, ps2_addr EMPTY, ps2_name \\\"[LOCAL PLACEHOLDER -- UNATTESTED, NOT a PS2 name: LR2.MAP has no symbol for this body] 49-instruction body, entry mov eax, dword ptr [ecx], ret 4 terminator at 0x50c402, uses ECX (this-pointer) use [inferred]\\\", owner \\\"unattributed (0x50bfd0 scTriangle (scTriangle.cpp) / 0x50c410 scTriangle (scTriangle.cpp) neighbourhood) [bracket, NOT an attestation]\\\".\\\" | no ps2_name: no ADDRESSED-block LR2.MAP symbol cited | entry text: \\\"NAME IS A REPO-LOCAL PLACEHOLDER: LR2.MAP cannot attest this body, so ps2_addr stays empty and no class or member name is claimed.\\\" | missing-row proof: no row: 0x50c390 is the target of 1 VERIFIED call site(s) 0x50c578 --\""]
-["0x0050c390", "match", "\"BYTE-OK\""]
 ["0x0050c390", "pc_addr", "\"0x0050c390\""]
 ["0x0050c390", "pc_size", "\"0x75\""]
 ["0x0050c390", "ps2_addr", "\"\""]
