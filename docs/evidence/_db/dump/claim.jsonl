@@ -1,3 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:PartitionerList.h", "lead-sib", "Remove(scNodePtr*) returns int (PS2 0x2cabd0)", "2026-12-21T20:00:45", "2026-12-21T22:30:45"]
-["src/partitioner/scPartitionerList.cpp", "lead-sib", "P3 scListPtr::Remove int return", "2026-12-21T20:00:41", "2026-12-21T22:30:41"]
