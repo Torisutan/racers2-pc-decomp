@@ -1,1 +1,7 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x004af380", "verifier-snd", "task:verify-batch-1221094608-verifiersnd", "2026-12-21T08:46:15", "2026-12-21T11:46:15"]
+["0x004af430", "verifier-snd", "task:verify-batch-1221094608-verifiersnd", "2026-12-21T08:46:19", "2026-12-21T11:46:19"]
+["0x004af6c0", "verifier-snd", "task:verify-batch-1221094608-verifiersnd", "2026-12-21T08:46:22", "2026-12-21T11:46:22"]
+["0x004af6d0", "verifier-snd", "task:verify-batch-1221094608-verifiersnd", "2026-12-21T08:46:25", "2026-12-21T11:46:25"]
+["0x0051a08f", "verifier-snd", "task:verify-batch-1221094608-verifiersnd", "2026-12-21T08:46:12", "2026-12-21T11:46:12"]
+["0x0053ee68", "verifier-snd", "task:verify-batch-1221094608-verifiersnd", "2026-12-21T08:46:08", "2026-12-21T11:46:08"]
