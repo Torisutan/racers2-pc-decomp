@@ -1,23 +1,16 @@
 {
  "counts": {
-  "include/CullingPlanes.h": {
-   "RAWCAST": 4
+  "include/Explosion.h": {
+   "CHARARITH": 1
   },
   "src/ai/CarAI.cpp": {
    "OFFSET": 2
-  },
-  "src/bonusgame/BonusGamesCommon.cpp": {
-   "RAWCAST": 1
   },
   "src/bonusgame/SandyBonusGame.cpp": {
    "OFFSET": 2
   },
   "src/car/LegoCar.cpp": {
-   "OFFSET": 2,
-   "RAWCAST": 1
-  },
-  "src/characterbuilder/CharacterBuilder.cpp": {
-   "RAWCAST": 1
+   "OFFSET": 2
   },
   "src/dinput/DInput.cpp": {
    "ADDR": 2,
@@ -26,53 +19,34 @@
   "src/dinput/DInputFormat.cpp": {
    "ASM": 10
   },
-  "src/effects/FlameTrail.cpp": {
-   "RAWCAST": 2
-  },
   "src/events2/ScriptedEvents.cpp": {
    "OFFSET": 1
   },
-  "src/lightning/Lightning.cpp": {
-   "RAWCAST": 12
+  "src/explosion/ExplosionManager.cpp": {
+   "CHARARITH": 2
   },
   "src/memory/Memory.cpp": {
+   "CHARARITH": 1,
    "OFFSET": 1
-  },
-  "src/menu/Menu.cpp": {
-   "ADDRLIT": 7
-  },
-  "src/menu_box/MenuBox.cpp": {
-   "RAWCAST": 1
-  },
-  "src/object/ObjectControl.cpp": {
-   "RAWCAST": 2
-  },
-  "src/overlay/Overlay.cpp": {
-   "RAWCAST": 1
   },
   "src/partitioner/Unimplemented.cpp": {
    "ASM": 1
-  },
-  "src/partitioner/scPartitionerInfo.cpp": {
-   "RAWCAST": 4
   },
   "src/render/Renderer.cpp": {
    "ASM": 3
   },
   "src/render/Rendering.cpp": {
    "ASM": 3,
-   "OFFSET": 13,
-   "RAWCAST": 2
+   "OFFSET": 13
   },
   "src/timing/Timing.cpp": {
    "ASM": 3
   },
-  "src/weapons/WeaponBloodhound.cpp": {
-   "RAWCAST": 1
+  "src/viz/VisualizationObjectsInternal.cpp": {
+   "CHARARITH": 1
   },
   "src/weapons/WeaponSlizer.cpp": {
-   "OFFSET": 23,
-   "RAWCAST": 3
+   "OFFSET": 23
   }
  },
  "note": "ratchet baseline for tools/audit_no_asm_raw.py - counts may only go DOWN"
