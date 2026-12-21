@@ -36,6 +36,14 @@ struct cOverlayTextureManager {
     int             m_playerFace[2];              // +0x15e4  live-player face record indices (-1 = empty)
 
     cOverlayTextureManager();                     // 0x00434240 [REIMPL base — store-0 COMDAT artifact + -1 reg-coloring]
+    // [inferred], inlined in LoadLoadingScreenTextures
+    void SetTextureUVs(int slot, float u0, float v0, float u1, float v1)
+    {
+        m_tex[slot].m_uv[0].u = u0;
+        m_tex[slot].m_uv[0].v = v0;
+        m_tex[slot].m_uv[1].u = u1;
+        m_tex[slot].m_uv[1].v = v1;
+    }
     void LoadMouseCursorTextures();               // 0x00437380
     // Both __thiscall on this class (the call sites do `mov ecx,esi` first). The PC OUTLINES these two
     // UV-table helpers; the PS2 twin inlines their stores. No PS2 symbols, so FUN_ names are kept.

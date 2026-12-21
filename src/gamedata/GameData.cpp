@@ -7,6 +7,11 @@
 #include "Maths.h"        // Vector (value class, 3 floats)
 #include "GameControl.h"  // cGameManager spine (this method is emitted into the Game Data.cpp .obj)
 #include "Overlay.h"      // gOverlayManager.specialMgr (+0x2494c = 0x00679b74)
+#include "Application.h"      // cApplication::GetApp
+#include "Timing.h"           // gpTimer
+#include "Renderer.h"         // gpRenderer
+#include "Secondaries.h"      // cSecondaryManager, DefaultNumberOfLapsPerTrack
+#include "ControlGeneric.h"   // cController::AddNewMapping (sLegoControllerMappings::MapController)
 
 // sGameData::SetPlayerName(const sPlayerName& name, int i)  (OG 0x0040ad30, 0x30 bytes; PS2 0x00325xxx) —
 // copy the 20-byte name into the table slot @+0x04+i*0x14 (rep movsd), then, if a special-char manager is
@@ -18,6 +23,67 @@ void sGameData::SetPlayerName(const sPlayerName &name, int i)
     m_names[i] = name;
     if (gOverlayManager.specialMgr != 0)
         ((cLegoSpecialCharManager *)gOverlayManager.specialMgr)->SetPlayerName(name, i);
+}
+
+// cGameManager::InitialiseGameData()  (OG 0x0040a970, 0x244 bytes; PS2 0x00324750) -- the game data's defaults:
+// names, lap counts, options, controller bindings, unlocked tracks and selections; then start the menu music and
+// hand the sound options on.
+void cGameManager::InitialiseGameData()
+{
+    int i;
+    m_gameData.m_version = cApplication::GetApp()->GetVersionNumber();
+    m_gameData.m_marker = 0xf00cf00c;
+    m_gameData.SetPlayerName(sPlayerName("1UP"), 0);
+    m_gameData.SetPlayerName(sPlayerName("2UP"), 1);
+    for (i = 0; i < 25; i++)
+        m_gameData.m_laps[0][i] = DefaultNumberOfLapsPerTrack[0][i];
+    m_gameData.m_option90 = 1;
+    m_gameData.m_option94 = 1;
+    m_gameData.m_soundSetting98 = 0.8f;
+    m_gameData.m_soundSetting9c = 0.8f;
+    m_gameData.m_soundQuality = 1;
+    m_gameData.m_iA4 = 1;
+    m_gameData.m_playerFlagA8[0] = 0;
+    m_gameData.m_playerFlagA8[1] = 0;
+    m_gameData.m_language = 2;
+    if (cApplication::GetApp()->IsNTSCBuild())
+        m_gameData.m_language = 3;
+    m_gameData.m_playerFlagA8[0] = 1;
+    m_gameData.m_playerFlagA8[1] = 1;
+    int language;
+    if (RegistryLanguage(0, &language))
+        m_gameData.m_language = language;
+    m_gameData.m_i210 = 8;
+    m_gameData.m_i214 = 3;
+    int rating = gpTimer()->GetCPURating();
+    if (gpRenderer->UsingHardwareTransformation() == 1)
+        rating += 10;
+    if (rating < 10)
+        rating = 10;
+    else if (rating > 46)
+        rating = 46;
+    m_gameData.m_i218 = 0;
+    m_gameData._unk21c = 0;
+    m_gameData.m_numRacersSetting = (rating - 10) / 4 + 1;
+    for (i = 0; i < 2; i++) {
+        m_gameData.m_curMiniFig[i] = 0;
+        m_gameData.m_curCar[i] = 0;
+    }
+    m_gameData.m_lastWorld = 0;
+    for (i = 0; i < 5; i++)
+        m_gameData.m_lastTrack[i] = 1;
+    for (i = 0; i < 2; i++)
+        SetDefaultControllerMappings(&m_gameData.m_mappings[i], 1, i);
+    m_gameData.m_runtimeTrackLock.UnlockWorld(0);
+    m_gameData.m_runtimeTrackLock.UnlockAllTracksForUnlockedWorlds(1, 0);
+    for (i = 0; i < 40; i++)
+        m_gameData.m_savedCars[0][i].m_lead = 0;
+    for (i = 0; i < 2; i++)
+        m_gameData.m_characters[i].head = m_gameData.m_characters[i].face = m_gameData.m_characters[i].torso = m_gameData.m_characters[i].legs = -1;
+    PlayMusic(0, -1);
+    m_secondaryMgr->SetSoundSettings();
+    m_secondaryMgr->SetSoundQuality();
+    cSoundInterface::GetSoundSystem(1)->MasterSetReverb(0.0f, 0.0f);
 }
 
 // cGameManager::InitialiseRaceData()  (OG 0x0040abc0, 0x69 bytes; PS2 0x00324a90) -- reset the embedded
@@ -85,4 +151,75 @@ void cGameManager::InitialiseInitRaceData()
 
     gpRaceData->m_players[0].m_control = 1;
     gpRaceData->m_players[0].m_viewport = 0;
+}
+
+// sLegoControllerMappings::MapController(cController*)  (OG 0x0040ad60, 0x18f bytes; PS2 0x00324cf0) -- hand the
+// controller this player's bindings: the two axis pairs (one analogue axis on a pad), the nine actions, then the
+// fixed pause button.
+void sLegoControllerMappings::MapController(cController *controller)
+{
+    cControllerMapper mapper;
+    controller->mapCount = 0;
+    mapper.b = 0;
+    mapper.key = m_device;
+    if (m_device == 1)
+        mapper.b = 0;
+    else if (m_device == 3)
+        mapper.b = m_player;
+
+    if (m_device == 3) {
+        mapper.type = 0;
+        mapper.a = 0;
+        mapper.c = m_enabled ? 3 : 0;
+        mapper.d = 0;
+        controller->AddNewMapping(mapper);
+    } else {
+        for (int i = 0; i < 2; i++) {
+            mapper.type = (i & 1) ? 2 : 1;
+            mapper.a = (i & 2) ? 1 : 0;
+            switch (m_pair[i].axis) {
+            case 1:
+                mapper.c = m_enabled ? 5 : 2;
+                break;
+            case 2:
+                mapper.c = m_enabled ? 4 : 1;
+                break;
+            default:
+                mapper.c = 6;
+                break;
+            }
+            mapper.d = m_pair[i].button;
+            controller->AddNewMapping(mapper);
+        }
+    }
+
+    sMapping *action = (m_device == 1) ? m_action : m_altAction;
+    mapper.type = 3;
+    for (int i = 0; i < 9; i++) {
+        mapper.a = i;
+        mapper.d = action[i].button;
+        switch (action[i].axis) {
+        case 1:
+            mapper.c = m_enabled ? 5 : 2;
+            break;
+        case 2:
+            mapper.c = m_enabled ? 4 : 1;
+            break;
+        default:
+            mapper.c = 6;
+            break;
+        }
+        controller->AddNewMapping(mapper);
+    }
+
+    unsigned char pauseButton;
+    if (m_device == 1)
+        pauseButton = 1;
+    else if (m_device == 3)
+        pauseButton = 8;
+    mapper.a = 9;
+    mapper.d = pauseButton;
+    mapper.type = 3;
+    mapper.c = 6;
+    controller->AddNewMapping(mapper);
 }

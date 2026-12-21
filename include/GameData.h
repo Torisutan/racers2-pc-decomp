@@ -62,7 +62,7 @@ struct cBestTimes {
 };
 
 struct sGameData {
-    void*   pad0;          // +0x00
+    float   m_version;     // +0x00  cApplication::GetVersionNumber() (cGameManager::InitialiseGameData)
     sPlayerName m_names[2];   // +0x04  player-name buffers (stride 0x14). TWO, not 8: every user loops
                            //        i < 2 (LegoSpecialChars) / m_numCharacters <= 2 (Story Control.cpp),
                            //        and the laps table below starts right after them.
@@ -72,7 +72,8 @@ struct sGameData {
     // TODO: bounded by the sound settings at +0x98; PS2 DefaultNumberOfLapsPerTrack (0x37d690, 16 ints,
     // Secondaries.cpp) is the likely default source but its copy into here is not yet located.
     int     m_laps[5][5];  // +0x2c
-    char    _pad90[0x98 - 0x90];   // +0x90
+    int     m_option90;            // +0x90  default 1 [meaning unidentified]
+    int     m_option94;            // +0x94  default 1 [meaning unidentified]
     float   m_soundSetting98;      // +0x98  sound setting -> sound-system slot 26 (Secondaries.cpp); options dial 1
     float   m_soundSetting9c;      // +0x9c  sound setting -> sound-system slot 8; options dial 2
     int     m_soundQuality;        // +0xa0  (Secondaries.cpp)
@@ -107,7 +108,8 @@ struct sGameData {
     int            m_curMiniFig[2];       // +0x7f8c per-player selected minifig (cMiniFigSelect::SetCurrMiniFig)
     int            m_curCar[2];           // +0x7f94 per-player selected car (cCarSelect::SetCurrCar)
     int            m_lastWorld;           // +0x7f9c world picked in the world menu (stored with gpRaceData->m_world)
-    int            m_lastTrack[6];        // +0x7fa0 last track picked, indexed by world (1-based); bound TODO
+    int            m_lastTrack[5];        // +0x7fa0 last track picked, indexed by world; all 1 at first
+    unsigned int   m_marker;              // +0x7fb4 0xf00cf00c, the end of the block [inferred name]
     void SetPlayerName(const sPlayerName& name, int i);   // 0x0040ad30  store name[i] + notify the sink
 };
 // NAME IS ORACLE-ATTESTED (resolved 2026-07-30, closing a documented dead end -- the kickoff had this

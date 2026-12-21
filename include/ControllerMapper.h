@@ -6,6 +6,7 @@
 // methods = a plain value type). SPINE HEADER: was defined identically 2x (ControlGeneric.h,
 // SecondaryControls.cpp). Unified here.
 struct cControllerMapper {
+    cControllerMapper() : type(3), a(0), key(1), b(0), c(6), d(0) {}   // [inferred], always inlined
     int type;   // +0x00
     int a;      // +0x04
     int key;    // +0x08

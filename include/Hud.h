@@ -184,6 +184,8 @@ struct cHUD : cObject {
     // (`5f 5e 5d 5b 83 c4 1c` + BARE `c3` @0x00432c26) and it writes no EAX: thiscall, no stack args,
     // void.
     void  UpdateTarget();
+    void  UpdateNetworkRaceResultsText();   // 0x004307a0 (PS2 0x33ac20)
+    void  UpdateRageGauge(float dt);        // 0x00431f10 (PS2 0x33c920)
     // 0x00432c30 (PS2 CalcScreenPosOfObject__4cHUDFP7cObjectR6sPointRf @0x33dad0 -- LR2.MAP:4875 symbol
     // row + LR2.MAP:18623 .text row, size 0x20c, owner hud.cpp). DECLARED-ONLY: the tree needs the call
     // reloc from UpdateTarget (`e8 e3000000` @0x00432b48), whose result is tested (`85 c0` test eax,eax

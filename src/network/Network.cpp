@@ -31,6 +31,8 @@
 #include "PS2Network.h"   // cNetworkManager (34 virtuals) + its [local view] records + NetworkManager / gpNetworkManager
 #include "ControlInterface.h"  // g_controlInterface
 #include "ControlGeneric.h"   // cController (its +0x178 flag RegisterController writes)
+#include <objbase.h>       // CoCreateInstance
+#include <stdlib.h>        // atoi
 #include <string.h>
 #include "FMemclear.h"     // fmemclear (owner-approved asm helper, LR2.MAP fmemclear__FPvi)
 #include "MathsConstants.h"
@@ -46,12 +48,18 @@ struct cNetDeviceRecord {              // 0x90, m_devices: EnumerateDevices 0x00
     char name[0x80];
 };
 
+// One connection setting of a service provider ("port", "device", "baud", ...; 0x004b19f0 builds the tables).
+struct cNetProviderSetting {           // 0x204, stride at 0x004b211e
+    WCHAR name[0x100];
+    int   type;                        // 1 text, 2 number, 3 device index (SelectServiceProvider 0x004b20ac)
+};
+
 struct cNetProviderRecord {            // 0x9c, m_providers: GetServiceProviders reads +0x10/+0x90
     GUID guid;
     char name[0x80];
     int  f90;
-    int  f94;                          // unidentified
-    int  f98;                          // unidentified
+    cNetProviderSetting* settings;     // +0x94
+    int  numSettings;                  // +0x98
 };
 
 struct cNetSessionRecord {             // 0xd0, m_sessions: ConnectToSession 0x004b22fa/0x004b2310
@@ -1054,4 +1062,84 @@ void cNetworkManager::RegisterController(int index, cController* controller)
             }
         }
     }
+}
+
+
+// cNetworkManager::Initialise(sNetworkConfiguration&, void (*)(void*, int, int))  (OG 0x004b1550, 0x1a7 bytes, ret 8)
+// -- allocate the four tables and the message buffers the configuration asks for, create the DirectPlay peer and
+// lobby interfaces and list the service providers.
+int cNetworkManager::Initialise(sNetworkConfiguration &config, void (*handler)(void *, int, int))
+{
+    DPNHANDLE connection = 0;
+    cMemorySystem *ms;
+    m_maxPlayers = config.maxPlayers;
+    m_maxSessions = config.maxSessions;
+    m_maxDevices = config.maxDevices;
+    m_maxProviders = config.maxProviders;
+    m_messageHandler = handler;
+    ms = cMemorySystem::GetMemorySys();
+    playerTable = (cNetPlayerRecord *)ms->GetMemoryHigh(m_maxPlayers * sizeof(cNetPlayerRecord), "Network players");
+    ms = cMemorySystem::GetMemorySys();
+    m_sessions = (cNetSessionRecord *)ms->GetMemoryHigh(m_maxSessions * sizeof(cNetSessionRecord), "Network sessions");
+    ms = cMemorySystem::GetMemorySys();
+    m_devices = (cNetDeviceRecord *)ms->GetMemoryHigh(m_maxDevices * sizeof(cNetDeviceRecord), "Network devices");
+    ms = cMemorySystem::GetMemorySys();
+    m_providers = (cNetProviderRecord *)ms->GetMemoryHigh(m_maxProviders * sizeof(cNetProviderRecord), "Network service providers");
+    pendingTable.Initialise(config.numPackets, config.maxPacketSize, config.typicalPacketSize);
+    m_incoming.Initialise(config.incomingBytes);
+    msgTable.Initialise(config.numMessageStatuses);
+    if (CoCreateInstance(CLSID_DirectPlay8Peer, NULL, CLSCTX_INPROC_SERVER, IID_IDirectPlay8Peer, (void **)&m_pPeer) != 0)
+        return 0;
+    if (CoCreateInstance(CLSID_DirectPlay8LobbiedApplication, NULL, CLSCTX_INPROC_SERVER, IID_IDirectPlay8LobbiedApplication,
+                         (void **)&m_pLobbiedApp) != 0)
+        return 0;
+    if (m_pPeer->Initialize(NULL, NetworkPeerMessageHandler, 0) != 0)
+        return 0;
+    if (m_pLobbiedApp->Initialize(NULL, NetworkLobbyMessageHandler, &connection, 0) != 0)
+        return 0;
+    m_lobbyLaunched = (connection != 0);
+    m_tracker.Initialise();
+    m_stopPlayer = 0;
+    return EnumerateServiceProviders();
+}
+
+// cNetworkManager::SelectServiceProvider(int, int, signed char**)  (OG 0x004b1fa0, 0x1a9 bytes, ret 12) -- make the host
+// and device addresses of service provider `provider` and check the caller's text for each of its settings.
+int cNetworkManager::SelectServiceProvider(int provider, int numValues, signed char **values)
+{
+    char text[0x104];   // size from the retail frame
+    int value;
+    if (provider >= m_numProviders)
+        return 0;
+    m_selectedProvider = provider;
+    cNetProviderRecord *record = &m_providers[provider];
+    if (CoCreateInstance(CLSID_DirectPlay8Address, NULL, CLSCTX_INPROC_SERVER, IID_IDirectPlay8Address, (void **)&m_pHostAddress) != 0)
+        return 0;
+    if (CoCreateInstance(CLSID_DirectPlay8Address, NULL, CLSCTX_INPROC_SERVER, IID_IDirectPlay8Address, (void **)&m_pDeviceAddress) != 0)
+        return 0;
+    if (m_pHostAddress->SetSP(&record->guid) != 0)
+        return 0;
+    if (m_pDeviceAddress->SetSP(&record->guid) != 0)
+        return 0;
+    if (numValues != record->numSettings)
+        return 0;
+    for (int i = 0; i < record->numSettings; i++) {
+        switch (record->settings[i].type) {
+        case 1:
+            strcpy(text, (char *)values[i]);
+            break;
+        case 2:
+            value = atoi((char *)values[i]);
+            break;
+        case 3:
+            value = atoi((char *)values[i]);
+            if (value >= m_numDevices)
+                return 0;
+            break;
+        case 4:         // nothing to check
+        case 5:
+            continue;
+        }
+    }
+    return 1;
 }

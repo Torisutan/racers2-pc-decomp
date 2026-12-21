@@ -901,3 +901,63 @@ int cOverlayTextureManager::GetPlayerFaceIndex(const sCharacterInfo *info)
 
     return face + (remap[head] - 1) * 8 + 100;
 }
+
+
+#include "GameData.h"   // gpGameData->m_language
+
+// cOverlayTextureManager::LoadLoadingScreenTextures(int)  (OG 0x00437430, 0x301 bytes, then the two jump tables; PS2
+// 0x003445e0) -- once (flag 0x200): the world's background in four quarters, the loading bar's three parts, the word
+// "Loading" in the player's language and the two equaliser bricks.
+void cOverlayTextureManager::LoadLoadingScreenTextures(int world)
+{
+    if ((m_loaded & 0x200) == 0) {
+        m_loaded |= 0x200;
+        sFileName path;
+        const char *worldName;
+        switch (world) {
+        case 0:  worldName = "Sandy bay"; break;
+        case 1:  worldName = "Arctic"; break;
+        case 2:  worldName = "Dino Valley"; break;
+        case 3:  worldName = "Mars"; break;
+        case 4:  worldName = "xalax"; break;
+        default: worldName = "Frontend"; break;
+        }
+
+        sprintf(path.name, "Game Data\\Frontend\\Frontend bits\\Loading Screens\\Backgrounds\\%s\\Loading %s 01.tga", "PC", worldName);
+        int len = strlen(path.name);
+        for (int i = 0; i < 4; i++) {
+            path.name[len - 5] = (char)('1' + i);
+            m_tex[0x10e + i].m_handle = gpRenderer->LoadTexture(path.name, 0, -1, 1, 1);
+            SetTextureUVs(0x10e + i, 0.0f, 1.0f, 1.0f, 0.0f);
+        }
+
+        sprintf(path.name, "Game Data\\Frontend\\Frontend bits\\Loading Screens\\Loading bar %s.tga", worldName);
+        m_tex[0x112].m_handle = gpRenderer->LoadTexture(path.name, 0, -1, 1, 1);
+        SetTextureUVs(0x112, 0.00765625f, 0.9923437f, 0.46109375f, 0.02328125f);
+        m_tex[0x113].m_handle = gpRenderer->LoadTexture(path.name, 0, -1, 1, 1);
+        SetTextureUVs(0x113, 0.49203125f, 0.9923437f, 0.49234375f, 0.02328125f);
+        m_tex[0x114].m_handle = gpRenderer->LoadTexture(path.name, 0, -1, 1, 1);
+        SetTextureUVs(0x114, 0.5232813f, 0.9923437f, 0.9767187f, 0.02328125f);
+
+        const char *language;
+        switch (gpGameData->m_language) {
+        case 0:  language = "Danish"; break;
+        case 1:  language = "Dutch"; break;
+        case 4:  language = "French"; break;
+        case 5:  language = "German"; break;
+        case 6:  language = "Italian"; break;
+        case 7:  language = "Spanish"; break;
+        case 8:  language = "Swedish"; break;
+        default: language = "English"; break;
+        }
+        sprintf(path.name, "Game Data\\Frontend\\Frontend bits\\Loading Screens\\Loading languages\\Loading word %s.tga", language);
+        m_tex[0x115].m_handle = gpRenderer->LoadTexture(path.name, 0, -1, 1, 1);
+        SetTextureUVs(0x115, 0.0f, 1.0f, 1.0f, 0.0f);
+
+        sprintf(path.name, "Game Data\\Frontend\\Frontend bits\\Loading Screens\\equaliser %s.tga", worldName);
+        m_tex[0x116].m_handle = gpRenderer->LoadTexture(path.name, 0, -1, 1, 1);
+        SetTextureUVs(0x116, 0.00765625f, 0.8985937f, 0.9767187f, 0.7264063f);
+        m_tex[0x117].m_handle = gpRenderer->LoadTexture(path.name, 0, -1, 1, 1);
+        SetTextureUVs(0x117, 0.00765625f, 0.7110937f, 0.9767187f, 0.6951563f);
+    }
+}

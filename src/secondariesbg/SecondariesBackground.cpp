@@ -56,6 +56,71 @@ void cSecondaryBackGroundManager::ShutDown()
     }
 }
 
+#include "FloatToInt.h"
+
+const float BackGroundFadeTime = 0.5f;
+
+// cSecondaryBackGroundManager::Update(float)  (OG 0x00426820, 0x206 bytes; PS2 0x00311540) -- when the wanted
+// background changes, fade the new one in over the old one. Overlays 0-3 show the current background, 4-7 the old.
+void cSecondaryBackGroundManager::Update(float dt)
+{
+    if (m_mode != 0 && m_texturesLoaded != 0) {
+        if (m_mode == 2)
+            m_handle24 = GetNextMenuBackGround();
+        cOverlayTextureManager *textures = gTheGameManager.m_overlayTextureMgr;
+        if (m_handle24 != m_current) {
+            m_handle28 = m_current;
+            m_current = m_handle24;
+            m_state30 = 1;
+            m_fadeTime = BackGroundFadeTime;
+        }
+        m_fadeTime -= dt;
+        if (m_state30 == 1) {
+            if (m_fadeTime <= 0.0f) {
+                m_fadeTime = 0.0f;
+                m_state30 = 0;
+            }
+            int i;
+            if (m_handle28 != -1) {
+                float alpha = BackGroundFadeTime;
+                if (alpha < m_fadeTime)
+                    alpha = 1.0f;
+                else
+                    alpha = 1.0f / alpha * m_fadeTime;
+                int a = FloatToInt(alpha * 255.0f);
+                int first = m_handle28 * 4 + 0xe9;
+                for (i = 0; i < 4; i++) {
+                    m_overlays[i + 4]->props.texture = textures->m_tex[first + i];
+                    m_overlays[i + 4]->SetAlpha(a);
+                    m_overlays[i + 4]->SetVisibility(1);
+                }
+            } else {
+                for (i = 0; i < 4; i++)
+                    m_overlays[i + 4]->SetVisibility(0);
+            }
+            if (m_current != -1) {
+                float alpha;
+                if (m_fadeTime < 0.0f) {
+                    alpha = 1.0f;
+                } else {
+                    alpha = BackGroundFadeTime;
+                    alpha = 1.0f / alpha * (BackGroundFadeTime - m_fadeTime);
+                }
+                int a = FloatToInt(alpha * 255.0f);
+                int first = m_current * 4 + 0xe9;
+                for (i = 0; i < 4; i++) {
+                    m_overlays[i]->props.texture = textures->m_tex[first + i];
+                    m_overlays[i]->SetAlpha(a);
+                    m_overlays[i]->SetVisibility(1);
+                }
+            } else {
+                for (i = 0; i < 4; i++)
+                    m_overlays[i]->SetVisibility(0);
+            }
+        }
+    }
+}
+
 // cSecondaryBackGroundManager::Begin()  (OG 0x00426a30, 0x123 bytes; PS2 0x003118e0) -- load the background textures
 // and lay out the eight background overlays: two sets of four, each overlay a quarter of the screen, all hidden.
 void cSecondaryBackGroundManager::Begin()

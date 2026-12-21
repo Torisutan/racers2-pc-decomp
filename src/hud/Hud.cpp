@@ -37,6 +37,7 @@ static const Vector CPArrowCPOffset2(0.0f, 8.0f, 0.0f);               // 0x0056b
 
 const float CPArrowMoveSpeed = 80.0f;                                 // 0x00530744  [inferred]
 static const float CPArrowMoveRate = 1.0f / CPArrowMoveSpeed;         // 0x0056bc70  [inferred]
+const float RageGaugeSpeed = 1.0f;                                    // 0x00530754  [inferred] full gauges per second
 const float HUDFadeTime = 1.0f;                                       // 0x00530758  [inferred]
 static const float HUDFadeRate = 1.0f / HUDFadeTime;                  // 0x0056bc78  [inferred]
 
@@ -1152,4 +1153,113 @@ float cHUD::GetWeaponIconFlashTime(cLegoWeapon *weapon)
     if (count < 1e-05f)
         return 0.0f;
     return ((time - count * flash) / count + flash) * 0.5f;
+}
+
+#include "NetworkControl.h"   // cNetworkControl::FindPlayerName
+
+// cHUD::UpdateNetworkRaceResultsText()  (OG 0x004307a0, 0x212 bytes; PS2 0x0033ac20) -- the results of a network
+// race: each racer's name and race time, in finishing order.
+void cHUD::UpdateNetworkRaceResultsText()
+{
+    int numRacers = gpRaceData->m_numRacers;
+    sPoint namePos;
+    sPoint timePos;
+    cHUDManager *hudManager = manager;
+    sHUDPosition *position = hudManager->hudPositions.GetHUDPosition(0x35);
+    namePos.x = position->x;
+    namePos.y = position->y;
+    hudManager = manager;
+    position = hudManager->hudPositions.GetHUDPosition(0x37);
+    timePos.x = position->x;
+    timePos.y = position->y;
+    cCheckPointSupervisor *checkPoints = gTheGameManager.m_raceMgr->m_checkPoints;
+    cFont *font = gTheGameManager.m_fontMgr->m_fonts[3];
+
+    for (int i = 0; i < numRacers; i++) {
+        cCheckPointObjectInfo *info;
+        sPlayerName *name;
+        for (int j = 0; j < numRacers; j++) {
+            cLegoRacer *racer = gpRaceData->m_racers[j];
+            cGeneralMobile *mobile = racer->m_mobile;
+            cCheckPointObjectInfo *racerInfo = checkPoints->GetObjectInfo(mobile);
+            if (racerInfo->m_i3c == i + 1) {
+                cNetworkControl *network = gTheGameManager.m_networkControl;
+                info = racerInfo;
+                name = network->FindPlayerName(racer->m_networkPlayerId);
+            }
+        }
+        m_texts[i + 3]->SetFont(*font);
+        m_texts[i + 3]->SetText(name->name, 1, 0.0f);
+        m_texts[i + 3]->SetPosition(namePos, -1);
+        m_texts[i + 3]->SetLayer(4);
+        namePos.y += 0.05f;
+
+        cTimerText time(info->m_timer->m_raceTime.GetSeconds(), ':');
+        m_texts[i + 11]->SetFont(*font);
+        m_texts[i + 11]->SetText((unsigned char *)&time, 5, 0.0f);
+        m_texts[i + 11]->SetPosition(timePos, -1);
+        m_texts[i + 11]->SetLayer(4);
+        timePos.y += 0.05f;
+    }
+}
+
+
+// cHUD::UpdateRageGauge(float)  (OG 0x00431f10, 0x2d3 bytes; PS2 0x0033c920) -- move the shown rage towards the
+// racer's, then draw it as five blocks: full ones, empty ones, and one split between the two textures.
+void cHUD::UpdateRageGauge(float dt)
+{
+    if (gpRaceData->m_gameMode == 5)
+        return;
+
+    float rage = ownerRacer->m_rage;
+    if (rage > m_rage) {
+        m_rage += RageGaugeSpeed * dt;
+        if (m_rage > rage)
+            m_rage = rage;
+    } else if (rage < m_rage) {
+        m_rage -= RageGaugeSpeed * dt;
+        if (m_rage < rage)
+            m_rage = rage;
+    }
+
+    float left = m_rage;
+    cHUDManager *hudManager = manager;
+    sPoint position = *(sPoint *)hudManager->hudPositions.GetHUDPosition(6);
+    hudManager = manager;
+    sPoint size = *(sPoint *)hudManager->hudPositions.GetHUDPosition(7);
+    size.x *= 0.2f;
+    m_overlays[8]->SetVisibility(0);
+    for (int i = 0; i < 5; i++) {
+        if (left >= 0.2f) {
+            m_overlays[3 + i]->SetSize(size);
+            m_overlays[3 + i]->props.texture = gTheGameManager.m_overlayTextureMgr->m_tex[22 + i];
+        } else if (left <= 0.0f) {
+            m_overlays[3 + i]->SetSize(size);
+            m_overlays[3 + i]->props.texture = gTheGameManager.m_overlayTextureMgr->m_tex[21];
+        } else {
+            float part = left * 5.0f;
+            sPoint fullSize = size;
+            fullSize.x = part * size.x;
+            m_overlays[3 + i]->SetSize(fullSize);
+            sOverlayTexture texture = gTheGameManager.m_overlayTextureMgr->m_tex[22 + i];
+            texture.m_uv[1].u = (texture.m_uv[1].u - texture.m_uv[0].u) * part;
+            texture.m_uv[1].u += texture.m_uv[0].u;
+            m_overlays[3 + i]->props.texture = texture;
+
+            sPoint emptyPosition = position;
+            emptyPosition.x = part * size.x;
+            emptyPosition.x += position.x;
+            m_overlays[8]->SetPosition(emptyPosition);
+            sPoint emptySize = size;
+            emptySize.x = size.x - fullSize.x;
+            m_overlays[8]->SetSize(emptySize);
+            texture = gTheGameManager.m_overlayTextureMgr->m_tex[21];
+            texture.m_uv[0].u += (texture.m_uv[1].u - texture.m_uv[0].u) * part;
+            m_overlays[8]->props.texture = texture;
+            m_overlays[8]->SetVisibility(1);
+        }
+        m_overlays[3 + i]->SetVisibility(1);
+        position.x += size.x;
+        left -= 0.2f;
+    }
 }

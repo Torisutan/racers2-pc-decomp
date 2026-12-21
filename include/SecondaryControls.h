@@ -14,6 +14,8 @@ struct cSecondaryControls {
     int              m_ctrl3Raw;     // +0x44  [inferred] controller 3's raw 4-byte read frame, cached as-is
 
     void  Initialise();                      // FUN_0042af70 (PS2 0x32b0d0) -- detect + seed default mappings
+    ~cSecondaryControls() {}   // inline and empty [inferred]: cSecondaryManager::ShutDownObject tests the pointer before each delete
+    void  ShutDown();                        // 0x00479030 [declared-only] empty, ICF-folded
     int   IsControllerActive(int n) const;   // FUN_0042b200 (PS2 0x32b4e0) -- int return: callers test eax
     void  SetControllerActive(int n);        // FUN_0042b1e0 (PS2 0x32b4c0)
     void *GetEdgeControlData(int n);         // FUN_0042b2b0 (PS2 0x32b6d0)

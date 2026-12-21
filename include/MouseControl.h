@@ -25,7 +25,9 @@ struct cMouseControl {
     cMouseControl() { m_active = 0; m_cursor = 0; m_buttons = 0; m_buttonsPressed = 0; }
     // PS2 Initialise__13cMouseControlFv (0x003338b0, 8 bytes = empty). PC has no own address: ICF folds
     // it into the lone `c3` at 0x00479030 that cSecondaryManager calls right after the new.
+    ~cMouseControl() {}   // inline and empty [inferred]: cSecondaryManager::ShutDownObject tests the pointer before each delete
     void Initialise();
+    void ShutDown();                                  // 0x00479030 [declared-only] empty, ICF-folded as well; name [inferred]
     void Begin();                                     // 0x00423ec0 (PS2 0x003338d0)
     void End();                                       // 0x00423fd0 (PS2 0x00333aa0)
     void Update(const struct cControlData &data);     // 0x00423ff0 (PS2 0x00333ae0)

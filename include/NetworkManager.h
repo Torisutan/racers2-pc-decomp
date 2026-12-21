@@ -22,6 +22,21 @@ struct IDirectPlay8Peer;
 struct IDirectPlay8LobbiedApplication;
 struct IDirectPlay8Address;
 
+// The sizes cNetworkManager::Initialise takes (type name from the LR2.MAP mangling; member names [inferred] from what
+// 0x004b1550 does with each).
+struct sNetworkConfiguration {
+    int maxPlayers;                    // +0x00
+    int maxSessions;                   // +0x04
+    int maxDevices;                    // +0x08
+    int maxProviders;                  // +0x0c
+    int numPackets;                    // +0x10 cNetPendingTable::Initialise
+    int numMessageStatuses;            // +0x14 cNetMsgStatusTable::Initialise
+    int maxPacketSize;                 // +0x18 cNetPendingTable::Initialise
+    int typicalPacketSize;             // +0x1c cNetPendingTable::Initialise
+    int unused20;                      // +0x20 not read
+    int incomingBytes;                 // +0x24 cNetRingBuffer::Initialise
+};
+
 // Public out-records (type names ATTESTED by the LR2.MAP manglings; layouts measured, field names [inferred]).
 struct sNetworkStatistics {            // 0x10, GetStatistics 0x004b28e0
     int sendQueueMessages;             // +0x00 IDirectPlay8Peer::GetSendQueueInfo pdwNumMsgs
@@ -301,6 +316,7 @@ struct cNetworkManager {
     // helpers this batch CALLS but does not own (bodies are other IDENTIFIED ledger rows):
     cNetPlayerRecord* GetLocalPlayerRecord();       // [local] FUN_004b26f0, thiscall 0 args (s5.1/s7)
     // Table helpers of the DirectPlay message handler; PC-only, names [inferred].
+    int EnumerateServiceProviders();                      // 0x004b19f0 [declared-only]
     cNetPlayerRecord* AllocatePlayer();                   // 0x004b17e0
     cNetPlayerRecord* FindPlayer(unsigned long dpnid);    // 0x004b1810
     cNetSessionRecord* AllocateSession();                 // 0x004b1910

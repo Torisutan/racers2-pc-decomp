@@ -360,6 +360,94 @@ void cNetworkControl::ProcessServer(float dt)
     }
 }
 
+#include "BattleManager.h"   // cBattleManager::QuitBattle
+#include "RaceControl.h"     // cRaceManager::QuitRace
+
+// cNetworkControl::ProcessClient(float)  (OG 0x00493dd0, 0x2bf bytes; PS2 0x00304640) -- the client's side of the
+// session: look for servers, connect, hand the player's data over, chat, load and race.
+void cNetworkControl::ProcessClient(float dt)
+{
+    if (m_clientState > 2)
+        MaintainPlayerData(dt);
+
+    switch (m_clientState) {
+    case 1:
+        m_timer -= dt;
+        if (m_timer < 0.0f) {
+            gpNetworkManager->EnumerateSessions();
+            m_timer = 5.0f;
+        }
+        UpdateServerList();
+        break;
+    case 2: {
+        int status = gpNetworkManager->GetConnectionStatus();
+        if (status == 2) {
+            m_clientState = 3;
+            m_timer = 0.0f;
+            m_chat.ClearLines();
+            m_chat.ClearEditLine();
+        } else if (status == 0) {
+            gTheGameManager.m_secondaryMgr->m_messageBox->Begin(0x10d, sPoint(0.5f, 0.5f), 0.8f);
+            m_connectTimeout = 5.0f;
+            StopClient();
+            gTheGameManager.m_menuMgr->PopMenu(1, 1);
+        }
+        break;
+    }
+    case 3:
+        m_timer += dt;
+        if (m_timer > 3.0f) {
+            int id = gpNetworkManager->GetLocalPlayerGameID();
+            if (FindPlayer(id) != -1) {
+                m_timer = 0.0f;
+                GetMyDataFromGameManager();
+                BroadcastMyName(-1);
+                BroadcastMyCar(-1);
+                BroadcastMyMinifig(-1);
+                m_clientState = 4;
+                m_connectTimeout = 0.0f;
+                m_chat.m_myPlayerId = gpNetworkManager->GetLocalPlayerGameID();
+            }
+        }
+        break;
+    case 4:
+        m_chat.Update();
+        break;
+    case 5:
+        if (CheckDataIsPresent(dt) != 0) {
+            LoadingComplete();
+            m_clientState = 6;
+        }
+        break;
+    case 10:
+        if (m_forceEndRace != 0) {
+            if (gpRaceData->m_gameMode == 3)
+                gTheGameManager.m_battleMgr->QuitBattle();
+            else
+                gTheGameManager.m_raceMgr->QuitRace(1);
+            StopClient();
+            gTheGameManager.m_menuMgr->PopMenu(1, 1);
+        } else {
+            int finished = 0;
+            int i;
+            for (i = 0; i < 8; i++) {
+                if (m_players[i].m_finished != 0)
+                    finished++;
+            }
+            if ((gpRaceData->m_gameMode == 3 && finished == m_numPlayers - 1) || finished == m_numPlayers) {
+                int msg[2];
+                msg[0] = 0xe;
+                msg[1] = 0;
+                gpNetworkManager->TransmitMessage((unsigned char *)msg, 8, 0x13, 0, *m_tracker.GetTracker());
+                m_clientState = 11;
+                for (i = 0; i < 8; i++)
+                    m_players[i].m_finished = 0;
+            }
+        }
+        break;
+    }
+}
+
 // cNetworkControl::UpdateObject(float)  (OG 0x00493a40, 0x1f4 bytes; vtable slot 6) -- per-frame driver: pump the
 // network manager and the packet trackers, run down the message-box timeout, hand racers whose player died over to
 // the AI during a race (clearing the player record), then run the server or the client state machine.

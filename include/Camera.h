@@ -33,7 +33,6 @@ typedef cRect sViewRect;   // legacy local name -- prefer cRect
 // Moved here 2026-12-17 from a TU-local copy in Secondaries.cpp (discovery docs/ai/discovery/Camera.md).
 // Field NAMES are [inferred] (no oracle). +0x60 bitfields LSB-first (PS2 ctor masks F8/F7/EF/9F/80); all
 // declared with 4-byte types so MSVC keeps the five in the one dword (a 1-byte type would open a new unit).
-// TODO: the PS2 inline ctor is not modelled yet (the PC callers build the record field by field).
 struct sInitCamera {
     sInitCObject object;   // +0x00 0x34 B -> cObject ctor
     cRect        rect;     // +0x34 -> cCamera +0x1b0 view rect
@@ -43,8 +42,13 @@ struct sInitCamera {
     int          b3   : 1; // bit 3 (param 6)
     int          b4   : 1; // bit 4 (param 7)
     unsigned int b5_6 : 2; // bits 5-6 (param 8 is `unsigned char`; 4-byte type here, see above)
-    int          b7   : 1; // bit 7 (param 9) -> cCamera +0x314 projection mode
+    unsigned int b7   : 1; // bit 7 (param 9; read unsigned at 0x004ba05e) -> cCamera +0x314 projection mode
     float        f64;      // +0x64 (param 10) -> cCamera +0x31c alternate fov
+
+    // The attested header-inline ctor (cGameManager::CreateCamera 0x00408a10 expands it).
+    sInitCamera(const sInitCObject &init, cRect r, Quaternion q, Vector v, unsigned int p5, int p6, int p7,
+                unsigned char p8, int p9, float p10)
+        : object(init), rect(r), quat(q), pos(v), b0_2(p5), b3(p6), b4(p7), b5_6(p8), b7(p9), f64(p10) {}
 };
 // The 0x0065307c pointee. It is WIDER than a screen size: +0x18 is the dither-enable setting that
 // Rendering.cpp passes to SetRenderState(0x1a == D3DRS_DITHERENABLE) on <=16-bit modes. The name is a
@@ -53,7 +57,8 @@ struct sInitCamera {
 struct sScreenSize {
     int w;              // +0x00
     int h;              // +0x04
-    char _pad[0x14 - 0x08];
+    int depth;          // +0x08  colour depth (cMenuManager::SaveMenuData compares it with sScreenRes::depth)
+    char _pad0c[0x14 - 0x0c];
     float aspect;       // +0x14  height / width, stored by cPS2Renderer::Initialise (0x004ac130)
     int ditherEnable;   // +0x18  -> SetRenderState(D3DRS_DITHERENABLE)
     char _pad1c[0x24 - 0x1c];
@@ -72,7 +77,7 @@ extern sScreenSize *g_screenSize;                          // 0x0065307c (screen
 // to ~cObject 0x004a2ed0). Deriving for real is what makes MSVC emit the adjustor thunk at 0x004bb1a0
 // (`83 e9 58` SUB ECX,0x58 + `e9` JMP 0x004ba140), attested as @88@__dt__7cCameraFv and unwritable by hand.
 struct cCamera : cObject, cMobilePhysics {
-    cCamera(sInitCamera *init);                // 0x004b9e40 (PS2 0x00207a90; LR2.MAP L399) [declared-only]
+    cCamera(sInitCamera *init);                // 0x004b9e40 (PS2 0x00207a90; LR2.MAP L399)
     // 0x004bb120 (PS2 PointAtThereFromHere__7cCameraFRC6VectorRC6VectorRC6Vector) -- NAMED
     // 2026-08-01 from the cCarBuilderManager::UpdateCameras twin. Aim the camera: eye at `from`,
     // looking at `at`, with `up` as the roll reference.

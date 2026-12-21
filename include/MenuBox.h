@@ -101,6 +101,7 @@ struct cMenuBoxManager {
     int       m_field20;    // +0x20
     int       m_field24;    // +0x24
 
+    ~cMenuBoxManager();     // 0x00479030 [declared-only]: empty, ICF-folded (cSecondaryManager::ShutDownObject 0x004275c1)
     void Initialise();      // 0x00419410
     void ShutDown();        // 0x00419470
     void Begin(int mode);   // 0x004194c0

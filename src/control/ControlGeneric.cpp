@@ -351,6 +351,61 @@ void cControlInterface::ReassignController(void *a, void *b, int c, int d)
     GetController(a, (void *)c, 0, 1)->SetIds(b, (void *)d, 1);
 }
 
+// cControlInterface::AssignControls(cObject*, int, int, int)  (OG 0x004b8040, 0x1d1 bytes; PS2 0x0021ce50) -- make the
+// controller for this owner and slot and, on request, give it default bindings: two axes and twelve buttons of the
+// joypad when that joypad is present, else fixed keys.
+void cControlInterface::AssignControls(void *owner, int mode, int deviceId, int useDefaults)
+{
+    GetController(owner, (void *)mode, 1, deviceId)->f168 = 0;
+    if (useDefaults != 0) {
+        cControllerMapper buttons[12];
+        cControllerMapper axes[2];
+        int i;
+        if (g_inputManager->GetDevice(mode, 3) != 0) {
+            for (i = 0; i < 2; i++) {
+                axes[i].type = 0;
+                axes[i].a = i & 1;
+                axes[i].key = 3;
+                axes[i].b = mode;
+                axes[i].c = 0;
+                axes[i].d = i & 1;
+            }
+            for (i = 0; i < 12; i++) {
+                buttons[i].type = 3;
+                buttons[i].a = i;
+                buttons[i].key = 3;
+                buttons[i].b = mode;
+                buttons[i].c = 6;
+                buttons[i].d = i;
+            }
+        } else {
+            // DirectInput key codes: Z X and ; ' . 1 2 3
+            unsigned char axisKeys[2] = { 0x2c, 0x2d };
+            unsigned char buttonKeys[12] = { 0x27, 0x28, 0x34, 2, 3, 4 };
+            for (i = 0; i < 2; i++) {
+                axes[i].type = (i & 1) ? 2 : 1;
+                axes[i].a = 0;
+                axes[i].key = 1;
+                axes[i].b = 0;
+                axes[i].c = 6;
+                axes[i].d = axisKeys[i];
+            }
+            for (i = 0; i < 12; i++) {
+                buttons[i].type = 3;
+                buttons[i].a = i;
+                buttons[i].key = 1;
+                buttons[i].b = 0;
+                buttons[i].c = 6;
+                buttons[i].d = buttonKeys[i];
+            }
+        }
+        for (i = 0; i < 2; i++)
+            AddNewMapping(owner, mode, axes[i]);
+        for (i = 0; i < 12; i++)
+            AddNewMapping(owner, mode, buttons[i]);
+    }
+}
+
 // cControlInterface::AddNewMapping(cObject*, int, const cControllerMapper&)  (OG 0x004b8220, 0x22 bytes;
 // PS2 0x0021d0c0). Find-or-(no create) the owner's controller, then append the mapping to it. The
 // mapping ref is pushed FIRST (outer-call argument), the same interleave as ReassignController.

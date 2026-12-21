@@ -621,3 +621,90 @@ void cEventList::Build()
     ms->FreeMemory(cEventList::m_pBuffer);                              // FUN_004a3ed0 + FUN_004a4150
     // f teardown = scope-exit ~cFile (ICF twin of CloseFile) at the closing brace.
 }
+
+
+#include "GenMobile.h"   // cGeneralMobile (its cMobilePhysics part is what an actor is linked to)
+
+// The init records of the events $actor makes. Names [inferred], after sInitMobilePositionEvent and its fellows above.
+struct sInitAnimationEvent {
+    cEventList   *owner;       // +0x00
+    float         time;        // +0x04
+    cScriptActor *actor;       // +0x08
+    String24      name;        // +0x0c
+    float         duration;    // +0x24
+    float         speed;       // +0x28
+};
+struct sInitExpressionEvent    { cEventList *owner; float time; cScriptActor *actor; int expression; float blend; };
+struct sInitActorPositionEvent { cEventList *owner; float time; cScriptActor *actor; cObject *marker; };
+struct sInitActorMotionEvent   { cEventList *owner; float time; cScriptActor *actor; cObject *spline; };
+struct sInitActorLink          { cEventList *owner; float time; cScriptActor *actor; cMobilePhysics *mobile; Vector offset; };
+
+// cEventList::KeywordActor()  (OG 0x0047d100, 0x317 bytes with its two jump tables; PS2 0x002dbe30; $actor) -- name
+// the actor, then read sub-keywords until $end: animation (0x12), expression (0x17), position (0x19), motion (0x1a),
+// link to a mobile (0x24).
+void cEventList::KeywordActor()
+{
+    int actor = GetInt();
+    while (ScriptTokenNotEnd()) {
+        switch (ValueForKey(1)) {
+        case 0x12: {
+            sInitAnimationEvent init;
+            init.time = cEventList::m_TimeStamp;
+            init.owner = this;
+            init.actor = &m_actors[actor];
+            cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 0, 1, 1);
+            if (strcmp(cEventList::m_Keyword, "CB_IDLE") != 0)
+                init.name = String24(cEventList::m_Keyword);
+            else
+                init.name = String24("IDLE_LOOP");
+            init.duration = (float)GetFloat();
+            init.speed = (float)GetFloat();
+            __NewEvent(new cAnimationEvent((sInitScriptedEvent &)init));
+            break;
+        }
+        case 0x17: {
+            sInitExpressionEvent init;
+            init.time = cEventList::m_TimeStamp;
+            init.owner = this;
+            init.actor = &m_actors[actor];
+            init.expression = GetValue(4);
+            init.blend = (float)GetFloat();
+            if (actor != 0)
+                init.actor->SetFaceTexturesRequired();
+            __NewEvent(new cExpressionEvent((sInitScriptedEvent &)init));
+            break;
+        }
+        case 0x19: {
+            sInitActorPositionEvent init;
+            init.time = cEventList::m_TimeStamp;
+            init.owner = this;
+            init.actor = &m_actors[actor];
+            init.marker = ScriptReadName(1);
+            __NewEvent(new cActorPositionEvent((sInitScriptedEvent &)init));
+            break;
+        }
+        case 0x1a: {
+            sInitActorMotionEvent init;
+            init.time = cEventList::m_TimeStamp;
+            init.owner = this;
+            init.actor = &m_actors[actor];
+            init.spline = ScriptReadName(1);
+            __NewEvent(new cActorMotionEvent((sInitScriptedEvent &)init));
+            break;
+        }
+        case 0x24: {
+            sInitActorLink init;
+            init.time = cEventList::m_TimeStamp;
+            init.owner = this;
+            init.actor = &m_actors[actor];
+            init.mobile = (cGeneralMobile *)ScriptReadName(1);
+            GetVector(&init.offset.x);
+            __NewEvent(new cActorLinkEvent((sInitActorLinkEvent &)init));
+            break;
+        }
+        default:
+            UnknownKeyword();
+            break;
+        }
+    }
+}

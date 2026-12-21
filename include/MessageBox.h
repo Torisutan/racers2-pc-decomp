@@ -63,11 +63,13 @@ struct cMessageBox {
     cTextString *m_str[2];   // +0x00 / +0x04  the two owned text lines
 
     cMessageBox();   // 0x004239f0  null both slots
+    ~cMessageBox();  // 0x00479030 (PS2 0x00336430; empty on PC, ICF-folded) [declared-only]
     // 0x00423a00 -- Free() both slots back-to-front and null them.
     //
     // EndBattle calls this body as End (PAL 0x00336900). The secondary manager calls it
     // as ShutDown (PAL 0x00336490). To destroy the box, the PC then calls
     // the empty destructor body at 0x00479030 and operator delete at 0x004a41b0.
+    void Begin(int text, const sPoint &centre, float maxWidth);   // 0x00423a30 (PS2 0x003364e0) [declared-only]
     void ShutDown();
     void End();      // 0x00423a00 -- PS2 cMessageBox::End (PAL 0x336900); identical body, ICF-folded with ShutDown
     // 0x00423d00 (PS2 SetClipWindow__11cMessageBoxFRC6sPointRC6sPoint 0x00336950, 0x6c) -- push the

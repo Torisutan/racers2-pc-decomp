@@ -8,6 +8,11 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include <string.h>
+#include "Renderer.h"        // gpRenderer->UsesShadowVolumes()
+#include "Models.h"          // cModel::SetShadowable
+#include "CollisionSystem.h" // cCollisionSystem::Delete
+#include "UniqueBlocks.h"    // cLegoUniqueBlocks::GetUniqueModel
+#include "MemorySystem.h"
 
 cDetachedBricksManager gDetachedBricksManager;   // 0x0056d100
 
@@ -48,7 +53,7 @@ void cDetachedBricksManager::RemoveBrick(cLegoCarBrick *brick)
 
 // cCarBrickManager::cCarBrickManager(sInitCarBrickManager*)  (OG 0x0043eb40, 0x43 bytes; PS2 0x00292300)
 cCarBrickManager::cCarBrickManager(sInitCarBrickManager *init)
-    : cObject(10, init, 0), m_car(init->car), m_brickSource(init->brickSource), _unk68(0), _unk6c(0)
+    : cObject(10, init, 0), m_car(init->car), m_brickSource((sBrickCreationWrapper *)init->brickSource), m_carModel(0), _unk6c(0)
 {
 }
 
@@ -175,6 +180,56 @@ cLegoCarBrick::cLegoCarBrick(sInitLegoCarBrick &init)
 {
 }
 
+
+// cCarBrickManager::ShutDownObject()  (OG 0x0043f250, 0x1d5 bytes; PS2 0x00292d20) -- take the car apart: detach every
+// brick but the chassis (the last one) from its shared model and collision shape and shut it down, then, once the
+// base teardown has run and the object is up, destroy the shells, the bricks and the brick array.
+void cCarBrickManager::ShutDownObject()
+{
+    int count = m_brickSource->m_lead;
+    cLegoCarBrick **bricks = m_bricks;
+    int i;
+    for (i = count - 1; i >= 0; i--) {
+        if (&m_brickSource->m_bricks[i] != &m_brickSource->m_bricks[m_brickSource->m_lead - 1]) {
+            cLegoCarBrick *brick = bricks[i];
+            cRenderObject *render = brick->cObject::m_renderObject;
+            cModel *model = render->m_model;
+            brick->ManageTextureAnimation(0, m_car);
+            if (gpRenderer->UsesShadowVolumes() == 1)
+                model->SetShadowable(0, 0, 1);
+            cCollisionObject *collision = brick->m_physics->m_collObj;
+            if (collision != 0)
+                cCollisionSystem::Delete(collision);
+            render->m_model = 0;
+            brick->ShutDownObject();
+        }
+    }
+    m_car->cObject::m_renderObject->m_model = 0;
+    cObject::ShutDownObject();
+
+    if (m_objControl & 0x800000) {
+        m_car->shellManager->ShutDownObject();
+        delete m_car->shellManager;
+        m_car->shellManager = 0;
+        cLegoCarBrick **brick = &m_bricks[count - 1];
+        cLegoUniqueBlocks *blocks = gTheGameManager.m_uniqueBlocks;
+        for (i = count - 1; i >= 0; i--, brick--) {
+            sBrickCreationBrick *placed = &m_brickSource->m_bricks[i];
+            if (placed == &m_brickSource->m_bricks[m_brickSource->m_lead - 1]) {
+                int id = placed->uniqueId;
+                cModel *model = blocks->GetUniqueModel(id, 0);
+                model->SetShadowable(0, 0, 1);
+                m_car->cObject::m_renderObject->m_model = m_carModel;
+            } else {
+                int id = placed->uniqueId;
+                blocks->GetUniqueModel(id, 0);
+                delete *brick;
+            }
+        }
+        cMemorySystem *ms = cMemorySystem::GetMemorySys();
+        ms->FreeMemory(m_bricks);
+    }
+}
 
 // cCarBrickManager::UpdateObject(float)  (OG 0x0043f430, 0x6a bytes; PS2 0x00293020) -- per-frame: for every
 // brick currently attaching (bit1), tick its timer down by dt; when it expires, mark it attached (clear bit1,

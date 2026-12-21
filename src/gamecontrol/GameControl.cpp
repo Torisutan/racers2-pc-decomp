@@ -614,6 +614,59 @@ void cGameManager::LoadEverPresentThings(int keep)
     m_menuMgr->ModeInitialise(keep == 0);
 }
 
+// cGameManager::CreateCamera(int, const cRect &, int, int) [inferred]  (OG 0x00408a10, 0x1d6 bytes) -- make viewport
+// camera `index`; one that is heard gets the sound system's listener.
+void cGameManager::CreateCamera(int index, const cRect &rect, int viewport, int withSound)
+{
+    sInitCObject object(0);
+    sInitCamera init(object, rect, Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), Vector(0.0f, 0.0f, 0.0f),
+                     index, 0, 0, 0, 1, 0.01f);
+    cCamera *camera = new cCamera(&init);
+    m_cameras[index] = camera;
+    camera->InitialiseObject();
+    camera->m_active = 0;
+    camera->_unk1c8 = viewport;
+    if (withSound != 0) {
+        cSoundInterface::GetSoundSystem(1)->ListenerAdd(&camera->m_objName, camera);
+        camera->_unk34c = 1;
+    } else {
+        camera->m_affectsWorld = 0;
+    }
+}
+
+// The whole screen. [inferred]
+inline cRect FullScreenRect()
+{
+    return cRect(0, 0, g_screenSize->w, g_screenSize->h);
+}
+
+// cGameManager::CreateCameras()  (OG 0x004092d0, 0x169 bytes) -- the viewport cameras for the current split-screen
+// mode, and with a split screen a third one over the whole screen.
+void cGameManager::CreateCameras()
+{
+    switch (RaceData()->m_viewportLayout) {
+    case 0:
+        CreateCamera(0, FullScreenRect(), 0, 1);
+        break;
+    case 1: {
+        int w = g_screenSize->w;
+        int h = (unsigned int)g_screenSize->h >> 1;
+        CreateCamera(0, cRect(0, 0, w, h), 1, 1);
+        CreateCamera(1, cRect(0, h, w, h), 2, 1);
+        CreateCamera(2, FullScreenRect(), 0, 0);
+        break;
+    }
+    case 2: {
+        int w = (unsigned int)g_screenSize->w >> 1;
+        int h = g_screenSize->h;
+        CreateCamera(0, cRect(0, 0, w, h), 1, 1);
+        CreateCamera(1, cRect(w, 0, w, h), 2, 1);
+        CreateCamera(2, FullScreenRect(), 0, 0);
+        break;
+    }
+    }
+}
+
 // cGameManager::ResetCameraViewports()  (OG 0x00409440, 0x103 bytes, BARE `ret` at 0x00409542 then
 // THIRTEEN `90`; PS2 ResetCameraViewports__12cGameManagerFv) -- lay the 3 viewport cameras @+0xe4..+0xec
 // out for the current split-screen mode.
@@ -1339,4 +1392,185 @@ void cGameManager::GetLR2DirectoryPath(sDirectoryName &dir, int makeDirs)
     strcat(dir.path, "\\LEGO Racers 2");
     if (makeDirs)
         CreateDirectoryA(dir.path, 0);
+}
+
+
+#include "LegoCheats.h"      // cLegoCheatDetector::activeCheats
+#include "BattleManager.h"   // cBattleManager::m_state
+#include "SecondaryEffectsManager.h"   // cSecondaryEffectsManager::m_effect
+#include "ScreenFades.h"     // cEffectScreenFades::ScreenFade
+#include "BonusGames.h"      // cBonusGameManager::Begin
+
+int CmdLine_GetArgInt(char *arg);   // 0x004b4b30 (src/platform/CmdLine.cpp; no header yet, as CmdLine_HasArg above)
+
+inline float cCredits::GetLineBottom(cTextString *&line)
+{
+    if (line == 0)
+        return -1.0f;
+    return line->GetStringHeight() + line->props.position.y;
+}
+
+inline int cCredits::IsLineVisible(cTextString *line)
+{
+    if (line == 0)
+        return 0;
+    float top = line->props.position.y;
+    if (line->GetStringHeight() + line->props.position.y > field2dc && top < field2e4)
+        return 1;
+    return 0;
+}
+
+// One frame of the credits: move every line, show the ones inside the window, stop when the last one has left it.
+inline void cCredits::Update()
+{
+    cTextString **p = lines;
+    for (int i = 0; i < count; i++) {
+        (*p)->MovePosition(sPoint(0.0f, scrollSpeed));
+        cTextString *line = *p;
+        line->SetVisibility(IsLineVisible(line));
+        p++;
+    }
+    if (GetLineBottom(lines[count - 1]) < field2dc)
+        Stop();
+}
+
+// cGameManager::LoadWorld()  (OG 0x00408710, 0x136 bytes; PS2 0x002b8580) -- put the loading screen up and make
+// everything the world needs: the ever-present things, the cameras, the in-game managers and the world itself.
+void cGameManager::LoadWorld()
+{
+    gpRenderer->SetVideoRAMScheme(gpGameData->m_i218);
+    gpRenderer->SetLoadingState(0);
+    cLoadingScreensManager *loading = gTheGameManager.m_loadingScreensMgr;
+    loading->Begin(0);
+    if (gpRenderer->SetLoadingState(2) == 0)
+        cSecondaryManager::RequestExitGame();
+    loading->Update(1);
+    gpRenderer->SetLoadingState(1);
+    LoadEverPresentThings(0);
+    loading->SetLoadingProgress(0.05f);
+    loading->Update(0);
+    CreateCameras();
+    loading->SetLoadingProgress(0.06f);
+    loading->Update(0);
+    CreateInGameManagers(0.06f, 0.2f);
+    cCinematicDirector::Instance();
+    cTriggerManager::Instance();
+    loading->SetLoadingProgress(0.21f);
+    loading->Update(0);
+    m_world = new cLegoWorld(*(sFileName *)GetWorldName(gpRaceData->m_world));
+    m_world->InitialiseObject();
+    loading->SetLoadingProgress(0.22f);
+    loading->Update(0);
+    m_worldIndex = gpRaceData->m_world;
+}
+
+// cGameManager::UpdateObject(float)  (OG 0x004082a0, 0x3e1 bytes, then the jump table; PS2 0x002b8070) -- the game's
+// state machine: front end, load the world, leave it, foyer, track, battle, bonus game. Each of the last four loads
+// what it needs in its first frame.
+int cGameManager::UpdateObject(float dt)
+{
+    if (m_notRunningOffCD == 0)
+        return 0;
+
+    switch (m_gameMode) {
+    case 0:
+        if (m_stateStarted == 0) {
+            m_secondaryFxMgr->m_effect->ScreenFade(0, 0.0f);
+            m_secondaryMgr->Begin();
+            m_stateStarted = 1;
+        }
+        break;
+    case 1: {
+        int ready = 1;
+        if (m_secondaryMgr->m_frontEndLoaded != 0) {
+            ready = m_secondaryMgr->DoCDCheck(1);
+            if (ready != 0)
+                m_secondaryMgr->FinishFrontEnd(1);
+        }
+        if (ready == 0)
+            break;
+        m_secondaryMgr->SetRaceData();
+        if (CmdLine_HasArg("/foyer")) {
+            m_gameMode = 3;
+        } else {
+            if (CmdLine_HasArg("/track"))
+                gpRaceData->m_track = CmdLine_GetArgInt("/track");
+            int mode;
+            switch (gpRaceData->m_gameMode) {
+            default:
+                mode = 4;
+                break;
+            case 7:
+                mode = 3;
+                break;
+            case 4:
+                mode = 6;
+                break;
+            case 3:
+                mode = 5;
+                break;
+            }
+            m_gameMode = mode;
+        }
+        m_stateStarted = 0;
+        LoadWorld();
+        int mirrored = (m_secondaryMgr->m_cheatDetector->activeCheats >> 11) & 1;
+        gpRenderer->SetMirrored(mirrored);
+        g_controlInterface->field68 = mirrored;
+        break;
+    }
+    case 2:
+        if (m_secondaryMgr->DoCDCheck(1)) {
+            DestroyWorld();
+            if (m_pendingWorld >= 0 && m_pendingWorld < 5) {
+                gpRaceData->m_world = m_pendingWorld;
+                m_pendingWorld = -1;
+                m_gameMode = 1;
+                m_stateStarted = 0;
+            } else {
+                m_gameMode = 0;
+                m_stateStarted = 0;
+                gpRenderer->SetMirrored(0);
+                g_controlInterface->field68 = 0;
+            }
+        }
+        break;
+    case 3:
+        if (m_stateStarted == 0) {
+            LoadFoyer();
+            GetLoopTimeController().ResetTimer(0);
+            gTheGameManager.SetCamerasActive();
+            m_foyerMgr->Begin();
+            m_stateStarted = 1;
+        }
+        break;
+    case 4:
+        if (m_credits != 0 && m_credits->activeFlag != 0)
+            m_credits->Update();
+        if (m_stateStarted == 0) {
+            LoadTrack();
+            if (m_networkControl->m_netMode == 3)
+                m_raceMgr->m_state = 0;
+            m_stateStarted = 1;
+        }
+        break;
+    case 5:
+        if (m_stateStarted == 0) {
+            LoadTrack();
+            GetLoopTimeController().ResetTimer(0);
+            if (m_networkControl->m_netMode == 3)
+                m_battleMgr->m_state = 0;
+            m_stateStarted = 1;
+        }
+        break;
+    case 6:
+        if (m_stateStarted == 0) {
+            LoadTrack();
+            GetLoopTimeController().ResetTimer(0);
+            m_bonusGameMgr->Begin(gpRaceData->m_track - 1);
+            m_stateStarted = 1;
+        }
+        break;
+    }
+    return 1;
 }

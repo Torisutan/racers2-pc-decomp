@@ -120,6 +120,10 @@ struct cCredits {
     int          activeFlag;        // +0x2ec
 
     void Stop();                    // 0x004086a0 (PS2 0x002b26f0)
+    // [inferred], all three inlined in cGameManager::UpdateObject 0x004082a0
+    float GetLineBottom(cTextString *&line);
+    int   IsLineVisible(cTextString *line);
+    void  Update();
     void InitText();                // 0x0040c460 (PS2 0x002ac060)
 };
 typedef char _chk_cCredits_size[(sizeof(cCredits) == 0x2f0) ? 1 : -1];
@@ -194,7 +198,10 @@ struct cGameManager : cObject {
     cGameManager(sInitGameManager *init);                          // 0x00406fa0 (PS2 0x002b5a50)
 
     int  GetObjectSize();                                          // 0x004071c0 (vtable slot 20) -- return 0x9be0 (PS2 0x9bc8)
+    void LoadWorld();                                              // 0x00408710 (PS2 0x2b8580)
+    void CreateInGameManagers(float from, float to);               // 0x00408bf0 [declared-only]; moves the loading bar between the two
     void DestroyWorld();                                           // 0x00408850 (PS2 0x2b8750)
+    int  UpdateObject(float dt);                                   // 0x004082a0 (PS2 0x2b8070) [slot 6]
     char *GetWorldName(int world);                                 // 0x00408910 (PS2 0x2b8880)
     void SetHumanInputRecorded(cLegoRacer *racer, int recorded);   // 0x0040a150
     void SetDefaultPlayerNames();                                  // 0x0040a3d0
@@ -232,6 +239,9 @@ struct cGameManager : cObject {
     void SetCamerasActive();                                       // 0x004095b0
     void ResetInGameManagers();                                    // 0x004091a0
     void ReinitialiseObjectsAndManagers();                         // 0x004086e0
+    void CreateCameras();                                          // 0x004092d0
+    // 0x00408a10: PC-only, the part of CreateCameras the PS2 build repeats for each camera. Name [inferred].
+    void CreateCamera(int index, const cRect &rect, int viewport, int withSound);
     void DestroyCameras();                                         // 0x00409550
     void CachePlayerExpressions(int expr);                         // 0x0040a250
     void ResetCameraViewports();                                   // 0x00409440 (PS2 ResetCameraViewports__12cGameManagerFv)
@@ -243,6 +253,7 @@ struct cGameManager : cObject {
     // cGameManager::InitialiseInitRaceData by Game Data.cpp (PS2 0x00324b60). Defined in
     // src/gamedata/GameData.cpp; declared here because the class spine lives in this header.
     void InitialiseInitRaceData();                                 // 0x0040ac30
+    void InitialiseGameData();                                     // 0x0040a970 (PS2 0x00324750), Game Data.cpp too
     // NB: emitted into the *Material Animators.cpp* .obj, not this one -- LR2.MAP owns the shield-animator
     // pair by Material Animators.cpp (PS2 0x00364ca0 / 0x00364d00). Defined in
     // src/materialanimators/MaterialAnimators.cpp; declared here because the class spine lives in this header.

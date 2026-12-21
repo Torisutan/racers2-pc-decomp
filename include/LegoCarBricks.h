@@ -151,10 +151,10 @@ extern cDetachedBricksManager gDetachedBricksManager;   // 0x0056d100
 // A cObject subclass (vtable PS2 0x0039c370); only the bookkeeping methods need the field view here.
 struct cCarBrickManager : cObject {
     struct cLegoCar *m_car;                 // +0x58  the car being assembled
-    void  *m_brickSource;                   // +0x5c  sInitCarBrickManager::brickSource
+    sBrickCreationWrapper *m_brickSource;   // +0x5c  sInitCarBrickManager::brickSource; ShutDownObject walks its bricks
     int    m_brickCount;              // +0x60
     cLegoCarBrick **m_bricks;         // +0x64  (array of brick pointers)
-    int    _unk68;                    // +0x68  cleared by the ctor
+    struct cModel *m_carModel;        // +0x68  the car's own model while the chassis model stands in for it [inferred name]
     int    _unk6c;                    // +0x6c  cleared by the ctor
     int    m_attachedCount;           // +0x70  INT count of attached bricks (`fild` in cLegoCar::FixCar
                                       //        0x00444650 / DamageCar 0x004447f0; AttatchBrickToCar bumps it)
@@ -162,6 +162,7 @@ struct cCarBrickManager : cObject {
     // 0x0043eb40 (PS2 __ct__16cCarBrickManagerFP20sInitCarBrickManager). Called from cLegoCar::InitialiseObject.
     cCarBrickManager(struct sInitCarBrickManager *init);
 
+    void ShutDownObject();            // 0x0043f250 (PS2 0x00292d20) [slot 7]
     int  UpdateObject(float dt);      // 0x0043f430 (PS2 0x00293020) -- tick attach timers, snap+sound when due
     void DetatchAllBricks(float dt);  // 0x0043f4a0 (PS2 0x002930e0) -- detach every not-attaching/detaching brick
     int  DetatchNextBrick(float dt);  // 0x0043f4e0 (PS2 0x00293180) -- detach the first attached brick (bit0)

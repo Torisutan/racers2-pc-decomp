@@ -69,6 +69,7 @@ struct cCircularThing {
     void Initialise();              // 0x00412300  reset the state fields; e[] = -1.0f
     void Begin();                   // 0x00412390  first-time: set the @+0x80 flag + load the secondary textures
     void End();                     // 0x004123b0  return the overlays, clear the flag, drop the secondary textures
+    ~cCircularThing() {}   // inline and empty [inferred]: cSecondaryManager::ShutDownObject tests the pointer before each delete
     void ShutDown();                // 0x00412360  return the overlays, then drop the secondary textures (@+0x80)
     void SwitchOnOff(int on);       // 0x00412f20  store the on/off flag @+0x84; when off, return the overlays
     void ReturnOverlays(int a, int b, int c);   // 0x004126e0  Free() the overlay arrays, per-flag

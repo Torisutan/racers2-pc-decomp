@@ -208,4 +208,8 @@ struct cMenuManager : cObject {
 typedef char cMenuManager_size_is_0x2b4[sizeof(cMenuManager) == 0x2b4 ? 1 : -1];
 typedef char sMenuStackEntry_size_is_0x14[sizeof(sMenuStackEntry) == 0x14 ? 1 : -1];
 
+// The languages of the option page: {sGameData::m_language, text id} in list order, one table per build. Names [inferred].
+extern const int PalLanguages[8][2];    // 0x005302b0
+extern const int NtscLanguages[][2];    // 0x005302f0
+
 #endif // MENUCTOR_H

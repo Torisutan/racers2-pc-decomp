@@ -39,6 +39,7 @@ struct cCullingPlanes {
     Vector  m_point[6];         // +0x48
     Vector *m_normalEnd;        // +0x90  one past the last live plane normal
     int     m_numPlanes;       // +0x94, PAL IsPointInside / PC cObject::IsVisible
+    cCullingPlanes() : m_normalEnd(&m_normal[6]), m_numPlanes(6) {}   // [inferred], inlined by cCamera's ctor
     int IsSphereInside(const Vector *pos, float radius);   // 0x004aa730
     int IsSphereClipped(const Vector *pos, float radius);  // PC 0x004a74b0, PAL 0x00209df0
     // PAL 0x00218b20, multidef. PC IsVisible inlines the IEEE sign-bit test,

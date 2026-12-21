@@ -21,6 +21,7 @@ struct cNameEntry : cMenuItem {
     // the entered name string (wide). cMenuManager::GetNameEntryString 0x00423940 calls it.
     unsigned short *GetName();                                                // 0x00425460 (PS2 __..GetName 0x320cc0)
     // cMenuItem overrides (vtable slots 3 / 5): free / clip every owned text string and button overlay.
+    void FindMenuItemBounds();                                                // 0x00425610 (PS2 0x320f70) [slot 0]
     void End();                                                               // 0x00424b10 (PS2 End__10cNameEntryFv 0x320300)
     void SetClipWindow(const sPoint &a, const sPoint &b);                     // 0x00425560 (PS2 0x320e50)
     // append the grid char at (row,col) -- row 5 (buttons) appends a space -- and advance the player slot.

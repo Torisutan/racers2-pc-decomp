@@ -3008,3 +3008,108 @@ TAIL:
 }
 
 
+#include "FloatToInt.h"
+#include "Camera.h"   // g_screenSize
+
+// cMenuManager::SaveMenuData()  (OG 0x00422710, 0x3c1 bytes, then the two jump tables; PS2 0x0029f600) -- store what
+// the widgets of the current page say: options into the game data, selections into the race data as well.
+void cMenuManager::SaveMenuData()
+{
+    switch (m_stack[m_depth - 1].type) {
+    case 0x0b: {
+        const int (*languages)[2] = cApplication::GetApp()->IsNTSCBuild() ? NtscLanguages : PalLanguages;
+        int language = languages[GetStringValue(0)][0];
+        if (language != gpGameData->m_language) {
+            gpGameData->m_language = language;
+            gTheGameManager.m_secondaryMgr->SetNewLanguage(language);
+        }
+        break;
+    }
+    case 0x0c:
+        gpGameData->m_iA4 = GetOnOffValue(0);
+        break;
+    case 0x0a: {
+        int racers = FloatToInt(GetSliderValue(0) * 9.0f) + 1;
+        int option210 = FloatToInt(GetSliderValue(1) * 9.0f) + 1;
+        int option214 = FloatToInt(GetSliderValue(2) * 4.0f) + 1;
+        int changed = 0;
+        if (racers != gpGameData->m_numRacersSetting || option210 != gpGameData->m_i210 || option214 != gpGameData->m_i214) {
+            gpGameData->m_numRacersSetting = racers;
+            changed = 1;
+            gpGameData->m_i210 = option210;
+            gpGameData->m_i214 = option214;
+            gpRenderer->SetOptions(gpGameData->m_numRacersSetting, gpGameData->m_i210, gpGameData->m_i214);
+        }
+        int numReses = gTheGameManager.m_secondaryMgr->m_numScreenReses;
+        if (numReses > 1) {
+            int index = FloatToInt(GetSliderValue(3) * (numReses - 1));
+            sScreenRes *res = &gTheGameManager.m_secondaryMgr->m_screenReses[index];
+            sScreenRes current;
+            current.width = g_screenSize->w;
+            current.height = g_screenSize->h;
+            current.depth = g_screenSize->depth;
+            if (res->width != current.width || res->height != current.height || res->depth != current.depth) {
+                if (gTheGameManager.m_secondaryMgr->SetScreenRes(res) != 0)
+                    changed = 1;
+            }
+        }
+        if (changed != 0) {
+            gpGameData->m_i218 = 0;
+            gpGameData->_unk21c = 0;
+        }
+        break;
+    }
+    case 0x0d:
+        gpGameData->m_soundSetting9c = GetDialValue(0);
+        break;
+    case 0x0e:
+        gpGameData->m_soundSetting98 = GetDialValue(0);
+        break;
+    case 0x0f: {
+        int quality = GetStringValue(0);
+        if (quality != gpGameData->m_soundQuality) {
+            gpGameData->m_soundQuality = quality;
+            gTheGameManager.m_secondaryMgr->SetSoundQuality();
+            gTheGameManager.PlayMusic(0, 1);
+        }
+        break;
+    }
+    case 0x12: {
+        int player = ~m_activePlayers & 1;
+        gpGameData->m_playerFlagA8[player] = GetOnOffValue(0);
+        break;
+    }
+    case 0x1d: {
+        int laps = GetNumberValue(0);
+        if (gpRaceData->m_gameMode == 2)
+            gpRaceData->m_leagueLaps[gpRaceData->m_leagueRace] = laps;
+        else
+            gpGameData->m_laps[gpRaceData->m_world][gpRaceData->m_track - 1] = laps;
+        break;
+    }
+    case 0x20: {
+        int player = ~m_activePlayers & 1;
+        sRacePlayerRecord *record = &gpRaceData->m_players[player];
+        gpGameData->m_curMiniFig[player] = GetMiniFigInfo(0, record->m_character);
+        if (record->m_character.face < 5)
+            record->m_characterId = 1;
+        else
+            record->m_characterId = 0;
+        break;
+    }
+    case 0x21: {
+        int player = ~m_activePlayers & 1;
+        sRacePlayerRecord *record = &gpRaceData->m_players[player];
+        int car = GetCCData(0, (CCWrap756 &)record->m_carData);
+        if (gpRaceData->m_gameMode != 4 || gpRaceData->m_world != 0)
+            gpGameData->m_curCar[player] = car;
+        break;
+    }
+    case 0x26:
+        gpGameData->m_soundSetting98 = GetDialValue(0);
+        break;
+    case 0x27:
+        gpGameData->m_soundSetting9c = GetDialValue(0);
+        break;
+    }
+}

@@ -565,6 +565,47 @@ void cDial::SetDotPosition()
     m_overlay[1]->SetPosition(p);
 }
 
+// cDial::FindMenuItemBounds()  (OG 0x0041a170, 0x142 bytes) -- extend the item's box by the caption and the
+// four overlays.
+void cDial::FindMenuItemBounds()
+{
+    cMenuItem::FindMenuItemBounds();
+
+    // (width, height) size pair, as in cNumberSelect::FindMenuItemBounds. [inferred]
+    sPoint mn = m_text->props.position;
+    sPoint sz;
+    sz.x = m_text->cachedWidth;
+    sPoint mx = mn;
+    mx.x += sz.x;
+    sz.y = m_text->GetStringHeight();
+    mx.y += sz.y;
+
+    if (mn.x < boundsMin.x)
+        boundsMin.x = mn.x;
+    if (mn.y < boundsMin.y)
+        boundsMin.y = mn.y;
+    if (mx.x > boundsMax.x)
+        boundsMax.x = mx.x;
+    if (mx.y > boundsMax.y)
+        boundsMax.y = mx.y;
+
+    for (int i = 0; i < 4; i++) {
+        sPoint size;
+        sPoint topLeft = m_overlay[i]->props.corner[0];
+        m_overlay[i]->GetSize(size);
+        sPoint bottomRight = topLeft;
+        bottomRight += size;
+        if (topLeft.x < boundsMin.x)
+            boundsMin.x = topLeft.x;
+        if (topLeft.y < boundsMin.y)
+            boundsMin.y = topLeft.y;
+        if (bottomRight.x > boundsMax.x)
+            boundsMax.x = bottomRight.x;
+        if (bottomRight.y > boundsMax.y)
+            boundsMax.y = bottomRight.y;
+    }
+}
+
 // cDial::SetClipWindow(const sPoint&, const sPoint&)  (OG 0x0041a120, 0x45 bytes; PS2 0x002a8820) -- clip
 // the base, the caption and the four overlays.
 void cDial::SetClipWindow(const sPoint &a, const sPoint &b)

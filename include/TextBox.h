@@ -84,11 +84,14 @@ struct cTextBox : cObject {
     cOverlay      *m_overlays[11];        // +0x07c..+0xa4  freed backward by End/ShutDownObject
     cTextString   *m_extraString;         // +0x0a8
     cTextString   *m_strings[4];          // +0x0ac..+0xb8  freed backward by End/ShutDownObject
-    char           pad0bc[0xc0 - 0xbc];
+    int            m_currentString;       // +0x0bc  m_strings entry the newest line is in (UpdateObject) [inferred]
     unsigned short m_lines[0x18][0x80];   // +0x0c0  word-wrapped lines (SplitUpText, 0x100 bytes each)
     int            m_maxLines;            // +0x18c0 visible-line cap (SplitUpText clamps to it)
     int            m_numLines;            // +0x18c4 lines produced by SplitUpText
-    char           pad18c8[0x18dc - 0x18c8];
+    int            m_nextLine;            // +0x18c8 next m_lines entry to show; the four are UpdateObject's [inferred]
+    sPoint         m_position;            // +0x18cc top left corner
+    float          m_lineTime;            // +0x18d4 time the newest line has been on
+    float          m_lineDuration;        // +0x18d8 time it takes to spell it out
     float          m_charTime;            // +0x18dc per-character reveal time (InitialiseObject seeds 0.1f)
 
     virtual ~cTextBox();                              // 0x00437a20 (??_G 0x00437a00 is compiler-emitted)
@@ -105,6 +108,7 @@ struct cTextBox : cObject {
     // oracle's name is recorded. Compare cLapTimerManager, whose twin really does say sInitCObject.
     cTextBox(sInitCObject *init);                     // 0x00437970
     int   GetObjectSize();                            // 0x004379f0
+    int   UpdateObject(float dt);                     // 0x00437ac0 [slot 6]
     // 0x00438940 (PS2 CopyOverText__8cTextBoxFPUsPUsiRiRi) -- NAMED 2026-08-01 from the SplitUpText twin.
     // Copy up to `max` wide chars of `src` into `dst`, reporting how many source units were consumed
     // (`consumed`) and how many landed in the buffer (`written`).

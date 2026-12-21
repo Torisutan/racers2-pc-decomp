@@ -141,7 +141,7 @@ int cMobilePhysics::GetOldPQ(Vector &pos, Quaternion &q) const
     q   = m_oldQuat;
     return 1;
 }
-void cMobilePhysics::SetPosition(const Vector &p)
+inline void cMobilePhysics::SetPosition(const Vector &p)
 {
     if (m_parentPhysics == 0)
         pos = p;
@@ -150,7 +150,7 @@ void cMobilePhysics::SetPosition(const Vector &p)
 }
 // The no-parent arm ALSO refreshes the rotation matrix from the new quaternion: after the 16-byte copy
 // the OG does `add ecx,0x2c` and calls with the quaternion pushed -- Matrix::operator=(const Quaternion&).
-void cMobilePhysics::SetOrientation(const Quaternion &q)
+inline void cMobilePhysics::SetOrientation(const Quaternion &q)
 {
     if (m_parentPhysics == 0) {
         quat = q;
@@ -161,10 +161,32 @@ void cMobilePhysics::SetOrientation(const Quaternion &q)
 }
 // Latch position and orientation through the VIRTUAL getters (slots 5 and 7 -> `call [eax+0x14]` and
 // `call [eax+0x1c]`), so a parented object stores its parent's values.
-void cMobilePhysics::StoreOldPQ()
+inline void cMobilePhysics::StoreOldPQ()
 {
     m_oldPos  = *GetPosition();
     m_oldQuat = *GetQuaternion();
+}
+
+// cCamera::cCamera(sInitCamera*)  (OG 0x004b9e40, 0x2bd bytes; PS2 0x00207a90) -- place the camera where the record
+// says and give it the default view.
+cCamera::cCamera(sInitCamera *init)
+    : cObject(3, &init->object, this), cMobilePhysics(this, &CamPhysInit), m_target(0), m_eyePos(init->pos),
+      m_eyeQuat(init->quat), m_viewRect(-1, -1, -1, -1), _unk1c8(0), m_affectsWorld(1), _unk318(1), _unk34c(0)
+{
+    m_fov = 90.0f;
+    m_viewDist = 0.1f;
+    _unk1ac = 8192.0f;
+    m_viewRect = init->rect;
+    cMobilePhysics::SetPosition(init->pos);
+    cMobilePhysics::SetOrientation(init->quat);
+    cMobilePhysics::StoreOldPQ();
+    m_active = 1;
+    m_projMode = init->b7;
+    m_altFov = init->f64;
+    m_eyeOffset = Vector(0.0f, 0.0f, 0.0f);
+    m_hostOffset = Vector(0.0f, 0.0f, 0.0f);
+    m_flySpeed = 0.0f;
+    m_flyAngles = Vector(0.0f, -1.0f, 0.0f);
 }
 
 // cCamera::GetZOrder(const Vector *v)  (OG 0x004ba370, 0x3a bytes) -- painter's-order depth key: the

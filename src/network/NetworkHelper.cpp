@@ -10,6 +10,8 @@
 #include "PS2Network.h"      // gpNetworkManager (UpdateTrackers: GetMessageStatus / FreeMessage)
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
+#include "GameControl.h"          // gTheGameManager.m_networkControl (AddMyLine)
+#include "NetworkControl.h"
 
 extern "C" void *memset(void *dst, int c, unsigned int n);
 
@@ -197,5 +199,38 @@ void cChatHandler::Update()
                 break;
             }
         } while (kb->m_head != kb->m_tail);
+    }
+}
+
+// The chat line message (type 1) cChatHandler::AddMyLine broadcasts. Names [inferred].
+struct sNetChatMessage {
+    int            type;          // +0x00
+    unsigned short text[0x18];    // +0x04
+};
+
+// cChatHandler::AddMyLine()  (OG 0x00495150, 0x160 bytes; PS2 0x00305fd0) -- put the edit line into the chat log
+// behind the first three letters of the local player's name, and send the same line to the other players.
+void cChatHandler::AddMyLine()
+{
+    gTheGameManager.m_networkControl->m_unk2a84 = 0;
+    if (m_edit[0] != 0) {
+        cNetworkControl *network = gTheGameManager.m_networkControl;
+        unsigned int tracker;
+        sNetChatMessage msg;
+        msg.type = 1;
+        sPlayerName *name = network->FindPlayerName(m_myPlayerId);
+        AdvanceLine();
+        m_lines[m_curLine][0] = msg.text[0] = name->name[0];
+        m_lines[m_curLine][1] = msg.text[1] = name->name[1];
+        m_lines[m_curLine][2] = msg.text[2] = name->name[2];
+        m_lines[m_curLine][3] = msg.text[3] = ':';
+        m_lines[m_curLine][4] = msg.text[4] = ' ';
+        for (int i = 0; i < 0x13; i++) {
+            m_lines[m_curLine][i + 5] = m_edit[i];
+            msg.text[i + 5] = m_edit[i];
+        }
+        gpNetworkManager->TransmitMessage((unsigned char *)&msg, sizeof(msg), 0x4a, m_myPlayerId, tracker);
+        ClearEditLine();
+        m_flag244 = 1;
     }
 }

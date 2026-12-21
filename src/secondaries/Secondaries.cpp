@@ -1173,6 +1173,104 @@ void cSecondaryManager::SetSoundQuality()
     cSoundInterface::GetSoundSystem(1)->SetQuality((cSoundInterface::SoundQuality)q);
 }
 
+// cSecondaryManager::ShutDownObject()  (OG 0x00427480, 0x253 bytes; PS2 0x002a16d0) -- destroy everything
+// InitialiseObject made, last things first, then the base teardown.
+void cSecondaryManager::ShutDownObject()
+{
+    int i;
+    if (m_uniqueBlocks != 0) {
+        m_uniqueBlocks->ShutDownObject();
+        delete m_uniqueBlocks;
+        m_uniqueBlocks = 0;
+    }
+    for (i = 2; i >= 0; i--) {
+        if (m_dirLights[i] != 0) {
+            m_dirLights[i]->ShutDownObject();
+            delete m_dirLights[i];
+            m_dirLights[i] = 0;
+        }
+    }
+    if (m_ambientLight != 0) {
+        m_ambientLight->ShutDownObject();
+        delete m_ambientLight;
+        m_ambientLight = 0;
+    }
+    if (m_miniFig != 0) {
+        m_miniFig->ShutDownObject();
+        delete m_miniFig;
+        m_miniFig = 0;
+    }
+    for (i = 2; i >= 0; i--) {
+        if (m_cameras3D[i] != 0) {
+            m_cameras3D[i]->ShutDownObject();
+            delete m_cameras3D[i];
+            m_cameras3D[i] = 0;
+        }
+    }
+    if (m_cheatDetector != 0) {
+        delete m_cheatDetector;
+        m_cheatDetector = 0;
+    }
+    m_messageBox->ShutDown();
+    delete m_messageBox;
+    m_messageBox = 0;
+    m_circularThing->ShutDown();
+    delete m_circularThing;
+    m_circularThing = 0;
+    m_menuBox->ShutDown();
+    delete m_menuBox;
+    m_menuBox = 0;
+    m_background->ShutDown();
+    delete m_background;
+    m_background = 0;
+    delete m_carBuilder;
+    delete m_charBuilder;
+    for (i = 45; i >= 0; i--) {
+        if (m_carCreationData[i] != 0) {
+            cMemorySystem *ms = cMemorySystem::GetMemorySys();
+            ms->FreeMemory(m_carCreationData[i]);
+            m_carCreationData[i] = 0;
+        }
+    }
+    m_camera->ShutDownObject();
+    delete m_camera;
+    if (m_mouse != 0) {
+        m_mouse->ShutDown();
+        delete m_mouse;
+        m_mouse = 0;
+    }
+    if (m_controls != 0) {
+        m_controls->ShutDown();
+        delete m_controls;
+        m_controls = 0;
+    }
+    if (pNVRResource != 0) {
+        cNVRInterface::GetNVRSystem()->DestroyResource(pNVRResource);
+        pNVRResource = 0;
+    }
+    cObject::ShutDownObject();
+}
+
+#include "InitSoundEffect.h"
+
+// cSecondaryManager::LoadSounds(int)  (OG 0x004276e0, 0x1ef bytes; PS2 0x002a1b60) -- load the ten front-end sounds;
+// with mode 0 the ones only the builders use stay out.
+void cSecondaryManager::LoadSounds(int mode)
+{
+    cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
+    for (int i = 0; i < 10; i++) {
+        if (mode == 0 && i >= 5 && i <= 9) {
+            m_sounds[i] = 0;
+        } else {
+            sFileName file(SecSoundFiles[i]);
+            sInitSoundEffect init(SecSoundNames[i], file, m_objName);
+            init.m_flags114 = 1;
+            ss->SfxAddSound(&init, this, 0);
+            m_sounds[i] = ss->SfxGetSound(this, &SecSoundNames[i]);
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------------------------------
 // cSecondaryManager::RemoveSounds()  (OG 0x004278d0)  -- on the real class since 10.12.2026 (was cSecondaryManagerView).
 //
@@ -1588,10 +1686,80 @@ cSecondaryManager::cSecondaryManager(sInitSecondaryManager *init)
     }
     memset(m_sounds, 0, sizeof(m_sounds));
     m_videoToPlay.name[0] = 0;
-    m_i258[0] = 0;
-    m_i258[1] = 0;
-    m_i258[2] = 0;
+    m_loadSaveText[0] = 0;
+    m_loadSaveText[1] = 0;
+    m_loadSaveText[2] = 0;
     m_i4c4 = 0;
     m_i4c8 = 0;
     memset(m_languageStrings, 0, sizeof(m_languageStrings));
+}
+
+
+#include "Pause.h"          // g_pauseMode
+#include "MenuCtor.h"       // cMenuManager::NotifyLoadSaveHasFinished
+
+// cSecondaryManager::UpdateLoadSave(float)  (OG 0x00428270, 0x2c4 bytes; PS2 0x002a2b30) -- load or save the game, say
+// how it went, and wait for a button.
+void cSecondaryManager::UpdateLoadSave(float dt)
+{
+    int i;
+    switch (m_stateStarted) {
+    case 10:
+        for (i = 0; i < 3; i++) {
+            if (m_loadSaveText[i] != 0) {
+                m_loadSaveText[i]->Free();
+                m_loadSaveText[i] = 0;
+            }
+        }
+        if (m_state == 5) {
+            m_messageBox->ShutDown();
+            StartMenu(1);
+        } else {
+            if (g_pauseMode.m_active)
+                m_controls->ReadSecondaryControllerData(-1);
+            if (m_i23c != 0 || m_controls->AnyControllerActivity()) {
+                if (m_loadSaveResult != 0) {
+                    if (m_state == 3) {
+                        if (gpRaceData->m_storyActive != 0)
+                            gTheGameManager.m_storyMgr->StartLoadedAdventure();
+                        else
+                            SetUpStuffAfterLoadingGameData();
+                    } else {
+                        int language = gpGameData->m_language;
+                        gTheGameManager.RegistryLanguage(1, &language);
+                    }
+                }
+                gTheGameManager.m_menuMgr->NotifyLoadSaveHasFinished(m_loadSaveResult);
+                m_messageBox->ShutDown();
+                m_state = 2;
+            }
+        }
+        break;
+    case 1: {
+        int message;
+        if (m_state == 3) {
+            m_loadSaveResult = BeginLoadGame();
+            m_stateStarted = 10;
+            message = m_loadSaveResult ? 0x115 : 0x116;
+        } else {
+            CopyDataToSaveToBuffer();
+            sDirectoryName path;
+            gTheGameManager.GetLR2DirectoryPath(path, 0);
+            strcat(path.path, "\\");
+            strcat(path.path, SavedGamesFolder);
+            CreateDirectoryA(path.path, 0);
+            strcat(path.path, "\\");
+            strcat(path.path, SavedGameFile);
+            cFile file(path.path, kFileWrite, 0);
+            m_loadSaveResult = file.Write(LoadSaveDataBuffer, 0x9df0);
+            file.CloseFile();
+            cApplication::GetApp()->SetGraphicsSettings(cApplication::GetApp()->GetGraphicsSettings(), 1);
+            m_stateStarted = 10;
+            message = m_loadSaveResult ? 0x118 : 0x119;
+        }
+        m_messageBox->Begin(message, MemCardMessageBoxPos, 0.8f);
+        break;
+    }
+    }
+    m_menuBox->Update(dt);
 }

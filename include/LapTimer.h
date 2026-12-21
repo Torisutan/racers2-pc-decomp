@@ -31,6 +31,7 @@ struct sElapsedTime {
     float fraction;
 
     sElapsedTime() : whole(0.0f), fraction(0.0f) {}
+    float GetSeconds() const { return fraction + whole; }   // [inferred]
 
     void AddTime(float dt)
     {

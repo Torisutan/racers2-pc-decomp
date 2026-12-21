@@ -245,3 +245,62 @@ void cNameEntry::SetClipWindow(const sPoint &a, const sPoint &b)
             m_buttons[i]->SetClipWindow(a, b);
     }
 }
+
+// cNameEntry::FindMenuItemBounds()  (OG 0x00425610, 0x20c bytes; PS2 0x00320f70) -- the box around the name, the
+// character grid and the buttons. Does not call the base: it resets both boxes itself.
+void cNameEntry::FindMenuItemBounds()
+{
+    boundsMin = sPoint(1.0f, 1.0f);
+    boundsMax = sPoint(0.0f, 0.0f);
+    bounds2Min = sPoint(1.0f, 1.0f);
+    bounds2Max = sPoint(0.0f, 0.0f);
+
+    sPoint mn, mx;
+    int i;
+    for (i = 0; i < 16; i++) {
+        cTextString *text;
+        if (i < 8)
+            text = m_nameStrings[i];
+        else
+            text = m_slots5c[i - 8];
+        if (text->text[0] != 0) {
+            text->GetStringBounds(mn, mx);
+            if (mn.x < boundsMin.x)
+                boundsMin.x = mn.x;
+            if (mn.y < boundsMin.y)
+                boundsMin.y = mn.y;
+            if (mx.x > boundsMax.x)
+                boundsMax.x = mx.x;
+            if (mx.y > boundsMax.y)
+                boundsMax.y = mx.y;
+        }
+    }
+    for (int row = 0; row < 5; row++) {
+        for (int col = 0; col < 10; col++) {
+            if (m_grid[row][col]->text[0] != 0) {
+                m_grid[row][col]->GetStringBounds(mn, mx);
+                if (mn.x < boundsMin.x)
+                    boundsMin.x = mn.x;
+                if (mn.y < boundsMin.y)
+                    boundsMin.y = mn.y;
+                if (mx.x > boundsMax.x)
+                    boundsMax.x = mx.x;
+                if (mx.y > boundsMax.y)
+                    boundsMax.y = mx.y;
+            }
+        }
+    }
+    for (i = 0; i < 3; i++) {
+        if (m_buttons[i] != 0) {
+            m_buttons[i]->GetOverlayBounds(mn, mx);
+            if (mn.x < boundsMin.x)
+                boundsMin.x = mn.x;
+            if (mn.y < boundsMin.y)
+                boundsMin.y = mn.y;
+            if (mx.x > boundsMax.x)
+                boundsMax.x = mx.x;
+            if (mx.y > boundsMax.y)
+                boundsMax.y = mx.y;
+        }
+    }
+}

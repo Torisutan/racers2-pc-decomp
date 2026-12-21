@@ -645,3 +645,74 @@ void cTextBox::CopyOverText(unsigned short *src, unsigned short *dst, int max, i
     }
     *p = 0;
 }
+
+
+// cTextBox::UpdateObject(float)  (OG 0x00437ac0, 0x2fa bytes) -- spell the text out line by line: when a line has had
+// its time, move the older ones up and start the next one in the row below. The arrow blinks while lines remain.
+int cTextBox::UpdateObject(float dt)
+{
+    if (m_active == 0)
+        return 0;
+    UpdateJibber(dt);
+    if (m_jibberOnce != 0)
+        return 0;
+
+    m_lineTime += dt * m_jibberPitch;
+    if (m_lineTime >= 0.6f && CheckForDownPress() != 0) {
+        m_lineTime = 0.0f;
+        m_lineDuration = 0.0f;
+    }
+    if (m_nextLine >= m_numLines && m_lineTime >= m_lineDuration) {
+        m_jibberOnce = 1;
+        m_charTime = gTextBoxDefaultCharTime;
+        return 1;
+    }
+
+    if (m_lineTime >= m_lineDuration) {
+        int current = (m_currentString + 1) % m_maxLines;
+        int i;
+        sPoint position;
+        m_lineTime -= m_lineDuration;
+        cFont *font = gTheGameManager.m_fontMgr->m_fonts[0];
+        float lineHeight = font->charHeight * font->scaleY + g_tbLineGap;
+        for (i = 1; i < m_maxLines; i++) {
+            int line = m_nextLine - i;
+            if (line < 0)
+                break;
+            int slot = current - i;
+            if (slot < 0)
+                slot += m_maxLines;
+            m_strings[slot]->SetText(m_lines[line], 0, 0.0f);
+        }
+        if (m_nextLine >= m_maxLines) {
+            for (i = 0; i < m_maxLines; i++) {
+                if (i != current) {
+                    position = sPoint(0.0f, -lineHeight);
+                    m_strings[i]->MovePosition(position);
+                }
+            }
+        }
+        int row = m_nextLine;
+        if (row > m_maxLines - 1)
+            row = m_maxLines - 1;
+        position = m_position;
+        position.x += TextBoxHeadSize.x + TextBoxHeadOffset.x;
+        position += TextBoxTextOffset;
+        position.y = (row + 1) * lineHeight + position.y;
+        m_strings[current]->SetPosition(position, -1);
+        m_strings[current]->SetText(m_lines[m_nextLine], 0, 0.0f);
+        m_lineDuration = m_strings[current]->GetNumChars() * m_charTime;
+        m_strings[current]->SetText(m_lines[m_nextLine], 0x10, m_charTime / m_jibberPitch);
+        m_currentString = current;
+        m_nextLine++;
+        if (m_nextLine >= m_numLines)
+            m_overlays[10]->SetVisibility(0);
+    }
+    if (m_nextLine < m_numLines) {
+        if (((int)(m_lineTime * 100.0f) & 0x7f) < 0x40)
+            m_overlays[10]->SetVisibility(1);
+        else
+            m_overlays[10]->SetVisibility(0);
+    }
+    return 1;
+}

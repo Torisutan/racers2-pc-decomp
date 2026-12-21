@@ -31,6 +31,7 @@ struct sLegoControllerMappings {
     // expands its three loops in place, while cGameManager's ctor 0x00406fa0 calls the out-of-line COMDAT
     // copy 0x004071f0 (Game Control.obj) once per element.
     sLegoControllerMappings() {}   // 0x004071f0
+    void MapController(struct cController *controller);   // 0x0040ad60 (PS2 0x00324cf0, Game Data.cpp)
 };
 typedef char _chk_sLegoControllerMappings_size[(sizeof(sLegoControllerMappings) == 0xac) ? 1 : -1];
 

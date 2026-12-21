@@ -88,6 +88,9 @@ struct cControlInterface {
     // cControlInterface::AddNewMapping(cObject*,int,const cControllerMapper&) -- PC 0x004b8220 (0x22 bytes),
     // PS2 0x0021d0c0. Appends the mapping to the owner's controller (GetController(owner,mode,0,1)).
     void AddNewMapping(void *owner, int mode, const cControllerMapper &m);
+    // 0x004b8040 (PS2 0x0021ce50 AssignControls(cObject*,int,int,int)); `useDefaults` seeds the bindings. Parameter
+    // names [inferred].
+    void AssignControls(void *owner, int mode, int deviceId, int useDefaults);
     // cControlInterface::PollInputDevice(cController*,unsigned int) -- PS2-attested (LR2.MAP L14002
     // + the mangled name at L1679). NOT variadic. Decodes one controller's mapping table into
     // f10/f11/f12.  PC 0x004b86f0 (0x80d), PS2 0x0021dc00.

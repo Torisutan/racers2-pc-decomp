@@ -25,18 +25,23 @@ struct cSecondaryBackGroundManager {
     int       m_handle28;       // +0x28  (-1 = free)
     int       m_mode;           // +0x2c  SetMode
     int       m_state30;        // +0x30  cleared by Initialise / SetMode(0)
-    int       _unk34;           // +0x34  not touched by any reconstructed body (TODO)
+    float     m_fadeTime;       // +0x34  seconds left of the change from m_handle28 to m_current (Update)
     int       m_texturesLoaded; // +0x38  background textures loaded (End/ShutDown unload + clear)
     cSecondaryBackGroundManager();   // 0x004267c0  zero the 8 overlay-slot pointers (@+0x00..+0x1c)
+    ~cSecondaryBackGroundManager() {}   // inline and empty [inferred]: cSecondaryManager::ShutDownObject tests the pointer before each delete
     void Initialise();   // 0x004267e0  reset the manager's handle/state fields
     void ShutDown();     // 0x00426800 (PS2 0x311500)  if textures loaded (+0x38), unload them + clear the flag
     void SetMode(int mode);  // 0x00426bb0  store the mode @+0x2c; mode 0 also clears the background (+0x30=0).
                              //             Body-confirmed vs PS2 SetMode__27cSecondaryBackGroundManagerFi @0x311b10.
     void ClearBackGround();  // 0x00426bd0 (PS2 0x311b50)  free the 8 background overlay slots, reset handles.
     int  GetNextMenuBackGround();  // 0x00426c00 (PS2 0x311bc0)  background index for the next menu (-1 = none)
+    void Update(float dt);   // 0x00426820 (PS2 0x00311540)  follow the next menu's background, fade between two
     void Begin();            // 0x00426a30 (PS2 0x3118e0)  load the textures, create the 8 hidden overlays.
     void End();              // 0x00426b60 (PS2 0x311a90)  if active: reverse-free 8 overlays, clear flag, unload textures.
 };
+
+// Seconds a change of background takes. Name [inferred].
+extern const float BackGroundFadeTime;   // 0x005304bc
 
 typedef char cSecondaryBackGroundManager_size_is_0x3c[(sizeof(cSecondaryBackGroundManager) == 0x3c) ? 1 : -1];
 

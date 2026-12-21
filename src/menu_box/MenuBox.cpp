@@ -561,3 +561,50 @@ int cMenuBox::GetNextMenuType(int &type, int &arg)
     arg = menu->m_unk1dc;
     return next;
 }
+
+// cMenuBox::SetClipWindow()  (OG 0x004187f0, 0x196 bytes; PS2 0x00319520) -- clip the menu, menu item or message
+// box this box frames to the area inside the box's border.
+void cMenuBox::SetClipWindow()
+{
+    sPoint topLeft = sizeCur;
+    topLeft *= -0.5f;
+    topLeft += posCur;
+    sPoint bottomRight = topLeft;
+    bottomRight += sizeCur;
+
+    sPoint border;
+    switch (activeStyle) {
+    default:
+        border = MenuBoxStandardBorderSize;
+        break;
+    case 3:
+        border = MenuBoxViewPortBorderSize;
+        break;
+    case 2:
+        border = MenuBoxPauseBorderSize;
+        break;
+    }
+    topLeft += border;
+    bottomRight -= border;
+
+    switch (boxMode) {
+    case 0: {
+        cMenuManager *menu = (cMenuManager *)owner;
+        menu->SetMenuClipWindow(topLeft, bottomRight);
+        if (tabEnabled != 0) {
+            sPoint tabTopLeft = tabOriginCur;
+            sPoint tabBottomRight = tabTopLeft;
+            tabBottomRight += tabSizeCur;
+            menu->SetClipWindow(tabTopLeft, tabBottomRight);
+        }
+        break;
+    }
+    case 1:
+    case 2:
+        ((cMenuItem *)owner)->SetClipWindow(topLeft, bottomRight);
+        break;
+    case 3:
+        ((cMessageBox *)owner)->SetClipWindow(topLeft, bottomRight);
+        break;
+    }
+}

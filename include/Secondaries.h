@@ -99,7 +99,7 @@ struct cSecondaryManager : cObject {
                                             // PlayMenuSound StartSound()s one, ActivateCheat Stop+Starts [4])
     cLegoCheatDetector *m_cheatDetector;    // +0x17c new(0x17c)
     sBrickCreationWrapper *m_carCreationData[46];  // +0x180 one 756-byte CCD block per default car
-    char _pad238[0x23c - 0x238]; // +0x238 untouched by every body
+    int  m_loadSaveResult;       // +0x238 BeginLoadGame's / cFile::Write's result (UpdateLoadSave) [inferred name]
     int  m_i23c;                 // +0x23c ctor 0 [meaning unidentified]
     int  m_memoryCardSlot;       // +0x240
     int  m_i244;                 // +0x244 ctor 0 [meaning unidentified]
@@ -107,7 +107,7 @@ struct cSecondaryManager : cObject {
     int  m_i24c;                 // +0x24c ctor 0
     int  m_memCardResult;        // +0x250 cleared by CheckMemCardSpace
     char _pad254[0x258 - 0x254]; // +0x254 untouched by every body
-    int  m_i258[3];              // +0x258 ctor loop of 3 zero stores [meaning unidentified]
+    struct cTextString *m_loadSaveText[3];   // +0x258 freed by UpdateLoadSave once the message is done [inferred name]
     sScreenRes m_screenReses[50];   // +0x264 FindAndStoreAvailableScreenReses table
     int  m_numScreenReses;       // +0x4bc its count (cap 50); cMenuManager::CreateMenu case 0x0a reads it
                                  //        as the slider's entry count (<= 1 skips the slider)
@@ -162,7 +162,7 @@ struct cSecondaryManager : cObject {
     void LoadGame();                                           // 0x004293b0 (PS2 0x2a5ac0)
     void CheckMemCardSpace();                                  // 0x004293d0 (PS2 0x2a5b20)
     void UpdateMenu(struct sEdgeControlData *controls, float dt);   // 0x00427eb0 [declared-only]
-    void UpdateLoadSave(float dt);                             // 0x00428270 [declared-only]
+    void UpdateLoadSave(float dt);                             // 0x00428270 (PS2 0x2a2b30)
     int  ChooseAIPlayers(struct sCharacterInfo *characters, int *cars);   // 0x00428e40 (PS2 0x2a4fa0; param names [inferred])
     void ChooseCars();                                         // 0x00428c50 (PS2 0x2a4a50)
     void ResetCameraViewport();                                // 0x0042aac0
@@ -195,6 +195,7 @@ struct cSecondaryManager : cObject {
     unsigned short *GetButtonString(const struct sLegoControllerMappings &mappings, int button);   // 0x00415570 (PS2 0x003295b0)
     void FindKeyboardLayoutType();                   // 0x0042ab00
     void FindAndStoreAvailableScreenReses();         // 0x0042a870 (defined in Secondaries.cpp)
+    int  SetScreenRes(sScreenRes *res);              // 0x00429620 [declared-only, inferred name] nonzero = the mode changed
     int  BeginLoadGame();                            // 0x00429400
 };
 
@@ -229,6 +230,9 @@ extern int NumUnlockableCars;    // 0x0053ee64
 // 0x0053ee68..0x0053eecb with pointer data right after. The readers' `mov edx,[edx*4+0053EE64h]` with index
 // kind*5+track is laps[kind][track-1] folded into the displacement (SelectMenuItem 0x00421974, 0x004287a2).
 extern int DefaultNumberOfLapsPerTrack[5][5];   // 0x0053ee68
+
+// The files of the ten front-end sounds, in the order of cSecondaryManager::m_sounds. Name [inferred].
+extern const char *SecSoundFiles[10];   // 0x0053ed54
 
 // The saved game's folder and file below "<My Documents>\Games\LEGO Racers 2". Names [inferred].
 extern const char *SavedGamesFolder;   // 0x0053eecc

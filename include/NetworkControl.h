@@ -129,6 +129,14 @@ public:
         }
         return -1;
     }
+    // [inferred] name of the player with this network id, 0 when it has no record (cChatHandler::AddMyLine 0x00495150)
+    sPlayerName *FindPlayerName(int id)
+    {
+        int idx = FindPlayer(id);
+        if (idx == -1)
+            return 0;
+        return &m_players[idx].m_name;
+    }
     int  GetPlayerName(int idx);       // 0x00494cd0
     void GetMyDataFromGameManager();   // 0x00494b20 (PS2 0x305980)
     void NeitherServerNorClient();     // 0x00493970
@@ -157,7 +165,7 @@ void BroadcastMyName(int dest);                           // 0x004940c0 (PS2 0x0
     void ProcessServer(float dt);      // 0x00493c40 (PS2 0x304430) -- per-frame server state machine
     void ServerStartingRace();         // 0x00494420 (declared-only here; RNG/shuffle body, PS2 0x304e50)
     virtual int UpdateObject(float dt);   // 0x00493a40 (vtable slot 6)
-    void ProcessClient(float dt);      // 0x00493dd0 (PS2 0x304640) [declared-only]
+    void ProcessClient(float dt);      // 0x00493dd0 (PS2 0x304640) 
     void MaintainPlayerData(float dt); // 0x00494670 (PS2 0x305260)
     int  Fn4949a0(float dt);           // 0x004949a0 [inferred: case-3 loading/ready progress check] (declared-only)
     void LoadingComplete();            // 0x00494a50
