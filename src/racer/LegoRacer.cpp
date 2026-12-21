@@ -1045,20 +1045,22 @@ void cLegoRacer::CheckRage(float dt)
 //      +0x1a8 and +0x1ac.
 void cLegoRacer::TriggerShield(float duration)
 {
-    if (m_shieldTexture != -1 && RaceData()->m_storyActive != 0 &&
-        (m_i64 == 2 || gTheGameManager.m_storyMgr->m_current.m_carUpgrades.HasCarUpgrade(1) != 0) &&
-        m_shieldTimeLeft <= g_zero52f2f0) {
-        sRacerForcedTexture pair;
-        pair.texture = (short)m_shieldTexture;
-        pair.mode = 1;
-        pair.b6 = 0;
-        pair.b7 = 0;
-        SetForcedTexture(&pair.mode);
-        SetForcedMaterial(m_shieldMaterial);
-        UpdateShield();
-        m_shieldTimeLeft = 2.5f;
-        m_shieldDuration = 2.5f;
+    if (m_shieldTexture == -1 || !gpRaceData->m_storyActive)
+        return;
+    if (m_i64 != 2) {
+        cStoryManager *story = gTheGameManager.m_storyMgr;
+        if (!story->m_current.m_carUpgrades.HasCarUpgrade(1))
+            return;
     }
+    if (m_shieldTimeLeft > 0.0f)
+        return;
+
+    sRacerForcedTexture tex(1, (short)m_shieldTexture, 0, 0);
+    SetForcedTexture(&tex.mode);
+    SetForcedMaterial(m_shieldMaterial);
+    UpdateShield();
+    m_shieldTimeLeft = 2.5f;
+    m_shieldDuration = 2.5f;
 }
 
 // [inferred] the 8-byte outgoing argument the "HIT A PICKUP" arm builds on the stack -- the ENTIRE

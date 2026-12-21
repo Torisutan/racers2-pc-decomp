@@ -190,11 +190,6 @@ void cLoadingScreensManager::Update(int noElapsed)
 
 // ---------------------------------------------------------------------------------------------------
 
-// A float-returning accessor VC6 inlines. **THIS IS THE 41g HYPOTHESIS**: a float RETURN arrives in st0,
-// so an inlined trivial accessor can leave `fld <global>` / `fstp <dest>` where a plain copy would have
-// used a GP register -- which is the one shape the OG uses and a direct assignment never produces.
-static float LSBarHeight() { return LoadingBarSizeSides.y; }
-
 // cLoadingScreensManager::SetOverlayPositions()  (OG 0x00433fc0, 0xa0; PS2
 // cLoadingScreensManager::SetOverlayPositions()) -- lay out the loading bar and its five bricks.
 //
@@ -210,22 +205,15 @@ static float LSBarHeight() { return LoadingBarSizeSides.y; }
 // slots), and a second holds the fill's size.
 void cLoadingScreensManager::SetOverlayPositions()
 {
-    sPoint pos;
-
-    pos.x = LoadingBarPosLeft.x;
-    pos.y = LoadingBarPosLeft.y;
+    sPoint pos = LoadingBarPosLeft;
     m_overlays[4]->SetPosition(pos);
 
-    pos.x = LoadingBarSizeSides.x + pos.x;
-    sPoint size;
-    // x before y: PS2 stores size.x (0x48) then size.y (0x4c). The PC OG still defers the pos.x store past the
-    // overlay[5] load and &pos push; that scheduling is not reproduced (see the match floor).
-    size.x = g_pt68000001_5309bc * m_progress;
-    size.y = LSBarHeight();
+    pos.x += LoadingBarSizeSides.x;
+    sPoint size(g_pt68000001_5309bc * m_progress, LoadingBarSizeSides.y);
     m_overlays[5]->SetPosition(pos);
     m_overlays[5]->SetSize(size);
 
-    pos.x = size.x + pos.x;
+    pos.x += size.x;
     m_overlays[6]->SetPosition(pos);
 
     for (int i = 0; i < 5; i++)

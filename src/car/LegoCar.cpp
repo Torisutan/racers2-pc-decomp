@@ -1252,8 +1252,9 @@ void cCarShellManager::AttachBrick(int idx, cLegoCarBrick *brick)
 
     m_objects[idx] = brick->m_collObj;
 
+    const Quaternion &quat = *(const Quaternion *)brick->GetInitOrientation();
     Matrix ori;
-    ori = *(const Quaternion *)brick->GetInitOrientation();
+    ori = quat;
 
     // pCollisionSystem slot 4 (+0x10) = cCollisionSystem::UpdatePosition (PS2 ciCollisionSystem 0x00228280).
     pCollisionSystem->UpdatePosition(m_objects[idx], *brick->GetInitPosition(), ori, 1);

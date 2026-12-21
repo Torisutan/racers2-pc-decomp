@@ -554,12 +554,8 @@ void cBonusGameManager::PrepareEndState(int textId)
 // down: stop the music, clear every HUD, destroy the track. Then, unless the caller asked to keep the
 // current phase (`keepPhase` non-zero while already in phase 7), hand the session back to mode 7 and
 // re-arm the secondary manager's race data, remembering the session's pending value. Finally set the
-// quit state to {2, 0} and move to phase 8. Body-confirmed vs PS2 0x314400 — the PS2 keeps those last
-// three stores as a COMMON TAIL after the if; MSVC tail-duplicates them into both arms, which is why
-// the PC decompile prints them twice (see the tail-duplication anti-lever).
-// Tail stores in PS2 order (stateStarted, gameMode). FLOOR 85.7, every backend: the OG tail-duplicates the
-// three tail stores into the if-arm and sinks the m_pendingWorld store after them; VC6 here keeps one
-// common tail. The nested-if shape doesn't change it either.
+// quit state to {2, 0} and move to phase 8. Body-confirmed vs PS2 0x314400. The state stores are written out in both
+// arms, with the world read into a local first, as in RaceControl.cpp; PS2 shows them once, behind the if.
 void cBonusGameManager::QuitBonus(int keepPhase)
 {
     gTheGameManager.StopMusic();
@@ -571,12 +567,16 @@ void cBonusGameManager::QuitBonus(int keepPhase)
     if (gpRaceData->m_storyActive != 0 && (keepPhase == 0 || statePhase != 7)) {
         gpRaceData->m_gameMode = 7;
         gTheGameManager.m_secondaryMgr->SetRaceData();
-        gTheGameManager.m_pendingWorld = gpRaceData->m_world;
+        int world = gpRaceData->m_world;
+        gTheGameManager.m_stateStarted = 0;
+        gTheGameManager.m_gameMode = 2;
+        gTheGameManager.m_pendingWorld = world;
+        statePhase = 8;
+    } else {
+        gTheGameManager.m_stateStarted = 0;
+        gTheGameManager.m_gameMode = 2;
+        statePhase = 8;
     }
-
-    gTheGameManager.m_stateStarted = 0;
-    gTheGameManager.m_gameMode = 2;
-    statePhase = 8;
 }
 
 #include "Terrain2.h"   // cTerrain2::GetPmin 0x004c4140 / GetPmax 0x004c41a0 -- BOTH RETURN Vector BY VALUE

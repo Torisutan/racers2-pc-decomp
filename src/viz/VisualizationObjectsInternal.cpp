@@ -382,18 +382,16 @@ int vzTrianglePack::Overflow(int n)
 void cPrimitiveBuffer::StackTriangles(unsigned short *tris, int numTris, int baseVertex, int strideBytes,
                                       int reverseWinding)
 {
-    int i = 0;
-    if (i < numTris) do {
-        if (reverseWinding == 0) {
-            *nextIndex++ = tris[0] + baseVertex;
-            *nextIndex++ = tris[1] + baseVertex;
-            *nextIndex++ = tris[2] + baseVertex;
+    for (int i = 0; i < numTris; i++) {
+        const unsigned short *tri = (const unsigned short *)((const char *)tris + i * strideBytes);
+        if (!reverseWinding) {
+            *nextIndex++ = tri[0] + baseVertex;
+            *nextIndex++ = tri[1] + baseVertex;
+            *nextIndex++ = tri[2] + baseVertex;
         } else {
-            *nextIndex++ = tris[0] + baseVertex;
-            *nextIndex++ = tris[2] + baseVertex;
-            *nextIndex++ = tris[1] + baseVertex;
+            *nextIndex++ = tri[0] + baseVertex;
+            *nextIndex++ = tri[2] + baseVertex;
+            *nextIndex++ = tri[1] + baseVertex;
         }
-        i++;
-        tris = (unsigned short *)((char *)tris + strideBytes);
-    } while (i < numTris);
+    }
 }

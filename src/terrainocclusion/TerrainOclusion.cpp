@@ -419,7 +419,9 @@ void cOcclusionDeterminer::GetPolygons(cTerrain2 &terrain, int gx, int gz, int &
 // go on only while the cell stays in the exit cluster, and reset the height when it leaves it.
 int ExitGridCheck(int x, int z)
 {
-    sGridInfo *grid = gpOccluder->m_terrain->GetGridInfo(x << gpOccluder->m_levelShift, z << gpOccluder->m_levelShift);
+    int shift = gpOccluder->m_levelShift;
+    cTerrain2 *terrain = gpOccluder->m_terrain;
+    sGridInfo *grid = terrain->GetGridInfo(x << shift, z << shift);
     if (grid->kind == 7) {
         cOcclusionGridInfo *info = &gpOccluder->grids[0][(z << gpOccluder->m_rowShift) + x];
         float top = info->m_halfExtent.y + info->m_center.y;

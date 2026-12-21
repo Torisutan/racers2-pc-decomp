@@ -62,9 +62,9 @@ struct cFoyerStartPos : cObject {
 // MEASURED baseline is 85.7%, not 74.7%. (2) The cNPCTextManager ctor it points at reached BYTE-IDENTICAL
 // in 20w by moving its field stores into the mem-initializer list, so the two are no longer the same case.
 // The thirteen scalar stores are now in the init list here too (they precede the vptr store in the OG, and
-// declaration order already matches the OG's ascending-offset store order); the three array memsets stay in
-// the body, where the OG's `rep stosd` runs sit after the vptr store.
-// **REMAINING RESIDUAL, 85.7%:** the OG emits `mov [esi+0x58],9` and `mov [esi+0x5c],9` immediately after
+// declaration order already matches the OG's ascending-offset store order); the three arrays are cleared by counted
+// loops in the body (PS2 0x294a70), after the vptr store.
+// **REMAINING RESIDUAL, 92.9%:** the OG emits `mov [esi+0x58],9` and `mov [esi+0x5c],9` immediately after
 // the base-ctor call, but VC6 sinks both IMMEDIATE stores past the edi-register stores and the first
 // `lea edi,[esi+0x68]`. Same mechanism as cWeaponShockwave 0x00489ae0 (tick 20v) -- VC6 clusters the
 // register stores and sinks intervening immediates -- and there, reordering the source made it WORSE.
@@ -84,9 +84,13 @@ cFoyerManager::cFoyerManager(sInitFoyerManager *init)
     , field150(0)
     , field154(-1)
 {
-    memset(m_hotSpots, 0, sizeof(m_hotSpots));
-    memset(m_startPos, 0, sizeof(m_startPos));
-    memset(m_jumpScripts, 0, sizeof(m_jumpScripts));
+    int i;
+    for (i = 0; i < 13; i++)
+        m_hotSpots[i] = 0;
+    for (i = 0; i < 13; i++)
+        m_startPos[i] = 0;
+    for (i = 0; i < 25; i++)
+        m_jumpScripts[i] = 0;
 }
 
 // cFoyerManager::~cFoyerManager()  (OG FUN_0043a3b0, 0x0043a3b0, 0x0b bytes)

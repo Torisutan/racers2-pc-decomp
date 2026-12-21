@@ -296,7 +296,8 @@ void cGeyserObject::GetParticles(const Vector &pos, cBGRA colour, float t)
         p->_unk5c = 0;
         p->m_mode = (eTransparencyType)2;
         p->m_size = 5.0f;
-        p->m_colour = m_tint;
+        cBGRA tint = m_tint;
+        p->m_colour = tint;
     }
 }
 
