@@ -29226,7 +29226,7 @@
 ["0x004b3bb0", "pc_size", "\"0x10a\""]
 ["0x004b3bb0", "ps2_addr", "\"0x0022ec80\""]
 ["0x004b3cc0", "floor_class", "\"arg-eval-order\""]
-["0x004b3cc0", "match", "\"REIMPLEMENTED floor 80% skeleton / 100% CF. Structure exact: id!=-1 && gStringTable(*0x679b70)->GetString(id,&str)[FUN_004b78c0] -> this->CatText(str,flags)[FUN_004b3bb0]. FLOOR: OG materializes the GetString `this` before &str; VC6 reverses the ecx/edx arg-load order (reg-normalized 80%).\""]
+["0x004b3cc0", "match", "\"BYTE-OK\""]
 ["0x004b3cc0", "notes", "\"PS2 name body-confirmed. Same id-dispatch floor family as SetText(int,int,float).\""]
 ["0x004b3cc0", "pc_addr", "\"0x004b3cc0\""]
 ["0x004b3cc0", "pc_size", "\"0x36\""]

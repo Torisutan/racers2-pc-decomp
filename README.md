@@ -23,13 +23,13 @@ matcher compares against.
 *Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **33.2 %** of game code bytes `##########....................`  
-Byte-identical: **66.5 %** of game functions `####################..........`
+Byte-identical: **66.6 %** of game functions `####################..........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,801 (66.5 %) | 350,494 (33.2 %) |
+| Byte-identical with the original | 4,802 (66.6 %) | 350,548 (33.2 %) |
 | Reimplemented, accepted near-match | 106 | 29,150 |
-| Written, not yet byte-identical | 504 | 282,781 |
+| Written, not yet byte-identical | 503 | 282,727 |
 | Not yet written | 1,804 | 394,201 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -203,7 +203,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/object/ObjectControl.cpp` | 22/28 | 64.1 % |
 | `src/object/ObjectRendering.cpp` | 5/8 | 18.8 % |
 | `src/object/TimeController.cpp` | 1/1 | 100.0 % |
-| `src/overlay/Overlay.cpp` | 50/52 | 96.4 % |
+| `src/overlay/Overlay.cpp` | 51/52 | 97.7 % |
 | `src/overlaytextures/OverlayTextures.cpp` | 22/36 | 13.1 % |
 | `src/parser/AsciiParser.cpp` | 7/8 | 65.9 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 13/13 | 100.0 % |

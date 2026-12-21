@@ -462,13 +462,16 @@ void cTextString::CatText(unsigned char *s, int flags)
 }
 
 // cTextString::CatText(int,int) — OG FUN_004b3cc0; PS2 0x22edf0. Resolve a string id and append it; ignore -1.
+// LEVER [unevidenced]: the named loc local is what makes VC6 load the manager before taking &str (the OG
+// order); the PS2 twin cannot show a local. Journal: overlay-loc-local-lever.
 void cTextString::CatText(int id, int flags)
 {
-    if (id == -1)
-        return;
     unsigned short *str;
-    if (gOverlayManager.locMgr->GetString(id, str))
-        CatText(str, flags);
+    if (id != -1) {
+        cLocalisationStringsManager *loc = gOverlayManager.locMgr;
+        if (loc->GetString(id, str))
+            CatText(str, flags);
+    }
 }
 
 // cTextString::SetText(unsigned char*,int,float) — OG FUN_004b3b70; PS2 cTextString::SetText @0x22ec50. Widen
