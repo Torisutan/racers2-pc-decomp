@@ -222,26 +222,7 @@ void scColl::DeletePlaneLinks(const scTriangle *triangle)
     }
 }
 
-// PC0x0050b910, PAL0x0022b6a0.
-cCollisionInfo *scColl::AddPointCollision(const scVertex *vertex)
-{
-    if (FindPoint(vertex) >= 0)
-        return 0;
-    if (FindEdgeWithPoint(vertex) >= 0)
-        return 0;
-    if (FindPlaneWithPoint(vertex) >= 0)
-        return 0;
-    if (pointCount >= 32)
-        return 0;
-    int slot = pointCount;
-    if (pointFreeHead >= 0) {
-        slot = pointFreeHead;
-        pointFreeHead = pointFreeLinks[slot];
-    }
-    ++pointCount;
-    points[slot] = const_cast<scVertex *>(vertex);
-    return &pointRecords[slot];
-}
+// scColl::AddPointCollision (PC0x0050b910, PAL0x0022b6a0) is a header inline (ScMesh.h, MAP multidef).
 
 // PC 0x0050b4a0, PAL 0x0022a8e0.
 // PC keeps the plane and edge contact builders out of line. PAL inlines their
@@ -379,4 +360,115 @@ int scTriangle::Intersect(const scSphere &sphere, float distance, scColl &coll) 
     contact->normalCopy = Vector(contact->normal.x, contact->normal.y, contact->normal.z);
     contact->dist = sphere.FindCollisionDepth(contact->hitPoint, contact->normalCopy);
     return 1;
+}
+
+// [inferred] This TU's absolute value: the OG clears bit 31 of a by-value copy in its stack slot
+// (0x0050c888..0x0050c89b, nd eax,0x7fffffff) and compares against a float, not fabs()'s double.
+static inline float TriangleFAbs(float value)
+{
+    *(int *)&value &= 0x7fffffff;
+    return value;
+}
+
+// scTriangle::FindMin(const Vector&) const  (PC 0x0050c390; LR2.MAP FindMin__10scTriangleCFRC6Vector, which the
+// PS2 inlined into Intersect(scOBox) 0x0022bb10) -- the corner lying furthest against `dir`.
+scVertex *scTriangle::FindMin(const Vector &dir) const
+{
+    float minDot = v0->m_a.Dot(dir);
+    scVertex *best = v0;
+    float dot = v1->m_a.Dot(dir);
+    if (dot < minDot) {
+        minDot = dot;
+        best = v1;
+    }
+    if (v2->m_a.Dot(dir) < minDot)
+        return v2;
+    return best;
+}
+
+// scTriangle::Intersect(const scOBox&,scColl&) const  (PC 0x0050c410, PAL 0x0022bb10) -- find the axis of least
+// overlap between the box and this triangle and record one contact for it: the triangle's plane (axis 0),
+// its deepest corner (axes 1..3) or a triangle edge against a box axis (axes 4..12).
+int scTriangle::Intersect(const scOBox &box, scColl &coll) const
+{
+    float depth;
+    int axisIndex;
+    Vector axis;
+    if (!FastMinAxisOverlap(box, axis, depth, axisIndex))
+        return 0;
+
+    switch (axisIndex) {
+    case 0: {
+        cCollisionInfo *contact = coll.AddPlaneCollision(this);
+        if (!contact)
+            return 0;
+        box.FindMin(axis, &contact->hitPoint);
+        contact->dist = depth;
+        contact->normal = axis;
+        contact->normalCopy = axis;
+        depth = -depth;
+        contact->hitPoint.x += depth * axis.x;
+        contact->hitPoint.y += depth * axis.y;
+        contact->hitPoint.z += depth * axis.z;
+        contact->triangleFeature = 1;
+        contact->triangleIndex = this - pTrianglesArray;
+        return 1;
+    }
+    case 1:
+    case 2:
+    case 3: {
+        scVertex *vertex = FindMin(axis);
+        cCollisionInfo *contact = coll.AddPointCollision(vertex);
+        if (!contact)
+            return 0;
+        contact->hitPoint = vertex->m_a;
+        contact->normal = axis;
+        contact->triangleFeature = 1;
+        contact->triangleIndex = this - pTrianglesArray;
+        contact->normalCopy = contact->normal;
+        contact->dist = box.FindCollisionDepth(contact->hitPoint, contact->normal);
+        return 1;
+    }
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12: {
+        int edgeStart[3] = { 1, 2, 2 };   // [inferred] PS2 copies them from the statics _1259/_1260
+        int edgeEnd[3] = { 0, 0, 1 };
+        int index = axisIndex - 4;
+        int boxAxis = index / 3;
+        int edge = index % 3;
+        const scVertex *from = vertices[edgeStart[edge]];
+        const scVertex *to = vertices[edgeEnd[edge]];
+        cCollisionInfo *contact = coll.AddEdgeCollision(from, to, this);
+        if (!contact)
+            return 0;
+        Vector point;
+        box.FindMin(axis, &point);
+        const Vector &boxDir = box.m_axis[boxAxis];
+        Vector cross;
+        cross.z = axis.x * boxDir.y - axis.y * boxDir.x;
+        cross.x = axis.y * boxDir.z - axis.z * boxDir.y;
+        cross.y = axis.z * boxDir.x - axis.x * boxDir.z;
+        float pointDot = point.Dot(cross);
+        Vector direction = to->m_a;
+        direction -= from->m_a;
+        float denominator = direction.Dot(cross);
+        if (TriangleFAbs(denominator) < 1.0e-7f) {
+            coll.ReleaseEdge(contact - coll.edgeRecords);
+            return 0;
+        }
+        float fraction = (pointDot - from->m_a.Dot(cross)) / denominator;
+        scVertex interpolated;
+        interpolated.Interpolate(*from, *to, fraction);
+        contact->hitPoint = interpolated.m_a;
+        return 1;
+    }
+    }
+    return 0;
 }

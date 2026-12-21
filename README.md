@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **33.1 %** of game code bytes `##########....................`  
+Byte-identical: **33.2 %** of game code bytes `##########....................`  
 Byte-identical: **66.5 %** of game functions `####################..........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,797 (66.5 %) | 350,227 (33.1 %) |
+| Byte-identical with the original | 4,798 (66.5 %) | 350,344 (33.2 %) |
 | Reimplemented, accepted near-match | 103 | 28,699 |
 | Written, not yet byte-identical | 508 | 282,973 |
-| Not yet written | 1,807 | 394,727 |
+| Not yet written | 1,806 | 394,610 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-21)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 44
-- PS2 functions paired with their PC counterpart: 3,434
+- PS2 functions paired with their PC counterpart: 3,434 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -107,7 +107,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScShell.cpp` | 9/11 | 32.0 % |
 | `src/collision/ScSphere.cpp` | 3/5 | 30.7 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
-| `src/collision/ScTriangle.cpp` | 9/12 | 16.3 % |
+| `src/collision/ScTriangle.cpp` | 10/13 | 19.7 % |
 | `src/control/ControlGeneric.cpp` | 19/28 | 20.4 % |
 | `src/control/SecondaryControls.cpp` | 9/11 | 35.5 % |
 | `src/controllerconfig/ControllerConfig.cpp` | 28/29 | 99.9 % |
