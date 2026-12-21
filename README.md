@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **33.2 %** of game code bytes `##########....................`  
+Byte-identical: **33.3 %** of game code bytes `##########....................`  
 Byte-identical: **66.7 %** of game functions `####################..........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,810 (66.7 %) | 350,953 (33.2 %) |
+| Byte-identical with the original | 4,815 (66.7 %) | 351,368 (33.3 %) |
 | Reimplemented, accepted near-match | 107 | 29,235 |
-| Written, not yet byte-identical | 495 | 282,242 |
+| Written, not yet byte-identical | 490 | 281,827 |
 | Not yet written | 1,803 | 394,196 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -148,7 +148,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/foyer/FoyerCtor.cpp` | 6/7 | 40.8 % |
 | `src/foyer/Hotspots.cpp` | 7/8 | 66.6 % |
 | `src/gamecontrol/GameControl.cpp` | 46/51 | 60.0 % |
-| `src/gamedata/CarLockData.cpp` | 38/40 | 90.2 % |
+| `src/gamedata/CarLockData.cpp` | 39/40 | 95.7 % |
 | `src/gamedata/GameData.cpp` | 3/3 | 100.0 % |
 | `src/genmobile/GenMobile.cpp` | 22/22 | 100.0 % |
 | `src/genstatic/GenStatic.cpp` | 8/9 | 50.1 % |
@@ -175,7 +175,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/loadworld/LoadWorld.cpp` | 41/42 | 84.0 % |
 | `src/localisation/LocalisationStrings.cpp` | 9/10 | 84.0 % |
 | `src/magnatrack/MagnaTrack.cpp` | 17/17 | 100.0 % |
-| `src/materialanimators/MaterialAnimators.cpp` | 17/22 | 39.0 % |
+| `src/materialanimators/MaterialAnimators.cpp` | 19/22 | 42.4 % |
 | `src/maths/Bezier.cpp` | 3/3 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
 | `src/maths/Maths.cpp` | 15/30 | 27.5 % |
@@ -200,7 +200,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/npctext/NPCText.cpp` | 14/15 | 92.4 % |
 | `src/npctext/NPCTextCtor.cpp` | 3/3 | 100.0 % |
 | `src/object/AppMainLoop.cpp` | 0/1 | 0.0 % |
-| `src/object/ObjectControl.cpp` | 22/28 | 64.1 % |
+| `src/object/ObjectControl.cpp` | 23/28 | 68.6 % |
 | `src/object/ObjectRendering.cpp` | 5/8 | 18.8 % |
 | `src/object/TimeController.cpp` | 1/1 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 51/52 | 97.7 % |
@@ -208,7 +208,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/parser/AsciiParser.cpp` | 7/8 | 65.9 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 13/13 | 100.0 % |
 | `src/parser/ScriptParsing.cpp` | 32/33 | 94.2 % |
-| `src/particles/Particles.cpp` | 9/13 | 34.1 % |
+| `src/particles/Particles.cpp` | 10/13 | 42.9 % |
 | `src/partitioner/scPartitioner.cpp` | 17/17 | 100.0 % |
 | `src/partitioner/scPartitionerInfo.cpp` | 9/11 | 80.7 % |
 | `src/partitioner/scPartitionerList.cpp` | 20/24 | 64.5 % |

@@ -90,16 +90,12 @@ void cTrackLockData::SetWorldVisited(int a)
 }
 
 // UnlockBonus  (OG FUN_0040b160, 66B) — set bonus bit (a*3+b) in bits1; if b==0 && c==1 also set bit (a*3+2).
-// REIMPL FLOOR (33.3%, CF-100%, all backends): whole-function register-COLORING — the OG frees ecx immediately
-// (`mov eax,ecx` parking `this` in eax) so the variable-shift count (a*3+b) can live in ecx/cl, VC6 keeps `this`
-// in ecx and colors the args/shift otherwise. The 3rd arg + the conditional 2nd store add enough register pressure
-// that (unlike the 2-arg UnlockTrack twin, which byte-matches) the coloring diverges. Not steerable. Not blessed.
+// Two plain `|=` statements, as in the PS2 twin 0x00325420 (a cached `u` local was the old 33% "coloring floor").
 void cTrackLockData::UnlockBonus(int a, int b, int c)
 {
-    unsigned u = bits1 | (1 << (a * 3 + b));
-    bits1 = u;
+    bits1 |= 1 << (a * 3 + b);
     if (b == 0 && c == 1)
-        bits1 = (1 << (a * 3 + 2)) | u;
+        bits1 |= 1 << (a * 3 + 2);
 }
 
 // Merge  (OG FUN_0040b250, PS2 0x325520) -- OR in the other's world/track + bonus bits, then append each of the

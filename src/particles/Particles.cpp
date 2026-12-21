@@ -84,29 +84,13 @@ void cParticleManager::RegisterRenderer(cEffectRenderer *r)
 // search for `r`, then compact the array over the hole. PS2 twin 0x002c5e80.
 void cParticleManager::UnregisterRenderer(cEffectRenderer *r)
 {
-    // FUNCTIONAL FLOOR (behaviorally exact): MSVC PEELS the first search iteration (loads renderers[0] into a
-    // 3rd callee-saved reg, `mov ebx,[ecx+0x5c]`) where the OG's build did a tight `cmp [esi],edi` loop with no
-    // peel. Invariant across all backends and the do-while+goto restructure (which only nudged 76->78%). Same
-    // class as the WeaponsManager store-on-found search floors -- a compiler loop-peel choice, not source-steerable.
-    int count = rendererCount;
-    int i = 0;
-    if (count > 0) {
-        cEffectRenderer **pp = renderers;
-        while (*pp != r) {
-            i++;
-            pp++;
-            if (count <= i)
-                return;
-        }
-        count--;
-        rendererCount = count;
-        if (i < count) {
-            cEffectRenderer **q = &renderers[i];
-            do {
-                i++;
-                *q = q[1];
-                q++;
-            } while (i < rendererCount);
+    // Statement shape from the PS2 twin: counted search, then a counted shift that re-reads rendererCount.
+    for (int i = 0; i < rendererCount; i++) {
+        if (renderers[i] == r) {
+            rendererCount--;
+            for (; i < rendererCount; i++)
+                renderers[i] = renderers[i + 1];
+            return;
         }
     }
 }

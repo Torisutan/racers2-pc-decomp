@@ -564,31 +564,16 @@ void cObjectList::EnsureHeirarchyOrder()
 // cObjectList::RemoveObjectFromList(const cObject*)  (OG 0x004a3350, 0x72 bytes) — linear search for
 // `obj`, compact the array over the hole, drop the count. Static __stdcall (operates on the file-scope
 // list globals).
-// FUNCTIONAL FLOOR (49%, behaviorally exact, invariant across backends): the search+compact keeps one
-// more value live than OG parks in registers, so MSVC saves a 3rd callee-saved reg (push ebp) + rotates
-// the loop. Same class as the cParticleManager::UnregisterRenderer search floor.
+// Statement shape from the PS2 twin 0x002168f0: two counted loops, the shift with its own index (PS2 keeps
+// i in a0 and computes i + 1 into a1, which drives the second loop).
 void cObjectList::RemoveObjectFromList(const cObject *obj)
 {
-    unsigned int i = 0;
-    cObject **p = cObjectList::MainpObjectList;
-    if (cObjectList::NumOfWorldObjects != 0) {
-        do {
-            if (*p == obj)
-                break;
-            i++;
-            p++;
-        } while (i < cObjectList::NumOfWorldObjects);
-    }
-    i++;
-    if (cObjectList::NumOfWorldObjects <= i) {
-        cObjectList::NumOfWorldObjects--;
-        cObjectList::PhysicalAndCollidablesValid = 0;
-        return;
-    }
-    do {
-        cObjectList::MainpObjectList[i - 1] = cObjectList::MainpObjectList[i];
-        i++;
-    } while (i < cObjectList::NumOfWorldObjects);
+    unsigned int i;
+    for (i = 0; i < cObjectList::NumOfWorldObjects; i++)
+        if (cObjectList::MainpObjectList[i] == obj)
+            break;
+    for (unsigned int j = i + 1; j < cObjectList::NumOfWorldObjects; j++)
+        cObjectList::MainpObjectList[j - 1] = cObjectList::MainpObjectList[j];
     cObjectList::NumOfWorldObjects--;
     cObjectList::PhysicalAndCollidablesValid = 0;
 }

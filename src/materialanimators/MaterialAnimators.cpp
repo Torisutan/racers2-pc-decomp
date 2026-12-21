@@ -59,28 +59,16 @@ void cGameManager::AddToShieldAnimator(cRenderObject *obj, float rate)
 
 // cGameManager::RemoveFromShieldAnimator(cRenderObject*)  (OG 0x0045e960, 0x4a bytes; PS2 0x00364ce0)
 // Drop every link for `obj` by SWAP-REMOVE: overwrite the hit with the last live entry and shrink the count,
-// WITHOUT advancing the cursor -- the swapped-in entry must be re-tested, which is why the increment sits in
-// the `else`. Body-confirmed 1:1 against the twin.
+// WITHOUT advancing the cursor -- the swapped-in entry must be re-tested. The PC steps back with `i--` inside
+// the counted loop (OG `dec edx` / `inc edx`); the PS2 decompile shows the same thing folded into an `else`.
 void cGameManager::RemoveFromShieldAnimator(cRenderObject *obj)
 {
-    int n = NumShieldLinks;
-    if (n > 0) {
-        int i = 0;
-        sShieldLink *p = ShieldLinks;
-        sShieldLink *end = &ShieldLinks[n];
-        do {
-            if (p->obj == obj) {
-                --end;
-                p->obj = end->obj;
-                --n;
-                p->rate = end->rate;
-                --i;
-                --p;
-            }
-            ++i;
-            ++p;
-        } while (i < n);
-        NumShieldLinks = n;
+    for (int i = 0; i < NumShieldLinks; i++) {
+        if (ShieldLinks[i].obj == obj) {
+            NumShieldLinks--;
+            ShieldLinks[i] = ShieldLinks[NumShieldLinks];
+            i--;
+        }
     }
 }
 
@@ -91,10 +79,8 @@ void cGameManager::RemoveFromShieldAnimator(cRenderObject *obj)
 // **IT DOES NOT STOP AT THE FIRST HIT.** The OG's `add eax,8` / `dec ecx` / `jnz` runs unconditionally
 // after the store, so a duplicate object gets every one of its links updated. There is no `break`.
 //
-// **THE LOOP IS A PLAIN `for`, NOT THE HAND-WRITTEN GUARD ITS SIBLING RemoveFromShieldAnimator USES.**
-// The OG opens `test ecx,ecx` / `jle` in front of a bottom-tested `dec`/`jnz` loop, which is exactly what
-// /O2 makes of a `for` (35h/35i). A sibling in the same file transfers vocabulary, not structure (35e), so
-// the guard here follows the OG's own shape rather than the neighbour's.
+// The loop is a plain `for`: the OG's `test ecx,ecx` / `jle` in front of a bottom-tested `dec`/`jnz` loop is
+// what /O2 makes of one.
 //
 // The OG walks a cursor that starts at `&ShieldLinks[0].rate` and reads the object back through
 // `[eax-4]`; that is MSVC's own strength reduction of the array index, not a source-level base pointer.
@@ -132,23 +118,12 @@ void cGameManager::AddToTankTrackAnimator(cRenderObject *obj, cMobilePhysics *ph
 // the count writeback entirely.
 void cGameManager::RemoveFromTankTrackAnimator(cRenderObject *obj)
 {
-    int n = NumTankTrackLinks;
-    int i = 0;
-    if (n > 0) {
-        sTankTrackLink *p = TankTrackLinks;
-        sTankTrackLink *end = &TankTrackLinks[n];
-        do {
-            if (p->obj == obj) {
-                --end;
-                *p = *end;
-                --n;
-                --i;
-                --p;
-            }
-            ++i;
-            ++p;
-        } while (i < n);
-        NumTankTrackLinks = n;
+    for (int i = 0; i < NumTankTrackLinks; i++) {
+        if (TankTrackLinks[i].obj == obj) {
+            NumTankTrackLinks--;
+            TankTrackLinks[i] = TankTrackLinks[NumTankTrackLinks];
+            i--;
+        }
     }
 }
 
