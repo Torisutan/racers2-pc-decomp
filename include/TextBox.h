@@ -52,7 +52,6 @@ struct cTextBoxManager : cObject {
 // stores the vtable and tail-calls the cObject base dtor (0x004a2ed0).
 // --- cTextBox::CheckForButtonString support ---------------------------------------------------
 // The 3 special button-token strings the scan compares against (table @0x00541b1c, end 0x00541b28).
-extern const char *g_tbSpecialStrings[3];   // 0x00541b1c
 struct sLegoControllerMappings;             // opaque; only passed by const-ref
 #include "Secondaries.h"   // cSecondaryManager + g_secondaryManager @0x00554470
 

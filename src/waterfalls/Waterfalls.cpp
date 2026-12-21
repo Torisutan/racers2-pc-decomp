@@ -403,10 +403,9 @@ void cWaterFall::Render()
     if (attachA == 0)
         return;
 
-    char *cam = (char *)gCurrentCamera;
     Vector *pos = &vecCC;
     if (gCurrentCamera->GetZOrder(pos) + radius > 0.1f
-     && IsSphereInside(radius, cam, pos)) {
+     && IsSphereInside(gCurrentCamera->m_cullingPlanes, pos, radius)) {
         cObject *obj = attachA;
         cWaterSheet *cap = attachB;
 
@@ -434,13 +433,9 @@ void cWaterFall::Render()
 // -- and note the depth key comes from a DIFFERENT point, @+0x8c, not the position that was culled.
 void cSteamPoint::Render()
 {
-    // The camera IS hoisted into a local even though the OG loads 0x00679ef0 TWICE. **Removing the hoist
-    // to honour Rule 6 was MEASURED WORSE (15v): 68.4% -> 57.1%.** Rule 6 says the OG's re-read is real,
-    // but it does not follow that a source-level cache reproduces worse code -- here it reproduces better.
-    char *cam = (char *)gCurrentCamera;
     Vector *pos = &m_pos;
     if (gCurrentCamera->GetZOrder(pos) + m_radius > 0.1f
-     && IsSphereInside(m_radius, cam, pos)) {
+     && IsSphereInside(gCurrentCamera->m_cullingPlanes, pos, m_radius)) {
         // gpRenderer is loaded TWICE by the OG (Rule 6) -- and unlike ThunderBall there is no `z -= 10`.
         int z = gpRenderer->GetZOrder(&m_keyPos);
         gpRenderer->device->DrawBatch(5, 0, this, z);

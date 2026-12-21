@@ -1876,24 +1876,23 @@ void cLegoCar::SetFeedback(float amount)
 // FIELDS (30.11.2026): +0x178 is the physics subobject's m_mass (+0x58 + 0x120) and +0x100..+0x108 its
 // m_linMomentum (+0x58 + 0xa8) -- so this is an IMPULSE along the forward axis, scaled by the mass. Slot 6
 // of the subobject is cMobilePhysics::GetRotationMat.
+// The constant is a named one, loaded first; 0x00531584 has this one reader and follows g_boostDecayRate. PS2 inlines it.
+static const float SpeedBoostScale = 25.0f;   // 0x00531584 [inferred]
+
+// [inferred] A by-value getter: the OG builds the whole column before it scales it.
+static inline Vector GetForward(const Matrix &m)
+{
+    return Vector(m.m[2], m.m[5], m.m[8]);
+}
+
 void cLegoCar::SpeedBoost(float amount)
 {
-    // Computed BEFORE the vcall, exactly as the OG does -- `fld [25.0]; fmul <arg>; fmul [ebx+0x178]`
-    // left-associated, then straight out to the dead argument slot.
-    float s = 25.0f * amount * m_mass;
+    float s = SpeedBoostScale * amount;
+    s *= m_mass;
 
     Matrix m = *MobilePhysics()->GetRotationMat();
-
-    // The OG frame (sub esp,0x30) is the 36-byte matrix copy plus a 12-byte Vector: it builds the forward
-    // column into that Vector (m[5]/m[8] spilled, m[2] kept on x87), scales it, then adds it to the
-    // momentum. Named floats or inline subscripts give a 36-byte frame (51-56%); this Vector form is 79.5%.
-    // Residual: the OG multiplies 25.0f*amount before the mass and scales the Vector after building it;
-    // VC6 here folds the scale into the loads. An extern 25.0f pool global reaches 82.1% but is
-    // unevidenced (0x531584 is undeclared), so the literal stays. PS2 0x2856c0 reads the matrix directly.
-    Vector f(m.m[2], m.m[5], m.m[8]);
-    f.x *= s;
-    f.y *= s;
-    f.z *= s;
+    Vector f = GetForward(m);
+    f *= s;
     m_linMomentum += f;
 }
 

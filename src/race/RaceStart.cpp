@@ -573,8 +573,7 @@ void cStartLights::Shutdown()
 
 #include "CullingPlanes.h"   // IsSphereInside -- INLINED at every PC call site (proven byte-exact 15u)
 
-// gCurrentCamera (0x00679ef0) comes typed from Camera.h; CullingPlanes.h's inline IsSphereInside takes the camera
-// as a parameter, so the call below hands it over as the byte base it walks.
+// gCurrentCamera (0x00679ef0) comes typed from Camera.h.
 
 // cStartLights::Render()  (OG 0x0040ef50, 0xb7; vtable 0x0052f900 slot 2) -- draw the light bank once
 // the sequence is armed, all six slots are live, and the bank survives the camera frustum cull.
@@ -608,7 +607,7 @@ void cStartLights::Render()
         return;
     if ((float)key + 10.0f <= 0.1f)
         return;
-    if (!IsSphereInside(10.0f, (char *)gCurrentCamera, &m_particles[0]->m_pos))
+    if (!IsSphereInside(gCurrentCamera->m_cullingPlanes, &m_particles[0]->m_pos, 10.0f))
         return;
     gpRenderer->device->DrawBatch(4, 0, this, key);
 }

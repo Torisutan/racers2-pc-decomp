@@ -74,24 +74,14 @@ void cLegoFontManager::DestroyFonts(int mode)
     case 2:  lo = 1; hi = 1; break;
     default: lo = 0; hi = 2; break;
     }
-    cFont **slot = &m_fonts[hi];
     for (int j = hi; j >= lo; j--) {
-        cFont *font = *slot;
-        if (font != 0) {
-            int i = font->m_numTextures - 1;
-            if (i >= 0) {
-                int *tex = &font->m_textures[i];
-                int n = i + 1;
-                do {
-                    gpRenderer->UnloadTexture(*tex, 1);
-                    tex--;
-                    n--;
-                } while (n != 0);
-            }
+        cFont *font = m_fonts[j];
+        if (font) {
+            for (int i = font->m_numTextures - 1; i >= 0; i--)
+                gpRenderer->UnloadTexture(font->m_textures[i], 1);
             operator delete(font);
-            *slot = 0;
+            m_fonts[j] = 0;
         }
-        slot--;
     }
 }
 

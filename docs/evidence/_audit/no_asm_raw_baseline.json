@@ -1,8 +1,5 @@
 {
  "counts": {
-  "include/CullingPlanes.h": {
-   "RAWCAST": 4
-  },
   "src/bonusgame/BonusGamesCommon.cpp": {
    "RAWCAST": 1
   },

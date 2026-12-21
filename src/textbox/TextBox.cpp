@@ -212,14 +212,14 @@ cTextBox *cTextBoxManager::StartTextBox(unsigned short *wstr, const void *p1, co
 // Body-confirmed vs PS2 0x340210.
 int cTextBox::CheckForButtonString(const unsigned short *text, unsigned short *&out)
 {
-    int i = 0;
-    const char **tbl = g_tbSpecialStrings;
-    for (;;) {
-        const char *s = *tbl;
+    static const char *SpecialStrings[3] = { "~~ACC", "~~BRK", "~~REV" };   // 0x00541b1c (PS2 SpecialStrings$2132)
+
+    for (int i = 0; i < 3; i++) {
+        const char *s = SpecialStrings[i];
         bool match = true;
         int n = 0;
         const unsigned short *p = text;
-        while (*s != 0) {
+        while (*s) {
             n++;
             if (*s++ != *p++) {
                 match = false;
@@ -227,14 +227,12 @@ int cTextBox::CheckForButtonString(const unsigned short *text, unsigned short *&
             }
         }
         if (match) {
-            out = gTheGameManager.m_secondaryMgr->GetButtonString(gpGameData->m_mappings[m_character], i);
+            cSecondaryManager *mgr = gTheGameManager.m_secondaryMgr;
+            out = mgr->GetButtonString(gpGameData->m_mappings[m_character], i);
             return n;
         }
-        i++;
-        tbl++;
-        if (i >= 3)
-            return 0;
     }
+    return 0;
 }
 
 // cTextBox::SplitUpText(unsigned short *, const sPoint &)  (OG 0x004385c0, 0x378; PS2

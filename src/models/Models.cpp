@@ -959,7 +959,7 @@ void cModel::RenderShadowVolume(cRenderObject &object) const
     if (m_shadowInfo) {
         float radius = m_radius;
         radius += 50.0f;
-        if (IsSphereInside(radius, (char *)gCurrentCamera, &object.m_position))
+        if (IsSphereInside(gCurrentCamera->m_cullingPlanes, &object.m_position, radius))
             gpRenderer->shadowCache->Add((eRenderType)1, &object, 0, 0);
     }
 }

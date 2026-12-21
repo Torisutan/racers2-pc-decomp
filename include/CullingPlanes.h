@@ -17,9 +17,10 @@
 // So BOTH forms exist in the PC image and both are correct: the inline one below for the three TUs that
 // inline it, and the real member declared just under it for callers that call it.
 //
-// The inline free function keeps its `(radius, cam, pos)` parameter order because three TUs reproduce it
-// byte-for-byte that way. The out-of-line member takes `(pos, radius)` with `this` already at `cam+0x270`,
-// which is the ORACLE's signature: cCullingPlanes::IsSphereInside(const Vector*,float).
+// LR2.MAP lists IsSphereInside__14cCullingPlanesFPC6Vectorf as `multidef` (.mwcats copies in ten objects), so the dev
+// function is a class inline. VC6 only emits the 0x004aa730 copy from a caller that does not expand it, and that is
+// cObject::IsVisible, whose body is not finished. Until then the member stays defined in ObjectRendering.cpp and the
+// callers that expand it use the free inline below, same body (journal issphereinside-inline).
 //
 // THE PLANE BLOCK hangs off the current camera and is DERIVED FROM THE LISTING ONLY -- the oracle has no
 // `cCullingPlanes` symbol, so this layout is PC evidence, not attestation:
@@ -27,34 +28,6 @@
 //   POSITIONS at cam+0x270+0x48 + i*12     (two PARALLEL arrays sharing ONE cursor, stride 12)
 //   cam+0x300 holds the **END POINTER**, not a count.
 //
-// The camera is passed in rather than read from a global here on purpose: `gCurrentCamera` (0x00679ef0) is
-// declared with a different pointer type in almost every TU that touches it (cCamera* in Camera.cpp,
-// void* in GenMobile.cpp), so declaring it in a shared header would collide. Each caller keeps its own
-// extern and hands the pointer over.
-//
-// Three source shapes below are load-bearing and were each measured in 15u -- do not "clean them up":
-//   * `cam += 0x270` MUTATES the parameter, which emits `add reg,624`; a fresh `char *p = cam + 0x270`
-//     emits `lea reg2,[reg+624]` instead.
-//   * the dot product is THREE statements, not one expression: collapsed, VC6 evaluates it z,y,x; split,
-//     it evaluates x,y,z like the OG.
-//   * the OG biases its cursor (`lea ecx,[eax+80]`, negative displacements, `lea eax,[ecx-80]` to
-//     un-bias). Writing that bias into the source is MEASURED INERT -- VC6 canonicalises it straight back
-//     to this form, byte for byte. Leave it alone.
-inline int IsSphereInside(float radius, char *cam, const Vector *pos)
-{
-    char *end  = *(char **)(cam + 0x300);
-    cam += 0x270;
-    float negR = -radius;
-    while (cam < end) {
-        float d = (pos->x - *(float *)(cam + 0x48)) * *(float *)(cam + 0x00);
-        d = d + (pos->y - *(float *)(cam + 0x4c)) * *(float *)(cam + 0x04);
-        d = d + (pos->z - *(float *)(cam + 0x50)) * *(float *)(cam + 0x08);
-        if (d <= negR)          // `test ah,0x41` + `jnz` TAKEN => bail on `<=`
-            return 0;
-        cam += 12;
-    }
-    return 1;
-}
 
 // The real, out-of-line member (OG 0x004aa730; PS2 IsSphereInside__14cCullingPlanesFPC6Vectorf 0x20d000).
 // `this` is the plane block itself, i.e. `cam + 0x270`, so the end pointer the inline form reads at
@@ -89,5 +62,25 @@ struct cCullingPlanes {
         return 1;
     }
 };
+
+// Load-bearing: the dot product is THREE statements (as one expression VC6 evaluates it z,y,x), and normals and points
+// are walked by two pointers (one cursor over both loses the OG's `lea ecx,[eax+80]`).
+inline int IsSphereInside(const cCullingPlanes &planes, const Vector *pos, float radius)
+{
+    const Vector *normal = planes.m_normal;
+    const Vector *point = planes.m_point;
+    const Vector *end = planes.m_normalEnd;
+    float negR = -radius;
+    while (normal < end) {
+        float d = (pos->x - point->x) * normal->x;
+        d = d + (pos->y - point->y) * normal->y;
+        d = d + (pos->z - point->z) * normal->z;
+        if (d <= negR)
+            return 0;
+        normal++;
+        point++;
+    }
+    return 1;
+}
 
 #endif // LR2_CULLINGPLANES_H

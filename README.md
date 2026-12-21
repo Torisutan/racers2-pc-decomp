@@ -20,22 +20,22 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **35.4 %** of game code bytes `###########...................`  
-Byte-identical: **70.8 %** of game functions `#####################.........`
+Byte-identical: **35.5 %** of game code bytes `###########...................`  
+Byte-identical: **70.9 %** of game functions `#####################.........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,109 (70.8 %) | 374,072 (35.4 %) |
-| Reimplemented, accepted near-match | 106 | 28,857 |
-| Written, not yet byte-identical | 428 | 274,458 |
+| Byte-identical with the original | 5,114 (70.9 %) | 374,793 (35.5 %) |
+| Reimplemented, accepted near-match | 108 | 29,161 |
+| Written, not yet byte-identical | 421 | 273,433 |
 | Not yet written | 1,572 | 379,239 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
-- Last full byte-accuracy gate: PASS (2026-12-21)
+- Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 19
 - PS2 functions paired with their PC counterpart: 3,434 of 5,646 (60.8 %)
 
@@ -58,7 +58,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/AdventurersBonusGame.cpp` | 14/14 | 100.0 % |
 | `src/bonusgame/ArcticBonusGame.cpp` | 16/17 | 53.1 % |
 | `src/bonusgame/BonusGamePickups.cpp` | 28/29 | 87.5 % |
-| `src/bonusgame/BonusGamesCommon.cpp` | 48/57 | 54.6 % |
+| `src/bonusgame/BonusGamesCommon.cpp` | 49/57 | 57.2 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
 | `src/bonusgame/BonusVortex.cpp` | 30/31 | 56.0 % |
 | `src/bonusgame/BonusgameAI.cpp` | 15/18 | 43.5 % |
@@ -79,7 +79,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/camera/CinematicSpline.cpp` | 7/7 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 12/12 | 100.0 % |
 | `src/car/Car.cpp` | 14/14 | 100.0 % |
-| `src/car/LegoCar.cpp` | 56/77 | 21.6 % |
+| `src/car/LegoCar.cpp` | 57/77 | 22.3 % |
 | `src/car/LegoCarBricks.cpp` | 38/43 | 66.3 % |
 | `src/car/LegoWheel.cpp` | 24/28 | 26.0 % |
 | `src/car/Wheel.cpp` | 17/20 | 31.5 % |
@@ -139,7 +139,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/file/IDXFileSystem.cpp` | 0/1 | 0.0 % |
 | `src/firework/FireWorks.cpp` | 18/20 | 30.3 % |
 | `src/flare/cFlare.cpp` | 10/12 | 53.9 % |
-| `src/font/Font.cpp` | 4/6 | 23.9 % |
+| `src/font/Font.cpp` | 5/6 | 48.4 % |
 | `src/fonts/Fonts.cpp` | 5/6 | 75.0 % |
 | `src/force/BaseForceObjects.cpp` | 10/11 | 64.3 % |
 | `src/force/ForceObjects.cpp` | 10/11 | 58.3 % |
@@ -270,7 +270,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/terrain/TerrainGeneric.cpp` | 23/37 | 24.2 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 15/29 | 19.5 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
-| `src/textbox/TextBox.cpp` | 45/48 | 43.3 % |
+| `src/textbox/TextBox.cpp` | 46/48 | 46.1 % |
 | `src/textures/Textures.cpp` | 33/35 | 67.9 % |
 | `src/tgareader/TGAReader.cpp` | 6/6 | 100.0 % |
 | `src/thruster/ThrusterMobile.cpp` | 10/11 | 27.1 % |
@@ -298,7 +298,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponShockwave.cpp` | 24/29 | 42.1 % |
 | `src/weapons/WeaponSlizer.cpp` | 59/65 | 56.3 % |
 | `src/weapons/WeaponStealth.cpp` | 24/24 | 100.0 % |
-| `src/weapons/WeaponThunderBall.cpp` | 16/19 | 50.6 % |
+| `src/weapons/WeaponThunderBall.cpp` | 17/19 | 61.4 % |
 | `src/weapons/WeaponsManager.cpp` | 32/33 | 97.9 % |
 | `src/weapons/WeaponsManagerCtor.cpp` | 0/1 | 0.0 % |
 | `src/world/World.cpp` | 3/3 | 100.0 % |

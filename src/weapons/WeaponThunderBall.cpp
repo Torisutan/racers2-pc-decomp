@@ -206,11 +206,7 @@ int cWeaponThunderBall::RadiusCollisionCheck(int stage, int damage)
 // survives, key it into the renderer's draw list by depth, biased 10 nearer and clamped at zero.
 void cWeaponThunderBall::Render()
 {
-    // Hoisted: the OG's FIRST instruction after the frame is `mov eax,[0x00679ef0]` -- the camera is
-    // loaded BEFORE `this` is parked in edi. Reading the radius off `this` first costs eax (and with it
-    // the 1-byte `a1` short encoding that only exists for eax).
-    char *cam = (char *)gCurrentCamera;
-    if (IsSphereInside(m_radius, cam, &m_centre)) {
+    if (IsSphereInside(gCurrentCamera->m_cullingPlanes, &m_centre, m_radius)) {
         int z = gpRenderer->GetZOrder(&m_centre);
         z = z - 10;
         if (z < 0)

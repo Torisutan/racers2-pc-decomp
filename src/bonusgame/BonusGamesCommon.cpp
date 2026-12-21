@@ -78,13 +78,13 @@ void cBonusGameManager::FreeTextures()
 // texture (texA). Helper setters keep FUN_ local names (no PS2 symbols recovered for them).
 void cBonusGameManager::InitScoreHUDItems()
 {
-    cHUDPositions *items = &gTheGameManager.m_hudMgr->hudPositions;
-    m_scoreText->SetPosition(*(const sPoint *)items->GetHUDPosition(0x45), -1);
-    m_scoreText->SetFont(*(cFont *)gTheGameManager.m_fontMgr->m_fonts[3]);
+    cHUDManager *hud = gTheGameManager.m_hudMgr;
+    m_scoreText->SetPosition(*(const sPoint *)hud->hudPositions.GetHUDPosition(0x45), -1);
+    m_scoreText->SetFont(*gTheGameManager.m_fontMgr->m_fonts[3]);
     m_scoreText->SetLayer(4);
-    m_scoreTextScale = *(float *)items->GetHUDPosition(0x46);
-    m_scoreOverlay->SetPosition(*(const sPoint *)items->GetHUDPosition(0x43));
-    m_scoreOverlay->SetSize(*(const sPoint *)items->GetHUDPosition(0x44));
+    m_scoreTextScale = *(float *)hud->hudPositions.GetHUDPosition(0x46);
+    m_scoreOverlay->SetPosition(*(const sPoint *)hud->hudPositions.GetHUDPosition(0x43));
+    m_scoreOverlay->SetSize(*(const sPoint *)hud->hudPositions.GetHUDPosition(0x44));
     m_scoreOverlay->SetTexturePage(texA);
 }
 
