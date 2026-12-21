@@ -27,23 +27,23 @@ Byte-identical: **66.6 %** of game functions `####################..........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,803 (66.6 %) | 350,680 (33.2 %) |
+| Byte-identical with the original | 4,804 (66.6 %) | 350,685 (33.2 %) |
 | Reimplemented, accepted near-match | 106 | 29,150 |
 | Written, not yet byte-identical | 502 | 282,595 |
-| Not yet written | 1,804 | 394,201 |
+| Not yet written | 1,803 | 394,196 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-21)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 44
-- PS2 functions paired with their PC counterpart: 3,434 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,434
 
 <details><summary>Per source file</summary>
 
 | Source file | Functions byte-identical | Bytes byte-identical |
 |---|---:|---:|
-| `src/actorfactory/ActorFactory.cpp` | 25/25 | 100.0 % |
+| `src/actorfactory/ActorFactory.cpp` | 26/26 | 100.0 % |
 | `src/ai/AISystem.cpp` | 62/71 | 48.6 % |
 | `src/ai/BergAI.cpp` | 23/23 | 100.0 % |
 | `src/ai/CarAI.cpp` | 40/55 | 23.9 % |
