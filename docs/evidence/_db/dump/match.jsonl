@@ -1409,6 +1409,7 @@
 [4303712, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/menu_items/MenuItems.cpp:1027 cMouseControl *mouse = *(cMouseControl **)(((char *)g_secondaryManager) + 0x7c);"]
 [4303712, "src/menu_items/MenuItems.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T12:05:42", null]
 [4303856, null, "base", null, null, 75.8, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T2 length |delta|<=1, T3 changed<=4, T5 skeleton>=90"]
+[4303856, "src/menu_items/MenuItems.cpp", "sp5", null, null, 93.8, 100.0, "NEAR-OK", "accept_near", "2026-12-21T20:19:46", "NEAR-OK policy 27.11.2026: skel 93.8 regnorm 93.8 cf 100.0 changed 3/32 comp {'REGISTER_ALLOC': 1, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]
 [4303952, null, null, null, null, null, null, "FLOOR-RAW", "rematch_rows", "2026-12-03T21:04:57", "CHARARITH (widened ratchet 03.12.2026): f68 + idx*0x18 String24 array"]
 [4303952, "src/menu_items/MenuItems.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T07:58:08", null]
 [4304080, "src/menu_items/MenuItems.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T06:13:48", null]

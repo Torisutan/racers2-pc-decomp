@@ -815,13 +815,15 @@ void cSlider::SetMessageText()
 // and keep the one whose distance from the target is smallest. Returns that notch's INDEX and writes its
 // VALUE through the reference. The initial best distance is 1000.0f, larger than any distance the walk can
 // produce, so the first notch always wins the first comparison.
+// NEAR-OK 93.8 (21.12): the remaining diff is the OG parking est in the dead out argument slot (no frame
+// push). Local order besti/i/out/best is a lever without dev evidence (75.8 -> 93.8) [unevidenced].
 int cSlider::FindNearestNotchValue(float target, float &out)
 {
     float v = g_zero52f2f0;
     int besti = 0;
     int i = 0;
-    float best = 1000.0f;
     out = 0.0f;
+    float best = 1000.0f;
     do {
         float d = (float)fabs(v - target);
         if (d < best) {
