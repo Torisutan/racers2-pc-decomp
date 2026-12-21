@@ -320,16 +320,16 @@ cRenderBGRA cRenderer::ConvertHSVToBGR(int h, int s, int v)
 
 // cRenderer::AddTerrainToShadowList(cTerrain2*)  (OG 0x004be5b0) — append to the projected-shadow
 // terrain growable-array. Twin of PS2 @SLES 0x2f7620.
-// INSTRUCTION-SELECTION FLOOR (not blessed; base 26%, all backends 26%, control-flow 100% -> logic
-// correct): the OG materializes the full slot address (imul;add;mov[eax]) before the count++ (which
-// clobbers the index reg); MSVC-base here stores count first then base-indexes ([edx+eax]). No source
-// shape recovers the OG order.
+// The slot pointer is formed before the count bump, the same append idiom as cForceObjects' contact records
+// (src/force/ForceObjects.cpp, byte-identical); that gives the OG's imul/add before the inc. Writing count first
+// (the PS2 decompile's order; GCC is free to reorder it) was the old 26% 'instruction-selection floor'.
+// Lever evidence: PC idiom precedent only, the PS2 twin cannot show it [unevidenced in PS2].
 void cRenderer::AddTerrainToShadowList(void *terrain)
 {
     cSimpleList *l = terrainShadowList;
-    int i = l->count;
-    l->count = i + 1;
-    *(void **)(l->data + l->stride * i) = terrain;
+    void **slot = (void **)(l->data + l->stride * l->count);
+    l->count++;
+    *slot = terrain;
 }
 
 // cRenderer::RemoveTerrainFromShadowList(cTerrain2*)  (OG 0x004be5e0, 0x62 bytes, `ret 4` at 0x004be63f

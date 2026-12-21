@@ -27,9 +27,9 @@ Byte-identical: **66.6 %** of game functions `####################..........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,807 (66.6 %) | 350,797 (33.2 %) |
+| Byte-identical with the original | 4,808 (66.6 %) | 350,831 (33.2 %) |
 | Reimplemented, accepted near-match | 106 | 29,150 |
-| Written, not yet byte-identical | 499 | 282,483 |
+| Written, not yet byte-identical | 498 | 282,449 |
 | Not yet written | 1,803 | 394,196 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-21)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 44
-- PS2 functions paired with their PC counterpart: 3,434
+- PS2 functions paired with their PC counterpart: 3,434 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -230,7 +230,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/rain/Rain.cpp` | 12/12 | 100.0 % |
 | `src/random/Random.cpp` | 5/5 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 6/6 | 100.0 % |
-| `src/render/Renderer.cpp` | 15/24 | 35.9 % |
+| `src/render/Renderer.cpp` | 16/24 | 36.9 % |
 | `src/render/Rendering.cpp` | 98/124 | 50.5 % |
 | `src/render/VertexBuffers.cpp` | 18/23 | 62.1 % |
 | `src/renderobject/RenderObject.cpp` | 12/13 | 77.9 % |
