@@ -28,16 +28,16 @@ Byte-identical: **66.5 %** of game functions `####################..........`
 | Stage | Functions | Code bytes |
 |---|---:|---:|
 | Byte-identical with the original | 4,797 (66.5 %) | 350,227 (33.1 %) |
-| Reimplemented, accepted near-match | 103 | 28,699 |
+| Reimplemented, accepted near-match | 104 | 28,878 |
 | Written, not yet byte-identical | 508 | 282,973 |
-| Not yet written | 1,807 | 394,727 |
+| Not yet written | 1,806 | 394,548 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-21)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 44
-- PS2 functions paired with their PC counterpart: 3,434
+- PS2 functions paired with their PC counterpart: 3,434 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -183,7 +183,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/memory/Memory.cpp` | 14/20 | 36.5 % |
 | `src/menu/Menu.cpp` | 85/92 | 21.8 % |
 | `src/menu/MenuCtor.cpp` | 5/6 | 52.3 % |
-| `src/menu_box/MenuBox.cpp` | 48/51 | 57.4 % |
+| `src/menu_box/MenuBox.cpp` | 48/52 | 54.0 % |
 | `src/menu_items/MenuItems.cpp` | 56/59 | 90.2 % |
 | `src/messagebox/MessageBox.cpp` | 4/4 | 100.0 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 13/13 | 100.0 % |
