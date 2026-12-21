@@ -15,45 +15,57 @@ void operator delete(void *p);                  // 0x004a41b0
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 
 // cEffectSkidmarks — only the fields the reconstructed leaves touch are modelled (offsets shared with PS2).
-// One skidmark quad record (0x50 bytes). Its field-fill helper is a PC-only extraction: the PS2
-// duplicates the whole fill inline in BOTH arms of StartSkidmark, so 0x00479f30 has no PS2 name.
-// Called __thiscall on the SLOT address with the four StartSkidmark args plus the owning effect.
-struct Vector;
-struct cBGRA;
-struct cEffectSkidmarks;
-struct sSkidQuad {
-    char _pad[0x44];
-    int  inUse;         // +0x44  0 = free slot (StartSkidmark reuses the first free one) [name inferred]
-    char _pad48[0x50 - 0x48];
-    void Fill(float t, const Vector &a, const Vector &b, const cBGRA &c, cEffectSkidmarks *owner);
-    void Close();       // 0x0047a200 (PS2 cWheelTrack::Close) -- clears the record
-};
-
-// cWheelTrack -- one wheel's trail-strip builder (LR2.MAP Skidmark.cpp: __ct__11cWheelTrackFv,
-// CalculateDirections, GenerateStrip). Layout from the ctor (PC 0x00479e80, PS2 0x002fa650 -- 0x50 bytes
-// touched: an int, a 2-Vector array (PS2 array-ctor loop), a cBGRA, three Vectors, three ints). Member
-// names [inferred].
+//
+// ROLES SETTLED 21.12.2026 from PS2 AddSkidmark 0x2fb230 / GenerateStrip 0x2fa6e0 / SetQuad 0x2fa280:
+//   * the 0x50-byte records the effect owns (+0x04, one per live trail, handle = index) are **cWheelTrack**s;
+//   * **sSkidQuad** is the 0x64-byte quad GenerateStrip fills on AddSkidmark's stack and SetQuad then writes
+//     into the render group: a ring index, four corners, four colours, four UVs (PS2 runs the three array
+//     ctor loops for it). This header used to hang the 0x50 layout on sSkidQuad.
 #include "Maths.h"
 #include "BGRA.h"
+#include "TextureUV.h"
+struct cEffectSkidmarks;
+struct cRenderGroup;
+
+struct sSkidQuad {
+    int        m_index;        // +0x00 ring quad index (the track's m_quadIndex)
+    Vector     m_pos[4];       // +0x04 last edge (two), then new edge (two)
+    cBGRA      m_colour[4];    // +0x34
+    cTextureUV m_uv[4];        // +0x44 (0,V0) (1,V0) (0,V1) (1,V1)
+    int SetQuad(cRenderGroup *group);   // 0x00479bc0 (PS2 SetQuad__9sSkidQuadFP12cRenderGroup 0x2fa280)
+};
+typedef char sSkidQuad_size[(sizeof(sSkidQuad) == 0x64) ? 1 : -1];
+
+// cWheelTrack -- one wheel's trail (LR2.MAP Skidmark.cpp: __ct__11cWheelTrackFv, CalculateDirections,
+// GenerateStrip). Layout from the ctor (PC 0x00479e80, PS2 0x002fa650) and GenerateStrip: the width the strip
+// length is divided by, the last edge's two points and colour, three working Vectors, the in-use word
+// StartSkidmark tests, the ring quad index and the running texture V. Member names [inferred].
 struct cWheelTrack {
-    int    m_numPoints;    // +0x00
-    Vector m_points[2];    // +0x04
-    cBGRA  m_colour;       // +0x1c
+    float  m_width;        // +0x00 GenerateStrip divides the step length by it
+    Vector m_points[2];    // +0x04 last edge (left, right)
+    cBGRA  m_colour;       // +0x1c last edge colour
     Vector m_dirA;         // +0x20
     Vector m_dirB;         // +0x2c
     Vector m_dirC;         // +0x38
-    int    m_44;           // +0x44
-    int    m_48;           // +0x48
-    int    m_4c;           // +0x4c
+    int    m_inUse;        // +0x44 0 = free slot (StartSkidmark reuses the first free one)
+    int    m_quadIndex;    // +0x48 GetNewQuadIndex result, copied into sSkidQuad::m_index
+    float  m_texV;         // +0x4c running texture V along the trail
     cWheelTrack();         // 0x00479e80 (PS2 0x002fa650)
+    // PC-only extraction of StartSkidmark's inline open (the PS2 duplicates it in both arms): no PS2 name.
+    void Fill(float t, const Vector &a, const Vector &b, const cBGRA &c, cEffectSkidmarks *owner); // 0x00479f30
+    void Close();          // 0x0047a200
+    int  CalculateDirections(const Vector &a, const Vector &b, Vector &side, Vector &step);  // PS2 0x2fa3f0
+    int  GenerateStrip(sSkidQuad &quad, const Vector &a, const Vector &b, const cBGRA &c,
+                       cEffectSkidmarks *owner);   // 0x0047a000 (PS2 0x2fa6e0)
 };
+typedef char cWheelTrack_size[(sizeof(cWheelTrack) == 0x50) ? 1 : -1];
 
 #include "EffectRenderer.h"   // cEffectRenderer (converted 08.12.2026 from a flat view)
 struct cEffectSkidmarks : cEffectRenderer {
     // CORRECTED 2026-07-29: +0x04 is the QUAD BUFFER POINTER, not a count — StartSkidmark walks it as
     // `*(this+4) + i*0x50` and the old comment ("0 until Initialise allocates") was already describing a
     // pointer. IsInitialised's `!= 0` test is unchanged in meaning (a null-buffer check).
-    sSkidQuad   *quads;       // +0x04  quad buffer (0 until Initialise allocates)
+    cWheelTrack *m_tracks;    // +0x04  one cWheelTrack per live trail, handle = index (0 until Initialise allocates)
     int          quadCount;   // +0x08  live-quad count
     unsigned int writeIndex;  // +0x0c  ring write cursor (GetNewQuadIndex)
     int          m_ringQuads; // +0x10  quad count Reset replays (x4 vertices); GetNumRingQuads clamps the cursor by it [inferred]

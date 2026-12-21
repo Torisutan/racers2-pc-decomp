@@ -28,15 +28,15 @@ Byte-identical: **66.3 %** of game functions `####################..........`
 | Stage | Functions | Code bytes |
 |---|---:|---:|
 | Byte-identical with the original | 4,781 (66.3 %) | 347,580 (32.9 %) |
-| Reimplemented, accepted near-match | 101 | 28,398 |
-| Written, not yet byte-identical | 513 | 283,640 |
-| Not yet written | 1,820 | 397,008 |
+| Reimplemented, accepted near-match | 102 | 28,608 |
+| Written, not yet byte-identical | 514 | 284,149 |
+| Not yet written | 1,818 | 396,289 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-21)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 44
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 21
 - PS2 functions paired with their PC counterpart: 3,434 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
@@ -123,7 +123,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/effects/EffectsManager.cpp` | 9/9 | 100.0 % |
 | `src/effects/FlameTrail.cpp` | 15/20 | 28.4 % |
 | `src/effects/FlareFX.cpp` | 9/11 | 50.7 % |
-| `src/effects/Skidmark.cpp` | 15/17 | 93.5 % |
+| `src/effects/Skidmark.cpp` | 15/19 | 58.0 % |
 | `src/effects/Sparkles.cpp` | 6/7 | 50.1 % |
 | `src/effects/Wind.cpp` | 3/3 | 100.0 % |
 | `src/engine/EngineLinking.cpp` | 3/3 | 100.0 % |

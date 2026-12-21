@@ -404,122 +404,41 @@ void cWeaponSlizer::Render()
         pp++;
     } while (--n);
 
-    char *blk = (char *)this + 0x10a4;
-    int   i   = 0;
-    char *v   = blk + 0x1c;
-    char *rec = (char *)this + 0x2d8;
+    // The trail quads, typed (17.12.2026 raw cleanup): PS2 0x2fc4b0 walks m_segments and m_trailPolys with two
+    // cursors, copies the slot's edges into v[0]/v[1] and splats one alpha byte into both colours, then fills
+    // v[2]/v[3] from the previous slot (or repeats this slot's edges when that one is dead or is the slot being
+    // laid this frame -- a collapsed quad) and draws it.
+    sRenderQuad *seg = m_segments;
+    sSlizerTrailPoly *poly = m_trailPolys;
+    int i = 0;
     do {
-        if (*(float *)rec > 0.0f) {
-            // MEASURED DEAD (tick 43m): hoisting `col2` up here to share `col`'s scope -- to stop VC6
-            // coalescing the two colour quads into ONE slot and so buy the missing dword -- is INERT
-            // (52.1%, 149 insns, frame still 0x18). Their lifetimes are disjoint so VC6 merges them
-            // anyway. NOTE the OG's lifetimes are disjoint TOO and it still uses [esp+10h] AND
-            // [esp+14h], so what keeps them apart there is NOT scope. Do not retry via scope.
-            // MEASURED DEAD (tick 43n): `unsigned char cols[2][4]` -- one array, two rows, which VC6
-            // cannot coalesce -- scored 46.3% (from 52.1%) with CONTROL_FLOW 7 -> 32, and CRUCIALLY
-            // **THE FRAME DID NOT GROW: still `sub esp,18h` despite an 8-byte array.** That is the
-            // finding: if an uncoalescable 8-byte object does not enlarge the frame, our shortfall is
-            // NOT the col/col2 merge. See the row -- we are also 13 instructions SHORT of the OG.
-            unsigned char col[4];
-            unsigned char c = (unsigned char)(*(float *)rec * 255.0f);
-            col[0] = c;
-            col[1] = c;
-            col[2] = c;
-            col[3] = c;
-
-            // DIRECT copies off the cursors -- deliberately NOT through named pointer locals.
-            // MEASURED WORSE (tick 14w): the OG's `lea ecx,[rec-0x28]` / `lea edx,[rec-0x1c]` source
-            // pointers and `lea eax,[v-0xc]` / `lea eax,[v+0xc]` destinations LOOK like source-level
-            // pointer variables, but writing them as such scored 38.2% against 52.1% here -- the frame
-            // OVERSHOT to 0x20 (one too many) and CONTROL_FLOW went 7 -> 43. Those `lea`s are the
-            // scheduler's addressing choice, not a construct in the source. Do not retry.
-            // MEASURED DEAD (tick 43m): routing ONLY the first vector through a named pointer local
-            // (`const int *s0 = rec - 0x28`) -- an attempt to buy exactly ONE frame slot, since 14w's
-            // all-four-pointers version OVERSHOT to 0x20 -- is INERT. VC6 CSEs the local away: 52.1%,
-            // 149 insns, frame still `sub esp,18h`, byte-for-byte the same object. Do not retry.
-            // TICK 43o: the OG keeps EXACTLY TWO source pointers live ACROSS the branch --
-            // `lea ecx,[edi-0x28]` / `mov edx,ecx` and `lea edx,[edi-0x1c]` / `mov ebx,edx` are set up
-            // here and are STILL CONSUMED in the else-arm at 0x0048c4bf, which copies through
-            // [ecx]/[ecx+4]/[ecx+8] and [edx]/... . Both vectors are read TWICE (here and in the arm),
-            // which is why 43m's ONE-USE local was CSE'd away and 14w's FOUR pointers overshot.
-            // MEASURED DEAD (tick 43o): spelling those two as shared locals `const int *sa/*sb` used in
-            // BOTH places gave 44.7% skeleton / 37.1% reg-norm (from 52.1/52.1), CONTROL_FLOW 7 -> 11 --
-            // though the instruction count moved 149 -> 151, TOWARD the OG's 162. The frame stayed at
-            // `sub esp,18h`. So the OG's two live pointers are real, but a source-level pointer local is
-            // not how they arise. FOURTH dead spelling on this axis. Do not retry.
-            // TICK 43y -- THE MOST INFORMATIVE RESULT ON THIS ROW, AND IT IS NOT A REVERT-AND-FORGET.
-            // Replacing these six int stores with TWO STRUCT ASSIGNMENTS --
-            //     *(Vector *)(v - 0xc) = *(const Vector *)(rec - 0x28);
-            //     *(Vector *)(v + 0xc) = *(const Vector *)(rec - 0x1c);
-            // -- took the instruction count 149 -> 158 against the OG's 162, closing the deficit from
-            // THIRTEEN short to FOUR. That is the largest structural movement this row has ever had,
-            // and it confirms 43q's lever applies here: the OG's arm at 0x0048c4bf copies through
-            // MATERIALISED ADDRESSES, which is a whole-struct assignment, not element-wise stores.
-            // BUT skeleton fell 52.1% -> 45.0% (reg-norm 37.5%, CF 97.1%). Reverted on the verdict.
-            //
-            // TICK 43z CORRECTS 43y's OWN DESCRIPTION: the head does NOT gain an extra instruction.
-            // Dumping our head with the struct copy applied shows the SAME instructions with the
-            // `mov <reg>,ecx` scheduled ONE SLOT EARLIER (before `push edi` instead of after) and the
-            // three register roles ROTATED:
-            //     OG    push ebx/ebp/esi/edi, mov edi,ecx, lea ebx,[edi+1E0h], mov ebp,30h
-            //     ours  push ebx/ebp/esi,     mov ebp,ecx, push edi, lea edi,[ebp+1E0h], mov ebx,30h
-            //   this=EDI cursor=EBX counter=EBP  (OG)   vs   this=EBP cursor=EDI counter=EBX (ours)
-            // That is a REGISTER-ASSIGNMENT ROTATION -- the same class as the sibling's ESI/EDI swap
-            // (43p), which six spellings failed to control on 0x00405cf0. **The copy construct is
-            // settled and right; what remains is allocation, and that axis is spent on this row.**
-            *(int *)(v - 0xc) = *(int *)(rec - 0x28);
-            *(int *)(v - 0x8) = *(int *)(rec - 0x24);
-            *(int *)(v - 0x4) = *(int *)(rec - 0x20);
-            *(int *)(v + 0xc) = *(int *)(rec - 0x1c);
-            *(int *)(v + 0x10) = *(int *)(rec - 0x18);
-            *(int *)(v + 0x14) = *(int *)(rec - 0x14);
-            *(int *)v = *(int *)col;
-            *(int *)(v + 0x18) = *(int *)col;
-
-            int   prev = (i == 0) ? 0x3f : i - 1;
-            char *prec = (char *)this + prev * 0x38 + 0x2a4;
-            // The alpha is read through its OWN expression indexed off `this`, NOT through `prec` --
-            // the OG emits `fld [this + prev*8 + 0x2d8]` and keeps `prec` purely for the two vectors.
-            // Folding them into one base (`prec + 0x34`) collapses two live values into one.
-            if (m_trailPolys[prev].m_alpha != 0.0f
-                && prev != m_curTrailPoly) {
-                unsigned char col2[4];
-                unsigned char c2 = (unsigned char)(*(float *)rec * 255.0f);
-                col2[0] = c2;
-                col2[1] = c2;
-                col2[2] = c2;
-                col2[3] = c2;
-
-                *(int *)(v + 0x24) = *(int *)(prec + 0xc);
-                *(int *)(v + 0x28) = *(int *)(prec + 0x10);
-                *(int *)(v + 0x2c) = *(int *)(prec + 0x14);
-                *(int *)(v + 0x3c) = *(int *)(prec + 0x18);
-                *(int *)(v + 0x40) = *(int *)(prec + 0x1c);
-                *(int *)(v + 0x44) = *(int *)(prec + 0x20);
-                *(int *)(v + 0x30) = *(int *)col2;
-                *(int *)(v + 0x48) = *(int *)col2;
+        if (poly->m_alpha > 0.0f) {
+            unsigned char c = (unsigned char)(poly->m_alpha * 255.0f);
+            seg->v[0].pos = poly->m_edgeA;
+            seg->v[1].pos = poly->m_edgeB;
+            cBGRA colour(c, c, c, c);
+            seg->v[0].colour = colour;
+            seg->v[1].colour = colour;
+            int prev = (i == 0) ? 0x3f : i - 1;
+            if (m_trailPolys[prev].m_alpha != 0.0f && prev != m_curTrailPoly) {
+                unsigned char c2 = (unsigned char)(poly->m_alpha * 255.0f);
+                seg->v[2].pos = m_trailPolys[prev].m_edgeA;
+                seg->v[3].pos = m_trailPolys[prev].m_edgeB;
+                cBGRA colour2(c2, c2, c2, c2);
+                seg->v[2].colour = colour2;
+                seg->v[3].colour = colour2;
             } else {
-                // NOT DEAD CODE -- a deliberately COLLAPSED quad. With no usable predecessor the second
-                // vertex pair repeats the CURRENT segment's two vectors and reuses the FIRST colour, so
-                // the quad degenerates to a line. The OG still has both source pointers live here, which
-                // is why this arm is only twelve instructions.
-                *(int *)(v + 0x24) = *(int *)(rec - 0x28);
-                *(int *)(v + 0x28) = *(int *)(rec - 0x24);
-                *(int *)(v + 0x2c) = *(int *)(rec - 0x20);
-                *(int *)(v + 0x3c) = *(int *)(rec - 0x1c);
-                *(int *)(v + 0x40) = *(int *)(rec - 0x18);
-                *(int *)(v + 0x44) = *(int *)(rec - 0x14);
-                *(int *)(v + 0x30) = *(int *)col;
-                *(int *)(v + 0x48) = *(int *)col;
+                seg->v[2].pos = poly->m_edgeA;
+                seg->v[3].pos = poly->m_edgeB;
+                seg->v[2].colour = colour;
+                seg->v[3].colour = colour;
             }
-
-            int z = gpRenderer->GetZOrder((const Vector *)(v - 0xc));
-            gpRenderer->device->DrawBatch(3, 0, blk, z);
+            int z = gpRenderer->GetZOrder(&seg->v[0].pos);
+            gpRenderer->device->DrawBatch(3, 0, seg, z);
         }
         i++;
-        blk += 0x70;
-        v   += 0x70;
-        rec += 0x38;
+        seg++;
+        poly++;
     } while (i < 0x40);
 }
 

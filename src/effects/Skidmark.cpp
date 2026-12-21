@@ -3,6 +3,7 @@
 #include "Skidmark.h"
 #include "Textures.h"   // cMaterial (props.m_blendMode @+0x48) -- RenderDirectly's cork-furrow pass
 #include "MathsConstants.h"
+#include "VertexBuffer.h"   // cVertexBuffer -- SetQuad / Reset write the trail vertices through it
 
 // IsPower2(int)  (OG 0x0047a2b0, 0x20 bytes) -- strip the trailing zero bits; a power of two leaves at most
 // bit 0. Zero counts as a power of two.
@@ -103,7 +104,7 @@ void cEffectSkidmarks::RenderDirectly(void *ctx)
 // once the quad BUFFER has been allocated (field +0x4 != 0). PS2 body identical.
 int cEffectSkidmarks::IsInitialised() const
 {
-    return quads != 0;
+    return m_tracks != 0;
 }
 
 // cEffectSkidmarks::GetNewQuadIndex()  (OG 0x0047a770; PS2 cEffectSkidmarks::GetNewQuadIndex) -- hand out the
@@ -157,8 +158,8 @@ void cEffectSkidmarks::Shutdown()
         break;
     }
     gpRenderer->UnloadMaterial(m_material);
-    operator delete(quads);
-    quads = 0;
+    operator delete(m_tracks);
+    m_tracks = 0;
 }
 
 // cEffectSkidmarks::StartSkidmark(float, const Vector&, const Vector&, const cBGRA&)
@@ -173,10 +174,10 @@ int cEffectSkidmarks::StartSkidmark(float t, const Vector &a, const Vector &b, c
     int count = quadCount;
     int i = 0;
     if (count > 0) {
-        sSkidQuad *q = quads;
+        cWheelTrack *q = m_tracks;
         do {
-            if (q->inUse == 0) {
-                quads[i].Fill(t, a, b, c, this);
+            if (q->m_inUse == 0) {
+                m_tracks[i].Fill(t, a, b, c, this);
                 return i;
             }
             i++;
@@ -187,33 +188,76 @@ int cEffectSkidmarks::StartSkidmark(float t, const Vector &a, const Vector &b, c
     if (count >= quadCapacity)
         return -1;
 
-    quads[count].Fill(t, a, b, c, this);
+    m_tracks[count].Fill(t, a, b, c, this);
     quadCount = quadCount + 1;
     return count;
 }
 
-// --- AddSkidmark support ------------------------------------------------------------------------
-// Two CAST-ONLY views for callees this TU dispatches but nothing declares. Both add no member,
-// so no layout moves and no header changes -- the gate stays this directory.
-//
-// The 0x64-byte stack local is a **cWheelTrack**: LR2.MAP names that class in Skidmark.cpp
-// (__ct__11cWheelTrackFv, CalculateDirections, GenerateStrip) and `sub esp,0x64` is exactly one of them.
-// The OG never calls its ctor here, so it is modelled as plain storage -- giving it a constructor would
-// emit one.
-struct sWheelTrackBuf { char pad[0x64]; };
-
-// 0x0047a000, a __thiscall on the QUAD taking (cWheelTrack*, a, b, c, owner) -- the same shape as the
-// already-modelled sSkidQuad::Fill 0x00479f30, whose first argument is a float where this one's is the
-// track. POSITIONAL NAME, and deliberately not `GenerateStrip`: LR2.MAP does carry
-// GenerateStrip__11cWheelTrackFR9sSkidQuadRC6VectorRC6VectorRC5cBGRAP16cEffectSkidmarks with exactly
-// these five parameter types -- but with THE ROLES SWAPPED (its `this` is the cWheelTrack and its first
-// argument the sSkidQuad&, while here `this` is the quad and the track is the argument). Same cast of
-// characters, different receiver; that is a candidate, not an identification.
-struct sSkidQuadFn { int Fn47a000(sWheelTrackBuf *track, const Vector &a, const Vector &b,
-                                  const cBGRA &c, cEffectSkidmarks *owner); };
-// 0x00479bc0, a __thiscall on the TRACK taking the +0x1c pointer. Unnamed in the oracle.
-struct sWheelTrackFn { int Fn479bc0(void *p); };
-
+// sSkidQuad::SetQuad(cRenderGroup*)  (OG 0x00479bc0, 0xd2; PS2 0x2fa280) -- write this quad's four vertices
+// (position, colour, texture coord 0) into the group's vertex buffer at ring slot m_index. A degenerate quad
+// (the new right corner within 0.01 of the old left one) is skipped. Returns 0 when nothing was written.
+int sSkidQuad::SetQuad(cRenderGroup *group)
+{
+    float dx = m_pos[3].x - m_pos[0].x;
+    float dy = m_pos[3].y - m_pos[0].y;
+    float dz = m_pos[3].z - m_pos[0].z;
+    if (dx * dx + dy * dy + dz * dz < 0.0001f)
+        return 0;
+    cVertexBuffer *buffer = group->fc;
+    int first = m_index * 4;
+    if (!buffer->Open(first, 4, 1, 0))
+        return 0;
+    buffer->SetVertex(first);
+    for (int i = 0; i < 4; i++) {
+        buffer->SetVector(m_pos[i]);
+        buffer->SetColour(m_colour[i]);
+        buffer->SetTextureCoord(0, m_uv[i]);
+        buffer->SetNextVertex();
+    }
+    buffer->Close(1);
+    return 1;
+}
+// cWheelTrack::GenerateStrip(sSkidQuad&, const Vector&, const Vector&, const cBGRA&, cEffectSkidmarks*)
+// (OG 0x0047a000, 0x1fd; PS2 0x2fa6e0) -- build the next quad of this trail: from the last edge (points and
+// colour, texture V) to the new edge a -/+ side in colour c, its V advanced by the step length over the track
+// width times the texture's aspect ratio. Every fourth frame the new edge becomes the track's last edge and a
+// fresh ring index is taken; otherwise the quad keeps overwriting the current one. Returns 0 when
+// CalculateDirections finds no step. Statement order is the PS2 twin's.
+int cWheelTrack::GenerateStrip(sSkidQuad &quad, const Vector &a, const Vector &b, const cBGRA &c,
+                               cEffectSkidmarks *owner)
+{
+    Vector side;
+    Vector step;
+    quad.m_index = m_quadIndex;
+    if (!CalculateDirections(a, b, side, step))
+        return 0;
+    float aspect = owner->GetTextureAspectRatio();
+    float v = m_texV + step.GetLength() / m_width * aspect;
+    quad.m_pos[0] = m_points[0];
+    quad.m_pos[1] = m_points[1];
+    quad.m_pos[2] = a;
+    quad.m_pos[3] = a;
+    quad.m_pos[2] -= side;
+    quad.m_pos[3] += side;
+    quad.m_colour[0] = m_colour;
+    quad.m_colour[1] = m_colour;
+    quad.m_colour[2] = c;
+    quad.m_colour[3] = c;
+    quad.m_uv[0] = cTextureUV(0.0f, m_texV);
+    quad.m_uv[1] = cTextureUV(1.0f, m_texV);
+    quad.m_uv[2] = cTextureUV(0.0f, v);
+    quad.m_uv[3] = cTextureUV(1.0f, v);
+    if ((owner->frame & 3) == 0) {
+        m_points[1] = quad.m_pos[3];
+        m_points[0] = quad.m_pos[2];
+        m_colour = quad.m_colour[2];
+        m_texV = v;
+        m_quadIndex = owner->GetNewQuadIndex();
+    } else {
+        quad.m_index = m_quadIndex;
+    }
+    return 1;
+}
 // cEffectSkidmarks::GetNumRingQuads()  (OG 0x0047a810, 0xd; the PS2 has no such function, name [inferred])
 int cEffectSkidmarks::GetNumRingQuads()
 {
@@ -226,72 +270,30 @@ int cEffectSkidmarks::GetNumRingQuads()
 // cEffectSkidmarks::AddSkidmark(int, const Vector&, const Vector&, const cBGRA&)
 // (OG 0x0047a820, 0x77 bytes; PS2 AddSkidmark__16cEffectSkidmarksFiRC6VectorRC6VectorRC5cBGRA) --
 // extend an EXISTING trail rather than starting one. Bails out entirely below detail level 6 or on a
-// negative handle; otherwise builds the strip for slot `handle` into a stack cWheelTrack, and on success
+// negative handle; otherwise builds the next quad of trail `handle` (its cWheelTrack) into a stack sSkidQuad, SetQuads it, and on success
 // stamps two 16-bit counts derived from the clamped ring cursor into the object at +0x1c.
 // **SIGNATURE NOW ORACLE-ATTESTED** -- Skidmark.h had it marked [SIGNATURE FROM THE CALL SITE ONLY].
 // The +0x1c pointer is RE-READ for each of the two stores, so it is not cached in a local.
 void cEffectSkidmarks::AddSkidmark(int handle, const Vector &a, const Vector &b, const cBGRA &c)
 {
-    sWheelTrackBuf track;
-
     if (gpRenderer->m_detailLevel > 5 && handle >= 0) {
-        if (((sSkidQuadFn *)&quads[handle])->Fn47a000(&track, a, b, c, this) != 0) {
-            if (((sWheelTrackFn *)&track)->Fn479bc0(m_renderGroup) != 0) {
-                int n = GetNumRingQuads();
-                m_renderGroup->f0 = (unsigned short)(n + n);
-                m_renderGroup->f2 = (unsigned short)(n * 4);
-            }
+        sSkidQuad quad;
+        if (m_tracks[handle].GenerateStrip(quad, a, b, c, this) != 0
+            && quad.SetQuad(m_renderGroup) != 0) {
+            int n = GetNumRingQuads();
+            m_renderGroup->f0 = (unsigned short)(n + n);
+            m_renderGroup->f2 = (unsigned short)(n * 4);
         }
     }
 }
 
-// --- Reset support ---------------------------------------------------------------------------
-// cEffectSkidmarks::Reset drives a device-ish object reached as *(*(this+0x1c) + 0xc): the render-group
-// pointer at +0x1c carries, at its own +0xc, a pointer to something with a vtable of AT LEAST 37 slots.
-// The oracle names neither that object nor any of the slots this body uses, so this is a TU-LOCAL
-// placeholder-virtual view (the standing pattern -- the retired cRendererSkidVT was one). Every slot number below
-// is BYTE OFFSET / 4 read straight off the OG bytes (`call dword ptr [EDX+0x78]` == slot 30); none is
-// inferred from a vtable length or a mangled name.
-//
-// The three out-parameters are TEMPORARIES bound to const references, which is what the OG bytes prove:
-// it pushes the address of a frame temporary, MOVES THE RECEIVER INTO ECX, and only THEN writes the
-// zero pattern, then calls (0x0047a36d-0x0047a38c). A zeroing default ctor spelled that way reproduces
-// the order exactly; a plain local assigned before the call does NOT (measured: it zeroes first, and with
-// int members it zeroes through a register `mov [x],ebx` instead of the OG's 8-byte
-// `mov dword ptr [x],0`). Hence the float spelling below -- the store WIDTHS are evidence:
-//   +0x18 temp: three 8-byte immediate-zero dword stores  -> 3 floats
-//   +0x0c temp: four 1-byte stores of BL                  -> 4 unsigned chars
-//   +0x10 temp: two 8-byte immediate-zero dword stores    -> 2 floats
-// Types and names are [INFERRED] from those widths; no oracle name exists for any of the three.
-struct sResetVec3 { sResetVec3() { x = 0.0f; y = 0.0f; z = 0.0f; } float x, y, z; };
-struct sResetBGRA { sResetBGRA() { b = 0; g = 0; r = 0; a = 0; } unsigned char b, g, r, a; };
-struct sResetUV2  { sResetUV2()  { u = 0.0f; v = 0.0f; } float u, v; };
-
-struct sSkidResetTarget {
-    virtual void s0();                                   // +0x00
-    virtual int  s1(int a, int b, int c, int d);         // +0x04  the OG compares the result with 1
-    virtual void s2(int a);                              // +0x08
-    virtual void s3();  virtual void s4();  virtual void s5();  virtual void s6();
-    virtual void s7();  virtual void s8();  virtual void s9();  virtual void s10();
-    virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
-    virtual void s19(int a);                             // +0x4c
-    virtual void s20();                                  // +0x50
-    virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
-    virtual void s29();
-    virtual void s30(const sResetVec3 &v);               // +0x78
-    virtual void s31(); virtual void s32(); virtual void s33();
-    virtual void s34(const sResetBGRA &c);               // +0x88
-    virtual void s35();
-    virtual void s36(int a, const sResetUV2 &u);         // +0x90
-};
-
 // cEffectSkidmarks::Reset()  (OG 0x0047a330, 0xb8 bytes; PS2 Reset__16cEffectSkidmarksFv 0x002FAA70,
 // 0x12c) -- clear the live-quad count and the ring cursor, then ask the device behind the render group
 // for a write of (0, count*4, 1, 0); on a 1 answer, open it, replay count*4 VERTICES (field +0x10 is a
-// QUAD count -- BOTH platforms multiply it by four) as slot30(pos)/slot34(color)/slot36(0,uv) followed
-// by slot20(), and close with slot2(1). PS2 body is the same shape; its vcall displacements are PC + 8
+// QUAD count -- BOTH platforms multiply it by four) as SetVector/SetColour/SetTextureCoord(0, ..) of zeroed
+// temporaries followed by SetNextVertex, and close. The device is the group's cVertexBuffer (21.12.2026: the
+// slots the old placeholder view read off the bytes -- 1/2/19/20/30/34/36 -- are exactly its Open/Close/
+// SetVertex/SetNextVertex/SetVector/SetColour/SetTextureCoord, as in sSkidQuad::SetQuad). PS2 body is the same shape; its vcall displacements are PC + 8
 // for slots 1/2/19/20 but PC + 4 for 30/34/36, i.e. the two vtables differ by one slot in that range
 // (the documented PC/PS2 vtable-length caveat -- mapped by ADDRESS, not by length).
 // The loop counter is UNUSED in the body, which is why VC6 counts DOWN in a register
@@ -304,18 +306,18 @@ void cEffectSkidmarks::Reset()
     int quads = m_ringQuads;
     quadCount = 0;
     writeIndex = 0;
-    sSkidResetTarget *t = (sSkidResetTarget *)rg->fc;
+    cVertexBuffer *buffer = rg->fc;
     int verts = quads * 4;
 
-    if (t->s1(0, verts, 1, 0) == 1) {
-        t->s19(0);
+    if (buffer->Open(0, verts, 1, 0) == 1) {
+        buffer->SetVertex(0);
         for (int i = 0; i < verts; i++) {
-            t->s30(sResetVec3());
-            t->s34(sResetBGRA());
-            t->s36(0, sResetUV2());
-            t->s20();
+            buffer->SetVector(Vector(0.0f, 0.0f, 0.0f));
+            buffer->SetColour(cBGRA(0, 0, 0, 0));
+            buffer->SetTextureCoord(0, cTextureUV(0.0f, 0.0f));
+            buffer->SetNextVertex();
         }
-        t->s2(1);
+        buffer->Close(1);
     }
 }
 
@@ -324,7 +326,7 @@ void cEffectSkidmarks::Reset()
 void cEffectSkidmarks::CloseSkidmark(int &handle)
 {
     if (handle >= 0) {
-        quads[handle].Close();
+        m_tracks[handle].Close();
         handle = -1;
     }
 }
@@ -339,7 +341,7 @@ cEffectSkidmarks::cEffectSkidmarks(int trailType, int maxQuads, int growth)
     writeIndex = 0;
     m_ringQuads = maxQuads;
     indexMask = maxQuads - 1;
-    quads = 0;
+    m_tracks = 0;
     m_renderGroup = 0;
     if (!IsPower2(maxQuads))
         FatalError("MaxQuads in Skidmark should be power of 2.");
@@ -349,14 +351,14 @@ cEffectSkidmarks::cEffectSkidmarks(int trailType, int maxQuads, int growth)
 // order (the PS2 runs the empty Vector array ctor first, then the body).
 cWheelTrack::cWheelTrack()
 {
-    m_numPoints = 0;
+    m_width = 0;
     m_points[0] = Vector(0.0f, 0.0f, 0.0f);
     m_points[1] = Vector(0.0f, 0.0f, 0.0f);
     m_colour = cBGRA(0, 0, 0, 0);
     m_dirA = Vector(0.0f, 0.0f, 0.0f);
     m_dirB = Vector(0.0f, 0.0f, 0.0f);
     m_dirC = Vector(0.0f, 0.0f, 0.0f);
-    m_44 = 0;
-    m_48 = 0;
-    m_4c = 0;
+    m_inUse = 0;
+    m_quadIndex = 0;
+    m_texV = 0;
 }
