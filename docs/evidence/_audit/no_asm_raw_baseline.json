@@ -19,6 +19,9 @@
    "OFFSET": 2,
    "RAWCAST": 1
   },
+  "src/characterbuilder/CharacterBuilder.cpp": {
+   "RAWCAST": 1
+  },
   "src/dinput/DInput.cpp": {
    "ADDR": 2,
    "ASM": 1
@@ -44,6 +47,9 @@
   },
   "src/menu/Menu.cpp": {
    "ADDRLIT": 7
+  },
+  "src/menu_box/MenuBox.cpp": {
+   "RAWCAST": 1
   },
   "src/object/ObjectControl.cpp": {
    "RAWCAST": 2
