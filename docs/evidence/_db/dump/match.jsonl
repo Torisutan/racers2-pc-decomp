@@ -9294,6 +9294,7 @@
 [4966032, "src/checkpoint/CheckPoint.cpp", "pack5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T11:10:14", null]
 [4966144, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/checkpoint/CheckPoint.cpp:178 if (*(int *)((char *)this + 0x138) > 0) {"]
 [4966144, "src/checkpoint/CheckPoint.cpp", "sp5", null, null, 93.5, 0.0, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-06T11:10:25", "raw-free; PS2 for-loop shape; residual = m_held load scheduled 2 stores earlier than OG"]
+[4966144, "src/checkpoint/CheckPoint.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 93.5, 100.0, "REQUEUE", "match_function_2", "2026-12-21T20:15:29", "store schedule: m_held load after the 4 time stores needs a pointer-based reset (reference locals = 100, unevidenced)"]
 [4966240, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/checkpoint/CheckPoint.cpp:203 if (*(int *)((char *)this + 0x138) > 0) {"]
 [4966240, "src/checkpoint/CheckPoint.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T11:10:15", null]
 [4966304, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/checkpoint/CheckPoint.cpp:401 r = *(float *)(*(int *)((char *)this + 0x68 + to * 4) + 0xdc);"]
