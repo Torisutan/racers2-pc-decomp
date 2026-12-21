@@ -1,1 +1,6 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:Object.h", "lead-sib", "cOcclusionLink member + GetOcclusionLink", "2026-12-21T18:36:54", "2026-12-21T21:06:54"]
+["hdr:TerrainOcclusion.h", "lead-sib", "cOcclusionLink member + GetOcclusionLink", "2026-12-21T18:36:57", "2026-12-21T21:06:57"]
+["src/genmobile/GenMobile.cpp", "lead-sib", "cOcclusionLink member + GetOcclusionLink", "2026-12-21T18:37:07", "2026-12-21T21:07:07"]
+["src/object/ObjectControl.cpp", "lead-sib", "cOcclusionLink member + GetOcclusionLink", "2026-12-21T18:37:00", "2026-12-21T21:07:00"]
+["src/object/ObjectRendering.cpp", "lead-sib", "cOcclusionLink member + GetOcclusionLink", "2026-12-21T18:37:04", "2026-12-21T21:07:04"]

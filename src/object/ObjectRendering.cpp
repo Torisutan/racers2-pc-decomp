@@ -22,10 +22,10 @@ int cObject::IsVisible()
     cOcclusionDeterminer *occlusion = cOcclusionDeterminer::pOcclusionDeter;
     if (occlusion) {
         RelinkToOcclusion(occlusion);
-        int table = (signed char)m_occlState;
+        int table = m_occlusionLink.m_level;
         if (table >= 0 &&
-            ((occlusion->m_resultTables[table].states[(short)m_occl4e]
-               >> m_occl4d) & 3) == 2)
+            ((occlusion->m_resultTables[table].states[m_occlusionLink.m_index]
+               >> m_occlusionLink.m_shift) & 3) == 2)
             return 0;
     }
     cBoundingBox *box = m_renderObject->m_bbox;

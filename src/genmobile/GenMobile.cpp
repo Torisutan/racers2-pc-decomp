@@ -101,7 +101,7 @@ void cGeneralMobile::RelinkToOcclusion(cOcclusionDeterminer *det)
     // (`mov edx,[ecx+50h]` / `push edx`), which is a 7-instruction LOGIC divergence. Same shape as
     // cObject::LinkToOcclusion (ObjectControl.cpp), which also stages the radius in a local.
     float radius = m_occlRadius;
-    det->RelinkMobile(&cObject::m_renderObject->m_position, radius, &m_occlState);
+    det->GetOcclusionLink(cObject::m_renderObject->m_position, radius, m_occlusionLink);
 }
 
 // cGeneralMobile::UpdatePhysics()  (OG 0x004bcf10, 0x08 bytes; PS2 0x00303790, vtable slot) — tail-call the

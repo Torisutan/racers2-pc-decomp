@@ -45,9 +45,6 @@
   "src/menu_box/MenuBox.cpp": {
    "RAWCAST": 1
   },
-  "src/object/ObjectControl.cpp": {
-   "RAWCAST": 2
-  },
   "src/overlay/Overlay.cpp": {
    "RAWCAST": 1
   },

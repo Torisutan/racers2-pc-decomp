@@ -40,6 +40,7 @@ struct eObjType {
     // outgoing argument slot. A ctor that hands its own tag on pushes the dword (0x0043f8d0, 0x0042f140).
 };
 
+#include "TerrainOcclusion.h"   // cOcclusionLink (embedded at +0x4c)
 #include "InitCObject.h"   // sInitCObject (moved to its own header 27.11.2026; text unchanged)
 
 struct cAtomPhysics;                 // opaque physics body           (attested cObject ctor param 3)
@@ -156,9 +157,8 @@ struct cObject {
     cObject       *m_objParent;      // +0x40  parent link (LinkToParent / UnlinkFromParent)
     sInitCObject  *m_objInit;        // +0x44  spawn descriptor the object was built from (0 if none)
     struct cRenderObject *m_renderObject; // +0x48  render object (DeleteRenderObject frees it)
-    unsigned char  m_occlState;      // +0x4c  ctor 0xff; start of the occlusion block (+0x4c..+0x4f) whose
-    unsigned char  m_occl4d;         // +0x4d  address LinkToOcclusion hands the determiner; ctor 0
-    unsigned short m_occl4e;         // +0x4e  ctor 0
+    cOcclusionLink m_occlusionLink;  // +0x4c  PS2 GetOcclusionLink(..., cOcclusionLink&) gets this+0x48 (PS2
+                                     //        layout -4); ctor level -1, shift 0, index 0 [member name inferred]
     float          m_occlRadius;     // +0x50  cached occlusion radius (ctor 0x4f000000 = 2^31)
     cAtomPhysics  *m_physics;        // +0x54  physics body (ctor param 3); last field, size 0x58
 };

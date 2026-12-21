@@ -49,28 +49,18 @@ struct String24Init { void Construct(); };   // FUN_004a2170 (String24::String24
 
 // cObject::LinkToOcclusion(cOcclusionDeterminer*)  (OG 0x004a30e0, 0x35 bytes; PS2 0x00216540, 0x4C)
 // -- register this object with the terrain occlusion determiner. Bails out unless the render object at
-// +0x48 exists AND its sub-object at +8 exists; otherwise it reads the radius from that sub-object's +8,
-// CACHES it into +0x50, and hands (renderInfo, radius, position) to the determiner.
-// The cached +0x50 is what cGeneralMobile::RelinkToOcclusion (0x004bcf30) later re-sends -- link then
-// relink, same three arguments. Discovered by the vtable walk (slot 18, no row) and named by POSITIONAL
-// CORRESPONDENCE against Object Control.cpp; see include/Object.h for the full attestation.
+// +0x48 and its model exist, cache the model's radius into +0x50 and ask the determiner for this object's
+// occlusion link (GetOcclusionLink 0x004d40a0, PS2 0x0030dc60) at the render object's position. The cached
+// radius is what cGeneralMobile::RelinkToOcclusion (0x004bcf30) later re-sends.
 void cObject::LinkToOcclusion(cOcclusionDeterminer *det)
 {
-    char *ro = (char *)m_renderObject;
-    if (ro != 0) {
-        char *sub = *(char **)(ro + 8);
-        if (sub != 0) {
-            // One FPU load feeding two stores: the OG does `fst [esp]` (the outgoing argument slot) then
-            // `fstp [ecx+50h]` (the cache), with ecx still holding `this` -- only afterwards does it form
-            // `this+0x4c` via `add ecx,4Ch`. Writing the cache through `this` rather than through a
-            // pre-computed char* keeps that order; routing both through one local made MSVC compute
-            // `this+0x4c` first and emit `fstp [ecx+4]` instead.
-            float radius = *(float *)(sub + 8);
+    cRenderObject *renderObject = m_renderObject;
+    if (renderObject != 0) {
+        cModel *model = renderObject->m_model;
+        if (model != 0) {
+            float radius = model->m_radius;
             m_occlRadius = radius;
-            // RelinkMobile, not the former `LinkMobile`: the OG call here is `call 004D40A0`, the SAME
-            // address cGeneralMobile::RelinkToOcclusion calls. The 0x004d3fc0 declaration it used to name
-            // was a phantom (mid-instruction). Codegen is unchanged -- the reloc is masked either way.
-            det->RelinkMobile(ro + 0x9c, radius, &m_occlState);
+            det->GetOcclusionLink(renderObject->m_position, radius, m_occlusionLink);
         }
     }
 }
@@ -681,9 +671,9 @@ cObject::cObject(eObjType objType, sInitCObject *init, cAtomPhysics *physics)
     m_objParent = 0;
     m_objInit = 0;
     m_renderObject = 0;
-    m_occlState = 0xff;
-    m_occl4d = 0;
-    m_occl4e = 0;
+    m_occlusionLink.m_level = -1;
+    m_occlusionLink.m_shift = 0;
+    m_occlusionLink.m_index = 0;
     m_occlRadius = 2147483648.0f;   // 2^31 (OG: mov [ebp+50h],4F000000h)
     m_physics = physics;
     if (init != 0) {
