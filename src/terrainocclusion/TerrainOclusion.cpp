@@ -433,6 +433,16 @@ int ExitGridCheck(int x, int z)
     return 1;
 }
 
+// cOcclusionDeterminer::GetGridCluster(int,int)  (OG 0x004d3e10, 0x45 bytes).
+int cOcclusionDeterminer::GetGridCluster(int x, int z)
+{
+    for (int i = 0; i < m_numGridCells; i++) {
+        if (m_gridCells[i].x == x && m_gridCells[i].z == z)
+            return m_gridCells[i].m_cluster;
+    }
+    return 0;
+}
+
 // cOcclusionDeterminer::SetupVisibleGridList(const Vector&)  (OG 0x004d3f00, 0x196; PS2 0x0030da40) -- rebuild
 // the list of grid cells the viewer can see. For every cell that is not fully hidden (visibility bit 2),
 // walk the grid from the viewer to each of the cell's four corners with ExitGridCheck, which raises

@@ -25,6 +25,7 @@ struct cBitmap {
     unsigned short m_bit0e8 : 1;  //        ctor 1
     unsigned short m_bit0e9 : 1;  //        ctor 0
     unsigned short m_bit0ea : 1;  //        ctor 1
+    unsigned short m_bit0eb : 1;  //        read by cPS2Texture::SelectFormat 0x004db920
     int   m_unk10;                // +0x10  ctor -1
     cBitmap() : buf0(0), buf4(0), m_width(0), m_height(0), bitsPerPixel(0), colorMapType(1)
     {

@@ -8,6 +8,7 @@
 #include "MathsConstants.h"
 
 #include "VertexBuffers.h"   // gDirectVertexAccess @0x00653010
+#include "Camera.h"          // g_screenSize
 #include "RenderGroup.h"     // cRenderGroup (FinaliseRenderGroup)
 
 // 0x004e9ef0 [inferred PC-only name, after sPCVertexStorage::CreateHardwareBuffer]. Create the 16-bit
@@ -16,8 +17,8 @@ int cPS2PrimitiveBuffer::CreateHardwareBuffer()
 {
     if (m_d3dBuffer != 0)
         return 1;
-    gMDRenderer.pDevice->CreateIndexBuffer(numIndices * 2, D3DUSAGE_WRITEONLY, D3DFMT_INDEX16,
-                                           D3DPOOL_DEFAULT, &m_d3dBuffer);
+    IDirect3DDevice8 *device = gMDRenderer.pDevice;
+    device->CreateIndexBuffer(numIndices * 2, D3DUSAGE_WRITEONLY, D3DFMT_INDEX16, D3DPOOL_DEFAULT, &m_d3dBuffer);
     return 1;
 }
 
@@ -226,8 +227,7 @@ cVertexBuffer *cPS2Renderer::CreateVertexBuffer(unsigned flags, int vertices, in
     return 0;
 }
 
-// 0x004e9810; PAL 0x224190 is a platform stub. Ordinary memcpy retains
-// the operation but not PC's guarded word/byte-copy macro code generation.
+// 0x004e9810; PAL 0x224190 is a platform stub.
 void cPS2VertexBuffer::Close(int write)
 {
     if (m_openMode != 0) {
@@ -245,13 +245,13 @@ void cPS2VertexBuffer::Close(int write)
                 if (GetVertexSize() == storageStride) {
                     int bytes = GetVertexSize() * m_openCount;
                     char *source = GetVertexOffset(m_openFirst);
-                    memcpy(destination, source, bytes);
+                    fmemcpy(destination, source, bytes);
                 } else {
                     char *source = GetVertexOffset(m_openFirst);
                     int sourceStride = GetVertexSize();
                     int destinationStride = m_storage->vertexSize;
                     for (int i = 0; i < m_openCount; ++i) {
-                        memcpy(destination, source, sourceStride);
+                        fmemcpy(destination, source, sourceStride);
                         source += sourceStride;
                         destination += destinationStride;
                     }
@@ -269,7 +269,7 @@ void sPCVertexStorage::Upload()
 {
     char *destination = Lock(0, usedVertices, 1, 0);
     if (destination != 0) {
-        memcpy(destination, localCopy, vertexSize * usedVertices);
+        fmemcpy(destination, localCopy, vertexSize * usedVertices);
         Unlock();
     }
 }
@@ -303,4 +303,101 @@ sPCVertexStorage *cPS2Renderer::AllocateVertexStorage(unsigned flags, int vertic
     if (field_c7ed4 == 1)
         storage->CreateHardwareBuffer();
     return storage;
+}
+
+// 0x004e9fa0; PS2 0x227430 is a platform stub.
+void cPS2PrimitiveBuffer::SetDirectAccess(int value)
+{
+    m_directAccess = value;
+    m_directAccessEnabled = value;
+    if (gDirectVertexAccess == 0)
+        m_directAccessEnabled = 0;
+}
+
+// 0x004e9560 [inferred overload]. Lay out the vertex on 4-byte boundaries, then take room for the
+// vertices in one of the renderer's shared storages.
+int cPS2VertexBuffer::Setup(unsigned flags, int vertices, int uvCount, int dynamic)
+{
+    size10 = 0;
+    field1a = vertices;
+    count14 = uvCount;
+    flags18 = flags;
+    if (flags & 1) {
+        offset00 = 0;
+        size10 = 12;
+    }
+    size10 = (size10 + 3) & ~3;
+    if (flags & 2) {
+        offset04 = size10;
+        size10 += 12;
+    }
+    size10 = (size10 + 3) & ~3;
+    if (flags & 0x14) {
+        offset08 = size10;
+        size10 += 4;
+    }
+    size10 = (size10 + 3) & ~3;
+    if ((flags & 8) && uvCount > 0) {
+        offset0c = size10;
+        size10 += uvCount * 8;
+    }
+    size10 = (size10 + 3) & ~3;
+    m_modifiable = dynamic;
+    m_storage = gMDRenderer.AllocateVertexStorage(flags, vertices, uvCount, dynamic);
+    m_storage->AllocateVertices(vertices, &m_storageFirst, &m_data);
+    m_revision = 0;
+    SetDirectAccess(0);
+    return 1;
+}
+
+// 0x004e9d00 (slot 5). Read all vertices back into a source buffer with the same layout.
+void cPS2VertexBuffer::Copy(cSourceVertexBuffer &source)
+{
+    if (Open(0, GetNumVertices(), 0, 0) == 1) {
+        char *destination = source.m_data;
+        int bytes = GetNumVertices() * GetVertexSize();
+        fmemcpy(destination, GetVertexOffset(0), bytes);
+        Close(0);
+    }
+}
+
+// 0x004ea080 [inferred PC-only storage name]. Set up the storage for one vertex format; the local copy
+// holds at least 64 KB (256 KB with the large-storage setting).
+int sPCVertexStorage::Allocate(unsigned flags, int vertices, int uvCount, int dynamicUse)
+{
+    allocated = 1;
+    references = 0;
+    fvf = gMDRenderer.GetVertexFVF(flags, uvCount);
+    vertexSize = gMDRenderer.GetFVFVertexSize(fvf);
+    dynamic = dynamicUse;
+    int minimum = g_screenSize->largeVertexStorage == 1 ? 0x40000 : 0x10000;
+    int bytes = vertexSize * vertices;
+    totalBytes = bytes > minimum ? bytes : minimum;
+    freeBytes = totalBytes;
+    usedVertices = 0;
+    cApplication::GetApp()->eMemUsedWillChange();
+    cMemorySystem *memory = cMemorySystem::GetMemorySys();
+    localCopy = (char *)memory->GetMemoryHigh(totalBytes, "Local copy of vertex buffer");
+    return 1;
+}
+
+// 0x004ea360 [inferred PC-only storage name]. Take the memory for one shared index storage.
+int sPCBufferAllocation::Initialise(int bytes)
+{
+    references = 0;
+    freeBytes = bytes;
+    totalBytes = bytes;
+    cApplication::GetApp()->eMemUsedWillChange();
+    data = (char *)cMemorySystem::GetMemorySys()->GetMemoryHigh(bytes, "D3D buffer allocation");
+    next = data;
+    return 1;
+}
+
+// 0x004ea3b0 [inferred PC-only storage name]. Hand out the next `bytes` and count the user.
+void sPCBufferAllocation::Reserve(int bytes, char **result)
+{
+    *result = next;
+    next += bytes;
+    freeBytes -= bytes;
+    ++references;
 }

@@ -7,6 +7,15 @@
 
 void *operator new(unsigned int size);   // 0x004a4190
 
+// 0x004e8ea0, PAL __ct__7cSkyBoxFP11sInitSkyBox (inlined there into the factory).
+cSkyBox::cSkyBox(sInitSkyBox *init)
+    : cObject(2, init, 0), m_texture(-1)
+{
+    if (((cSkyEditorQuery *)&m_objControl)->GetEditorSleepAll() == 0)
+        gpRenderer->SetSkyBoxClearsZBuffer(1);
+    CreateRenderObject(init->modelFile, &Vector(0.0f, 0.0f, 0.0f), &Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 1);
+}
+
 // 0x004e8f80, PAL 0x003027f0. Slot 41 controls whether the sky clears depth.
 cSkyBox::~cSkyBox()
 {

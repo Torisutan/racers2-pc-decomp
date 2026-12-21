@@ -226,6 +226,7 @@ void CopyBlock(void *dest, const void *source, int size);               // 0x005
 void ClearBlock(void *dest, int size);                                  // 0x005033c0
 int  DSParseWaveResource(const void *resource, WAVEFORMATEX **header, unsigned char **data, int *size, void *unused);   // 0x00502fc0
 void ReportDirectSoundError(HRESULT result, const char *text);                   // 0x005032f0
+float VolumeToPower(float volume);                                               // 0x00503340 [inferred]
 
 // 3D sound with a listener, vtable 0x00536f50.
 struct cSoundOutput3D : cSoundOutput {
@@ -310,6 +311,12 @@ struct cPS2SoundInterface : cSoundInterface {
     virtual void SfxRemoveAllFromObj(void *obj);                             // 0x004b01f0
     virtual cSoundEffect *SfxGetSound(void *owner, String24 *name);          // 0x004b0220
     virtual int  GetSoundStatus(int which);                                  // 0x004b0290
+    virtual void CdSetStreamingMusic(const sFileName &file, int loop);       // 0x004ef360
+    virtual void CdPlayTrack(int track);                                     // 0x004eec50
+    virtual void CdStopTrack();                                              // 0x004eed90
+    virtual void CdPauseTrack(int pause);                                    // 0x004ef2a0
+    virtual void CdSetVol(float left, float right);                          // 0x004eedf0
+    virtual void CdGetVol(float &left, float &right);                        // 0x004ef060
     virtual void ListenerAdd(const String24 *name, void *listener);          // 0x004b0c20
     virtual void ListenerRemove(void *listener);                             // 0x004b0c60
     virtual void ListenerPause(void *listener, int pause);                   // 0x004b0ca0
@@ -337,6 +344,10 @@ struct cPS2SoundInterface : cSoundInterface {
     int  HasListeners();                       // 0x004b0f90 [inferred]
     void StopStreamingMusic();                 // 0x004ef520 [inferred]
     void ReleaseStreamingMusic();              // 0x004ef5c0 [inferred]
+    void PlayStreamingMusic(int track);        // 0x004ef3b0 [inferred]
+    void PauseStreamingMusic(int pause);       // 0x004ef550 [inferred] does nothing
+    void SetStreamingMusicVolume(float left, float right);     // 0x004ef560 [inferred]
+    void GetStreamingMusicVolume(float &left, float &right);   // 0x004ef5a0 [inferred]
 
     char             _unmodelled04[0x08 - 0x04];
     int              m_suspended;              // +0x00008 [inferred]
@@ -354,13 +365,15 @@ struct cPS2SoundInterface : cSoundInterface {
     int              m_paused;                 // +0x00038
     cPS2SoundEffect  m_effects[0x200];         // +0x0003c
     cSoundSample     m_samples[0x100];         // +0x1b03c
-    char             _unmodelled2483c[0x24860 - 0x2483c];
-    int              m_unk24860;               // +0x24860
-    int              m_unk24864;               // +0x24864
+    char             _unmodelled2483c[0x2484c - 0x2483c];
+    MCI_OPEN_PARMS   m_cd;                     // +0x2484c [inferred] the CD player, its device ID at +0x24850
+    int              m_cdTrack;                // +0x24860 [inferred]
+    int              m_cdPlaying;              // +0x24864 [inferred]
     int              m_musicStarted;           // +0x24868
     int              m_useStreamingMusic;      // +0x2486c
     int              m_musicCreated;           // +0x24870
-    char             _unmodelled24874[0x249f4 - 0x24874];
+    char             m_musicPath[0x80];        // +0x24874 [inferred] folder and start of the file name
+    WCHAR            m_musicFile[0x80];        // +0x248f4 [inferred]
     cStreamingMusic *m_music;                  // +0x249f4
     float            m_musicVolume;            // +0x249f8 [inferred]
     cSoundListener   m_listeners[8];           // +0x249fc

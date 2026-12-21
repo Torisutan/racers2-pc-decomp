@@ -46,12 +46,19 @@ struct cBaseTexture {
 // +0x88, inside where cTexture keeps its type/flags. Names [inferred] unless noted.
 struct cTexture : cBaseTexture {
     char           m_name[0x80];                       // +0x08  texture file name (inline strcpy)
-    int            m_i88;                              // +0x88  [not read by any modelled body]
+    short          m_width;                            // +0x88  [inferred] signed: movsx loads 0x004d9111, 0x004d9137
+    short          m_height;                           // +0x8a  [inferred] signed: movsx load 0x004d9130
     short          m_type;                             // +0x8c  map type (eMapType)
     short          m_i8e;                              // +0x8e  cleared by Initialise
     union {                                            // +0x90  bit0 = in-use guard, bit1 = default sky box
         unsigned short m_texFlags;                     //        (word view: Initialise)
         unsigned char  m_texFlagsLo;                   //        (byte view: IsTextureTheSame / UsesDefaultSkyBox)
+        struct {                                       //        (fields: set by 0x004d9970, levels read by 0x004d9050)
+            unsigned short m_texInUse       : 1;
+            unsigned short m_defaultSkyBox  : 1;
+            unsigned short m_bitsPerPixel   : 7;       // bits 2..8   [inferred]
+            unsigned short m_mipLevels      : 7;       // bits 9..15  [inferred]
+        };
     };
     // True when `name`/`hash`/`type` all match this in-use texture. __thiscall.
     int IsTextureTheSame(const char *name, unsigned int hash, int type);   // 0x004bffd0
@@ -75,14 +82,26 @@ struct cTexture : cBaseTexture {
 // Members past cTexture are PC/D3D8-only; roles from the PC bodies, names [inferred]:
 //   +0x94  the IDirect3DTexture8 -- Lock/Unlock call its slot 15 (GetSurfaceLevel, vtbl+0x3c)
 //   +0x98  cleared with it by the ctor [role unknown]
-//   +0x9c  flag word; the ctor clears bits 1..3 only
+//   +0x9c  flag word; the ctor clears bits 1..3 only. Bit 2 = no system copy is created, bit 3 = cube
+//          texture, bit 4 = the video copy uses another format than the system copy, bits 6..21 = index
+//          into the renderer's textureFormats / compressedFormats
 struct cPS2Texture : cTexture {
     IDirect3DBaseTexture8 *m_d3dTextures[2];           // +0x94 [inferred] released as a pair by RemoveTexture 0x4da1e0; [1] is the bound one
     unsigned int       m_bit0 : 1;                     // +0x9c bit 0  (not touched by the ctor)
     unsigned int       m_bit1 : 1;                     //        bit 1
     unsigned int       m_bit2 : 1;                     //        bit 2
     unsigned int       m_bit3 : 1;                     //        bit 3
+    unsigned int       m_convertFormat : 1;            //        bit 4 [inferred]
+    unsigned int       m_bit5 : 1;                     //        bit 5
+    unsigned int       m_format : 16;                  //        bits 6..21 [inferred]
 
+    // PC slots 7..9, stubs in the PS2 cTexture table. Argument types from the PC bodies.
+    virtual int Lock(void **pixels, int mode, int *pitch);  // 0x004da490
+    virtual void Unlock(int mode);                          // 0x004da500
+    virtual void UploadBitmap(struct cTGABitmap &bitmap);   // 0x004da540
+    void SelectFormat(struct cTGABitmap &bitmap, int videoMemory); // 0x004db920 [inferred]
+    void ReleaseTexture(int index);                         // 0x004dbfb0 [inferred], inline in PS2Renderer.h
+    int  UpdateVideoTexture();                              // 0x004da020 [inferred]
     // 0x004abe50 -- OUT OF LINE, as PS2 __ct__11cPS2TextureFv is (a real PS2 function, PS2 Textures.cpp).
     // Defined in src/render/Rendering.cpp, whose renderer ctor calls it once per array element.
     cPS2Texture();

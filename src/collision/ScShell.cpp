@@ -515,13 +515,11 @@ struct sOBoxWriteView {
 // Reached as a plain thiscall view method: lea ecx,[frame slot] / call, which is the OG's shape.
 struct scPhysicsCtorView { void Ctor(); };
 
-// 0x004d8190 -- cCollisionShell::RayIntersect(const Vector&, const Vector&, cCollisionInfo&), the
-// row IMMEDIATELY before this one in the image (0x1a bytes, per its ledger row an ADJUSTED FORWARD to
-// the same method on the shell's base class). NO BODY IS RECONSTRUCTED HERE: declared-only, so the
-// call site emits one reloc-masked direct E8, exactly what the OG has at 0x004d82a0.
-struct cShellRayView {
-    unsigned RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci);
-};
+// cCollisionShell::RayIntersect(const Vector&, const Vector&, cCollisionInfo&)  (OG 0x004d8190, 0x1a bytes).
+unsigned cCollisionShell::RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci)
+{
+    return m_shape.RayIntersect(a, b, ci);
+}
 
 // POOL SCALARS ARE WRITTEN AS FLOATING-POINT LITERALS HERE, NOT as externs to the banked copies.
 // Measured with match_function_2.py: the OG shape is `fld dword ptr [mem] / fmul dword ptr [#]`,
@@ -643,7 +641,7 @@ unsigned cCollisionObject::RayIntersect(const Vector &a, const Vector &b, cColli
     fr.a.y = fr.a.y + fr.recPos.y;                             //     record's space; arg2 is not
     fr.a.z = fr.a.z + fr.recPos.z;
     (*(Vector *)&fr.b) *= *(Matrix *)&fr.recMat;
-    if (((cShellRayView *)m_shell)->RayIntersect(*(Vector *)&fr.a, *(Vector *)&fr.b, ci) == 0)
+    if (m_shell->RayIntersect(*(Vector *)&fr.a, *(Vector *)&fr.b, ci) == 0)
         return 0;                                              // epilogue one, ret at 0x004d82af
     ci.hitPoint *= pos->mat;                                // lea [edi+0ch] 0x004d82b2, call 0x004d82b8
     ci.hitPoint.x = ci.hitPoint.x + pos->pos.x;

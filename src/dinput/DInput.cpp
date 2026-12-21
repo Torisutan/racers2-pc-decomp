@@ -13,6 +13,7 @@
 #include <windows.h>
 #include <dinput.h>
 #include "FMemset.h"   // fmemset -- the engine's fast fill
+#include "ForceEffect.h"    // cForceEffect -- its two constructors are here
 #include "InputManager.h"   // g_inputManager @0x00549e80 (the shared singleton)
 #include "StringConstants.h"   // the CheckHR API-name strings @0x00549e84..
 #include "MathsConstants.h"
@@ -65,10 +66,11 @@ struct cMouseDevice {
     int   field8;                       // +0x08
     char  pad0c[0x80];                  // +0x0c..0x8b
     IDirectInputDevice8 *diDevice;      // +0x8c
-    char  pad90[0x2c];                  // +0x90..0xbb
-    char  stateBuf[0x10];               // +0xbc..0xcb  (16-byte DIMOUSESTATE)  -> sizeof 0xcc
+    DIDEVCAPS caps;                     // +0x90
+    DIMOUSESTATE state;                 // +0xbc..0xcb  -> sizeof 0xcc
     cMouseDevice() { enabled = 0; vtbl = (const cInputDeviceVtbl *)0x00535928; field8 = 2; }
     int ReadState(int unused);          // FUN_004ec470 (vtable slot0; ret 4)
+    int IsButtonDown(unsigned button);  // 0x004ec4d0 [inferred]
 };
 
 // A game-controller object built per enumerated device by the EnumDevices callback (size 0x2124).
@@ -85,18 +87,6 @@ struct cGameController {
     cGameController();                  // FUN_004ed8c0
     int Init(const void *lpddi);       // FUN_004ed9a0
 };
-
-// The game-side input object that owns data-format registration (manual C-style vtable; the
-// register-format method is slot 18 / offset 0x48, called this-on-stack).
-struct cGameInput;
-struct cGameInputVtbl {
-    void *slots[18];            // +0x00..+0x47
-    int (__stdcall *RegisterFormat)(cGameInput *self, const void *guid, void *desc,
-                                    void **out, int flags);   // +0x48
-};
-struct cGameInput { const cGameInputVtbl *vtbl; };
-
-// cInputFormat (the per-input data-format descriptor holder) is defined in include/InputManager.h.
 
 // THE OG'S INPUT-MANAGER SINGLETON, AND THE POINTER TO IT -- defined here because this TU owns the layout.
 // The OG image STORES 0x00653080 at 0x00549e80 (read straight out of the exe), i.e. the pointer is
@@ -247,7 +237,7 @@ int cMouseDevice::ReadState(int unused)
 {
     IDirectInputDevice8 *dev = diDevice;
     if (dev != 0) {
-        int *buf = (int *)stateBuf;
+        int *buf = (int *)&state;
         gMouseStateHR = dev->GetDeviceState(0x10, buf);
         if (gMouseStateHR != 0) {
             gMouseStateHR = diDevice->Acquire();
@@ -256,6 +246,14 @@ int cMouseDevice::ReadState(int unused)
         }
     }
     return 1;
+}
+
+// 0x004ec4d0 [inferred].
+int cMouseDevice::IsButtonDown(unsigned button)
+{
+    if (button >= caps.dwButtons)
+        return 0;
+    return state.rgbButtons[button] != 0;
 }
 
 // DeviceEnumCallback(lpddi, pvRef)  (OG FUN_004edb50, 0x004edb50, 0x76B; [inferred])
@@ -407,7 +405,7 @@ int CheckHR(IDirectInputDevice8 *dev, HRESULT hr, const char *what)
     return 0;
 }
 
-// Per-kind data-format descriptor builders (external; called by the cInputFormat ctor).
+// Per-kind data-format descriptor builders (external; called by the cForceEffect ctor).
 extern "C" void *BuildAxisFormat(unsigned type, int a, int b);         // FUN_004ec820
 extern "C" void *BuildButtonFormat(unsigned type, int a);              // FUN_004ecbe0
 extern "C" void *BuildPovFormat(unsigned type, int a);                 // FUN_004eca50
@@ -417,67 +415,63 @@ extern "C" void *BuildRelFormat(unsigned type, int a, int b);          // FUN_00
 extern "C" void *BuildDualFormat(unsigned type, int a, int b, int c);  // FUN_004ed250
 extern "C" HRESULT g_lastHR;   // 0x006e4634  (shared last-HRESULT scratch)
 
-// cInputFormat::cInputFormat()  (OG 0x004ec670, 0x10 bytes) -- the default ctor: zero the first four
+// cForceEffect::cForceEffect()  (OG 0x004ec670, 0x10 bytes) -- the default ctor: zero the first four
 // dwords and return `this`.
 //   mov eax,ecx / xor ecx,ecx / mov [eax+0xc],ecx / mov [eax+4],ecx / mov [eax+8],ecx / mov [eax],ecx / ret
-// WHY cInputFormat, and how strongly: the four zeroed slots are EXACTLY this struct's first four members
-// (gameObj +0, field4 +4, field8 +8, type +0xc) and the function is bracketed by two rowed rows of this
-// file. THAT IS A STRUCTURAL INFERENCE, NOT AN ATTESTATION -- the oracle has no name for this address, and
-// `cInputFormat` is itself our [inferred] name (see the 3-arg ctor below). A different class with the same
-// first four dwords would look identical.
+// The class is known from cGameController (DInputController.cpp), whose array of these also gets the
+// ForceEffect.cpp methods.
 // STORE ORDER IS +0xc, +4, +8, +0 -- NOT declaration order, so this must be a BODY of assignments; a
 // member-init list would emit declaration order and mismatch.
-cInputFormat::cInputFormat()
+cForceEffect::cForceEffect()
 {
-    type = 0;
-    field4 = 0;
-    field8 = 0;
-    gameObj = 0;
+    m_numAxes = 0;
+    m_effect = 0;
+    m_dirty = 0;
+    m_device = 0;
 }
 
-// cInputFormat::cInputFormat(gameObj, kind, type)  (OG FUN_004ec680, 0x004ec680, 378B; [inferred])
-// Build a data-format descriptor for `kind` and register it with the game input object (slot 0x48).
-cInputFormat::cInputFormat(cGameInput *obj, int kind, unsigned type)
+// cForceEffect::cForceEffect(device, kind, type)  (OG FUN_004ec680, 0x004ec680, 378B; [inferred])
+// Build the parameter block for `kind` and let the device make the effect.
+cForceEffect::cForceEffect(IDirectInputDevice8A *device, int kind, unsigned type)
 {
     if (type > 2)
         type = 2;
-    this->type = type;
-    fieldE0 = 0;
-    void **out = &field4;
-    *out = 0;
-    field8 = 0;
-    gameObj = obj;
-    if (obj == 0)
+    m_numAxes = type;
+    m_fieldE0 = 0;
+    m_effect = 0;
+    m_dirty = 0;
+    m_device = device;
+    if (m_device == 0)
         return;
     void *desc;
     switch (kind) {
     case 0:
         desc = BuildAxisFormat(type, 0, 0);
-        g_lastHR = obj->vtbl->RegisterFormat(obj, &GUID_ConstantForce, desc, out, 0);
+        g_lastHR = device->CreateEffect(GUID_ConstantForce, (LPCDIEFFECT)desc, &m_effect, 0);
         return;
     case 1:
         desc = BuildButtonFormat(type, 0);
-        g_lastHR = obj->vtbl->RegisterFormat(obj, &GUID_Friction, desc, out, 0);
+        g_lastHR = device->CreateEffect(GUID_Friction, (LPCDIEFFECT)desc, &m_effect, 0);
         return;
     case 2:
         desc = BuildPovFormat(type, 0);
-        g_lastHR = obj->vtbl->RegisterFormat(obj, &GUID_Spring, desc, out, 0);
+        g_lastHR = device->CreateEffect(GUID_Spring, (LPCDIEFFECT)desc, &m_effect, 0);
         return;
     case 3:
         desc = BuildScaledFormat(type, 0x3f800000, 0);
-        g_lastHR = obj->vtbl->RegisterFormat(obj, &GUID_Sine, desc, out, 0);
+        g_lastHR = device->CreateEffect(GUID_Sine, (LPCDIEFFECT)desc, &m_effect, 0);
         return;
     case 4:
         desc = BuildCurveFormat(type, 0x3f800000, 0, 0x3f000000);
-        g_lastHR = obj->vtbl->RegisterFormat(obj, &GUID_Square, desc, out, 0);
+        g_lastHR = device->CreateEffect(GUID_Square, (LPCDIEFFECT)desc, &m_effect, 0);
         return;
     case 5:
         desc = BuildRelFormat(type, 0, 0);
-        g_lastHR = obj->vtbl->RegisterFormat(obj, &GUID_ConstantForce, desc, out, 0);
+        g_lastHR = device->CreateEffect(GUID_ConstantForce, (LPCDIEFFECT)desc, &m_effect, 0);
         return;
     case 6:
         desc = BuildDualFormat(type, 0, 0, 0);
-        g_lastHR = obj->vtbl->RegisterFormat(obj, &GUID_Sine, desc, out, 0);
+        g_lastHR = device->CreateEffect(GUID_Sine, (LPCDIEFFECT)desc, &m_effect, 0);
         break;
     }
 }

@@ -56,6 +56,8 @@ struct sScreenSize {
     char _pad[0x14 - 0x08];
     float aspect;       // +0x14  height / width, stored by cPS2Renderer::Initialise (0x004ac130)
     int ditherEnable;   // +0x18  -> SetRenderState(D3DRS_DITHERENABLE)
+    char _pad1c[0x24 - 0x1c];
+    int largeVertexStorage; // +0x24 [inferred] 1 = sPCVertexStorage::Allocate takes at least 256 KB, else 64 KB
 };
 extern sScreenSize *g_screenSize;                          // 0x0065307c (screen dimensions)
 // 0x004ba810 WAS declared here as `cViewportSetter::SetViewport(sViewRect)`. That class does not

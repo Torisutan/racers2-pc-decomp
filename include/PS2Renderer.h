@@ -126,6 +126,40 @@ typedef char _chk_pctransforms_world[(offsetof(sPCTransforms, world) == 0x40) ? 
 typedef char _chk_pctransforms_wts[(offsetof(sPCTransforms, worldToScreen) == 0x1c0) ? 1 : -1];
 typedef char _chk_pctransforms_valid[(offsetof(sPCTransforms, valid) == 0x24c) ? 1 : -1];
 
+// [inferred] The channel layout of a D3D texture format, 0x20 bytes, filled from the D3DFORMAT.
+struct sPixelFormat {
+    int   unknown00[2];
+    DWord redMask;          // +0x08
+    DWord greenMask;        // +0x0c
+    DWord blueMask;         // +0x10
+    DWord alphaMask;        // +0x14
+    int   bitsPerPixel;     // +0x18
+    int   unknown1c;
+    void Initialise(D3DFORMAT format);  // 0x004ae660 [inferred]
+};
+
+// [inferred] One texture format the device accepts, stride 0x28.
+struct sTextureFormat {
+    D3DFORMAT    format;     // +0x00
+    int          compressed; // +0x04  set when 0x004da240 picks a DXT format
+    sPixelFormat pixels;     // +0x08
+};
+
+// [inferred] One particle vertex, D3DFVF_XYZRHW | DIFFUSE | SPECULAR | TEX1 (0x004acfb0 creates particleVB so).
+struct sParticleVertex {
+    float x, y, z, rhw;
+    DWord diffuse, specular;
+    float u, v;
+};
+
+// [inferred] What 0x004dd460 needs to bind a vertex buffer, filled by 0x004dd8d0.
+struct sStreamInfo {
+    IDirect3DVertexBuffer8 *buffer;
+    int   firstVertex;
+    int   stride;
+    DWord fvf;
+};
+
 struct cPS2Renderer : cRenderer {
     virtual int Initialise();   // slot   0  -> PC 0x004ac130
     virtual void Shutdown();   // slot   1  -> PC 0x004ad060 (PC: OG `ret` leaves eax unset)
@@ -183,10 +217,10 @@ struct cPS2Renderer : cRenderer {
     virtual int SetTransparency(int);   // slot  50  -> PC 0x004dccc0
     virtual int SetTransparencyOverride(int);   // slot  51  -> PC 0x004df230
     virtual int RemoveTransparencyOverride();   // slot  52  -> PC 0x004df250
-    virtual int CreateTexture(int, int, int, int, int, int, int);   // slot  53  -> PC 0x004d9f20
+    virtual int CreateTexture(eBitmapType type, int texture, int width, int height, int mipLevels, int &hasAlpha, int noSystemCopy);   // slot  53  -> PC 0x004d9f20
     virtual int CreateMipMaps(const char *, const char *, struct cTGABitmap &);   // slot  54  -> PC 0x004da5e0
     virtual int CreateNormalMap(int, int);   // slot  55  -> PC 0x004db650
-    virtual int UploadTexture(int, int, int, int);   // slot  56  -> PC 0x004d9cb0
+    virtual int UploadTexture(int texture, struct cTGABitmap &bitmap, eMapType type, const char *name);   // slot  56  -> PC 0x004d9cb0
     virtual void RemoveTexture(int);   // slot  57  -> PC 0x004da1e0
     virtual int AreCubeTexturesAvailable();   // slot  58  -> PC 0x004aeb30
     virtual int UploadCubeTexture(int, int, int, int);   // slot  59  -> PC 0x004d9dc0
@@ -224,6 +258,7 @@ struct cPS2Renderer : cRenderer {
     virtual int GetNumScreenResolutions();   // slot  91  -> PC 0x004ad5a0
     virtual void GetScreenResolution(int, int &, int &, int &, int &);   // slot  92  -> PC 0x004ad5c0
     virtual int SetScreenResolution(int, int, int, int);   // slot  93  -> PC 0x004ad640
+    virtual void SetVideoRAMScheme(int);   // slot  98  -> PC 0x004dc510
 
     // ---- non-virtual PC/DX8 members reached directly on gMDRenderer ----
     // 0x004aec70 -- 1 when the device can multitexture: D3DCAPS8 (@+0x820 -> caps) DevCaps lacks 0x4000
@@ -268,9 +303,8 @@ struct cPS2Renderer : cRenderer {
     sPoint            viewportHalfSize;            // +0x7a4
     IDirect3D8       *pD3D;                        // +0x7ac  the IDirect3D8 factory (Direct3DCreate8)
     IDirect3DDevice8 *pDevice;                    // +0x7b0
-    char              _pad1a1[0x7c8 - 0x7b4];     // +0x7b4
-    int               field_7c8;                   // +0x7c8  gates SetRenderState(0xa1,1) in FlushRenderStates
-    char              _pad1a2[0x7ec - 0x7cc];     // +0x7cc
+    int               deviceOrdinal;               // +0x7b4 [inferred]
+    D3DPRESENT_PARAMETERS presentParameters;       // +0x7b8 .. +0x7ec, given to IDirect3DDevice8::Reset
     int               field_7ec;                   // +0x7ec  capability query result (slot 97 getter)
     DWord             field_7f0;                   // +0x7f0  caps word; slot 102 tests bit 5 (inverted)
     int               field_7f4;                   // +0x7f4 [inferred] 1 = full-screen device (Initialise 0x004ac663 sets it); Shutdown re-shows the cursor
@@ -283,7 +317,8 @@ struct cPS2Renderer : cRenderer {
     char              _pad1b1[0x81c - 0x818];     // +0x818
     int               field_81c;                   // +0x81c  video RAM bytes (>= 0x9600000 = 150 MB)
     sPCAdapterInfo *pCurObject;                // +0x820  current render object (its +0x444 = flags)
-    char              _pad1c[0x864 - 0x824];      // +0x824
+    sTextureFormat   *textureFormats[8];           // +0x824 [inferred], indexed by cPS2Texture::m_format
+    sTextureFormat   *compressedFormats[8];        // +0x844 [inferred]
     sPCAdapterInfo    adapterInfo[10];             // +0x864  [inferred] the adapters EnumerateAdapters accepted
     int               adapterCount;                // +0x38d4 [inferred]
     // +0x38d8 -- 0xa0-stride resource pool. COUNT [inferred]: 800 records end at 0x22cd8, 4 bytes short of
@@ -294,11 +329,12 @@ struct cPS2Renderer : cRenderer {
     // Constructor 0x4ab9e0 initializes entries 1..800 to their texture indices;
     // 0x4e1fa0 reads entry 0 and slot 71 writes texture+1.
     int               stageTexPool[801];           // +0x22cd8 .. 0x2395c
-    char              _pad1e[0x24360 - 0x2395c];  // +0x2395c
+    int               formatCount;                 // +0x2395c [inferred]
+    sTextureFormat    formatTable[64];             // +0x23960 .. 0x24360 [inferred]
     sViewportRec      viewports[16];              // +0x24360  (stride 0x1c, ends 0x24520)
     char              _padv[0x24524 - 0x24520];   // +0x24520
     int               curViewportIdx;             // +0x24524
-    char              _pad2a[0x2456c - 0x24528];  // +0x24528
+    D3DMATERIAL8      currentMaterial;             // +0x24528 [inferred]
     DWord             vertexBufferUsage;           // +0x2456c, D3DUSAGE_WRITEONLY selector [inferred]
     int               field_24570;                 // +0x24570  stencil/feature mode (== 1 gates slots 34/35/37)
     int               ambientUnknown;              // +0x24574 [inferred, role unknown]
@@ -308,7 +344,7 @@ struct cPS2Renderer : cRenderer {
         DWord field_24598;                        // +0x24598 D3DRS_AMBIENT
         struct { unsigned char b, g, r, a; } ambientBGRA;
     };
-    char              _pad2b[0x245a0 - 0x2459c];  // +0x2459c
+    DWord             stageFactorColour;           // +0x2459c [inferred]
     D3DMATERIAL8      backgroundMaterial;          // +0x245a0 [inferred name] slot 7 SetBackgroundColour fills it
     char              _pad2b2[0x245e8 - 0x245e4]; // +0x245e4
     cPCPerformanceCounters performance;            // +0x245e8 .. 0x25148
@@ -317,10 +353,10 @@ struct cPS2Renderer : cRenderer {
     cPS2VertexBuffer  vertexBuffers[5000];         // +0x28768 .. 0x8a1e8
     sPCVertexStorage  vertexStorage[128];          // +0x8a1e8 .. 0x8b3e8
     cPS2PrimitiveBuffer indexBuffers[5000];       // +0x8b3e8 .. 0xc5d68 (stride 0x30; ctor 0x004abe30)
-    char              _pad2b3[0xc6268 - 0xc5d68]; // +0xc5d68
+    sPCBufferAllocation indexStorage[64];         // +0xc5d68 .. 0xc6268 [inferred], shared by indexBuffers
     int               counterC6268;                // +0xc6268  slot 41 inc/dec, slot 42 tests > 0 (unsigned)
     DWord             field_c626c;                 // +0xc626c  value written to D3DRS 8 in Flush
-    char              _pad2c[0xc6274 - 0xc6270];  // +0xc6270
+    int               specularEnabled;             // +0xc6270 [inferred] BeginRendering sets it, 0x004dd0b0 applies it
     int               colorOverrideOn;             // +0xc6274  slot 48 sets 1, slot 49 clears
     float             colorOverride[4];            // +0xc6278  slot 48: byte * g_colorScale per channel
     int               blendOverrideOn;             // +0xc6288  slot 51 sets 1, slot 52 clears
@@ -341,9 +377,13 @@ struct cPS2Renderer : cRenderer {
     char              _pad3b[0xc7ec4 - 0xc7a30];  // +0xc7a30
     int               field_c7ec4;                // +0xc7ec4, render-setup cache mode
     int               field_c7ec8;                // +0xc7ec8 [role unknown] non-zero: slot 84 leaves D3DRS_STENCILPASS alone
-    char              _unknownC7ecc[0xc7ed4 - 0xc7ecc];
+    int               field_c7ecc;                // +0xc7ecc  SetLoadingState: 1 in states 0 and 1, 0 in state 2
+    int               resourcesReady;             // +0xc7ed0 [inferred] SetLoadingState: 0 in state 0; BeginRendering needs it
     int               field_c7ed4;                // +0xc7ed4, gates immediate hardware-buffer creation
-    char              _pad3c[0xc7eec - 0xc7ed8];
+    int               field_c7ed8;                // +0xc7ed8 material handle made by 0x004ec2c0
+    int               field_c7edc;                // +0xc7edc vertex count of the three buffers below [inferred]
+    IDirect3DVertexBuffer8 *terrainVB[2];         // +0xc7ee0 [inferred] created by 0x004acfb0
+    cPS2PrimitiveBuffer *field_c7ee8;             // +0xc7ee8 index buffer made by 0x004ec2c0
     cPS2VertexBuffer *field_c7eec;                 // +0xc7eec  slot 86 getter; Initialise creates it (12000 vertices);
                                                    //           SetRenderPipeline(3) binds its D3D buffer, size and m_storage->fvf
     cPS2PrimitiveBuffer *field_c7ef0;              // +0xc7ef0  Initialise: 3000-quad index list; SetRenderPipeline(3) binds it
@@ -365,6 +405,28 @@ struct cPS2Renderer : cRenderer {
     }
 
     void FlushParticles(); // 0x004df760 [inferred]
+    sParticleVertex *AllocateParticleVertices(); // 0x004df720 [inferred]
+    // Texture and device-resource helpers, PC-only; names [inferred].
+    void AddTextureFormat(D3DFORMAT format);              // 0x004d8800
+    int  InitialiseTextureFormats();                      // 0x004d8840
+    int  ChooseTextureFormat(int type, int compressed, int maximum); // 0x004da240
+    int  GetMipLevels(int width, int height);             // 0x004d9030
+    int  CreateSystemTexture(cPS2Texture *texture, int useCompressed); // 0x004d9050
+    int  CreateVideoTexture(cPS2Texture *texture);        // 0x004d9160
+    int  UploadMipLevels(cPS2Texture *texture, struct cTGABitmap &bitmap, int face); // 0x004d92a0
+    int  InitialiseTexture(cPS2Texture *texture, int width, int height, int mipLevels, int noSystemCopy, int bitsPerPixel, int cube); // 0x004d9970
+    void ClampTextureSize(int *width, int *height, int cube); // 0x004d9ae0
+    void PrepareBitmap(struct cTGABitmap &bitmap);        // 0x004d9b70
+    void CopyBitmap(int convert, struct cTGABitmap &bitmap, sTextureFormat *format, D3DLOCKED_RECT &rect); // 0x004d8c90
+    int  LockSurface(const RECT *area, IDirect3DSurface8 *surface, D3DLOCKED_RECT *rect); // 0x004aeac0
+    int  UnlockSurface(IDirect3DSurface8 *surface);       // 0x004aeaf0
+    void ReleaseDeviceResources();                        // 0x004db9c0
+    int  CreateDynamicBuffers();                          // 0x004acfb0
+    int  CreateDeviceResources();                         // 0x004dc000
+    void RestoreLights();                                 // 0x004bf6e0
+    void ApplyTextureTransform(cTextureBlend *blend, int stage); // 0x004dfb60
+    DWord GetStageFactorColour();                         // 0x004dff90
+    DWord GetInverseStageFactorColour();                  // 0x004dffa0
     void SetRenderState(DWord state, DWord value);
     void SetTextureStageState(DWord stage, DWord type, DWord value);
     void SetStreamSource(IDirect3DVertexBuffer8 *vb, UINT stride, DWord fvf); // 0x004e0d40 [inferred]
@@ -450,6 +512,19 @@ inline void cPS2Renderer::SetStreamSource(IDirect3DVertexBuffer8 *vb, UINT strid
             cachedVShader = fvf;
             pDevice->SetVertexShader(fvf);
         }
+    }
+}
+
+// [inferred name] Header inline: ReleaseDeviceResources 0x004db9c0 expands it, 0x004dbbe0 calls the copy
+// 0x004dbfb0 emitted right behind it. (Here, not in Texture.h, because it needs the D3D types.)
+inline void cPS2Texture::ReleaseTexture(int index)
+{
+    if (m_d3dTextures[index] != 0) {
+        if (m_bit3 == 1)
+            ((IDirect3DCubeTexture8 *)m_d3dTextures[index])->Release();
+        else
+            ((IDirect3DTexture8 *)m_d3dTextures[index])->Release();
+        m_d3dTextures[index] = 0;
     }
 }
 

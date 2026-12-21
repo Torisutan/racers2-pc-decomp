@@ -9,11 +9,13 @@ struct IDirect3DIndexBuffer8;
 // PC-only shared index storage object. The name is inferred from its Release
 // use; the refcount/data members and offsets are read by 0x4ea3e0.
 struct sPCBufferAllocation {
-    int field00;
-    int field04;
+    int totalBytes;                     // +0x00
+    int freeBytes;                      // +0x04
     int references;                     // +0x08
     char *data;                         // +0x0c
     char *next;                         // +0x10
+    int Initialise(int bytes);          // PC 0x004ea360 [inferred]
+    void Reserve(int bytes, char **result); // PC 0x004ea3b0 [inferred]
     void Release();                     // PC 0x004ea3e0
 };
 
@@ -56,6 +58,7 @@ struct cPS2PrimitiveBuffer : cPrimitiveBuffer {
     virtual void *GetHardwareBuffer();
 
     cPS2PrimitiveBuffer();
+    int IsFree() const { return !m_allocated; } // [inferred inline query], as sPCVertexStorage::IsFree
     int CreateHardwareBuffer();         // PC 0x004e9ef0 [inferred]
     void ReleaseHardwareBuffer();       // PC 0x004e9f20 [inferred]
     void Upload();                      // PC 0x004e9f40 [inferred]

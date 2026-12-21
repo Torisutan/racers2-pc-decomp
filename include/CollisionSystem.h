@@ -343,6 +343,7 @@ struct cCollisionShell {
     ~cCollisionShell();                               // OG 0x004d7bc0 [non-virtual]
     char *Write(char *dst, int &err, int size);       // OG 0x004fab00 -- returns the cursor (tail call to scChilds::Write; scChilds::Write stores it)
     int Read(char *buf);                              // OG 0x004fa8f0
+    unsigned RayIntersect(const Vector &a, const Vector &b, struct cCollisionInfo &ci); // OG 0x004d8190
     int LinkChildren(int base);                       // OG 0x004fa790 [inferred; recursively calls Read]
 };
 

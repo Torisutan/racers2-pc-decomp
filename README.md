@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **34.1 %** of game code bytes `##########....................`  
-Byte-identical: **68.1 %** of game functions `####################..........`
+Byte-identical: **34.9 %** of game code bytes `##########....................`  
+Byte-identical: **69.3 %** of game functions `#####################.........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,917 (68.1 %) | 359,962 (34.1 %) |
-| Reimplemented, accepted near-match | 107 | 29,235 |
-| Written, not yet byte-identical | 469 | 279,731 |
-| Not yet written | 1,722 | 387,698 |
+| Byte-identical with the original | 5,003 (69.3 %) | 369,208 (34.9 %) |
+| Reimplemented, accepted near-match | 106 | 28,857 |
+| Written, not yet byte-identical | 453 | 276,962 |
+| Not yet written | 1,653 | 381,599 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -104,7 +104,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScOBBox.cpp` | 9/11 | 79.5 % |
 | `src/collision/ScPhysics.cpp` | 2/3 | 23.8 % |
 | `src/collision/ScShape.cpp` | 8/11 | 32.9 % |
-| `src/collision/ScShell.cpp` | 9/11 | 32.0 % |
+| `src/collision/ScShell.cpp` | 10/12 | 33.1 % |
 | `src/collision/ScSphere.cpp` | 3/5 | 30.7 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
 | `src/collision/ScTriangle.cpp` | 10/13 | 19.7 % |
@@ -114,10 +114,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
 | `src/debug/DebugHandling.cpp` | 8/8 | 100.0 % |
 | `src/demo/DemoMode.cpp` | 19/19 | 100.0 % |
-| `src/dinput/DInput.cpp` | 18/20 | 75.6 % |
-| `src/dinput/DInputController.cpp` | 5/5 | 100.0 % |
+| `src/dinput/DInput.cpp` | 20/21 | 93.2 % |
+| `src/dinput/DInputController.cpp` | 39/39 | 100.0 % |
 | `src/dinput/DInputFormat.cpp` | 3/9 | 0.7 % |
-| `src/dinput/ForceEffect.cpp` | 7/8 | 89.1 % |
+| `src/dinput/ForceEffect.cpp` | 8/9 | 90.0 % |
 | `src/effects/CarSmoke.cpp` | 8/8 | 100.0 % |
 | `src/effects/DustPuffs.cpp` | 14/14 | 100.0 % |
 | `src/effects/EffectsManager.cpp` | 9/9 | 100.0 % |
@@ -230,9 +230,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/rain/Rain.cpp` | 12/12 | 100.0 % |
 | `src/random/Random.cpp` | 5/5 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 6/6 | 100.0 % |
-| `src/render/Renderer.cpp` | 16/24 | 36.9 % |
-| `src/render/Rendering.cpp` | 98/124 | 50.5 % |
-| `src/render/VertexBuffers.cpp` | 18/23 | 62.1 % |
+| `src/render/Renderer.cpp` | 16/23 | 39.0 % |
+| `src/render/Rendering.cpp` | 121/142 | 60.1 % |
+| `src/render/VertexBuffers.cpp` | 27/30 | 78.1 % |
 | `src/renderobject/RenderObject.cpp` | 12/13 | 77.9 % |
 | `src/reverb/cReverbArea.cpp` | 40/42 | 89.5 % |
 | `src/scfileread/scFileRead.cpp` | 7/8 | 85.1 % |
@@ -251,15 +251,15 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/skeleton/Skeleton.cpp` | 19/19 | 100.0 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 19/22 | 38.6 % |
 | `src/skinprocess/SkinProcess.cpp` | 4/6 | 33.3 % |
-| `src/skybox/Skybox.cpp` | 9/9 | 100.0 % |
+| `src/skybox/Skybox.cpp` | 10/10 | 100.0 % |
 | `src/snow/Snow.cpp` | 14/14 | 100.0 % |
 | `src/sound/CommentaryStream.cpp` | 12/12 | 100.0 % |
-| `src/sound/SoundEngine.cpp` | 117/132 | 57.9 % |
+| `src/sound/SoundEngine.cpp` | 128/139 | 71.9 % |
 | `src/sound/cSound.cpp` | 5/5 | 100.0 % |
 | `src/specialchars/SpecialChars.cpp` | 13/15 | 80.8 % |
 | `src/spinner/cSpinner.cpp` | 9/9 | 100.0 % |
 | `src/splinelinker/SplineLinker.cpp` | 11/11 | 100.0 % |
-| `src/splines/Splines.cpp` | 22/24 | 46.4 % |
+| `src/splines/Splines.cpp` | 23/25 | 48.0 % |
 | `src/splineskeleton/SplineSkeleton.cpp` | 11/12 | 63.1 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 9/9 | 100.0 % |
 | `src/story/StoryControl.cpp` | 62/68 | 79.0 % |
@@ -268,10 +268,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/terrain/TerrainCollision.cpp` | 6/10 | 15.4 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 23/37 | 24.2 % |
-| `src/terrainocclusion/TerrainOclusion.cpp` | 11/25 | 18.3 % |
+| `src/terrainocclusion/TerrainOclusion.cpp` | 13/27 | 19.5 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 45/48 | 43.3 % |
-| `src/textures/Textures.cpp` | 31/34 | 65.4 % |
+| `src/textures/Textures.cpp` | 31/33 | 67.8 % |
 | `src/tgareader/TGAReader.cpp` | 5/6 | 81.5 % |
 | `src/thruster/ThrusterMobile.cpp` | 10/11 | 27.1 % |
 | `src/timing/MultimediaTimer.cpp` | 10/10 | 100.0 % |
@@ -280,8 +280,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/trigger/ScriptTriggerManager.cpp` | 15/15 | 100.0 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 16/17 | 52.1 % |
 | `src/uniqueblocks/UniqueModifier.cpp` | 11/12 | 79.2 % |
-| `src/unknown/tu_004e2850.cpp` | 22/28 | 10.1 % |
-| `src/video/PlayMovie.cpp` | 3/9 | 15.0 % |
+| `src/unknown/tu_004e2850.cpp` | 23/29 | 10.4 % |
+| `src/video/PlayMovie.cpp` | 3/6 | 21.0 % |
 | `src/viz/VisualizationObjects.cpp` | 36/36 | 100.0 % |
 | `src/viz/VisualizationObjectsInternal.cpp` | 13/16 | 80.1 % |
 | `src/water/Water.cpp` | 12/13 | 82.1 % |

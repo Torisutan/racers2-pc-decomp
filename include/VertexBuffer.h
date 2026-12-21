@@ -156,6 +156,7 @@ struct cPS2VertexBuffer : cVertexBuffer, cSourceVertexBuffer {
     cPS2VertexBuffer();           // PC 0x4abde0
     int Setup(unsigned flags, int vertices, int uvCount, int dynamic); // PC 0x4e9560 [inferred overload]
     int AttachStorage(sPCVertexStorage *, unsigned flags, int vertices, int uvCount, int dynamic); // PC 0x4e96a0 [inferred]
+    void GetStreamInfo(struct sStreamInfo *info); // PC 0x4dd8d0 [inferred]
     ~cPS2VertexBuffer() { Delete(); }
     virtual void Delete();
     virtual int Open(int, int, int, int);

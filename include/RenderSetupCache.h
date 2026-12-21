@@ -6,6 +6,7 @@
 
 // PC-only DX8 cache. Names inferred; layouts from 0x4e24c0/4e27c0/4e5eb0.
 struct cRenderGroup;
+struct cTextureBlends;
 
 // [inferred] Special command kinds initialise only type/state; values are
 // supplied while submitting the map combination (PC 0x4e2850).
@@ -60,6 +61,7 @@ struct sRenderSetupStage {
         m_maxDecl = 0;
         memset(m_decl, 0xff, sizeof(m_decl));
     }
+    int  Apply(cTextureBlends &blends);                                  // 0x004e2160 [inferred]
     void Push(sStateNode *node);                                         // 0x004e5ea0
     void AddStageState(sStateNode *node, int stage, int state, int value); // 0x004e5e70
     // PC 0x4e2850 has both inline copies and calls to 0x4e4ea0.
@@ -110,6 +112,7 @@ struct cRenderSetupCache {
     int AreMapOperationsAvailable(int mapType); // PC 0x004e1dd0 [inferred]
     unsigned int RemoveHighestPriorityMap(unsigned int mapTypes); // PC 0x004e1c30 [inferred]
     void SetAlias(int original, int replacement); // PC 0x004e6360 [inferred], reuse accepted setup slot
+    int  ApplyStage(cTextureBlends &blends, int stage);                      // 0x004e1e20 [inferred]
     sRenderSetup *Lookup(int mapTypes);                                       // 0x004e24c0
     sRenderSetup *Alloc(int mapTypes);                                        // 0x004e27c0
     void AttachTable(sRenderSetup *s, int stage, sStateCmd *tbl, int n);      // 0x004e5eb0

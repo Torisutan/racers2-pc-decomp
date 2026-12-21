@@ -805,6 +805,17 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *param_2, int param_3)
   return 1;
 }
 
+// 0x004e1e20. [inferred] Program one stage of the setup cached for a blend combination; 0 = no such stage.
+int cRenderSetupCache::ApplyStage(cTextureBlends &blends, int stage)
+{
+    sRenderSetup *setup = Lookup(blends.m_mapTypes);
+    if (setup == 0)
+        return 0;
+    if (stage >= setup->m_numStages)
+        return 0;
+    return setup->m_stages[stage].Apply(blends);
+}
+
 // 0x004e1e60. [inferred] Movie setup; PC-only DX8 operation, no PAL twin.
 void cPS2Renderer::PrepareMovieTexture(int mode)
 {

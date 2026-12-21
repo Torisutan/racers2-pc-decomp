@@ -295,4 +295,6 @@ inline float SineLut(int i)
     return Lut[i];
 }
 
+int Power2(int n);   // 0x004a5dc0, Maths.cpp: the next power of two
+
 #endif // LR2_MATHS_H

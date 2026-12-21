@@ -15,15 +15,26 @@
 #include <dinput.h>
 #include "StringConstants.h"   // the CheckHR API-name strings @0x00549e84..
 
-// ---- Controller sub-object array elements (constructed by the derived ctor's two member arrays) ----
-// arr[32] @0xbc is cInputFormat[32] (include/InputManager.h): stride 0xe4 == sizeof(cInputFormat), and the
-// element ctor the loop calls is cInputFormat::cInputFormat() 0x004ec670.
 #include "FMemset.h"   // fmemset -- the engine's fast fill
+#include "FloatToInt.h"
+#include "ForceEffect.h"
 #include "InputManager.h"
-// arr2[32] @0x1d3c, stride 0x1c, element ctor FUN_004edbf0 (zeros + one 1.0f field). Class name [inferred].
-struct cControllerElement2 {
-    char pad[0x1c];
-    cControllerElement2();   // FUN_004edbf0 [declared-only]
+
+// One axis of the stick: where DirectInput writes it and how to scale it. Names [inferred].
+struct cJoystickAxis {
+    IDirectInputDevice8 *m_device;     // +0x00
+    DWORD                m_offset;     // +0x04  of the axis inside DIJOYSTATE
+    int                  m_present;    // +0x08  the device took the range
+    LONG                *m_value;      // +0x0c  inside cGameController::joyState
+    float                m_range;      // +0x10  m_max - m_min
+    float                m_min;        // +0x14
+    float                m_max;        // +0x18
+
+    cJoystickAxis();                                                       // 0x004edbf0
+    void  Initialise(DIJOYSTATE *state, DWORD offset, IDirectInputDevice8 *device);   // 0x004edc10
+    int   SetRange(float min, float max);                                  // 0x004edc50
+    float GetValue();                                                      // 0x004edcf0
+    void  FitRange();                                                      // 0x004edfc0
 };
 
 // ---- cGameController (0x2124-byte joystick wrapper) ----
@@ -39,26 +50,55 @@ struct cGameController : cInputDevice {
     char                 name[0x80];    // +0x000c..0x008b (device product name, DInput.cpp model)
     IDirectInputDevice8 *diDevice;      // +0x008c
     DIDEVCAPS            caps;          // +0x0090..0x00bb (0x2c)
-    cInputFormat         arr[32];       // +0x00bc..0x1d3b (stride 0xe4)
-    cControllerElement2  arr2[32];      // +0x1d3c..0x20bb (stride 0x1c)
-    int                  field20bc;     // +0x20bc
-    int                  field20c0;     // +0x20c0
-    DIJOYSTATE           joyState;      // +0x20c4..0x2113 (0x50, the c_dfDIJoystick layout Init() selects)
-    int                  field2114;     // +0x2114
-    int                  field2118;     // +0x2118  (acquired flag)
-    int                  field211c;     // +0x211c
-    int                  field2120;     // +0x2120
-                                        //          -> sizeof 0x2124
+    cForceEffect         m_effects[32];  // +0x00bc..0x1d3b  the first seven are used
+    cJoystickAxis        m_axes[32];     // +0x1d3c..0x20bb
+    int                  m_numAxes;      // +0x20bc
+    int                  m_numActuators; // +0x20c0
+    DIJOYSTATE           joyState;       // +0x20c4..0x2113 (0x50, the c_dfDIJoystick layout Init() selects)
+    int                  m_acquired;     // +0x2114
+    int                  m_initialised;  // +0x2118
+    int                  m_axesFitted;   // +0x211c  FitAxes ran
+    int                  m_feedbackOn;   // +0x2120
+                                         //          -> sizeof 0x2124
 
-    cGameController();                              // FUN_004ed8c0
-    int  Init(const DIDEVICEINSTANCEA *lpddi);      // FUN_004ed9a0
-    int  CountFFActuators(const DIDEVICEOBJECTINSTANCEA *lpddoi);  // FUN_004edd20
-    void EnumObjectsSetup();                        // FUN_004ee0c0 (__thiscall, no args)
-    void PostInit();                                // FUN_004ed950 (__thiscall, no args)
-    void ApplyPolled(cGameController *self);        // FUN_004ee190 (__thiscall(self))
-    virtual int ReadState(int unused);              // 0x004edd50 (slot 0 of vtable 0x00536e70)
-    void CalibrateFirstRead();                      // 0x004edf20 [inferred] first non-zero state: scale the axes
+    cGameController();                              // 0x004ed8c0
+    int  Init(const DIDEVICEINSTANCEA *lpddi);      // 0x004ed9a0
+    int  CountFFActuators(const DIDEVICEOBJECTINSTANCEA *lpddoi);  // 0x004edd20
+    int  Acquire();                                 // 0x004ee0c0
+    int  Unacquire();                               // 0x004ee110
+    void InitialiseAxes();                          // 0x004ed950
+    void FitAxes();                                 // 0x004edf20
+    void CreateEffects(cGameController *unused);    // 0x004ee190
+    void ReleaseEffects();                          // 0x004ee600
+    void ResetForceFeedback();                      // 0x004ee160
+    void SetAutoCentre(int on);                     // 0x004ee660
+
+    // The vtable (0x00536e70); names not in InputDevice.h's PS2 list are [inferred].
+    virtual int   ReadState(int unused);                           // 0x004edd50
+    virtual int   IsButtonPressed(int button);                     // 0x004ee020
+    virtual float GetButtonValue(int button);                      // 0x004ee050
+    virtual float GetAxisValue(int axis);                          // 0x004ee080
+    virtual int   GetAxesNum() const;                              // 0x004edf10
+    virtual void  SwitchForceFeedBack(int on);                     // 0x004edee0
+    virtual void  Shutdown();                                      // 0x004ed850
+    virtual int   IsAForceFeedbackDevice() const;                  // 0x004ed940
+    virtual void  ApplyConstantForce(unsigned int dir, float mag); // 0x004ee3d0
+    virtual void  ApplySpring(float k);                            // 0x004ee430
+    virtual void  ApplyFriction(float k);                          // 0x004ee450
+    virtual void  ApplyJolt(float mag);                            // 0x004ee4a0
+    virtual void  ApplySinePeriodic(float a, float b);             // 0x004ee470
+    virtual void  ApplySquarePeriodic(float a, float b, float c);  // 0x004ee4c0
+    virtual void  ApplyRumble(float a, float b, float c);          // 0x004ee4f0
+    virtual void  RemoveAllForces();                               // 0x004edec0
+    virtual void  RemoveConstantForce();                           // 0x004ee520
+    virtual void  RemoveSpring();                                  // 0x004ee560
+    virtual void  RemoveFriction();                                // 0x004ee580
+    virtual void  RemoveSinePeriodic();                            // 0x004ee5a0
+    virtual void  RemoveSquarePeriodic();                          // 0x004ee5c0
+    virtual void  RemoveJolt();                                    // 0x004ee5e0
+    virtual void  RemoveRumble();                                  // 0x004ee540
 };
+typedef char _chk_cGameController_size[(sizeof(cGameController) == 0x2124) ? 1 : -1];
 
 // The EnumObjects thunk Init() passes below; defined further down, next to the member it forwards to.
 int __stdcall ControllerObjectEnumCallback(const void *lpddoi, cGameController *pvRef);  // FUN_004edbd0
@@ -79,12 +119,12 @@ int cGameController::Init(const DIDEVICEINSTANCEA *lpddi)
     IDirectInputDevice8 *localDev;
 
     SetForegroundWindow((HWND)gHwnd);
-    if (field2118 != 0)
+    if (m_initialised != 0)
         Shutdown();
     type = 3;
-    field2118 = 1;
-    field211c = 0;
-    field2120 = 0;
+    m_initialised = 1;
+    m_axesFitted = 0;
+    m_feedbackOn = 0;
 
     DIDEVCAPS *dst = &caps;
     g_lastHR = gControllerDI->CreateDevice(lpddi->guidInstance, &localDev, 0);
@@ -100,16 +140,16 @@ int cGameController::Init(const DIDEVICEINSTANCEA *lpddi)
     g_lastHR = diDevice->GetCapabilities(dst);
     CheckHR(diDevice, g_lastHR, s_diGetCapabilities);
 
-    field20bc = 0;
-    field20c0 = 0;
-    EnumObjectsSetup();
+    m_numAxes = 0;
+    m_numActuators = 0;
+    Acquire();
     g_lastHR = diDevice->EnumObjects((LPDIENUMDEVICEOBJECTSCALLBACKA)ControllerObjectEnumCallback, this, 3);
     CheckHR(diDevice, g_lastHR, s_diEnumObjects);
 
     gActiveController = this;
-    PostInit();
+    InitialiseAxes();
     if (dst->dwFlags & 0x100)
-        ApplyPolled(this);
+        CreateEffects(this);
     return 1;
 }
 
@@ -120,10 +160,10 @@ int cGameController::Init(const DIDEVICEINSTANCEA *lpddi)
 // read out of the SDK header, not assumed. `this` is ecx; the single arg is stack (__thiscall, ret 4).
 int cGameController::CountFFActuators(const DIDEVICEOBJECTINSTANCEA *lpddoi)
 {
-    if (field20bc >= 0x20)
+    if (m_numAxes >= 0x20)
         return 0;
     if (lpddoi->dwFlags & DIDOI_FFACTUATOR)
-        field20c0++;
+        m_numActuators++;
     return 1;
 }
 
@@ -171,16 +211,337 @@ int cGameController::ReadState(int)
         }
     }
 done:
-    CalibrateFirstRead();
+    FitAxes();
     return 1;
 }
 
 // cGameController::cGameController()  (OG FUN_004ed8c0, 0x004ed8c0, 118B; [inferred])
-// enabled=0, set the base vtable (0x536ed4), construct the two member arrays (arr[32]@0xbc +
-// arr2[32]@0x1d3c), zero the tail state fields, set the final vtable (0x536e70), type=3.
+// enabled=0, set the base vtable (0x536ed4), construct the two member arrays (m_effects[32]@0xbc +
+// m_axes[32]@0x1d3c), zero the tail state fields, set the final vtable (0x536e70), type=3.
 // Both vtable stores are the compiler's own for cGameController : cInputDevice (de-rawed 2026-12-05).
 cGameController::cGameController()
-    : field20bc(0), field20c0(0), field2114(0), field2118(0), field2120(0)
+    : m_numAxes(0), m_numActuators(0), m_acquired(0), m_initialised(0), m_feedbackOn(0)
 {
     type = 3;
+}
+
+// OG 0x004ed850
+void cGameController::Shutdown()
+{
+    SetForegroundWindow((HWND)gHwnd);
+    Acquire();
+    ReleaseEffects();
+    SetAutoCentre(1);
+    Unacquire();
+    if (diDevice != 0) {
+        diDevice->Release();
+        diDevice = 0;
+    }
+    m_initialised = 0;
+    m_numAxes = 0;
+    m_numActuators = 0;
+    m_axesFitted = 0;
+    m_feedbackOn = 0;
+}
+
+// OG 0x004ed940
+int cGameController::IsAForceFeedbackDevice() const
+{
+    return m_numActuators > 0;
+}
+
+// The six axes at the start of DIJOYSTATE: X, Y, Z and their rotations. (OG 0x004ed950)
+void cGameController::InitialiseAxes()
+{
+    m_numAxes = 6;
+    for (int i = 0; i < m_numAxes; i++)
+        m_axes[i].Initialise(&joyState, i * sizeof(LONG), diDevice);
+}
+
+// OG 0x004edbf0
+cJoystickAxis::cJoystickAxis()
+{
+    m_offset = 0;
+    m_present = 0;
+    m_value = 0;
+    m_device = 0;
+    m_range = 1.0f;
+    m_min = 0.0f;
+    m_max = 0.0f;
+}
+
+// OG 0x004edc10
+void cJoystickAxis::Initialise(DIJOYSTATE *state, DWORD offset, IDirectInputDevice8 *device)
+{
+    m_device = device;
+    m_offset = offset;
+    m_value = (LONG *)((BYTE *)state + offset);
+    m_present = SetRange(-255.0f, 255.0f);
+}
+
+// Asks the device for the range; one that refuses keeps the asked one. (OG 0x004edc50)
+int cJoystickAxis::SetRange(float min, float max)
+{
+    DIPROPRANGE range;
+    range.diph.dwSize = sizeof(range);
+    range.diph.dwHeaderSize = sizeof(range.diph);
+    range.diph.dwObj = m_offset;
+    range.diph.dwHow = DIPH_BYOFFSET;
+    range.lMin = FloatToInt(min);
+    range.lMax = FloatToInt(max);
+    g_lastHR = m_device->SetProperty(DIPROP_RANGE, &range.diph);
+    if (g_lastHR != 0) {
+        m_min = min;
+        m_max = max;
+        m_present = 0;
+    } else {
+        m_min = (float)range.lMin;
+        m_max = (float)range.lMax;
+        m_present = 1;
+    }
+    m_range = m_max - m_min;
+    return m_present;
+}
+
+// The axis scaled to -1..1. (OG 0x004edcf0)
+float cJoystickAxis::GetValue()
+{
+    if (m_present == 0)
+        return 0.0f;
+    return 2.0f * ((*m_value - m_min) / m_range) - 1.0f;
+}
+
+// OG 0x004edec0
+void cGameController::RemoveAllForces()
+{
+    for (int i = 0; i < NUM_EFFECTS; i++)
+        m_effects[i].Stop();
+}
+
+// OG 0x004edee0
+void cGameController::SwitchForceFeedBack(int on)
+{
+    if (on == 0) {
+        m_feedbackOn = 0;
+        RemoveAllForces();
+    } else {
+        m_feedbackOn = 1;
+    }
+}
+
+// OG 0x004edf10
+int cGameController::GetAxesNum() const
+{
+    return m_numAxes;
+}
+
+// Runs once, at the first state that is not all zero. (OG 0x004edf20)
+void cGameController::FitAxes()
+{
+    DIDEVCAPS *dst = &caps;
+
+    if (m_axesFitted == 0 && diDevice != 0) {
+        if (joyState.lX | joyState.lY | joyState.lZ | joyState.lRx | joyState.lRy | joyState.lRz | joyState.rglSlider[0]
+            | joyState.rglSlider[1]) {
+            m_axesFitted = 1;
+            if (dst->dwAxes > 2) {
+                for (int i = 1; i < m_numAxes; i++)
+                    m_axes[i].FitRange();
+            }
+        }
+    }
+}
+
+// An axis that rests at one end gets its range doubled, so that the rest position is the middle. (OG 0x004edfc0)
+void cJoystickAxis::FitRange()
+{
+    if (m_present != 0) {
+        float value = 2.0f * ((*m_value - m_min) / m_range) - 1.0f;
+        if (value > 0.5f) {
+            m_max += m_range;
+            m_range = m_max - m_min;
+        } else if (value < -0.5f) {
+            m_min -= m_range;
+            m_range = m_max - m_min;
+        }
+    }
+}
+
+// OG 0x004ee020
+int cGameController::IsButtonPressed(int button)
+{
+    if ((DWORD)button >= caps.dwButtons)
+        return 0;
+    return joyState.rgbButtons[button] != 0;
+}
+
+// OG 0x004ee050
+float cGameController::GetButtonValue(int button)
+{
+    if (IsButtonPressed(button) == 1)
+        return 1.0f;
+    return 0.0f;
+}
+
+// OG 0x004ee080
+float cGameController::GetAxisValue(int axis)
+{
+    if (axis < m_numAxes && axis >= 0)
+        return m_axes[axis].GetValue();
+    return 0.0f;
+}
+
+// OG 0x004ee0c0
+int cGameController::Acquire()
+{
+    g_lastHR = diDevice->Acquire();
+    m_acquired = 1;
+    CheckHR(diDevice, g_lastHR, "IDirectInputDevice8_Acquire");
+    return g_lastHR == 0;
+}
+
+// OG 0x004ee110
+int cGameController::Unacquire()
+{
+    m_acquired = 0;
+    g_lastHR = diDevice->Unacquire();
+    CheckHR(diDevice, g_lastHR, "IDirectInputDevice8_Unacquire");
+    return g_lastHR == 0;
+}
+
+// OG 0x004ee160
+void cGameController::ResetForceFeedback()
+{
+    g_lastHR = diDevice->SendForceFeedbackCommand(DISFFC_RESET);
+    CheckHR(diDevice, g_lastHR, "IDirectInputDevice8_SendForceFeedbackCommand");
+}
+
+// OG 0x004ee3d0
+void cGameController::ApplyConstantForce(unsigned int dir, float mag)
+{
+    if (m_feedbackOn != 0) {
+        switch (dir) {
+        case 0:
+            if (m_numAxes > 0)
+                m_effects[EFFECT_CONSTANT].ApplyA(mag, 0.0f);
+            break;
+        case 1:
+            if (m_numAxes > 1)
+                m_effects[EFFECT_CONSTANT].ApplyA(0.0f, mag);
+            break;
+        }
+    }
+}
+
+// OG 0x004ee430
+void cGameController::ApplySpring(float k)
+{
+    if (m_feedbackOn != 0)
+        m_effects[EFFECT_SPRING].ApplyB(k);
+}
+
+// OG 0x004ee450
+void cGameController::ApplyFriction(float k)
+{
+    if (m_feedbackOn != 0)
+        m_effects[EFFECT_FRICTION].ApplyC(k);
+}
+
+// OG 0x004ee470
+void cGameController::ApplySinePeriodic(float a, float b)
+{
+    if (m_feedbackOn != 0)
+        m_effects[EFFECT_SINE].ApplyE(a, b);
+}
+
+// OG 0x004ee4a0
+void cGameController::ApplyJolt(float mag)
+{
+    if (m_feedbackOn != 0)
+        m_effects[EFFECT_JOLT].ApplyD(mag, mag);
+}
+
+// OG 0x004ee4c0
+void cGameController::ApplySquarePeriodic(float a, float b, float c)
+{
+    if (m_feedbackOn != 0)
+        m_effects[EFFECT_SQUARE].ApplyG(a, b, c);
+}
+
+// OG 0x004ee4f0
+void cGameController::ApplyRumble(float a, float b, float c)
+{
+    if (m_feedbackOn != 0)
+        m_effects[EFFECT_RUMBLE].ApplyF(a, b, c);
+}
+
+// OG 0x004ee520
+void cGameController::RemoveConstantForce()
+{
+    if (m_feedbackOn != 0)
+        m_effects[EFFECT_CONSTANT].Stop();
+}
+
+// OG 0x004ee540
+void cGameController::RemoveRumble()
+{
+    if (m_feedbackOn != 0)
+        m_effects[EFFECT_RUMBLE].Stop();
+}
+
+// OG 0x004ee560
+void cGameController::RemoveSpring()
+{
+    if (m_feedbackOn != 0)
+        m_effects[EFFECT_SPRING].Stop();
+}
+
+// OG 0x004ee580
+void cGameController::RemoveFriction()
+{
+    if (m_feedbackOn != 0)
+        m_effects[EFFECT_FRICTION].Stop();
+}
+
+// OG 0x004ee5a0
+void cGameController::RemoveSinePeriodic()
+{
+    if (m_feedbackOn != 0)
+        m_effects[EFFECT_SINE].Stop();
+}
+
+// OG 0x004ee5c0
+void cGameController::RemoveSquarePeriodic()
+{
+    if (m_feedbackOn != 0)
+        m_effects[EFFECT_SQUARE].Stop();
+}
+
+// OG 0x004ee5e0
+void cGameController::RemoveJolt()
+{
+    if (m_feedbackOn != 0)
+        m_effects[EFFECT_JOLT].Stop();
+}
+
+// OG 0x004ee600
+void cGameController::ReleaseEffects()
+{
+    g_lastHR = diDevice->SendForceFeedbackCommand(DISFFC_STOPALL);
+    CheckHR(diDevice, g_lastHR, "IDirectInputDevice8_SendForceFeedbackCommand");
+    for (int i = 0; i < NUM_EFFECTS; i++)
+        m_effects[i].Release();
+    ResetForceFeedback();
+}
+
+// OG 0x004ee660
+void cGameController::SetAutoCentre(int on)
+{
+    DIPROPDWORD prop;
+    prop.diph.dwSize = sizeof(prop);
+    prop.diph.dwHeaderSize = sizeof(prop.diph);
+    prop.diph.dwObj = 0;
+    prop.diph.dwHow = DIPH_DEVICE;
+    prop.dwData = on != 0;
+    g_lastHR = diDevice->SetProperty(DIPROP_AUTOCENTER, &prop.diph);
 }

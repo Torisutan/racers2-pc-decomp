@@ -126,10 +126,10 @@ struct cRenderer {
     virtual int SetTransparency(int) = 0;   // slot  50  -> PC 0x004dccc0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int SetTransparencyOverride(int) = 0;   // slot  51  -> PC 0x004df230 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int RemoveTransparencyOverride() = 0;   // slot  52  -> PC 0x004df250
-    virtual int CreateTexture(int, int, int, int, int, int, int) = 0;   // slot  53  -> PC 0x004d9f20 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (7) is measured]
+    virtual int CreateTexture(eBitmapType, int, int, int, int, int &, int) = 0;   // slot  53  -> PC 0x004d9f20 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (7) is measured]
     virtual int CreateMipMaps(const char *, const char *, struct cTGABitmap &) = 0;   // slot  54  -> PC 0x004da5e0 [types: PS2 CreateMipMaps__12cPS2RendererFPCcPCcR10cTGABitmap; PC caller cTexture::LoadMIPFile pushes (name, ".MIP", bitmap)]
     virtual int CreateNormalMap(int, int) = 0;   // slot  55  -> PC 0x004db650 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
-    virtual int UploadTexture(int, int, int, int) = 0;   // slot  56  -> PC 0x004d9cb0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
+    virtual int UploadTexture(int, struct cTGABitmap &, eMapType, const char *) = 0;   // slot  56  -> PC 0x004d9cb0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
     virtual void RemoveTexture(int) = 0;   // slot  57  -> PC 0x004da1e0 (LR2.MAP; PC/PS2 both return nothing)
     virtual int AreCubeTexturesAvailable() = 0;   // slot  58  -> PC 0x004aeb30
     virtual int UploadCubeTexture(int, int, int, int) = 0;   // slot  59  -> PC 0x004d9dc0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
@@ -171,7 +171,7 @@ struct cRenderer {
     virtual int SetMirrored(int);   // slot  95  -> PC 0x004ac0f0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int SetLoadingTexture(int);   // slot  96  -> PC 0x004ac100 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int GetVideoRAMScheme();   // slot  97  -> PC 0x004ac110
-    virtual int SetVideoRAMScheme(int);   // slot  98  -> PC 0x004dc510 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual void SetVideoRAMScheme(int);   // slot  98  -> PC 0x004dc510 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual int DegradeVideoRAMScheme();   // slot  99  -> PC 0x004dc250
     virtual int UsesShadowVolumes();   // slot 100  -> PC 0x004aeb70
     virtual int GetTextureMemory();   // slot 101  -> PC 0x004aec60

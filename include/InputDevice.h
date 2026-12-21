@@ -8,7 +8,9 @@
 struct cInputDevice {
     virtual int  ReadState(int unused);                          // slot 0 [inferred]: cInputManager::Poll
                                                                  //   (0x004af170) calls it with 1 on every enabled device
-    virtual void vslot1(); virtual void vslot2(); virtual void vslot3();
+    virtual int   IsButtonPressed(int button);                    // slot 1 [inferred]
+    virtual float GetButtonValue(int button);                     // slot 2 [inferred] 1 when pressed, else 0
+    virtual float GetAxisValue(int axis);                         // slot 3 [inferred] -1..1
     virtual int  GetButtonsNum() const;                          // slot 4
     virtual int  GetAxesNum() const;                             // slot 5
     virtual void SwitchForceFeedBack(int on);                    // slot 6

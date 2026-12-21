@@ -162,7 +162,7 @@ void cPS2Renderer::FlushRenderStates()
         SetRenderState(0x97, 0);
         SetRenderState(0x98, 0);
         SetRenderState(0x8b, field_24598);
-        if (field_7c8 != 0)
+        if (presentParameters.MultiSampleType != 0)
             SetRenderState(0xa1, 1);
         SetTexCoordTransformStages(1);
         SetZBuffer(1);
@@ -1308,15 +1308,6 @@ void cPS2PrimitiveBuffer::SetModifiable(int value)
     m_modifiable = value;
 }
 
-// 0x004e9fa0; PS2 0x227430 is a platform stub.
-void cPS2PrimitiveBuffer::SetDirectAccess(int value)
-{
-    m_directAccess = value;
-    m_directAccessEnabled = value;
-    if (gDirectVertexAccess == 0)
-        m_directAccessEnabled = 0;
-}
-
 // 0x004abe50 -- cPS2Texture's ctor, out of line like PS2 __ct__11cPS2TextureFv. The flag-halfword clear is
 // cBaseTexture's inline ctor (four bitfields, one `and word ptr [eax+6],0C000h`); the two dead base
 // vtable stores are dropped, as PS2 keeps them.
@@ -2320,4 +2311,384 @@ void cPS2Renderer::RemoveTexture(int texture)
             }
         }
     }
+}
+
+// ---- PC texture formats, 0x004d8800..0x004dc56b (no PS2 twins; names [inferred] unless a slot is given) ----
+#include "TGAReader.h"
+#include <stdlib.h>     // atoi
+
+// 0x004d8800. Append one format the device accepts.
+void cPS2Renderer::AddTextureFormat(D3DFORMAT format)
+{
+    sTextureFormat *entry = &formatTable[formatCount];
+    if (formatCount < 64) {
+        entry->format = format;
+        entry->compressed = 0;
+        entry->pixels.Initialise(format);
+        ++formatCount;
+    }
+}
+
+// 0x004d8840. Collect the usable texture formats, then pick one per texture type.
+int cPS2Renderer::InitialiseTextureFormats()
+{
+    D3DFORMAT formats[13] = {
+        D3DFMT_R8G8B8, D3DFMT_A8R8G8B8, D3DFMT_X8R8G8B8, D3DFMT_R5G6B5, D3DFMT_X1R5G5B5, D3DFMT_A1R5G5B5,
+        D3DFMT_A4R4G4B4, D3DFMT_X4R4G4B4, D3DFMT_DXT1, D3DFMT_DXT2, D3DFMT_DXT3, D3DFMT_DXT4, D3DFMT_DXT5
+    };
+    int i;
+    for (i = 0; i < 13; ++i) {
+        D3DFORMAT format = formats[i];
+        if (pD3D->CheckDeviceFormat(pCurObject->adapter, D3DDEVTYPE_HAL, (D3DFORMAT)displayFormat, 0,
+                                    D3DRTYPE_TEXTURE, format) == D3D_OK)
+            AddTextureFormat(format);
+    }
+    for (i = 0; i < 8; ++i) {
+        compressedFormats[i] = &formatTable[ChooseTextureFormat(i, 1, 0)];
+        textureFormats[i] = &formatTable[ChooseTextureFormat(i, 0, compressedFormats[i]->compressed)];
+    }
+    return 1;
+}
+
+// 0x004d9030. Mip levels down to a smaller side of 4 texels, the full-size level not counted.
+int cPS2Renderer::GetMipLevels(int width, int height)
+{
+    int size = (unsigned)width < (unsigned)height ? width : height;
+    int levels = 0;
+    while (size >= 4) {
+        size >>= 1;
+        ++levels;
+    }
+    return levels;
+}
+
+// 0x004d9050. Create the system-memory texture, in the format of the texture's type.
+int cPS2Renderer::CreateSystemTexture(cPS2Texture *texture, int useCompressed)
+{
+    if (texture->m_bit3 == 1 || texture->m_bit2 == 1)
+        useCompressed = 0;
+    if (texture->m_bit2 == 1) {
+        texture->m_convertFormat = 0;
+    } else {
+        sTextureFormat *format = textureFormats[texture->m_format];
+        sTextureFormat *videoFormat;
+        if (useCompressed == 1)
+            videoFormat = compressedFormats[texture->m_format];
+        else
+            videoFormat = format;
+        texture->m_convertFormat = videoFormat != format;
+        if (texture->m_bit3 == 1)
+            gTextureResult = pDevice->CreateCubeTexture(texture->m_width, texture->m_mipLevels, 0, format->format,
+                                                        D3DPOOL_SYSTEMMEM, (IDirect3DCubeTexture8 **)&texture->m_d3dTextures[0]);
+        else
+            gTextureResult = pDevice->CreateTexture(texture->m_width, texture->m_height, texture->m_mipLevels, 0,
+                                                    format->format, D3DPOOL_SYSTEMMEM, (IDirect3DTexture8 **)&texture->m_d3dTextures[0]);
+        if (gTextureResult != D3D_OK)
+            return 0;
+    }
+    return 1;
+}
+
+// 0x004d9ae0. Bring a texture size to powers of two between 4 and the device limit (at most 1024), square
+// when the device needs that.
+void cPS2Renderer::ClampTextureSize(int *width, int *height, int)
+{
+    int limit = pCurObject->caps.MaxTextureHeight < 0x400 ? pCurObject->caps.MaxTextureHeight : 0x400;
+    *width = *width > 4 ? *width : 4;
+    *height = *height > 4 ? *height : 4;
+    *width = Power2(*width < limit ? *width : limit);
+    *height = Power2(*height < limit ? *height : limit);
+    if (pCurObject->caps.TextureCaps & D3DPTEXTURECAPS_SQUAREONLY)
+        *width = *height = *width > *height ? *width : *height;
+}
+
+// 0x004d9cb0 (slot 56).
+int cPS2Renderer::UploadTexture(int texture, cTGABitmap &bitmap, eMapType, const char *)
+{
+    SetupTextureRedirection(texture, texture);
+    cPS2Texture *tex = &resourcePool[texture];
+    if (InitialiseTexture(tex, bitmap.m_width, bitmap.m_height, (unsigned char)bitmap.colorMapType, 0,
+                          bitmap.bitsPerPixel, 0) == 0)
+        return 0;
+    tex->SelectFormat(bitmap, field_81c);
+    int compressed;
+    if (GetVideoRAMScheme() >= 5 || field_4d8 >= 6)
+        compressed = bitmap.m_bit0ea;
+    else
+        compressed = bitmap.m_bit0e9;
+    if (field_4d8 == 1 && GetVideoRAMScheme() <= 1)
+        compressed = 0;
+    if (CreateSystemTexture(tex, compressed) == 0) {
+        tex->Remove();
+        tex->m_inUse = 0;
+        return 0;
+    }
+    if (field_c7ed4 == 1)
+        CreateVideoTexture(tex);
+    PrepareBitmap(bitmap);
+    if (UploadMipLevels(tex, bitmap, 0) == 0)
+        return 0;
+    tex->UpdateVideoTexture();
+    return 1;
+}
+
+// 0x004d9f20 (slot 53). An empty texture for the game to draw into.
+int cPS2Renderer::CreateTexture(eBitmapType type, int texture, int width, int height, int mipLevels,
+                                int &hasAlpha, int noSystemCopy)
+{
+    SetupTextureRedirection(texture, texture);
+    cPS2Texture *tex = &resourcePool[texture];
+    if (InitialiseTexture(tex, width, height, mipLevels, noSystemCopy, 0, 0) == 0)
+        return 0;
+    hasAlpha = 0;
+    switch (type) {
+    case 2:
+        tex->m_format = 3;
+        break;
+    case 1:
+        tex->m_format = 7;
+        if (textureFormats[tex->m_format]->format == D3DFMT_A8R8G8B8)
+            hasAlpha = 1;
+        break;
+    case 0:
+        tex->m_format = 7;
+        break;
+    }
+    if (CreateSystemTexture(tex, 0) == 0) {
+        tex->Remove();
+        tex->m_inUse = 0;
+        return 0;
+    }
+    if (field_c7ed4 == 1)
+        CreateVideoTexture(tex);
+    return 1;
+}
+
+// 0x004da490 (slot 7). Lock the top level of the system copy.
+int cPS2Texture::Lock(void **pixels, int, int *pitch)
+{
+    IDirect3DSurface8 *surface;
+    D3DLOCKED_RECT rect;
+    ((IDirect3DTexture8 *)m_d3dTextures[0])->GetSurfaceLevel(0, &surface);
+    if (gMDRenderer.LockSurface(0, surface, &rect) == 0) {
+        surface->Release();
+        return 0;
+    }
+    *pixels = rect.pBits;
+    *pitch = rect.Pitch;
+    surface->Release();
+    return 1;
+}
+
+// 0x004da500 (slot 8). Unlock and pass the change on to the video copy.
+void cPS2Texture::Unlock(int)
+{
+    IDirect3DSurface8 *surface;
+    ((IDirect3DTexture8 *)m_d3dTextures[0])->GetSurfaceLevel(0, &surface);
+    gMDRenderer.UnlockSurface(surface);
+    surface->Release();
+    UpdateVideoTexture();
+}
+
+// 0x004da540 (slot 9). Copy a bitmap into the top level.
+void cPS2Texture::UploadBitmap(cTGABitmap &bitmap)
+{
+    IDirect3DSurface8 *surface;
+    D3DLOCKED_RECT rect;
+    int convert = 0;
+    sTextureFormat *format = gMDRenderer.textureFormats[m_format];
+    ((IDirect3DTexture8 *)m_d3dTextures[0])->GetSurfaceLevel(0, &surface);
+    if (m_bit5 == 1)
+        convert = 1;
+    if (gMDRenderer.LockSurface(0, surface, &rect) == 1) {
+        gMDRenderer.CopyBitmap(convert, bitmap, format, rect);
+        gMDRenderer.UnlockSurface(surface);
+    }
+    surface->Release();
+    UpdateVideoTexture();
+}
+
+// 0x004dabe0. The first decimal number that follows `key` in `text`.
+int FindNumberAfter(const char *text, const char *key, int *number)
+{
+    char digits[260] = "";
+    char *end = digits;
+    const char *p = strstr(text, key);
+    if (p != 0) {
+        p += strlen(key);
+        while (*p != 0) {
+            while (*p >= '0' && *p <= '9')
+                *end++ = *p++;
+            if (end > digits) {
+                *end = 0;
+                *number = atoi(digits);
+                return 1;
+            }
+            ++p;
+        }
+    }
+    return 0;
+}
+
+// 0x004db920. The format follows the bitmap depth; cards under 100 MB get at most 16 bits.
+void cPS2Texture::SelectFormat(cTGABitmap &bitmap, int videoMemory)
+{
+    int depth = bitmap.bitsPerPixel;
+    switch (depth) {
+    default:
+        m_format = 3;
+        break;
+    case 24:
+        m_format = 2;
+        break;
+    case 16:
+        m_format = 1;
+        break;
+    case 8:
+        m_format = 0;
+        break;
+    }
+    if (videoMemory < 0x6400000 && m_format > 1)
+        m_format = 1;
+    if (bitmap.m_bit0eb)
+        m_format |= 4;
+}
+
+// 0x004db9c0. Release everything in video memory: the video textures, the hardware vertex and index
+// buffers and the three dynamic vertex buffers.
+void cPS2Renderer::ReleaseDeviceResources()
+{
+    int i;
+    for (i = 0; i < 800; ++i) {
+        if (resourcePool[i].m_inUse)
+            resourcePool[i].ReleaseTexture(1);
+    }
+    for (i = 0; i < 128; ++i) {
+        if (vertexStorage[i].allocated)
+            vertexStorage[i].ReleaseHardwareBuffer();
+    }
+    for (i = 0; i < 5000; ++i) {
+        if (indexBuffers[i].m_allocated) {
+            indexBuffers[i].ReleaseHardwareBuffer();
+            indexBuffers[i].m_directAccessEnabled = 0;
+        }
+    }
+    for (i = 0; i < 5000; ++i)
+        vertexBuffers[i].m_bit1 = 0;
+    if (terrainVB[0] != 0) {
+        terrainVB[0]->Release();
+        terrainVB[0] = 0;
+    }
+    if (terrainVB[1] != 0) {
+        terrainVB[1]->Release();
+        terrainVB[1] = 0;
+    }
+    if (particleVB != 0) {
+        particleVB->Release();
+        particleVB = 0;
+    }
+}
+
+// 0x004dc510 (slot 98).
+void cPS2Renderer::SetVideoRAMScheme(int scheme)
+{
+    field_7ec = scheme;
+    for (int i = 0; i < 8; ++i) {
+        compressedFormats[i] = &formatTable[ChooseTextureFormat(i, 1, 0)];
+        textureFormats[i] = &formatTable[ChooseTextureFormat(i, 0, compressedFormats[i]->compressed)];
+    }
+}
+
+// ---- frame set-up and drawing helpers, 0x004dd0b0..0x004dffad ----
+
+// 0x004dd130 (slot 3). 0 = nothing can be drawn: in the background, or the device is lost.
+int cPS2Renderer::BeginRendering()
+{
+    if (resourcesReady != 0
+        && (cApplication::GetApp()->RenderInBackground() != 0
+            || (GetForegroundWindow() == (HWND)gHwnd && !IsIconic((HWND)gHwnd)))) {
+        HRESULT result = pDevice->TestCooperativeLevel();
+        if (result != D3DERR_DEVICELOST) {
+            if (result == D3DERR_DEVICENOTRESET) {
+                ReleaseDeviceResources();
+                if (pDevice->Reset(&presentParameters) == D3D_OK) {
+                    RestoreLights();
+                    CreateDynamicBuffers();
+                    CreateDeviceResources();
+                }
+                pDevice->TestCooperativeLevel();
+                FlushRenderStates();
+            }
+            if (pDevice->BeginScene() == D3D_OK) {
+                specularEnabled = m_detailLevel > 3 || UsingHardwareTransformation() == 1;
+                PrepareDefaultTexture();
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+// 0x004dd8d0 [inferred name].
+void cPS2VertexBuffer::GetStreamInfo(sStreamInfo *info)
+{
+    info->buffer = m_storage->buffer;
+    info->firstVertex = m_storageFirst;
+    info->stride = GetVertexSize();
+    info->fvf = m_storage->fvf;
+}
+
+// 0x004df720 [inferred name]. Room for one particle quad.
+sParticleVertex *cPS2Renderer::AllocateParticleVertices()
+{
+    if (particleVertexCount + 4 > 0x800)
+        FlushParticles();
+    sParticleVertex *vertices = (sParticleVertex *)particleData + particleVertexCount;
+    particleVertexCount += 4;
+    return vertices;
+}
+
+// 0x004dfb60 [inferred name]. Hand the texture matrix of a blend's map type to the device: the map-type
+// transform, combined for environment maps with the camera rotation (cube) or the sphere-map scale (flat).
+void cPS2Renderer::ApplyTextureTransform(cTextureBlend *blend, int stage)
+{
+    sXformSlot *slot = 0;
+    if (xformDirty == 1) {
+        slot = &xformSlots[blend->m_mapType];
+        slot->active = 1;
+    }
+    if (blend->m_mapType == 1 || blend->m_mapType == 9) {
+        D3DMATRIX matrix;
+        if (resourcePool[blend->m_state.m_texture].m_bit3 == 1) {
+            if (slot != 0) {
+                fmemcpy(&matrix, &transforms.envMapTransform, sizeof(matrix));
+                MultiplyMatrix(matrix, slot->matrix);
+                pDevice->SetTransform(gTextureTransforms[stage], &matrix);
+            } else {
+                pDevice->SetTransform(gTextureTransforms[stage], &transforms.envMapTransform);
+            }
+        } else {
+            if (slot != 0) {
+                fmemcpy(&matrix, &gSphereMapTransform2, sizeof(matrix));
+                MultiplyMatrix(matrix, slot->matrix);
+                pDevice->SetTransform(gTextureTransforms[stage], &matrix);
+            } else {
+                pDevice->SetTransform(gTextureTransforms[stage], &gSphereMapTransform);
+            }
+        }
+    } else if (slot != 0) {
+        pDevice->SetTransform(gTextureTransforms[stage], &slot->matrix);
+    }
+}
+
+// 0x004dff90 [inferred name].
+DWord cPS2Renderer::GetStageFactorColour()
+{
+    return stageFactorColour;
+}
+
+// 0x004dffa0 [inferred name].
+DWord cPS2Renderer::GetInverseStageFactorColour()
+{
+    return ~stageFactorColour & 0xffffff;
 }

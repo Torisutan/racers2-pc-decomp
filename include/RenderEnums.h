@@ -21,6 +21,10 @@ enum eTransparencyType {
 // LR2.MAP attests the type; numeric enumerator spelling is [inferred].
 enum eMapType { MAP_TYPE_0 = 0 };
 
+// LR2.MAP names the type (cPS2Renderer::CreateTexture). PC 0x004d9f20 maps 0 and 1 to texture format 7 and
+// 2 to format 3; enumerator spelling is [inferred].
+enum eBitmapType { BITMAP_TYPE_0 = 0, BITMAP_TYPE_1 = 1, BITMAP_TYPE_2 = 2 };
+
 // Type attested by the render-cache Add methods. Enumerator spelling [inferred].
 enum eRenderType { RENDER_TYPE_0 = 0, RENDER_TYPE_1 = 1, RENDER_TYPE_2 = 2 };   // 2: cScriptTrigger::Render marker
 

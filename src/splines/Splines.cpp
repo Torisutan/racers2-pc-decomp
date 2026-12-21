@@ -14,6 +14,7 @@ void operator delete(void *p);                    // 0x004a41b0 (DONE in src/mem
 #include "Application.h"       // cApplication::IsEditor
 #include "RenderObject.h"
 #include "Renderer.h"
+#include "Textures.h"          // cShadeProps
 
 // cRegisterSpline - the object-registry factory for cSpline. Its identity is measured, not guessed: the
 // name literal its ctor pushes (0x0054ab2c) reads "cSpline", and the vtable it stores (0x005369d8) has
@@ -98,6 +99,23 @@ void cCubicSpline::CreateFirstDerivative()
         m_firstDerivative[i][2] = 2.0f * m_basis[i][2];
         m_firstDerivative[i][3] = 3.0f * m_basis[i][3];
     }
+}
+
+// PC 0x004d18c0 [inferred name]. The material and texture of the editor's direction arrows; the caller
+// 0x004d2670 passes cSpline::MaterialIndex and BitMapNum.
+void LoadArrowMaterial(short &material, short &texture)
+{
+    cShadeProps shade;
+    shade.f04 = cBGRA(46, 46, 46, 46);
+    shade.f08 = cBGRA(255, 255, 255, 255);
+    shade.f0c = cBGRA(255, 255, 255, 255);
+    shade.f10 = 1.0f;
+    shade.f14 = 0.2f;
+    shade.f18 = 0.0f;
+    shade.f00 = 0;
+    material = gpRenderer->LoadMaterial(shade, 1);
+    sFileName fileName;
+    texture = gpRenderer->LoadTexture("Game Data\\Editor Only\\Common\\Textures\\Arrow.tga", 0, -1, 1, 1);
 }
 
 // cSpline::MakeSectionVertices(int &, int) const  (PC 0x004d1980, PAL 0x0021af80) -- eight cross-sections per
