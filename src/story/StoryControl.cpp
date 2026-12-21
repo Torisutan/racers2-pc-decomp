@@ -346,24 +346,19 @@ void cStoryManager::AtJumpPointNotTeleporting()
 }
 
 // cStoryManager::GetFoyerTarget(eStoryScript&, int&)  (OG 0x00411d40, 0x60 bytes)
-// FUNCTIONAL FLOOR (~62%): control flow matches (inverted so the both-neg case lands last; literal
-// bounds 1/6), but the two out-param branches (which each re-load m_targetJumpPoint(+0x1dec)) differ in
-// which scratch register holds the field and in the store scheduling. Register-alloc floor.
+// PS2 twin shape: range test sets outScript, then one outJumpPoint store after it.
 void cStoryManager::GetFoyerTarget(int& outScript, int& outJumpPoint)
 {
     if (RaceData()->m_world == 0) {
-        int s = m_current.m_scriptSel;
-        if (s >= 1 && s <= 6) {
-            outScript = s;
-            outJumpPoint = m_current.m_targetJumpPoint;
-            return;
-        }
-        outScript = -1;
+        if (m_current.m_scriptSel >= 1 && m_current.m_scriptSel <= 6)
+            outScript = m_current.m_scriptSel;
+        else
+            outScript = -1;
         outJumpPoint = m_current.m_targetJumpPoint;
-        return;
+    } else {
+        outScript = -1;
+        outJumpPoint = -1;
     }
-    outScript = -1;
-    outJumpPoint = -1;
 }
 
 // cStoryManager::ShouldFireworksBeOn() const  (OG 0x00411760, 0x3b bytes)
@@ -795,9 +790,9 @@ int cStoryManager::RegisterGoldenBrick(cGoldenBrick* brick)
     while (*p)
         p++;
     char c = p[-1];
-    if (c < '1' || c >= '4')
-        return 0;
-    int slot = c - '1';
+    int slot = -1;   // PS2 twin: -1 unless the last character is a brick digit
+    if (c >= '1' && c < '4')
+        slot = c - '1';
     if (slot < 0)
         return 0;
     int has = m_current.m_goldenBricks.HasGoldenBrickHidden(RaceData()->m_world, slot);

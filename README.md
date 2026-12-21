@@ -23,13 +23,13 @@ matcher compares against.
 *Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **33.3 %** of game code bytes `##########....................`  
-Byte-identical: **66.8 %** of game functions `####################..........`
+Byte-identical: **66.9 %** of game functions `####################..........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,819 (66.8 %) | 351,756 (33.3 %) |
+| Byte-identical with the original | 4,824 (66.9 %) | 352,314 (33.3 %) |
 | Reimplemented, accepted near-match | 107 | 29,235 |
-| Written, not yet byte-identical | 486 | 281,439 |
+| Written, not yet byte-identical | 481 | 280,881 |
 | Not yet written | 1,803 | 394,196 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -71,7 +71,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 3/4 | 26.1 % |
 | `src/brick/LegoBricks.cpp` | 20/21 | 82.6 % |
-| `src/builder/BuilderCommon.cpp` | 71/82 | 57.1 % |
+| `src/builder/BuilderCommon.cpp` | 73/82 | 58.9 % |
 | `src/builder/CarDisplay.cpp` | 12/12 | 100.0 % |
 | `src/camera/Camera.cpp` | 41/44 | 68.1 % |
 | `src/camera/CinematicCamera.cpp` | 22/22 | 100.0 % |
@@ -80,7 +80,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/camerashaker/CameraShaker.cpp` | 12/12 | 100.0 % |
 | `src/car/Car.cpp` | 14/14 | 100.0 % |
 | `src/car/LegoCar.cpp` | 54/75 | 20.7 % |
-| `src/car/LegoCarBricks.cpp` | 36/43 | 60.4 % |
+| `src/car/LegoCarBricks.cpp` | 37/43 | 64.1 % |
 | `src/car/LegoWheel.cpp` | 24/28 | 26.0 % |
 | `src/car/Wheel.cpp` | 16/19 | 31.3 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 72/76 | 67.9 % |
@@ -261,7 +261,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/splines/Splines.cpp` | 22/24 | 46.4 % |
 | `src/splineskeleton/SplineSkeleton.cpp` | 11/12 | 63.1 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 9/9 | 100.0 % |
-| `src/story/StoryControl.cpp` | 60/68 | 75.1 % |
+| `src/story/StoryControl.cpp` | 62/68 | 79.0 % |
 | `src/sunshine/Sunshine.cpp` | 8/9 | 24.0 % |
 | `src/surface/SurfaceManager.cpp` | 9/9 | 100.0 % |
 | `src/terrain/TerrainCollision.cpp` | 6/10 | 15.4 % |

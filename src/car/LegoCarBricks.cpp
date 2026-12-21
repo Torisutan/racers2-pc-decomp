@@ -186,13 +186,10 @@ const void *cLegoCarBrick::GetInitOrientation() const
 // @+0x194, the flag @+0x1ac, and the orientation-override Vector @+0x1a0.
 void cLegoCarBrick::ClearOverrides()
 {
-    // REIMPLEMENTED floor (~62.5% skeleton, CF 100%, 24/24 insns; behaviorally exact). The OG uses two
-    // fresh Vector(0,0,0) temporaries with a destructive re-zero and mutates ecx (`add ecx,0x1a0`) for the
-    // second store since `this` is dead; MSVC here preserves this via `lea` -- a Vector-assign reg-alloc /
-    // scheduling floor, invariant across source shapes (single-temp is WORSE at 25.5%). No golden.
+    // PS2 store order: both vectors, then the mask (the OG only schedules the mask store earlier).
     m_queuedPos = Vector(0, 0, 0);
-    m_pendingMask = 0;
     m_queuedVel = Vector(0, 0, 0);
+    m_pendingMask = 0;
 }
 
 // cLegoCarBrick::cLegoCarBrick(sInitLegoCarBrick&)  (OG 0x0043f870, 0x54 bytes; PS2 0x00293710)

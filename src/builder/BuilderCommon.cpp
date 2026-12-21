@@ -485,26 +485,21 @@ void cScrollingMenu::DoTextCrossFade(float alpha)
 // (1<<col in +0x44) is set AND its per-col value (@+0x60+col*4) is negative. Loop 1 scans forward (next @
 // +0x14+col*4) from the current item; if that runs off the end, loop 2 scans backward (prev @ +0x00+col*4).
 // `col` is kept in one reg (ECX) and scaled in the address (col*4), so index the item fields inline by col*4.
-// REIMPLEMENTED — behaviorally exact, control-flow 100% (identical 41-insn spine), but a register-allocation
-// FLOOR (~68% skeleton / 37% reg-normalized, invariant across base/sp5/rtm; pack/pack5 worse): the OG relocates
-// `this` into the scratch EDX (`mov edx,ecx`) and keeps the current item in EDI, whereas the vendored VC6 does
-// the opposite (this->EDI, current->EDX). The transposition changes every modrm byte in the two loops. Not
-// source-steerable — swapping the read order of iVar2/col did not flip it.
+// The mask is written as `1 << col` in both tests (VC6 hoists it); a cached `mask` local swapped the registers.
 void cScrollingMenu::MakeSureCurrentItemIsEnabled()
 {
-    sMenuItemInternal *start = m_curItem;
     int col = m_tiers[m_curTier].curCol;
-    unsigned int mask = 1 << col;
+    sMenuItemInternal *start = m_curItem;
     sMenuItemInternal *item = start;
     do {
-        if ((item->enableMask & mask) != 0 && item->colIds[col] < 0)
+        if ((item->enableMask & (1 << col)) != 0 && item->colIds[col] < 0)
             break;
         item = item->next[col];
     } while (item != 0);
     if (item == 0) {
         item = start;
         do {
-            if ((item->enableMask & mask) != 0 && item->colIds[col] < 0)
+            if ((item->enableMask & (1 << col)) != 0 && item->colIds[col] < 0)
                 break;
             item = item->prev[col];
         } while (item != 0);
@@ -830,14 +825,15 @@ extern "C" double cos(double);
 
 void cScrollingMenu::CalculateRotationQuat(Quaternion &out, int deg)
 {
-    float half = (float)(deg % 0x168) * (1.0f / 360.0f) * (PI + PI) * 0.5f;
-    float s = (float)sin(half);
-    Quaternion q;
-    q.x = 0.0f;
-    q.y = s;
-    q.z = 0.0f;
-    q.w = (float)cos(half);
-    out = q;
+    // Axis-angle construction, as in cGoldenBrick::CalculateRotationQuat with the axis fixed to +Y.
+    Vector v(0.0f, 1.0f, 0.0f);
+    float angle = (float)(deg % 360) / 360.0f;
+    angle = angle * (2.0f * PI) * 0.5f;
+    float s = (float)sin(angle);
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    out = Quaternion(v, (float)cos(angle));
 }
 
 // cScrollingMenu::Update(float)  (OG 0x00461de0, 0x315; PS2 Update__14cScrollingMenuFf 0x274c40)
