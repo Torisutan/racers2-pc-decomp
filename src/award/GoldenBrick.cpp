@@ -50,8 +50,8 @@ cGoldenBrick::cGoldenBrick(sInitGoldenBrick &init)
     , m_bobAngle(0)
     , m_124(0)
 {
-    m_models[0] = 0;
-    m_models[1] = 0;
+    for (int i = 0; i < 2; i++)
+        m_models[i] = 0;
 }
 
 // cGoldenBrick::ShutDownObject()  (OG 0x0043b8c0, 0xc0 bytes; slot 7) — full teardown: base teardown, free

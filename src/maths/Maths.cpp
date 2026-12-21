@@ -371,20 +371,10 @@ Matrix* Matrix::Transpose(const Matrix& src)
 // test is `fcom` + `test ah,0x40`, i.e. the C3 EQUAL bit -- so the degenerate check is an exact
 // `len == 0.0f`, not a tolerance, and it returns 0.0f rather than leaving the value untouched.
 //
-// REIMPLEMENTED, NOT BLESSED: 85.4 percent skeleton, CONTROL FLOW 100 percent, OG 41 insns vs ours 41,
-// first pass. THE RESIDUAL IS SIX INSTRUCTIONS OF x87 STACK SCHEDULING and nothing else -- both sides
-// compute the same four squares and the same sum, but the OG forms each square by duplicating a DEEPER
-// stack slot (fld st(1) / fmul st,st(2)) while ours duplicates the top (fld st(0) / fmul st,st(1)).
-// The loads, the fsqrt, the guard, the reciprocal, all four scalings and both returns line up exactly.
-//
-// TEN SOURCE SHAPES WERE COMPARED and the ceiling is 85.4: four orderings of the sum, an explicit
-// pairing, a temp for the sum, per-square temps, local copies of the members, explicit this-> access,
-// and an accumulate form. VC6 normalises the ORDER of the four squares away entirely -- six spellings
-// returned an identical 85.4 -- but the pairing scored 80.5 and local copies 82.9, so THE AXIS IS LIVE.
-// This is UNSOLVED, not floored; the shape exists and has not been hit yet.
+// The sum is w*w + (x*x + y*y + z*z): the PS2 twin also adds the w square to the finished xyz sum.
 float Quaternion::Normalise()
 {
-    float len = (float)sqrt(x * x + y * y + z * z + w * w);
+    float len = (float)sqrt(w * w + (x * x + y * y + z * z));
     if (len == 0.0f)
         return 0.0f;
 

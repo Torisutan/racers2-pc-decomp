@@ -493,30 +493,23 @@ int cSecondaryManager::GetButtonPressed(unsigned int mask)
 
 cLegoRacer *cSecondaryManager::InformRaceHasFinished()
 {
-    sRaceData *base = gpRaceData;   // story session (cached in a reg, like the OG's edi)
     cLegoRacer *racer = 0;
-    int i = 0;
-    int count = base->m_numRacers;   // cached once (OG edx); loop compares against it
-    if (count > 0) {
-        cLegoRacer **p = base->m_racers;
-        do {
-            cLegoRacer *cur = *p;
-            if (cur->m_checkPointInfo->m_i3c == 1) {
-                racer = cur;
-                break;
-            }
-            i++;
-            p++;
-        } while (i < count);
+    for (int i = 0; i < gpRaceData->m_numRacers; i++) {
+        cLegoRacer *cur = gpRaceData->m_racers[i];
+        if (cur->m_checkPointInfo->m_i3c == 1) {
+            racer = cur;
+            break;
+        }
     }
-    if (base->m_gameMode == 2) {
-        if (base->m_mode != 2 && racer == base->m_racers[0])
-            base->m_hostWins = base->m_hostWins + 1;
-        base->m_leagueRace = base->m_leagueRace + 1;
-    }
-    else if (base->m_gameMode == 6) {
+    switch (gpRaceData->m_gameMode) {
+    case 2:
+        if (gpRaceData->m_mode != 2 && racer == gpRaceData->m_racers[0])
+            gpRaceData->m_hostWins++;
+        gpRaceData->m_leagueRace++;
+        break;
+    case 6:
         gTheGameManager.m_storyMgr->InformRaceResult(racer);
-        return racer;
+        break;
     }
     return racer;
 }

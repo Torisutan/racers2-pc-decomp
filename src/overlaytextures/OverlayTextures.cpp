@@ -27,27 +27,17 @@ void __fastcall Fn434b00(cTextureRect *rec)
     rec->m_uv[1].v = 0.0f;
 }
 
-// cOverlayTextureManager::cOverlayTextureManager()  (OG 0x00434240, 0x60 bytes) — zero the head word, then over
-// the 0x118-record table (stride 0x14 from +0x4) construct each record's 2-element pool (@rec+0x8) and clear its
-// head field; a second pass sets each record's head field to -1; finally two trailing -1 fields @+0x15e4/+0x15e8.
+// cOverlayTextureManager::cOverlayTextureManager()  (OG 0x00434240, 0x60 bytes; PS2 0x00340d10) — m_loaded is cleared
+// before the compiler-generated construction of m_tex (cTextureRect's default ctor), so it is in the initialiser
+// list; the body marks every record and both player faces empty.
 cOverlayTextureManager::cOverlayTextureManager()
+    : m_loaded(0)
 {
-    m_loaded = 0;
-    sOverlayTexture *t = m_tex;
-    int i = 0x118;
-    do {
-        t->m_handle = 0;
-        ArrayConstruct(t->m_uv, 8, 2, TrivialElementCtor);
-        t++;
-    } while (--i != 0);
-    t = m_tex;
-    i = 0x118;
-    do {
-        t->m_handle = -1;
-        t++;
-    } while (--i != 0);
-    m_playerFace[0] = -1;
-    m_playerFace[1] = -1;
+    int i;
+    for (i = 0; i < 0x118; i++)
+        m_tex[i].m_handle = -1;
+    for (i = 0; i < 2; i++)
+        m_playerFace[i] = -1;
 }
 
 // Two float constants the overlay-quad UV math reads (values irrelevant to the byte-match — the loads are

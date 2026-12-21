@@ -36,6 +36,7 @@
 
 #include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "BrickBuilder.h"
+#include "LegoBrickUtils.h" // cLegoBrickUtils::DestroyALegoBrick
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->GetMemoryHigh / FreeMemory
 #include "Maths.h"          // Vector (cLegoBrickObject::MoveThisBrick delta) -- MoveSelectedBrick
 #include "FloatToInt.h"      // FloatToInt -- the round-to-nearest float->int the OG fistp sites use (approved helper)
@@ -123,29 +124,24 @@ eObjType::eObjType(int category)
     id = category << 8;
 }
 
-// ===========================================================================
-// ROW 0x00401420  size 0x6c  state REIMPLEMENTED
-//   ps2_name : cBrickManager::ShutDownObject()  [PS2 0x2bdf40, vtable slot 7]
-//   golden   : (none)
-// ===========================================================================
-// Authored comment block [VERBATIM] (corpus frag 276 abs_off 955861, also 958033):
 // cBrickManager::ShutDownObject()  (OG 0x00401420, 0x6c bytes; PS2 0x002bdf40, vtable slot 7) -- run the cObject
-// base teardown and release the collision grid, then walk the 9x4 brickArray (@+0x108..+0x194, BACKWARD) shutting
-// each brick object down (vtable slot 7) and scalar-deleting it (vtable slot 0, null-checked); destroy the 36
-// owned bricks (brickList@+0x6c, backward) via cLegoBrickUtils::DestroyALegoBrick; finally free the brick-list buffer.
-//
-// The BODY is not in the corpus. Its row records the exact residual, which constrains the
-// re-derivation: 43 v 43 instructions, 95.3 skeleton, 100.0 control-flow, and the ONE
-// divergent instruction is the SIB base/index canonicalization in the brick-destroy loop
-// (OG `mov ecx,[eax+esi]` vs ours `mov ecx,[esi+eax]`) -- an accepted floor of the 22w class,
-// so a clean re-derivation should land at 95.3 and NOT be chased further.
-// Callees this body must reach (all addresses from status.json / include/BrickBuilder.h):
-//   cObject::ShutDownObject 0x004a2fe0, the bricks' virtual ShutDownObject (slot 7) + `delete` (slot 0),
-//   cLegoBrickUtils::DestroyALegoBrick 0x004042a0, cMemorySystem::FreeMemory (the brick-list buffer @+0x6c).
-/* TODO(0x00401420) -- no surviving body; golden target is NONE (floored REIMPLEMENTED at 95.3/100 CF) */
+// base teardown and release the collision grid, then walk the 9x4 brickArray backwards, shutting each brick object
+// down and deleting it; destroy the 36 owned bricks of brickList backwards and free the list.
 void cBrickManager::ShutDownObject()
 {
-    /* TODO(0x00401420) -- body lost. re-derive 0x00401420..0x0040148b; expect the [eax+esi] SIB floor */
+    cObject::ShutDownObject();
+    ShutDownGrid();
+    int i;
+    for (i = 8; i >= 0; i--) {
+        for (int j = 3; j >= 0; j--) {
+            brickArray[i * 4 + j]->ShutDownObject();
+            delete brickArray[i * 4 + j];
+        }
+    }
+    for (i = 35; i >= 0; i--)
+        cLegoBrickUtils::DestroyALegoBrick(brickList[i]);
+    cMemorySystem *ms = cMemorySystem::GetMemorySys();
+    ms->FreeMemory(brickList);
 }
 
 // ===========================================================================

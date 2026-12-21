@@ -59,6 +59,7 @@ void operator delete(void *p);  // 0x004a41b0
 #include "LegoNormalRacer.h" // cLegoNormalRacer::m_miniFig @+0x1f4
 #include "PoolConstants.h"
 #include "MenuCtor.h"
+#include "MemorySystem.h"   // cMemorySystem::GetMemorySys (cEventList::Destroy)
 
 // The PAL link map places the loaded-list registry and parser state in Scripted Event List.cpp.
 cEventList *cEventList::m_pListsLoaded[64];
@@ -331,8 +332,22 @@ cEventList *cEventList::GetEventList(const char *name)
     return 0;
 }
 
-// 0x004a3ed0 -- returns a record whose +0xc gates whether a NON-matching top-of-stack is still destroyed.
-extern "C" int *EventListDestroyGate();
+// [inferred] name and placement: Destroy below has the code of this compare expanded in place (PS2 0x002d7580 has the
+// same flag). Case-insensitive; 128 equal characters count as equal.
+static inline int SameFileName(const sFileName &a, const sFileName &b)
+{
+    for (int i = 0; i < 128; i++) {
+        char ca = a.name[i];
+        char cb = b.name[i];
+        if (ca >= 'a' && ca <= 'z') ca &= 0xdf;
+        if (cb >= 'a' && cb <= 'z') cb &= 0xdf;
+        if (ca != cb)
+            return 0;
+        if (a.name[i] == 0)
+            return 1;
+    }
+    return 1;
+}
 
 // cEventList::Create(sFileName&)  (OG 0x0047f820, 0xec) -- static FIND-OR-CREATE factory. Scans the
 // loaded-list stack for a list already carrying this name (case-insensitively, capped at 0x80) and
@@ -385,38 +400,17 @@ cEventList *cEventList::Create(sFileName &name)
 }
 
 // cEventList::Destroy(sFileName&)  (OG 0x0047f910, 0x79) -- static: if the TOP of the loaded-list stack
-// carries this name, shut it down, delete it and pop. LOAD-BEARING, all three pinned from the OG:
-//   * the 0x80 loop cap FALLS THROUGH TO THE DESTROY (128 equal chars counts as equal; 0x80 is the
-//     sFileName buffer size, not an early-out);
-//   * the mismatch arm is ASYMMETRIC -- it returns ONLY when the gate's +0xc is 0, otherwise it falls
-//     through into the destroy as well;
-//   * the NUL test uses the UNFOLDED character while the comparison uses the folded copies.
-// OG: push ebx/esi/edi; mov edi,[esp+16]; cmp byte [edi],0/jz; mov eax,[count]; mov esi,[eax*4+base]...
+// carries this name, or the memory system's +0xc field is set, shut it down, delete it and pop.
 void cEventList::Destroy(sFileName &name)
 {
-    if (name.name[0] == 0)
-        return;
-    cEventList *top = m_pListsLoaded[m_numLoaded - 1];
-    int i = 0;
-    for (;;) {
-        char raw = name.name[i];
-        char b = top->scriptName.name[i];
-        char a = raw;
-        if (a >= 'a' && a <= 'z') a &= 0xdf;
-        if (b >= 'a' && b <= 'z') b &= 0xdf;
-        if (a != b) {
-            if (EventListDestroyGate()[3] == 0)
-                return;
-            break;
+    if (name.name[0] != 0) {
+        cEventList *top = m_pListsLoaded[m_numLoaded - 1];
+        if (SameFileName(name, top->scriptName) || cMemorySystem::GetMemorySys()->field0c != 0) {
+            top->ShutDownObject();
+            delete top;
+            m_numLoaded--;
         }
-        if (raw == 0)
-            break;
-        if (++i >= 128)
-            break;
     }
-    top->ShutDownObject();
-    delete top;
-    m_numLoaded--;
 }
 
 // The list's cObject init block: PS2 LR2.MAP names it `init` (.bss, Scripted Event List.cpp); PC 0x00572de0,

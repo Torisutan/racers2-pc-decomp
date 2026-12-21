@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **35.3 %** of game code bytes `###########...................`  
-Byte-identical: **70.7 %** of game functions `#####################.........`
+Byte-identical: **35.4 %** of game code bytes `###########...................`  
+Byte-identical: **70.8 %** of game functions `#####################.........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,098 (70.7 %) | 372,709 (35.3 %) |
+| Byte-identical with the original | 5,105 (70.8 %) | 373,553 (35.4 %) |
 | Reimplemented, accepted near-match | 106 | 28,857 |
-| Written, not yet byte-identical | 439 | 275,821 |
+| Written, not yet byte-identical | 432 | 274,977 |
 | Not yet written | 1,572 | 379,239 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
-- Last full byte-accuracy gate: FAIL (2026-12-21)
+- Last full byte-accuracy gate: PASS (2026-12-21)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 19
-- PS2 functions paired with their PC counterpart: 3,434
+- PS2 functions paired with their PC counterpart: 3,434 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -52,7 +52,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |
 | `src/animhandler/AnimHandler.cpp` | 8/8 | 100.0 % |
 | `src/award/AwardDisplay.cpp` | 14/14 | 100.0 % |
-| `src/award/GoldenBrick.cpp` | 24/26 | 60.5 % |
+| `src/award/GoldenBrick.cpp` | 25/26 | 64.4 % |
 | `src/battle/BattleControl.cpp` | 22/23 | 77.9 % |
 | `src/bodyparts/MinifigBodyparts.cpp` | 26/26 | 100.0 % |
 | `src/bonusgame/AdventurersBonusGame.cpp` | 14/14 | 100.0 % |
@@ -66,7 +66,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/LOMBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/SandyBonusGame.cpp` | 26/29 | 80.9 % |
 | `src/boulder/BoulderSpitter.cpp` | 8/8 | 100.0 % |
-| `src/brick/BrickBuilder.cpp` | 38/49 | 50.4 % |
+| `src/brick/BrickBuilder.cpp` | 39/49 | 51.7 % |
 | `src/brick/BrickCollision.cpp` | 10/10 | 100.0 % |
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 4/4 | 100.0 % |
@@ -130,7 +130,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/engine/EnsureObjectsLinked.cpp` | 3/3 | 100.0 % |
 | `src/engine/InitEngine.cpp` | 3/3 | 100.0 % |
 | `src/events/ScriptActor.cpp` | 24/25 | 79.1 % |
-| `src/events/ScriptedEventList.cpp` | 38/46 | 62.4 % |
+| `src/events/ScriptedEventList.cpp` | 39/46 | 65.1 % |
 | `src/events2/ScriptedEvents.cpp` | 55/56 | 92.3 % |
 | `src/explosion/ExplosionEffects.cpp` | 24/35 | 26.1 % |
 | `src/explosion/ExplosionManager.cpp` | 26/28 | 38.0 % |
@@ -147,7 +147,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/foyer/Foyer.cpp` | 38/42 | 75.2 % |
 | `src/foyer/FoyerCtor.cpp` | 6/7 | 40.8 % |
 | `src/foyer/Hotspots.cpp` | 7/8 | 66.6 % |
-| `src/gamecontrol/GameControl.cpp` | 49/55 | 60.7 % |
+| `src/gamecontrol/GameControl.cpp` | 50/55 | 63.4 % |
 | `src/gamedata/CarLockData.cpp` | 39/40 | 95.7 % |
 | `src/gamedata/GameData.cpp` | 3/3 | 100.0 % |
 | `src/genmobile/GenMobile.cpp` | 22/22 | 100.0 % |
@@ -178,7 +178,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/materialanimators/MaterialAnimators.cpp` | 21/24 | 42.8 % |
 | `src/maths/Bezier.cpp` | 3/3 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
-| `src/maths/Maths.cpp` | 18/30 | 32.8 % |
+| `src/maths/Maths.cpp` | 19/30 | 35.1 % |
 | `src/mech/StomperMech.cpp` | 15/15 | 100.0 % |
 | `src/memory/Memory.cpp` | 14/20 | 36.5 % |
 | `src/menu/Menu.cpp` | 85/92 | 21.8 % |
@@ -204,7 +204,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/object/ObjectRendering.cpp` | 5/8 | 18.8 % |
 | `src/object/TimeController.cpp` | 1/1 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 53/53 | 100.0 % |
-| `src/overlaytextures/OverlayTextures.cpp` | 22/36 | 13.1 % |
+| `src/overlaytextures/OverlayTextures.cpp` | 23/36 | 13.8 % |
 | `src/parser/AsciiParser.cpp` | 7/8 | 65.9 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 13/13 | 100.0 % |
 | `src/parser/ScriptParsing.cpp` | 32/33 | 94.2 % |
@@ -240,7 +240,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/screenfades/ScreenFades.cpp` | 6/7 | 62.5 % |
 | `src/screenprint/ScreenPrint.cpp` | 10/10 | 100.0 % |
 | `src/sea/Sea.cpp` | 9/14 | 10.7 % |
-| `src/secondaries/Secondaries.cpp` | 59/72 | 34.3 % |
+| `src/secondaries/Secondaries.cpp` | 60/72 | 35.3 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 9/9 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 8/8 | 100.0 % |
 | `src/selectcar/SelectCar.cpp` | 42/42 | 100.0 % |

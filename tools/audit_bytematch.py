@@ -516,6 +516,17 @@ def main() -> int:
                 _own = info.get("src") or ""
                 cands.sort(key=lambda k: (0 if cand_src(k) == _own else 1,
                                           cand_src(k), str(k[1]), str(k[2]), k[3]))
+                if not cands and is_v2 and a.reloc_verify:
+                    # A nonzero COFF addend prints as an immediate (`[eax*4-4]`) where the OG slice prints an
+                    # address, so the text filter above cannot see the function. Locate it as verify_tu.
+                    # resolve_hit does: in the OWNING TU only, every byte outside a relocation field equal to
+                    # retail. This only NOMINATES a candidate: strict_verdict and reloc_upgrade below still
+                    # have to prove each differing operand, else the golden is a STRICT finding.
+                    import reloc_target_check
+                    for ok3 in sorted(k3 for k3 in obj_of if cand_src((*k3, "")) == _own):
+                        for _, _, _, lbl in reloc_target_check.resolve(M.coff_obj(obj_of[ok3]), va, size):
+                            if (*ok3, lbl) in pool and info.get("label") in (None, lbl):
+                                cands.append((*ok3, lbl))
                 if not cands:
                     _finding("NOLABEL", "golden's fn not found in any compiled build variant of the TU")
                     continue
