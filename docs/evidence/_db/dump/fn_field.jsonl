@@ -6952,6 +6952,7 @@
 ["0x0040b680", "pc_size", "\"0x1f\""]
 ["0x0040b680", "ps2_addr", "\"0x002db780\""]
 ["0x0040b6a0", "evidence", "\"NEW ROW AT t844, from a side-by-side ORDERED CALL FINGERPRINT. The method that closed t843 generalises: compare the ORDERED call-target list of the PS2 oracle symbol against the ORDERED call-target list of the PC candidate and require that most targets be ALREADY-ROWED oracle names, so the rowed endpoints anchor the comparison and the match identifies the source without assuming anything about it. THIS ROW: 3 of 3 call targets in the same order -- PS2 cPauseModeController::UpdatePauseMode, cSecondaryManager::UpdateLoadSave, cSecondaryManager::UpdateMenu against PC 0x004bb9b0 (banked this tick as cPauseModeController::UpdatePauseMode), cSecondaryManager::UpdateLoadSave (ROWED) and cSecondaryManager::UpdateMenu (ROWED). ARITY ret 4 against 1 declared parameter. RATIO 0x4a/0x94 = 0.50.\""]
+["0x0040b6a0", "match", "\"BYTE-OK\""]
 ["0x0040b6a0", "og_size", "\"0x4a\""]
 ["0x0040b6a0", "pc_addr", "\"0x0040b6a0\""]
 ["0x0040b6a0", "pc_size", "\"0x4a\""]

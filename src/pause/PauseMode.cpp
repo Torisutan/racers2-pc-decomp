@@ -94,17 +94,19 @@ void cLegoPauseController::ShutDown()
 
 // cLegoPauseController::UpdatePauseMode(float) (PC 0x0040b6a0, PS2 0x002db7d0): the base controller ticks
 // first; a network game hands the frame to its network control, a local game drives the secondary menus.
+// PS2 shape: the load/save test is a bool local (bVar1), which is what puts UpdateLoadSave in the fall-through.
 void cLegoPauseController::UpdatePauseMode(float dt)
 {
     cPauseModeController::UpdatePauseMode(dt);
-    if (gTheGameManager.m_networkControl->m_netMode == 3) {
+    if (gTheGameManager.m_networkControl->m_netMode != 3) {
+        gTheGameManager.m_networkControl->UpdateObject(dt);
+    } else {
         cSecondaryManager *secondaries = gTheGameManager.m_secondaryMgr;
-        if (secondaries->m_state == 3 || secondaries->m_state == 4)
+        bool loadSave = secondaries->m_state == 3 || secondaries->m_state == 4;
+        if (loadSave)
             secondaries->UpdateLoadSave(dt);
         else
             secondaries->UpdateMenu(0, dt);
-    } else {
-        gTheGameManager.m_networkControl->UpdateObject(dt);
     }
 }
 

@@ -493,6 +493,7 @@
 [4240608, "src/pause/PauseMode.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:42:33", null]
 [4241024, "src/pause/PauseMode.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:42:33", null]
 [4241056, "src/pause/PauseMode.cpp", "sp5", null, null, 0.4, 0.7, "FLOOR-NEAR-REJECT", "task.py", "2026-12-16T20:26:10", null]
+[4241056, "src/pause/PauseMode.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-21T16:22:16", "PS2 bool local for the load/save test + network arm first"]
 [4241136, "src/pause/PauseMode.cpp", "sp5", null, null, 0.4, 0.9, "FLOOR-NEAR-REJECT", "task.py", "2026-12-16T20:26:10", null]
 [4241136, "src/pause/PauseMode.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T06:14:14", null]
 [4241472, "src/pause/PauseMode.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T06:14:14", null]
