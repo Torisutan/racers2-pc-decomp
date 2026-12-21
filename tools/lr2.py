@@ -22,6 +22,8 @@ WRITE (agents)
   release <target> --agent A
   ledger-set <addr> [--state S --src P --backend B --flags F --golden G --ps2-name N --owner O --match TEXT]  (DONE needs BYTE-OK)
   row-split <addr> --at A --name N --evidence E   split a row whose span swallows a separate function (retail-checked)
+  row-add <addr> --size S --name N --evidence E   add an IDENTIFIED row for a body no row owns (retail-checked)
+  row-resize <addr> --size S --evidence E         correct a wrong pc_size of a row that is not DONE (retail-checked)
   cpp-status <Name.cpp> open|complete|platform|vendored|inlined --note "..."
   sib-add --pc 0x.. [--ps2 0x..] --method M --evidence "..." --agent A   (enters as 'candidate')
   sib-verify <id> confirmed|refuted --agent A [--evidence "..."]        (verifier != finder)
@@ -452,11 +454,15 @@ def cmd_row_split(a):
     if con.execute('SELECT 1 FROM fn WHERE pc=?', (at,)).fetchone():
         raise SystemExit(f'REFUSED: a row already starts at {h(at)}')
     oc = CSS.Oracle()
-    for e in (at, end):
+    head_end = at
+    if oc.terminator(at)[0] in ('noterm', 'uncl'):   # alignment nops between the two: they belong to neither row
+        while head_end > pc and oc.read(head_end - 1, 1) == b'\x90':
+            head_end -= 1
+    for e in (head_end, end):
         code, spec, note = oc.terminator(e)
         if code in ('noterm', 'uncl'):
             raise SystemExit(f'REFUSED: no instruction terminator ends at {h(e)} ({note})')
-    head, tail = at - pc, end - at
+    head, tail = head_end - pc, end - at
     tkey = f'0x{at:08x}'
     nord = con.execute('SELECT COALESCE(MAX(ord), 0) + 1 FROM fn').fetchone()[0]
     torder = ['pc_addr', 'pc_size', 'ps2_name', 'ps2_addr', 'owner', 'state', 'notes']
@@ -470,6 +476,83 @@ def cmd_row_split(a):
             con.execute('INSERT OR REPLACE INTO fn_field VALUES(?,?,?)', (tkey, f, json.dumps(v, ensure_ascii=False)))
         con.execute("INSERT OR REPLACE INTO db_info VALUES('db_dirty','1')")
     print(f'SPLIT {h(pc)}: head size 0x{head:x}, new row {tkey} size 0x{tail:x} ({a.name}); run: python tools/lr2db.py sync')
+
+
+def check_extent(con, pc, size):
+    """Shared guards of row-add/row-resize, all on the retail image: decoding from pc must reach pc+size exactly on
+    instruction boundaries, a terminator must end there, only alignment padding or a new row may follow, and the
+    span must not touch another row or a recorded data island."""
+    import check_staged_sizes as CSS
+    oc, end = CSS.Oracle(), pc + size
+    if size <= 0 or not (oc.in_text(pc) and oc.in_text(end - 1)):
+        raise SystemExit(f'REFUSED: [{h(pc)}, {h(end)}) is not inside .text')
+    code, spec, note = oc.terminator(end)
+    if code in ('noterm', 'uncl'):
+        raise SystemExit(f'REFUSED: no instruction terminator ends at {h(end)} ({note})')
+    v = pc
+    while v < end:
+        n = CSS.i386_len(oc.read(v, 16), 0)
+        n = n[0] if isinstance(n, tuple) else n
+        if not n:
+            raise SystemExit(f'REFUSED: cannot decode the instruction at {h(v)}')
+        v += n
+    if v != end:
+        raise SystemExit(f'REFUSED: decoding from {h(pc)} runs past {h(end)} to {h(v)}')
+    if oc.boundary(end)[0] == 'other' and not con.execute('SELECT 1 FROM fn WHERE pc=?', (end,)).fetchone():
+        raise SystemExit(f'REFUSED: {oc.boundary(end)[1]} follows {h(end)}, neither padding nor a function start')
+    spans, dropped, _ = CSS.load_spans()
+    if dropped:
+        raise SystemExit(f'REFUSED: {len(dropped)} ledger rows have no readable extent, overlaps cannot be checked')
+    hit = CSS.overlaps(spans, pc, size)
+    db = [k for k, in con.execute('SELECT key FROM fn WHERE pc!=? AND pc<? AND pc+COALESCE(size,0)>?', (pc, end, pc))]
+    if hit or db:
+        raise SystemExit(f'REFUSED: overlaps {"; ".join(hit or db)}')
+    return oc
+
+
+def cmd_row_add(a):
+    """Add a row for a function body no ledger row owns. Always IDENTIFIED: DONE still needs a match verdict and a
+    golden. The start must follow padding or another function's terminator."""
+    pc, size = addr(a.addr), int(a.size, 0)
+    if len(a.evidence.strip()) < 20:
+        raise SystemExit('REFUSED: give the evidence in --evidence (at least a sentence)')
+    con = rw()
+    if con.execute('SELECT 1 FROM fn WHERE pc=?', (pc,)).fetchone():
+        raise SystemExit(f'REFUSED: a row already starts at {h(pc)}')
+    oc = check_extent(con, pc, size)
+    if oc.read(pc - 1, 1) not in (b'\x90', b'\xcc') and oc.terminator(pc)[0] in ('noterm', 'uncl'):
+        raise SystemExit(f'REFUSED: {h(pc)} follows neither padding nor a terminator, so it is not a function start')
+    key = f'0x{pc:08x}'
+    nord = con.execute('SELECT COALESCE(MAX(ord), 0) + 1 FROM fn').fetchone()[0]
+    order = ['pc_addr', 'pc_size', 'ps2_name', 'ps2_addr', 'owner', 'state', 'evidence']
+    with con:
+        con.execute('INSERT INTO fn(key, ord, pc, ps2, size, state, ps2_name, owner, src, backend, flags, golden, field_order) '
+                    'VALUES(?,?,?,NULL,?,?,?,?,NULL,NULL,NULL,NULL,?)',
+                    (key, nord, pc, size, 'IDENTIFIED', a.name, a.owner, json.dumps(order)))
+        for f, v in (('pc_addr', key), ('pc_size', f'0x{size:x}'), ('ps2_addr', ''), ('evidence', a.evidence)):
+            con.execute('INSERT OR REPLACE INTO fn_field VALUES(?,?,?)', (key, f, json.dumps(v, ensure_ascii=False)))
+        con.execute("INSERT OR REPLACE INTO db_info VALUES('db_dirty','1')")
+    print(f'ADDED {key} size 0x{size:x} ({a.name}); run: python tools/lr2db.py sync')
+
+
+def cmd_row_resize(a):
+    """Correct a wrong pc_size. A DONE/REIMPLEMENTED row is refused: its golden pins the old window."""
+    pc, size = addr(a.addr), int(a.size, 0)
+    if len(a.evidence.strip()) < 20:
+        raise SystemExit('REFUSED: give the evidence in --evidence (at least a sentence)')
+    con = rw()
+    rows = con.execute('SELECT key, size, state FROM fn WHERE pc=?', (pc,)).fetchall()
+    if len(rows) != 1:
+        raise SystemExit(f'{len(rows)} ledger rows at {h(pc)} (need exactly 1)')
+    key, old, state = rows[0]
+    if state in ('DONE', 'REIMPLEMENTED'):
+        raise SystemExit(f'REFUSED: the row is {state}; its golden pins the old window')
+    check_extent(con, pc, size)
+    with con:
+        con.execute('UPDATE fn SET size=? WHERE key=?', (size, key))
+        con.execute('INSERT OR REPLACE INTO fn_field VALUES(?,?,?)', (key, 'pc_size', json.dumps(f'0x{size:x}')))
+        con.execute("INSERT OR REPLACE INTO db_info VALUES('db_dirty','1')")
+    print(f'RESIZED {h(pc)}: 0x{old or 0:x} -> 0x{size:x} ({a.evidence}); run: python tools/lr2db.py sync')
 
 
 def cmd_cpp_status(a):
@@ -526,6 +609,11 @@ def main():
     p.set_defaults(f=cmd_ledger_set)
     p = sp.add_parser('row-split'); p.add_argument('addr'); p.add_argument('--at', required=True)
     p.add_argument('--name', required=True); p.add_argument('--evidence', required=True); p.set_defaults(f=cmd_row_split)
+    p = sp.add_parser('row-add'); p.add_argument('addr'); p.add_argument('--size', required=True)
+    p.add_argument('--name', required=True); p.add_argument('--owner', default=''); p.add_argument('--evidence', required=True)
+    p.set_defaults(f=cmd_row_add)
+    p = sp.add_parser('row-resize'); p.add_argument('addr'); p.add_argument('--size', required=True)
+    p.add_argument('--evidence', required=True); p.set_defaults(f=cmd_row_resize)
     p = sp.add_parser('cpp-status'); p.add_argument('cpp')
     p.add_argument('status', choices=['open', 'complete', 'platform', 'vendored', 'inlined'])
     p.add_argument('--note', required=True); p.set_defaults(f=cmd_cpp_status)

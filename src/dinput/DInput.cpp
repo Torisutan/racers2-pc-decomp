@@ -27,9 +27,6 @@ struct cInputDevice;
 struct cInputDeviceVtbl {
     void *slot0, *slot1, *slot2, *slot3;                                       // +0x00..+0x0c
     void *slot4, *slot5, *slot6, *slot7;                                       // +0x10..+0x1c
-    int (__stdcall *Slot8)(cInputDevice *self, void *a);                       // +0x20
-    int (__stdcall *Slot9)(cInputDevice *self, void *a, void *b, int c);       // +0x24
-    int (__stdcall *Slot10)(cInputDevice *self);                              // +0x28
 };
 
 struct cInputDevice {
@@ -106,7 +103,6 @@ extern "C" void            *ghInstance;        // DAT_0067a4a8 (module instance)
 extern "C" HRESULT gInputLastHR;      // DAT_00653114 (last DirectInput HRESULT)
 extern "C" HRESULT gDeviceStateHR;    // DAT_006e455c (last keyboard GetDeviceState/Acquire HRESULT)
 extern "C" HRESULT gMouseStateHR;     // DAT_006e4554 (last mouse GetDeviceState/Acquire/SetProperty HRESULT)
-extern "C" int     gInputDeviceData;  // DAT_00653078 (last wrapper Slot8 result)
 extern "C" void *memset(void *dst, int val, unsigned len);
 #pragma intrinsic(memset)
 extern "C" char *strcpy(char *dst, const char *src);
@@ -160,48 +156,6 @@ int cInputDevice::ReadState(int unused)
 int cInputDevice::IsKeyDown(int key)
 {
     return (unsigned char)stateBuf[key] >> 7;
-}
-
-// MaskToCount(mask)  (OG FUN_004ae9d0, 0x004ae9d0, 0x46 bytes; [inferred])
-// Map a full low-bit mask (2^n - 1) to (8 - n); anything else -> 0.
-int MaskToCount(unsigned mask)
-{
-    switch (mask) {
-    case 0x7f: return 1;
-    case 0x3f: return 2;
-    case 0x1f: return 3;
-    case 0x0f: return 4;
-    case 0x07: return 5;
-    case 0x03: return 6;
-    case 0x01: return 7;
-    }
-    return 0;
-}
-
-// ---- Game-wrapper device-vtable forwarders (all __stdcall free fns, [inferred]) ----
-
-// FUN_004aeac0 (0x004aeac0, 39B; [inferred])
-// dev->Slot9(c, a, 0) == 0 ; guarded by a null-device check.
-int __stdcall InputReadDeviceState(void *a, cInputDevice *dev, void *c)
-{
-    if (dev != 0)
-        return dev->vtbl->Slot9(dev, c, a, 0) == 0;
-    return 0;
-}
-
-// FUN_004aeaf0 (0x004aeaf0, 18B; [inferred])
-// dev->Slot10() == 0 (no null check).
-int __stdcall InputPollDevice(cInputDevice *dev)
-{
-    return dev->vtbl->Slot10(dev) == 0;
-}
-
-// FUN_004aeb10 (0x004aeb10, 28B; [inferred])
-// gInputDeviceData = dev->Slot8(a); return 1.
-int __stdcall InputGetDeviceData(void *a, cInputDevice *dev)
-{
-    gInputDeviceData = dev->vtbl->Slot8(dev, a);
-    return 1;
 }
 
 // MouseAxisEnumCallback(lpddoi, pvRef)  (OG FUN_004ec450, 0x004ec450, 15B; [inferred])

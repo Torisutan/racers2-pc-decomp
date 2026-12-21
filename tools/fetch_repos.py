@@ -274,6 +274,19 @@ def missing_goldens():
         con.close()
 
 
+def golden_code_bytes(path):
+    """The retail code bytes a golden pins, as hex: the first field of every v2 line, or the .bytes sidecar of a v1
+    golden. None if it stores none (a plain v1 skeleton) or a line is not a byte line (jump-table rows)."""
+    lines = open(path, encoding="utf-8", errors="replace").read().split("\n")
+    if lines[0].strip() == "#match-v2":
+        toks = [ln.split()[0].lower() for ln in lines[1:] if ln.strip()]
+        ok = toks and all(len(x) % 2 == 0 and not set(x) - set("0123456789abcdef") for x in toks)
+        return "".join(toks) if ok else None
+    if os.path.exists(path + ".bytes"):
+        return open(path + ".bytes", encoding="utf-8").read().strip().lower() or None
+    return None
+
+
 def retire_orphan_goldens():
     """Every-fetch sweep (05.12.2026): retire_replaced_goldens only sees rows re-pointed in THIS fetch, so an orphan
     whose replacement did not exist yet, or that was re-pointed in an earlier fetch, stayed (gate NOINFO:
@@ -286,19 +299,24 @@ def retire_orphan_goldens():
     owned = {g.replace("\\", "/") for g in golden_paths().values()}
     ex = os.path.join(ROOT, "docs", "evidence", "_audit", "strict_exempt.json")
     exempt = {k.lower() for k in json.load(open(ex, encoding="utf-8"))} if os.path.exists(ex) else set()
-    by_content = {}
+    by_content, by_code = {}, {}   # by_code: a v1 orphan and its v2 replacement differ as text, not in the bytes they pin
     for g in owned:
         p = os.path.join(ROOT, g)
         if os.path.exists(p):
             by_content.setdefault(norm(open(p, "rb").read()), g)
+            code = golden_code_bytes(p)
+            if code:
+                by_code.setdefault(code, g)
     out = []
     for p in sorted(glob.glob(os.path.join(ROOT, "src", "**", "goldens", "*.match"), recursive=True)):
         rel = os.path.relpath(p, ROOT).replace("\\", "/")
         if rel in owned or rel.lower() in exempt:
             continue
-        twin = by_content.get(norm(open(p, "rb").read()))
+        twin = by_content.get(norm(open(p, "rb").read())) or by_code.get(golden_code_bytes(p))
         if twin:
             os.remove(p)
+            if os.path.exists(p + ".bytes"):
+                os.remove(p + ".bytes")
             out.append(f"retired orphan golden {rel} (no row owns it; identical to {twin})")
     return out
 

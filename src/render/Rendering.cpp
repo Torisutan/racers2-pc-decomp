@@ -12,11 +12,10 @@
 // src/textures/Textures.cpp; the projected-shadow AddTerrainToShadowList moved to src/shadows/.
 // Renamed from PCRendering.cpp to match the OG .obj now that only Rendering.cpp functions remain.
 //
-// The three "display-mode COM wrapper" helpers this file used to carry (QueryStore8 / QueryOk9 /
-// QueryOk10 @ 0x4aeb10 / 0x4aeac0 / 0x4aeaf0) were a mis-attribution: they are the SAME three
-// DirectInput device-wrapper forwarders already reconstructed + byte-blessed as
-// InputGetDeviceData / InputReadDeviceState / InputPollDevice in src/dinput/DInput.cpp (backend sp5).
-// Removed here as duplicates (address audit, 2026-07-08).
+// 0x4ae9d0 / 0x4aeac0 / 0x4aeaf0 / 0x4aeb10 were in DInput.cpp as DirectInput wrappers until 21.12.2026. They are this
+// .obj's surface helpers: it runs from the start-up code 0x4ab430 to DirectInput's own at 0x4aecb0, the callers of the
+// last three (0x4d94c2..0x4dbf32) pass the renderer in ecx, and vtable slots 9/10/8 with 4/1/2 arguments are
+// IDirect3DSurface8::LockRect / UnlockRect / GetDesc.
 //
 // ============================================================================================
 // ANCHORING (verified in Ghidra, LEGO Racers 2.exe, 2026-07-08)
@@ -1054,6 +1053,44 @@ void cPS2Renderer::SetColorC6274(sFogColor color)
     colorOverride[1] = (float)color.b1 * g_colorScale;
     colorOverride[2] = (float)color.b2 * g_colorScale;
     colorOverride[3] = (float)color.b3 * g_colorScale;
+}
+
+// MaskToCount(mask)  (OG 0x004ae9d0, 0x46; [inferred])
+// Map a full low-bit mask (2^n - 1) to (8 - n), anything else to 0: how many bits a colour channel loses. Its only
+// caller, 0x004ae660, passes the shifted channel masks of a texture format.
+int MaskToCount(unsigned mask)
+{
+    switch (mask) {
+    case 0x7f: return 1;
+    case 0x3f: return 2;
+    case 0x1f: return 3;
+    case 0x0f: return 4;
+    case 0x07: return 5;
+    case 0x03: return 6;
+    case 0x01: return 7;
+    }
+    return 0;
+}
+
+// cPS2Renderer::LockSurface  (OG 0x004aeac0, 0x27; PC-only, name [inferred])
+int cPS2Renderer::LockSurface(const RECT *area, IDirect3DSurface8 *surface, D3DLOCKED_RECT *rect)
+{
+    if (surface != 0)
+        return surface->LockRect(rect, area, 0) == D3D_OK;
+    return 0;
+}
+
+// cPS2Renderer::UnlockSurface  (OG 0x004aeaf0, 0x12; PC-only, name [inferred])
+int cPS2Renderer::UnlockSurface(IDirect3DSurface8 *surface)
+{
+    return surface->UnlockRect() == D3D_OK;
+}
+
+// cPS2Renderer::GetSurfaceDescription  (OG 0x004aeb10, 0x1c; PC-only, name [inferred])
+int cPS2Renderer::GetSurfaceDescription(D3DSURFACE_DESC *desc, IDirect3DSurface8 *surface)
+{
+    g_hr = surface->GetDesc(desc);
+    return 1;
 }
 
 // FUN_004aeb50 (cRenderer vtable slot 68) [inferred -- PC-only, no PS2 twin] -- returns 0x10 only when
