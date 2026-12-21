@@ -9,6 +9,7 @@
 #include <math.h>
 #include "MathsConstants.h"
 #include "skeleton.h"
+#include "Bone.h"        // cBone -- RefreshSkeletonForNewFrame walks the bone array
 
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
@@ -51,6 +52,38 @@ void cSkeleton::ShutDownObject()
     m_animMaster->ShutDownObject();
     delete m_animMaster;
     operator delete(m_animBuf);
+}
+
+// cSkeleton::RefreshSkeletonForNewFrame()  (OG 0x004c22c0, 0x1e4; PS2 0x0021fd70) -- rebuild every bone's world
+// rotation and position from its local ones: the root bone is offset by the skeleton's root position, each
+// later bone is turned by its parent's rotation and added to its parent's position. A bone whose parent is
+// the bone just done reuses the running rotation and position instead of reloading them.
+void cSkeleton::RefreshSkeletonForNewFrame()
+{
+    Matrix turn;
+    cBone *bone = m_animBuf;
+    Vector pos = bone->localPosition;
+    Quaternion rot = bone->localRotation;
+    pos += m_rootPos;
+    bone->rot = rot;
+    bone->pos = pos;
+    Vector parentPos = pos;
+    for (int i = 1; i < m_animBufSize; i++) {
+        bone++;
+        pos = bone->localPosition;
+        if (bone->parentIndex != i - 1) {
+            cBone *parent = &m_animBuf[bone->parentIndex];
+            rot = parent->rot;
+            parentPos = parent->pos;
+        }
+        turn = rot;
+        pos *= turn;
+        pos += parentPos;
+        rot *= bone->localRotation;
+        bone->rot = rot;
+        bone->pos = pos;
+        parentPos = pos;
+    }
 }
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 

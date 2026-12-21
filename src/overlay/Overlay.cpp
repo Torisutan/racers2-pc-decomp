@@ -105,10 +105,8 @@ void cOverlay::SetPosition(const sPoint &p)
 
 void cOverlay::MovePosition(const sPoint &d)                              // FUN_004b2f00
 {
-    props.corner[0].x       = props.corner[0].x + d.x;
-    props.corner[0].y       = d.y + props.corner[0].y;
-    props.corner[1].x = props.corner[1].x + d.x;
-    props.corner[1].y = d.y + props.corner[1].y;
+    props.corner[0] += d;
+    props.corner[1] += d;
 }
 // cOverlay::SetSize(const sPoint&) — OG FUN_004b2f30. Resize each axis whose requested extent is >= 0:
 // top-left anchored (flag@+0x4c bit0 clear) just moves the far edge; centred (bit0 set) grows both edges
@@ -479,10 +477,7 @@ void cTextString::SetPosition(const sPoint &pos, int align)
 // cTextString::MovePosition(const sPoint&) — OG FUN_004b3dc0. Add a delta to the position @+0x210/+0x214.
 void cTextString::MovePosition(const sPoint &d)
 {
-    // FLOOR (62.5%, invariant across 5 backends): OG hoists `mov eax,&d` above the first fld;
-    // MSVC schedules the field load first. 1-instruction transposition, behaviorally exact.
-    position.x = position.x + d.x;
-    position.y = d.y + position.y;
+    position += d;
 }
 
 // cTextString::Free() — OG FUN_004b3920. Clear the flags@+0x204 and truncate the inline string (@+4 = 0), then

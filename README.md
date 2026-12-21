@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **32.5 %** of game code bytes `##########....................`  
-Byte-identical: **65.5 %** of game functions `####################..........`
+Byte-identical: **32.6 %** of game code bytes `##########....................`  
+Byte-identical: **65.6 %** of game functions `####################..........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,729 (65.5 %) | 343,457 (32.5 %) |
+| Byte-identical with the original | 4,732 (65.6 %) | 344,018 (32.6 %) |
 | Reimplemented, accepted near-match | 99 | 27,602 |
-| Written, not yet byte-identical | 522 | 286,364 |
-| Not yet written | 1,865 | 399,203 |
+| Written, not yet byte-identical | 520 | 286,287 |
+| Not yet written | 1,864 | 398,719 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -203,7 +203,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/object/ObjectControl.cpp` | 22/28 | 64.1 % |
 | `src/object/ObjectRendering.cpp` | 5/8 | 18.8 % |
 | `src/object/TimeController.cpp` | 1/1 | 100.0 % |
-| `src/overlay/Overlay.cpp` | 46/51 | 91.9 % |
+| `src/overlay/Overlay.cpp` | 48/51 | 94.2 % |
 | `src/overlaytextures/OverlayTextures.cpp` | 22/36 | 13.1 % |
 | `src/parser/AsciiParser.cpp` | 7/8 | 65.9 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 13/13 | 100.0 % |
@@ -248,7 +248,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/shadows/Shadows.cpp` | 7/11 | 14.2 % |
 | `src/shootingstars/ShootingStars.cpp` | 7/9 | 31.9 % |
 | `src/skeleton/Bone.cpp` | 4/4 | 100.0 % |
-| `src/skeleton/Skeleton.cpp` | 18/18 | 100.0 % |
+| `src/skeleton/Skeleton.cpp` | 19/19 | 100.0 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 19/22 | 38.6 % |
 | `src/skinprocess/SkinProcess.cpp` | 4/6 | 33.3 % |
 | `src/skybox/Skybox.cpp` | 9/9 | 100.0 % |
