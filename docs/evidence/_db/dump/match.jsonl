@@ -1644,6 +1644,7 @@
 [4359488, null, null, null, null, null, null, "FLOOR-RAW", "rematch_rows", "2026-12-03T21:04:58", "CHARARITH (widened ratchet 03.12.2026): g_storyMgr + 0x1e34"]
 [4359488, "src/secondaries/Secondaries.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T10:46:04", null]
 [4359712, null, "base", null, null, 47.6, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T3 changed<=3, T5 skeleton>=90"]
+[4359712, "src/secondaries/Secondaries.cpp", "sp5", null, null, 90.5, 100.0, "NEAR-OK", "accept_near", "2026-12-21T17:53:53", "NEAR-OK policy 27.11.2026: skel 90.5 regnorm 90.5 cf 100.0 changed 2/21 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 2, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
 [4361200, "src/secondaries/Secondaries.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/secondaries/Secondaries.cpp:1078 cSecondaryManagerRaceView::GetNumberOfRacersForANormalRace", "2026-11-27T09:05:49", null]
 [4361200, "src/secondaries/Secondaries.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:32:36", "raw cleanup 27.11.2026"]
 [4361296, "src/secondaries/Secondaries.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 62.6, 85.7, "REQUEUE", "match_function_2", "2026-12-21T12:55:16", "PS2 if-chain body; OG keeps i in ebp (unspilled) where VC6 here spills i and puts cars in ebp; switch form 58.5, direct indexing 27.9, control local / decl order no change"]

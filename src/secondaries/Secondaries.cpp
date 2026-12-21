@@ -736,21 +736,17 @@ void cAmbientLight::InitialiseObject()
         SetLightInfo();
 }
 
-// cSecondaryManager::CalculateCheckSum(const void*, int) — OG FUN_00428620. Rolling checksum: sum of adjacent
-// byte products over the buffer (len-1 pairs). `this` is unused (dead-this; args read off the stack).
-// REIMPLEMENTED floor (functionally exact, CF 100%, ~57% reg-normalized): accumulator/counter reg-role swap —
-// OG keeps sum in EAX + counter in ESI (conditionally saved in-branch); MSVC here parks sum in ESI + counter in
-// EDX. Same class as the SecondaryControls EBP/EBX hot-var floor; not steerable in the shape budget. Not blessed.
+// cSecondaryManager::CalculateCheckSum(const void*, int)  (OG 0x00428620; PS2 CalculateCheckSum__17cSecondaryManagerFPCvi
+// @0x2a4200) -- rolling checksum: the sum of adjacent byte products over the buffer (len-1 pairs). Counted
+// loop + walking pointer per the PS2 twin; 	his is unused.
 int cSecondaryManager::CalculateCheckSum(const void *data, int len)
 {
-    int n = len - 1;
-    const unsigned char *p = (const unsigned char *)data;
+    const unsigned char *bytes = (const unsigned char *)data;
     int sum = 0;
-    if (n > 0) {
-        do {
-            sum += p[0] * p[1];
-            p++;
-        } while (--n);
+    for (int i = 0; i < len - 1; i++) {
+        int product = bytes[0] * bytes[1];
+        sum += product;
+        bytes++;
     }
     return sum;
 }
