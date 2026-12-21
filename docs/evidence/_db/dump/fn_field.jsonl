@@ -17768,7 +17768,7 @@
 ["0x004639a0", "ps2_addr", "\"0x00277130\""]
 ["0x004639d0", "evidence", "\"LR2.MAP Builder Common.cpp (0x276fe0-0x2773f0); PC cluster 0x00463870-0x00463b18 anchored via DONE cTextString callees (Free 0x4b3920 / SetFont 0x4b3e40) + agent\""]
 ["0x004639d0", "floor_class", "\"scheduling\""]
-["0x004639d0", "match", "\"NEAR 77% CF-100 (behaviorally exact, no golden). -1 -> SetStringRaw[0x4b3b10]; else gStringTable[0x679b70 ptr]->GetEntry(id,&id)[0x4b78c0] overwrites the param slots then RepeatString(them); then sPoint p=pos; p.x=0; SetPosition. FLOOR: the p.x=0 store vs arg-push scheduling in the SetPosition tail differs (instruction-scheduling floor). **AMENDED TICK 38u -- pc_size WAS SHORT BY ONE, TRUNCATING THE FINAL `00` OF THE `ret n`. NAME, CLASS, src, state, backend AND flags UNCHANGED AND ALWAYS CORRECT.** Eighth TU of the 38m campaign. Variant read per row before compiling, BOTH fields: all five are `base` + the standard flags string. **ALL FIVE FLAGGED ROWS IN THIS TU BELONG TO ONE CLASS, cScrollingTextString, AND ALL FIVE WERE SHORT BY EXACTLY ONE -- the third single-cause TU in a row.** REIMPLEMENTED with NO golden, so RECORD-ONLY: size corrected from the bytes, nothing blessed.\""]
+["0x004639d0", "match", "\"BYTE-OK\""]
 ["0x004639d0", "notes", "\"Tier 1. Thin cTextString wrapper; anchored via DONE cTextString callees. Sibling cScrollingMenu (FP/Quaternion) not opened. PS2 dtor has no standalone PC equivalent (embedded member). **38u: pc_size 0x83 -> 0x84. ps2_name, src, state, backend, flags UNCHANGED; at most the `notes` key added; NO SOURCE EDIT.**\""]
 ["0x004639d0", "pc_addr", "\"0x004639d0\""]
 ["0x004639d0", "pc_size", "\"0x84\""]

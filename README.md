@@ -27,9 +27,9 @@ Byte-identical: **66.6 %** of game functions `####################..........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 4,802 (66.6 %) | 350,548 (33.2 %) |
+| Byte-identical with the original | 4,803 (66.6 %) | 350,680 (33.2 %) |
 | Reimplemented, accepted near-match | 106 | 29,150 |
-| Written, not yet byte-identical | 503 | 282,727 |
+| Written, not yet byte-identical | 502 | 282,595 |
 | Not yet written | 1,804 | 394,201 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -71,7 +71,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 3/4 | 26.1 % |
 | `src/brick/LegoBricks.cpp` | 20/21 | 82.6 % |
-| `src/builder/BuilderCommon.cpp` | 70/82 | 56.0 % |
+| `src/builder/BuilderCommon.cpp` | 71/82 | 57.1 % |
 | `src/builder/CarDisplay.cpp` | 12/12 | 100.0 % |
 | `src/camera/Camera.cpp` | 41/44 | 68.1 % |
 | `src/camera/CinematicCamera.cpp` | 22/22 | 100.0 % |

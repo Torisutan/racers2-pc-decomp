@@ -748,16 +748,17 @@ void cScrollingTextString::RepeatString(unsigned short* str, int arg, float f)
 
 // cScrollingTextString::SetText(int, int, float)  (OG 0x004639d0, 0x83 bytes)
 // -1 clears; otherwise look the id up in the string table and repeat it. Then home x to 0.
-// FLOOR 68.2 (all 5 backends, CF 100%): the GetString out-pointer is a real local (PS2 0x277180's uStack_4);
-// VC6 parks it in the dead textId slot by itself, exactly as the OG does. Residue: eax/ecx/edx rotate one
-// step against the OG in all three argument blocks.
+// The GetString out-pointer is a real local (PS2 0x277180's uStack_4); VC6 parks it in the dead textId slot,
+// as the OG does. The string manager is read into a named local first (the OG loads it before forming &str) --
+// the same habit as cTextString::CatText(int,int) 0x4b3cc0 (Overlay.cpp); journal overlay-loc-local-lever.
 void cScrollingTextString::SetText(int textId, int arg, float f)
 {
     if (textId == -1) {
         m_textString->SetText(textId, 0, 0);
     } else {
         unsigned short *str;
-        if (gOverlayManager.locMgr->GetString(textId, str) == 0)
+        cLocalisationStringsManager *loc = gOverlayManager.locMgr;
+        if (loc->GetString(textId, str) == 0)
             return;
         RepeatString(str, arg, f);
     }
