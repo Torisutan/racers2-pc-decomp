@@ -1,1 +1,7 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["src/brick/LegoBrickUtils.cpp", "lead-sib", null, "2026-12-21T21:59:58", "2026-12-22T00:29:58"]
+["src/collision/ScHierarchy.cpp", "lead-sib", null, "2026-12-21T22:00:02", "2026-12-22T00:30:02"]
+["src/events/ScriptActor.cpp", "lead-sib", null, "2026-12-21T22:00:05", "2026-12-22T00:30:05"]
+["src/file/FileSupportGeneric.cpp", "lead-sib", null, "2026-12-21T22:00:12", "2026-12-22T00:30:12"]
+["src/overlay/Overlay.cpp", "lead-sib", null, "2026-12-21T22:00:09", "2026-12-22T00:30:09"]
+["src/partitioner/scPartitionerList.cpp", "lead-sib", null, "2026-12-21T22:00:16", "2026-12-22T00:30:16"]
