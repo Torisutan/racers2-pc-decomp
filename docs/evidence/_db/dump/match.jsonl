@@ -6271,6 +6271,8 @@
 [4762880, "src/weapons/WeaponShockwave.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:50:28", null]
 [4763040, "src/weapons/WeaponShockwave.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:45:33", null]
 [4764384, "src/weapons/WeaponShockwave.cpp", "sp5", null, null, 0.9, 1.0, "FLOOR-NEAR-REJECT", "task.py", "2026-12-16T15:32:10", null]
+[4764384, "src/weapons/WeaponShockwave.cpp", "base", null, null, 92.3, 100.0, "NEAR-OK", "accept_near", "2026-12-21T16:17:24", "NEAR-OK policy 27.11.2026: skel 92.3 regnorm 92.3 cf 100.0 changed 2/26 comp {'REGISTER_ALLOC': 1, 'CONTROL_FLOW': 0, 'LOGIC': 1, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
+[4764384, "src/weapons/WeaponShockwave.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 92.3, 100.0, "NEAR-OK", "accept_near", "2026-12-21T16:17:30", "sp5: one register (device load through edx vs ecx), 26/26 insns"]
 [4764464, "src/weapons/WeaponShockwave.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:50:28", null]
 [4764736, "src/weapons/WeaponShockwave.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/weapons/WeaponShockwave.cpp:127 cShockwaveParticles::Shutdown", "2026-11-27T09:05:49", null]
 [4764736, "src/weapons/WeaponShockwave.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T15:04:07", null]

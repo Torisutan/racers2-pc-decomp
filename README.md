@@ -28,9 +28,9 @@ Byte-identical: **66.3 %** of game functions `####################..........`
 | Stage | Functions | Code bytes |
 |---|---:|---:|
 | Byte-identical with the original | 4,781 (66.3 %) | 347,580 (32.9 %) |
-| Reimplemented, accepted near-match | 103 | 28,822 |
+| Reimplemented, accepted near-match | 104 | 28,890 |
 | Written, not yet byte-identical | 513 | 283,935 |
-| Not yet written | 1,818 | 396,289 |
+| Not yet written | 1,817 | 396,221 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -293,7 +293,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponNemesis.cpp` | 19/20 | 26.0 % |
 | `src/weapons/WeaponOilslick.cpp` | 16/17 | 62.4 % |
 | `src/weapons/WeaponPickups.cpp` | 19/20 | 91.1 % |
-| `src/weapons/WeaponShockwave.cpp` | 23/27 | 42.7 % |
+| `src/weapons/WeaponShockwave.cpp` | 23/28 | 41.9 % |
 | `src/weapons/WeaponSlizer.cpp` | 57/63 | 54.9 % |
 | `src/weapons/WeaponStealth.cpp` | 24/24 | 100.0 % |
 | `src/weapons/WeaponThunderBall.cpp` | 16/19 | 50.6 % |
