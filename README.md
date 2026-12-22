@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **45.8 %** of game code bytes `##############................`  
-Byte-identical: **75.4 %** of game functions `#######################.......`
+Byte-identical: **46.0 %** of game code bytes `##############................`  
+Byte-identical: **75.5 %** of game functions `#######################.......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,441 (75.4 %) | 483,894 (45.8 %) |
+| Byte-identical with the original | 5,446 (75.5 %) | 485,527 (46.0 %) |
 | Reimplemented, accepted near-match | 111 | 30,009 |
-| Written, not yet byte-identical | 314 | 236,679 |
+| Written, not yet byte-identical | 309 | 235,046 |
 | Not yet written | 1,349 | 306,044 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -44,9 +44,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | Source file | Functions byte-identical | Bytes byte-identical |
 |---|---:|---:|
 | `src/actorfactory/ActorFactory.cpp` | 28/28 | 100.0 % |
-| `src/ai/AISystem.cpp` | 63/71 | 52.9 % |
+| `src/ai/AISystem.cpp` | 64/71 | 56.5 % |
 | `src/ai/BergAI.cpp` | 26/26 | 100.0 % |
-| `src/ai/CarAI.cpp` | 45/57 | 32.5 % |
+| `src/ai/CarAI.cpp` | 46/57 | 34.8 % |
 | `src/ai/MechAI.cpp` | 28/28 | 100.0 % |
 | `src/anim/AnimMaster.cpp` | 26/27 | 98.5 % |
 | `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |
@@ -107,7 +107,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScPhysics.cpp` | 2/3 | 23.8 % |
 | `src/collision/ScShape.cpp` | 8/11 | 32.9 % |
 | `src/collision/ScShell.cpp` | 10/13 | 22.9 % |
-| `src/collision/ScSphere.cpp` | 3/5 | 30.7 % |
+| `src/collision/ScSphere.cpp` | 4/5 | 61.2 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
 | `src/collision/ScTriangle.cpp` | 10/14 | 19.4 % |
 | `src/control/ControlGeneric.cpp` | 23/30 | 33.1 % |
@@ -126,7 +126,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/effects/CarSmoke.cpp` | 8/8 | 100.0 % |
 | `src/effects/DustPuffs.cpp` | 14/14 | 100.0 % |
 | `src/effects/EffectsManager.cpp` | 9/9 | 100.0 % |
-| `src/effects/FlameTrail.cpp` | 15/20 | 28.4 % |
+| `src/effects/FlameTrail.cpp` | 16/20 | 37.7 % |
 | `src/effects/FlareFX.cpp` | 9/11 | 50.7 % |
 | `src/effects/Skidmark.cpp` | 18/21 | 66.0 % |
 | `src/effects/Sparkles.cpp` | 7/7 | 100.0 % |
@@ -193,7 +193,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/menu_items/MenuItems.cpp` | 60/62 | 92.8 % |
 | `src/messagebox/MessageBox.cpp` | 6/6 | 100.0 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 13/13 | 100.0 % |
-| `src/minifigs/Minifigs.cpp` | 69/73 | 92.1 % |
+| `src/minifigs/Minifigs.cpp` | 70/73 | 95.0 % |
 | `src/misc/Misc.cpp` | 4/4 | 100.0 % |
 | `src/models/Models.cpp` | 32/37 | 35.2 % |
 | `src/motion/ObjectMotion.cpp` | 10/12 | 17.2 % |

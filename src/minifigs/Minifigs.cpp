@@ -1262,59 +1262,26 @@ void cLegoSkeleton::SetFeedback(float speed)
 // Frame `sub esp,0x68; push ebx; push esi` => esp = E-0x70, and `props` sits at [esp+0x18] = E-0x58.
 // `xor ebx,ebx` at the top; ebx stays 0 for the whole body (every zero store and both 0.0f args).
 //
-// THE FRAME IS NOT "15 SHUFFLED TEMPORARIES" (the recorded reject) -- it is ONE cMaterialProps plus a
-// 16-byte scratch quad just below it. cMatPropBlock is an opaque `int w[19]`, so the props block is
-// really FOUR 16-byte quads (w[0..15]) then w[16..18]; the OG default-constructs the quad temp FOUR
-// times -- three zeroed, one set to 1.0f -- and VC6 constant-propagates the zeros through registers
-// instead of copying three of them. The float constants land as INTEGER immediates because the
-// destination is an int array, which is expected, not a tell against the struct.
-struct sMatQuad {                       // 16-byte aggregate; the default ctor is what zeroes the slots
-    float a, b, c, d;
-    sMatQuad() { a = 0.0f; b = 0.0f; c = 0.0f; d = 0.0f; }
-};
-
-// The OG frame is 0x68 = 0x10 (the scratch quad) + 0x58 and it stores 0 at props+0x54. cMaterialProps IS
-// 0x58 (sizeof ATTESTED -- see include/Textures.h), so the record is the struct itself with NO extra
-// field. This used to carry `int tail` as a TU-local stand-in for props+0x54 while the shared struct was
-// still 0x4c+8 = 0x54; that wrapper is RETIRED now the spine has field_54, because keeping it makes
-// sShieldProps 0x5c and this frame `sub esp,0x6c` instead of the OG 0x68. MEASURED all three:
-// pre-header-edit 0x68 / header edit + wrapper kept 0x6c / header edit + wrapper retired 0x68.
-// That shift was INVISIBLE to verify_tu AND audit_bytematch: this row is REIMPLEMENTED and owns no
-// golden, so neither gate reads its frame. Rule earned: a spine SIZE change must be re-measured on every
-// BY-VALUE embed in the closure, not only on blessed goldens.
-struct sShieldProps { cMaterialProps p; };
-
-
+// The colours are set in the PS2 order (first, light, second, third); same block as cBonusPickupRenderer::Initialise.
 void cLegoMiniFig::InitialiseShield()
 {
-    sShieldProps props;
-    sMatQuad *blk = (sMatQuad *)props.p.props.w;
+    cMaterialProps props;
+    props.props.m_colour0     = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    props.props.m_lightColour = sColour(1.0f, 1.0f, 1.0f, 1.0f);
+    props.props.m_colour10    = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    props.props.m_colour20    = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    props.props.m_unknown40   = 0.0f;
+    props.props.m_unknown44   = 0.5f;
+    props.props.m_blendMode   = 1;
+    props.SetAnimName(g_shieldMatName);
 
-    sMatQuad one;
-    // Assigning these through a `sMatQuad *` instead was MEASURED INERT (16l) -- identical score, count
-    // and first divergence. VC6 sees through the indirection and still folds the default ctor away.
-    one.a = 1.0f; one.b = 1.0f; one.c = 1.0f; one.d = 1.0f;
-    blk[3] = one;
-
-    sMatQuad z0; blk[0] = z0;
-    sMatQuad z1; blk[1] = z1;
-    sMatQuad z2; blk[2] = z2;
-
-    props.p.props.w[16] = 0;
-    props.p.props.w[17] = 0x3f000000;     // 0.5f -- integer immediate, as the OG emits it
-    props.p.props.w[18] = 1;
-    props.p.name[0] = 0;
-    props.p.field_54 = 0;
-    props.p.SetAnimName(g_shieldMatName);
-
-    shieldMat = gpRenderer->LoadMaterial(&props.p, 1);
-    shieldTex = gpRenderer->LoadTexture(g_shieldTexName, 1, 255, 1, 1);
+    shieldMat = gpRenderer->LoadMaterial(&props, 1);
+    shieldTex = gpRenderer->LoadTexture(g_shieldTexName, 1, -1, 1, 1);
     shieldTimer = 0;
     shieldDuration = 0;
 
-    cGameManager *gm = &gTheGameManager;
-    gm->AddToShieldAnimator(((cObject *)head)->m_renderObject, 0.0f);
-    gm->AddToShieldAnimator(((cObject *)skeleton)->m_renderObject, 0.0f);
+    gTheGameManager.AddToShieldAnimator(((cObject *)head)->m_renderObject, 0.0f);
+    gTheGameManager.AddToShieldAnimator(((cObject *)skeleton)->m_renderObject, 0.0f);
 }
 
 // ---------------------------------------------------------------------------------------------------

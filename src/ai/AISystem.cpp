@@ -1266,7 +1266,8 @@ void cAISupervisor::GetAverageCurve(cAISection **sec, int *idx, const Vector &po
 {
     cAISection *section = *sec;
     int node = *idx;
-    Vector sum = section->m_nodes[node].dir;
+    Vector sum(0.0f, 0.0f, 0.0f);
+    sum += section->m_nodes[node].dir;
     for (int i = 0; i < 4; i++) {
         if (forwards) {
             if (node == 7) {
@@ -1286,9 +1287,7 @@ void cAISupervisor::GetAverageCurve(cAISection **sec, int *idx, const Vector &po
         Vector d = section->m_nodes[node].dir;
         sum += d;
     }
-    sum.x *= 0.2f;
-    sum.y *= 0.2f;
-    sum.z *= 0.2f;
+    sum *= 0.2f;
     if (!forwards) {
         sum.x = -sum.x;
         sum.z = -sum.z;

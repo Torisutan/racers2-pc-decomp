@@ -614,46 +614,27 @@ void cCarAIObject::DoRageUsage()
 // instead -- TWO separate RNG draws, the first choosing whether to delay and the second sizing it.
 void cCarAIObject::UseThunderball(int allowRandomDelay)
 {
-    float nCount = g_zero52f2f0;
-    float fCount = g_zero52f2f0;
+    float nearCount = 0.0f;
+    float farCount = 0.0f;
     for (int i = 0; i < m_numTargets; i++) {
-        sAITargetSlot &target = m_targets[i];
-        if ((unsigned char)(target.c->m_owner->m_objControl >> 0xd) == 3) {
-            if (target.m_distance < g_4096_5320b0)
-                nCount = nCount + g_one52f2d0;
+        if ((unsigned char)(m_targets[i].c->m_owner->m_objControl >> 0xd) == 3) {
+            if (m_targets[i].m_distance < 4096.0f)
+                nearCount += 1.0f;
             else
-                fCount = fCount + g_one52f2d0;
+                farCount += 1.0f;
         }
     }
 
-    if (m_f240 / 4.0f + m_f250 / 4.0f
-        < (fCount * 5.0f + nCount * 10.0f) / 70.0f) {
+    float threat = (farCount * 5.0f + nearCount * 10.0f) / 70.0f;
+    float b = m_f250 / 4.0f;
+    float a = m_f240 / 4.0f;
+    if (threat > a + b) {
         m_control.m_driving.useWeapon = 1;
-        if (allowRandomDelay != 0) {
-            cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-            float value = g_zero52f2f0;
-            if (random->m_randomEnabled != 0) {
-                unsigned int state = random->a0.m_mult * random->a0.m_state + random->a0.m_inc;
-                random->a0.m_state = state;
-                union { unsigned int bits; float value; } result;
-                result.bits = (random->a0.m_mask & state) | random->a0.m_biasBits;
-                value = result.value - g_one52f2d0;
-            }
-            if (g_pt3_52fa18 <= value) {
-                random = cRandomWrapper::GetRandomWrapper();
-                value = g_zero52f2f0;
-                if (random->m_randomEnabled != 0) {
-                    unsigned int state = random->a0.m_mult * random->a0.m_state + random->a0.m_inc;
-                    random->a0.m_state = state;
-                    union { unsigned int bits; float value; } result;
-                    result.bits = (random->a0.m_mask & state) | random->a0.m_biasBits;
-                    value = result.value - g_one52f2d0;
-                }
-                m_weaponTimer = value + g_one52f2d0;
-                return;
-            }
+        if (allowRandomDelay != 0 && cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() >= 0.3f) {
+            m_weaponTimer = cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() + 1.0f;
+            return;
         }
-        m_weaponTimerBits = DAT_005320b4;
+        m_weaponTimerBits = DAT_005320b4;   // 0.1f
     }
 }
 

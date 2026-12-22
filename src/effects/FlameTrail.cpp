@@ -407,94 +407,39 @@ int cEffectFlameTrails::IsFlameVertical(Vector d)
     }
     return 0;
 }
-// cEffectFlameTrails::UpdateFlamePoint(Vector&,sFlameTrail*)  (OG 0x00476dd0, 0x134 bytes / 99 insns;
-// PS2 UpdateFlamePoint__18cEffectFlameTrailsFR6VectorP11sFlameTrail @0x35b610, 304 -- ratio 1.013) -- give the
-// NEWEST trail point its half-width quad offset: the side vector at +0x10..+0x18 is the perpendicular of the
-// last two points in the XZ plane, scaled to 0.4 units. If the newest segment is degenerate the side vector is
-// zeroed so the quad collapses; if the trail holds exactly 2 points the side vector is copied back to
-// point[cnt-2] so the first segment is not left with an empty offset. [semantics INFERRED -- offsets and
-// constants are measured; LR2.MAP names no fields]
-// BOTH PARAMETERS ARE DEAD: nothing in the slice reads E0+4 (`dir` is recomputed from the last two points) and
-// ECX (`this`) is never read. Do not use either one -- an extra load changes the instruction count. Arity is
-// from the `ret 8` terminator; the signature is the attested one at include/FlameTrail.h:70.
-// SHAPE NOTES (measured 0x00476dd0..0x00476f03):
-//  (1) point[cnt-1] is `movsx eax,word [tr+204] / shl eax,5 / lea ecx,[eax+edx-20]` -- the point[cnt-1] idiom
-//      DropTrail pins. prev is pf[-8..-6] and the side vector pf[4..6]. Index with FLOAT subscripts: a Vector*
-//      here is 12-byte strided and silently produces [ecx-12]/[ecx+12] instead of [ecx-32]/[ecx+16].
-//  (2) THE DELTAS ARE A VECTOR COPY. The prologue materialises them with three GPR dword moves into
-//      [esp+4]/[esp+8]/[esp+0xc] (`mov esi,[eax]` / `mov [esp+4],esi`) -- MSVC6's POD struct copy, not
-//      fld/fstp. Spelling them as three plain floats lets VC6 delete the dy term (it is dead) and drop the
-//      frame to 8 bytes; the copy is what forces the 12-byte frame AND the dy product.
-//  (3) THE TEST IS `fcomp` (pop): `test ah,0x41` (C0|C3) + `jnz` = NOT GREATER, so the FALL-THROUGH is the
-//      normal path. THE GATE CONSTANT IS 0.01f, not 0.02f: slot 0x0052f3bc holds retail bytes 0a d7 23 3c =
-//      bits 0x3c23d70a (re-read 2026-10-16 with read_data_consts.py). The evidence packet's prose called it
-//      0.02f; the image is the authority for a value.
-//  (4) The side vector is the CROSS PRODUCT of the normalised delta with the unit up vector, which folds to
-//      x = 0 - z, y = 0, z = x - 0 (settled from the PS2 twin by an earlier cycle: pf[6]=fVar3*1.0-fVar2,
-//      pf[4]=fVar2-fVar4*1.0, pf[5]=fVar4*0.0-fVar3*0.0, then pf[5]=0.0). The 0.0 operand must be the POOL
-//      SLOT (g_zero52f2f0): a literal 0.0f lets VC6 fold `x - 0.0` to `x` and `0.0 - z` to `fchs`, which
-//      deletes the dy product and the shared `fld [0.0f]`. Writing the rotate directly (-dz, 0, dx) is worse
-//      still -- it folds to fchs plus a copy and loses the second zero store.
-//  (5) side.y is stored ZERO TWICE, through two bases ([eax+4] then [ecx+0x14] = the twin's second pf[5]=0).
-//      Reproduce both; deleting one is an instruction-count regression though it is semantically identical.
-//  (6) The length is sqrt(side.x^2 + side.y^2 + side.z^2) with the components loaded from memory in reverse
-//      (z, y, x) and squared/summed forward (x, y, then +z), scaled by 0.4f @0x00532f30, then three in-place
-//      scale stores with the multiplier held on the FP stack.
-//  (7) cnt is RE-READ from [edx+0x204] for the `== 2` test, not kept in a register. Keeping it live pins `tr`
-//      in a different register and moves the whole frame; the reload is the lever that fixed the prologue.
-// FLOOR (2026-10-16, impl-flamept-1): 56.5% skeleton / 56.5% register-normalized / 100.0% control-flow, ours
-// 92 insns vs OG 99, backend base, flags /nologo /c /O2 /Gd /Gy- /GF- /Zl. Insns #0-#16 are byte-identical and
-// control flow is EXACT, so the residual is x87 FP-stack shape plus register allocation, NOT logic: the OG
-// materializes the zero in ESI (`xor esi,esi` at #29, its two side[1] zero stores at #30/#46), which is why its
-// `pop esi` sits LAST in both epilogues, while our ESI dies with the delta copy and is popped at #17 -- that
-// single scheduling difference tilts every later [esp+disp] rendering by 4 and cascades the whole diff. The OG
-// also keeps the 0.4 scale on the FP stack across the three in-place scale stores.
-// LEVER THAT WORKED (55.4 -> 56.5): note (5) really is TWO statements -- `side[1] = 0.0f;` AND `pf[5] = 0.0f;`.
-// MEASURED DEAD ENDS (each a full rebuild, do not re-run): literal 0.0f in the cross product 49.2 (VC6 folds
-// `x - 0.0` to `x` and `0.0 - x` to fchs and then deletes the dead dy product); a `float z0` local seeded from
-// the pool slot 49.7; `float z = g_zero52f2f0` feeding BOTH zero stores 54.1 and control flow drops to 85.7;
-// `int z = 0` feeding both zero stores 54.8 (the value constant-folds to immediate stores, ESI still dies);
-// the OG's literal two-term shape `side[2] = d.x - 0.0; side[0] = 0.0 - d.z;` 53.6 (drops to 84 insns: without
-// the `* g_zero52f2f0` products VC6 deletes the dy multiply, so the products ARE load-bearing for the count);
-// the plain-rotate spelling (-dz, 0, dx) folds to fchs; plain float deltas instead of the Vector copy 24.2;
-// a `Vector z` staged zero-fill 36.3. NEUTRAL at 56.5 (kept out for source clarity): staging the zero-fill
-// through the delta locals (`d.x = 0.0f; side[0] = d.x;`) and splitting the scale statement-wise
-// (`s = sqrt(...); s = s * g_pt4_532f30;`). The IsFlameVertical probe list (volatile alias, float* loop,
-// pointer alias, inline reference helper, backends sp5/rtm/pack/pack5, flags /Og- and /O1) is documented as
-// EXHAUSTED on the sibling's identical x87 store-forwarding floor and was NOT re-run.
-// NOT blessed (below 100%).
+// The cross product of a and b, z first: same shape as CarAI.h's. Name [inferred].
+static inline void CrossProduct(Vector &out, const Vector &a, const Vector &b)
+{
+    float left = a.x * b.y;
+    float right = a.y * b.x;
+    out.z = left - right;
+    left = a.z * b.x;
+    right = a.x * b.z;
+    out.y = left - right;
+    left = a.y * b.z;
+    right = a.z * b.y;
+    out.x = left - right;
+}
 
+// cEffectFlameTrails::UpdateFlamePoint(Vector&, sFlameTrail*)  (OG 0x00476dd0, 0x134; PS2 0x0035b610) -- set the
+// newest point's sideways offset: across the last segment and level with the ground, 0.4 long. The second point also
+// gives its offset to the first, which had no segment of its own. `dir` is unused in both binaries.
 void cEffectFlameTrails::UpdateFlamePoint(Vector &dir, sFlameTrail *tr)
 {
-    char *rec = (char *)tr;
-    float *pf = (float *)(rec + (*(short *)(rec + 0x204)) * 0x20 - 0x20);
-    float *side = pf + 4;
-    Vector d = *(Vector *)pf;
-    d.x = d.x - pf[-8];
-    d.y = d.y - pf[-7];
-    d.z = d.z - pf[-6];
-    if (pf[3] > g_pt01_52f3bc) {
-        float inv = g_one52f2d0 / pf[3];
-        d.x = d.x * inv;
-        d.y = d.y * inv;
-        d.z = d.z * inv;
-        side[2] = d.x * 1.0f - d.y * g_zero52f2f0;
-        side[0] = d.y * g_zero52f2f0 - d.z * 1.0f;
-        side[1] = d.z * g_zero52f2f0 - d.x * g_zero52f2f0;
-        side[1] = 0.0f;
-        pf[5] = 0.0f;
-        float s = (float) sqrt(side[0] * side[0] + side[1] * side[1] + side[2] * side[2]) * g_pt4_532f30;
-        side[0] = s * side[0];
-        side[1] = s * side[1];
-        side[2] = s * side[2];
-        if (*(short *)(rec + 0x204) == 2) {
-            pf[-4] = side[0];
-            pf[-3] = side[1];
-            pf[-2] = side[2];
+    sFlameTrailPoint *pt = &tr->m_points[tr->m_count - 1];
+    Vector d = pt->m_position;
+    d -= pt[-1].m_position;
+    if (pt->m_length > 0.01f) {
+        float inv = 1.0f / pt->m_length;
+        d *= inv;
+        CrossProduct(pt->m_side, d, Vector(0.0f, 1.0f, 0.0f));
+        pt->m_side.y = 0.0f;
+        pt->m_side *= pt->m_side.GetLength() * 0.4f;
+        if (tr->m_count == 2) {
+            sFlameTrailPoint *prev = pt - 1;
+            prev->m_side = pt->m_side;
         }
-        return;
+    } else {
+        pt->m_side = Vector(0.0f, 0.0f, 0.0f);
     }
-    side[0] = 0.0f;
-    side[1] = 0.0f;
-    side[2] = 0.0f;
 }
