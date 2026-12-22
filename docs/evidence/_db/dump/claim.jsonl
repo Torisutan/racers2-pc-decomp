@@ -1,6 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x4297d0", "claude-lead", null, "2026-12-22T21:41:54", "2026-12-23T00:11:54"]
-["0x506580", "claude-lead", null, "2026-12-22T21:41:47", "2026-12-23T00:11:47"]
-["hdr:CollisionSystem.h", "claude-lead", null, "2026-12-22T21:41:42", "2026-12-23T00:11:42"]
-["src/collision/ScOBBox.cpp", "claude-lead", null, "2026-12-22T21:41:38", "2026-12-23T00:11:38"]
-["src/secondaries/Secondaries.cpp", "claude-lead", null, "2026-12-22T21:41:50", "2026-12-23T00:11:50"]
