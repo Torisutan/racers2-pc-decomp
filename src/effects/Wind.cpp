@@ -1,6 +1,7 @@
 // Wind.cpp — cEffectWind. PS2 twin Wind.cpp / cEffectWind. Backend base.
 
 #include "Wind.h"
+#include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaTime
 #include "MathsConstants.h"
 #include "Random.h"
 
@@ -8,15 +9,39 @@
 // gust constants (5.0f scale, 0.5f bias). PS2 body identical (same offsets/constants).
 cEffectWind::cEffectWind()
 {
-    field0 = 0;
-    field4 = 0;
-    field8 = 0;
-    field18 = 0;
-    field1c = 0;
-    field20 = 0;
+    m_wind.x = 0.0f;
+    m_wind.y = 0.0f;
+    m_wind.z = 0.0f;
+    m_change.x = 0.0f;
+    m_change.y = 0.0f;
+    m_change.z = 0.0f;
     gustScale = 5.0f;
     gustBias = 0.5f;
-    field38 = 0;
+    m_time = 0.0f;
+}
+
+// cEffectWind::Update()  (OG 0x0047b260, 0x194; PS2 0x002cfd20) -- remember the last wind; draw a new change when the timer
+// runs out (half as strong upwards), otherwise add a tenth of the change to the wind.
+// OPEN (85%): the OG multiplies the last draw by a gustBias it already holds on the x87 stack.
+void cEffectWind::Update()
+{
+    m_lastWind = m_wind;
+    m_time -= cAtomPhysics::PhysicsDeltaTime;
+    if (m_time <= 0.0f) {
+        float height = gustScale * 0.01f;
+        height *= cAtomPhysics::PhysicsDeltaTime;
+        float width = height * 2.0f;
+        float depth = height * 2.0f;
+        float x = width * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f - width;
+        float y = height * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f - height;
+        float z = depth * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f - depth;
+        m_change = Vector(x, y, z);
+        m_time = gustBias * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() + 0.3f;
+    } else {
+        m_wind.x += m_change.x * 0.1f;
+        m_wind.y += m_change.y * 0.1f;
+        m_wind.z += m_change.z * 0.1f;
+    }
 }
 
 // cEffectWind::GetGust(float)  (OG 0x0047b400; PS2 GetGust__11cEffectWindFf @0x2cff90) -- scale the amount to 0.003x,

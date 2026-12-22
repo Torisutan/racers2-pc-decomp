@@ -115,6 +115,17 @@ float cWaveFormInvSaw::Evaluate(float t)
     return (g_one52f2d0 - f14 * 2.0f) * f08 + f04;
 }
 
+// cWaveFormTriangle::Evaluate(float)  (OG 0x0047af50, 0x5b; PS2 0x0035CFD0) -- tail = Triangle::PhaseEvaluate shape.
+float cWaveFormTriangle::Evaluate(float t)
+{
+    f14 = t * f10 + f0c;
+    int i = FloatToInt(f14 - 0.5f);
+    f14 = f14 - (float)i;
+    if (f14 < 0.5)
+        return (f14 * 2.0f - 1.0f) * f08 + f04;
+    return (1.0f - f14 * 2.0f) * f08 + f04;
+}
+
 // cWaveFormTriangle::PhaseEvaluate(float)  (OG 0x0047afb0, 0x34; PS2 0x0035D0F0)
 // Compared against a DOUBLE 0.5 (fcom qword [0x00533180] = 0x3fe0000000000000, read this run) before the
 // doubling: below the midpoint 2x-1 (FSUB), else 1-2x (FSUBR).

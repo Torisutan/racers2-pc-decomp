@@ -7,19 +7,17 @@
 
 #include "Maths.h"   // Vector
 
-// cEffectWind — only the fields the ctor touches are modelled. No vtable (created inline by InitialiseObject).
+// cEffectWind — no vtable (created inline by InitialiseObject).
 struct cEffectWind {
-    int   field0;    // +0x00
-    int   field4;    // +0x04
-    int   field8;    // +0x08
-    char  padc[0x18 - 0x0c];
-    int   field18;   // +0x18
-    int   field1c;   // +0x1c
-    int   field20;   // +0x20
+    // Names [inferred]; Update 0x0047b260 / PS2 0x002cfd20 copies the first vector over the second as three floats and
+    // adds a tenth of the third to the first.
+    Vector m_wind;      // +0x00  current wind
+    Vector m_lastWind;  // +0x0c  the wind one update ago
+    Vector m_change;    // +0x18  drawn at random each time m_time runs out
     Vector gust;     // +0x24  [inferred name]: GetGust output vector (PS2 GetGust returns &this->+0x24)
     float gustScale; // +0x30  (5.0f)
     float gustBias;  // +0x34  (0.5f)
-    int   field38;   // +0x38
+    float m_time;    // +0x38  seconds until the next change
     // size 0x3c
 
     cEffectWind();   // 0x0047b230 (PS2 __ct__11cEffectWind)

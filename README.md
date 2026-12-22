@@ -27,10 +27,10 @@ Byte-identical: **79.4 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,731 (79.4 %) | 604,481 (57.2 %) |
+| Byte-identical with the original | 5,732 (79.4 %) | 604,572 (57.2 %) |
 | Reimplemented, accepted near-match | 110 | 33,221 |
 | Written, not yet byte-identical | 160 | 169,755 |
-| Not yet written | 1,214 | 249,169 |
+| Not yet written | 1,213 | 249,078 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -303,7 +303,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/water/Water.cpp` | 17/17 | 100.0 % |
 | `src/watercourse/WaterCourses.cpp` | 13/15 | 58.7 % |
 | `src/waterfalls/Waterfalls.cpp` | 24/27 | 65.8 % |
-| `src/waveforms/Waveforms.cpp` | 14/15 | 92.1 % |
+| `src/waveforms/Waveforms.cpp` | 15/16 | 92.7 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 37/38 | 88.8 % |
 | `src/weapons/WeaponCorkScrew.cpp` | 31/32 | 97.8 % |

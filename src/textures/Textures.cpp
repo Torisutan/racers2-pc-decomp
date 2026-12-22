@@ -377,8 +377,7 @@ sTextureBind *cRenderer::GetTextureBind(void *tex)
 // NAME IS ORACLE-ATTESTED AND THE OVERLOAD PAIR IS COMPLETE: LR2.MAP's Textures.cpp carries BOTH
 // cRenderer::GetTextureBind(int,int) (PS2 0x5c, this one) and cRenderer::GetTextureBind(cBaseTexture*)
 // (PS2 0x54, the 0x004c0b30 sibling above). `ret 8` = two stack args, and ecx is used as `this`
-// (`[ecx+0x90]` = bindCount, `[ecx+0x8c]` = binds), so it is __thiscall, not the __stdcall the
-// LoadTexture(int) below relies on.
+// (`[ecx+0x90]` = bindCount, `[ecx+0x8c]` = binds), so it is __thiscall.
 //
 // SIZE 0x4f RE-DERIVED: `c2 08 00` at 0x004c0b2c, then no padding — GetTextureBind(cBaseTexture*) starts
 // immediately at 0x004c0b30.

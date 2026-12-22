@@ -27,7 +27,7 @@ struct cEffectCarSmoke : cEffectRenderer {
     int   tex;             // +0x408  smoke texture handle
     // size 0x40c
 
-    int StartSmokeParticle(Vector &pos, float life, unsigned int colour);   // 0x00470430 (PS2 0x002d05f0) [declared-only]
+    int StartSmokeParticle(Vector &pos, float life, unsigned int colour);   // 0x00470430 (PS2 0x002d05f0)
     void MakeSmokeCloud(Vector &pos);                                       // 0x00470630 (PS2 0x002d0930)
     int MakeSmokeMask(Vector &pos, float life, unsigned int colour);        // 0x004706d0 (PS2 0x002d0a10)
 
@@ -35,7 +35,7 @@ struct cEffectCarSmoke : cEffectRenderer {
     cEffectCarSmoke() : count(0) {}
 
     void Initialise();               // slot 0  0x00470110
-    int  Update();                   // slot 1  0x00470190 [declared-only]
+    int  Update();                   // slot 1  0x00470190
     void Render();                   // slot 2  0x00470390
     void RenderDirectly(void *ctx);  // slot 3  0x004703b0
     void Shutdown();                 // slot 4  0x00470140

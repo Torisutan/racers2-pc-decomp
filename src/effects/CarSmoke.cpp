@@ -1,6 +1,10 @@
 // Car Smoke.cpp — cEffectCarSmoke. PS2 twin Car Smoke.cpp / cEffectCarSmoke. Backend base.
 
 #include "CarSmoke.h"
+#include "GameControl.h"     // gTheGameManager.m_effectsMgr
+#include "EffectsManager.h"  // cEffectsManager::wind
+#include "Random.h"
+#include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaTime
 #include "MathsConstants.h"
 #include <math.h>
 #include "StringConstants.h"
@@ -15,6 +19,87 @@ void cEffectCarSmoke::Initialise()
 {
     tex = gpRenderer->LoadTexture(g_smoke1_5473a8, 0, -1, 1, 1);
     count = 0;
+}
+
+// cEffectCarSmoke::Update()  (OG 0x00470190, 0x1f8; PS2 0x002d01d0) -- every puff grows, follows the change of the wind,
+// and lives through two phases: m_frame 1 waits m_f4c seconds, 2 fades out over m_fade seconds. A dead puff is replaced
+// by the last one, which then waits for the next update.
+// Residual: the OG reads y and z of the velocity later (instruction order only).
+int cEffectCarSmoke::Update()
+{
+    cParticle **slot = particles;
+    Vector lastWind = gTheGameManager.m_effectsMgr->wind->m_lastWind;
+    Vector wind = gTheGameManager.m_effectsMgr->wind->m_wind;
+    for (int i = 0; i < count; i++) {
+        cParticle *p = *slot;
+        p->m_f38 += 0.005f;
+        p->m_f3c += 0.005f;
+        Vector vel = p->m_vel;
+        vel -= lastWind;
+        vel += wind;
+        p->m_vel = vel;
+        if (p->m_frame == 1) {
+            p->m_f4c -= cAtomPhysics::PhysicsDeltaTime;
+            if (p->m_f4c <= 0.0f) {
+                p->m_f4c = p->m_fade;
+                p->m_frame = 2;
+            }
+        } else if (p->m_frame == 2) {
+            p->m_f4c -= cAtomPhysics::PhysicsDeltaTime;
+            if (p->m_f4c <= 0.0f) {
+                count--;
+                *slot = particles[count];
+                gParticleManager.FreeParticle(p);
+                continue;
+            }
+            cBGRA tint = p->m_colour;
+            tint *= p->m_f4c / p->m_fade;
+            p->m_tint = tint;
+        }
+        slot++;
+        p->m_pos += p->m_vel;
+    }
+    return 1;
+}
+
+// cEffectCarSmoke::StartSmokeParticle(Vector&,float,unsigned int)  (OG 0x00470430, 0x1f9; PS2 0x002d05f0) -- one puff of
+// random size, already fading. A life of 0 means the default: up to six of three seconds. Returns 0 when no slot or
+// particle is free.
+// Residual: register choice, and the OG passes the random stream as `lea ecx,[eax+14h]`.
+int cEffectCarSmoke::StartSmokeParticle(Vector &pos, float life, unsigned int colour)
+{
+    if (count == 256)
+        return 0;
+    cParticle *p = gParticleManager.GetParticle();
+    if (p == 0)
+        return 0;
+    particles[count] = p;
+    count++;
+    float size = cRandomWrapper::GetRandomWrapper()->a1.rand() * 0.5f;
+    size += 0.5f;
+    p->m_tint = colour;
+    p->m_colour = colour;
+    p->m_mode = (eTransparencyType)2;
+    p->m_pos = pos;
+    p->m_f38 = size;
+    p->m_f3c = size;
+    p->m_size = 1.0f / 3.0f;
+    p->m_tex = cTextureRect(tex, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
+    const Vector &gust = gTheGameManager.m_effectsMgr->wind->GetGust(3.0f);
+    Vector vel = gust;
+    vel.y += 0.01f;
+    p->m_vel = vel;
+    if (life == 0.0f) {
+        p->m_f4c = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 4.0f + 2.0f;
+        p->m_fade = 3.0f;
+    } else {
+        p->m_fade = life;
+        life *= 0.5f;
+        float extra = life * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+        p->m_f4c = extra + life;
+    }
+    p->m_frame = 2;
+    return 1;
 }
 
 // cEffectCarSmoke::Render()  (OG 0x00470390, vtable slot 2; PS2 cEffectCarSmoke::Render) -- when any smoke is
