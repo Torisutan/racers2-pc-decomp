@@ -49,6 +49,8 @@ struct cBitmap {
     }
     // [inferred] The size of one mip level, and of all of them: SaveFile 0x004f5bb4, PrepareBitmap 0x004d9b8f and
     // CreateMipMaps 0x004da7b9 carry the same loop, with the level narrowed to a short.
+    int GetWidth() const { return m_width; }     // [inferred] cTerrain2::InitialiseObject 0x004c88c8
+    int GetHeight() const { return m_height; }
     int GetWidth(short level) const { return m_width >> level; }
     int GetHeight(short level) const { return m_height >> level; }
     int GetSize() const

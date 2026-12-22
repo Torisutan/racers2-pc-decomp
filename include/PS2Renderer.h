@@ -260,7 +260,7 @@ struct cPS2Renderer : cRenderer {
     virtual int GetMaxTextureSize();   // slot  77  -> PC 0x004ac0a0
     virtual void RenderLineList(Vector *, int);   // slot  78  -> PC 0x004e02d0
     virtual void RenderTriangleList(Vector *, int);   // slot  79  -> PC 0x004e03d0
-    virtual int RenderPolygon(int);   // slot  80  -> PC 0x004e0db0
+    virtual void RenderPolygon(struct cPolygon &);   // slot  80  -> PC 0x004e0db0
     virtual void SetupParticleRendering(int, eTransparencyType, float, float); // slot 81, PC 0x004df6b0
     virtual void RenderParticle(cParticle &);   // slot 82, PC 0x004df7d0
     virtual void RenderParticleSetup(cParticle &);   // slot  83  -> PC 0x004df6e0

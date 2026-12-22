@@ -87,6 +87,7 @@ struct cShadeProps {
     int   f00;
     cRGBA f04, f08, f0c;
     float f10, f14, f18;
+    cShadeProps() : f00(0) {}   // sInitTerrain2 and cModel::ReadModel 0x004a8140 clear the word where they make one
 };
 
 struct cMaterialProps {

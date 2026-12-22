@@ -27,11 +27,16 @@ struct sRenderPolyFlags {
     unsigned short m_unk02;   // +0x02
 };
 
-struct sRenderPolyHeader {
-    sRenderPolyHeader(int kind) : m_kind(kind) {}
-    int              m_kind;       // +0x00  0 = triangle, 2 = quad
-    int              m_mode;       // +0x04  BlastRing::Initialise 4, cQuadRing::Build 1
-    sRenderPolyFlags m_flags;      // +0x08
+// PS2 cPolygon, the argument of cPS2Renderer::RenderPolygon. Its members are [inferred] from PC 0x004e0db0.
+struct cPolygon {
+    cPolygon(int kind) : m_kind(kind) {}
+    int              m_kind;       // +0x00  0 = triangle, 2 = quad; 1/3 with two textures; 4..7 the same in screen space
+    int              m_mode;       // +0x04  transparency; BlastRing::Initialise 4, cQuadRing::Build 1
+    sRenderPolyFlags m_flags;      // +0x08  0x80: bind the textures only, leave the texture stages alone
+};
+
+struct sRenderPolyHeader : cPolygon {
+    sRenderPolyHeader(int kind) : cPolygon(kind) {}
     int              m_material;   // +0x0c, material handle
 };
 typedef char _chk_renderpolyheader[(sizeof(sRenderPolyHeader) == 0x10) ? 1 : -1];
@@ -70,5 +75,20 @@ struct sRenderTri : sRenderPolyHeader {
     sQuadVertex v[3];         // +0x10
 };
 typedef char _chk_rendertri[(sizeof(sRenderTri) == 0x58) ? 1 : -1];
+
+// The records with two textures (kinds 1, 3, 5, 7), read by RenderPolygon 0x004e0db0 [inferred names].
+struct sQuadVertex2 {
+    Vector     pos;           // +0x00
+    cBGRA      colour;        // +0x0c
+    cTextureUV uv, uv2;       // +0x10 / +0x18
+};
+typedef char _chk_quadvtx2[(sizeof(sQuadVertex2) == 0x20) ? 1 : -1];
+
+struct sRenderPoly2 : cPolygon {
+    short        m_texture;   // +0x0c
+    short        m_texture2;  // +0x0e
+    int          m_mapType;   // +0x10  how the second texture is applied
+    sQuadVertex2 v[4];        // +0x14  three of them in a triangle
+};
 
 #endif // LR2_RENDERQUAD_H

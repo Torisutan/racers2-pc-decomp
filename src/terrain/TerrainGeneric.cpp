@@ -41,12 +41,15 @@ int FileExists(const char *name);                                        // FUN_
 // Vtable 0x005367f0 = PS2 0x0039ede0 (sib #39900), 2 slots; slot 0 ICF-folds onto ??_GcRenderObject, so no
 // user-declared dtor.
 #include "RenderObject.h"
+#include "ScratchName.h"   // DAT_553888
 #include "TimerBars.h"     // TimeBar_Start / TimeBar_Stop (Render)
 #include "Renderer.h"      // gpRenderer->RenderTerrain (Render)
 struct cRenderTerrain : cRenderObject {
     cTerrain2 *m_terrain;   // +0xe4 [name inferred]
-    // TODO (matcher): the inline ctor `: cRenderObject(terrain, sFileName(""), &Vector(0,0,0), &Quaternion(0,0,0,1), 0),
-    // m_terrain(terrain)` lands with cRenderObject's in-class ctor; see the packet's Class model.
+    cRenderTerrain(cTerrain2 *terrain)
+        : cRenderObject(terrain, sFileName(DAT_553888), &Vector(0.0f, 0.0f, 0.0f),
+                        &Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0),
+          m_terrain(terrain) {}
     // slot 1, 0x004c8f90 (PS2 0x0030c340; multidef = in-class): h = TimeBar_Start(String24(<m_terrain name>));
     // gpRenderer->RenderTerrain(m_terrain); TimeBar_Stop(h);
     void Render();
@@ -62,21 +65,6 @@ void cRenderTerrain::Render()
     sTimeBarHandle *bar = TimeBar_Start(name);
     gpRenderer->RenderTerrain(m_terrain);
     TimeBar_Stop(bar);
-}
-
-// cRenderObject::cRenderObject(cObject*, const sFileName&, const Vector*, const Quaternion*, int)  (OG 0x004c8e90,
-// 0xf6 bytes; PS2 0x003076a0) -- LR2.MAP multidef, i.e. a header inline whose out-of-line COMDAT copy lands in
-// this obj (cTerrain2::InitialiseObject calls it from the nested cRenderTerrain ctor; every other site inlines
-// it). Defined here until that inline ctor is reconstructed, as cRenderTerrain::Render above. Member order
-// from the PS2 stores: owner, no model, name, orientation, position, no material/texture override, flags
-// (owned model, sphere clip), no fade, the default fade band, no box, lights to be recalculated.
-cRenderObject::cRenderObject(cObject *owner, const sFileName &name, const Vector *pos, const Quaternion *rot,
-                             int ownsModel)
-    : m_owner(owner), m_model(0), m_modelName(name), m_orientation(*rot), m_position(*pos),
-      m_forcedMaterial(-1), m_ownsModel(ownsModel), m_shadowable(0), m_shadowRegistered(0), m_sphereClip(1),
-      m_forcedOverride(0), m_flag5(0), m_fadeAmount(0.0f), m_fadeScale(1.0f / (DefaultFadeBack - DefaultFadeFront)),
-      m_fadeNear(DefaultFadeFront), m_fadeFar(DefaultFadeBack), m_bbox(0), m_activeLights(0xffffffff)
-{
 }
 
 // cRegisterTerrain2 — object-registry factory for cTerrain2 (PS2 cRegisterTerrain2, Terrain Generic.cpp).
@@ -157,8 +145,8 @@ cTerrain2::cTerrain2(sInitTerrain2 &init)
     m_numGrids = m_gridRows * m_gridCols;
     m_unknown49f8 = init.unknown49f8;
     dataDir = init.dataDir;
-    m_unknown4a5c = init.unknown4a5c;
-    m_unknown4a5c.used = m_unknown4a5c.value != 0.0f;
+    m_shade = init.shade;
+    m_shade.f00 = m_shade.f18 != 0.0f;
     m_useTemporaryName = init.useTemporaryName;
     m_useTemporaryHoles = init.useTemporaryHoles;
     for (int i = 0; i < 16; i++)
@@ -1310,6 +1298,213 @@ void cTerrain2::CreateLayerAlphaTempInf(unsigned char **weights)
             }
             for (i = 0; i < 16; i++)
                 weights[i][m_dimX * z + x] = (unsigned char)(int)(alphas[i] * 15.5f);
+        }
+    }
+}
+
+#include "FloatToInt.h"
+
+static inline float TerrainAbs(float value)
+{
+    int bits = *(int *)&value & 0x7fffffff;
+    return *(float *)&bits;
+}
+
+// [inferred] The same two tests as in Waterfalls.cpp (cSteamPoint's constructor); InitialiseObject 0x004c8ced expands them.
+static inline int SameVector(const Vector &a, const Vector &b)
+{
+    return TerrainAbs(a.x - b.x) <= 0.0001f && TerrainAbs(a.y - b.y) <= 0.0001f && TerrainAbs(a.z - b.z) <= 0.0001f;
+}
+
+static inline int IsIdentity(const Quaternion &q)
+{
+    float w = q.w;
+    return w == 1.0f && SameVector(Vector(0.0f, 0.0f, 0.0f), q);
+}
+
+// [inferred] InitialiseObject keeps the physics object's address across the call at 0x004c87da and 0x004c8bc3.
+static inline void AddCollisionObject(cAtomPhysics *physics, cCollisionShell *shell)
+{
+    physics->m_collObj = (cCollisionObject *)cCollisionSystem::Add(shell, physics);
+}
+
+// [inferred] Copies the first vector, then takes the second away (0x004c8db9): the address of the result is taken after the call.
+static inline void SetDifference(Vector &result, const Vector &a, const Vector &b)
+{
+    result = a;
+    result -= b;
+}
+
+// cTerrain2::InitialiseObject()  (OG 0x004c84c0, 0x9d0 bytes; PS2 0x00306b70, slot 4) -- load the terrain: its textures and
+// either the ready data file or, in the editor or without that file, everything worked out from HeightMap.tga and the alpha
+// maps and written back to the file.
+void cTerrain2::InitialiseObject()
+{
+    if (!(m_objControl & 0x800000)) {
+        sFileName name;
+        cObject::m_renderObject = new cRenderTerrain(this);
+        m_groupMaterial = gpRenderer->LoadMaterial(m_shade, 1);
+        m_renderGroup = new cRenderGroup;
+        m_renderGroup->SetMaterial(m_groupMaterial);
+
+        int useDataFile = 1;
+        if (cApplication::GetApp()->IsEditor())
+            useDataFile = 0;
+        if (!DataFileExists())
+            useDataFile = 0;
+
+        char fileName[0x80];
+        if (useDataFile) {
+            ReadTerrainData();
+        } else {
+            int opened = 1;
+            m_numTextures = 0;
+            while (opened) {
+                sprintf(fileName, "Texture%i.tga", m_numTextures + 1);
+                dataDir.GetFileName(name, fileName);
+                {
+                    cFile file(name.name, kFileRead, &opened);
+                }
+                if (!opened)
+                    break;
+                sprintf(fileName, "Alpha%i.tga", m_numTextures + 1);
+                dataDir.GetFileName(name, fileName);
+                {
+                    cFile file(name.name, kFileRead, &opened);
+                }
+                if (!opened)
+                    break;
+                m_numTextures++;
+            }
+            if (m_numTextures < 1)
+                Fatal("NumTexLayers < 1");
+        }
+
+        dataDir.GetFileName(name, "DRILLER_ROCK.TGA");
+        m_debrisTexture = gpRenderer->LoadTexture(name.name, 0, -1, 1, 1);
+        for (int i = 0; i < m_numTextures; i++) {
+            sprintf(fileName, "Texture%i.tga", i + 1);
+            dataDir.GetFileName(name, fileName);
+            m_textures[i] = gpRenderer->LoadTexture(name.name, 0, -1, 1, 1);
+        }
+        m_renderGroup->m_textureBlends.AddBlend(0, m_textures[0], 0, 0);
+
+        if (useDataFile) {
+            m_collShell = (cCollisionShell *)cCollisionSystem::AddTerrain(this);
+            AddCollisionObject(m_physics, m_collShell);
+            UpdateCollObjectPosition();
+            sFileName occlusionName;
+            dataDir.GetFileName(occlusionName, "Occlusion Data");
+            m_occlusion = new cOcclusionDeterminer(occlusionName.name, *this, 0x20, 0);
+            SetupMipDists();
+        } else {
+            cTGABitmap bitmap;
+            sFileName heightName;
+            dataDir.GetFileName(heightName, "HeightMap.tga");
+            bitmap.LoadFile(heightName.name, 1);
+            m_dimX = bitmap.GetWidth();
+            m_dimZ = bitmap.GetHeight();
+            m_centerX = (float)(m_dimX >> 1);
+            m_centerZ = (float)(m_dimZ >> 1);
+            cMemorySystem *memory = cMemorySystem::GetMemorySys();
+            m_heightMap = (sHMapPoint *)memory->GetMemory(m_dimZ * m_dimX * sizeof(sHMapPoint), "Terrain Height Data");
+            unsigned char *pixels = (unsigned char *)bitmap.GetPixels();
+            int x, z;
+            // Each height is the sum of the nine pixels around the point, spread over 14 bits.
+            for (x = 0; x < GetDimX(); x++) {
+                for (z = 0; z < GetDimZ(); z++) {
+                    int sum = 0;
+                    for (int i = -1; i < 2; i++) {
+                        int px = x + i;
+                        if (px < 0)
+                            px = 0;
+                        if (px >= GetDimX())
+                            px = GetDimX() - 1;
+                        for (int j = -1; j < 2; j++) {
+                            int pz = z + j;
+                            if (pz < 0)
+                                pz = 0;
+                            if (pz >= GetDimZ())
+                                pz = GetDimZ() - 1;
+                            sum += pixels[pz * GetDimZ() + px];
+                        }
+                    }
+                    GetHMapPoint(x, z).height =
+                        (unsigned short)(FloatToInt((float)sum * (16383.0f / (9.0f * 255.0f))) + 0x1fff);
+                }
+            }
+            m_unscaled = m_scale;
+            m_scale.y *= 255.0f / 16383.0f;
+            m_invScale.y = 1.0f / m_scale.y;
+            ApplyOffsetHeights();
+            for (x = 0; x < GetDimX(); x++) {
+                for (z = 0; z < GetDimZ(); z++) {
+                    Vector normal;
+                    CalcSurfaceNormal(normal, x, z);
+                    normal *= 127.0f;
+                    sHMapPoint &point = GetHMapPoint(x, z);
+                    point.normal[0] = (signed char)normal.x;
+                    point.normal[1] = (signed char)normal.y;
+                    point.normal[2] = (signed char)normal.z;
+                }
+            }
+            GetTerrainHoles();
+
+            unsigned char *weights[16];
+            int size = m_dimZ * m_dimX;
+            int i;
+            for (i = 0; i < 16; i++)
+                weights[i] = (unsigned char *)cMemorySystem::GetMemorySys()->GetMemory(size, "Temp Alpha Levels");
+            CreateLayerAlphaTempInf(weights);
+            CreateGridInfo(weights);
+            m_maxMipLevels = 1;
+            eInitEditorData();
+            for (i = 15; i >= 0; i--) {
+                memory = cMemorySystem::GetMemorySys();
+                memory->FreeMemory(weights[i]);
+            }
+            memory = cMemorySystem::GetMemorySys();
+            memory->FreeMemory(m_heightMap);
+            m_heightMap = 0;
+            SetupMipDists();
+            CreateMipLevels();
+            CreateMipEdges();
+            CreateMip4Accels(0);
+            m_collShell = (cCollisionShell *)cCollisionSystem::AddTerrain(this);
+            AddCollisionObject(m_physics, m_collShell);
+            UpdateCollObjectPosition();
+            sFileName occlusionName;
+            dataDir.GetFileName(occlusionName, "Occlusion Data");
+            m_occlusion = new cOcclusionDeterminer(occlusionName.name, *this, 0x20, 0);
+            WriteTerrainData();
+        }
+
+        m_invGridSizeX = 1.0f / ((float)(m_gridSpanX - 1) * m_scale.x);
+        m_invGridSizeZ = 1.0f / ((float)(m_gridSpanZ - 1) * m_scale.z);
+        m_invRotation.Transpose(*m_physics->GetRotationMat());
+        m_halfSize.x = 0.5f * ((float)(m_gridSpanX - 1) * m_scale.x * (float)m_gridRows);
+        m_halfSize.y = 0.0f;
+        m_halfSize.z = 0.5f * ((float)(m_gridSpanZ - 1) * m_scale.z * (float)m_gridCols);
+        m_rotated = !IsIdentity(*m_physics->GetQuaternion());
+        if (m_rotated == 1) {
+            m_origin = m_halfSize;
+        } else {
+            SetDifference(m_origin, *m_physics->GetPosition(), m_halfSize);
+        }
+        gpRenderer->AddTerrainToShadowList(this);
+    }
+
+    cObject::InitialiseObject();
+    cCollisionSystem::EnableCollisions(GetCollisionObject());
+    m_minHeight = 10000000;
+    m_maxHeight = -10000000;
+    for (int x = 0; x < GetDimX(); x++) {
+        for (int z = 0; z < GetDimZ(); z++) {
+            unsigned short *height = GetHeightmapPoint(x, z);
+            if (*height < m_minHeight)
+                m_minHeight = *height;
+            if (*height > m_maxHeight)
+                m_maxHeight = *height;
         }
     }
 }

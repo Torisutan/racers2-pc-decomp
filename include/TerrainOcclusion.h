@@ -108,6 +108,7 @@ struct cOcclusionDeterminer {
     struct cSourceVertexBuffer *m_gridVertices;    // +0x1ac  one terrain grid's vertices (GetPolygons) [inferred]
     struct cSourceVertexBuffer *m_polygonVertices; // +0x1b0  four corners per quad of the cell (GetPolygons) [inferred]
 
+    cOcclusionDeterminer(char *name, struct cTerrain2 &terrain, int, int);   // 0x004d2cb0 (PS2 0x0030c3f0) [declared-only]
     ~cOcclusionDeterminer();           // 0x004d34d0  __dt__20cOcclusionDeterminerFv
     // LR2.MAP GetGridInfo__20cOcclusionDeterminerFiii (multidef = in-class; PS2 copy 0x0030d360, PC inlines it).
     cOcclusionGridInfo *GetGridInfo(int level, int x, int z)

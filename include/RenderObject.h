@@ -31,9 +31,15 @@ struct cRenderObject {
     // +0xc4/+0xc8/+0xcc (8192.0f = disabled), and `new cBoundingBox` (0x74) into +0xd0.
     virtual ~cRenderObject();   // slot 0  (0x004a9870: vptr store + ret; no base)
     // PS2 __ct__13cRenderObjectFP7cObjectRC9sFileNamePC6VectorPC10Quaterniont (0x003076a0) is LR2.MAP multidef =
-    // a header inline; its PC COMDAT copy is 0x004c8e90 (in TerrainGeneric.obj). Body + mem-init order in
-    // docs/ai/discovery/TerrainGeneric.md -- TODO write it in-class (the +0xb4 flags bitfield question is open).
-    cRenderObject(struct cObject *owner, const sFileName &name, const Vector *pos, const Quaternion *rot, int ownsModel);
+    // a header inline; its PC COMDAT copy 0x004c8e90 is in TerrainGeneric.obj, where cTerrain2::InitialiseObject 0x004c84c0
+    // calls it from the nested cRenderTerrain ctor. cObject::CreateRenderObject 0x004aa410 expands it. Member order from
+    // the PS2 stores: owner, no model, name, orientation, position, no material/texture override, flags (owned model,
+    // sphere clip), no fade, the default fade band, no box, lights to be recalculated.
+    cRenderObject(struct cObject *owner, const sFileName &name, const Vector *pos, const Quaternion *rot, int ownsModel)
+        : m_owner(owner), m_model(0), m_modelName(name), m_orientation(*rot), m_position(*pos),
+          m_forcedMaterial(-1), m_ownsModel(ownsModel), m_shadowable(0), m_shadowRegistered(0), m_sphereClip(1),
+          m_forcedOverride(0), m_flag5(0), m_fadeAmount(0.0f), m_fadeScale(1.0f / (DefaultFadeBack - DefaultFadeFront)),
+          m_fadeNear(DefaultFadeFront), m_fadeFar(DefaultFadeBack), m_bbox(0), m_activeLights(0xffffffff) {}
     // [inferred] The same for a render object whose place and model come later: cGoldenBrick::InitialiseObject 0x0043b550
     // expands it and builds the name in place (0x0043b5aa). Every store lies before the vtable's, so all are initialisers;
     // the flags start with bit 3 (sphere clipped) set and bits 0-2, 4 and 5 clear.

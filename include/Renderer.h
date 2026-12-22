@@ -170,7 +170,7 @@ struct cRenderer {
     virtual int GetMaxTextureSize() = 0;   // slot  77  -> PC 0x004ac0a0
     virtual void RenderLineList(Vector *, int) = 0;   // slot  78  -> PC 0x004e02d0 (LR2.MAP signature; PS2 0x227740 void stub)
     virtual void RenderTriangleList(Vector *, int) = 0;   // slot  79  -> PC 0x004e03d0 [naming: PS2 cPS2Renderer override; argument types from the PS2 signature]
-    virtual int RenderPolygon(int) = 0;   // slot  80  -> PC 0x004e0db0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual void RenderPolygon(struct cPolygon &) = 0;   // slot  80  -> PC 0x004e0db0
     virtual void SetupParticleRendering(int, eTransparencyType, float, float) = 0; // slot 81, PC 0x004df6b0
     virtual void RenderParticle(cParticle &) = 0;   // slot 82, PC 0x004df7d0
     virtual void RenderParticleSetup(cParticle &) = 0;   // slot 83, PC 0x004df6e0; PAL 0x002ca180

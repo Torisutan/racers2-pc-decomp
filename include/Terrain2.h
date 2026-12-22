@@ -13,14 +13,9 @@ struct cFile;
 // The cTerrain2 init block, on the tree's sInitX : sInitCObject chain (cf. sInitGeneralStatic, sInitHUD).
 // Fields from the cTerrain2 ctor 0x004c81e0, which copies them one after the other. Names [inferred].
 #include "InitCObject.h"
+#include "Textures.h"   // cShadeProps
 struct sTerrainUnknown49f8 {      // copied as one block of four words (0x004c841a)
     int unknown[4];
-};
-struct sTerrainUnknown4a5c {      // copied as one block of seven words (0x004c844c)
-    int   used;                   // +0x00  the ctor makes it "value is not zero"
-    int   unknown04[5];
-    float value;                  // +0x18
-    sTerrainUnknown4a5c() : used(0) {}
 };
 struct sInitTerrain2 : sInitCObject {
     sInitAtomPhysics    atomPhysics;            // +0x34
@@ -29,7 +24,7 @@ struct sInitTerrain2 : sInitCObject {
     Vector              scale;                  // +0xe0
     int                 gridRows, gridCols;     // +0xec
     sTerrainUnknown49f8 unknown49f8;            // +0xf4
-    sTerrainUnknown4a5c unknown4a5c;            // +0x104
+    cShadeProps         shade;                  // +0x104  copied as one block of seven words (0x004c844c)
     unsigned int        useTemporaryName : 1;   // +0x120 bit 0
     unsigned int        _bit1 : 1;
     unsigned int        useTemporaryHoles : 1;  // bit 2
@@ -139,7 +134,12 @@ struct cTerrain2 : cObject, cAtomPhysics {
     float          m_centerX, m_centerZ;           // +0x164/+0x168 heightmap origin in sample coordinates
     int            m_minHeight;                   // +0x16c lowest height sample (GetPmin: * m_scale.y)
     int            m_maxHeight;                   // +0x170 highest height sample (GetPmax: * m_scale.y)
-    char           _unk174[0x1bc - 0x174];
+    // +0x174..+0x1bb: InitialiseObject 0x004c8c41..0x004c8df1. Names [inferred].
+    int            m_rotated;                     // +0x174 the terrain's orientation is not the identity
+    Vector         m_origin;                      // +0x178 the low corner; half the size when the terrain is rotated
+    Vector         m_halfSize;                    // +0x184 half the extents, no height
+    Matrix         m_invRotation;                 // +0x190 the transposed rotation
+    float          m_invGridSizeX, m_invGridSizeZ; // +0x1b4/+0x1b8 one over the size of a grid
     int            m_gridRows;                    // +0x1bc grid cells along the first axis (GetHeightMapGrid scale)
     int            m_gridCols;                    // +0x1c0 grid row stride (GetGridInfo / GetHeightMapGrid)
     int            m_numGrids;                    // +0x1c4 grid-info element count (SetupMipDists)
@@ -161,7 +161,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     int            m_textures[0x10];              // +0x4a18 .. +0x4a57 (m_numTextures used)
     int            m_debrisTexture;               // +0x4a58 texture id the explosion manager re-skins its default
                                                   //         debris model with (-1 = none); ShutDownObject unloads it [inferred]
-    sTerrainUnknown4a5c m_unknown4a5c;
+    cShadeProps    m_shade;                       // +0x4a5c shading of the ground; InitialiseObject 0x004c8564 loads it as a material
     sHMapPoint    *m_heightMap;                   // +0x4a78  one point per heightmap sample
     sGridInfo    **m_gridList;                    // +0x4a7c m_numGrids pointers into m_grids (WriteTerrainData stores
                                                   //         them relative to m_grids) [inferred name]; heap block
@@ -179,7 +179,12 @@ struct cTerrain2 : cObject, cAtomPhysics {
     int            m_numGridBufsB;                // +0x4aec per-grid heap buffers @grid+0x90
 
     cTerrain2(sInitTerrain2 &init);               // 0x004c81e0
-    void  InitialiseObject();                     // 0x004c84c0 (PS2 0x306b70, vtable slot 4) [declared-only]
+    void  InitialiseObject();                     // 0x004c84c0 (PS2 0x00306b70, vtable slot 4)
+    // [inferred] InitialiseObject 0x004c89c4 and 0x004c8a87.
+    int GetDimX() const { return m_dimX; }
+    int GetDimZ() const { return m_dimZ; }
+    sHMapPoint &GetHMapPoint(int x, int z) { return m_heightMap[z * GetDimX() + x]; }
+    void  CreateGridInfo(unsigned char **weights); // 0x004c95b0 (PS2 0x00308020) [declared-only]
     void  CreateMipLevels();                      // 0x004ca6a0 (PS2 CreateMipLevels__9cTerrain2Fv 0x3093a0)
     void  CreateMipEdges();                       // 0x004caeb0 (PS2 CreateMipEdges__9cTerrain2Fv 0x309d70)
     void  CalcSurfaceNormal(Vector &normal, int x, int z);   // 0x004c9260 (PS2 CalcSurfaceNormal__9cTerrain2FR6Vectorii 0x307b80)

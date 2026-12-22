@@ -86,6 +86,7 @@ RND_AT(tssShadow, 0xc7624);   RND_AT(field_c7a2c, 0xc7a2c); RND_AT(field_c7eec, 
 
 #include "VertexBuffers.h"   // gDirectVertexAccess @0x00653010 (SetDirectAccess)
 #include "Camera.h"   // g_screenSize @0x0065307c -- the display-settings block
+#include "RenderQuad.h"   // cPolygon and its records
 
 // FUN_004adfe0 -- write-through render-state cache: skip the device call when the shadow already
 // holds `value`. D3DRS enum indexes rsShadow directly. `inline` so callers (SetFogRange /
@@ -983,9 +984,21 @@ int cPS2Renderer::SunIsVisibleAt(float, float, int &)
 // FUN_004de110 (cRenderer vtable slot 13) [inferred -- PC-only DX8, no PS2 twin] -- copy the stored
 // 4x4 world matrix (this+0x73c) into the active matrix slot (this+0x57c) and push it to the device
 // (IDirect3DDevice8::SetTransform, D3DTS_WORLD, device slot 37 / +0x94), then clear this+0x788.
+//
+// The copy is inline assembly (owner-approved 22.12.2026, this function only, pinned in tools/user_rulings.py): retail
+// keeps both pointers in the frame (0x004de121, 0x004de12a), then runs `mov ecx,10h / mov edi,[dest] / mov esi,[source] /
+// rep movsd`. For an assignment or memcpy of 0x40 bytes VC6 loads esi and edi directly and makes no ebp frame, and
+// fmemcpy has the jecxz guards and the byte tail that are missing here.
 void cPS2Renderer::CommitWorldMatrix()
 {
-    memcpy(&transforms.world, &transforms.storedWorld, 0x40);
+    D3DMATRIX *source = &transforms.storedWorld;
+    D3DMATRIX *dest = &transforms.world;
+    __asm {
+        mov   ecx, 10h
+        mov   edi, dest
+        mov   esi, source
+        rep   movsd
+    }
     pDevice->SetTransform(D3DTS_WORLD, &transforms.world);
     transforms.valid = 0;
 }
@@ -2395,6 +2408,211 @@ void cPS2Renderer::SetRenderPipeline(eRenderPipeline pipeline)
         break;
     }
     LastType = pipeline;
+}
+
+// [inferred] The vertices of a polygon that already is in screen space.
+struct sPolygonScreenVertex {
+    float      x, y, z, rhw;
+    cBGRA      diffuse;
+    cTextureUV uv;
+};
+struct sPolygonScreenVertex2 {
+    float      x, y, z, rhw;
+    cBGRA      diffuse;
+    cTextureUV uv, uv2;
+};
+
+// cPS2Renderer::RenderPolygon(cPolygon&)  (0x004e0db0, slot 80; PS2 0x00349cf0, Render Polygon.cpp). Draw one polygon as a
+// triangle strip. The PC has eight kinds: triangle or quad, one or two textures, in the world or in screen space.
+// field_c7a24 remembers which of the four vertex formats is set.
+void cPS2Renderer::RenderPolygon(cPolygon &polygon)
+{
+    switch (polygon.m_kind) {
+    case 0: {
+        sRenderTri &poly = (sRenderTri &)polygon;
+        if (poly.m_flags.m_bits & 0x80) {
+            BindTextureHandle(0, stageTexPool[poly.m_material + 1]);
+        } else {
+            SetTransparency(poly.m_mode);
+            PrepareMovieTexture(poly.m_material);
+        }
+        if (field_c7a24 != 4) {
+            field_c7a24 = 4;
+            SetStreamSource(0, sizeof(sQuadVertex), D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+        }
+        pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 1, poly.v, sizeof(sQuadVertex));
+        break;
+    }
+    case 1: {
+        sRenderPoly2 &poly = (sRenderPoly2 &)polygon;
+        if (field_c7a24 != 5) {
+            field_c7a24 = 5;
+            SetStreamSource(0, sizeof(sQuadVertex2), D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX2);
+        }
+        if (poly.m_flags.m_bits & 0x80) {
+            BindTextureHandle(0, stageTexPool[poly.m_texture + 1]);
+            BindTextureHandle(1, stageTexPool[poly.m_texture2 + 1]);
+            pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 1, poly.v, sizeof(sQuadVertex2));
+        } else {
+            SetTransparency(poly.m_mode);
+            field_c7f04.m_blends[0].m_state.m_texture = poly.m_texture;
+            field_c7f04.m_blends[1].m_state.m_texture = poly.m_texture2;
+            field_c7f04.m_blends[1].m_mapType = poly.m_mapType;
+            int stage = 0;
+            while (renderSetupCache.ApplyStage(field_c7f04, stage++) == 1)
+                pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 1, poly.v, sizeof(sQuadVertex2));
+        }
+        break;
+    }
+    case 2: {
+        sRenderQuad &poly = (sRenderQuad &)polygon;
+        if (poly.m_flags.m_bits & 0x80) {
+            BindTextureHandle(0, stageTexPool[poly.m_material + 1]);
+        } else {
+            SetTransparency(poly.m_mode);
+            PrepareMovieTexture(poly.m_material);
+        }
+        if (field_c7a24 != 4) {
+            field_c7a24 = 4;
+            SetStreamSource(0, sizeof(sQuadVertex), D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+        }
+        pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, poly.v, sizeof(sQuadVertex));
+        break;
+    }
+    case 3: {
+        sRenderPoly2 &poly = (sRenderPoly2 &)polygon;
+        if (field_c7a24 != 5) {
+            field_c7a24 = 5;
+            SetStreamSource(0, sizeof(sQuadVertex2), D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX2);
+        }
+        if (poly.m_flags.m_bits & 0x80) {
+            BindTextureHandle(0, stageTexPool[poly.m_texture + 1]);
+            BindTextureHandle(1, stageTexPool[poly.m_texture2 + 1]);
+            pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, poly.v, sizeof(sQuadVertex2));
+        } else {
+            SetTransparency(poly.m_mode);
+            field_c7f04.m_blends[0].m_state.m_texture = poly.m_texture;
+            field_c7f04.m_blends[1].m_state.m_texture = poly.m_texture2;
+            field_c7f04.m_blends[1].m_mapType = poly.m_mapType;
+            int stage = 0;
+            while (renderSetupCache.ApplyStage(field_c7f04, stage++) == 1)
+                pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, poly.v, sizeof(sQuadVertex2));
+        }
+        break;
+    }
+    case 4: {
+        static sPolygonScreenVertex vertices[3];   // 0x0067bd00
+        sRenderTri &poly = (sRenderTri &)polygon;
+        if (poly.m_flags.m_bits & 0x80) {
+            BindTextureHandle(0, stageTexPool[poly.m_material + 1]);
+        } else {
+            SetTransparency(poly.m_mode);
+            PrepareMovieTexture(poly.m_material);
+        }
+        if (field_c7a24 != 0) {
+            field_c7a24 = 0;
+            SetStreamSource(0, sizeof(sPolygonScreenVertex), D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+        }
+        for (int i = 0; i < 3; i++) {
+            vertices[i].x = poly.v[i].pos.x;
+            vertices[i].y = poly.v[i].pos.y;
+            vertices[i].z = (1.0f - transforms.nearClipDistance / poly.v[i].pos.z) * transforms.projection._33;
+            vertices[i].rhw = 1.0f / poly.v[i].pos.z;
+            vertices[i].diffuse = poly.v[i].colour;
+            vertices[i].uv.u = poly.v[i].u;
+            vertices[i].uv.v = poly.v[i].v;
+        }
+        pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 1, vertices, sizeof(sPolygonScreenVertex));
+        break;
+    }
+    case 5: {
+        static sPolygonScreenVertex2 vertices[3];   // 0x0067bc08
+        sRenderPoly2 &poly = (sRenderPoly2 &)polygon;
+        if (field_c7a24 != 1) {
+            field_c7a24 = 1;
+            SetStreamSource(0, sizeof(sPolygonScreenVertex2), D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX2);
+        }
+        for (int i = 0; i < 3; i++) {
+            vertices[i].x = poly.v[i].pos.x;
+            vertices[i].y = poly.v[i].pos.y;
+            vertices[i].z = (1.0f - transforms.nearClipDistance / poly.v[i].pos.z) * transforms.projection._33;
+            vertices[i].rhw = 1.0f / poly.v[i].pos.z;
+            vertices[i].diffuse = poly.v[i].colour;
+            vertices[i].uv = poly.v[i].uv;
+            vertices[i].uv2 = poly.v[i].uv2;
+        }
+        if (poly.m_flags.m_bits & 0x80) {
+            BindTextureHandle(0, stageTexPool[poly.m_texture + 1]);
+            BindTextureHandle(1, stageTexPool[poly.m_texture2 + 1]);
+            pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 1, vertices, sizeof(sPolygonScreenVertex2));
+        } else {
+            SetTransparency(poly.m_mode);
+            field_c7f04.m_blends[0].m_state.m_texture = poly.m_texture;
+            field_c7f04.m_blends[1].m_state.m_texture = poly.m_texture2;
+            field_c7f04.m_blends[1].m_mapType = poly.m_mapType;
+            int stage = 0;
+            while (renderSetupCache.ApplyStage(field_c7f04, stage++) == 1)
+                pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 1, vertices, sizeof(sPolygonScreenVertex2));
+        }
+        break;
+    }
+    case 6: {
+        static sPolygonScreenVertex vertices[4];   // 0x0067bc90
+        sRenderQuad &poly = (sRenderQuad &)polygon;
+        if (poly.m_flags.m_bits & 0x80) {
+            BindTextureHandle(0, stageTexPool[poly.m_material + 1]);
+        } else {
+            SetTransparency(poly.m_mode);
+            PrepareMovieTexture(poly.m_material);
+        }
+        if (field_c7a24 != 0) {
+            field_c7a24 = 0;
+            SetStreamSource(0, sizeof(sPolygonScreenVertex), D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+        }
+        for (int i = 0; i < 4; i++) {
+            vertices[i].x = poly.v[i].pos.x;
+            vertices[i].y = poly.v[i].pos.y;
+            vertices[i].z = (1.0f - transforms.nearClipDistance / poly.v[i].pos.z) * transforms.projection._33;
+            vertices[i].rhw = 1.0f / poly.v[i].pos.z;
+            vertices[i].diffuse = poly.v[i].colour;
+            vertices[i].uv.u = poly.v[i].u;
+            vertices[i].uv.v = poly.v[i].v;
+        }
+        pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(sPolygonScreenVertex));
+        break;
+    }
+    case 7: {
+        static sPolygonScreenVertex2 vertices[4];   // 0x0067bb78
+        sRenderPoly2 &poly = (sRenderPoly2 &)polygon;
+        if (field_c7a24 != 1) {
+            field_c7a24 = 1;
+            SetStreamSource(0, sizeof(sPolygonScreenVertex2), D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX2);
+        }
+        for (int i = 0; i < 4; i++) {
+            vertices[i].x = poly.v[i].pos.x;
+            vertices[i].y = poly.v[i].pos.y;
+            vertices[i].z = (1.0f - transforms.nearClipDistance / poly.v[i].pos.z) * transforms.projection._33;
+            vertices[i].rhw = 1.0f / poly.v[i].pos.z;
+            vertices[i].diffuse = poly.v[i].colour;
+            vertices[i].uv = poly.v[i].uv;
+            vertices[i].uv2 = poly.v[i].uv2;
+        }
+        if (poly.m_flags.m_bits & 0x80) {
+            BindTextureHandle(0, stageTexPool[poly.m_texture + 1]);
+            BindTextureHandle(1, stageTexPool[poly.m_texture2 + 1]);
+            pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(sPolygonScreenVertex2));
+        } else {
+            SetTransparency(poly.m_mode);
+            field_c7f04.m_blends[0].m_state.m_texture = poly.m_texture;
+            field_c7f04.m_blends[1].m_state.m_texture = poly.m_texture2;
+            field_c7f04.m_blends[1].m_mapType = poly.m_mapType;
+            int stage = 0;
+            while (renderSetupCache.ApplyStage(field_c7f04, stage++) == 1)
+                pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(sPolygonScreenVertex2));
+        }
+        break;
+    }
+    }
 }
 
 // cPS2Renderer::RenderShadowVolume(int)  (0x004dffb0, slot 84; PS2 0x227780 is a void stub). Two-pass stencil

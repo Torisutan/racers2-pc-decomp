@@ -171,16 +171,6 @@ void cObjectList::MoveRenderObjectsToSubFrame(float subFrame)
     }
 }
 
-// The header inline cRenderObject::cRenderObject(cObject*,const sFileName&,const Vector*,const Quaternion*,int) (LR2.MAP
-// multidef). TODO: move it into RenderObject.h together with the copy in TerrainGeneric.cpp (journal renderobject-ctor-inline).
-inline cRenderObject::cRenderObject(cObject *owner, const sFileName &name, const Vector *pos, const Quaternion *rot, int ownsModel)
-    : m_owner(owner), m_model(0), m_modelName(name), m_orientation(*rot), m_position(*pos),
-      m_forcedMaterial(-1), m_ownsModel(ownsModel), m_shadowable(0), m_shadowRegistered(0), m_sphereClip(1),
-      m_forcedOverride(0), m_flag5(0), m_fadeAmount(0.0f), m_fadeScale(1.0f / (DefaultFadeBack - DefaultFadeFront)),
-      m_fadeNear(DefaultFadeFront), m_fadeFar(DefaultFadeBack), m_bbox(0), m_activeLights(0xffffffff)
-{
-}
-
 // cObject::CreateRenderObject(const sFileName&,const Vector*,const Quaternion*,int)  (OG 0x004aa410, 0x113; PS2 0x00218710)
 void cObject::CreateRenderObject(const sFileName &file, const Vector *pos, const Quaternion *quat, int flags)
 {

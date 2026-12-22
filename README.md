@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **63.6 %** of game code bytes `###################...........`  
-Byte-identical: **82.9 %** of game functions `#########################.....`
+Byte-identical: **63.9 %** of game code bytes `###################...........`  
+Byte-identical: **83.0 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,980 (82.9 %) | 671,916 (63.6 %) |
-| Reimplemented, accepted near-match | 55 | 36,927 |
+| Byte-identical with the original | 5,986 (83.0 %) | 674,807 (63.9 %) |
+| Reimplemented, accepted near-match | 54 | 36,847 |
 | Written, not yet byte-identical | 127 | 145,573 |
-| Not yet written | 1,053 | 202,210 |
+| Not yet written | 1,048 | 199,399 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -247,7 +247,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/render/DeviceMaterial.cpp` | 3/3 | 100.0 % |
 | `src/render/PCTextures.cpp` | 28/28 | 100.0 % |
 | `src/render/Renderer.cpp` | 25/26 | 96.1 % |
-| `src/render/Rendering.cpp` | 134/143 | 79.6 % |
+| `src/render/Rendering.cpp` | 140/148 | 82.3 % |
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
 | `src/render/VertexBuffers.cpp` | 32/32 | 100.0 % |
 | `src/renderobject/RenderObject.cpp` | 13/14 | 77.9 % |

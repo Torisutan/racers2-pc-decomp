@@ -83,6 +83,8 @@ APPROVED_ASM = {
 APPROVED_ASM_FUNCS = {
     # 22.12.2026 user OK ("do it, asm helper?"): the x86 cycle counter has no C++ form in VC6 (rdtsc-asm-timer)
     'src/timing/Timing.cpp': ('rdtsc', ('ReadTSC', 'cMDTimer::StartTiming', 'cMDTimer::StopTiming')),
+    # 22.12.2026 user OK (journal wave15-offers): the 16-dword matrix copy of PC 0x004de110 (commit-world-matrix-asm)
+    'src/render/Rendering.cpp': ('movsd', ('cPS2Renderer::CommitWorldMatrix',)),
 }
 
 
