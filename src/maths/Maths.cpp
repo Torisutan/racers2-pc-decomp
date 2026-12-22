@@ -221,50 +221,48 @@ void Quaternion::CreateLineOfSightOri(const Vector &look, const Vector &eye, con
     }
 }
 
-static inline Vector DirectionCross(const Vector &left, const Vector &right)
-{
-    return Vector(left.y * right.z - left.z * right.y, left.z * right.x - left.x * right.z,
-                  left.x * right.y - left.y * right.x);
-}
-
-static inline bool NormaliseDirection(Vector &vector)
-{
-    float length = (float)sqrt(vector.Dot(vector));
-    if (length == 0.0f)
-        return false;
-    float scale = 1.0f / length;
-    vector.x *= scale;
-    vector.y *= scale;
-    vector.z *= scale;
-    return true;
-}
-
 // PC 0x004a5910, PAL 0x002e4a30.
 void Quaternion::CreateDirectionOri(const Vector &direction, Vector &up, int axis)
 {
     Vector right;
-    if (axis == 0) {
-        right = DirectionCross(up, direction);
-        if (!NormaliseDirection(right))
-            return;
-        up = DirectionCross(direction, right);
-        if (!NormaliseDirection(up))
-            return;
-    } else {
+    if (axis != 0) {
         right = up;
-        up = DirectionCross(direction, right);
-        if (!NormaliseDirection(up))
+        up.CrossProduct(direction, right);
+        float upLength = up.GetLength();
+        if (upLength == 0.0f)
             return;
-        right = DirectionCross(up, direction);
-        if (!NormaliseDirection(right))
+        float upScale = 1.0f / upLength;
+        up *= upScale;
+        right.CrossProduct(up, direction);
+        float rightLength = right.GetLength();
+        if (rightLength == 0.0f)
             return;
+        float rightScale = 1.0f / rightLength;
+        right *= rightScale;
+    } else {
+        right.CrossProduct(up, direction);
+        float rightLength = right.GetLength();
+        if (rightLength == 0.0f)
+            return;
+        float rightScale = 1.0f / rightLength;
+        right *= rightScale;
+        up.CrossProduct(direction, right);
+        float upLength = up.GetLength();
+        if (upLength == 0.0f)
+            return;
+        float upScale = 1.0f / upLength;
+        up *= upScale;
     }
-
-    // Element stores, not an aggregate initialiser: Matrix has a user ctor (Maths.h).
     Matrix rotation;
-    rotation.m[0] = right.x; rotation.m[1] = up.x; rotation.m[2] = direction.x;
-    rotation.m[3] = right.y; rotation.m[4] = up.y; rotation.m[5] = direction.y;
-    rotation.m[6] = right.z; rotation.m[7] = up.z; rotation.m[8] = direction.z;
+    rotation.Set(0, 0, right.x);
+    rotation.Set(1, 0, right.y);
+    rotation.Set(2, 0, right.z);
+    rotation.Set(0, 1, up.x);
+    rotation.Set(1, 1, up.y);
+    rotation.Set(2, 1, up.z);
+    rotation.Set(0, 2, direction.x);
+    rotation.Set(1, 2, direction.y);
+    rotation.Set(2, 2, direction.z);
     *this = rotation;
 }
 

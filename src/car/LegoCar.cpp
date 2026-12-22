@@ -1351,74 +1351,41 @@ int cLegoCar::UpdatePhysics()
 //  * OTHERWISE: hand off to the base cMobilePhysics::StandardPreparePhysics.
 int cLegoCar::PreparePhysics()
 {
-    cLegoRacer *racer = this->racer;
-    racer->m_surfaceFX.m_surfaceId = 0;
-    racer->m_surfaceFX.m_f04 = 1.0f;
-    racer->m_surfaceFX.m_f00 = 1.0f;
-
-    racer = this->racer;
+    sPhysicalSurfaceProps &surface = racer->m_surfaceFX;
+    surface.m_surfaceId = 0;
+    surface.m_f04 = 1.0f;
+    surface.m_f00 = 1.0f;
     if ((racer->m_flags & 4) != 0) {
         float grip = racer->m_magnaTrack.m_strength;
         cLegoWheel **wheel = wheels;
-        float nx = 0.0f;
-        float ny = 1.0f;
-        float nz = 0.0f;
+        Vector normal(0.0f, 1.0f, 0.0f);
         int hits = 0;
-        int n = 4;
-        do {
-            cLegoWheel *w = *wheel;
-            if (w->m_i2ac != 0) {
-                nx = nx + w->m_contactNormal.x;
-                hits = hits + 1;
-                ny = ny + w->m_contactNormal.y;
-                nz = nz + w->m_contactNormal.z;
+        for (int i = 0; i < 4; ++i, ++wheel) {
+            if ((*wheel)->m_i2ac != 0) {
+                normal += (*wheel)->m_contactNormal;
+                ++hits;
             }
-            wheel++;
-            n--;
-        } while (n != 0);
-
-        if (hits == 0) {
-            nx = racer->m_magnaTrack.m_up.x;
-            ny = racer->m_magnaTrack.m_up.y;
-            nz = racer->m_magnaTrack.m_up.z;
-        } else if (1 < hits) {
-            ((Vector *)&nx)->Normalise();
         }
-
-        racer = this->racer;
-        racer->m_magnaTrack.m_up.x = nx;
-        racer->m_magnaTrack.m_up.y = ny;
-        racer->m_magnaTrack.m_up.z = nz;
-
-        m_accum108.x = cMobilePhysics::PhysicsDampingConst * m_angMomentum.x;
-        m_accum108.y = cMobilePhysics::PhysicsDampingConst * m_angMomentum.y;
-        m_accum108.z = cMobilePhysics::PhysicsDampingConst * m_angMomentum.z;
-        m_accumFC.x = cMobilePhysics::PhysicsDampingConst * m_linMomentum.x;
-        m_accumFC.y = cMobilePhysics::PhysicsDampingConst * m_linMomentum.y;
-        m_accumFC.z = cMobilePhysics::PhysicsDampingConst * m_linMomentum.z;
-
-        float g = cMobilePhysics::AccelDueToGravity * m_mass;
-        float along = g * grip;
-        m_accumFC.x = along * nx + m_accumFC.x;
-        m_accumFC.y = ny * along + m_accumFC.y;
-        m_accumFC.z = along * nz + m_accumFC.z;
-        m_accumFC.y = (g_one52f2d0 - grip) * g + m_accumFC.y;
+        if (hits == 0)
+            normal = racer->m_magnaTrack.m_up;
+        else if (hits > 1)
+            normal.Normalise();
+        racer->m_magnaTrack.m_up = normal;
+        m_accum108.SetScaled(m_angMomentum, cMobilePhysics::PhysicsDampingConst);
+        m_accumFC.SetScaled(m_linMomentum, cMobilePhysics::PhysicsDampingConst);
+        float gravity = cMobilePhysics::AccelDueToGravity * m_mass;
+        normal *= gravity * grip;
+        m_accumFC += normal;
+        m_accumFC.y += (1.0f - grip) * gravity;
         return 0;
     }
-
     if (gTheGameManager.m_gameMode == 6 && racer->m_playerSlot == 0) {
-        m_accum108.x = cMobilePhysics::PhysicsDampingConst * m_angMomentum.x;
-        m_accum108.y = cMobilePhysics::PhysicsDampingConst * m_angMomentum.y;
-        m_accum108.z = cMobilePhysics::PhysicsDampingConst * m_angMomentum.z;
-        m_accumFC.x = cMobilePhysics::PhysicsDampingConst * m_linMomentum.x;
-        m_accumFC.y = cMobilePhysics::PhysicsDampingConst * m_linMomentum.y;
-        m_accumFC.z = cMobilePhysics::PhysicsDampingConst * m_linMomentum.z;
-        m_accumFC.y = gTheGameManager.m_bonusGameMgr->BonusGameGravity() * m_mass
-                    + m_accumFC.y;
+        m_accum108.SetScaled(m_angMomentum, cMobilePhysics::PhysicsDampingConst);
+        m_accumFC.SetScaled(m_linMomentum, cMobilePhysics::PhysicsDampingConst);
+        m_accumFC.y += gTheGameManager.m_bonusGameMgr->BonusGameGravity() * m_mass;
         return 0;
     }
-
-    return ((cMobilePhysics *)this)->StandardPreparePhysics(), 0;
+    return cMobilePhysics::StandardPreparePhysics();
 }
 
 // cLegoCar::~cLegoCar() is now defined INLINE in LegoCar.h -- see the comment there. Retail has no
