@@ -1514,7 +1514,8 @@ void cScrollingMenu::Destroy()
     sMenuItemInternal *pool = m_itemPool;
     for (i = m_itemCursor - 1; i >= 0; i--) {
         sMenuItemInternal *item = &pool[i];
-        if (item->model != 0 && gModelTracker.DeleteModel(item->model))
+        cModel *model = item->model;
+        if (model != 0 && gModelTracker.DeleteModel(model))
             item->model = 0;
         if (item->texPage > -1)
             gpRenderer->UnloadTexture(item->texPage, 1);
@@ -1523,5 +1524,6 @@ void cScrollingMenu::Destroy()
         m_text[i]->ShutDown();
         delete m_text[i];
     }
-    cMemorySystem::GetMemorySys()->FreeMemory(m_itemPool);
+    cMemorySystem *memory = cMemorySystem::GetMemorySys();
+    memory->FreeMemory(m_itemPool);
 }
