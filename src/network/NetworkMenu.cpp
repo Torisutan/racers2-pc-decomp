@@ -1,6 +1,5 @@
 // NetworkMenu.cpp -- cLobbyDetailsDisplay, the race, server and player panels of the network lobby. PS2 oracle:
-// Network menu.cpp. See include/NetworkMenu.h. Backend sp5. Not written yet: Begin 0x00425900,
-// FindRaceDetailsTabBounds 0x00426130.
+// Network menu.cpp. See include/NetworkMenu.h. Backend sp5. Not written yet: Begin 0x00425900.
 
 #include "NetworkMenu.h"
 #include "GameControl.h"   // gTheGameManager
@@ -22,9 +21,6 @@ static const float PlayerRowHeight = 0.05f;             // 0x0053043c
 static const unsigned char ChatCursorString[] = "-";     // 0x00530448
 static const float ServerDetailsWidth = 0.5f;           // 0x0053044c
 static const float PlayerDetailsWidth = 0.5f;           // 0x00530450
-
-// The race types the network game offers. [name inferred]
-static const int RaceTypeStrings[3] = { 0x68, 0x78, 0x79 };   // 0x00530454
 
 // cLobbyDetailsDisplay::cLobbyDetailsDisplay()  (OG 0x004258d0, 0x28 bytes; PS2 0x0032cdf0)
 cLobbyDetailsDisplay::cLobbyDetailsDisplay() : cMenuItem(-1)
@@ -122,6 +118,56 @@ int cLobbyDetailsDisplay::Update(int &result, const sEdgeControlData &ec)
         break;
     }
     return 0;
+}
+
+// cLobbyDetailsDisplay::FindRaceDetailsTabBounds(sPoint &, sPoint &)  (OG 0x00426130, 0x1f1 bytes; PS2 0x0032d990) --
+// the smallest box that holds the overlay, every race type, and the widest track name.
+void cLobbyDetailsDisplay::FindRaceDetailsTabBounds(sPoint &mn, sPoint &mx)
+{
+    static const int GameModeTextIDs[3] = { 0x68, 0x78, 0x79 };   // 0x00530454
+
+    mn = sPoint(1.0f, 1.0f);
+    mx = sPoint(0.0f, 0.0f);
+    m_overlay->GetOverlayBounds(mn, mx);
+
+    sPoint textMin, textMax;
+    cTextString *text = m_texts[8];
+    for (int i = 0; i < 3; i++) {
+        text->SetText(GameModeTextIDs[i], 9, 0.0f);
+        text->GetStringBounds(textMin, textMax);
+        if (textMin.x < mn.x)
+            mn.x = textMin.x;
+        if (textMin.y < mn.y)
+            mn.y = textMin.y;
+        if (textMax.x > mx.x)
+            mx.x = textMax.x;
+        if (textMax.y > mx.y)
+            mx.y = textMax.y;
+    }
+    text->SetText(-1, 0, 0.0f);
+
+    text = m_texts[9];
+    text->SetText(0x92, 9, 0.0f);
+    text->GetStringBounds(textMin, textMax);
+    if (textMin.x < mn.x)
+        mn.x = textMin.x;
+    if (textMin.y < mn.y)
+        mn.y = textMin.y;
+    if (textMax.x > mx.x)
+        mx.x = textMax.x;
+    if (textMax.y > mx.y)
+        mx.y = textMax.y;
+
+    float width = gTheGameManager.m_menuMgr->GetMaxTrackNameWidth(-1, text) * TrackNameScale;
+    textMin = text->props.position;
+    textMin.x -= width * 0.5f;
+    textMax = textMin;
+    textMax.x += width;
+    if (textMin.x < mn.x)
+        mn.x = textMin.x;
+    if (textMax.x > mx.x)
+        mx.x = textMax.x;
+    text->SetText(-1, 0, 0.0f);
 }
 
 // cLobbyDetailsDisplay::FindMenuItemBounds()  (OG 0x00426330, 0xd9 bytes; PS2 0x0032dc20)

@@ -45,6 +45,7 @@
 #include "FileName.h"
 #include "File.h"            // cFile -- LoadInCarCreationData
 #include <float.h>
+#include <string.h>
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "WheelData.h"          // WheelData[41] @0x00570e08
@@ -1234,11 +1235,57 @@ void cBrickManager::GetBrickBounds(int id, int rot, const sBCDGridVector &gv, sB
 //   builder collision", attested as a use at file line 110 in corpus frag 863). The five
 //   g_brick* externs above are DIFFERENT literals -- do not merge them.
 // TODO(callee): functions this TU calls that are NOT rows here and stay [declared-only]:
-//   0x00402470 BricksCoincideInXZ, 0x00402770 GetGridPosFromWorldPos, 0x00402820
+//   0x00402770 GetGridPosFromWorldPos, 0x00402820
 //   GetWorldPosFromGridPos, 0x004028b0 AddBrickToGrid, 0x00402a10 RemoveBrickFromGrid,
 //   0x00402b70 CheckBrickCollision, 0x004031e0 CalcCarBounds -- all declared in
 //   include/BrickBuilder.h, none defined in this file.
 
+
+// cBrickManager::BricksCoincideInXZ(int, int, const sBCDGridVector &, int, int, const sBCDGridVector &)
+// (OG 0x00402470, 0x20f bytes; PS2 0x002bf740) -- do two bricks cover a common grid column, whatever their heights?
+// The columns of the first brick are marked, then the second brick is tested against the marks.
+// Near match (99.4 %): two reloads after the inner loop of the second pass are exchanged.
+int cBrickManager::BricksCoincideInXZ(int a, int b, const sBCDGridVector &g, int c, int d, const sBCDGridVector &h)
+{
+    static unsigned char XZGridFlags[30][14];   // 0x00553640
+    cBrickCollisionData *cd = uniqueBlocks->m_collision;
+    sBrickBounds bounds;
+
+    memset(XZGridFlags, 0, sizeof(XZGridFlags));
+
+    GetBrickBounds(a, b, g, bounds);
+
+    sBCDGridVector size;
+    size.x = (unsigned char)bounds.maxX - (unsigned char)bounds.minX + 1;
+    size.y = (unsigned char)bounds.maxY - (unsigned char)bounds.minY + 1;
+    size.z = (unsigned char)bounds.maxZ - (unsigned char)bounds.minZ + 1;
+
+    sBCDGridVector cur;
+    for (cur.y = 0; cur.y < size.y; cur.y++) {
+        for (cur.z = 0; cur.z < size.z; cur.z++) {
+            for (cur.x = 0; cur.x < size.x; cur.x++) {
+                if (cd->GetVoxelFlagsByte(a, b, cur) != 0)
+                    XZGridFlags[bounds.minZ + cur.z][bounds.minX + cur.x] = 1;
+            }
+        }
+    }
+
+    GetBrickBounds(c, d, h, bounds);
+
+    size.x = (unsigned char)bounds.maxX - (unsigned char)bounds.minX + 1;
+    size.y = (unsigned char)bounds.maxY - (unsigned char)bounds.minY + 1;
+    size.z = (unsigned char)bounds.maxZ - (unsigned char)bounds.minZ + 1;
+
+    for (cur.y = 0; cur.y < size.y; cur.y++) {
+        for (cur.z = 0; cur.z < size.z; cur.z++) {
+            for (cur.x = 0; cur.x < size.x; cur.x++) {
+                if (cd->GetVoxelFlagsByte(c, d, cur) != 0 && XZGridFlags[bounds.minZ + cur.z][bounds.minX + cur.x] != 0)
+                    return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 // ===========================================================================
 // ROW 0x004028b0  size 0x15b  state DONE (BYTE-IDENTICAL 2026-10-20 boscowich-ix)

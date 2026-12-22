@@ -2194,12 +2194,27 @@ def mask_static_reloc_literals(obj_bytes, func: str, ours_triples: list, ours_pa
         head, sep, tail = skel.rpartition(" |")
         if not sep:
             continue
+        # dumpbin drops a displacement that is zero, so a static at offset 0 of its section leaves no number to
+        # mask: `mov al,byte ptr [ecx+edx*2]` in the obj is retail's `[ecx+edx*2+553640h]` (0x00402470). The
+        # relocation entry proves the field is there.
+        if addend == 0 and head.count("[") == 1 and "#" not in head[head.index("["):head.index("]")] \
+                and not re.search(r"[+-]\d+\]", head):
+            out[i] = (f"{head.replace(']', '+#]', 1)} |{tail}", b)
+            continue
         hits = [m for m in re.finditer(r"(?<![\w#])-?\d+(?![\w])", head)
                 if int(m.group(0)) in (addend, addend & 0xffffffff)]
         if len(hits) != 1:
             continue
         m = hits[0]
         out[i] = (f"{head[:m.start()]}#{head[m.end():]} |{tail}", b)
+    # The reverse: `lea r,[r*8]` has a disp32 as well. norm_insn masks it as a table address, but with no
+    # relocation on the instruction and four zero bytes at its end it is retail's literal `[r*8+0]`.
+    reloc_rvas = [r[0] for r in sec["relocs"]]
+    for i, (start, n) in enumerate(spans):
+        if n == 7 and re.match(r"lea \w+,\[\w+\*\d+\+#\]", out[i][0]) \
+                and not any(start <= r < start + n for r in reloc_rvas) \
+                and data[sec["ptrraw"] + start + 3:sec["ptrraw"] + start + 7] == b"\0\0\0\0":
+            out[i] = (out[i][0].replace("+#]", "+0]", 1), out[i][1])
     return out
 
 

@@ -19,7 +19,7 @@ struct cLobbyDetailsDisplay : cMenuItem {
     void FindMenuItemBounds();   // 0x00426330 (PS2 0x0032dc20)
     void End();                  // 0x00425d70 (PS2 0x0032d480)
     int  Update(int &result, const sEdgeControlData &ec);   // 0x00425dc0 (PS2 0x0032d500)
-    void FindRaceDetailsTabBounds(sPoint &mn, sPoint &mx);  // 0x00426130 (PS2 0x0032d990) [declared-only]
+    void FindRaceDetailsTabBounds(sPoint &mn, sPoint &mx);  // 0x00426130 (PS2 0x0032d990)
 };
 
 // Attested size: `push 0x88; call operator new` before each of the three ctor calls in

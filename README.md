@@ -27,10 +27,10 @@ Byte-identical: **83.2 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,004 (83.2 %) | 688,503 (65.2 %) |
-| Reimplemented, accepted near-match | 73 | 54,115 |
+| Byte-identical with the original | 6,005 (83.2 %) | 689,000 (65.2 %) |
+| Reimplemented, accepted near-match | 74 | 54,642 |
 | Written, not yet byte-identical | 109 | 128,721 |
-| Not yet written | 1,029 | 185,287 |
+| Not yet written | 1,027 | 184,263 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -66,7 +66,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/LOMBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/SandyBonusGame.cpp` | 29/29 | 100.0 % |
 | `src/boulder/BoulderSpitter.cpp` | 8/9 | 43.7 % |
-| `src/brick/BrickBuilder.cpp` | 47/50 | 87.3 % |
+| `src/brick/BrickBuilder.cpp` | 47/51 | 82.1 % |
 | `src/brick/BrickCollision.cpp` | 10/10 | 100.0 % |
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 10/10 | 100.0 % |
@@ -204,7 +204,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/network/Network.cpp` | 45/45 | 100.0 % |
 | `src/network/NetworkControl.cpp` | 46/47 | 90.7 % |
 | `src/network/NetworkHelper.cpp` | 20/20 | 100.0 % |
-| `src/network/NetworkMenu.cpp` | 12/12 | 100.0 % |
+| `src/network/NetworkMenu.cpp` | 13/13 | 100.0 % |
 | `src/network/NetworkMessages.cpp` | 35/35 | 100.0 % |
 | `src/network/Networking.cpp` | 3/3 | 100.0 % |
 | `src/npctext/NPC.cpp` | 2/2 | 100.0 % |
