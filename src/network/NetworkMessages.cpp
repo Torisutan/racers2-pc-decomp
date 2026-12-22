@@ -9,6 +9,7 @@
 #include "ControlInterface.h"  // g_controlInterface
 #include "ControlGeneric.h"   // cController
 #include "FMemclear.h"
+#include "FMemcpy.h"
 #include "DebugHandling.h"  // MyPrintf
 #include "NetSessionRecord.h"
 #include "MathsConstants.h"   // TWO_PI: this compiland's copy is 0x006e4e18
@@ -228,6 +229,53 @@ void cNetworkManager::AnnouncePlayerGameID(unsigned long dpnid, int gameId)
     TransmitMessage((unsigned char *)msg, 0xc, 0xb, gameId, *m_tracker.GetTracker());
 }
 
+// cNetworkManager::TransmitMessage(unsigned char*, int, int, int, unsigned int&)  (OG 0x004f3670, 0x15c; empty on the PS2,
+// 0x003220a0) -- OPEN (85.3%, only esi and edi trade places): send a message to one player (GameID `dest`), to the host (type 0x10) or to everyone (type 8). Type bits:
+// 1 guaranteed, 2 in sequence, 4 only if the player can take it, 0x20 wait until it is sent, 0x40 not to ourselves.
+// `tracker` gets the message id. Returns a cNetMsgStatus state, or 4 when bit 4 held the message back.
+int cNetworkManager::TransmitMessage(unsigned char *msg, int len, int type, int dest, unsigned int &tracker)
+{
+    unsigned long flags = DPNSEND_NOCOPY;
+    if (sessionState20 != 2)
+        return 3;
+    unsigned long dpnid;
+    if (type & 8)
+        dpnid = DPNID_ALL_PLAYERS_GROUP;
+    else if (type & 0x10)
+        dpnid = GetHostDpnid();
+    else
+        dpnid = GetPlayerDpnid(dest);
+    cNetPacket *packet = pendingTable.CreatePacket(msg, len);
+    if (packet == 0)
+        return 3;
+    if (type & 4) {
+        if (IsSendQueueFull(dpnid) == 1)
+            return 4;
+    }
+    unsigned long *handle;
+    if (type & 0x20) {
+        handle = 0;
+        flags = DPNSEND_SYNC | DPNSEND_NOCOPY;
+    } else
+        handle = &msgTable.Allocate(packet->id)->handle;
+    if (type & 1)
+        flags |= DPNSEND_GUARANTEED | DPNSEND_COMPLETEONPROCESS;
+    if (!(type & 2))
+        flags |= DPNSEND_NONSEQUENTIAL;
+    if (type & 0x40)
+        flags |= DPNSEND_NOLOOPBACK;
+    DPN_BUFFER_DESC buffer;
+    buffer.dwBufferSize = packet->size;
+    buffer.pBufferData = (BYTE *)packet;
+    tracker = packet->id;
+    HRESULT result = m_pPeer->SendTo(dpnid, &buffer, 1, m_sendTimeout, (void *)tracker, handle, flags);
+    if (result != DPN_OK && result != DPNSUCCESS_PENDING)
+        return 3;
+    if (handle == 0)
+        return 2;
+    return msgTable.GetStatus(tracker);
+}
+
 // cNetworkManager::GetMessageStatus(unsigned int)  (OG 0x004f37d0, 0x13 bytes, ret 4) --
 // mov eax,[esp+4] / add ecx,0xc0 / push eax / call FUN_004f3d00 [local] / ret 4. The plain dword
 // load of the argument proves the row's unsigned-int parameter (a short parameter would movzx).
@@ -245,6 +293,48 @@ void cNetworkManager::FreeMessage(unsigned int msgId)
     pendingTable.ReleasePendingMessage(msgId, 0);
 }
 
+// Split the pool into its three sizes. (OG 0x004f3820, 0x102)
+void cNetPendingTable::Initialise(int numPackets, int maxSize, int typicalSize)
+{
+    count = numPackets & ~3;
+    typicalSize += sizeof(cNetPacket);
+    smallSize = typicalSize >> 1;
+    mediumSize = typicalSize;
+    largeSize = maxSize + sizeof(cNetPacket);
+    numSmall = count >> 2;
+    numMedium = count >> 1;
+    numLarge = count >> 2;
+    int bytes = smallSize * numSmall;
+    bytes += mediumSize * numMedium;
+    bytes += largeSize * numLarge;
+    char *buffer = (char *)cMemorySystem::GetMemorySys()->GetMemoryHigh(bytes, "Network packets");
+    memory = buffer;
+    slots = new cNetPacketSlot[count];
+    cNetPacketSlot *slot = slots;
+    int i;
+    for (i = 0; i < numSmall; i++) {
+        slot->SetInUse(0);
+        slot->size = smallSize;
+        slot->packet = (cNetPacket *)buffer;
+        slot++;
+        buffer += smallSize;
+    }
+    for (i = 0; i < numMedium; i++) {
+        slot->SetInUse(0);
+        slot->size = mediumSize;
+        slot->packet = (cNetPacket *)buffer;
+        slot++;
+        buffer += mediumSize;
+    }
+    for (i = 0; i < numLarge; i++) {
+        slot->SetInUse(0);
+        slot->size = largeSize;
+        slot->packet = (cNetPacket *)buffer;
+        slot++;
+        buffer += largeSize;
+    }
+}
+
 // OG 0x004f3930
 void cNetPendingTable::Shutdown()
 {
@@ -259,6 +349,52 @@ void cNetPendingTable::Shutdown()
     guard = 0;
 }
 
+// Copy a message into a free packet behind its header: size, checksum and a new id. (OG 0x004f3980, 0xa9)
+// OPEN (97%): retail forms the copy address in ecx, ours in edx.
+cNetPacket *cNetPendingTable::CreatePacket(const void *data, int size)
+{
+    int total = size + sizeof(cNetPacket);
+    while (guard == 1)
+        ;
+    guard = 1;
+    cNetPacket *packet = FindBuffer(total);
+    if (packet) {
+        lastId++;
+        if (lastId < 0x10)
+            lastId = 0x10;
+        packet->id = lastId;
+        packet->size = total;
+        fmemcpy(packet + 1, data, size);
+        packet->checksum = 0;
+        unsigned short sum = 0;
+        for (int i = 0; i < packet->size; i++)
+            sum += ((unsigned char *)packet)[i];
+        packet->checksum = sum;
+    }
+    guard = 0;
+    return packet;
+}
+
+// Claim the first free buffer that is large enough, starting at the size class that fits. (OG 0x004f3a30, 0x5e)
+cNetPacket *cNetPendingTable::FindBuffer(int size)
+{
+    cNetPacketSlot *slot = slots;
+    cNetPacketSlot *end = &slots[count];
+    cNetPacket *result = 0;
+    if (size > smallSize)
+        slot += numSmall;
+    if (size > mediumSize)
+        slot += numMedium;
+    for (; slot < end; slot++) {
+        if (slot->inUse != 1 && slot->size >= size) {
+            slot->SetInUse(1);
+            result = slot->packet;
+            break;
+        }
+    }
+    return result;
+}
+
 // OG 0x004f3a90
 void cNetPendingTable::ReleasePendingMessage(unsigned short msgId, int flag)
 {
@@ -268,7 +404,7 @@ void cNetPendingTable::ReleasePendingMessage(unsigned short msgId, int flag)
     cNetPacketSlot *end = &slots[count];
     for (cNetPacketSlot *slot = slots; slot < end; slot++) {
         if (slot->GetId() == msgId) {
-            slot->inUse = 0;
+            slot->SetInUse(0);
             break;
         }
     }

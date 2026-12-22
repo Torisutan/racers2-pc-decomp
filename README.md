@@ -20,22 +20,22 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **65.4 %** of game code bytes `####################..........`  
 Byte-identical: **83.3 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,011 (83.3 %) | 690,856 (65.4 %) |
+| Byte-identical with the original | 6,013 (83.3 %) | 691,208 (65.4 %) |
 | Reimplemented, accepted near-match | 75 | 55,447 |
-| Written, not yet byte-identical | 116 | 136,354 |
-| Not yet written | 1,013 | 173,969 |
+| Written, not yet byte-identical | 118 | 136,871 |
+| Not yet written | 1,009 | 173,100 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
-- Last full byte-accuracy gate: PASS (2026-12-22)
+- Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 4 / 0 / 1
 - PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
@@ -205,7 +205,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/network/NetworkControl.cpp` | 46/47 | 90.7 % |
 | `src/network/NetworkHelper.cpp` | 20/20 | 100.0 % |
 | `src/network/NetworkMenu.cpp` | 14/14 | 100.0 % |
-| `src/network/NetworkMessages.cpp` | 35/35 | 100.0 % |
+| `src/network/NetworkMessages.cpp` | 37/39 | 89.6 % |
 | `src/network/Networking.cpp` | 3/3 | 100.0 % |
 | `src/npctext/NPC.cpp` | 2/2 | 100.0 % |
 | `src/npctext/NPCText.cpp` | 16/16 | 100.0 % |

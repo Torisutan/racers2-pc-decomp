@@ -205,6 +205,10 @@ struct cNetPacketSlot {
         return 0;
     }
 
+    // [inferred] name and inline form: FindBuffer 0x004f3a83 stores the flag before it reads the packet; written in place,
+    // VC6 turns the two around whatever their order in the source.
+    void SetInUse(int use) { inUse = use; }
+
     cNetPacket* packet;                            // +0x00
     int         inUse;                             // +0x04
     int         size;                              // +0x08 room for the packet
@@ -241,7 +245,7 @@ struct cNetworkManager {
         : m_pPeer(0), m_pLobbiedApp(0), playerTable(0), playerCount(0), m_nextGameId(0), m_lobbyLaunched(0),
           sessionState20(0), m_messageHandler(0), m_providers(0), m_numProviders(0), m_selectedProvider(-1),
           m_pHostAddress(0), m_pDeviceAddress(0), enumHandle48(0), m_enumGeneration(0), m_connectHandle(0),
-          m_devices(0), m_numDevices(0), pad6c(0), m_sessionsLock(0), serverIsReady(0) {}
+          m_devices(0), m_numDevices(0), m_sendTimeout(0), m_sessionsLock(0), serverIsReady(0) {}
     // --- 34 virtuals, PS2 __vt__15cNetworkManager order == PC vtable 0x00535be8 (every slot's PC row carries
     // the PS2 name; verified 2026-12-11). Signatures are the LR2.MAP manglings; return types from the PC bodies
     // and callers; void/int per the PS2 stub bodies 0x00321f80..0x003221a0 (li v0 / nop; discovery Network.md s7).
@@ -309,7 +313,7 @@ struct cNetworkManager {
     cNetDeviceRecord* m_devices;                    // +0x60  stride 0x90, "Network devices"
     int   m_maxDevices;                             // +0x64  config+8
     int   m_numDevices;                             // +0x68  EnumerateDevices
-    int   pad6c;                                    // +0x6c  ctor 0, meaning unidentified
+    int   m_sendTimeout;                            // +0x6c  ctor 0; TransmitMessage hands it to SendTo as dwTimeOut (0x004f3771) [inferred name]
     cNetPendingTable pendingTable;                  // +0x70  (0x2c B)
     cNetRingBuffer m_incoming;                      // +0x9c  incoming-message ring buffer
     cNetMsgStatusTable msgTable;                    // +0xc0
@@ -335,6 +339,9 @@ struct cNetworkManager {
     void RemoveSession(cNetSessionRecord* session);       // 0x004b1960
     unsigned long GetPlayerDpnid(int gameId);             // 0x004b2670
     unsigned long GetHostDpnid();                         // 0x004b26b0
+    // [inferred] name. TransmitMessage 0x004f36ef asks it when type bit 4 is set and holds the message back on 1; the body
+    // is the shared `return 0` 0x004047a0 (ret 4), so it never does. [declared-only]
+    int IsSendQueueFull(unsigned long dpnid);
     void SetPlayerGameID(unsigned long dpnid, int gameId); // 0x004b2790
     unsigned long GetLocalDpnid();                        // 0x004b27e0
     long ProcessMessage(sNetworkMessage* msg);      // [inferred] 0x004f3100 (0x40a B, switch on msg type)
