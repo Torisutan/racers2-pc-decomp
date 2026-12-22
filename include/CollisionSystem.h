@@ -318,10 +318,11 @@ struct scOBox {
     void GetBoundingSphere(scSphere &out) const;      // OG 0x005069e0
     // Added together in ONE header touch (2026-08-08k) -- every scOBox method needs a declaration here,
     // and each edit to this header costs a re-gate of all NINE dependents, so they are batched.
-    // FindMax = the SUPPORT POINT in a direction (PS2 0x0034e490); FindCollisionDepth returns a float
-    // penetration depth clamped at >= 0 (PS2 0x00350600, attested by a single-slot order bracket).
-    void  FindMax(const Vector &dir, Vector *out) const;                   // OG 0x00505370
-    void  FindMin(const Vector &dir, Vector *out) const;                   // OG 0x005054d0 (LR2.MAP FindMin__6scOBoxCFRC6VectorP6Vector) [declared-only]
+    // The box corner furthest along (FindMax, PS2 0x0034e490) or against (FindMin, LR2.MAP
+    // FindMin__6scOBoxCFRC6VectorP6Vector) a direction. FindCollisionDepth returns a float penetration depth
+    // clamped at >= 0 (PS2 0x00350600, attested by a single-slot order bracket).
+    void  FindMax(const Vector &dir, Vector *out) const;                   // OG 0x005054d0
+    void  FindMin(const Vector &dir, Vector *out) const;                   // OG 0x00505370
     float FindCollisionDepth(const Vector &a, const Vector &b) const;      // OG 0x00506cf0
     int Intersect(scSphere &sphere, int reversed); // PC 0x00505630, PAL scOBBox.cpp
     // Separating-axis test against `box` (PS2 0x0034ecf0). Fills the 15 candidate axes and their

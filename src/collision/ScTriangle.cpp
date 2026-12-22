@@ -402,7 +402,7 @@ int scTriangle::Intersect(const scOBox &box, scColl &coll) const
         cCollisionInfo *contact = coll.AddPlaneCollision(this);
         if (!contact)
             return 0;
-        box.FindMin(axis, &contact->hitPoint);
+        box.FindMax(axis, &contact->hitPoint);
         contact->dist = depth;
         contact->normal = axis;
         contact->normalCopy = axis;
@@ -449,7 +449,7 @@ int scTriangle::Intersect(const scOBox &box, scColl &coll) const
         if (!contact)
             return 0;
         Vector point;
-        box.FindMin(axis, &point);
+        box.FindMax(axis, &point);
         const Vector &boxDir = box.m_axis[boxAxis];
         Vector cross;
         cross.z = axis.x * boxDir.y - axis.y * boxDir.x;

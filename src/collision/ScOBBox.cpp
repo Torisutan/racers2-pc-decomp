@@ -54,64 +54,78 @@ extern "C" double sqrt(double x);   // CRT; MSVC /O2 folds this to a bare FSQRT,
 // axis projection between the two, so the pair forms a symmetric dead-zone. Address-named; nothing in
 // the tree or the oracle attests it. TODO name it when a second writer turns up.
 
-// scOBox::FindMax(const Vector&, Vector*) const  (OG 0x00505370, 0x160; PS2 0x0034e490) -- the SUPPORT
-// POINT: the box vertex furthest along `dir`. Project `dir` onto each of the three box axes (the rot
-// rows at float indices 3/6/9), pick +halfExtent / 0 / -halfExtent for that axis by where the
-// projection falls relative to the symmetric -0.05..+0.05 dead-zone, then walk out from the centre by
-// the chosen multiples of each axis.
-//
-// The three accumulate blocks are written as READ-MODIFY-WRITE on the out Vector, one component per
-// statement, because that is what the OG does -- each line is a self-contained fld/fmul/fadd/fstp.
+// The projection of a direction on an axis, z first as the OG sums it. [inferred] helper.
+static inline float Project(const Vector &dir, const Vector &axis)
+{
+    float r = dir.z * axis.z;
+    r += dir.y * axis.y;
+    r += dir.x * axis.x;
+    return r;
+}
+
+// scOBox::FindMin(const Vector&, Vector*) const  (OG 0x00505370, 0x15b; no PS2 body: LR2.MAP lists it as
+// unreferenced and MWCC expands it in scOBox::Intersect(scOBox&) 0x0034f9a0) -- the corner of the box furthest
+// against `dir`. An axis within 0.05 of square to `dir` contributes nothing, so the answer can be the middle of an
+// edge or a face. (Was rowed as FindMax until 2026-12-22; the signs and all call sites say FindMin.)
+void scOBox::FindMin(const Vector &dir, Vector *out) const
+{
+    float p0 = Project(dir, m_axis[0]);
+    float p1 = Project(dir, m_axis[1]);
+    float p2 = Project(dir, m_axis[2]);
+    float s0, s1, s2;
+    if (p0 < -0.05f)
+        s0 = m_halfExtent.x;
+    else if (p0 > 0.05f)
+        s0 = -m_halfExtent.x;
+    else
+        s0 = 0.0f;
+    if (p1 < -0.05f)
+        s1 = m_halfExtent.y;
+    else if (p1 > 0.05f)
+        s1 = -m_halfExtent.y;
+    else
+        s1 = 0.0f;
+    if (p2 < -0.05f)
+        s2 = m_halfExtent.z;
+    else if (p2 > 0.05f)
+        s2 = -m_halfExtent.z;
+    else
+        s2 = 0.0f;
+    *out = m_centre;
+    out->AddScaled(m_axis[0], s0);
+    out->AddScaled(m_axis[1], s1);
+    out->AddScaled(m_axis[2], s2);
+}
+
+// scOBox::FindMax(const Vector&, Vector*) const  (OG 0x005054d0, 0x15b; PS2 0x0034e490) -- the same along `dir`.
 void scOBox::FindMax(const Vector &dir, Vector *out) const
 {
-    const float *m = (const float *)this;
-
-    // TERM ORDER IS z, y, x -- read off the OG, not the decompiler (which reassociates to x, y, z):
-    // `fld m[5] / fmul dir.z`, `fld m[4] / fmul dir.y`, `faddp`, then `fld dir.x / fmul m[3]`, `faddp`.
-    // Note the third term alone is written dir-first; the first two are matrix-first.
-    float p0 = m[5] * dir.z + m[4] * dir.y + dir.x * m[3];
-    float p1 = m[8] * dir.z + m[7] * dir.y + dir.x * m[6];
-    float p2 = m[11] * dir.z + m[10] * dir.y + dir.x * m[9];
-
-    // A TRUE THREE-WAY, with the arms laid out he / -he / 0. The OG's first test (`fcom` vs -0.05,
-    // `test ah,1`, `jz`) FALLS THROUGH to the +halfExtent arm; the second (`fcomp` vs +0.05,
-    // `test ah,0x41`, `jnz`) falls through to `fld he / FCHS`; the zero case is the jump target.
-    // Writing it as `if (-eps <= p) { s = 0; if (eps < p) s = -he; } else s = he;` is the same logic but
-    // the wrong LAYOUT and scored 32.7%. The three results stay on the x87 stack -- which is why the OG
-    // needs no `sub esp,12`.
+    float p0 = Project(dir, m_axis[0]);
+    float p1 = Project(dir, m_axis[1]);
+    float p2 = Project(dir, m_axis[2]);
     float s0, s1, s2;
-    if (p0 < g_negpt05_5321f8)
-        s0 = m[0xc];
-    else if (p0 > g_pt05_52fae0)
-        s0 = -m[0xc];
+    if (p0 < -0.05f)
+        s0 = -m_halfExtent.x;
+    else if (p0 > 0.05f)
+        s0 = m_halfExtent.x;
     else
-        s0 = g_zero52f2f0;
-    if (p1 < g_negpt05_5321f8)
-        s1 = m[0xd];
-    else if (p1 > g_pt05_52fae0)
-        s1 = -m[0xd];
+        s0 = 0.0f;
+    if (p1 < -0.05f)
+        s1 = -m_halfExtent.y;
+    else if (p1 > 0.05f)
+        s1 = m_halfExtent.y;
     else
-        s1 = g_zero52f2f0;
-    if (p2 < g_negpt05_5321f8)
-        s2 = m[0xe];
-    else if (p2 > g_pt05_52fae0)
-        s2 = -m[0xe];
+        s1 = 0.0f;
+    if (p2 < -0.05f)
+        s2 = -m_halfExtent.z;
+    else if (p2 > 0.05f)
+        s2 = m_halfExtent.z;
     else
-        s2 = g_zero52f2f0;
-
-    // A WHOLE-VECTOR ASSIGNMENT, not three component stores: the OG copies the centre with an INTEGER
-    // 3-dword move through esi/edi (`push esi` / `push edi` / `mov edi,[edx]` / `mov [esi],edi` ...),
-    // which is the implicit Vector copy-assign. Writing out->x/y/z separately emits float loads instead.
-    *out = *(const Vector *)this;
-    out->x = s0 * m[3] + out->x;
-    out->y = s0 * m[4] + out->y;
-    out->z = s0 * m[5] + out->z;
-    out->x = s1 * m[6] + out->x;
-    out->y = s1 * m[7] + out->y;
-    out->z = s1 * m[8] + out->z;
-    out->x = s2 * m[9] + out->x;
-    out->y = s2 * m[10] + out->y;
-    out->z = s2 * m[11] + out->z;
+        s2 = 0.0f;
+    *out = m_centre;
+    out->AddScaled(m_axis[0], s0);
+    out->AddScaled(m_axis[1], s1);
+    out->AddScaled(m_axis[2], s2);
 }
 
 // This TU's absolute-value helper. The OG does NOT call fabs(): it type-puns the float and clears bit

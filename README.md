@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **46.0 %** of game code bytes `##############................`  
-Byte-identical: **75.5 %** of game functions `#######################.......`
+Byte-identical: **46.1 %** of game code bytes `##############................`  
+Byte-identical: **75.6 %** of game functions `#######################.......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,446 (75.5 %) | 485,527 (46.0 %) |
-| Reimplemented, accepted near-match | 111 | 30,009 |
-| Written, not yet byte-identical | 309 | 235,046 |
-| Not yet written | 1,349 | 306,044 |
+| Byte-identical with the original | 5,451 (75.6 %) | 487,250 (46.1 %) |
+| Reimplemented, accepted near-match | 113 | 30,703 |
+| Written, not yet byte-identical | 303 | 232,976 |
+| Not yet written | 1,348 | 305,697 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -44,7 +44,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | Source file | Functions byte-identical | Bytes byte-identical |
 |---|---:|---:|
 | `src/actorfactory/ActorFactory.cpp` | 28/28 | 100.0 % |
-| `src/ai/AISystem.cpp` | 64/71 | 56.5 % |
+| `src/ai/AISystem.cpp` | 65/71 | 60.4 % |
 | `src/ai/BergAI.cpp` | 26/26 | 100.0 % |
 | `src/ai/CarAI.cpp` | 46/57 | 34.8 % |
 | `src/ai/MechAI.cpp` | 28/28 | 100.0 % |
@@ -61,7 +61,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/BonusGamesCommon.cpp` | 51/57 | 63.4 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
 | `src/bonusgame/BonusVortex.cpp` | 30/31 | 56.0 % |
-| `src/bonusgame/BonusgameAI.cpp` | 16/19 | 50.5 % |
+| `src/bonusgame/BonusgameAI.cpp` | 17/19 | 60.1 % |
 | `src/bonusgame/CCBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/LOMBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/SandyBonusGame.cpp` | 27/29 | 88.9 % |
@@ -103,7 +103,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScInterface.cpp` | 13/14 | 66.4 % |
 | `src/collision/ScInterfaceImplementation.cpp` | 17/17 | 100.0 % |
 | `src/collision/ScMesh.cpp` | 11/11 | 100.0 % |
-| `src/collision/ScOBBox.cpp` | 9/11 | 79.5 % |
+| `src/collision/ScOBBox.cpp` | 9/12 | 67.8 % |
 | `src/collision/ScPhysics.cpp` | 2/3 | 23.8 % |
 | `src/collision/ScShape.cpp` | 8/11 | 32.9 % |
 | `src/collision/ScShell.cpp` | 10/13 | 22.9 % |
@@ -134,7 +134,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/engine/EngineLinking.cpp` | 3/3 | 100.0 % |
 | `src/engine/EnsureObjectsLinked.cpp` | 3/3 | 100.0 % |
 | `src/engine/InitEngine.cpp` | 4/4 | 100.0 % |
-| `src/events/ScriptActor.cpp` | 24/25 | 79.1 % |
+| `src/events/ScriptActor.cpp` | 25/25 | 100.0 % |
 | `src/events/ScriptedEventList.cpp` | 41/46 | 73.5 % |
 | `src/events2/ScriptedEvents.cpp` | 55/56 | 92.3 % |
 | `src/explosion/ExplosionEffects.cpp` | 25/35 | 29.1 % |
@@ -189,7 +189,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/memory/Memory.cpp` | 16/20 | 67.0 % |
 | `src/menu/Menu.cpp` | 86/92 | 25.2 % |
 | `src/menu/MenuCtor.cpp` | 5/6 | 52.3 % |
-| `src/menu_box/MenuBox.cpp` | 53/56 | 86.4 % |
+| `src/menu_box/MenuBox.cpp` | 54/56 | 91.5 % |
 | `src/menu_items/MenuItems.cpp` | 60/62 | 92.8 % |
 | `src/messagebox/MessageBox.cpp` | 6/6 | 100.0 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 13/13 | 100.0 % |
@@ -296,7 +296,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/video/PlayMovie.cpp` | 3/6 | 21.0 % |
 | `src/viz/VisualizationObjects.cpp` | 36/36 | 100.0 % |
 | `src/viz/VisualizationObjectsInternal.cpp` | 36/38 | 86.1 % |
-| `src/water/Water.cpp` | 15/16 | 90.0 % |
+| `src/water/Water.cpp` | 16/16 | 100.0 % |
 | `src/watercourse/WaterCourses.cpp` | 12/14 | 51.0 % |
 | `src/waterfalls/Waterfalls.cpp` | 21/24 | 51.8 % |
 | `src/waveforms/Waveforms.cpp` | 14/15 | 92.1 % |

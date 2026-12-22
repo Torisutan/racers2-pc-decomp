@@ -301,79 +301,41 @@ void cWaterSheet::Drop()
 extern "C" double sqrt(double);
 #pragma intrinsic(sqrt)
 
-// cWaterSheet::Render()  (OG 0x004f8050, 0x157; PS2 Render__11cWaterSheetFv 0x2c9220) -- vtable slot 12.
-// Cull the sheet against the view frustum; if it survives, pick a LOD from its distance, rebuild the
-// vertex buffer when the LOD changed, stamp the per-LOD counts into the primitive block at +0xd0, and
-// then either draw immediately through slot 13 or queue the sheet for the sorted pass.
-//
-// THE LOD LOOP, read off the listing: the threshold starts at 2.0f (the masked immediate at 0x004f80a9
-// is 0x40000000, asserted) and DOUBLES each step -- 2, 4, 8, 16 -- while the distance ratio stays above
-// it, to a maximum of 4 steps. `fadd st(0),st` is the doubling.
+// cWaterSheet::Render()  (OG 0x004f8050, 0x157; PS2 0x2c9220; vtable slot 12) -- when the sheet's sphere is in view, pick the level of
+// detail from the camera distance in radii (under 2, 4, 8, else the coarsest), rebuild the buffer if it changed,
+// then draw at once or queue the sheet for the sorted pass. Nothing is drawn when the sheet is culled.
 void cWaterSheet::Render()
 {
-    // ONE float local serves BOTH roles, because the OG gives them ONE STACK SLOT: [esp+8] holds the
-    // cull radius, and after the cull call the SAME slot is overwritten with the 2.0f LOD threshold.
-    // Two separate locals get two slots (radius at +8, threshold at +12) and the displacements diverge.
-    float d = m_radius;
-
-    // OPEN, MEASURED, NOT RESOLVED (2026-09-02, tick 177): the OG stores +0xb4 from a REGISTER --
-    // `mov dword ptr [esi+180],eax` (6 bytes) -- where ours emits a 10-byte immediate store, because eax
-    // still holds the cull result from the `cmp eax,1`. Naming the result as this local and assigning
-    // `*(int *)(t + 0xb4) = vis` was **INERT**: identical 47.1% and an identical DIFF COMPOSITION, and
-    // the store is STILL the immediate form -- VC6 constant-propagates `vis` to 1 through the `== 1`
-    // test. So the OG's source must express the guard in a way that does NOT expose the constant to the
-    // store. The local is kept because it names the value honestly; the 4-byte frame gap
-    // (OG `sub esp,20` vs ours 16) is very likely the same missing piece. Do not re-try the plain
-    // `= vis` form; try shapes where the tested value and the stored value are not provably equal.
-    int vis = gCurrentCamera->m_cullingPlanes.IsSphereInside(&m_init.m_centre, d);
-    if (vis == 1) {
-        // DESCRIBE THE DATA (t179 lever): +0x208 is a Vector, and the OG COPIES IT WHOLE -- its frame is
-        // 20 bytes for five slots {radius/thr, ratio, x, y, z}, where the three components are ONE
-        // 12-byte aggregate that cannot be coalesced with the radius slot. Read as three separate
-        // floats, VC6 coalesces the first of them onto radius's slot and the frame comes out 4 bytes
-        // short, which was tick 177's first divergence.
+    if (gCurrentCamera->IsSphereInside(&m_init.m_centre, m_radius) == 1) {
+        m_visible = 1;
+        float limit = 2.0f;
         Vector v = m_init.m_centre;
-        m_visible = vis;
-        d = 2.0f;
-        Vector *cam = gCurrentCamera->GetPosition();   // cMobilePhysics slot 5
-        // FALSIFIED 2026-09-02 (tick 182): subtracting IN PLACE into v -- to try to reproduce the OG's
-        // non-popping `fst dword ptr [esp+24]`, a DEAD store into v.z's own slot -- was COMPLETELY INERT.
-        // Identical 54.8% and an identical DIFF COMPOSITION. VC6 elides the dead stores, so writing the
-        // deltas back into the Vector is not where that `fst` comes from. Do not re-try.
-        float dx = v.x - cam->x;
-        float dy = v.y - cam->y;
-        float dz = v.z - cam->z;
-        float ratio = (float)sqrt(dx * dx + dy * dy + dz * dz) / m_radius;
-        // FALSIFIED 2026-09-02 (tick 183): modelling the OG's `mov edx,3` as a DEAD INITIALISER -- a `lod`
-        // seeded to 3, a SEPARATE loop counter in ecx, and `lod = counter` afterwards, which is exactly
-        // the OG's edx/ecx usage -- was COMPLETELY INERT. Identical 54.8% and an identical composition,
-        // because this VC6 ELIMINATES the dead initialiser that the OG's build kept. Do not re-try.
-        // PARKED HERE. Two OG instructions remain unexplained (`mov edx,3`, the non-popping `fst [esp+24]`)
-        // and the control-flow gap is a first-iteration loop peel caused by VC6 constant-folding the 2.0f;
-        // a five-backend sweep does not move it. See the row for the full elimination set.
-        int lod = 0;
-        while (ratio >= d) {
-            lod++;
-            d = d + d;
-            if (lod >= 4)
+        v -= *gCurrentCamera->GetPosition();
+        float ratio = v.GetLength() / m_radius;
+        int lod = 3;
+        for (int i = 0; i < 4; i++) {
+            if (ratio < limit) {
+                lod = i;
                 break;
+            }
+            limit *= 2.0f;
         }
         if (m_lod != lod) {
             m_lod = lod;
             UpdateVertexBuffer();
+            int numPrims = m_lodCountA[m_lod] - 2;
+            m_renderGroup->f0 = (unsigned short)numPrims;
+            int numVerts = m_lodCountB[m_lod];
+            m_renderGroup->f2 = (unsigned short)numVerts;
+            m_renderGroup->f10 = m_buffers[m_lod];
         }
-        // The LOD index (+0xa4) and the primitive block (+0xd0) are RE-READ for every one of the three
-        // stores in the OG -- three `mov ecx,[esi+164]` and three `mov [esi+208]` -- so they stay as
-        // member reads here rather than being hoisted into locals.
-        m_renderGroup->f0 = (unsigned short)(m_lodCountA[m_lod] - 2);
-        m_renderGroup->f2 = (unsigned short)m_lodCountB[m_lod];
-        m_renderGroup->f10 = m_buffers[m_lod];
         if (m_init.m_materialProps.props.m_blendMode == 0) {
-            RenderDirectly(0);   // cObject slot 13 (virtual) -- the OG dispatches through the vtable
-            return;
+            RenderDirectly(0);
+        } else {
+            int zOrder = GetZOrder();
+            gpRenderer->device->DrawBatch(5, 0, this, zOrder);
         }
     }
-    gpRenderer->device->DrawBatch(5, 0, this, GetZOrder());
 }
 
 // cWaterSheet::GetZOrder()  (OG 0x004f81b0, 0x12; PS2 GetZOrder__11cWaterSheetFv 0x2c93d0) -- the sheet's

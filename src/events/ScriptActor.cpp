@@ -23,35 +23,7 @@ const float ActorBlendTime = 0.4f;                     // 0x005331b8
 const float ActorBlendScale = 1.0f / ActorBlendTime;   // 0x00572b30
 
 
-// ---------------------------------------------------------------------------
-// TU-local views needed by cScriptActor::Initialise. Every OFFSET below is cited to the body of OG
-// 0x0047c090 or to cSplineSkeleton ctor 0x004d62b0; the field NAMES are not attested anywhere in the
-// oracle (LR2.MAP names the type sInitSplineSkeleton and nothing more), so they stay descriptive -- TODO.
-// ---------------------------------------------------------------------------
-
-// The one-dword cObjectControl view -- the same view src/brick/LegoBrickUtils.cpp:60 uses. The OG frame
-// proves the footprint: its temp sits at esp+0 and the 0x74-byte blob starts at esp+4 (0x0047c0d4).
 #include "ObjectControlWord.h"   // cObjectControl
-
-// sInitSplineSkeleton (the 0x74-byte blob the cSplineSkeleton ctor 0x004d62b0 takes BY POINTER) is the shared
-// definition in include/SplineSkeleton.h since 03.12.2026 (this TU's flat copy was merged into it; its ctor
-// reproduces this function's build order).
-
-// [inferred] TU-local view -- no oracle symbol. The OG frame of 0x0047c090 tiles its locals
-// [cObjectControl @L+0x00][sInitSplineSkeleton @L+0x04][String24 @L+0x78][String24 @L+0x90], and MSVC
-// only produces that tiling when the control object and the blob are MEMBERS of one local declared in
-// that order (member order controls slot order). The cSplineSkeleton ctor argument is then the address of
-// the second member (lea ecx,[esp+0x14] = L+0x04 = &block.init), which is exactly what the OG pushes.
-struct sScriptActorInitBlock {
-    cObjectControl        control;    // +0x00 -- the cObjectControl ctor gets ECX = L+0x00
-    sInitSplineSkeleton   init;       // +0x04 -- passed BY POINTER to the cSplineSkeleton ctor (SplineSkeleton.h)
-
-    // Args are evaluated right-to-left, so the "" temporary (last arg) is built FIRST at L+0x78 and
-    // "NoName" second at L+0x90 -- the OG order. Member-init order then gives the OG body order:
-    // control ctor, ctl store, name04 copy, name1C copy, name34/name4C ctor calls, three int stores.
-    sScriptActorInitBlock(const String24 &nameA, const String24 &nameB)
-        : control(1, 1, 0, 0, 0, 0, 0, 0, 0, 0), init(control.m_flags, nameA, nameB) {}
-};
 
 // The spline skeleton is the real cSplineSkeleton (SplineSkeleton.h): new(0xc0) + its ctor, then the virtual
 // InitialiseObject (slot 4). +0x08 takes an UNGUARDED `or 0x400000` and a GUARDED bit-2 set (the
@@ -67,34 +39,31 @@ cScriptActor::cScriptActor()
 {
 }
 
-// cScriptActor::Initialise()  (OG 0x0047c090, 0x152 bytes; PS2 0x2ea390) -- build the spline-skeleton init
-// blob (packed control word 0x0000000A, the names "NoName" / "" / "" / "", three zero ints and one
-// deliberately untouched dword), news the cSplineSkeleton with it, publishes it at @+0x7c and virtual-calls
-// InitialiseObject; sets the object flags; asks cActorFactory::Instance() for the model named by @+4 and
-// stores it at @+0; and if @+0x24 says face textures are required, caches the face record
-// (model+0x39c -> +0x84) eight times through gBodypartMgr. Body-confirmed vs the twin statement for
-// statement (see docs/evidence/scriptactor/evidence-0047c090-Initialise.md).
+// cScriptActor::Initialise()  (OG 0x0047c090, 0x152 bytes; PS2 0x2ea390) -- make the actor's spline skeleton,
+// awake and flagged as an actor, then fetch the requested model from the actor factory and, when face textures
+// are wanted, cache all eight faces of its minifig's head. The control word is changed through a pointer, as in
+// ActorFactory.cpp: the OG forms its address before reading it.
 void cScriptActor::Initialise()
 {
-    sScriptActorInitBlock block("NoName", "");   // 0x0053e178 / 0x00553888; control packs to 0x0000000A
-
-    cSplineSkeleton *skel = new cSplineSkeleton(&block.init);
+    sInitSplineSkeleton init(cObjectControl(1, 1, 0, 0, 0, 0, 0, 0, 0, 0).m_flags, String24("NoName"), String24(""));
+    cSplineSkeleton *skel = new cSplineSkeleton(&init);
     m_splineSkeleton = skel;
     skel->InitialiseObject();
 
-    skel->m_objControl |= 0x400000;
+    unsigned int *ctl = &skel->m_objControl;
+    *ctl |= 0x400000;
     skel->m_flags &= ~2;
-    skel->m_control.sleepUpdate = 1;
+    skel->m_control.SetSleepingUpdate(1);
 
     if (m_actorType != 0)
         m_skeleton = cActorFactory::Instance()->NewActor(m_actorType);
 
     if (m_faceTexturesRequired != 0) {
         m_minifig = ((cLegoSkeleton *)m_skeleton)->m_minifig;
+        int face = m_minifig->curHead;
         cBodypartManager *mgr = gTheGameManager.m_bodypartMgr;
-        int rec = m_minifig->curHead;
         for (int i = 0; i < 8; i++)
-            mgr->CacheFace(rec, i, 1);
+            mgr->CacheFace(face, i, 1);
     }
 }
 

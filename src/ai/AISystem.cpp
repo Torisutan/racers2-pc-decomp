@@ -1237,15 +1237,16 @@ const float QuadrantHalfAngle = 45.0f;
 
 int cAIObject::FindQuadrant(const Vector &axes, const Vector &to, const Vector &up)
 {
-    float angle = PI * (1.0f / 180.0f) * QuadrantHalfAngle;
+    float angle = PI * (1.0f / 180.0f);
+    angle *= QuadrantHalfAngle;
     Vector dir = axes;
     dir.Normalise();
     Vector left = dir;
     Vector right = dir;
     RotVectorAroundAnAxis(right, up, angle, 0);
     RotVectorAroundAnAxis(left, up, -angle, 0);
-    float dRight = right.x * to.x + right.y * to.y + right.z * to.z;
-    float dLeft = left.x * to.x + left.y * to.y + left.z * to.z;
+    float dRight = to.Dot(right);
+    float dLeft = to.Dot(left);
     if (dRight > 0.0f && dLeft > 0.0f)
         return 0;
     if (dRight > 0.0f && dLeft < 0.0f)

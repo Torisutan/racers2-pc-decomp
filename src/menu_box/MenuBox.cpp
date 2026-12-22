@@ -325,11 +325,12 @@ void cMenuBoxManager::Update(float dt)
             m_boxes[i]->Fn418230();
     }
 
+    cMenuBox *popup = m_boxes[2];
     if (menu->m_yesNoActive != 0) {
-        if (m_boxes[2]->boxMode == -1)
-            m_boxes[2]->Begin(2, menu->m_yesNo);
-    } else if (m_boxes[2]->boxMode != -1) {
-        m_boxes[2]->Fn418260();
+        if (popup->boxMode == -1)
+            popup->Begin(2, menu->m_yesNo);
+    } else if (popup->boxMode != -1) {
+        popup->Fn418260();
     }
 
     cMessageBox *message = gTheGameManager.m_secondaryMgr->m_messageBox;

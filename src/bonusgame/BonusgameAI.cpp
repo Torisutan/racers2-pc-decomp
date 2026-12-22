@@ -357,34 +357,20 @@ void cBonusAIObject::Recovering()
 // chase -- cooldown +0x258 = 20.0f and state +0x260 = 3.
 void cBonusAIObject::ChaseStuff()
 {
-    if (cEventList::m_bAnyScriptActive == 0 && m_retargetTimer <= g_zero52f2f0) {
+    if (cEventList::m_bAnyScriptActive == 0 && m_retargetTimer <= 0.0f) {
         m_tracked = gpRaceData->m_racers[0]->m_mobile->m_physics;
-        Vector *tp = m_tracked->GetPosition();
-        Vector *sp = m_mobile->GetPosition();
+        Vector to;
         Vector v;
-        v.x = sp->x;
-        v.y = sp->y;
-        v.z = sp->z;
-        if ((v.x - tp->x) * (v.x - tp->x) + (v.y - tp->y) * (v.y - tp->y)
-          + (v.z - tp->z) * (v.z - tp->z) <= m_perceptionRange) {
-            Matrix *m = m_mobile->GetRotationMat();
-            Vector axes;
-            axes.x = m->m[2];
-            axes.y = m->m[5];
-            axes.z = m->m[8];
-            Vector *q = m_tracked->GetPosition();
-            Vector to;
-            to.x = q->x;
-            to.y = q->y;
-            to.z = q->z;
-            Vector *o = m_mobile->GetPosition();
-            to.x = to.x - o->x;
-            v.x = 0.0f;
-            v.y = 1.0f;
-            v.z = 0.0f;
-            to.y = to.y - o->y;
-            to.z = to.z - o->z;
-            if (FindQuadrant(axes, to, v) == 0) {
+        Vector axes;
+        Vector *target = m_tracked->GetPosition();
+        Vector *own = m_mobile->GetPosition();
+        v = *own;
+        v -= *target;
+        if (v.GetLengthSquared() <= m_perceptionRange) {
+            m_mobile->GetRotationMat()->GetColumn(2, axes);
+            to = *m_tracked->GetPosition();
+            to -= *m_mobile->GetPosition();
+            if (FindQuadrant(axes, to, Vector(0.0f, 1.0f, 0.0f)) == 0) {
                 m_chaseCooldown = 20.0f;
                 m_cutSceneDone = 3;
             }
