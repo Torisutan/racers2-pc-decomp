@@ -42,11 +42,11 @@ extern sFileName gLegoWheelModelFileNames[14];   // 0x0056d998
 // sInitCar::m_f8 before construction. Own field names [inferred].
 struct sInitLegoCar : sInitCar {
     cLegoRacer *m_racer;               // +0x104 -> cLegoCar::racer
-    void  *m_brickSource;              // +0x108 -> cLegoCar::brickSource
+    struct sBrickCreationWrapper *m_brickSource; // +0x108 -> cLegoCar::brickSource
     const Vector *m_10c;               // +0x10c  cLegoCar::CreateALegoCar stores the address of a static Vector; no reader found
 
     // [inferred] CreateALegoCar 0x00443360 copies a finished sInitCar in (0x41 dwords), then stores the three words.
-    sInitLegoCar(const sInitCar &car, cLegoRacer *racer, void *brickSource, const Vector *v)
+    sInitLegoCar(const sInitCar &car, cLegoRacer *racer, sBrickCreationWrapper *brickSource, const Vector *v)
         : sInitCar(car), m_racer(racer), m_brickSource(brickSource), m_10c(v) {}
 };
 typedef char _chk_sInitLegoCar_size[(sizeof(sInitLegoCar) == 0x110) ? 1 : -1];   // CreateALegoCar's ObjectFactory size
@@ -113,10 +113,7 @@ struct cLegoCar : cCar {
     float f_244;                  // +0x244 float clamped to 1.0f (0x0044248f). NOTE 0x00444a1a reads it AS A
                                   // POINTER -- that is the U-1 shifted-base signature, not evidence against +0x244.
     int   b_248;                  // +0x248 bool 0/1 (0x00440c2c / 0x00440dba); compared at 0x004426eb HIGH
-    void *wheelRecords[4];        // +0x24c..+0x25b four 20-byte heap records, one per wheel: new(0x14) via
-                                  // 0x004a4190, stored through [ebp+ebx*4+24Ch] 0x00440da9. The packet also
-                                  // lists 0x250..0x258 as an "unattested gap" -- that is only the ABSENCE OF A
-                                  // LITERAL DISPLACEMENT; these accesses are INDEXED, so the array covers them.
+    struct scSphere *wheelRecords[4]; // +0x24c..+0x25b one collision sphere per wheel, made for wheel kinds 1..8
     float bestSpeed;              // +0x25c float best-wheel |speed| for the engine sound: SndCalcBestWheelSpeed
                                   // 0x00444280 stores the float max (fstp) or a plain 0 (cleared 0x0044428d);
                                   // used as a call arg 0x00444dbe. Was `int i_25c` -- retyped 30.11.2026.
@@ -130,20 +127,8 @@ struct cLegoCar : cCar {
                                   // 27c,280,284,288,28c -- so array order is MEMORY order, NOT store order.
                                   // Released in DESCENDING order 0x0044264d..0x004426cb. Class LOW (U-2).
     int   i_290;                  // +0x290 int/flag, ctor zero only -- UNCONFIRMED (U-5)
-    void *brickSource;            // +0x294 POINTER, from sInitLegoCar+0x108 (load 0x00440900
-                                  // mov ecx,[edi+0x108]; store 0x00440906 mov [esi+0x294],ecx;
-                                  // PS2 0x00281650). DEREF'd unguarded: fld [eax+0x20] / fsub
-                                  // [eax+0x14] 0x00442470 (PS2 0x00283BCC). Copied to
-                                  // sInitCarBrickManager+0x34 0x00440ED1, then re-read as an
-                                  // ELEMENT COUNT 0x0043ED7D -> new[] "array of GM ptrs for
-                                  // carbricks" 0x00542458. NOT a scalar and NOT a sub-record
-                                  // start: +0x298 is independently cCarBrickManager* and +0x29c
-                                  // is ctor-zero only. Pointee [inferred] sBrickCreationWrapper
-                                  // (36 x 0x14 items at +0x24, PS2 ctor 0x002B5D40 MAP:16804).
-                                  // The ASSOCIATION is NOT attested -- no site writes
-                                  // sInitLegoCar+0x108 on either platform (ro1 TODO-1) -- so
-                                  // the declaration stays `void *`, NOT `sBrickCreationWrapper *`.
-                                  // Evidence: docs/evidence/_audit/legocar-i294-ro1-2026-10-17.md
+    struct sBrickCreationWrapper *brickSource; // +0x294 the player's car data (CreateALegoCar 0x00443360 passes
+                                  // sRacePlayerRecord::m_carData through sInitLegoCar)
     struct cCarBrickManager *brickManager; // +0x298 cCarBrickManager* -- DetatchAllBricks 0x0043f4a0 via 0x00444565 HIGH
     struct cCarShellManager *shellManager; // +0x29c the car's shell manager: LegoCarBricks.cpp calls DetachBrick /
                                   // AttachBrick on it, CollisionCallBack reads its m_shellSize. Was `int i_29c`

@@ -6,6 +6,12 @@
 #include "AnimMaster.h"
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include "SoundInterface.h"   // cSoundInterface::GetSoundSystem
+#include "InitSoundEffect.h"
+#include "Models.h"           // cModel (m_boundingBox, m_shadowInfo)
+#include "ShadowInfo.h"
+#include "StringConstants.h"
+#include <string.h>           // strcpy, strupr
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -30,6 +36,183 @@ cLegoStomperMech::cLegoStomperMech(sInitLegoStomperMech &init)
 int cLegoStomperMech::GetObjectSize()
 {
     return 0x31c;
+}
+
+// cLegoStomperMech::InitialiseObject()  (OG 0x00491ab0, 0x1691; PS2 0x002f7fa0, vtable slot 4) -- on the first call,
+// tell the kind of walker from the start of the object's name and load its footstep sounds and step table. Then the
+// skeleton set-up and, on the first call, the small shadow. The descriptor names are the PS2 statics.
+void cLegoStomperMech::InitialiseObject()
+{
+    int created = 0;
+
+    if ((m_objControl & 0x800000) == 0) {
+        created = 1;
+        cSoundInterface *sfx = cSoundInterface::GetSoundSystem(1);
+
+        char name[256];
+        strcpy(name, m_objName.d);
+        strupr(name);
+
+        char *type = name;
+        if (type[0] == 'B' && type[1] == 'L' && type[2] == 'U' && type[3] == 'E')
+            m_kind = 1;
+        else if (type[0] == 'H' && type[1] == 'O' && type[2] == 'P' && type[3] == 'P' && type[4] == 'E' && type[5] == 'R')
+            m_kind = 2;
+        else if (type[0] == 'B' && type[1] == 'E' && type[2] == 'A' && type[3] == 'S' && type[4] == 'T')
+            m_kind = 3;
+        else if (type[0] == 'T' && type[1] == 'R' && type[2] == 'E' && type[3] == 'X')
+            m_kind = 4;
+        else if (type[0] == 'S' && type[1] == 'T' && type[2] == 'E' && type[3] == 'G')
+            m_kind = 5;
+        else
+            m_kind = 0;
+
+        switch (m_kind) {
+        case 1:   // the blue mech
+        {
+            m_stepCount = 6;
+            static sInitSoundEffect BlueSound1("Thud", "game data\\sounds\\mars\\bluemech\\foot.vag", m_objName, 1);
+            static sInitSoundEffect BlueSound2("Piston", "game data\\sounds\\mars\\bluemech\\pressure.vag", m_objName, 1);
+            static sInitSoundEffect BlueSound3("Swivel", "game data\\sounds\\mars\\bluemech\\turner.vag", m_objName, 1);
+            static sInitSoundEffect BlueSound4("Thud2", "game data\\sounds\\mars\\bluemech\\foot.vag", m_objName, 1);
+            static sInitSoundEffect BlueSound5("Piston2", "game data\\sounds\\mars\\bluemech\\pressure.vag", m_objName, 1);
+            static sInitSoundEffect BlueSound6("Swivel2", "game data\\sounds\\mars\\bluemech\\turner.vag", m_objName, 1);
+
+            sfx->SfxAddSound(&BlueSound1, this, 0);
+            sfx->SfxAddSound(&BlueSound2, this, 0);
+            sfx->SfxAddSound(&BlueSound3, this, 0);
+            sfx->SfxAddSound(&BlueSound4, this, 0);
+            sfx->SfxAddSound(&BlueSound5, this, 0);
+            sfx->SfxAddSound(&BlueSound6, this, 0);
+
+            cSoundEffect *blue1 = sfx->SfxGetSound(this, &String24("Thud"));
+            cSoundEffect *blue2 = sfx->SfxGetSound(this, &String24("Piston"));
+            cSoundEffect *blue3 = sfx->SfxGetSound(this, &String24("Swivel"));
+            cSoundEffect *blue4 = sfx->SfxGetSound(this, &String24("Thud2"));
+            cSoundEffect *blue5 = sfx->SfxGetSound(this, &String24("Piston2"));
+            cSoundEffect *blue6 = sfx->SfxGetSound(this, &String24("Swivel2"));
+
+            m_steps[0].trigger = 0.0f;
+            m_steps[0].emitter = blue1;
+            m_steps[0].shake = 8.0f;
+            m_steps[1].trigger = 2.0f;
+            m_steps[1].emitter = blue2;
+            m_steps[1].shake = 0.0f;
+            m_steps[2].trigger = 5.0f;
+            m_steps[2].emitter = blue3;
+            m_steps[2].shake = 0.0f;
+            m_steps[3].trigger = 15.0f;
+            m_steps[3].emitter = blue4;
+            m_steps[3].shake = 8.0f;
+            m_steps[4].trigger = 17.0f;
+            m_steps[4].emitter = blue5;
+            m_steps[4].shake = 0.0f;
+            m_steps[5].trigger = 20.0f;
+            m_steps[5].emitter = blue6;
+            m_steps[5].shake = 0.0f;
+            break;
+        }
+        case 3:   // the beast
+        {
+            m_stepCount = 4;
+            static sInitSoundEffect BeastSound1("BLift", "game data\\sounds\\mars\\scorleg.vag", m_objName, 1);
+            static sInitSoundEffect BeastSound2("BThud", "game data\\sounds\\mars\\bluemech\\foot.vag", m_objName, 1);
+            static sInitSoundEffect BeastSound3("BLift2", "game data\\sounds\\mars\\scorleg.vag", m_objName, 1);
+            static sInitSoundEffect BeastSound4("BThud2", "game data\\sounds\\mars\\bluemech\\foot.vag", m_objName, 1);
+
+            sfx->SfxAddSound(&BeastSound1, this, 0);
+            sfx->SfxAddSound(&BeastSound2, this, 0);
+            sfx->SfxAddSound(&BeastSound3, this, 0);
+            sfx->SfxAddSound(&BeastSound4, this, 0);
+
+            cSoundEffect *beast1 = sfx->SfxGetSound(this, &String24("BLift"));
+            cSoundEffect *beast2 = sfx->SfxGetSound(this, &String24("BThud"));
+            cSoundEffect *beast3 = sfx->SfxGetSound(this, &String24("BLift2"));
+            cSoundEffect *beast4 = sfx->SfxGetSound(this, &String24("BThud2"));
+
+            m_steps[0].trigger = 1.0f;
+            m_steps[0].emitter = beast1;
+            m_steps[0].shake = 0.0f;
+            m_steps[1].trigger = 40.0f;
+            m_steps[1].emitter = beast2;
+            m_steps[1].shake = 10.0f;
+            m_steps[2].trigger = 51.0f;
+            m_steps[2].emitter = beast3;
+            m_steps[2].shake = 0.0f;
+            m_steps[3].trigger = 90.0f;
+            m_steps[3].emitter = beast4;
+            m_steps[3].shake = 10.0f;
+            break;
+        }
+        case 2:   // the hopper
+        {
+            m_stepCount = 2;
+            static sInitSoundEffect HopSound1("FHop", "game data\\sounds\\mars\\froghop.vag", m_objName, 1);
+            static sInitSoundEffect HopSound2("FThud", "game data\\sounds\\mars\\frogfoot.vag", m_objName, 1);
+
+            sfx->SfxAddSound(&HopSound1, this, 0);
+            sfx->SfxAddSound(&HopSound2, this, 0);
+
+            cSoundEffect *hop1 = sfx->SfxGetSound(this, &String24("FHop"));
+            cSoundEffect *hop2 = sfx->SfxGetSound(this, &String24("FThud"));
+
+            m_steps[0].trigger = 16.0f;
+            m_steps[0].emitter = hop1;
+            m_steps[0].shake = 0.0f;
+            m_steps[1].trigger = 30.0f;
+            m_steps[1].emitter = hop2;
+            m_steps[1].shake = 4.0f;
+            break;
+        }
+        case 4:   // the t-rex
+        {
+            m_stepCount = 2;
+            static sInitSoundEffect FootSound1("Foot", "game data\\sounds\\mars\\bluemech\\foot.vag", m_objName, 1);
+
+            sfx->SfxAddSound(&FootSound1, this, 0);
+
+            cSoundEffect *foot1 = sfx->SfxGetSound(this, &String24("Foot"));
+
+            m_steps[0].trigger = 3.0f;
+            m_steps[0].emitter = foot1;
+            m_steps[0].shake = 5.0f;
+            m_steps[1].trigger = 17.0f;
+            m_steps[1].emitter = foot1;
+            m_steps[1].shake = 5.0f;
+            break;
+        }
+        case 5:   // the stegosaur
+        {
+            m_stepCount = 2;
+            static sInitSoundEffect FootSound1("Foot", "game data\\sounds\\mars\\bluemech\\foot.vag", m_objName, 1);
+
+            sfx->SfxAddSound(&FootSound1, this, 0);
+
+            cSoundEffect *foot1 = sfx->SfxGetSound(this, &String24("Foot"));
+
+            m_steps[0].trigger = 0.0f;
+            m_steps[0].emitter = foot1;
+            m_steps[0].shake = 6.0f;
+            m_steps[1].trigger = 30.0f;
+            m_steps[1].emitter = foot1;
+            m_steps[1].shake = 6.0f;
+            break;
+        }
+        default:
+            m_stepCount = 0;
+            break;
+        }
+    }
+
+    cSkeleton::InitialiseObject();
+
+    if (created == 1) {
+        cRenderObject *ro = m_renderObject;
+        cModel *model = ro->m_model;
+        ro->SetShadowable(1, g_miniShadow542348, 0);
+        model->m_shadowInfo->SetDimensions(*model->m_boundingBox, 1.5f, 1.25f);
+        model->m_shadowInfo->SetNoOffset();
+    }
 }
 
 // cLegoStomperMech::ShutDownObject()  (OG 0x00493240, 0x1a bytes; PS2 0x002f9f50, vtable slot 7) — un-shadow the
@@ -65,7 +248,7 @@ void *cRegisterLegoStomperMech::MakeGameObj(int version, void *initData)
 // cLegoStomperMech::UpdateObject(float)  (OG 0x00493260, 0x152; PS2 UpdateObject__16cLegoStomperMechFf
 // 0x2f9f90, vtable slot 6) -- body-confirmed. Structural twin of cWalkerSkeleton::ProcessFootsteps.
 //
-// Run the cSkeleton base update, then (when stomping is enabled @+0x2a4) advance the stomp cycle. The
+// Run the cSkeleton base update, then (when the walker has footsteps, m_kind @+0x2a4) advance the stomp cycle. The
 // animation is authored at a reference 30 fps, so the current anim time (+0x14 of the entry at
 // skel+0x1e4 -> +0x90) is rescaled by 30/rate, where rate is the anim's own (+0x138) or 30 when there is
 // no anim bound. The "cycle finished" latch (+0x314) clears once time wraps back below the recorded end
@@ -81,7 +264,7 @@ void *cRegisterLegoStomperMech::MakeGameObj(int version, void *initData)
 int cLegoStomperMech::UpdateObject(float dt)
 {
     int r = cSkeleton::UpdateObject(dt);
-    if (m_stompEnabled != 0) {
+    if (m_kind != 0) {
         cAnimPlayer *entry = m_animMaster->m_elems[0];
         // The rate is an INLINE TERNARY, not a named local, and that is load-bearing. The OG's x87 push
         // order is time, rate, 30.0 (`fld [eax+20]` before the branch, then `fld` in each arm, then

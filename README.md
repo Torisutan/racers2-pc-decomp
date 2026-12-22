@@ -22,21 +22,21 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **61.9 %** of game code bytes `###################...........`  
-Byte-identical: **82.4 %** of game functions `#########################.....`
+Byte-identical: **63.1 %** of game code bytes `###################...........`  
+Byte-identical: **82.8 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,946 (82.4 %) | 654,512 (61.9 %) |
+| Byte-identical with the original | 5,972 (82.8 %) | 667,229 (63.1 %) |
 | Reimplemented, accepted near-match | 50 | 28,644 |
-| Written, not yet byte-identical | 132 | 159,741 |
-| Not yet written | 1,087 | 213,729 |
+| Written, not yet byte-identical | 131 | 152,825 |
+| Not yet written | 1,062 | 207,928 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 7 / 0 / 16
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 7 / 0 / 14
 - PS2 functions paired with their PC counterpart: 3,431
 
 <details><summary>Per source file</summary>
@@ -82,7 +82,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/Car.cpp` | 15/15 | 100.0 % |
 | `src/car/CarBuilderMenu.cpp` | 4/4 | 100.0 % |
 | `src/car/CarBuilderOverlays.cpp` | 4/4 | 100.0 % |
-| `src/car/LegoCar.cpp` | 72/78 | 41.2 % |
+| `src/car/LegoCar.cpp` | 83/88 | 74.1 % |
 | `src/car/LegoCarBricks.cpp` | 41/45 | 53.5 % |
 | `src/car/LegoWheel.cpp` | 27/30 | 47.5 % |
 | `src/car/Wheel.cpp` | 19/20 | 56.5 % |
@@ -187,7 +187,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/maths/Bezier.cpp` | 4/4 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
 | `src/maths/Maths.cpp` | 25/30 | 62.2 % |
-| `src/mech/StomperMech.cpp` | 15/15 | 100.0 % |
+| `src/mech/StomperMech.cpp` | 30/30 | 100.0 % |
 | `src/memory/Memory.cpp` | 18/20 | 94.5 % |
 | `src/menu/Menu.cpp` | 88/92 | 31.0 % |
 | `src/menu/MenuCtor.cpp` | 6/6 | 100.0 % |

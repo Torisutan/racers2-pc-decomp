@@ -604,9 +604,9 @@ void cLegoWheel::StoreSubFrameState(const Vector &pos, const Quaternion &rot)
     q *= lean;
 
     p = m_relPos;
-    p.x += m_f294;
-    p.y += m_f298;
-    p.z += m_f29c;
+    p.x += m_modelOffset.x;
+    p.y += m_modelOffset.y;
+    p.z += m_modelOffset.z;
     p -= m_dir2a0;
     Matrix m;
     m = carRender->m_orientation;

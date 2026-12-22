@@ -1802,6 +1802,9 @@ void cLegoCar::SpeedBoost(float amount)
     m_linMomentum += f;
 }
 
+// [inferred] name. 0x00531590 has two readers, SpecialCameraControl and InitialiseObject, which copies it with an integer move.
+static const float CameraTargetScale = 5.0f;   // 0x00531590
+
 // cLegoCar::SpecialCameraControl(cCamera*, int&)  (OG 0x00443c00, 0xc1; PS2 0x00285de0, 204)
 //
 // Ramp the camera pitch toward a speed-dependent target, then hand the whole thing to the racer's
@@ -1822,7 +1825,7 @@ int cLegoCar::SpecialCameraControl(cCamera *cam, int &mode)
     // INITIALISE-THEN-OVERWRITE, not a ternary (the 18h lever). The OG loads 5.0 UNCONDITIONALLY and
     // only then tests the bit, discarding it with `fstp st0` on the 8.0 path -- which is what a local
     // seeded above the branch looks like, not what a conditional expression looks like.
-    float target = 5.0f;
+    float target = CameraTargetScale;
     if ((unsigned char)flags_214 & 4)
         target = 8.0f;
     target = target * f_244;
@@ -2099,815 +2102,375 @@ void cLegoCar::RequestKillMotion(float when)
 void cLegoCar::RepairChassis(float hp)
 {
     chassisHp = hp + chassisHp;
-}// ============================================================================
-// cLegoCar::InitialiseObject()  --  OG 0x004409A0, pc_size 0x1b04 (6,916 B, 1,461 instructions,
-// ONE `ret` at 0x004424A3, frame 0x1300 taken through the alloca probe 0x0051A060, NO frame
-// pointer: EBP = `this` from 0x004409B7 to the epilog, so every local is [esp+disp] (414 sites,
-// 287 distinct displacements) and every field access is [ebp+disp] (118 sites).
-//   oracle  LR2.MAP:16295  `00281750 000024D4 .text cLegoCar::InitialiseObject() (Lego Car.cpp)`
-//   oracle  LR2.MAP:2202   decorated `InitialiseObject__8cLegoCarFv` -> ZERO parameters (`Fv`)
-//   PS2 twin 0x00281750 (9,428 B) -- semantics only; PC retail wins every conflict
-//   evidence docs/evidence/_audit/evidence-004409a0-InitialiseObject-LegoCar-pkt4-2026-10-17.md
-//   layout  docs/evidence/_audit/sinitcarbrickmanager-layout-rec2-2026-10-17.md
-//
-// STATUS 2026-10-17 (imp4): STRUCTURAL DRAFT. It is landing phase by phase in retail program order
-// and each phase below names the OG address range it covers. It is NOT byte-matched and NOT
-// blessed; the measured score lives in the status.json row, not in this comment.
-//
-// WHY THE SIXTEEN GUARDED INITIALISATIONS ARE FUNCTION-LOCAL `static` OBJECTS
-// --------------------------------------------------------------------------
-// The body carries sixteen guard-checked initialisations on TWO guard bytes (0x0056D528 bits
-// 1,2,4,8,10,20,40,80 then a second byte 0x0056E1D0 bits 1,2), each of the shape
-//     mov al,[guard] / test al,<bit> / jne skip / or al,<bit> / mov [guard],al /
-//     mov ecx,&object / call <ctor> / push offset <stub> / call 0x00519F5E / add esp,4
-// and every stub it registers is a 16-byte `c3` + 15 nops (0x00442500..0x00442590, i.e. an EMPTY
-// destructor). MEASURED with this toolchain (a /O2 base-backend probe, 2026-10-17) that is EXACTLY
-// what MSVC 6 emits for a function-local `static` of a class type that has a user-declared
-// destructor: the guard byte is shared per function and takes one bit per static IN DECLARATION
-// ORDER; the atexit thunk body is `ret` padded to 16; an inlined constructor's member stores are
-// rewritten to ABSOLUTE addresses (which is why the stores to 0x0056E188..0x0056E1C8 are absolute
-// and not [ecx+disp]); and `d1 = D("bbb")` compiles to `ctor-into-a-temp / mov ecx,20h / mov
-// esi,eax / mov edi,&d1 / rep movsd`, which is the OG's assignment shape verbatim. So the statics
-// below must keep this declaration order, and their types must carry a destructor.
-
-// The nine .vag path statics are sFileName (include/FileName.h: ctors 0x004A2360 / 0x004A2320 and the
-// empty destructor whose atexit thunk is a lone `ret`). Was the TU-local view sFileName until 2026-12-10.
-#include "InitSoundEffect.h"   // sInitSoundEffect -- the nine InitialiseObject sound descriptors
-#include "FileName.h"
-
-// ---- POD size handles used to SPELL the OG's struct copies ------------------------------
-// Plain int/char arrays, so a copy is a compiler-emit (mov ecx,N / rep movsd) and NOT a ctor call.
-// The comment gives the OG's `mov ecx,N` dword count and the address of the copy.
-struct sCarD10 { int d[10]; };   //  40 B -- `mov ecx,0Ah` at 0x00440A44
-struct sCarD13 { int d[13]; };   //  52 B -- `mov ecx,0Dh` at 0x00440B0D (sInitCObject-shaped record)
-struct sCarD14 { int d[14]; };   //  56 B -- `mov ecx,0Eh` at 0x00440B22
-struct sCarD6  { char b[24]; };  //  24 B -- `mov ecx,6`   (a String24 copied BY VALUE into a record)
-struct sCarD32 { char b[128]; }; // 128 B -- `mov ecx,20h` (an sDirectoryName copied BY VALUE)
-
-// sCarWheelInit -- [INFERRED] the 240-byte wheel-init composite, tiled GAP-FREE by the three source
-// copies measured in the listing: 52 B (0x00440B0D) + 56 B (0x00440B22) + 128 B (0x00440B35) = 236,
-// and the destination runs [esp+0BA0h]..[esp+0C8Fh] = 0xF0, so 4 bytes of tail pad close it. The
-// whole record is then copied into the static (`mov ecx,3Ch` = 60 dwords at 0x00440B4F). Interior
-// field identities inside the first 52/56 bytes are TODO.
-struct sCarWheelInit {
-    sCarD13 init;   // +0x00  52 B   ctl + 24 B name + 24 B owner (include/Object.h:66 layout)
-    sCarD14 phys;   // +0x34  56 B
-    sCarD32 dir;    // +0x6C 128 B
-    int     pad;    // +0xEC
-};
-
-// sCarWheelInitPack -- [INFERRED] the guard-bit-0x01 static spanning 0x0056E098..0x0056E1CC: the
-// 240-byte sCarWheelInit plus SEVENTEEN dwords at 0x0056E188..0x0056E1C8. The 0x134 extent is
-// arithmetic, not a guess -- 0x0056E098 + 0xF0 = 0x0056E188 is the first tail store, 0x0056E1C8 is
-// the last, and the very next .bss byte 0x0056E1D0 is this function's SECOND guard byte.
-struct sCarWheelInitPack {
-    sCarWheelInit wheel;     // +0x000
-    int           tail[17];  // +0x0F0  0x0056E188..0x0056E1C8
-    sCarWheelInitPack();     // inlined by the OG at 0x004409C3..0x00440BE8 -- see below
-    ~sCarWheelInitPack() {}  // EMPTY -- the atexit thunk 0x00442590 is a lone `ret`
-};
-
-
-// The .bss character buffer at 0x00553888 -- ZERO at load time (rec2 section 2; the PS2 counterpart
-// is the "" literal at 0x003A14CC). Owner/identity TODO (rec2 section 9 TODO 2: scan the 321 .text
-// sites holding imm32 0x00553888 for a write). TODO(link): needs a home TU for build_link.py.
-
-// The .rdata "NoName" default name at 0x0053E178 (bytes 4e 6f 4e 61 6d 65 00 verified in retail).
-
-// The 128-byte directory-name template at 0x0056D998 that seeds the wheel-init record. One of TEN
-// such templates this function touches (pkt4 section 6); identity TODO.
-
-// sCarWheelInitPack's constructor -- inlined by the OG across 0x004409C3..0x00440BE8, which is what
-// turns its member stores into absolute-address stores (probe-verified idiom, see the note above).
-// Program order below IS retail program order. The seed values are read out of the retail bytes:
-// 1.0f materialised at [esp+0B8h], 0.5f = 3F000000 at [esp+94h], 0.8f = 3DCCCCCD at [esp+98h].
-inline sCarWheelInitPack::sCarWheelInitPack()
-{
-    int one;                                    // [esp+000000B8h] 0x004409D0
-    one = 0x3F800000;                           // 1.0f, materialised once and re-used through EAX
-
-    // [esp+00000030h] / [esp+0000004Ch] -- two 24-byte frame slots the phase-3 String24 temporaries
-    // (0x00440F43 / 0x00440F51) occupy later. The OG reads their FIRST DWORD here, before any
-    // constructor has written them (0x00440B7B `mov ecx,[esp+30h]`, 0x00440B77
-    // `mov edx,[esp+4Ch]`), i.e. an uninitialised read whose value feeds two of the tail dwords.
-    // Recorded, not hidden: TODO for what the source actually names there.
-    sCarD6 slot30;
-    sCarD6 slot48;
-
-    sCarD13 rec;                                // [esp+00000078h] the sInitCObject-shaped record
-    rec.d[3] = one;                             // 0x004409DB
-    rec.d[0] = 0; rec.d[1] = 0; rec.d[2] = 0;   // 0x004409EB..0x004409F3
-    rec.d[4] = 0; rec.d[5] = 0;                 // 0x004409FA..0x00440A11
-    rec.d[6] = one;                             // 0x00440A18
-    rec.d[7] = 0x3F000000;                      // 0.5f  0x00440A1F
-    rec.d[8] = 0x3DCCCCCD;                      // 0.8f  0x00440A2A
-    rec.d[9] = 0;                               // 0x00440A35
-
-    sCarD14 phys;                               // [esp+000000FCh] -- only its first 40 bytes get a
-    *(sCarD10 *)&phys = *(sCarD10 *)&rec;       // value: 0x00440A44 `mov ecx,0Ah` / rep movsd
-
-    String24 tName("NoName");             // 0x00440AC6 -> [esp+00000154h]
-    *(sCarD6 *)&rec.d[1] = *(sCarD6 *)&tName;   // 0x00440AEB  rec.name  = "NoName"
-    String24 tOwner(DAT_553888);               // 0x00440AD9 -> [esp+0000013Ch]
-    *(sCarD6 *)&rec.d[7] = *(sCarD6 *)&tOwner;  // 0x00440AFB  rec.owner = "" (the 0x00553888 buffer)
-
-    sCarWheelInit composite;                    // [esp+00000BA0h] .. [esp+00000C8Fh]
-    composite.init = rec;                       // 0x00440B0D  `mov ecx,0Dh`
-    composite.phys = phys;                      // 0x00440B22  `mov ecx,0Eh`
-    *(sCarD32 *)&composite.dir = *(sCarD32 *)&gLegoWheelModelFileNames[0];  // 0x00440B35  `mov ecx,20h`
-    composite.pad = 0;                          // 0x00440B48  the 4-byte tail pad of the 0xF0 record
-    wheel = composite;                          // 0x00440B4F  `mov ecx,3Ch` -> the static at 0x0056E098
-
-    // ---- the 17 tail dwords at 0x0056E188..0x0056E1C8, in retail store order ----
-    tail[0] = 0;                                // 0x00440B51
-    tail[1] = 0;                                // 0x00440B57
-    tail[2] = 0;                                // 0x00440B5D
-    tail[9] = 0x3EC00000;                       // 0.375f    0x00440B63
-    tail[10] = 0x47435000;                      // 120000.f  0x00440B6D
-    tail[3] = 0;                                // 0x00440B7D   (EAX/ECX/EDX hold the five zeros)
-    tail[4] = *(int *)&slot48;                  // 0x00440B87
-    tail[11] = 0x45DAC000;                      // 7000.f    0x00440B96
-    tail[12] = 0x3E99999A;                      // 0.3f      0x00440BA0
-    tail[13] = 0x3F400000;                      // 0.75f     0x00440BAA
-    tail[14] = 0x40200000;                      // 2.5f      0x00440BB4
-    tail[15] = 0x3CA3D70A;                      // 0.02f     0x00440BBE  -- a plain STORE. pkt4
-                                                //   section 10 trap 1: 0.02f is NEVER an operand in
-                                                //   this body; spelling it as `x * 0.02f` is wrong.
-    tail[16] = 1;                               // 0x00440BC8
-    tail[5] = 0;                                // 0x00440BD2
-    tail[6] = *(int *)&slot30;                  // 0x00440BD7
-    tail[7] = 0;                                // 0x00440BDD
-    tail[8] = 0;                                // 0x00440BE3
 }
 
-
-
-// cObjectControl -- [view, hoisted-citation] the 4-byte packed control head. The SAME struct is
-// already written out at src/brick/LegoBrickUtils.cpp:60 with the same ten-argument signature, which
-// decodes from the oracle mangling `__ct__14cObjectControlFiiiiUciUciii` (LR2.MAP:629, demangled at
-// LR2.MAP:13939); the body is rowed DONE at 0x00404150 in that TU. It is TU-local there, so it is
-// re-declared here rather than included. TODO: hoist the declaration into a shared header so the two
-// spellings cannot drift (rec2 correction 3 also fixes the "SEVEN-argument" note at
-// include/Object.h:55 -- the ctor takes TEN).
+#include "InitSoundEffect.h"   // sInitSoundEffect -- the nine InitialiseObject sound descriptors
+#include "FileName.h"
 #include "ObjectControlWord.h"   // cObjectControl
-
-// The car's wheel descriptor is its player record's m_wheelData: the OG loads gpRaceData ([0x0053e3c0])
-// and reads [edx + kind*0x344 + 0x36c] = m_players[kind] (+0x4c, stride 0x344) . m_wheelData (+0x320).
-
 #include "SoundInterface.h"  // cSoundInterface::GetSoundSystem(int) -- 0x004AF2F0
-#include "LegoWheel.h"   // cLegoWheel -- the wheel class allocated at 0x00440D0E (0x2C8)
+#include "LegoWheel.h"   // cLegoWheel
 
-// The nine phase-6 sound descriptors are sInitSoundEffect locals (include/InitSoundEffect.h), built by
-// the inlined ctor. MEASURED OG frame slots of the nine SfxAddSound arguments (stride 0x118): idle 0x180,
-// skid 0x298, whoosh 0x3B0, rev 0x4C8, boom 0x5E0, brickLost 0x6F8, pitHum 0x810, chassisBroken 0x928,
-// pitAddBrick 0xA40. Ours (2026-12-10) matches except a rev/idle/brickLost 3-cycle and a frame 24 bytes
-// larger -- MSVC slot assignment, open (journal legocar-init-soundeffects).
-
-// cCarSoundObjVT -- [view, TU-local] view of ONE SOUND OBJECT, the handle slot 17 returns and
-// cLegoCar::soundObjects[0..8] (+0x26C..+0x28C, include/LegoCar.h:130) stores. Four slots pinned, all
-// measured from the retail bytes of phase 7. Same negative control as above for names:
-// cSoundEffect::__vt is LR2.MAP:22115 (`0039D480 00000048`) and its blob in SLES_504.43 is zero at
-// 0x10/0x20/0x24/0x40 (PC +0x8/+0x18/+0x1C/+0x38 plus the documented PS2 +8), so NO name is available.
-// The immediates are the retail operands: +0x8 takes 5C0h/580h/1C0h/180h, +0x18 takes 0,0 then
-// 0.7/0.7 (3F333333h) then 0.9/0.9 (3F666666h), +0x1C takes 0 or 1.0f (3F800000h), +0x38 takes none.
-// -> UNIFIED 30.11.2026 into cSoundEffect (include/SoundEffect.h); slot 14 is StopSound() there (PAL cPS2SoundEffect table).
-
-// ---- TU-local CAST-ONLY views added with phases 8 and 9 of InitialiseObject (2026-10-17, imp7) ----
-// None of the five below declares data, occupies a slot in a shared header, or defines a function, so no
-// object file outside this TU can see them and no vtable is emitted for any of them (they are only ever
-// used as cast targets, exactly like cSoundSpawnVT / cCarSoundObjVT above). Each exists so a vtable SLOT
-// that the retail bytes prove is spelled as a slot instead of a raw [reg+disp].
-
-
-
-
+// cLegoCar::InitialiseObject()  (OG 0x004409a0, 0x1b04; PS2 0x00281750) -- the first time, make the wheels, the brick
+// manager and the sounds. Then place the wheels and set the car's starting values. The names of the statics are PS2's.
 void cLegoCar::InitialiseObject()
 {
-    // 0x004409B9 `mov [esp+10h],ebx` (EBX is zero from the prologue `xor ebx,ebx`). This is the FIRST
-    // local in the frame -- [esp+10h] is the lowest slot MSVC hands out once the four pushes have
-    // landed -- so the DECLARATION ORDER of the two locals below is what pins them toward +0x10/+0x14.
-    // `bodyRan` records whether the guarded block below ran, i.e. whether bit 0x800000 of the inherited
-    // +0x8 was clear: retail stamps it in the block's opening (0x00440C03 `mov [esp+10h],1`) and
-    // compares it against 1 at three later sites (0x00441F87, 0x004422B6, 0x00442356). Its slot is then
-    // REUSED by phase 10 for the brick-count temp (0x00442427 `mov [esp+10h],ecx`, 0x00442431
-    // `fild [esp+10h]`) because the flag is dead after 0x0044235A -- MSVC slot reuse, not a second
-    // variable. DO NOT hoist or merge the two uses.
-    // `wheelIdx` is the SECOND counted loop's index. Unlike phase 2's index, which lives purely in EBX,
-    // this one has a frame slot that the body reloads (0x00442239, 0x004422AD), so it is declared as a
-    // function-scope local rather than a `for (int ...)` index. Whether that declaration is what buys
-    // the slot is a measured question -- the answer is in the status.json row, not here.
-    int bodyRan = 0;
-    int wheelIdx;
+    int created = 0;
 
-    // ---- 0x004409A0..0x00440BF0  guard bit 0x01: the shared wheel-init record ----
-    // Declared FIRST because MSVC hands out the guard bits in declaration order and this one owns
-    // bit 1 (0x004409B5 `test al,1`). Its inlined constructor is the whole guarded block.
-    static sCarWheelInitPack s_wheelInitPack;
+    static sInitWheel WheelIniter(
+        sInitGeneralMobile(
+            sInitCObject(0),
+            sInitMobilePhysics(
+                sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.1f, 0),
+                10.0f, MatDiag(1.0f, 1.0f, 1.0f)),
+            gLegoWheelModelFileNames[0]));
 
-    // ---- 0x00440BF0  the body-wide guard ----
-    // `test dword ptr [ebp+8],800000h / jne 00441F80`: an inherited cCar flag at +0x8. Nearly the
-    // whole body (0x00440BFD..0x00441F7F) is skipped when the bit is set, so the source wraps it in
-    // ONE `if`. Which flag it is stays TODO (pkt4 section 5: +0x8 is "1 test", inherited).
-    if ((m_objControl & 0x00800000) == 0) {
-    bodyRan = 1;                                  // 0x00440C03 `mov dword ptr [esp+10h],1`
+    if ((m_objControl & 0x800000) == 0) {
+        created = 1;
+        kindDescriptor = gpRaceData->m_players[racer->GetPlayerSlot()].m_wheelData;
+        b_248 = 0;
 
-        // ---- 0x00440BFD..0x00440C2C  pick this car's kind descriptor ----
-        int kind = this->racer->m_playerSlot;               // [ebp+000001BCh] -> +0x58, a dword index
-        this->kindDescriptor = gpRaceData->m_players[kind].m_wheelData;   // 0x00440C26 -> this+0x1D0
-        this->b_248 = 0;                                    // 0x00440C2C
-
-        // ---- 0x00440C32..0x00440E33  the four-wheel loop (EBX = 0..3) ----
-        // `inc ebx / cmp ebx,4 / jb 00440C32`. EBX is the loop index for the whole body, which is why
-        // the indexed stores below are spelled `[ebp+ebx*4+1C0h]` / `+24Ch` in the OG.
-        for (int i = 0; i < 4; i++) {
-            float seed = 4.0f;                              // 0x00440C32 fld [005303A4h]
-
-            // 0x00440C38..0x00440C99 -- a four-way switch on the loop index whose arms PAIR UP: the
-            // compiler merged arm 1 into arm 2's tail (case 1 FALLS THROUGH, 0x00440C76 -> 0x00440C80)
-            // and arms 0 and 3 into the other tail (0x00440C5A). Written as a switch so VC6 has the
-            // same shape to fold; if it stops folding, this is a scheduling/source-shape item, not a
-            // logic bug.
+        for (unsigned int i = 0; i < 4; i++) {
             switch (i) {
+            default:
+                WheelIniter.i238 = 0x10;
+                break;
             case 1:
-                s_wheelInitPack.tail[16] = 0x80;                  // 0x00440C76
-                // FALL THROUGH on purpose -- the OG falls into arm 2's store at 0x00440C80.
+                WheelIniter.i238 = 0x20;
+                break;
             case 2:
-                s_wheelInitPack.tail[16] = 0x40;                  // 0x00440D71 (and reached by the fall-in)
-                *(float *)&s_wheelInitPack.tail[1] = seed;                // 0x00440C80 fstp  (shared tail B)
-                s_wheelInitPack.tail[0] = 0;                     // 0x00440C86
-                *(float *)&s_wheelInitPack.tail[2] = 6.0f;                // 0x00440C90
+                WheelIniter.i238 = 0x40;
                 break;
             case 3:
-                s_wheelInitPack.tail[16] = 0x20;                  // 0x00440D80
-                *(float *)&s_wheelInitPack.tail[2] = seed;                // 0x00440C5A fstp  (shared tail A)
-                s_wheelInitPack.tail[0] = 1;                     // 0x00440C60  1.0f
-                s_wheelInitPack.tail[1] = 1;                     // 0x00440C6A  1.0f
-                break;
-            default:
-                s_wheelInitPack.tail[16] = 0x10;                  // 0x00440C4E
-                *(float *)&s_wheelInitPack.tail[2] = seed;                // 0x00440C5A fstp  (shared tail A)
-                s_wheelInitPack.tail[0] = 1;                     // 0x00440C60
-                s_wheelInitPack.tail[1] = 1;                     // 0x00440C6A
+                WheelIniter.i238 = 0x80;
                 break;
             }
 
-            // 0x00440CA6..0x00440CE2 -- the per-wheel parameter block, re-seeded every iteration.
-            // All eight are plain `mov ds:[global],imm32` STORES; the float bit patterns are read out
-            // of the retail bytes (pkt4 section 10).
-            s_wheelInitPack.tail[14] = 0x4019999A;                // 0.6f     0x00440CA6
-            s_wheelInitPack.tail[15] = 0x3CA3D70A;                // 0.02f    0x00440CB0
-            s_wheelInitPack.tail[13] = 0x3E19999A;                // 0.15f    0x00440CBA
-            s_wheelInitPack.tail[10] = 0x46EA6000;                // 30000.f  0x00440CC4
-            s_wheelInitPack.tail[11] = 0x457A0000;                // 4000.f   0x00440CCE
-            s_wheelInitPack.tail[12] = 0x3F19999A;                // 0.6f     0x00440CD8
-            s_wheelInitPack.tail[9] = 0x3EE66666;                // 0.45f    0x00440CE2
-
-            // 0x00440C9A..0x00440D55 -- fill the SHARED wheel-init record, then allocate and construct
-            // one wheel from it. The record is s_wheelInitPack.wheel: +0x04 the String24 name, +0x08
-            // and +0x10 one character each, +0x6C the 128-byte directory. Those offsets are the retail
-            // store addresses (0x0056E09C, 0x0056E0A0, 0x0056E0A8, 0x0056E104) minus the 0x0056E098
-            // record base, so the tiling is witnessed and not inferred.
-            String24 wheelName("Car x Wheel x");  // 0x00440CEC -> [esp+00000B5Ch]
-            *(sCarD6 *)&s_wheelInitPack.wheel.init.d[1] = *(sCarD6 *)&wheelName;  // 0x00440CFD
-            *(char *)&s_wheelInitPack.wheel.init.d[4] = (char)(i + '0');          // 0x00440D16
-            *(char *)&s_wheelInitPack.wheel.init.d[2] = (char)(kind + '0');       // 0x00440D1E
-            sWheelData *desc = gpRaceData->m_players[kind].m_wheelData;   // 0x00440D24..0x00440D45 RE-COMPUTES
-                                                                  // the descriptor instead of reusing
-                                                                  // this->kindDescriptor -- retail
-                                                                  // shape, keep it.
-            *(sCarD32 *)&s_wheelInitPack.wheel.dir =
-                *(sCarD32 *)&gLegoWheelModelFileNames[desc->m_kind];      // 0x00440D55
-
-            cLegoWheel *wheel = (cLegoWheel *) operator new(0x2C8);   // 0x00440D0E/0x00440D57
-            this->wheels[i] = wheel ? new (wheel) cLegoWheel(
-                *(sInitWheel *) &s_wheelInitPack.wheel) : 0;          // 0x00440D6A, 0x00440D91
-
-            // 0x00440D98..0x00440DBA -- a 20-byte per-wheel record, but ONLY when the descriptor's
-            // dword[0] is in 1..8.  This is the ONLY writer of the +0x248 flag outside 0x00440C2C.
-            if (desc->m_kind != 0 && desc->m_kind <= 8) {
-                this->wheelRecords[i] = operator new(0x14);           // 0x00440DA9
-                this->b_248 = 1;                                      // 0x00440DBA
+            if (i < 2) {
+                WheelIniter.steerScale = 1.0f;
+                WheelIniter.brakeTorqueScale = 1.0f;
+                WheelIniter.engineTorqueScale = 4.0f;
+                WheelIniter.tyreGrip = 2.4f;
+                WheelIniter.invWheelInertia = 0.02f;
+            } else {
+                WheelIniter.steerScale = 0.0f;
+                WheelIniter.brakeTorqueScale = 4.0f;
+                WheelIniter.engineTorqueScale = 6.0f;
+                WheelIniter.tyreGrip = 2.4f;
+                WheelIniter.invWheelInertia = 0.02f;
             }
 
-            // 0x00440DC4..0x00440E2F -- `test ebx,ebx / jne 00440E2F`: switch A runs on the FIRST
-            // iteration only. It maps the descriptor enum 1..13 (after `dec`, range-checked with
-            // `cmp eax,0Ch / ja`) onto the seven state-selector values, through the 13-entry table at
-            // 0x004424A4 -- which sits AFTER the body and is NOT part of the extent.
+            WheelIniter.forceLeverScale = 0.15f;
+            WheelIniter.springRate = 30000.0f;
+            WheelIniter.springDamping = 4000.0f;
+            WheelIniter.restLength = 0.6f;
+            WheelIniter.radius = 0.45f;
+
+            WheelIniter.name = String24("Car x Wheel x");
+            WheelIniter.name.d[4] = '0' + racer->GetPlayerSlot();
+            WheelIniter.name.d[12] = '0' + i;
+            WheelIniter.modelFile =
+                gLegoWheelModelFileNames[gpRaceData->m_players[racer->GetPlayerSlot()].m_wheelData->m_kind];
+            wheels[i] = new cLegoWheel(WheelIniter);
+
+            if (kindDescriptor->m_kind != 0 && kindDescriptor->m_kind <= 8) {
+                wheelRecords[i] = new scSphere;
+                b_248 = 1;
+            }
+
             if (i == 0) {
-                switch (desc->m_kind - 1) {
-                case 0:  this->stateSelector = 4; break;   // 0x00440DDD
-                case 1: case 2: case 3:
-                case 4: case 5: case 6:
-                           this->stateSelector = 3; break; // 0x00440DE9 (six table entries, one body)
-                case 7:  this->stateSelector = 1; break;   // 0x00440E25 -- the table routes
-                                             //   index 7 to the DEFAULT arm's body
-                case 8:  this->stateSelector = 0; break;   // 0x00440DF5
-                case 9:  this->stateSelector = 6; break;   // 0x00440E01
-                case 10: this->stateSelector = 0; break;   // 0x00440DF5
-                case 11: this->stateSelector = 2; break;   // 0x00440E19
-                case 12: this->stateSelector = 5; break;   // 0x00440E0D
-                default: this->stateSelector = 1; break;   // 0x00440E25
+                switch (kindDescriptor->m_kind) {
+                case 1:
+                    stateSelector = 4;
+                    break;
+                case 2:
+                case 3:
+                case 4:
+                case 5:
+                case 6:
+                case 7:
+                    stateSelector = 3;
+                    break;
+                case 9:
+                case 11:
+                    stateSelector = 0;
+                    break;
+                case 10:
+                    stateSelector = 6;
+                    break;
+                case 13:
+                    stateSelector = 5;
+                    break;
+                case 12:
+                    stateSelector = 2;
+                    break;
+                default:
+                    stateSelector = 1;
+                    break;
                 }
             }
         }
 
-        // ---- 0x00440E39..0x00440F1C  the sInitCarBrickManager record and the manager spawn ----
-        // rec2 sections 2/4: ONE 0x3C-byte stack record, gap-free tiled, with exactly one reader (the
-        // ctor at 0x0043EB40, `ret 4`, single xref -- the layout is therefore fully determined here.
-        // The retail order is: two String24 temporaries (owner first, then name -- MSVC evaluates args
-        // right-to-left, include/Object.h:62), the 10-arg cObjectControl, the ctl store at REC+0x00
-        // (0x00440EB4), then the two 24-byte `rep movsd` copies (name 0x00440EBB, owner 0x00440ECD),
-        // then operator new(0x78) and the two tail dwords at REC+0x34/+0x38 (0x00440ED1/0x00440ED8).
-        // T1/T2 are two String24 temporaries built BEFORE this record (0x00440E39 -> slot S+0xB58,
-        // 0x00440E4A -> S+0xB88) and NOT consumed by it: rec2 section 2 witnesses their slots are
-        // distinct from this record's. Which later record reads them is TODO -- they are emitted
-        // here purely because the retail ORDER puts them first.
-        String24 tmp1_558("NoName");          // 0x00440E39 -> [S+0xB58]  TODO consumer
-        String24 tmp2_588(DAT_553888);             // 0x00440E4A -> [S+0xB88]  TODO consumer
-        (void) tmp1_558; (void) tmp2_588;
-        void *brickSource = this->brickSource;      // 0x00440E5B `mov ebx,[ebp+00000294h]` -- EBX
-                                                    // holds it across every ctor call below.
-                                                    // include/LegoCar.h now types +0x294 as
-                                                    // `void *brickSource` (spine-legocar-i294-pointer-
-                                                    // field, 2026-10-17, after rec2 correction 2 and
-                                                    // ro1: deref'd at 0x0043ED7D to size an allocation,
-                                                    // re-read in ShutDownObject), so the `void *` cast
-                                                    // that used to be needed here is gone.
-        // T3 then T4, IN THAT ORDER: MSVC evaluates ctor arguments right-to-left, so the OWNER
-        // temporary is built first (0x00440E61, slot S+0xB70) and the NAME second (0x00440E72,
-        // slot S+0x78) -- the same idiom include/Object.h:62 documents for sInitCObject.
-        String24 bmOwner(DAT_553888);              // -> record.owner = the empty buffer
-        // The name is an UNNAMED temporary in the record ctor call below (see there): retail
-        // builds it into the shared 24-byte temp slot [esp+078h] -- the same slot all nine
-        // phase-6 "Empty" temps use -- so its lifetime is a full-expression, not a local.
-        cObjectControl bmCtl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);   // 0x00440E84..0x00440EA1 -- TEN zero
-                                                    // args (rec2 correction 3: the mangled name
-                                                    // __ct__14cObjectControlFiiiiUciUciii is ten,
-                                                    // not the seven include/Object.h:55 claims).
-        // The record's ctl is the ctor's RETURNED dword, re-loaded at 0x00440EA6 `mov eax,[eax]`
-        // and stored at 0x00440EB4 -- rec2 section 2. The packed value is 0 on every path here.
-        // The NAME argument is a TEMPORARY on purpose: sInitCarBrickManager takes
-        // `const String24 &`, String24 has no destructor, so the temp costs no code and its
-        // frame slot is handed back -- retail proves this at 0x00440E77 (the name temp is
-        // built into [esp+078h], the slot the nine "Empty" temps reuse at 0x0044139A etc.).
-        sInitCarBrickManager bmRec(bmCtl.m_flags, String24("NoName"), bmOwner);
-        bmRec.brickSource = brickSource;            // 0x00440ED1 -> REC+0x34
-        bmRec.car = this;                           // 0x00440ED8 -> REC+0x38
+        sInitCarBrickManager brickManagerInit(sInitCObject(0), brickSource, this);
+        brickManager = new cCarBrickManager(&brickManagerInit);
+        brickManager->m_control.flag22 = 1;
 
-        cCarBrickManager *bm = (cCarBrickManager *) operator new(0x78);       // 0x00440ECD/0x00440EDF
-        this->brickManager = bm ? new (bm) cCarBrickManager(&bmRec) : 0;      // 0x0043EB40, 0x00440EFE
+        cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
 
-        // 0x00440F04..0x00440F17 -- set bit 0x400000 in the manager's +0x8 dword, then fetch the
-        // sound system with quality 1. WHICH flag +0x8/0x400000 is stays TODO (no oracle handle for
-        // it; the value is read-modify-written so it is a flag, not an initialiser).
-        this->brickManager->m_objControl |= 0x00400000;            // 0x00440F04/0x00440F0F
-        // 0x00440F12/0x00440F21 -- the getter result is NOT temporary: retail copies it to EBX
-        // (`mov ebx,eax`) and reaches every one of phase 7's 52 vcalls through it. It is spelt as a
-        // local here; retail's EBX residence is a register-allocation question, not a semantic one.
-        cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
+        String24 rev("Rev");
+        String24 idle("Idle");
+        String24 skid("Skid");
+        String24 whoosh("Whoosh");
+        String24 boom("Boom");
+        String24 pitHum("PitHum");
+        String24 pitAddBrick("PitAddBrick");
+        String24 brickLost("BrickLost");
+        String24 chassisBroken("ChassisBroken");
 
-        // ---- 0x00440F1A..0x00440FA4  the nine sound-effect name temporaries ----
-        // Nine `String24(const char*)` ctors, each into its own frame slot, in the retail order -- the
-        // order is load-bearing (it is what fixes the frame slots). Literal addresses are the retail
-        // .rdata bytes, read out of the image: Rev/Idle/Skid/Whoosh/Boom/PitHum/PitAddBrick/
-        // BrickLost/ChassisBroken. Phase 7 hands these to the nine soundObjects[9] vtable calls.
-        String24 sndRev("Rev");            // "Rev"           0x00440F1A
-        String24 sndIdle("Idle");           // "Idle"          0x00440F2D
-        String24 sndSkid("Skid");           // "Skid"          0x00440F3E
-        String24 sndWhoosh("Whoosh");         // "Whoosh"        0x00440F4C
-        String24 sndBoom("Boom");           // "Boom"          0x00440F5A
-        String24 sndPitHum("PitHum");         // "PitHum"        0x00440F68
-        String24 sndPitAddBrick("PitAddBrick");    // "PitAddBrick"   0x00440F76
-        String24 sndBrickLost("BrickLost");      // "BrickLost"     0x00440F87
-        String24 sndChassisBroken("ChassisBroken");  // "ChassisBroken" 0x00440F98
-
-        // ---- 0x00440FA9..0x00440FFC  guard bits 0x02 and 0x04 ----
-        // Two more function-local statics on the SAME guard byte 0x0056D528, so declaration order
-        // still fixes the bits: these take 0x02 (object 0x0056D8F8) and 0x04 (0x0056D530). Both are
-        // DEFAULT-constructed (0x004A2360, not the char* ctor) and both register an empty atexit
-        // thunk (0x00442580 / 0x00442570), which is why the type carries a destructor -> sFileName.
-        static sFileName s_dirRevPath;            // guard 0x02 -> object 0x0056D8F8
-        static sFileName s_dirIdlePath;           // guard 0x04 -> object 0x0056D530
-
-        // ---- 0x00440FFF..0x0044115A  switch B: this car's engine-sound path pair ----
-        // Dispatches on this->stateSelector (+0x228), the value switch A just wrote, through the
-        // SEVEN-entry table at 0x004424D8 (which, like switch A's table, sits AFTER the extent).
-        // Every arm has the SAME shape: build a 128-byte sDirectoryName from a .vag path and ASSIGN
-        // it to the guard-0x02 static (`mov ecx,20h / rep movsd` into 0x0056D8F8 -- the probe-verified
-        // by-value-assignment idiom), then do the same for the guard-0x04 static (0x0056D530). The
-        // arms differ only in the two literal paths, and every one jumps to the shared second ctor
-        // call at 0x0044115A -- so the two assignments really are one common tail, not per-arm code.
-        switch (this->stateSelector) {
+        static sFileName Filename1;
+        static sFileName Filename2;
+        switch (stateSelector) {
         case 0:
-            s_dirRevPath  = sFileName("Game Data\\sounds\\engines\\looped\\2strrev.vag");   // engines/looped/2strrev.vag
-            s_dirIdlePath = sFileName("Game Data\\sounds\\engines\\looped\\2stidle.vag");   // engines/looped/2stidle.vag
+            Filename1 = sFileName("Game Data\\sounds\\engines\\looped\\2strrev.vag");
+            Filename2 = sFileName("Game Data\\sounds\\engines\\looped\\2stidle.vag");
             break;
         case 1:
-            s_dirRevPath  = sFileName("Game Data\\sounds\\engines\\looped\\smaldrev.vag");   // smaldrev.vag
-            s_dirIdlePath = sFileName("Game Data\\sounds\\engines\\looped\\smaldidl.vag");   // smaldidl.vag
-            break;
-        case 2:
-            s_dirRevPath  = sFileName("Game Data\\sounds\\engines\\looped\\revpet1.vag");   // revpet1.vag
-            s_dirIdlePath = sFileName("Game Data\\sounds\\engines\\looped\\idlepet2.vag");   // idlepet2.vag
+            Filename1 = sFileName("Game Data\\sounds\\engines\\looped\\smaldrev.vag");
+            Filename2 = sFileName("Game Data\\sounds\\engines\\looped\\smaldidl.vag");
             break;
         case 3:
-            s_dirRevPath  = sFileName("Game Data\\sounds\\engines\\looped\\revpet2.vag");   // revpet2.vag
-            s_dirIdlePath = sFileName("Game Data\\sounds\\engines\\looped\\idlepet2.vag");   // idlepet2.vag -- SAME literal
-                                                    // address as case 2 (0x005428C8); retail reuses
-                                                    // the string, keep the repeat.
+            Filename1 = sFileName("Game Data\\sounds\\engines\\looped\\revpet1.vag");
+            Filename2 = sFileName("Game Data\\sounds\\engines\\looped\\idlepet2.vag");
             break;
         case 4:
-            s_dirRevPath  = sFileName("Game Data\\sounds\\mars\\ufo02.vag");   // mars/ufo02.vag
-            s_dirIdlePath = sFileName("Game Data\\sounds\\mars\\blueeng.vag");   // mars/blueeng.vag
+            Filename1 = sFileName("Game Data\\sounds\\engines\\looped\\revpet2.vag");
+            Filename2 = sFileName("Game Data\\sounds\\engines\\looped\\idlepet2.vag");
             break;
         case 5:
-            s_dirRevPath  = sFileName("Game Data\\sounds\\engines\\looped\\landyat.vag");   // landyat.vag
-            s_dirIdlePath = sFileName("Game Data\\sounds\\car effects\\looped\\gravel.vag");   // car effects/looped/gravel.vag
+            Filename1 = sFileName("Game Data\\sounds\\mars\\ufo02.vag");
+            Filename2 = sFileName("Game Data\\sounds\\mars\\blueeng.vag");
+            break;
+        case 6:
+            Filename1 = sFileName("Game Data\\sounds\\engines\\looped\\landyat.vag");
+            Filename2 = sFileName("Game Data\\sounds\\car effects\\looped\\gravel.vag");
             break;
         default:
-            s_dirRevPath  = sFileName("Game Data\\sounds\\engines\\looped\\bigdrev.vag");   // bigdrev.vag  -- the `ja` arm
-                                                    // at 0x00441008, so this body covers selector 6 AND
-                                                    // every out-of-range value.
-            s_dirIdlePath = sFileName("Game Data\\sounds\\engines\\looped\\bigdidle.vag");   // bigdidle.vag
+            Filename1 = sFileName("Game Data\\sounds\\engines\\looped\\bigdrev.vag");
+            Filename2 = sFileName("Game Data\\sounds\\engines\\looped\\bigdidle.vag");
             break;
         }
+        static sFileName Filename3("Game Data\\sounds\\car effects\\looped\\gravel.vag");
+        static sFileName Filename4("Game Data\\sounds\\engines\\looped\\rageloop.vag");
+        static sFileName Filename5("Game Data\\sounds\\engines\\looped\\rageboom.vag");
+        static sFileName Filename6("Game Data\\sounds\\common\\pitshum.vag");
+        static sFileName Filename7("Game Data\\sounds\\front end\\newbrick.vag");
+        static sFileName Filename8("Game Data\\sounds\\front end\\newbrick.vag");
+        static sFileName Filename9("Game Data\\sounds\\front end\\delete.vag");
 
-        // ---- 0x00441161..0x0044129E  guard bits 0x08..0x80, then a SECOND guard byte ----
-        // FIVE more statics finish the first guard byte (0x08/0x10/0x20/0x40/0x80 = eight bits used
-        // in total), so MSVC must allocate a new guard byte -- and the OG really does switch to
-        // 0x0056E1D0 at 0x00441249 for the last two (bits 0x01 and 0x02). All seven are built with
-        // the `sDirectoryName(const char*)` ctor (0x004A2320) from a .vag path. NOTE the deliberate
-        // repeat: guard-0x80 (0x0056D478) and second-byte bit-0x01 (0x0056D878) take the SAME
-        // literal 0x005426F4 "newbrick.vag" but are TWO distinct objects -- a second object, not a
-        // second name.
-        static sFileName s_dirGravel("Game Data\\sounds\\car effects\\looped\\gravel.vag");   // guard 0x08 -> 0x0056D2F0
-        static sFileName s_dirRageLoop("Game Data\\sounds\\engines\\looped\\rageloop.vag"); // guard 0x10 -> 0x0056D630
-        static sFileName s_dirRageBoom("Game Data\\sounds\\engines\\looped\\rageboom.vag"); // guard 0x20 -> 0x0056D5B0
-        static sFileName s_dirPitSHum("Game Data\\sounds\\common\\pitshum.vag");  // guard 0x40 -> 0x0056E1D8
-        static sFileName s_dirNewBrick("Game Data\\sounds\\front end\\newbrick.vag"); // guard 0x80 -> 0x0056D478
-        static sFileName s_dirNewBrick2("Game Data\\sounds\\front end\\newbrick.vag");// byte 0x0056E1D0 bit 0x01 ->
-                                                    // 0x0056D878 (0x00441249..0x00441272)
-        static sFileName s_dirDelete("Game Data\\sounds\\front end\\delete.vag");   // byte 0x0056E1D0 bit 0x02 ->
-                                                    // 0x0056D6D8, "front end/delete.vag"
+        sInitSoundEffect revInit(rev, Filename1, m_objName, 1);
+        sInitSoundEffect idleInit(idle, Filename2, m_objName, 1);
+        sInitSoundEffect skidInit(skid, Filename3, m_objName, 1);
+        sInitSoundEffect whooshInit(whoosh, Filename4, m_objName, 1);
+        sInitSoundEffect boomInit(boom, Filename5, m_objName, 1);
+        sInitSoundEffect pitHumInit(pitHum, Filename6, m_objName, 1);
+        sInitSoundEffect pitAddBrickInit(pitAddBrick, Filename7, m_objName, 1);
+        sInitSoundEffect brickLostInit(brickLost, Filename8, m_objName, 1);
+        sInitSoundEffect chassisBrokenInit(chassisBroken, Filename9, m_objName, 1);
 
-        // ---- 0x004412A1..0x00441C15  PHASE 6: the nine sound-spawn records ----
-        // THE "MSVC SLOT-REUSE WALL" WAS A MEASUREMENT ARTIFACT, not a source-shape problem. Measured
-        // from the cached OG listing (tools read of %TEMP%\lr2_match\og_c9ca9f0b900e.txt): there is ONE
-        // array of nine 0x118 records at [esp+180h], and its fill order is index 3,0,1,2,4,6,8,5,7 --
-        // the same order phase 7 consumes them in. The "nine bases 0x230,0x348,... that are not a
-        // clean stride" (imp4's note, and the reason this phase was deferred) are NOT record bases:
-        // 0x230 = rec[0]+0xB0, 0x348 = rec[1]+0xB0, ... they are the NINE +0xB0 SUB-OBJECT addresses,
-        // and 0x4C8/0x578 mix a base with its own sub-object. Every one of them is base + k*0x118 or
-        // base + 0xB0 + k*0x118, so pkt4 section 9's "9 x 0x118 block at [esp+0x230]" is the
-        // sub-object array, and phase 7's [esp+180h]-stride-0x118 argument set is the record array.
-        // Each group is: copy this+0x10 -> +0, copy an effect-name temp -> +0x18, copy a static .vag
-        // dir -> +0x30, default-construct the String24 at +0xB0, fill its scalars, then overwrite it
-        // with a "Empty" temporary built into ONE reused slot ([esp+078h] in all nine groups).
-        // Two store orders occur: six groups write d28/d2c before the 1.0f trio, three groups
-        // (rec2/rec6/rec5) write the 1.0f trio first -- retail source order, kept verbatim per group.
-        // The nine sound-effect descriptors: sInitSoundEffect (include/InitSoundEffect.h; LR2.MAP
-        // SfxAddSound(sInitSoundEffect*,void*,unsigned int)), each built by its INLINED ctor -- the
-        // owner/name/file copies, the default scalars (flagsD8 = 1 is the one non-default) and the
-        // String24("Empty") group temp the nine groups share one slot for. Declared in the measured
-        // build order. Was a hand-filled POD array (sCarSoundRec) until 2026-12-10.
-        sInitSoundEffect revInit(sndRev, s_dirRevPath, m_objName, 1);
-        sInitSoundEffect idleInit(sndIdle, s_dirIdlePath, m_objName, 1);
-        sInitSoundEffect skidInit(sndSkid, s_dirGravel, m_objName, 1);
-        sInitSoundEffect whooshInit(sndWhoosh, s_dirRageLoop, m_objName, 1);
-        sInitSoundEffect boomInit(sndBoom, s_dirRageBoom, m_objName, 1);
-        sInitSoundEffect pitHumInit(sndPitHum, s_dirPitSHum, m_objName, 1);
-        sInitSoundEffect pitAddBrickInit(sndPitAddBrick, s_dirNewBrick, m_objName, 1);
-        sInitSoundEffect brickLostInit(sndBrickLost, s_dirNewBrick2, m_objName, 1);
-        sInitSoundEffect chassisBrokenInit(sndChassisBroken, s_dirDelete, m_objName, 1);
+        sound->SfxAddSound(&revInit, this, 0);
+        sound->SfxAddSound(&idleInit, this, 0);
+        sound->SfxAddSound(&skidInit, this, 0);
+        sound->SfxAddSound(&whooshInit, this, 0);
+        sound->SfxAddSound(&boomInit, this, 0);
+        sound->SfxAddSound(&pitHumInit, this, 0);
+        sound->SfxAddSound(&pitAddBrickInit, this, 0);
+        sound->SfxAddSound(&brickLostInit, this, 0);
+        sound->SfxAddSound(&chassisBrokenInit, this, 0);
 
-        // ---- 0x00441C15..0x00441F7B  phase 7: the sound-system handoff ----
-        // MEASURED census of this block (byte-decode of the retail bytes, not the packet summary):
-        // FIFTY-TWO vcalls -- 9 x slot13(+0x34) + 9 x slot17(+0x44) + 9 x +0x18 + 9 x +0x1C +
-        // 9 x +0x8 + 7 x +0x38. pkt4 section 2 labels this range "38 indirect vtable calls"; the
-        // histogram in its own section 4 (9/9/8+1/8/8/7) sums to 52, so 38 is a miscount in the
-        // packet. Recorded here rather than repeated.
-        // The nine slot13 arguments are NOT in array order. Record base is [email protected],
-        // stride 0x118, and the measured argument order is index 3,0,1,2,4,6,8,5,7 -- a source-order
-        // fact, kept verbatim.
-        snd->SfxAddSound(&revInit, this, 0);   // 0x00441C22  arg at [email protected] = index 3
-        snd->SfxAddSound(&idleInit, this, 0);   // 0x00441C34  [email protected]
-        snd->SfxAddSound(&skidInit, this, 0);   // 0x00441C46  [email protected]
-        snd->SfxAddSound(&whooshInit, this, 0);   // 0x00441C58  [email protected]
-        snd->SfxAddSound(&boomInit, this, 0);   // 0x00441C6A  [email protected]
-        snd->SfxAddSound(&pitHumInit, this, 0);   // 0x00441C7C  [email protected]
-        snd->SfxAddSound(&pitAddBrickInit, this, 0);   // 0x00441C8E  [email protected]
-        snd->SfxAddSound(&brickLostInit, this, 0);   // 0x00441CA0  [email protected]
-        snd->SfxAddSound(&chassisBrokenInit, this, 0);   // 0x00441CB2  [email protected]
+        soundObjects[1] = sound->SfxGetSound(this, &rev);
+        soundObjects[0] = sound->SfxGetSound(this, &idle);
+        soundObjects[2] = sound->SfxGetSound(this, &skid);
+        soundObjects[3] = sound->SfxGetSound(this, &whoosh);
+        soundObjects[4] = sound->SfxGetSound(this, &boom);
+        soundObjects[5] = sound->SfxGetSound(this, &pitHum);
+        soundObjects[6] = sound->SfxGetSound(this, &pitAddBrick);
+        soundObjects[7] = sound->SfxGetSound(this, &brickLost);
+        soundObjects[8] = sound->SfxGetSound(this, &chassisBroken);
 
-        // 0x00441CB5..0x00441D69 -- one sound object per sound name. The name temporaries are the nine
-        // String24 locals built at 0x00440F1A..0x00440FA4 (their slots, minus the push in flight at
-        // each ctor site, are exactly the nine arguments of these calls: 0xBC, 0xD4, 0x30, 0x48, 0x60,
-        // 0x18, 0x168, 0x138, 0x150). NOTE the first two stores are SWAPPED relative to the build
-        // order: Rev lands at +0x270 (index 1) and Idle at +0x26C (index 0). Index = (off - 0x26C)/4.
-        this->soundObjects[1] = snd->SfxGetSound(this, &sndRev);            // 0x00441CC5 -> +0x270
-        this->soundObjects[0] = snd->SfxGetSound(this, &sndIdle);           // 0x00441CDB -> +0x26C
-        this->soundObjects[2] = snd->SfxGetSound(this, &sndSkid);           // 0x00441CEE -> +0x274
-        this->soundObjects[3] = snd->SfxGetSound(this, &sndWhoosh);         // 0x00441D01 -> +0x278
-        this->soundObjects[4] = snd->SfxGetSound(this, &sndBoom);           // 0x00441D14 -> +0x27C
-        this->soundObjects[5] = snd->SfxGetSound(this, &sndPitHum);         // 0x00441D27 -> +0x280
-        this->soundObjects[6] = snd->SfxGetSound(this, &sndPitAddBrick);    // 0x00441D3D -> +0x284
-        this->soundObjects[7] = snd->SfxGetSound(this, &sndBrickLost);      // 0x00441D53 -> +0x288
-        this->soundObjects[8] = snd->SfxGetSound(this, &sndChassisBroken);  // 0x00441D69 -> +0x28C
-
-        // 0x00441D6F..0x00441F7B -- per-object configuration, in retail order. Every call RELOADS the
-        // handle from this+0x26C..+0x28C (`mov ecx,[ebp+...]` immediately before each `mov edx,[ecx]`),
-        // so each line spells the field access again rather than caching a pointer.
-        this->soundObjects[0]->SetVol(0.0f, 0.0f);   // 0x00441D7B
-        this->soundObjects[0]->SetPitch(0.0f);         // 0x00441D88
-        this->soundObjects[0]->SetFlags(0x5C0);        // 0x00441D98
-        this->soundObjects[1]->SetVol(0.0f, 0.0f);   // 0x00441DA7
-        this->soundObjects[1]->SetPitch(0.0f);         // 0x00441DB4
-        this->soundObjects[1]->SetFlags(0x5C0);        // 0x00441DC4
-        this->soundObjects[2]->SetVol(0.0f, 0.0f);   // 0x00441DD3
-        this->soundObjects[2]->SetPitch(0.0f);         // 0x00441DE0
-        this->soundObjects[2]->SetFlags(0x580);        // 0x00441DF0
-        this->soundObjects[2]->StopSound();              // 0x00441DFB
-        this->soundObjects[3]->SetVol(0.7f, 0.7f);   // 0x00441E10  3F333333h x2
-        this->soundObjects[3]->SetPitch(1.0f);         // 0x00441E20  3F800000h
-        this->soundObjects[3]->SetFlags(0x5C0);        // 0x00441E30
-        this->soundObjects[3]->StopSound();              // 0x00441E3B
-        this->soundObjects[4]->SetVol(0.7f, 0.7f);   // 0x00441E50
-        this->soundObjects[4]->SetPitch(1.0f);         // 0x00441E60
-        this->soundObjects[4]->SetFlags(0x1C0);        // 0x00441E70
-        this->soundObjects[4]->StopSound();              // 0x00441E7B
-        this->soundObjects[5]->SetVol(0.7f, 0.7f);   // 0x00441E90
-        this->soundObjects[5]->SetPitch(1.0f);         // 0x00441EA0
-        this->soundObjects[5]->SetFlags(0x580);        // 0x00441EB0
-        this->soundObjects[5]->StopSound();              // 0x00441EBB
-        this->soundObjects[6]->SetVol(0.9f, 0.9f);   // 0x00441ED0  3F666666h x2
-        this->soundObjects[6]->SetPitch(1.0f);         // 0x00441EE0
-        this->soundObjects[6]->SetFlags(0x180);        // 0x00441EF0
-        this->soundObjects[6]->StopSound();              // 0x00441EFB
-        this->soundObjects[7]->SetVol(0.9f, 0.9f);   // 0x00441F10
-        this->soundObjects[7]->SetPitch(1.0f);         // 0x00441F20
-        this->soundObjects[7]->SetFlags(0x180);        // 0x00441F30
-        this->soundObjects[7]->StopSound();              // 0x00441F3B
-        this->soundObjects[8]->SetVol(0.9f, 0.9f);   // 0x00441F50
-        this->soundObjects[8]->SetPitch(1.0f);         // 0x00441F60
-        this->soundObjects[8]->SetFlags(0x180);        // 0x00441F70
-        this->soundObjects[8]->StopSound();              // 0x00441F7B
+        soundObjects[0]->SetVol(0.0f, 0.0f);
+        soundObjects[0]->SetPitch(0.0f);
+        soundObjects[0]->SetFlags(0x5c0);
+        soundObjects[1]->SetVol(0.0f, 0.0f);
+        soundObjects[1]->SetPitch(0.0f);
+        soundObjects[1]->SetFlags(0x5c0);
+        soundObjects[2]->SetVol(0.0f, 0.0f);
+        soundObjects[2]->SetPitch(0.0f);
+        soundObjects[2]->SetFlags(0x580);
+        soundObjects[2]->StopSound();
+        soundObjects[3]->SetVol(0.7f, 0.7f);
+        soundObjects[3]->SetPitch(1.0f);
+        soundObjects[3]->SetFlags(0x5c0);
+        soundObjects[3]->StopSound();
+        soundObjects[4]->SetVol(0.7f, 0.7f);
+        soundObjects[4]->SetPitch(1.0f);
+        soundObjects[4]->SetFlags(0x1c0);
+        soundObjects[4]->StopSound();
+        soundObjects[5]->SetVol(0.7f, 0.7f);
+        soundObjects[5]->SetPitch(1.0f);
+        soundObjects[5]->SetFlags(0x580);
+        soundObjects[5]->StopSound();
+        soundObjects[6]->SetVol(0.9f, 0.9f);
+        soundObjects[6]->SetPitch(1.0f);
+        soundObjects[6]->SetFlags(0x180);
+        soundObjects[6]->StopSound();
+        soundObjects[7]->SetVol(0.9f, 0.9f);
+        soundObjects[7]->SetPitch(1.0f);
+        soundObjects[7]->SetFlags(0x180);
+        soundObjects[7]->StopSound();
+        soundObjects[8]->SetVol(0.9f, 0.9f);
+        soundObjects[8]->SetPitch(1.0f);
+        soundObjects[8]->SetFlags(0x180);
+        soundObjects[8]->StopSound();
     }
 
-    // ---- 0x00441F82..0x0044203B  PHASE 8: base init, shield hook, physics reset ----
-    // The BASE-class init is NOT at the top of the body: retail calls cCar::InitialiseObject here, AFTER
-    // the guarded block, and this is the only call to 0x004C7CB0 in the function (pkt4 section 2).
-    // The `xor ebx,ebx` at 0x00441F7E (last instruction of the guarded block) and the
-    // `mov [esp+14h],ebx` at 0x00442044 are the SAME zero: retail materialises the loop counter's zero
-    // once and pushes THAT register as the 0.0f argument at 0x00441FA1, which is why the push reads as a
-    // register and not as an immediate.
-    cCar::InitialiseObject();                                 // 0x004C7CB0, view include/Car.h:27
-    if (bodyRan == 1) {                                       // 0x00441F87 `cmp [esp+10h],1 / jne`
-        if (racer->CanHaveShield() == 1) { // 0x00441F94 -> 0x0044B060
-            gTheGameManager.AddToShieldAnimator(              // 0x00441FA8 -> 0x0045E930
-                m_renderObject, 0.0f);   // 0x00441F9E, inherited cCar +0x48
-        }
-    }
-    this->brickManager->InitialiseObject();     // 0x00441FB5 `call [edx+10h]` = cObject slot 4
+    cCar::InitialiseObject();
+    if (created == 1 && racer->CanHaveShield() == 1)
+        gTheGameManager.AddToShieldAnimator(m_renderObject, 0.0f);
+    brickManager->InitialiseObject();
 
-    // 0x00441FB8..0x0044203B -- reset the physics sub-object at +0x58. Its vptr is stored there by the
-    // ctor (0x0044092A), so the receiver is `lea esi,[ebp+58h]` and the two vcalls are [eax+20h] /
-    // [edx+24h]. The temporaries are frame slots [esp+0ACh] (16 bytes: 0,0,0,1.0f) and [esp+0ECh]
-    // (12 bytes: 0,0,0). NOTE the reference to the 12-byte one is pushed at 0x00441FF6 BEFORE its three
-    // stores at 0x00441FF9..0x0044200F, and that push is exactly why the stores print as +F0/+F4/+F8 --
-    // ESP has already moved by 4. The 16-byte one has x/y/z written through the scratch slots
-    // [esp+30h]/[esp+34h]/[esp+38h] (store, reload, store) while the fourth dword is a direct immediate;
-    // that asymmetry is VC6's choice for a three-zero group and is residual for this row.
-    {
-        Quaternion upright;                                // [esp+0ACh] 0x00441FB8..0x00442021
-        upright.x = 0.0f; upright.y = 0.0f; upright.z = 0.0f; upright.w = 1.0f;
-        Vector origin(0.0f, 0.0f, 0.0f);                   // [esp+0ECh] 0x00441FF9..0x0044200F
-        SetPosition(origin);                               // 0x0044202C (inherited cMobilePhysics slot 8; lea esi,[ebp+58h] at 0x00441FD7) `call [eax+20h]`
-        SetOrientation(upright);                     // 0x0044203B `call [edx+24h]`
-    }
+    Vector position(0.0f, 0.0f, 0.0f);
+    Quaternion orientation(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+    SetPosition(position);
+    SetOrientation(orientation);
+    SetPhysicsGroup(racer->m_i60);
+    kindDescriptor = gpRaceData->m_players[racer->GetPlayerSlot()].m_wheelData;
+    f_224 = 0.3f;
+    m_seatPos = kindDescriptor->m_seat;
 
-    // ---- 0x0044203E..0x0044209B  re-seed the descriptor, the 0.3f default and the +0x208 record ----
-    // The descriptor POINTER is recomputed from scratch here -- 0x00442051..0x0044206A repeats the
-    // `kind * 209` LEA/SHL ladder of 0x00440C0E..0x00440C1F instruction for instruction -- and re-stored
-    // to +0x1D0, and `this->racer` is LOADED TWICE (0x0044203E and 0x00442051) rather than cached.
-    // Spelled the same way: retail re-reads, so this does too.
-    m_physGroup = this->racer->m_i60;                    // 0x00442048/0x0044204B (cMobilePhysics +0x9c)
-    int kind2 = this->racer->m_playerSlot;                        // 0x00442057
-    sWheelData *kd = gpRaceData->m_players[kind2].m_wheelData;
-    this->f_224 = 0.3f;                                   // 0x00442071
-    this->kindDescriptor = kd;                            // 0x0044207D
-    m_seatPos = kd->m_seat;   // 0x00442086..0x00442099 (3 dwords)
-
-    // ---- 0x0044209C..0x00442355  PHASE 9: the second counted loop (EBX = 0..3) ----
-    // `inc ebx / cmp ebx,4 / mov [esp+14h],ebx / jb 0044209C` at 0x00442348..0x00442350, i.e. a
-    // bottom-tested four-trip loop like phase 2's, but with the index spilled to a frame slot.
-    for (wheelIdx = 0; wheelIdx < 4; wheelIdx++) {
-        sWheelData *d = this->kindDescriptor;  // 0x0044209C, one load per iteration
-        cLegoWheel *wheel = this->wheels[wheelIdx];            // 0x004420A2 `[ebp+ebx*4+1C0h]`
-        int n = d->m_kind;                                        // 0x004420A9
-        float u, v;
-
-        // 0x004420A9..0x00442124 -- the descriptor range test (`cmp ecx,2 / jl` then `cmp ecx,8 / jg`,
-        // BOTH bounds inclusive) picks between two FOUR-ARM switches on the index. The arms are SHARED
-        // between the two switches -- the tails at 0x0044210D and 0x004420E9 are entered from both -- so
-        // the four arm bodies below repeat verbatim with a different index-to-arm mapping, and the
-        // mapping really does swap between the two branches. Values are the four sign combinations of
-        // (f10,f04) and (f18,f0C); `u` lands at [esp+18h], the reload of [eax+8] at [esp+1Ch], `v` at
-        // [esp+20h].
-        if (n >= 2 && n <= 8) {
-            switch (wheelIdx) {
-            case 0:  u = d->m_spread.x + d->m_offset.x; v = d->m_spread.z + d->m_offset.z; break;  // 0x0044210D + 0x00442117
-            case 1:  u = d->m_offset.x - d->m_spread.x; v = d->m_offset.z - d->m_spread.z; break;  // 0x004420C1 + 0x004420CE
-            case 2:  u = d->m_spread.x + d->m_offset.x; v = d->m_offset.z - d->m_spread.z; break;  // 0x004420E9
-            default: u = d->m_offset.x - d->m_spread.x; v = d->m_spread.z + d->m_offset.z; break;  // 0x004420C1 + 0x00442117
+    for (unsigned int i = 0; i < 4; i++) {
+        cLegoWheel *wheel = wheels[i];
+        Vector offset;
+        if (kindDescriptor->m_kind >= 2 && kindDescriptor->m_kind <= 8) {
+            switch (i) {
+            default:
+                offset.x = kindDescriptor->m_offset.x - kindDescriptor->m_spread.x;
+                offset.z = kindDescriptor->m_offset.z + kindDescriptor->m_spread.z;
+                break;
+            case 0:
+                offset.x = kindDescriptor->m_offset.x + kindDescriptor->m_spread.x;
+                offset.z = kindDescriptor->m_offset.z + kindDescriptor->m_spread.z;
+                break;
+            case 3:
+                offset.x = kindDescriptor->m_offset.x - kindDescriptor->m_spread.x;
+                offset.z = kindDescriptor->m_offset.z - kindDescriptor->m_spread.z;
+                break;
+            case 2:
+                offset.x = kindDescriptor->m_offset.x + kindDescriptor->m_spread.x;
+                offset.z = kindDescriptor->m_offset.z - kindDescriptor->m_spread.z;
+                break;
             }
         } else {
-            switch (wheelIdx) {
-            case 0:  u = d->m_offset.x - d->m_spread.x; v = d->m_spread.z + d->m_offset.z; break;  // 0x004420E1 -> 0x00442113/117
-            case 1:  u = d->m_spread.x + d->m_offset.x; v = d->m_spread.z + d->m_offset.z; break;  // 0x0044210D + 0x00442117
-            case 2:  u = d->m_offset.x - d->m_spread.x; v = d->m_offset.z - d->m_spread.z; break;  // 0x004420FB
-            default: u = d->m_spread.x + d->m_offset.x; v = d->m_offset.z - d->m_spread.z; break;  // 0x004420E9
+            switch (i) {
+            default:
+                offset.x = kindDescriptor->m_offset.x - kindDescriptor->m_spread.x;
+                offset.z = kindDescriptor->m_offset.z + kindDescriptor->m_spread.z;
+                break;
+            case 1:
+                offset.x = kindDescriptor->m_offset.x + kindDescriptor->m_spread.x;
+                offset.z = kindDescriptor->m_offset.z + kindDescriptor->m_spread.z;
+                break;
+            case 2:
+                offset.x = kindDescriptor->m_offset.x - kindDescriptor->m_spread.x;
+                offset.z = kindDescriptor->m_offset.z - kindDescriptor->m_spread.z;
+                break;
+            case 3:
+                offset.x = kindDescriptor->m_offset.x + kindDescriptor->m_spread.x;
+                offset.z = kindDescriptor->m_offset.z - kindDescriptor->m_spread.z;
+                break;
             }
         }
-        float rec298 = d->m_offset.y;                            // 0x0044211D `mov eax,[eax+8]`
+        offset.y = kindDescriptor->m_offset.y;
 
-        // 0x00442128..0x004421D7 -- a second FOUR-ARM switch on the index, over the three-dword group
-        // that lands BOTH at wheel+0x2A0 and at the globals 0x0056E0CC..0x0056E0D4. In ADDRESS order the
-        // DEFAULT arm comes FIRST (0x00442133) and index 0 LAST (0x004421A8): MSVC built a decision tree
-        // (`dec eax / je` three times), not a jump table, and gave every arm its OWN scratch triple
-        // ([esp+30h], [esp+48h], [esp+60h], [esp+0D4h]) feeding one shared tail. The single `dir` below
-        // is the honest C; whether VC6 splits it into four slot triples the way retail does is measured.
-        Vector dir;
-        switch (wheelIdx) {
-        case 0:  dir = Vector( 0.8f, 0.0f,  1.5f); break;   // 0x004421A8  3F4CCCCD / 0 / 3FC00000
-        case 1:  dir = Vector(-0.8f, 0.0f, -1.5f); break;   // 0x00442182  BF4CCCCD / 0 / BFC00000
-        case 2:  dir = Vector( 0.8f, 0.0f, -1.5f); break;   // 0x0044215C  3F4CCCCD / 0 / BFC00000
-        default: dir = Vector(-0.8f, 0.0f,  1.5f); break;   // 0x00442133  BF4CCCCD / 0 / 3FC00000
+        Vector mount;
+        switch (i) {
+        default:
+            mount = Vector(-0.8f, 0.0f, 1.5f);
+            break;
+        case 1:
+            mount = Vector(0.8f, 0.0f, 1.5f);
+            break;
+        case 2:
+            mount = Vector(-0.8f, 0.0f, -1.5f);
+            break;
+        case 3:
+            mount = Vector(0.8f, 0.0f, -1.5f);
+            break;
+        }
+        wheel->m_dir2a0 = mount;
+        wheel->m_modelOffset = offset;
+        WheelIniter.mobilePhysics.pos = mount;
+
+        wheel->InitialiseObject();
+        wheel->LinkToParent(this, 0);
+
+        if (b_248) {
+            cCollisionShell *shell = wheel->cMobilePhysics::m_collObj->m_shell;
+            if (shell->m_shape.m_numSpheres < 1) {
+                shell->m_shape.m_spheres = wheelRecords[i];
+                shell->m_shape.m_numSpheres = 1;
+            }
+            shell->m_shape.m_spheres[0].centre = Vector(0.0f, 0.0f, 0.0f);
+            shell->m_shape.m_spheres[0].radius = 0.5f;
+            shell->m_shape.m_spheres[0].radiusSquared = 0.2f;
         }
 
-        // Retail order: the direction triple to wheel+0x2A0..0x2A8, then the three scalars into
-        // wheel+0x294/0x298/0x29C, and only THEN the same triple to the globals -- the globals are the
-        // last use of `dir`, and they keep the value from the LAST iteration only.
-        wheel->m_dir2a0 = dir;               // 0x004421E8..0x004421ED
-        wheel->m_f294 = u;                  // 0x004421F6  (the +0x294 group is WHEEL
-                                                        // relative -- ESI = wheels[wheelIdx], see the
-                                                        // citation-void note at include/LegoCar.h:152)
-        wheel->m_f298 = rec298;               // 0x00442200
-        wheel->m_f29c = v;                  // 0x00442207
-        *(Vector *) &s_wheelInitPack.wheel.phys = dir;   // 0x0044220A..0x00442215 -> 0x0056E0CC = pack+0x34
-
-        wheel->InitialiseObject();    // 0x0044221F `call [edx+10h]` = cObject slot 4
-        wheel->LinkToParent(this, 0);   // 0x00442227 -> cObject::LinkToParent 0x004A3040, ret 8
-
-        // 0x0044222C..0x004422AB -- only when the per-wheel record set was built (b_248, the ONLY other
-        // writer of which is 0x00440DBA). The object at wheel+0x60 keeps a clamp counter at +0x14 and a
-        // block pointer at +0x0C; the block is stamped with the record for THIS index, then zeroed and
-        // given 0.5f / 0.2f. Retail RE-LOADS [eax+0Ch] before every use (0x00442256, 0x00442297,
-        // 0x004422A1) instead of caching it, and materialises the three zeros as a Vector TEMPORARY at
-        // [esp+0BCh..0C4h] and copies it memberwise (0x00442259..0x00442294) -- a plain `p->x = 0.0f`
-        // spelling gives three direct zero stores instead, so the temporary is the shape that matches.
-        if (this->b_248) {
-            int *ro = *(int **) (wheel + 0x60);
-            if (ro[0x14 / 4] < 1) {                      // 0x00442244 `cmp [eax+14h],1 / jge`
-                void *rec = this->wheelRecords[wheelIdx]; // 0x00442249 (loaded BEFORE the two stores)
-                ro[0x14 / 4] = 1;                         // 0x00442250
-                ro[0x0C / 4] = (int) rec;                 // 0x00442253
-            }
-            *(Vector *) *(void **) (wheel + 0x60 + 0x0C) = Vector(0.0f, 0.0f, 0.0f);
-            *(float *) ((char *) *(void **) (wheel + 0x60 + 0x0C) + 0x0C) = 0.5f;   // 0x0044229A
-            *(float *) ((char *) *(void **) (wheel + 0x60 + 0x0C) + 0x10) = 0.2f;   // 0x004422A4
+        if (created == 1) {
+            if (kindDescriptor->m_kind <= 8 && gpRenderer->UsesShadowVolumes() == 1)
+                wheel->m_renderObject->SetShadowable(1, 0, 1);
+            if (racer->CanHaveShield() == 1)
+                gTheGameManager.AddToShieldAnimator(wheel->m_renderObject, 0.0f);
         }
 
-        // 0x004422B6..0x00442303 -- the shield hook AGAIN, this time for the WHEEL's render object, and
-        // gated on THREE things: this body ran, the descriptor count is <= 8, and the renderer says
-        // shadow volumes are on. Retail keeps the constant 1 in EDI (0x0044223D / 0x004422B1) and
-        // compares against it; the descriptor count is RE-READ from +0x1D0 (0x004422BC), not cached.
-        if (bodyRan == 1) {
-            if (this->kindDescriptor->m_kind <= 8) {
-                if (gpRenderer->UsesShadowVolumes() == 1) {   // 0x004422CF +0x190
-                    wheel->m_renderObject
-                        ->SetShadowable(1, 0, 1);         // 0x004422E0 -> 0x004AA260
-                }
-            }
-            if (racer->CanHaveShield() == 1) {   // 0x004422EB -> 0x0044B060
-                gTheGameManager.AddToShieldAnimator(      // 0x004422FF -> 0x0045E930
-                    wheel->m_renderObject, 0.0f);
-            }
-        }
-
-        // 0x00442304..0x00442345 -- wheel+0xF4 = -4, then the bit edit. THE SHAPE IS LOAD-BEARING:
-        // retail loads the flags word ONCE into EAX (0x00442319, after the `cmp eax,8` has already set
-        // the flags it needs), modifies the REGISTER, stores it, and then TESTS THE REGISTER IT JUST
-        // WROTE (`test al,8` at 0x00442339 / 0x00442324, with the branch taken only after the store at
-        // 0x0044233B / 0x00442326). So the inner test is on the new value and there is no second load.
-        // Both arms merge into the SAME tail at 0x00442340 (`or eax,2000000h` + store).
-        wheel->m_physGroup = -4;                     // 0x00442304
-        unsigned int wf = wheel->m_objControl;   // 0x00442319
-        if (this->kindDescriptor->m_kind > 8) {          // 0x0044230E..0x0044231C, re-read
-            if ((wf & 8u) == 0) {                         // 0x0044232D..0x00442335
-                wf |= 8u;
-                wheel->m_objControl = wf;    // 0x0044233B
-                if ((wf & 8u) == 0) {                     // 0x00442339/0x0044233E -- re-test of the
-                    wf |= 0x02000000u;                    //   register, not of the field
-                    wheel->m_objControl = wf; // 0x00442345
-                }
-            }
-        } else {
-            if (wf & 8u) {                                // 0x0044231E..0x00442320
-                wf &= ~8u;
-                wheel->m_objControl = wf;    // 0x00442326
-                if ((wf & 8u) == 0) {                     // 0x00442324/0x00442329
-                    wf |= 0x02000000u;
-                    wheel->m_objControl = wf; // 0x00442345 (the shared tail)
-                }
-            }
-        }
+        wheel->m_physGroup = -4;
+        if (kindDescriptor->m_kind <= 8)
+            wheel->m_control.SetSleepingRender(0);
+        else
+            wheel->m_control.SetSleepingRender(1);
     }
 
-    // 0x00442356..0x00442363 -- the flag local's LAST use. Retail compares [esp+10h] against EDI (which
-    // the loop set to 1 at 0x0044223D / 0x004422B1). ManageTextureAnimation takes the flag FIRST: the
-    // pushes are `push eax` (0x00442361) then `push edi` (0x00442362), and the last push is the first
-    // parameter -- so this is (1, this+0x48), not (0, ...).
-    if (bodyRan == 1)
+    if (created == 1)
         ManageTextureAnimation(1, m_renderObject);
 
-    // ---- 0x00442368..0x004424A3  phase 10: the tail ----
-    // 0x00442368..0x004423AA -- cross-link the four wheels in PAIRS: wheel[k]+0x27C gets its partner.
-    // The pairs are (0,1) then (2,3) and every store RELOADS both pointers (the OG re-issues
-    // `mov ecx,[ebp+1C0h]` etc. before each store), so nothing is cached here. +0x27C is a cLegoWheel
-    // is cWheel::m_partnerWheel (include/Wheel.h).
-    this->wheels[0]->m_partnerWheel = this->wheels[1];   // 0x00442368..0x00442374
-    this->wheels[1]->m_partnerWheel = this->wheels[0];   // 0x0044237A..0x00442386
-    this->wheels[2]->m_partnerWheel = this->wheels[3];   // 0x0044238C..0x00442398
-    this->wheels[3]->m_partnerWheel = this->wheels[2];   // 0x0044239E..0x004423AA
+    wheels[0]->m_partnerWheel = wheels[1];
+    wheels[1]->m_partnerWheel = wheels[0];
+    wheels[2]->m_partnerWheel = wheels[3];
+    wheels[3]->m_partnerWheel = wheels[2];
 
-    // 0x004423B0..0x004423EA -- the racer's parameters. retail loads the racer pointer ONCE into EAX
-    // (0x004423B0) and reads +0x7C/+0x74/+0x78 off it; the first read is DOUBLED by
-    // `fadd st(0),st`, which is what VC6 emits for x + x (a `* 2.0f` spelling draws an fmul instead --
-    // measured), so the addition spelling is the one that matches the bytes.
-    this->i_1dc = -1;                                      // 0x004423B8
-    this->m_groundedWheels = 0;                            // 0x004423C2
-    this->i_1e0 = 0;                                       // 0x004423C8
-    float rr = this->racer->m_cornerSpeedBias;   // 0x004423CE  fld [eax+7Ch]
-    this->f_218 = rr + rr;                                 // 0x004423D1 fadd st(0),st / 0x004423D8 fstp
-    // RESIDUAL, MEASURED 2026-10-17 (imp5), NOT source-order: VC6 turns the two plain float copies
-    // below into `mov ecx,[eax-112] / mov [ebp+540],ecx` pairs while retail keeps
-    // `fld [eax+74h] / fstp [ebp+21Ch]`, and it also hoists `add eax,0E4h` to directly after the
-    // `fadd` instead of retail's 0x00442435. Moving this statement to the END of phase 10 was tried
-    // and measured WORSE (skeleton 41.8 vs 42.2) without changing either shape, so both are left as
-    // compiler-choice residue: the copy form is VC6's /O2 float-copy folding and the hoist is its
-    // scheduler. Six instructions of the ~80-instruction tail.
-    this->f_21c = this->racer->m_f74;// 0x004423DE..0x004423E1
-    this->f_220 = this->racer->m_f78;// 0x004423E7..0x004423EA
+    m_groundedWheels = 0;
+    i_1dc = -1;
+    i_1e0 = 0;
+    f_218 = racer->m_cornerSpeedBias * 2.0f;
+    f_21c = racer->GetGrip();
+    f_220 = racer->GetArmour();
+    f_2b8 = 3.0f;
+    f_2b4 = 12.0f;
+    f_2b0 = f_2b8 + f_2b4;
+    chassisHp = f_2b0;
+    f_240 = CameraTargetScale;
 
-    // 0x004423F0..0x00442416 -- the four handling defaults then the seeded float. 15.0f is stored
-    // TWICE and retail materialises it once into ECX (0x004423D3) and reuses it, which is what VC6
-    // does with a repeated literal; 3.0f/12.0f appear once each and stay immediate stores.
-    this->f_2b8 = 3.0f;                                    // 0x004423F0
-    this->f_2b4 = 12.0f;                                   // 0x004423FA
-    this->f_2b0 = 15.0f;                                   // 0x00442404
-    this->chassisHp = 15.0f;                               // 0x0044240A  (+0x2BC)
-    this->f_240 = 5.0f;                                    // 0x00442410 -- `mov ecx,ds:[00531590h]`
-                                                           // and 0x00531590 holds 5.0f in the retail
-                                                           // .rdata (bytes 00 00 A0 40), which is why
-                                                           // the store reads a pool dword and not an
-                                                           // immediate.
-    // 0x0044241C..0x0044246A -- 12.0f divided by the brick count. The brick manager is at +0x298 and
-    // its count is +0x60 (include/LegoCarBricks.h:114 `m_brickCount`). retail tests the loaded value
-    // against zero and re-stores zero on the equal path (`cmp ecx,edx / mov [esp+10h],ecx / jne /
-    // mov [esp+10h],edi`) -- a redundant normalisation, kept because the bytes show it. The quotient
-    // then sits in ST(0) across FOUR integer stores before the `fstp`, so the division is written
-    // first and its result stored last.
-    int nBricks = ((cCarBrickManager *) this->brickManager)->m_brickCount;   // 0x0044241C/0x00442422
-    float scale = 12.0f / (float) (nBricks != 0 ? nBricks : 0);  // 0x0044242B fild, 0x0044244C fdivr
-                                                                // [00530928h] = 12.0f
-    this->f_2a4 = 0;                                       // 0x0044243A
-    this->m_surfaceProps = &this->racer->m_surfaceFX;       // 0x00442435..0x00442440
-                                                           // +0x1D4 is typed float in
-                                                           // include/LegoCar.h:93 but retail stores a
-                                                           // POINTER here, hence the raw store. TODO
-                                                           // (spine): the field type is wrong.
-    this->f_2a8 = 0.0f;                                    // 0x00442452
-    this->f_2ac = 0.0f;                                    // 0x00442458
-    this->f_230 = 0.0f;                                    // 0x0044245E
-    this->f_22c = 0.0f;                                    // 0x00442464
-    this->f_2c0 = scale;                                   // 0x0044246A  fstp
+    int count = brickManager->m_brickCount;
+    if (count == 0)
+        count = 1;
+    f_2c0 = (f_2b0 - f_2b8) / count;
+    f_2a4 = 0.0f;
+    f_2a8 = 0.0f;
+    f_2ac = 0.0f;
+    f_230 = 0.0f;
+    f_22c = 0.0f;
+    m_surfaceProps = &racer->m_surfaceFX;
 
-    // 0x00442446 + 0x00442470..0x00442495 -- the last float of the body, from the +0x294 object:
-    //     (p[+0x20] - p[+0x14]) * 0.15f, stored, then clamped down to 1.0f if it exceeds 1.0.
-    // 0x0052FA14 = 0.15f and 0x0052F2D0 = 1.0f in the retail .rdata. The clamp keeps the `fst`
-    // (store WITHOUT pop) shape: retail stores the value, leaves it in ST(0) for the `fcomp`, and only
-    // overwrites the field on the taken path -- which is what a separate assignment plus a comparison
-    // of the same local compiles to.
-    void *src294 = this->brickSource;                      // 0x00442446 `mov eax,[ebp+00000294h]`
-    float clamp = (*(float *) ((char *) src294 + 0x20)     // 0x00442470 fld [eax+20h]
-                 - *(float *) ((char *) src294 + 0x14))    // 0x00442473 fsub [eax+14h]
-                 * 0.15f;                                  // 0x00442476 fmul [0052FA14h]
-    this->f_244 = clamp;                                   // 0x0044247C fst (NOT fstp)
-    if (clamp > 1.0f) {                                    // 0x00442482 fcomp [0052F2D0h] + fnstsw
-        this->f_244 = 1.0f;                                // 0x0044248F  (taken when ST > 1.0)
-    }
-    // 0x00442499..0x004424A3 is the single epilog (pop edi/esi/ebp/ebx, add esp,1300h, ret) and needs
-    // no source. Phases 8 and 9 (0x00441F82..0x00442355) remain unwritten between phase 7 and this.
+    f_244 = 0.15f * (brickSource->m_boundsMax.z - brickSource->m_boundsMin.z);
+    if (f_244 < 1.0f)
+        f_244 = 1.0f;
 }
 
 // cLegoCar::StoreSubFrameState(const Vector&,const Quaternion&)  (OG 0x004436e0, 0xa8; PS2 0x00285600) -- the

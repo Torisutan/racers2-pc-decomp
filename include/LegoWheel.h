@@ -65,9 +65,7 @@ struct cLegoWheel : cWheel {
     // Extent 0x2c8 is GetObjectSize 0x0044b350 and the `operator new(0x2C8)` in cLegoCar 0x00440D0E.
     // +0x294..+0x2ab: per-wheel placement written by cLegoCar::InitialiseObject 0x004421E8..0x00442207
     // (dir triple first, then the three scalars). Names [inferred]; roles TODO.
-    float  m_f294;                  // +0x294 u
-    float  m_f298;                  // +0x298 sWheelData::m_offset.y
-    float  m_f29c;                  // +0x29c v
+    Vector m_modelOffset;           // +0x294 where the wheel is drawn on the car, from sWheelData [inferred name]
     Vector m_dir2a0;                // +0x2a0 direction triple
     int   m_i2ac;                   // +0x2ac zeroed by the ctor 0x0044b2f0 and InitialiseObject 0x0044bdc0
                                     //        (PS2 0x00353420). Role unknown.

@@ -33,10 +33,11 @@ struct sStomperStep {
 struct cLegoStomperMech : cSkeleton {
     cLegoStomperMech(sInitLegoStomperMech &init); // 0x00491a60
     int  GetObjectSize();   // 0x00491aa0 (PS2 cLegoStomperMech::GetObjectSize) -- return 0x31c
+    void InitialiseObject();     // 0x00491ab0 (slot 4) footstep sounds and step table by kind of walker
     void ShutDownObject();       // 0x00493240 (slot 7) un-shadow render obj @+0x48 + cSkeleton base teardown
     int  UpdateObject(float dt);  // 0x00493260 (slot 6) advance the stomp cycle + camera shake
 
-    int          m_stompEnabled;    // +0x2a4  non-zero: UpdateObject runs the stomp cycle (not set by the ctor)
+    int          m_kind;            // +0x2a4  which walker, by its name: 1 blue mech, 2 hopper, 3 beast, 4 t-rex, 5 stegosaur, 0 none [inferred]
     int          m_stepCount;       // +0x2a8  ctor 0; step index wraps here
     int          m_stepIndex;       // +0x2ac  ctor 0; current step
     int          _unk2b0;           // +0x2b0  ctor 0; no reconstructed reader (TODO)

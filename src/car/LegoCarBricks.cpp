@@ -56,7 +56,7 @@ void cDetachedBricksManager::RemoveBrick(cLegoCarBrick *brick)
 
 // cCarBrickManager::cCarBrickManager(sInitCarBrickManager*)  (OG 0x0043eb40, 0x43 bytes; PS2 0x00292300)
 cCarBrickManager::cCarBrickManager(sInitCarBrickManager *init)
-    : cObject(10, init, 0), m_car(init->car), m_brickSource((sBrickCreationWrapper *)init->brickSource), m_carModel(0), _unk6c(0)
+    : cObject(10, init, 0), m_car(init->car), m_brickSource(init->brickSource), m_carModel(0), _unk6c(0)
 {
 }
 

@@ -176,6 +176,11 @@ struct cLegoRacer : cObject {
     int GetNetworkPlayerId() const { return m_networkPlayerId; }
     // [inferred] UpdateObject keeps no copy of the mobile: 0x004493f4 and 0x00449408 read it again.
     cGeneralMobile *GetMobile() const { return m_mobile; }
+    // [inferred] cLegoCar::InitialiseObject 0x00440d13 reads the whole number before it makes a digit of it.
+    int GetPlayerSlot() const { return m_playerSlot; }
+    // [inferred] cLegoCar::InitialiseObject 0x004423de copies these two to the car through x87.
+    float GetGrip() const { return m_f74; }
+    float GetArmour() const { return m_f78; }
     float m_f70;                                   // +0x70  ResetGhostCar sets 1.0f for a playback ghost. TODO
     float m_f74;                                   // +0x74  cLegoCar::InitialiseObject copies it to the car (f_21c). Role TODO
     float m_f78;                                   // +0x78  >0 lets the racer carry a shield (CanHaveShield). TODO

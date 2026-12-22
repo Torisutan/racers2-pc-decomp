@@ -44,14 +44,17 @@ void operator delete(void *p);                            // 0x004a41b0
 // PS2 twin agrees: 0x0028202C/0x00282038 store the same pair, ctor 0x00292300 reads +0x38 -> +0x58 and
 // +0x34 -> +0x5C. Same 0x3C derived-descriptor shape as include/LapTimer.h:43 (sInitLapTimer).
 struct sInitCarBrickManager : sInitCObject {
-    void *brickSource;  // +0x34  <- cLegoCar+0x294 -> manager+0x5C. Pointee class TODO (rec2 left open).
+    struct sBrickCreationWrapper *brickSource;  // +0x34  <- cLegoCar::brickSource -> manager+0x5C
     struct cLegoCar *car; // +0x38  <- the cLegoCar `this` that builds the record -> manager+0x58.
-    // Forwarding ctor, same shape as the sInitLapTimer precedent (include/LapTimer.h:48). The OG
-    // fills the base sInitCObject part first (ctl store 0x00440EB4, then the two 24-byte
-    // `rep movsd` name/owner copies at 0x00440EBB/0x00440ECD) and only then the two tail dwords
-    // at REC+0x34/+0x38 (0x00440ED1/0x00440ED8) -- so the tail is assigned, not constructed.
-    sInitCarBrickManager(int c, const String24 &n, const String24 &o)
-        : sInitCObject(c, n, o) {}
+    // [inferred] signature. cLegoCar::InitialiseObject builds the names of an sInitCObject(0) on both platforms, reads the
+    // brick source after them (0x00440e5b) and never uses them: a first argument, as in sInitGeneralMobile, that this
+    // constructor ignores. The base is built with cObjectControl's ten zeros and the two default names, like sInitClouds.
+    sInitCarBrickManager(const sInitCObject &object, sBrickCreationWrapper *source, cLegoCar *owner)
+        : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(""))
+    {
+        brickSource = source;
+        car = owner;
+    }
 };
 
 // **REAL MULTIPLE INHERITANCE 2026-08-06** (was a flat method view). Deriving for real is what makes MSVC
