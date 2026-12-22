@@ -905,8 +905,8 @@ int cLegoRacer::UpdateObject(float dt)
 // instruction instead, which is NOT what the bytes do.
 __inline float CamAbs(float v)
 {
-    *(int *)&v &= 0x7fffffff;
-    return v;
+    int bits = *(int *)&v & 0x7fffffff;
+    return *(float *)&bits;
 }
 
 
@@ -927,214 +927,176 @@ extern "C" double sqrt(double x);   // CRT; intrinsic under /O2 -- compiles to a
 // 0x0028a080). The row's evidence banner is the section header at the top of this block;
 // this marker exists so the shared harvester resolves the marker subject to THIS body
 // instead of to the sRacerCamOwner view-struct declaration above it.
-int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float pitch, float speed)
+int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance, float height)
 {
-    Vector V, U, S, R, Q, P;
-
-    // The arg is pushed BEFORE Instance() is evaluated: MSVC pushes the arguments, then the object.
     if (cCinematicDirector::Instance()->GetViewportState(m_playerSlot) == 1)
         return 0;
 
     if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x400) {
-        // ---- CUT camera body ----
-        V = *m_mobile->GetPosition();
-        void *area = ((cReverbAreaManager *)gTheGameManager.m_reverbAreaMgr)->GetReverbArea(V);
-        int n;
-        if (area == 0 && (m_flags & 4) == 0)
-            n = 1;
-        else
-            n = 0;
-        int st = m_cutCamState;
-        if (n != st) {
+        // The overhead camera, used while the racer is in the open. Elsewhere the normal camera below runs.
+        Vector position = *m_mobile->GetPosition();
+        int inOpen = ((cReverbAreaManager *)gTheGameManager.m_reverbAreaMgr)->GetReverbArea(position) == 0 && (m_flags & 4) == 0;
+        if (inOpen != m_cutCamState) {
             m_cutCamCounter++;
             if (m_cutCamCounter >= 5) {
                 m_cutCamCounter = 0;
-                m_cutCamState = (st == 0);
+                m_cutCamState = !m_cutCamState;
                 m_camOneShot = 1;
             }
-        } else if (m_cutCamCounter > 0)
+        } else if (m_cutCamCounter > 0) {
             m_cutCamCounter--;
+        }
 
         if (m_cutCamState != 0) {
-            U.x = -1.0f;
-            U.y = 0.0f;
-            U.z = 0.0f;
+            Vector up(-1.0f, 0.0f, 0.0f);
             if (gpRaceData->m_gameMode != 4 && gpRaceData->m_gameMode != 3) {
-                if (gpRaceData->m_world == 3)
-                    U.x = 1.0f;
-                else if (gpRaceData->m_world == 1 || gpRaceData->m_world == 2 || gpRaceData->m_world == 4) {
-                    U.x = 0.0f;
-                    U.z = 1.0f;
+                if (gpRaceData->m_world == 3) {
+                    up.x = 1.0f;
+                } else if (gpRaceData->m_world == 1 || gpRaceData->m_world == 2 || gpRaceData->m_world == 4) {
+                    up.x = 0.0f;
+                    up.z = 1.0f;
                 }
             }
-            R = V;
-            pitch = (float)sqrt(m_mobile->m_vel.Dot(m_mobile->m_vel)) * g_2pt2374146_53189c * g_pt4_52f400 + g_24_53194c;
-            if (gpRaceData->m_world == 2 && pitch > g_32_531948)
-                pitch = 32.0f;
-            R.y = R.y + pitch;
-            cam->PointAtThereFromHere(R, V, U);
+            Vector eye = position;
+            float rise = m_mobile->m_vel.GetLength() * 2.2374146f; // metres per second to miles per hour
+            rise = rise * 0.4f + 24.0f;
+            if (gpRaceData->m_world == 2 && rise > 32.0f)
+                rise = 32.0f;
+            eye.y += rise;
+            cam->PointAtThereFromHere(eye, position, up);
 
-            Matrix *m = m_mobile->GetRotationMat();
-            float t0 = m->m[0];
-            float a = pitch * m->m[6] * g_half52f408;
-            float side = pitch * t0 * g_pt66666_531944;
+            Matrix *rot = m_mobile->GetRotationMat();
+            Vector right;
+            rot->GetColumn(0, right);
+            right.z *= rise * 0.5f;
+            right.x *= rise * 0.66666f;
             if (gpRaceData->m_mode == 1) {
-                a = a * g_half52f408;
-                side = side * g_half52f408;
+                right.z *= 0.5f;
+                right.x *= 0.5f;
             }
-            if (m_flags & 0x100) {
-                R.x = R.x + a;
-                R.z = R.z - side;
+            if (!(m_flags & 0x100)) {
+                eye.x -= right.z;
+                eye.z += right.x;
             } else {
-                R.x = R.x - a;
-                R.z = R.z + side;
+                eye.x += right.z;
+                eye.z -= right.x;
             }
             if (m_camOneShot) {
                 m_camOneShot = 0;
             } else {
-                float sx = R.x * g_tenth52f3c8;
-                R.y = R.y * g_tenth52f3c8;
-                R.z = R.z * g_tenth52f3c8;
-                m_camPos.x = g_pt89999998_52f3f4 * m_camPos.x;
-                m_camPos.y = g_pt89999998_52f3f4 * m_camPos.y;
-                m_camPos.z = g_pt89999998_52f3f4 * m_camPos.z;
-                R.x = sx + m_camPos.x;
-                R.y = R.y + m_camPos.y;
-                R.z = R.z + m_camPos.z;
+                eye *= 0.1f;
+                m_camPos *= 0.9f;
+                eye += m_camPos;
             }
-            cCamera *cp = cam;
-            cp->SetPosition(R);
-            m_camPos = R;
-            m_camPos = *cp->GetPosition();
-            m_camAim = R;
-            m_camAim.x = m_camAim.x - V.x;
-            m_camAim.y = m_camAim.y - V.y;
-            m_camAim.z = m_camAim.z - V.z;
+            cam->SetPosition(eye);
+            m_camPos = eye;
+            m_camPos = *cam->GetPosition();
+            m_camAim = eye;
+            m_camAim -= position;
+            mode = 1;
+            return 1;
         }
-    } else {
-        // ---- normal chase-camera body ----
-        if (gpRaceData->m_mode == 1)
-            speed = g_pt69999999_52f6e0 * speed;
-        if ((gTheGameManager.m_gameMode == 5 && gTheGameManager.m_battleMgr->m_state < 3) ||
-            (gTheGameManager.m_gameMode == 4 && gTheGameManager.m_raceMgr->m_state < 2)) {
-            pitch = g_1pt5_52fa70 * pitch;
-            speed = 0.0f;
-        }
-        P = *m_mobile->GetPosition();
-        Matrix *m = m_mobile->GetRotationMat();
-        U.x = m->m[2];
-        U.y = m->m[5];
-        U.z = m->m[8];
-        V.x = m->m[1];
-        V.y = m->m[4];
-        V.z = m->m[7];
-        S.x = 0.0f;
-        S.y = 1.0f;
-        S.z = 0.0f;
-        if (m_flags & 4) {
-            float bw = m_magnaTrack.m_strength;
-            if (bw >= 1.0f) {
-                S = V;
-            } else {
-                float inv = 1.0f - bw;
-                S.z = S.x = 0.0f;
-                S.x = V.x * bw + S.x;
-                S.y = V.y * bw + inv;
-                S.z = V.z * bw + S.z;
-                S.Normalise();
-            }
-        }
-        if (CamAbs(S.x - U.x) > gRepeatWidthThreshold ||
-            CamAbs(S.y - U.y) > gRepeatWidthThreshold ||
-            CamAbs(S.z - U.z) > gRepeatWidthThreshold)
-            m_camUp = U;
-        else
-            U = Vector(0.0f, 0.0f, -1.0f);
-
-        int ac = m_camOneShot;
-        P.x = g_three52f440 * S.x + P.x;
-        P.y = g_three52f440 * S.y + P.y;
-        P.z = g_three52f440 * S.z + P.z;
-        R = m_camPos;
-        float K = pitch * speed * g_half52f408;
-        Q.x = (-pitch) * U.x + V.x * K;
-        Q.y = (-pitch) * U.y + V.y * K;
-        Q.z = (-pitch) * U.z + V.z * K;
-        Q.x = Q.x + P.x;
-        Q.y = Q.y + P.y;
-        Q.z = Q.z + P.z;
-        V = Q;
-        if (ac)
-            m_camOneShot = 0;
-        else {
-            V.x = Q.x - R.x;
-            V.y = Q.y - R.y;
-            V.z = Q.z - R.z;
-            float s = g_pt04_530388;
-            float dot = m_mobile->m_vel.x * U.x + m_mobile->m_vel.y * U.y + m_mobile->m_vel.z * U.z;
-            if (dot < 0.0f) {
-                s = g_mpt01_531940 * dot;
-                if (s > g_pt4_52f400)
-                    s = g_pt4_52f400;
-                s = s + g_pt04_530388;
-            }
-            V.x = V.x * s;
-            V.y = V.y * s;
-            V.z = V.z * s;
-            R.x = R.x + V.x; V.x = R.x;
-            R.y = R.y + V.y; V.y = R.y;
-            R.z = R.z + V.z; V.z = R.z;
-            V.x = R.x - P.x;
-            V.y = R.y - P.y;
-            V.z = R.z - P.z;
-            float len = (float)sqrt(V.x * V.x + V.y * V.y + V.z * V.z);
-            if (len > pitch * g_1pt5_52fa70) {
-                float sc = pitch * g_1pt5_52fa70 / len;
-                V.x = V.x * sc;
-                V.y = V.y * sc;
-                V.z = V.z * sc;
-            }
-            R = P;
-            R.x = V.x + P.x;
-            R.y = V.y + P.y;
-            R.z = V.z + P.z;
-        }
-        Q = R;
-        cCamera *cp = cam;
-        cam->PointAtThereFromHere(Q, P, S);
-        m_camPos = *cp->GetPosition();
-
-        if (m_flags & 0x100) {
-            Q = P;
-            Q.x = g_three52f440 * S.x + Q.x;
-            Q.y = g_three52f440 * S.y + Q.y;
-            Q.z = g_three52f440 * S.z + Q.z;
-            P.x = P.x - g_ten52f3e4 * U.x;
-            P.y = P.y - g_ten52f3e4 * U.y;
-            P.z = P.z - g_ten52f3e4 * U.z;
-            cam->PointAtThereFromHere(Q, P, S);
-        }
-
-        int fl = gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats;
-        if ((fl & 0x1000) && !(fl & 0x400)) {
-            float fq = (float)sqrt(m_mobile->m_vel.x * m_mobile->m_vel.x + m_mobile->m_vel.y * m_mobile->m_vel.y + m_mobile->m_vel.z * m_mobile->m_vel.z)
-                     * g_2pt2374146_53189c * g_1over130_53193c;
-            if (1.0f < fq)
-                fq = 1.0f;
-            float fov = (fq * g_fifty530fa0 + g_90_531938) * g_quarter52f49c
-                      + g_pt75_52f498 * m_camFov;
-            m_camFov = fov;
-            cam->m_fov = fov;
-        } else {
-            cam->m_fov = 90.0f;
-        }
-
-        m_camAim = Q;
-        m_camAim.x = m_camAim.x - P.x;
-        m_camAim.y = m_camAim.y - P.y;
-        m_camAim.z = m_camAim.z - P.z;
     }
 
+    if (gpRaceData->m_mode == 1)
+        height *= 0.7f;
+    switch (gTheGameManager.m_gameMode) {
+    case 4:
+        if (gTheGameManager.m_raceMgr->m_state < 2) {
+            distance *= 1.5f;
+            height = 0.0f;
+        }
+        break;
+    case 5:
+        if (gTheGameManager.m_battleMgr->m_state < 3) {
+            distance *= 1.5f;
+            height = 0.0f;
+        }
+        break;
+    }
+
+    Vector position = *m_mobile->GetPosition();
+    Matrix *rot = m_mobile->GetRotationMat();
+    Vector ahead;
+    rot->GetColumn(2, ahead);
+    Vector carUp;
+    rot->GetColumn(1, carUp);
+    Vector up(0.0f, 1.0f, 0.0f);
+    if (m_flags & 4) {
+        float strength = m_magnaTrack.m_strength;
+        if (strength == 1.0f) {
+            up = carUp;
+        } else {
+            up *= 1.0f - strength;
+            up.AddScaled(strength, carUp);
+            up.Normalise();
+        }
+    }
+    if (CamAbs(up.x - ahead.x) <= 0.0001f && CamAbs(up.y - ahead.y) <= 0.0001f && CamAbs(up.z - ahead.z) <= 0.0001f)
+        ahead = Vector(0.0f, 0.0f, -1.0f);
+    else
+        m_camUp = ahead;
+
+    position.AddScaled(3.0f, up);
+    Vector lastEye = m_camPos;
+    float lift = distance * height * 0.5f;
+    Vector eye;
+    eye.SetScaled(ahead, -distance);
+    eye.AddScaled(lift, carUp);
+    eye += position;
+
+    Vector offset = eye;
+    if (m_camOneShot) {
+        // A cut: take the wanted position at once, without easing towards it.
+        m_camOneShot = 0;
+        lastEye = eye;
+    } else {
+        offset -= lastEye;
+        float rate = 0.04f;
+        float speed = m_mobile->m_vel.Dot(ahead);
+        if (speed < 0.0f) {
+            float extra = speed * -0.01f;
+            if (extra > 0.4f)
+                extra = 0.4f;
+            rate += extra;
+        }
+        offset *= rate;
+        lastEye += offset;
+        offset = lastEye;
+        offset -= position;
+        float length = offset.GetLength();
+        if (length > distance * 1.5f)
+            offset *= distance * 1.5f / length;
+        lastEye = position;
+        lastEye += offset;
+    }
+    eye = lastEye;
+    cam->PointAtThereFromHere(eye, position, up);
+    m_camPos = *cam->GetPosition();
+
+    if (m_flags & 0x100) {
+        // Looking back.
+        eye = position;
+        position = eye;
+        eye.AddScaled(3.0f, up);
+        position.AddScaled(-10.0f, ahead);
+        cam->PointAtThereFromHere(eye, position, up);
+    }
+
+    int cheats = gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats;
+    if ((cheats & 0x1000) && !(cheats & 0x400)) {
+        float ratio = m_mobile->m_vel.GetLength() * 2.2374146f;
+        ratio /= 130.0f;
+        if (1.0f < ratio)
+            ratio = 1.0f;
+        m_camFov = m_camFov * 0.75f + (ratio * 50.0f + 90.0f) * 0.25f;
+        cam->m_fov = m_camFov;
+    } else {
+        cam->m_fov = 90.0f;
+    }
+
+    m_camAim = eye;
+    m_camAim -= position;
     mode = 1;
     return 1;
 }
