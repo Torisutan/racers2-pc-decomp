@@ -1278,6 +1278,14 @@ int cCarAIObject::DoCarInteraction()
     return ret;
 }
 
+// [inferred] Same helper as in CheckPoint.cpp: retail copies the first point out before it subtracts.
+static inline float DistanceSquared(const Vector &a, const Vector &b)
+{
+    Vector offset = a;
+    offset -= b;
+    return offset.Dot(offset);
+}
+
 // cCarAIObject::PinkMe()  (OG 0x004586b0, 0x3b6; PS2 PinkMe__12cCarAIObjectFv 0x0027fc90; slot 24) -- put the car
 // back on the track. In game mode 4 (unless a teleport is latched) at the racer's own recorded pose when there
 // is one, else (clearing the latch) at the spawn pose. A target inside the car's own radius is pushed out to
@@ -1302,15 +1310,13 @@ void cCarAIObject::PinkMe()
         m_snapped = 0;
     }
     float radius = m_mobile->m_occlRadius;
-    Vector d = pos;
-    d -= *m_mobile->GetPosition();
-    float lenSq = d.Dot(d);
+    float lenSq = DistanceSquared(pos, *m_mobile->GetPosition());
     if (radius < 100.0f && lenSq < radius * radius) {
-        d = pos;
-        d -= *m_mobile->GetPosition();
-        d.Normalise();
-        d *= radius;
-        pos += d;
+        Vector push = pos;
+        push -= *m_mobile->GetPosition();
+        push.Normalise();
+        push *= radius;
+        pos += push;
     }
     cKillSphereSupervisor *kill = gTheGameManager.m_killSphereSupervisor;
     if (kill != 0 && kill->TestPosition(pos))

@@ -299,6 +299,18 @@ static inline float CriticalRand(float range)
     return random->m_randomEnabled == 0 ? 0.0f : random->a0.rand() * range;
 }
 
+// [inferred] The twin of cMobilePhysics::SetVel: retail keeps one physics pointer in edi over all four steps, and
+// RigidPhysics.cpp has the same sequence. Kept here because as a member in MobilePhysics.h it swaps two instructions of
+// cLegoMiniFig::SetupLegodudeFootsteps 0x00450e70, which is byte-identical without it.
+static inline void SetAngVel(cMobilePhysics *body, const Vector &angVel)
+{
+    body->m_angMomentum = angVel;
+    Matrix inverse;
+    inverse.Invert(body->m_matD8);
+    body->m_angMomentum *= inverse;
+    body->UpdateVelAndw();
+}
+
 // cExplosionSmokingDebris::Initiate(const Vector&,cModel*,float,int,int,float,float)
 //   (OG 0x004725d0, 0x32c bytes, `ret 0x1c`; PS2
 //    Initiate__23cExplosionSmokingDebrisFRC6VectorP6cModelfiiff). Arm one pooled debris element:
@@ -312,9 +324,8 @@ static inline float CriticalRand(float range)
 // count selects one of two regimes: stepping debris spins at -1 with a 50.0f ceiling, non-stepping
 // debris uses 0xffff8000 and 10.0f. `spin` is packed as (spin << 16) - 1 at +0x1e0.
 //
-// Open: with SetAngVel as a cMobilePhysics member (momentum, inverse inertia at +0xd8, UpdateVelAndw), the draw as a
-// static cRandomWrapper member and Vector::operator*= called out of line inside SetVel, a scratch build gives 231/231
-// instructions; what spends retail's inline budget before SetVel is not known. See the journal.
+// Open: retail calls Vector::operator*= out of line inside SetVel; what spends its inline budget before that is not
+// known. See the journal.
 void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float lifetime,
                                        int spin, int count, float scale, float spread)
 {
@@ -349,14 +360,12 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
     float polar = CriticalRand(spread) + g_pi532d3c;
     Vector jitterVel(CriticalRand(jitter), CriticalRand(jitter), CriticalRand(jitter));
     Vector vel(sin(azim) * sin(polar) * scale, -(cos(polar) * scale), cos(azim) * sin(polar) * scale);
-    vel += jitterVel;
+    vel.x = jitterVel.x + vel.x;
+    vel.y = jitterVel.y + vel.y;
+    vel.z = jitterVel.z + vel.z;
     m_debris->SetVel(vel);
 
-    m_debris->SetAngMomentum(Vector(CriticalRand(10.0f), CriticalRand(10.0f), CriticalRand(10.0f)));
-    Matrix inv;
-    inv.Invert(m_debris->m_matD8);
-    m_debris->m_angMomentum *= inv;
-    m_debris->UpdateVelAndw();
+    SetAngVel(m_debris, Vector(CriticalRand(10.0f), CriticalRand(10.0f), CriticalRand(10.0f)));
 
     m_debris->SetPosition(pos);
     m_debris->m_renderObject->m_model = model;
