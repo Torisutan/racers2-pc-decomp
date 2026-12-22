@@ -101,6 +101,87 @@ int cRenderSetupCache::Submit(sRenderSetup *s, cRenderGroup *rg, int flag)
     return 1;
 }
 
+// The result of a device call. [inferred name]  (OG 0x004e1950, 5 bytes) -- only passes it on in this build.
+int CheckDeviceResult(HRESULT result)
+{
+    return result;
+}
+
+// cPS2Renderer::DrawCommitGeometry(sRenderSetup*, cRenderGroup*, int) [inferred]  (OG 0x004e5f90, 0x3cc bytes) -- can
+// the device draw the group with this setup? Every pass is set up and handed to ValidateDevice, with buffers of one
+// triangle. A pass that is refused gets another try without mip-map filtering; 0 if that fails too.
+int cPS2Renderer::DrawCommitGeometry(sRenderSetup *setup, cRenderGroup *rg, int flag)
+{
+    if (flag == 1)
+        return 1;
+
+    cTextureBlends *blends = &rg->m_textureBlends;
+    cPS2VertexBuffer *vertices = (cPS2VertexBuffer *)rg->fc;
+    int accepted = 1;
+    FlushRenderStates();
+
+    D3DMATERIAL8 material;
+    material.Ambient.r = material.Ambient.g = material.Ambient.b = 0.5f;
+    material.Ambient.a = 0.5f;
+    material.Diffuse.r = material.Diffuse.g = material.Diffuse.b = 1.0f;
+    material.Diffuse.a = 0.5f;
+    material.Emissive.r = material.Emissive.g = material.Emissive.b = 0.1f;
+    material.Emissive.a = 0.5f;
+    material.Specular.r = material.Specular.g = material.Specular.b = 0.2f;
+    material.Specular.a = 0.5f;
+    material.Power = 0.3f;
+    GetDevice()->SetMaterial(&material);
+
+    IDirect3DVertexBuffer8 *vertexBuffer;
+    IDirect3DIndexBuffer8 *indexBuffer;
+    GetDevice()->CreateVertexBuffer(3 * vertices->GetVertexSize(), D3DUSAGE_WRITEONLY, vertices->GetFVF(),
+                                D3DPOOL_DEFAULT, &vertexBuffer);
+    GetDevice()->CreateIndexBuffer(3 * sizeof(unsigned short), D3DUSAGE_WRITEONLY, D3DFMT_INDEX16, D3DPOOL_DEFAULT,
+                               &indexBuffer);
+    SetStreamSource(vertexBuffer, vertices->GetVertexSize(), vertices->GetFVF());
+    GetDevice()->SetIndices(indexBuffer, 0);
+
+    // Textures that have no video copy yet get one for the test.
+    IDirect3DBaseTexture8 *oldTextures[4];
+    int i;
+    for (i = 0; i < blends->m_count; i++) {
+        short handle = blends->m_blends[i].m_state.m_texture;
+        if (handle != -1) {
+            cPS2Texture *texture = &resourcePool[stageTexPool[handle + 1]];
+            oldTextures[i] = texture->m_d3dTextures[1];
+            if (oldTextures[i] == 0) {
+                CreateVideoTexture(texture);
+                texture->UpdateVideoTexture();
+            }
+        }
+    }
+
+    int stage = 0;
+    DWORD passes;
+    while (renderSetupCache.ApplyStage(*blends, stage++) == 1) {
+        if (CheckDeviceResult(GetDevice()->ValidateDevice(&passes))) {
+            for (int j = 0; j < setup->m_numStages; j++)
+                PassForceState12(&setup->m_stages[j]);
+            if (CheckDeviceResult(GetDevice()->ValidateDevice(&passes))) {
+                FlushRenderStates();
+                accepted = 0;
+                break;
+            }
+        }
+    }
+
+    for (i = blends->m_count - 1; i >= 0; i--) {
+        if (blends->m_blends[i].m_state.m_texture != -1 && oldTextures[i] == 0)
+            resourcePool[stageTexPool[blends->m_blends[i].m_state.m_texture + 1]].ReleaseTexture(1);
+    }
+
+    indexBuffer->Release();
+    vertexBuffer->Release();
+    SetStreamSource(0, 0, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1);
+    GetDevice()->SetIndices(0, 0);
+    return accepted;
+}
+
 // FUN_004e5eb0 -- cRenderSetupCache::AttachTable(s, stage, tbl, n): copy n table commands into fresh pool
 // nodes and prepend each onto stage `stage` of s.
 void cRenderSetupCache::AttachTable(sRenderSetup *s, int stage, sStateCmd *tbl, int n)

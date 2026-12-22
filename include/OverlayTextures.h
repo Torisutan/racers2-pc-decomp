@@ -36,21 +36,26 @@ struct cOverlayTextureManager {
     int             m_playerFace[2];              // +0x15e4  live-player face record indices (-1 = empty)
 
     cOverlayTextureManager();                     // 0x00434240 [REIMPL base — store-0 COMDAT artifact + -1 reg-coloring]
-    // [inferred], inlined in LoadLoadingScreenTextures
-    void SetTextureUVs(int slot, float u0, float v0, float u1, float v1)
+    // The two header inlines every loader below uses. VC6 expands them until a function has grown too much and calls them
+    // from there on, which is why the .obj holds a copy of each right after LoadTextBoxTextures, the first to call them.
+    // Names not attested. Give a record the part of its picture between two pixels, half a pixel in from the edges
+    // (v runs upwards) ...
+    void Fn434d90(int left, int top, int right, int bottom, int slot, float perWidth, float perHeight)   // 0x00434d90
     {
-        m_tex[slot].m_uv[0].u = u0;
-        m_tex[slot].m_uv[0].v = v0;
-        m_tex[slot].m_uv[1].u = u1;
-        m_tex[slot].m_uv[1].v = v1;
+        m_tex[slot].m_uv[0].u = (left + 0.49f) * perWidth;
+        m_tex[slot].m_uv[0].v = 1.0f - (top + 0.49f) * perHeight;
+        m_tex[slot].m_uv[1].u = (right - 0.49f) * perWidth;
+        m_tex[slot].m_uv[1].v = 1.0f - (bottom - 0.49f) * perHeight;
+    }
+    // ... or the whole picture.
+    void Fn434e00(int slot)                                                                             // 0x00434e00
+    {
+        m_tex[slot].m_uv[0].u = 0.0f;
+        m_tex[slot].m_uv[0].v = 1.0f;
+        m_tex[slot].m_uv[1].u = 1.0f;
+        m_tex[slot].m_uv[1].v = 0.0f;
     }
     void LoadMouseCursorTextures();               // 0x00437380
-    // Both __thiscall on this class (the call sites do `mov ecx,esi` first). The PC OUTLINES these two
-    // UV-table helpers; the PS2 twin inlines their stores. No PS2 symbols, so FUN_ names are kept.
-    // NOTE: `slot` is the 5th positional arg, NOT the first (the OG body reads [esp+0x14] for it; the call at
-    // 0x434d32 pushes arg1=a=5, arg2=b, arg3=c). The existing call sites were already positionally correct.
-    void Fn434d90(int a, int b, int c, int d, int slot, float invW, float invH);   // 0x00434d90
-    void Fn434e00(int slot);                      // 0x00434e00
     // Per-world character-face bitmask lookup (which of the 8 face slots exist in a given world). Real
     // oracle name (.mwcats_ merged symbol GetWorldCharacterFaceMask__22cOverlayTextureManagerFi, Overlay
     // Textures.cpp); no standalone PS2 body (merged/inlined on PS2) -> name-only, PC listing is authority.

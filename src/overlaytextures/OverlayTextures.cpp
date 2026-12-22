@@ -14,19 +14,6 @@
 #include "PoolConstants.h"
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
 
-// Fn434b00 (OG 0x00434b00, 0x14 bytes) — set a texture record's overlay-quad UV to the default {0, 1.0f,
-// 1.0f, 0} @rec+4/+8/+0xc/+0x10 (the handle sits at rec+0, stored by the caller). A __fastcall free helper
-// (record pointer in ECX, bare RET); called 5x from LoadHUDTextures right after each LoadTexture. No PS2
-// symbol (inlined on PS2). Plain float stores on the typed record: VC6 hoists the repeated 0 / 1.0f bit patterns into
-// EDX / EAX by itself (the former int `zero`/`one` locals were unnecessary -- removed 10.12.2026, bytes unchanged).
-void __fastcall Fn434b00(cTextureRect *rec)
-{
-    rec->m_uv[0].u = 0.0f;
-    rec->m_uv[0].v = 1.0f;
-    rec->m_uv[1].u = 1.0f;
-    rec->m_uv[1].v = 0.0f;
-}
-
 // cOverlayTextureManager::cOverlayTextureManager()  (OG 0x00434240, 0x60 bytes; PS2 0x00340d10) — m_loaded is cleared
 // before the compiler-generated construction of m_tex (cTextureRect's default ctor), so it is in the initialiser
 // list; the body marks every record and both player faces empty.
@@ -38,25 +25,6 @@ cOverlayTextureManager::cOverlayTextureManager()
         m_tex[i].m_handle = -1;
     for (i = 0; i < 2; i++)
         m_playerFace[i] = -1;
-}
-
-// Two float constants the overlay-quad UV math reads (values irrelevant to the byte-match — the loads are
-// reloc-masked; kept `extern` so MSVC can't fold them and must emit the FADD/FSUBR against the global):
-//   g_pt49000001_52f404 @0x0052f404 — added to X coords / subtracted from Y coords before scaling (a half-texel bias)
-//   g_one52f2d0  @0x0052f2d0 = 1.0f — the V-axis flip base (v = 1.0 - scaledY)
-
-// cOverlayTextureManager::Fn434d90(int a,int b,int c,int d,int slot,float invW,float invH)  (OG 0x00434d90,
-// 0x5f bytes) — fill a texture record's overlay-quad UV rectangle from integer pixel coords a,b,c,d scaled by
-// invW/invH, with the half-texel bias and the V-flip. Writes rec+8/+0xc/+0x10 (= base[slot*5+2..4]) and the
-// next record's handle slot rec+0x14 (= base[slot*5+5]). __thiscall member, RET 0x1c (7 stacked args). No PS2
-// symbol (inlined on PS2). The x87 sequence is single-stack/linear (FILD; FADD/FSUB bias; FMUL inv; [FSUBR
-// flip]; FSTP) so it byte-matches without scheduling ambiguity; address calc reuses the Fn434e00 two-index shape.
-void cOverlayTextureManager::Fn434d90(int a, int b, int c, int d, int slot, float invW, float invH)
-{
-    m_tex[slot].m_uv[0].u = ((float)a + g_pt49000001_52f404) * invW;
-    m_tex[slot].m_uv[0].v = g_one52f2d0 - ((float)b + g_pt49000001_52f404) * invH;
-    m_tex[slot].m_uv[1].u = ((float)c - g_pt49000001_52f404) * invW;
-    m_tex[slot].m_uv[1].v = g_one52f2d0 - ((float)d - g_pt49000001_52f404) * invH;
 }
 
 // cOverlayTextureManager::RemoveCharacterFaceTextures(int world)  (OG 0x00435870, 196B; PS2 0x003425a0) —
@@ -157,18 +125,6 @@ void cOverlayTextureManager::GetPlayerFaceFileName(sFileName &out, int idx)
     sprintf(out.name, "Game Data\\HUD\\Text box faces\\Player faces %d.tga", (idx - 100) / 4 + 1);
 }
 
-// cOverlayTextureManager::Fn434e00(int slot)  (OG 0x00434e00, 0x2d bytes) — reset a texture record's overlay-
-// quad UV to the default {0, 1.0f, 1.0f} and clear the NEXT record's handle. Records are stride 0x14 (5 ints)
-// based at `this`; rec = &recs[slot], writes rec+8=0, rec+0xc=1.0f, rec+0x10=1.0f, and recs[slot+1].handle=0.
-// __thiscall member (call sites do `mov ecx,esi`). No PS2 symbol (inlined on PS2) -> FUN_-style name kept.
-void cOverlayTextureManager::Fn434e00(int slot)
-{
-    m_tex[slot].m_uv[0].u = 0.0f;
-    m_tex[slot].m_uv[0].v = 1.0f;
-    m_tex[slot].m_uv[1].u = 1.0f;
-    m_tex[slot].m_uv[1].v = 0.0f;
-}
-
 // cOverlayTextureManager::GetWorldCharacterFaceMask(int)  (OG 0x00434e70, 0x40 bytes) — dense jump-table
 // switch mapping a world id (0..4) to the bitmask of which character-face slots that world uses; default 0x90.
 // Real oracle name (.mwcats_ merged; no PS2 body). __thiscall member, `this` UNUSED but RET 4 (callee cleans
@@ -187,173 +143,116 @@ int cOverlayTextureManager::GetWorldCharacterFaceMask(int world)
     }
 }
 
-// cOverlayTextureManager::LoadTextBoxTextures()  (OG 0x00434bc0, 0x1c2; PS2
-// LoadTextBoxTextures__22cOverlayTextureManagerFv 0x341960) -- body-confirmed.
-// Load the two text-box textures and fill their handle+UV entries. Guarded by bit 1 of the flag
-// word @+0 so it only runs once. The UV constants are written as raw dword bit patterns because
-// the OG stores them as IMMEDIATES (mov dword ptr [esi+disp], imm32); MSVC hoists the recurring
-// 0x3f6a0a3d into a register by itself. NOTE the PC values differ from the PS2 twin in the low bit
-// (PC 0x3f6a0a3d vs PS2 0x3f6a0a3e) -- the two builds computed these UVs slightly differently, so
-// the PC listing is the authority here, not the twin.
+// cOverlayTextureManager::LoadTextBoxTextures()  (0x00434bc0, PS2 0x00341960) -- once (flag 2): the nine parts of the text
+// box and its arrow.
 void cOverlayTextureManager::LoadTextBoxTextures()
 {
     if ((m_loaded & 2) == 0) {
         m_loaded |= 2;
-        unsigned int h = (unsigned int)gpRenderer->LoadTexture(
-            "Game Data\\HUD\\Text Box\\text box.tga", 0, -1, 1, 1);
-        m_tex[40].m_handle = h;
-        m_tex[40].m_uv[0].u = 0.08578125f;
-        m_tex[40].m_uv[0].v = 0.9142187f;
-        m_tex[40].m_uv[1].u = 0.41421875f;
-        m_tex[40].m_uv[1].v = 0.5857813f;
-        m_tex[41].m_handle = h;
-        m_tex[41].m_uv[0].u = 0.5701563f;
-        m_tex[41].m_uv[0].v = 0.9142187f;
-        m_tex[41].m_uv[1].u = 0.8985937f;
-        m_tex[41].m_uv[1].v = 0.5857813f;
-        m_tex[42].m_handle = h;
-        m_tex[42].m_uv[0].u = 0.5701563f;
-        m_tex[42].m_uv[0].v = 0.42984375f;
-        m_tex[42].m_uv[1].u = 0.8985937f;
-        m_tex[42].m_uv[1].v = 0.10140625f;
-        m_tex[43].m_handle = h;
-        m_tex[43].m_uv[0].u = 0.08578125f;
-        m_tex[43].m_uv[0].v = 0.42984375f;
-        m_tex[43].m_uv[1].u = 0.41421875f;
-        m_tex[43].m_uv[1].v = 0.10140625f;
-        m_tex[44].m_handle = h;
-        m_tex[44].m_uv[0].u = 0.47640625f;
-        m_tex[44].m_uv[0].v = 0.9142187f;
-        m_tex[44].m_uv[1].u = 0.5079687f;
-        m_tex[44].m_uv[1].v = 0.5857813f;
-        m_tex[45].m_handle = h;
-        m_tex[45].m_uv[0].u = 0.5701563f;
-        m_tex[45].m_uv[0].v = 0.5235937f;
-        m_tex[45].m_uv[1].u = 0.8985937f;
-        m_tex[45].m_uv[1].v = 0.49203125f;
-        m_tex[46].m_handle = h;
-        m_tex[46].m_uv[0].u = 0.47640625f;
-        m_tex[46].m_uv[0].v = 0.42984375f;
-        m_tex[46].m_uv[1].u = 0.5079687f;
-        m_tex[46].m_uv[1].v = 0.10140625f;
-        m_tex[47].m_handle = h;
-        Fn434d90(5, 0x1e, 0x1b, 0x21, 0x2f, 0.015625f, 0.015625f);
-        m_tex[48].m_handle = h;
-        Fn434d90(0x15, 0x15, 0x2a, 0x2a, 0x30, 0.015625f, 0.015625f);
-        h = (unsigned int)gpRenderer->LoadTexture(
-            "Game Data\\HUD\\Text Box\\text box arrow.tga", 0, -1, 1, 1);
-        m_tex[49].m_handle = h;
-        Fn434e00(0x31);
+        int handle = gpRenderer->LoadTexture("Game Data\\HUD\\Text Box\\text box.tga", 0, -1, 1, 1);
+        m_tex[40].m_handle = handle;
+        Fn434d90(5, 5, 27, 27, 40, 1.0f / 64.0f, 1.0f / 64.0f);
+        m_tex[41].m_handle = handle;
+        Fn434d90(36, 5, 58, 27, 41, 1.0f / 64.0f, 1.0f / 64.0f);
+        m_tex[42].m_handle = handle;
+        Fn434d90(36, 36, 58, 58, 42, 1.0f / 64.0f, 1.0f / 64.0f);
+        m_tex[43].m_handle = handle;
+        Fn434d90(5, 36, 27, 58, 43, 1.0f / 64.0f, 1.0f / 64.0f);
+        m_tex[44].m_handle = handle;
+        Fn434d90(30, 5, 33, 27, 44, 1.0f / 64.0f, 1.0f / 64.0f);
+        m_tex[45].m_handle = handle;
+        Fn434d90(36, 30, 58, 33, 45, 1.0f / 64.0f, 1.0f / 64.0f);
+        m_tex[46].m_handle = handle;
+        Fn434d90(30, 36, 33, 58, 46, 1.0f / 64.0f, 1.0f / 64.0f);
+        m_tex[47].m_handle = handle;
+        Fn434d90(5, 30, 27, 33, 47, 1.0f / 64.0f, 1.0f / 64.0f);
+        m_tex[48].m_handle = handle;
+        Fn434d90(21, 21, 42, 42, 48, 1.0f / 64.0f, 1.0f / 64.0f);
+        m_tex[49].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Text Box\\text box arrow.tga", 0, -1, 1, 1);
+        Fn434e00(49);
     }
 }
 
-// cOverlayTextureManager::LoadSecondaryBackGroundTextures()  (OG 0x00436e10, 260B; PS2 0x00343e90) — once
-// (flag bit 0x40 @+0), load the 16 secondary-menu background tiles: 4 colours {Blue,Red,Yellow,Orange} x 4
-// numbered variants each, into the record table @+0x1238 (stride 0x14, default UV quad {0,1,1,0}). The OG
-// sprintf's the path once per colour with a literal '1' then patches the digit char in place for variants 2-4.
-// Real oracle name (LoadSecondaryBackGroundTextures__22cOverlayTextureManagerFv).
-// Byte-identical with one record index running over both loops.
+// cOverlayTextureManager::LoadSecondaryBackGroundTextures()  (0x00436e10, PS2 0x00343e90) -- once (flag 0x40): the menu
+// background in four colours, each in four parts numbered in the file name.
 void cOverlayTextureManager::LoadSecondaryBackGroundTextures()
 {
     if ((m_loaded & 0x40) == 0) {
         m_loaded |= 0x40;
         sFileName fn;
-        const char *colors[4] = { "Blue", "Red", "Yellow", "Orange" };
-        int tex = 0xe9;
-        for (int ci = 0; ci < 4; ci++) {
-            sprintf(fn.name, "Game Data\\Frontend\\Background\\%s\\Back%s1.tga", "PC", colors[ci]);
+        const char *colours[4] = { "Blue", "Red", "Yellow", "Orange" };
+        int slot = 0xe9;
+        for (int c = 0; c < 4; c++) {
+            sprintf(fn.name, "Game Data\\Frontend\\Background\\%s\\Back%s1.tga", "PC", colours[c]);
             int len = strlen(fn.name);
             for (int n = 0; n < 4; n++) {
                 fn.name[len - 5] = (char)('1' + n);
-                m_tex[tex].m_handle  = gpRenderer->LoadTexture(fn.name, 0, -1, 1, 1);
-                m_tex[tex].m_uv[0].u = 0.0f;
-                m_tex[tex].m_uv[0].v = 1.0f;
-                m_tex[tex].m_uv[1].u = 1.0f;
-                m_tex[tex].m_uv[1].v = 0.0f;
-                tex++;
+                m_tex[slot].m_handle = gpRenderer->LoadTexture(fn.name, 0, -1, 1, 1);
+                Fn434e00(slot);
+                slot++;
             }
         }
     }
 }
 
-// cOverlayTextureManager::LoadSecondaryCircularThingTextures()  (OG 0x00436f50, 1013B; PS2 0x00344020) —
-// once (flag bit 0x80 @+0), load the 19 "Circular Thing" front-end selector icons. The first 17 seed a full
-// texture record (handle + the default UV quad {0, 1, 1, 0}); the last two (world Xalax, exit) store only the
-// handle and register the slot via Fn434e00 (0x10a / 0x10b). All literal filenames -- no sprintf.
-//
-// REIMPLEMENTED (not blessed): operationally exact -- 241/241 instructions, CF 100%, every operand (all 19 real
-// asset paths, the register-hoisted 0/1.0f) byte-correct; 93.8% skel (base=sp5=rtm; pack 79%). (10.12.2026: now typed m_tex[k] float stores with literal
-// constants; the former `zero`/`one` int-local lever measured unnecessary -- 93.78 either way.) The sole residual
-// is instruction SCHEDULING: the OG interleaves each block's next-LoadTexture arg pushes with the current
-// block's UV stores across all 19 blocks; our toolchain does so for ~12 blocks then emits pushes-then-stores.
-// A scheduler-window floor, not source-steerable.
+// cOverlayTextureManager::LoadSecondaryCircularThingTextures()  (0x00436f50, PS2 0x00344020) -- once (flag 0x80): the 19
+// icons of the circular menu.
 void cOverlayTextureManager::LoadSecondaryCircularThingTextures()
 {
     if ((m_loaded & 0x80) == 0) {
         m_loaded |= 0x80;
-        unsigned int h;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\circular thing.tga", 0, -1, 1, 1);
-        m_tex[249].m_handle = h; m_tex[249].m_uv[0].u = 0.0f; m_tex[249].m_uv[0].v = 1.0f; m_tex[249].m_uv[1].u = 1.0f; m_tex[249].m_uv[1].v = 0.0f;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\one player icon.tga", 0, -1, 1, 1);
-        m_tex[250].m_handle = h; m_tex[250].m_uv[0].u = 0.0f; m_tex[250].m_uv[0].v = 1.0f; m_tex[250].m_uv[1].u = 1.0f; m_tex[250].m_uv[1].v = 0.0f;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\two player icon.tga", 0, -1, 1, 1);
-        m_tex[251].m_handle = h; m_tex[251].m_uv[0].u = 0.0f; m_tex[251].m_uv[0].v = 1.0f; m_tex[251].m_uv[1].u = 1.0f; m_tex[251].m_uv[1].v = 0.0f;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\builder icon.tga", 0, -1, 1, 1);
-        m_tex[252].m_handle = h; m_tex[252].m_uv[0].u = 0.0f; m_tex[252].m_uv[0].v = 1.0f; m_tex[252].m_uv[1].u = 1.0f; m_tex[252].m_uv[1].v = 0.0f;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\options logo.tga", 0, -1, 1, 1);
-        m_tex[253].m_handle = h; m_tex[253].m_uv[0].u = 0.0f; m_tex[253].m_uv[0].v = 1.0f; m_tex[253].m_uv[1].u = 1.0f; m_tex[253].m_uv[1].v = 0.0f;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\load and save icon.tga", 0, -1, 1, 1);
-        m_tex[254].m_handle = h; m_tex[254].m_uv[0].u = 0.0f; m_tex[254].m_uv[0].v = 1.0f; m_tex[254].m_uv[1].u = 1.0f; m_tex[254].m_uv[1].v = 0.0f;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Adventure.tga", 0, -1, 1, 1);
-        m_tex[255].m_handle = h; m_tex[255].m_uv[0].u = 0.0f; m_tex[255].m_uv[0].v = 1.0f; m_tex[255].m_uv[1].u = 1.0f; m_tex[255].m_uv[1].v = 0.0f;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Arcade.tga", 0, -1, 1, 1);
-        m_tex[256].m_handle = h; m_tex[256].m_uv[0].u = 0.0f; m_tex[256].m_uv[0].v = 1.0f; m_tex[256].m_uv[1].u = 1.0f; m_tex[256].m_uv[1].v = 0.0f;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Best Times.tga", 0, -1, 1, 1);
-        m_tex[257].m_handle = h; m_tex[257].m_uv[0].u = 0.0f; m_tex[257].m_uv[0].v = 1.0f; m_tex[257].m_uv[1].u = 1.0f; m_tex[257].m_uv[1].v = 0.0f;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Time Attack.tga", 0, -1, 1, 1);
-        m_tex[258].m_handle = h; m_tex[258].m_uv[0].u = 0.0f; m_tex[258].m_uv[0].v = 1.0f; m_tex[258].m_uv[1].u = 1.0f; m_tex[258].m_uv[1].v = 0.0f;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Bonus Games.tga", 0, -1, 1, 1);
-        m_tex[259].m_handle = h; m_tex[259].m_uv[0].u = 0.0f; m_tex[259].m_uv[0].v = 1.0f; m_tex[259].m_uv[1].u = 1.0f; m_tex[259].m_uv[1].v = 0.0f;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Battle.tga", 0, -1, 1, 1);
-        m_tex[260].m_handle = h; m_tex[260].m_uv[0].u = 0.0f; m_tex[260].m_uv[0].v = 1.0f; m_tex[260].m_uv[1].u = 1.0f; m_tex[260].m_uv[1].v = 0.0f;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon League.tga", 0, -1, 1, 1);
-        m_tex[261].m_handle = h; m_tex[261].m_uv[0].u = 0.0f; m_tex[261].m_uv[0].v = 1.0f; m_tex[261].m_uv[1].u = 1.0f; m_tex[261].m_uv[1].v = 0.0f;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\World Icon Sandy Bay.tga", 0, -1, 1, 1);
-        m_tex[262].m_handle = h; m_tex[262].m_uv[0].u = 0.0f; m_tex[262].m_uv[0].v = 1.0f; m_tex[262].m_uv[1].u = 1.0f; m_tex[262].m_uv[1].v = 0.0f;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\World Icon Arctic.tga", 0, -1, 1, 1);
-        m_tex[263].m_handle = h; m_tex[263].m_uv[0].u = 0.0f; m_tex[263].m_uv[0].v = 1.0f; m_tex[263].m_uv[1].u = 1.0f; m_tex[263].m_uv[1].v = 0.0f;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\World Icon Adventurers.tga", 0, -1, 1, 1);
-        m_tex[264].m_handle = h; m_tex[264].m_uv[0].u = 0.0f; m_tex[264].m_uv[0].v = 1.0f; m_tex[264].m_uv[1].u = 1.0f; m_tex[264].m_uv[1].v = 0.0f;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\World Icon LOM.tga", 0, -1, 1, 1);
-        m_tex[265].m_handle = h; m_tex[265].m_uv[0].u = 0.0f; m_tex[265].m_uv[0].v = 1.0f; m_tex[265].m_uv[1].u = 1.0f; m_tex[265].m_uv[1].v = 0.0f;
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\World Icon Xalax.tga", 0, -1, 1, 1);
-        m_tex[266].m_handle = h;
+        m_tex[0xf9].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\circular thing.tga", 0, -1, 1, 1);
+        Fn434e00(0xf9);
+        m_tex[0xfa].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\one player icon.tga", 0, -1, 1, 1);
+        Fn434e00(0xfa);
+        m_tex[0xfb].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\two player icon.tga", 0, -1, 1, 1);
+        Fn434e00(0xfb);
+        m_tex[0xfc].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\builder icon.tga", 0, -1, 1, 1);
+        Fn434e00(0xfc);
+        m_tex[0xfd].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\options logo.tga", 0, -1, 1, 1);
+        Fn434e00(0xfd);
+        m_tex[0xfe].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\load and save icon.tga", 0, -1, 1, 1);
+        Fn434e00(0xfe);
+        m_tex[0xff].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Adventure.tga", 0, -1, 1, 1);
+        Fn434e00(0xff);
+        m_tex[0x100].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Arcade.tga", 0, -1, 1, 1);
+        Fn434e00(0x100);
+        m_tex[0x101].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Best Times.tga", 0, -1, 1, 1);
+        Fn434e00(0x101);
+        m_tex[0x102].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Time Attack.tga", 0, -1, 1, 1);
+        Fn434e00(0x102);
+        m_tex[0x103].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Bonus Games.tga", 0, -1, 1, 1);
+        Fn434e00(0x103);
+        m_tex[0x104].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon Battle.tga", 0, -1, 1, 1);
+        Fn434e00(0x104);
+        m_tex[0x105].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\Mode Icon League.tga", 0, -1, 1, 1);
+        Fn434e00(0x105);
+        m_tex[0x106].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\World Icon Sandy Bay.tga", 0, -1, 1, 1);
+        Fn434e00(0x106);
+        m_tex[0x107].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\World Icon Arctic.tga", 0, -1, 1, 1);
+        Fn434e00(0x107);
+        m_tex[0x108].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\World Icon Adventurers.tga", 0, -1, 1, 1);
+        Fn434e00(0x108);
+        m_tex[0x109].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\World Icon LOM.tga", 0, -1, 1, 1);
+        Fn434e00(0x109);
+        m_tex[0x10a].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\World Icon Xalax.tga", 0, -1, 1, 1);
         Fn434e00(0x10a);
-        h = (unsigned int)gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\Exit Icon.tga", 0, -1, 1, 1);
-        m_tex[267].m_handle = h;
+        m_tex[0x10b].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Circular Thing\\Exit Icon.tga", 0, -1, 1, 1);
         Fn434e00(0x10b);
     }
 }
 
-// cOverlayTextureManager::LoadMouseCursorTextures() (OG 0x00437380; PS2 0x003444f0): load the cursor once,
-// then write the handle and UV pairs into m_tex[0x10c] and m_tex[0x10d] (records at +0x14f4 and +0x1508).
-// IDENTIFIED / FLOOR-NEAR-REJECT: 92.9% skeleton, 100% control flow, invariant across base/sp5/pack/pack5/rtm.
-// The OG loads the two reused UV constants at their first stores; VC6 hoists both loads before the stores.
+// cOverlayTextureManager::LoadMouseCursorTextures()  (0x00437380, PS2 0x003444f0) -- once (flag 0x100): the two mouse
+// cursors, both in one picture.
 void cOverlayTextureManager::LoadMouseCursorTextures()
 {
     if ((m_loaded & 0x100) == 0) {
         m_loaded |= 0x100;
-        int h = gpRenderer->LoadTexture(g_frontendCursorPath, 0, -1, 1, 1);
-        m_tex[0x10c].m_handle = h;
-        m_tex[0x10c].m_uv[0].u = 0.07414062f;
-        m_tex[0x10c].m_uv[0].v = 0.9923437f;
-        m_tex[0x10c].m_uv[1].u = 0.457109362f;
-        m_tex[0x10c].m_uv[1].v = 0.02328125f;
-        m_tex[0x10d].m_handle = h;
-        m_tex[0x10d].m_uv[0].u = 0.5663281f;
-        m_tex[0x10d].m_uv[0].v = 0.9923437f;
-        m_tex[0x10d].m_uv[1].u = 0.9492969f;
-        m_tex[0x10d].m_uv[1].v = 0.02328125f;
+        int handle = gpRenderer->LoadTexture(g_frontendCursorPath, 0, -1, 1, 1);
+        m_tex[0x10c].m_handle = handle;
+        Fn434d90(9, 0, 59, 63, 0x10c, 1.0f / 128.0f, 1.0f / 64.0f);
+        m_tex[0x10d].m_handle = handle;
+        Fn434d90(72, 0, 122, 63, 0x10d, 1.0f / 128.0f, 1.0f / 64.0f);
     }
 }
 
@@ -476,25 +375,9 @@ void cOverlayTextureManager::RemovePlayerFaceTextures(const sCharacterInfo *info
     }
 }
 
-// cOverlayTextureManager::LoadHUDTextures(int)  (OG 0x004342a0, 0x847 = 2119 B code-only; PS2 0x00340de0) --
-// once (flag bit 1 @+0), load the HUD overlay set into the record table @+4 (stride 0x14). 27 LoadTexture
-// calls into 40 record slots, 181 stores total:
-//   * ONE "HUD Graphics 1.tga" load whose single handle is stored 14x (slots 0x0-0x5, 0x15-0x1b, 0x1d), each
-//     record carrying its own UV quad;
-//   * 10 digit-atlas quads, ONE load each: numbers1.tga x4 (0x1f-0x22), numbers2.tga x4 (0x23-0x26),
-//     numbers3.tga x2 (0x27, 0x1e);
-//   * the gold-brick icon (0x6) and 10 weapon icons (0x7-0x10), one load each, all the default {0,1,1,0} quad;
-//   * 4 weapon icons (timer 03-06 -> slots 0x11-0x14), one load each, handle-only: their UVs come from the
-//     outlined helper Fn434b00;
-//   * last a per-world track map -> slot 0x1c + Fn434b00.
-// The map name is built in two FUNCTION-LOCAL statics: when gpRaceData+8 == 3 a fixed Bonus-Games path, else a
-// 4-case + default switch on gpRaceData+0xc picks the world string, which is strcpy'd (MSVC INLINED it:
-// repne scasb + rep movsd/movsb, no CRT call) and sprintf'd as "Game Data\HUD\Maps\%s%d.tga" with
-// gpRaceData+0x10. Real oracle name (LoadHUDTextures__22cOverlayTextureManagerFi, LR2.MAP:18675). The int arg
-// is DEAD but must exist so the epilogue is `ret 4`. UV constants are raw dword bit patterns because the OG
-// stores them as imm32 (same convention as LoadTextBoxTextures above). All values measured from the retail
-// image; the row prose "~13 UV records"/"15x weapon icons" was off -- measured 14 and 14 (evidence sec 0.3).
-//
+// cOverlayTextureManager::LoadHUDTextures(int)  (0x004342a0, PS2 0x00340de0) -- once (flag 1): the HUD's own graphics (one
+// picture, 14 parts), the digits, the gold brick, the weapon and timer icons, and the map of this track.
+// Not matched (91.9%): retail expands three more of the Fn434b00 calls before VC6 starts to call it.
 // strcpy as an MSVC intrinsic so the inlined repne-scasb/rep-movs shape is emitted instead of a CRT call.
 // Placed HERE (not at the top of the file) so its codegen effect cannot reach the blessed functions above.
 extern "C" char *strcpy(char *dst, const char *src);
@@ -528,227 +411,101 @@ void cOverlayTextureManager::LoadHUDTextures(int mode)
 // 0x004342c8, then 14 stores of EAX). The .tga name appears once; the UVs differ per record.
         h = gpRenderer->LoadTexture("Game Data\\HUD\\HUD Graphics 1.tga", 0, -1, 1, 1);
         m_tex[0].m_handle = h;
-        m_tex[0].m_uv[0].u = 0.0019140625f;
-        m_tex[0].m_uv[0].v = 0.9980859f;
-        m_tex[0].m_uv[1].u = 0.27152345f;
-        m_tex[0].m_uv[1].v = 0.7128516f;
+        Fn434d90(0, 0, 70, 74, 0, 1.0f / 256.0f, 1.0f / 256.0f);
         m_tex[1].m_handle = h;
-        m_tex[1].m_uv[0].u = 0.27535155f;
-        m_tex[1].m_uv[0].v = 0.9980859f;
-        m_tex[1].m_uv[1].u = 0.5449609f;
-        m_tex[1].m_uv[1].v = 0.7128516f;
+        Fn434d90(70, 0, 140, 74, 1, 1.0f / 256.0f, 1.0f / 256.0f);
         m_tex[2].m_handle = h;
-        m_tex[2].m_uv[0].u = 0.0019140625f;
-        m_tex[2].m_uv[0].v = 0.69730467f;
-        m_tex[2].m_uv[1].u = 0.27933595f;
-        m_tex[2].m_uv[1].v = 0.4198828f;
+        Fn434d90(0, 77, 72, 149, 2, 1.0f / 256.0f, 1.0f / 256.0f);
         m_tex[3].m_handle = h;
-        m_tex[3].m_uv[0].u = 0.28316405f;
-        m_tex[3].m_uv[0].v = 0.7012109f;
-        m_tex[3].m_uv[1].u = 0.5605859f;
-        m_tex[3].m_uv[1].v = 0.42378905f;
+        Fn434d90(72, 76, 144, 148, 3, 1.0f / 256.0f, 1.0f / 256.0f);
         m_tex[4].m_handle = h;
-        m_tex[4].m_uv[0].u = 0.0019140625f;
-        m_tex[4].m_uv[0].v = 0.4160547f;
-        m_tex[4].m_uv[1].u = 0.2910547f;
-        m_tex[4].m_uv[1].v = 0.12300781f;
+        Fn434d90(0, 149, 75, 225, 4, 1.0f / 256.0f, 1.0f / 256.0f);
         m_tex[5].m_handle = h;
-        m_tex[5].m_uv[0].u = 0.29878905f;
-        m_tex[5].m_uv[0].v = 0.4160547f;
-        m_tex[5].m_uv[1].u = 0.58792967f;
-        m_tex[5].m_uv[1].v = 0.12691407f;
+        Fn434d90(76, 149, 151, 224, 5, 1.0f / 256.0f, 1.0f / 256.0f);
         m_tex[29].m_handle = h;
-        m_tex[29].m_uv[0].u = 0.10738281f;
-        m_tex[29].m_uv[0].v = 0.07230469f;
-        m_tex[29].m_uv[1].u = 0.14652343f;
-        m_tex[29].m_uv[1].v = 0.03316406f;
+        Fn434d90(27, 237, 38, 248, 29, 1.0f / 256.0f, 1.0f / 256.0f);
         m_tex[21].m_handle = h;
-        m_tex[21].m_uv[0].u = 0.59175783f;
-        m_tex[21].m_uv[0].v = 0.9980859f;
-        m_tex[21].m_uv[1].u = 0.7793359f;
-        m_tex[21].m_uv[1].v = 0.7987891f;
+        Fn434d90(151, 0, 200, 52, 21, 1.0f / 256.0f, 1.0f / 256.0f);
         m_tex[22].m_handle = h;
-        m_tex[22].m_uv[0].u = 0.7987891f;
-        m_tex[22].m_uv[0].v = 0.99417967f;
-        m_tex[22].m_uv[1].u = 0.98636717f;
-        m_tex[22].m_uv[1].v = 0.79488283f;
+        Fn434d90(204, 1, 253, 53, 22, 1.0f / 256.0f, 1.0f / 256.0f);
         m_tex[23].m_handle = h;
-        m_tex[23].m_uv[0].u = 0.5800391f;
-        m_tex[23].m_uv[0].v = 0.79105467f;
-        m_tex[23].m_uv[1].u = 0.76761717f;
-        m_tex[23].m_uv[1].v = 0.59175783f;
+        Fn434d90(148, 53, 197, 105, 23, 1.0f / 256.0f, 1.0f / 256.0f);
         m_tex[24].m_handle = h;
-        m_tex[24].m_uv[0].u = 0.7909766f;
-        m_tex[24].m_uv[0].v = 0.7871484f;
-        m_tex[24].m_uv[1].u = 0.97855467f;
-        m_tex[24].m_uv[1].v = 0.5878516f;
+        Fn434d90(202, 54, 251, 106, 24, 1.0f / 256.0f, 1.0f / 256.0f);
         m_tex[25].m_handle = h;
-        m_tex[25].m_uv[0].u = 0.57613283f;
-        m_tex[25].m_uv[0].v = 0.5762109f;
-        m_tex[25].m_uv[1].u = 0.7637109f;
-        m_tex[25].m_uv[1].v = 0.37691405f;
+        Fn434d90(147, 108, 196, 160, 25, 1.0f / 256.0f, 1.0f / 256.0f);
         m_tex[26].m_handle = h;
-        m_tex[26].m_uv[0].u = 0.80269533f;
-        m_tex[26].m_uv[0].v = 0.5840234f;
-        m_tex[26].m_uv[1].u = 0.9902734f;
-        m_tex[26].m_uv[1].v = 0.38472655f;
+        Fn434d90(205, 106, 254, 158, 26, 1.0f / 256.0f, 1.0f / 256.0f);
         m_tex[27].m_handle = h;
-        m_tex[27].m_uv[0].u = 0.65425783f;
-        m_tex[27].m_uv[0].v = 0.32621095f;
-        m_tex[27].m_uv[1].u = 0.9668359f;
-        m_tex[27].m_uv[1].v = 0.04097656f;
+        Fn434d90(167, 172, 248, 246, 27, 1.0f / 256.0f, 1.0f / 256.0f);
 
-        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
-        m_tex[31].m_handle = h;
-        m_tex[31].m_uv[0].u = 0.017539062f;
-        m_tex[31].m_uv[0].v = 0.8985937f;
-        m_tex[31].m_uv[1].u = 0.23246093f;
-        m_tex[31].m_uv[1].v = 0.13265625f;
-        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
-        m_tex[32].m_handle = h;
-        m_tex[32].m_uv[0].u = 0.25972655f;
-        m_tex[32].m_uv[0].v = 0.8985937f;
-        m_tex[32].m_uv[1].u = 0.47464845f;
-        m_tex[32].m_uv[1].v = 0.13265625f;
-        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
-        m_tex[33].m_handle = h;
-        m_tex[33].m_uv[0].u = 0.48628905f;
-        m_tex[33].m_uv[0].v = 0.8985937f;
-        m_tex[33].m_uv[1].u = 0.7012109f;
-        m_tex[33].m_uv[1].v = 0.13265625f;
-        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
-        m_tex[34].m_handle = h;
-        m_tex[34].m_uv[0].u = 0.7206641f;
-        m_tex[34].m_uv[0].v = 0.8985937f;
-        m_tex[34].m_uv[1].u = 0.9355859f;
-        m_tex[34].m_uv[1].v = 0.13265625f;
+        m_tex[31].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
+        Fn434d90(4, 6, 60, 56, 31, 1.0f / 256.0f, 1.0f / 64.0f);
+        m_tex[32].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
+        Fn434d90(66, 6, 122, 56, 32, 1.0f / 256.0f, 1.0f / 64.0f);
+        m_tex[33].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
+        Fn434d90(124, 6, 180, 56, 33, 1.0f / 256.0f, 1.0f / 64.0f);
+        m_tex[34].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
+        Fn434d90(184, 6, 240, 56, 34, 1.0f / 256.0f, 1.0f / 64.0f);
 
-        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
-        m_tex[35].m_handle = h;
-        m_tex[35].m_uv[0].u = 0.03316406f;
-        m_tex[35].m_uv[0].v = 0.8985937f;
-        m_tex[35].m_uv[1].u = 0.25589845f;
-        m_tex[35].m_uv[1].v = 0.16390625f;
-        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
-        m_tex[36].m_handle = h;
-        m_tex[36].m_uv[0].u = 0.27535155f;
-        m_tex[36].m_uv[0].v = 0.8985937f;
-        m_tex[36].m_uv[1].u = 0.49027345f;
-        m_tex[36].m_uv[1].v = 0.13265625f;
-        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
-        m_tex[37].m_handle = h;
-        m_tex[37].m_uv[0].u = 0.50582033f;
-        m_tex[37].m_uv[0].v = 0.8985937f;
-        m_tex[37].m_uv[1].u = 0.72074217f;
-        m_tex[37].m_uv[1].v = 0.13265625f;
-        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
-        m_tex[38].m_handle = h;
-        m_tex[38].m_uv[0].u = 0.7441016f;
-        m_tex[38].m_uv[0].v = 0.8985937f;
-        m_tex[38].m_uv[1].u = 0.9590234f;
-        m_tex[38].m_uv[1].v = 0.13265625f;
+        m_tex[35].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
+        Fn434d90(8, 6, 66, 54, 35, 1.0f / 256.0f, 1.0f / 64.0f);
+        m_tex[36].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
+        Fn434d90(70, 6, 126, 56, 36, 1.0f / 256.0f, 1.0f / 64.0f);
+        m_tex[37].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
+        Fn434d90(129, 6, 185, 56, 37, 1.0f / 256.0f, 1.0f / 64.0f);
+        m_tex[38].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
+        Fn434d90(190, 6, 246, 56, 38, 1.0f / 256.0f, 1.0f / 64.0f);
 
-        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers3.tga", 0, -1, 1, 1);
-        m_tex[39].m_handle = h;
-        m_tex[39].m_uv[0].u = 0.042890623f;
-        m_tex[39].m_uv[0].v = 0.8985937f;
-        m_tex[39].m_uv[1].u = 0.47273436f;
-        m_tex[39].m_uv[1].v = 0.13265625f;
-        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers3.tga", 0, -1, 1, 1);
-        m_tex[30].m_handle = h;
-        m_tex[30].m_uv[0].u = 0.5194531f;
-        m_tex[30].m_uv[0].v = 0.8985937f;
-        m_tex[30].m_uv[1].u = 0.9492969f;
-        m_tex[30].m_uv[1].v = 0.13265625f;
+        m_tex[39].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers3.tga", 0, -1, 1, 1);
+        Fn434d90(5, 6, 61, 56, 39, 1.0f / 128.0f, 1.0f / 64.0f);
+        m_tex[30].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers3.tga", 0, -1, 1, 1);
+        Fn434d90(66, 6, 122, 56, 30, 1.0f / 128.0f, 1.0f / 64.0f);
 
-        h = gpRenderer->LoadTexture("Game Data\\HUD\\Pause menu system\\pa gold brick icon.tga", 0, -1, 1, 1);
-        m_tex[6].m_handle = h;
-        m_tex[6].m_uv[0].u = 0.0f;
-        m_tex[6].m_uv[0].v = 1.0f;
-        m_tex[6].m_uv[1].u = 1.0f;
-        m_tex[6].m_uv[1].v = 0.0f;
+        m_tex[6].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Pause menu system\\pa gold brick icon.tga", 0, -1, 1, 1);
+        m_tex[6].Fn434b00();
 
-        h = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\no weapon.tga", 0, -1, 1, 1);
-        m_tex[7].m_handle = h;
-        m_tex[7].m_uv[0].u = 0.0f;
-        m_tex[7].m_uv[0].v = 1.0f;
-        m_tex[7].m_uv[1].u = 1.0f;
-        m_tex[7].m_uv[1].v = 0.0f;
+        m_tex[7].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\no weapon.tga", 0, -1, 1, 1);
+        m_tex[7].Fn434b00();
 
-        h = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\nemesis.tga", 0, -1, 1, 1);
-        m_tex[8].m_handle = h;
-        m_tex[8].m_uv[0].u = 0.0f;
-        m_tex[8].m_uv[0].v = 1.0f;
-        m_tex[8].m_uv[1].u = 1.0f;
-        m_tex[8].m_uv[1].v = 0.0f;
+        m_tex[8].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\nemesis.tga", 0, -1, 1, 1);
+        m_tex[8].Fn434b00();
 
-        h = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\shockwave.tga", 0, -1, 1, 1);
-        m_tex[9].m_handle = h;
-        m_tex[9].m_uv[0].u = 0.0f;
-        m_tex[9].m_uv[0].v = 1.0f;
-        m_tex[9].m_uv[1].u = 1.0f;
-        m_tex[9].m_uv[1].v = 0.0f;
+        m_tex[9].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\shockwave.tga", 0, -1, 1, 1);
+        m_tex[9].Fn434b00();
 
-        h = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\bloodhound.tga", 0, -1, 1, 1);
-        m_tex[10].m_handle = h;
-        m_tex[10].m_uv[0].u = 0.0f;
-        m_tex[10].m_uv[0].v = 1.0f;
-        m_tex[10].m_uv[1].u = 1.0f;
-        m_tex[10].m_uv[1].v = 0.0f;
+        m_tex[10].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\bloodhound.tga", 0, -1, 1, 1);
+        m_tex[10].Fn434b00();
 
-        h = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\corkscrew.tga", 0, -1, 1, 1);
-        m_tex[11].m_handle = h;
-        m_tex[11].m_uv[0].u = 0.0f;
-        m_tex[11].m_uv[0].v = 1.0f;
-        m_tex[11].m_uv[1].u = 1.0f;
-        m_tex[11].m_uv[1].v = 0.0f;
+        m_tex[11].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\corkscrew.tga", 0, -1, 1, 1);
+        m_tex[11].Fn434b00();
 
-        h = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\slizer disc.tga", 0, -1, 1, 1);
-        m_tex[12].m_handle = h;
-        m_tex[12].m_uv[0].u = 0.0f;
-        m_tex[12].m_uv[0].v = 1.0f;
-        m_tex[12].m_uv[1].u = 1.0f;
-        m_tex[12].m_uv[1].v = 0.0f;
+        m_tex[12].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\slizer disc.tga", 0, -1, 1, 1);
+        m_tex[12].Fn434b00();
 
-        h = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\thunderball.tga", 0, -1, 1, 1);
-        m_tex[13].m_handle = h;
-        m_tex[13].m_uv[0].u = 0.0f;
-        m_tex[13].m_uv[0].v = 1.0f;
-        m_tex[13].m_uv[1].u = 1.0f;
-        m_tex[13].m_uv[1].v = 0.0f;
+        m_tex[13].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\thunderball.tga", 0, -1, 1, 1);
+        m_tex[13].Fn434b00();
 
-        h = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\stealth.tga", 0, -1, 1, 1);
-        m_tex[14].m_handle = h;
-        m_tex[14].m_uv[0].u = 0.0f;
-        m_tex[14].m_uv[0].v = 1.0f;
-        m_tex[14].m_uv[1].u = 1.0f;
-        m_tex[14].m_uv[1].v = 0.0f;
+        m_tex[14].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\stealth.tga", 0, -1, 1, 1);
+        m_tex[14].Fn434b00();
 
-        h = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\timer 01.tga", 0, -1, 1, 1);
-        m_tex[15].m_handle = h;
-        m_tex[15].m_uv[0].u = 0.0f;
-        m_tex[15].m_uv[0].v = 1.0f;
-        m_tex[15].m_uv[1].u = 1.0f;
-        m_tex[15].m_uv[1].v = 0.0f;
+        m_tex[15].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\timer 01.tga", 0, -1, 1, 1);
+        m_tex[15].Fn434b00();
 
-        h = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\timer 02.tga", 0, -1, 1, 1);
-        m_tex[16].m_handle = h;
-        m_tex[16].m_uv[0].u = 0.0f;
-        m_tex[16].m_uv[0].v = 1.0f;
-        m_tex[16].m_uv[1].u = 1.0f;
-        m_tex[16].m_uv[1].v = 0.0f;
+        m_tex[16].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\timer 02.tga", 0, -1, 1, 1);
+        m_tex[16].Fn434b00();
 
-        h = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\timer 03.tga", 0, -1, 1, 1);
-        m_tex[17].m_handle = h; Fn434b00(&m_tex[17]);
+        m_tex[17].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\timer 03.tga", 0, -1, 1, 1);
+        m_tex[17].Fn434b00();
 
-        h = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\timer 04.tga", 0, -1, 1, 1);
-        m_tex[18].m_handle = h; Fn434b00(&m_tex[18]);
+        m_tex[18].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\timer 04.tga", 0, -1, 1, 1);
+        m_tex[18].Fn434b00();
 
-        h = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\timer 05.tga", 0, -1, 1, 1);
-        m_tex[19].m_handle = h; Fn434b00(&m_tex[19]);
+        m_tex[19].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\timer 05.tga", 0, -1, 1, 1);
+        m_tex[19].Fn434b00();
 
-        h = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\timer 06.tga", 0, -1, 1, 1);
-        m_tex[20].m_handle = h; Fn434b00(&m_tex[20]);
+        m_tex[20].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\timer 06.tga", 0, -1, 1, 1);
+        m_tex[20].Fn434b00();
 
         // The track map: the 27th LoadTexture. The OG loads gpRaceData ONCE into EDX and uses it for all three
         // fields; the +8 test is done first and jumps OUT to the Bonus-Games branch, which is what the
@@ -765,12 +522,12 @@ void cOverlayTextureManager::LoadHUDTextures(int mode)
                 default: world = "sandy";     break;   // 0x0053e760
             }
             strcpy(MapName, world);
-            sprintf(EntireName, "Game Data\HUD\Maps\%s%d.tga", MapName, rd->m_track);
+            sprintf(EntireName, "Game Data\\HUD\\Maps\\%s%d.tga", MapName, rd->m_track);
         } else {
-            sprintf(EntireName, "Game Data\HUD\Bonus Games\Map.tga");   // 0x0054010c, 2 args
+            sprintf(EntireName, "Game Data\\HUD\\Bonus Games\\Map.tga");   // 0x0054010c, 2 args
         }
-        h = gpRenderer->LoadTexture(EntireName, 0, -1, 1, 1);
-        m_tex[28].m_handle = h; Fn434b00(&m_tex[28]);
+        m_tex[28].m_handle = gpRenderer->LoadTexture(EntireName, 0, -1, 1, 1);
+        m_tex[28].Fn434b00();
     }
 }
 
@@ -901,6 +658,62 @@ int cOverlayTextureManager::GetPlayerFaceIndex(const sCharacterInfo *info)
 
 #include "GameData.h"   // gpGameData->m_language
 
+// cOverlayTextureManager::LoadMenuTextures(int)  (0x00435c40, PS2 0x00342c00) -- once (flag 0x10): the pause menu's dial and
+// arrows and, for the front end's menu (mode 0), the slider, the name entry icons and the word "Loading".
+void cOverlayTextureManager::LoadMenuTextures(int mode)
+{
+    if ((m_loaded & 0x10) == 0) {
+        m_loaded |= 0x10;
+        m_tex[0xa4].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Pause menu system\\pa dial.tga", 0, -1, 1, 1);
+        Fn434e00(0xa4);
+        m_tex[0xa5].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Pause menu system\\pa dial pointer.tga", 0, -1, 1, 1);
+        Fn434e00(0xa5);
+        m_tex[0xa6].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Pause menu system\\pa dial low.tga", 0, -1, 1, 1);
+        Fn434e00(0xa6);
+        m_tex[0xa7].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Pause menu system\\pa dial high.tga", 0, -1, 1, 1);
+        Fn434e00(0xa7);
+        m_tex[0xa8].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Pause menu system\\pa adjust arrow left.tga", 0, -1, 1, 1);
+        Fn434d90(16, 13, 45, 50, 0xa8, 1.0f / 64.0f, 1.0f / 64.0f);
+        m_tex[0xa9].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Pause menu system\\pa adjust arrow right.tga", 0, -1, 1, 1);
+        Fn434d90(17, 13, 46, 50, 0xa9, 1.0f / 64.0f, 1.0f / 64.0f);
+        m_tex[0xaa].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Misc\\sound icon.tga", 0, -1, 1, 1);
+        Fn434e00(0xaa);
+
+        if (mode == 0) {
+            m_tex[0xab].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Misc\\Slider Base.tga", 0, -1, 1, 1);
+            Fn434d90(0, 0, 19, 63, 0xab, 1.0f / 64.0f, 1.0f / 64.0f);
+            m_tex[0xac].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Misc\\Slider Base.tga", 0, -1, 1, 1);
+            Fn434d90(30, 0, 33, 63, 0xac, 1.0f / 64.0f, 1.0f / 64.0f);
+            m_tex[0xad].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Misc\\Slider Base.tga", 0, -1, 1, 1);
+            Fn434d90(44, 0, 63, 63, 0xad, 1.0f / 64.0f, 1.0f / 64.0f);
+            m_tex[0xae].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Misc\\Slider Inactive.tga", 0, -1, 1, 1);
+            Fn434e00(0xae);
+            m_tex[0xaf].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Misc\\space bar.tga", 0, -1, 1, 1);
+            Fn434e00(0xaf);
+            m_tex[0xb0].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Ch Builder Bits\\backspace.tga", 0, -1, 1, 1);
+            Fn434e00(0xb0);
+            m_tex[0xb1].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Ch Builder bits\\tick.tga", 0, -1, 1, 1);
+            Fn434e00(0xb1);
+
+            const char *language;
+            switch (gpGameData->m_language) {
+            case 0:  language = "Danish"; break;
+            case 1:  language = "Dutch"; break;
+            case 4:  language = "French"; break;
+            case 5:  language = "German"; break;
+            case 6:  language = "Italian"; break;
+            case 7:  language = "Spanish"; break;
+            case 8:  language = "Swedish"; break;
+            default: language = "English"; break;
+            }
+            sFileName path;
+            sprintf(path.name, "Game Data\\Frontend\\Frontend bits\\Misc\\Loading languages\\Loading word %s.tga", language);
+            m_tex[0xb2].m_handle = gpRenderer->LoadTexture(path.name, 0, -1, 1, 1);
+            Fn434e00(0xb2);
+        }
+    }
+}
+
 // cOverlayTextureManager::LoadLoadingScreenTextures(int)  (OG 0x00437430, 0x301 bytes, then the two jump tables; PS2
 // 0x003445e0) -- once (flag 0x200): the world's background in four quarters, the loading bar's three parts, the word
 // "Loading" in the player's language and the two equaliser bricks.
@@ -924,16 +737,16 @@ void cOverlayTextureManager::LoadLoadingScreenTextures(int world)
         for (int i = 0; i < 4; i++) {
             path.name[len - 5] = (char)('1' + i);
             m_tex[0x10e + i].m_handle = gpRenderer->LoadTexture(path.name, 0, -1, 1, 1);
-            SetTextureUVs(0x10e + i, 0.0f, 1.0f, 1.0f, 0.0f);
+            Fn434e00(0x10e + i);
         }
 
         sprintf(path.name, "Game Data\\Frontend\\Frontend bits\\Loading Screens\\Loading bar %s.tga", worldName);
         m_tex[0x112].m_handle = gpRenderer->LoadTexture(path.name, 0, -1, 1, 1);
-        SetTextureUVs(0x112, 0.00765625f, 0.9923437f, 0.46109375f, 0.02328125f);
+        Fn434d90(0, 0, 30, 63, 0x112, 1.0f / 64.0f, 1.0f / 64.0f);
         m_tex[0x113].m_handle = gpRenderer->LoadTexture(path.name, 0, -1, 1, 1);
-        SetTextureUVs(0x113, 0.49203125f, 0.9923437f, 0.49234375f, 0.02328125f);
+        Fn434d90(31, 0, 32, 63, 0x113, 1.0f / 64.0f, 1.0f / 64.0f);
         m_tex[0x114].m_handle = gpRenderer->LoadTexture(path.name, 0, -1, 1, 1);
-        SetTextureUVs(0x114, 0.5232813f, 0.9923437f, 0.9767187f, 0.02328125f);
+        Fn434d90(33, 0, 63, 63, 0x114, 1.0f / 64.0f, 1.0f / 64.0f);
 
         const char *language;
         switch (gpGameData->m_language) {
@@ -948,12 +761,12 @@ void cOverlayTextureManager::LoadLoadingScreenTextures(int world)
         }
         sprintf(path.name, "Game Data\\Frontend\\Frontend bits\\Loading Screens\\Loading languages\\Loading word %s.tga", language);
         m_tex[0x115].m_handle = gpRenderer->LoadTexture(path.name, 0, -1, 1, 1);
-        SetTextureUVs(0x115, 0.0f, 1.0f, 1.0f, 0.0f);
+        Fn434e00(0x115);
 
         sprintf(path.name, "Game Data\\Frontend\\Frontend bits\\Loading Screens\\equaliser %s.tga", worldName);
         m_tex[0x116].m_handle = gpRenderer->LoadTexture(path.name, 0, -1, 1, 1);
-        SetTextureUVs(0x116, 0.00765625f, 0.8985937f, 0.9767187f, 0.7264063f);
+        Fn434d90(0, 6, 63, 18, 0x116, 1.0f / 64.0f, 1.0f / 64.0f);
         m_tex[0x117].m_handle = gpRenderer->LoadTexture(path.name, 0, -1, 1, 1);
-        SetTextureUVs(0x117, 0.00765625f, 0.7110937f, 0.9767187f, 0.6951563f);
+        Fn434d90(0, 18, 63, 20, 0x117, 1.0f / 64.0f, 1.0f / 64.0f);
     }
 }

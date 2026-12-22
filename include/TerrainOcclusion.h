@@ -69,7 +69,7 @@ struct cOcclusionDeterminer {
     struct cTerrain2 *m_terrain;       // +0x00  the terrain it judges (ExitGridCheck 0x004d3e60 GetGridInfo on it) [name inferred]
     int    m_active;                   // +0x04  GetOcclusionLink does nothing unless this is 1 [inferred]
     int    m_transformed;              // +0x08  1: world points are first moved into the terrain's frame [inferred]
-    char   pad0c[0x10 - 0x0c];
+    int    m_underground;              // +0x0c  1: the viewer is below the ground of its cell (SetViewpoint) [inferred]
     // Layout from GetWorldGridCoordinates (PC 0x004d5c30 / PS2 0x30fa50, identical offsets). Names [inferred].
     Vector     m_position;             // +0x10  world translation added to every corner
     Vector     m_offset;               // +0x1c  subtracted after the rotation (GetOcclusionLink) [inferred]

@@ -68,6 +68,8 @@ void cMenuBox::GrabOverlays(int a, int b)
 {
     if (a != 0 || b != 0) {
         sOverlayProps op;
+        op.clip[0] = sPoint(0.0f, 0.0f);
+        op.clip[1] = sPoint(1.0f, 1.0f);
         op.i44 = 7;
         op.colour = cBGRA(0xff, 0xff, 0xff, 0xc8);
 
@@ -298,66 +300,52 @@ void cMenuBoxManager::SwitchOnOff(int on)
 // while the item pointer walks all 18 entries -- two inductions at different rates, as the OG has it.
 void cMenuBoxManager::Update(float dt)
 {
-    // TWO SEPARATE EARLY RETURNS, not one combined `&&` guard: that is the twin's shape and it changes
-    // the whole branch layout (a combined guard cost 24 CONTROL_FLOW diffs / CF 71%).
-    cMenuManager *mm = gTheGameManager.m_menuMgr;
+    int i;
     if (m_field18 == 0)
         return;
     if (m_field1c == 0)
         return;
-    {
-        if (mm->m_currentMenu != m_field20) {
-            m_field20 = mm->m_currentMenu;
-            int idx = 3;
-            cMenuItem **item = mm->m_items;
-            int n = 0x12;
-            do {
-                cMenuItem *it = *item;
-                if (it != 0 && it->enabled != 0 && it->f1c != 0) {
-                    m_boxes[idx]->Begin(1, it);
-                    idx++;
-                }
-                item++;
-                n--;
-            } while (n != 0);
-            if (idx < 6) {
-                do {
-                    m_boxes[idx]->Fn418260();
-                    idx++;
-                } while (idx < 6);
+
+    cMenuManager *menu = gTheGameManager.m_menuMgr;
+    if (menu->m_currentMenu != m_field20) {
+        m_field20 = menu->m_currentMenu;
+        int box = 3;
+        for (i = 0; i < 18; i++) {
+            cMenuItem *item = menu->m_items[i];
+            if (item != 0 && item->enabled != 0 && item->f1c != 0) {
+                m_boxes[box++]->Begin(1, item);
             }
         }
-        if (mm->m_nextMenu != m_field24) {
-            m_field24 = mm->m_nextMenu;
-            int i = 3;
-            do {
-                m_boxes[i]->Fn418230();
-                i++;
-            } while (i < 6);
-        }
-        if (mm->m_yesNoActive == 0) {
-            if (m_boxes[2]->boxMode != -1)
-                m_boxes[2]->Fn418260();
-        } else if (m_boxes[2]->boxMode == -1) {
-            m_boxes[2]->Begin(2, mm->m_yesNo);
-        }
-        cTextString *sec = gTheGameManager.m_secondaryMgr->m_messageBox->m_str[0];
-        if (sec == 0) {
-            int sel = m_boxes[1]->boxMode;
-            int st  = m_boxes[1]->fadeMode;
-            if (sel != -1 && st != 1 && st != 2)
-                m_boxes[1]->Fn418230();
-        } else if (m_boxes[1]->boxMode == -1) {
-            m_boxes[1]->Begin(3, gTheGameManager.m_secondaryMgr->m_messageBox);
-        }
-        int k = 6;
-        cMenuBox **b = m_boxes;
-        do {
-            (*b)->Update(dt);
-            b++;
-            k--;
-        } while (k != 0);
+        for (; box <= 5; box++)
+            m_boxes[box]->Fn418260();
     }
+    if (menu->m_nextMenu != m_field24) {
+        m_field24 = menu->m_nextMenu;
+        for (i = 3; i <= 5; i++)
+            m_boxes[i]->Fn418230();
+    }
+
+    if (menu->m_yesNoActive != 0) {
+        if (m_boxes[2]->boxMode == -1)
+            m_boxes[2]->Begin(2, menu->m_yesNo);
+    } else if (m_boxes[2]->boxMode != -1) {
+        m_boxes[2]->Fn418260();
+    }
+
+    cMessageBox *message = gTheGameManager.m_secondaryMgr->m_messageBox;
+    cTextString *text = message->m_str[0];
+    int mode = m_boxes[1]->boxMode;
+    if (text != 0) {
+        if (mode == -1)
+            m_boxes[1]->Begin(3, message);
+    } else {
+        int fade = m_boxes[1]->fadeMode;
+        if (mode != -1 && fade != 1 && fade != 2)
+            m_boxes[1]->Fn418230();
+    }
+
+    for (i = 0; i < 6; i++)
+        m_boxes[i]->Update(dt);
 }
 
 // cMenuBox::cMenuBox()  (OG 0x00417d10, 0x2b bytes) -- seed the mode word at +0x00 to 6, then clear the
@@ -607,4 +595,357 @@ void cMenuBox::SetClipWindow()
         ((cMessageBox *)owner)->SetClipWindow(topLeft, bottomRight);
         break;
     }
+}
+
+// cMenuBox::GetMenuBoxPosAndSize(int, sPoint&, sPoint&, sPoint&, sPoint&, int&)  (0x00419090, PS2 0x00319f30) -- where a box
+// of this style goes and how big it is: the bounds of what it frames plus the border, and the same for the menu's tab.
+// Returns 0 while the menu has no bounds yet.
+int cMenuBox::GetMenuBoxPosAndSize(int style, sPoint &pos, sPoint &size, sPoint &tabPos, sPoint &tabSize, int &out)
+{
+    if (style != -1) {
+        sPoint border;
+        switch (style) {
+        default:
+            border = MenuBoxStandardBorderSize;
+            break;
+        case 3:
+            border = MenuBoxViewPortBorderSize;
+            break;
+        case 2:
+            border = MenuBoxPauseBorderSize;
+            break;
+        }
+
+        sPoint topLeft(1.0f, 1.0f);
+        sPoint bottomRight(0.0f, 0.0f);
+        sPoint tabTopLeft(1.0f, 1.0f);
+        sPoint tabBottomRight(0.0f, 0.0f);
+        int hasTab = 0;
+        switch (boxMode) {
+        case 0: {
+            cMenuManager *menu = (cMenuManager *)owner;
+            if (menu->GetMenuBounds(topLeft, bottomRight) == 0)
+                return 0;
+            if (menu->m_unk1dc != 0) {
+                hasTab = 1;
+                menu->GetMenuTabBounds(tabTopLeft, tabBottomRight);
+            }
+            out = menu->m_unk1ec;
+            break;
+        }
+        case 1:
+        case 2: {
+            cMenuItem *item = (cMenuItem *)owner;
+            topLeft = item->boundsMin;
+            bottomRight = item->boundsMax;
+            if (item->f20 != 0) {
+                hasTab = 1;
+                tabTopLeft = item->bounds2Min;
+                tabBottomRight = item->bounds2Max;
+            }
+            out = style == 3;
+            break;
+        }
+        case 3:
+            ((cMessageBox *)owner)->GetBounds(topLeft, bottomRight);
+            out = 0;
+            break;
+        }
+
+        topLeft -= border;
+        bottomRight += border;
+        pos = topLeft;
+        pos += bottomRight;
+        pos *= 0.5f;
+        size = bottomRight;
+        size -= topLeft;
+
+        if (hasTab != 0) {
+            tabPos = tabTopLeft;
+            tabSize = tabBottomRight;
+            tabSize -= tabPos;
+            tabPos += MenuBoxTabOffset;
+            tabSize.x -= MenuBoxTabOffset.x;
+            tabPos.y -= MenuBoxTabBorderSize.y;
+            tabSize += MenuBoxTabBorderSize;
+            tabSize.y += MenuBoxTabBorderSize.y;
+        } else {
+            tabPos = sPoint(0.0f, 0.0f);
+            tabSize = sPoint(0.0f, 0.0f);
+        }
+    } else {
+        pos = sPoint(0.0f, 0.0f);
+        size = sPoint(0.0f, 0.0f);
+        tabPos = sPoint(0.0f, 0.0f);
+        tabSize = sPoint(0.0f, 0.0f);
+        out = 0;
+    }
+    return 1;
+}
+
+// cMenuBox::SetUpMenuBoxOverlays(int, const sPoint&, const sPoint&, int)  (0x00418ba0, PS2 0x003199a0) -- lay the nine
+// pieces of the box, or of its tab, around the given point, each with its shadow. The pieces are, as in the texture
+// records, the four corners clockwise from the top left, then the top, right, bottom and left edge, and the middle.
+void cMenuBox::SetUpMenuBoxOverlays(int style, const sPoint &centre, const sPoint &size, int tab)
+{
+    sPoint corner;
+    sPoint topLeft;
+    cOverlay **overlays;
+    cOverlay **shadows;
+    int texture;
+    if (tab != 0) {
+        corner = MenuBoxTabCornerSize;
+        overlays = overlaysB;
+        shadows = shadowsB;
+        topLeft = centre;
+        texture = style == 1 ? 0xe0 : 0xd7;
+    } else {
+        switch (style) {
+        default:
+            corner = MenuBoxStandardCornerSize;
+            break;
+        case 3:
+            corner = MenuBoxViewPortCornerSize;
+            break;
+        case 2:
+            corner = MenuBoxPauseCornerSize;
+            break;
+        }
+        overlays = overlaysA;
+        shadows = shadowsA;
+        topLeft = size;
+        topLeft *= -0.5f;
+        topLeft += centre;
+        switch (style) {
+        default:
+            texture = 0xb3;
+            break;
+        case 3:
+            texture = 0xce;
+            break;
+        case 2:
+            texture = 0xc5;
+            break;
+        case 1:
+            texture = 0xbc;
+            break;
+        }
+    }
+
+    float half = size.x * 0.5f;
+    if (corner.x > half)
+        corner.x = half;
+    half = size.y * 0.5f;
+    if (corner.y > half)
+        corner.y = half;
+
+    sPoint position(0.0f, 0.0f);
+    sPoint partSize(0.0f, 0.0f);
+    sPoint inner(size.x - corner.x * 2.0f, size.y - corner.y * 2.0f);
+    sPoint shadowOffset = size;
+    shadowOffset.x *= MenuBoxShadowOffsetMult.x;
+    shadowOffset.y *= MenuBoxShadowOffsetMult.y;
+    cOverlayTextureManager *textures = gTheGameManager.m_overlayTextureMgr;
+
+    for (int i = 0; i < 9; i++, overlays++, shadows++) {
+        switch (i) {
+        case 1:
+            position.x += size.x - corner.x;
+            break;
+        case 2:
+            position.y += size.y - corner.y;
+            break;
+        case 3:
+            position.x -= size.x - corner.x;
+            break;
+        case 4:
+            position = topLeft;
+            position.x += corner.x;
+            partSize.x = inner.x;
+            partSize.y = corner.y;
+            break;
+        case 5:
+            position = topLeft;
+            position.x += size.x - corner.x;
+            position.y += corner.y;
+            partSize.x = corner.x;
+            partSize.y = inner.y;
+            break;
+        case 6:
+            position = topLeft;
+            position.x += corner.x;
+            position.y += size.y - corner.y;
+            partSize.x = inner.x;
+            partSize.y = corner.y;
+            break;
+        case 7:
+            position = topLeft;
+            position.y += corner.y;
+            partSize.x = corner.x;
+            partSize.y = inner.y;
+            break;
+        case 8:
+            position = topLeft;
+            position += corner;
+            partSize = inner;
+            break;
+        default:
+            position = topLeft;
+            partSize = corner;
+            break;
+        }
+
+        (*overlays)->SetPosition(position);
+        (*overlays)->SetSize(partSize);
+        (*overlays)->props.texture = textures->m_tex[texture + i];
+        (*overlays)->SetVisibility(1);
+        if (intCur != 0)
+            (*overlays)->SetAlpha(0xc8);
+        else
+            (*overlays)->SetAlpha(0xff);
+
+        sPoint shadowPosition = position;
+        shadowPosition += shadowOffset;
+        (*shadows)->SetPosition(shadowPosition);
+        (*shadows)->SetSize(partSize);
+        (*shadows)->props.texture = textures->m_tex[texture + i];
+        (*shadows)->SetVisibility(1);
+    }
+}
+
+// The absolute value by clearing the sign bit, as the helpers in Car.cpp and ScMesh.cpp do. [inferred]
+static inline float FloatAbs(float value)
+{
+    int magnitude = *(int *)&value & 0x7fffffff;
+    return *(float *)&magnitude;
+}
+
+// cMenuBox::Update(float)  (0x00418280, PS2 0x00318f30) -- start an animation when the framed menu changes or the framed
+// message box grows, then run the phases the frame reaches: tab closing (1), box closing (2), box opening (3), tab
+// opening (4). The timer runs down over all four; each phase uses its share of the frame's time.
+void cMenuBox::Update(float dt)
+{
+    if (boxMode == -1)
+        return;
+
+    if (boxMode == 0) {
+        int next = GetNextMenuType(pendingStyle, tabEnabledTarget);
+        if (next != cachedMenuType && gTheGameManager.m_menuMgr->m_selection != 0) {
+            cachedMenuType = next;
+            fadeMode = 1;
+            timer = g_flt5611d0;
+            SetUpShrinkGrow(1);
+        }
+    } else if (boxMode == 3 || boxMode == 2) {
+        if (((cMessageBox *)owner)->m_str[0] != 0) {
+            sPoint newPos;
+            sPoint newSize;
+            GetMenuBoxPosAndSize(pendingStyle, newPos, newSize, tabOriginTarget, tabSizeTarget, intTarget);
+            sPoint pos;
+            sPoint size;
+            if (fadeMode == 0) {
+                pos = posCur;
+                size = sizeCur;
+            } else {
+                pos = posTarget;
+                size = sizeTarget;
+            }
+            if (FloatAbs(pos.x - newPos.x) > 0.0001f || FloatAbs(pos.y - newPos.y) > 0.0001f
+                || FloatAbs(size.x - newSize.x) > 0.0001f || FloatAbs(size.y - newSize.y) > 0.0001f) {
+                posTarget = newPos;
+                sizeTarget = newSize;
+                timer = g_flt5611a0;
+                fadeMode = 3;
+                SetUpShrinkGrow(3);
+            }
+        }
+    }
+
+    timer -= dt;
+    int oldFadeMode = fadeMode;
+    float time;
+
+    if (fadeMode == 1) {
+        time = dt;
+        if (timer < g_flt561188)
+            time = timer - g_flt561188 + dt;
+        if (tabEnabled != 0) {
+            sPoint step = rate;
+            step *= time;
+            tabSizeCur += step;
+            if (tabSizeCur.x < 0.0f)
+                tabSizeCur.x = 0.0f;
+            if (tabSizeCur.y < 0.0f)
+                tabSizeCur.y = 0.0f;
+            SetUpMenuBoxOverlays(activeStyle, tabOriginCur, tabSizeCur, 1);
+        }
+        dt -= time;
+        if (timer <= g_flt561188) {
+            fadeMode = 2;
+            SetUpShrinkGrow(2);
+        }
+    }
+
+    if (fadeMode == 2) {
+        time = dt;
+        if (timer < g_flt5611a0)
+            time = timer - g_flt5611a0 + dt;
+        if (activeStyle != -1) {
+            sPoint step = rate;
+            step *= time;
+            sizeCur += step;
+            if (sizeCur.x < 0.0f)
+                sizeCur.x = 0.0f;
+            if (sizeCur.y < 0.0f)
+                sizeCur.y = 0.0f;
+            SetUpMenuBoxOverlays(activeStyle, posCur, sizeCur, 0);
+        }
+        dt -= time;
+        if (timer <= g_flt5611a0) {
+            if (boxMode == 0) {
+                if (GetMenuBoxPosAndSize(pendingStyle, posTarget, sizeTarget, tabOriginTarget, tabSizeTarget, intTarget) != 0) {
+                    fadeMode = 3;
+                    SetUpShrinkGrow(3);
+                    ReturnOverlays();
+                    GrabOverlays(pendingStyle != -1, tabEnabledTarget);
+                }
+            } else {
+                Fn418260();
+            }
+        }
+    }
+
+    if (fadeMode == 3) {
+        time = dt;
+        if (timer < g_flt5611b0)
+            time = timer - g_flt5611b0 + dt;
+        if (activeStyle != -1) {
+            sPoint step = rate;
+            step *= time;
+            sizeCur += step;
+            SetUpMenuBoxOverlays(activeStyle, posCur, sizeCur, 0);
+        }
+        dt -= time;
+        if (timer <= g_flt5611b0) {
+            fadeMode = 4;
+            SetUpShrinkGrow(4);
+        }
+    }
+
+    if (fadeMode == 4) {
+        time = dt;
+        if (timer < 0.0f)
+            time = dt + timer;
+        if (tabEnabled != 0) {
+            sPoint step = rate;
+            step *= time;
+            tabSizeCur += step;
+            SetUpMenuBoxOverlays(activeStyle, tabOriginCur, tabSizeCur, 1);
+        }
+        if (timer <= 0.0f)
+            fadeMode = 0;
+    }
+
+    if (oldFadeMode != 0)
+        SetClipWindow();
 }

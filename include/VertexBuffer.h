@@ -196,6 +196,8 @@ struct cPS2VertexBuffer : cVertexBuffer, cSourceVertexBuffer {
     virtual void SetTextureCoord(int t, const cTextureUV &v) { ((cTextureUV *)(m_currentVertex + offset0c))[t] = v; }
     virtual void SetTextureCoord(int i, int t, const cTextureUV &v) { ((cTextureUV *)(m_data + i * size10 + offset0c))[t] = v; }
 
+    unsigned GetFVF() const { return m_storage->fvf; }   // [inferred], see DrawCommitGeometry 0x004e6060
+
     sPCVertexStorage *m_storage;  // +0x30, GetHardwareBuffer / Delete
     char *m_savedData;            // +34, saved by direct Open
     int m_savedStride;           // +38

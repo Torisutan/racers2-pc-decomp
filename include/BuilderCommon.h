@@ -44,29 +44,23 @@ extern const char *g_scrollIconTexPath;   // 0x00543e48
 extern int   g_scrollIconProps;           // 0x005447f8  the sInitOverlayProps array Build() consumes
 #include "IntConstants.h"   // g_scrollIconPropsCount (canonical declaration, rule 9)
 
-// sInitOverlayProps — the per-item descriptor array cStaticOverlayManager::Build consumes (stride 0x44).
-// LAYOUT DERIVED FROM THE 0x00460690 LISTING ONLY (tick 15n/15o) -- no oracle attests these field names or
-// types, so they are named conservatively and the stride is the one hard fact (`add esi,0x44`, and the
-// last field read is +0x40, so 0x44 is exact). The four bytes at +0x1c are read as separate
-// `mov cl/dl/al/cl`, which is the 4-byte-colour signature.
+// sInitOverlayProps -- one static overlay of a builder screen, as cStaticOverlayManager::Build 0x00460690 takes them
+// (stride 0x44). The first 8 records of CarBuilderProps 0x005461b8 are static data and the rest have the colour
+// stored byte by byte, so the corners are plain floats and the colour four plain bytes; Build makes the points and
+// the colour from them. Member names [inferred].
 struct sInitOverlayProps {
-    int         id;         // +0x00  copied to cStaticOverlayManager::m_ids[count]
-    sPoint      pos;        // +0x04  -> sOverlayProps.p00
-    sPoint      size;       // +0x0c  -> sOverlayProps.p08
-    sPoint      uv0;        // +0x14  -> sOverlayProps +0x20/+0x24
-    cBGRA       colour;     // +0x1c  -> sOverlayProps +0x28
-    const char *texName;    // +0x20  -> cRenderer::LoadTexture
-    // MEASURED: typing these as sPoint PAIRS and assigning them whole is WORSE (43.2% -> 26.1%) and does
-    // NOT grow the frame. The OG's per-field `fld/fstp` temp dance is therefore NOT a value-type
-    // assignment here. Kept as loose floats.
-    float       uv1x;       // +0x24  -> sOverlayProps +0x30
-    float       uv1y;       // +0x28  -> sOverlayProps +0x34
-    float       uv2x;       // +0x2c  -> sOverlayProps +0x38
-    float       uv2y;       // +0x30  -> sOverlayProps +0x3c
-    float       angle;      // +0x34  -> sOverlayProps::angle40 (+0x40, a proven float); was int d34 [name inferred]
-    int         d38;        // +0x38  -> sOverlayProps +0x44
-    int         d3c;        // +0x3c  -> sOverlayProps +0x48
-    int         layer;      // +0x40  -> cOverlay::SetLayer
+    const char   *name;               // +0x00  cStaticOverlayManager::FindOverlayByName
+    float         left, top;          // +0x04
+    float         right, bottom;      // +0x0c
+    float         tileX, tileY;       // +0x14  sOverlayProps::tileSize
+    unsigned char b, g, r, a;         // +0x1c
+    const char   *texName;            // +0x20  cRenderer::LoadTexture
+    float         u0, v0;             // +0x24
+    float         u1, v1;             // +0x2c
+    float         angle;              // +0x34
+    int           mode;               // +0x38  sOverlayProps::i44
+    int           flags;              // +0x3c
+    int           layer;              // +0x40
 };
 
 // cStaticOverlayManager — a fixed 128-slot bank of static cOverlay sprites (used by the builder HUD).
@@ -74,7 +68,7 @@ struct sInitOverlayProps {
 // Show 0x4608a0 / Hide 0x4608d0 / Destroy 0x460900.
 struct cStaticOverlayManager {
     cOverlay* m_overlays[128];   // +0x000
-    int       m_ids[128];        // +0x200  (parallel: the source id of each built overlay)
+    const char *m_names[128];    // +0x200  the name of each built overlay
     int       m_count;           // +0x400
     cStaticOverlayManager();                         // 0x00460680 (empty; returns this)
     // 0x00479030 -- PS2-ATTESTED ~cStaticOverlayManager (0x00272990). On PC the body is empty and ICF-folds
@@ -92,7 +86,7 @@ struct cStaticOverlayManager {
     // on its own +0xc instance.
     void ShutDown();             // 0x00479030 (ICF-folded empty stub)
     // FindOverlayByName [inferred] — PC-outlined (no PS2 twin; PS2 inlined this search into Show/EndBuild).
-    // Linear inline-strcmp lookup: the overlay whose source-id string (m_ids[i]) equals `name`, else 0.
+    // Linear inline-strcmp lookup: the overlay whose name (m_names[i]) equals `name`, else 0.
     cOverlay* FindOverlayByName(char* name);   // 0x00460970
 
 };

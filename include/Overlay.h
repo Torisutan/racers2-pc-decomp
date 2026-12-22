@@ -84,6 +84,15 @@ struct cTextureRect {
         m_uv[0] = uv0;
         m_uv[1] = uv1;
     }
+    // Show the whole picture (v runs upwards). Name not attested; the out-of-line copy follows the one function that
+    // still calls it, cOverlayTextureManager::LoadHUDTextures.
+    void Fn434b00()                               // 0x00434b00
+    {
+        m_uv[0].u = 0.0f;
+        m_uv[0].v = 1.0f;
+        m_uv[1].u = 1.0f;
+        m_uv[1].v = 0.0f;
+    }
 };
 
 typedef cTextureRect sOverlayTexture;
@@ -185,16 +194,11 @@ struct sOverlayProps {
     int             cameraType;     // +0x4c  cHUD::SetOverlayCameraType; 3 = any world camera
     int             layer;          // +0x50
 
-    sOverlayProps() : colour(0xffffffff)
+    sOverlayProps() : colour(0xffffffff), angle(0.0f), i44(0), flags(0), cameraType(0), layer(0)
     {
         corner[0] = corner[1] = sPoint(0.0f, 0.0f);
         clip[0] = sPoint(0.0f, 0.0f);
         clip[1] = sPoint(1.0f, 1.0f);
-        angle = 0.0f;
-        i44 = 0;
-        flags = 0;
-        cameraType = 0;
-        layer = 0;
     }
 };
 

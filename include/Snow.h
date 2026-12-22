@@ -41,23 +41,32 @@ struct sSnowFlake {          // 0x1c bytes; its ctor clears the first dword (the
 // (base vptr, mem-inits + cScreenRain loop, derived vptr, body), so `: field8(0), fieldc(0)` + the
 // sSnowFlake ctor reproduce the retail ctor 0x0046d830 without a stand-in base.
 #include "EffectRenderer.h"
+#include "Particles.h"        // cParticle
 
 // cWorldSnow — the per-camera snow effect. PS2 vtable cWorldSnow::__vt 0x0039bb00 = 2 header + 5 slots
 // (cEffectRenderer's five), PC 0x00532ad8.
 struct cWorldSnow : cEffectRenderer {
     cCamera  *camera;             // +0x04  (set by the ctor)
-    int       field8;             // +0x08  particle buffer ptr (freed by Shutdown)
+    cParticle **m_particles;      // +0x08  one pointer per particle (freed by Shutdown)
     int       fieldc;             // +0x0c  particle count (mem-init 0, then pInit->0x34 & ~1)
     int       field10;            // +0x10  texture handle
     int       field14;            // +0x14  texture handle
-    char      pad18[0x4c - 0x18]; // +0x18..0x4b
+    Vector    m_centre;           // +0x18  25 units ahead of the camera; the particles lie round it [inferred]
+    Vector    m_24;               // +0x24  Initialise clears it
+    Vector    m_30;               // +0x30  Initialise: (0, -0.1, 0), the velocity of calm snow
+    char      pad3c[0x48 - 0x3c]; // +0x3c..0x47
+    int       m_48;               // +0x48  Initialise: -300
     int       field4c;            // +0x4c  (= pInit->0x38)
-    char      pad50[0x5c - 0x50]; // +0x50..0x5b
+    int       m_outside;          // +0x50  the camera is in the open: no roof of terrain or reverb area [inferred]
+    float     m_fade;             // +0x54  1 outside, 0 inside [inferred]
+    float     m_aspect;           // +0x58  width / height of the view [inferred]
     sSnowFlake flakes[15];        // +0x5c..0x1ff  (15 * 0x1c)
 
     cWorldSnow(sInitSnow *pInit, cCamera *cam);   // 0x0046d830 (PS2 0x26b300)
     ~cWorldSnow() {}
     float RandomOffset();                         // 0x0046d9e0 [inferred name]
+    void  SetupVelocity(Vector &velocity);        // 0x0046e650 [inferred name]
+    void  SetupParticles();                       // 0x0046e770 (PS2 0x26c7b0)
     virtual void Initialise();                    // slot 0  0x0046da20 (PS2 0x26b3c0)
     virtual int  Update();                        // slot 1  0x0046dcd0 (PS2 0x26b780)
     virtual void Render();                        // slot 2  0x0046e340 show/hide the 15 flakes, then draw

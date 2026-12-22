@@ -7,6 +7,8 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "PoolConstants.h"
+#include "InitSoundEffect.h"
+#include <stdio.h>
 
 // PC 0x0043c9d0 / PAL 0x00369670. Object type 9; no sounds until InitialiseObject.
 cCollisionSFXManager::cCollisionSFXManager(sInitCObject *init)
@@ -18,6 +20,33 @@ cCollisionSFXManager::cCollisionSFXManager(sInitCObject *init)
 int cCollisionSFXManager::GetObjectSize()
 {
     return 0xdc;
+}
+
+// cCollisionSFXManager::InitialiseObject()  (OG 0x0043ca10, 0x264 bytes; PS2 0x003696f0) -- load the impact sounds
+// Col01 to Col14.
+void cCollisionSFXManager::InitialiseObject()
+{
+    if ((m_objControl & 0x800000) == 0) {
+        m_soundCount = 14;
+        cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
+        for (int i = 0; i < m_soundCount; i++) {
+            char name[16] = "Colxx";
+            char path[128];
+            name[3] = '0' + (i + 1) / 10;
+            name[4] = '0' + (i + 1) % 10;
+            sprintf(path, "Game Data\\Sounds\\impacts\\%s.vag", name);
+            sFileName fileName(path);
+            String24 effectName(name);
+            sInitSoundEffect effect(effectName, fileName, m_objName, 1);
+            sound->SfxAddSound(&effect, this, 0);
+            String24 soundName(name);
+            m_sounds[i] = sound->SfxGetSound(this, &soundName);
+            m_sounds[i]->SetVol(0.9f, 0.9f);
+            m_sounds[i]->SetPitch(1.0f);
+            m_sounds[i]->SetFlags(0x1c0);
+        }
+    }
+    cObject::InitialiseObject();
 }
 
 // 0x0043cc80 / PAL 0x003699d0. TODO: the shared sound interface still

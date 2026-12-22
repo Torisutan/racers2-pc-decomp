@@ -24,6 +24,8 @@ struct cNameEntry : cMenuItem {
     void FindMenuItemBounds();                                                // 0x00425610 (PS2 0x320f70) [slot 0]
     void End();                                                               // 0x00424b10 (PS2 End__10cNameEntryFv 0x320300)
     void SetClipWindow(const sPoint &a, const sPoint &b);                     // 0x00425560 (PS2 0x320e50)
+    int  Update(int &result, const sEdgeControlData &ec);                      // 0x00424d70 (PS2 0x320650) [slot 4]
+    void CheckForKeyboardTyping(int &result, int &row, int &col);              // 0x004251e0 (PS2 0x320cb0)
     // append the grid char at (row,col) -- row 5 (buttons) appends a space -- and advance the player slot.
     void AddNameChar(int row, int col);                                       // 0x00424bb0 (LR2.MAP; no PS2 body)
     // take the last character off again [inferred]
@@ -37,14 +39,14 @@ struct cNameEntry : cMenuItem {
     unsigned short m_chars[5][10];      // +0xa0  the grid's characters (AddNameChar reads row*10+col) [name inferred]
     cTextString *m_grid[5][10];         // +0x104 character grid (a cell is live when its text is non-empty)
     cOverlay    *m_buttons[3];          // +0x1cc special-button row (row 5); [2] = OK (alpha-highlighted)
-    int          _unk1d8;               // +0x1d8
+    int          m_lastRow;             // +0x1d8 last row of characters in use (Update steps from it to the keys)
     int          m_cursorRow;           // +0x1dc cursor row (5 = button row)
     int          m_cursorCol;           // +0x1e0 cursor column
     int          m_nameValid;           // +0x1e4 GetName yields m_name only while non-zero [inferred]
-    float        m_1e8;                 // +0x1e8 ctor -1.0f [role TODO]
-    float        m_1ec;                 // +0x1ec ctor -1.0f [role TODO]
-    int          m_1f0;                 // +0x1f0 ctor -1
-    int          m_1f4;                 // +0x1f4 ctor -1
+    float        m_mouseX;              // +0x1e8 where the mouse was when it last chose a key
+    float        m_mouseY;              // +0x1ec
+    int          m_mouseRow;            // +0x1f0 the key under the mouse, -1 = none
+    int          m_mouseCol;            // +0x1f4
     int          m_1f8;                 // +0x1f8 ctor -1
 };
 typedef char _chk_cNameEntry_grid[((unsigned)&((cNameEntry *)0)->m_grid == 0x104 && (unsigned)&((cNameEntry *)0)->m_chars == 0xa0 && (unsigned)&((cNameEntry *)0)->m_1f8 == 0x1f8) ? 1 : -1];

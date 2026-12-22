@@ -425,6 +425,9 @@ struct cPS2Renderer : cRenderer {
     int  CreateDeviceResources();                         // 0x004dc000
     void RestoreLights();                                 // 0x004bf6e0
     void ApplyTextureTransform(cTextureBlend *blend, int stage); // 0x004dfb60
+    // [inferred] An inline read: DrawCommitGeometry 0x004e6063 has the device in a register before it works out the
+    // arguments of CreateVertexBuffer, one of them a virtual call, and does not read the member again after it.
+    IDirect3DDevice8 *GetDevice() const { return pDevice; }
     DWord GetStageFactorColour();                         // 0x004dff90
     DWord GetInverseStageFactorColour();                  // 0x004dffa0
     void SetRenderState(DWord state, DWord value);

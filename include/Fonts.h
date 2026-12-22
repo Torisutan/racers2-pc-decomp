@@ -48,6 +48,8 @@ struct cFont {
     int   m_textures[8];  // +0x1d30  [inferred] texture handles; DuplicateFont re-references each
     int   m_numTextures;  // +0x1d50  [inferred] count of m_textures (last dword: sizeof 0x1d54)
 
+    // [inferred] Inline: `new cFont` in cTimeBar::cTimeBar 0x004e7528 and cLegoFontManager::LoadFonts only calls Load.
+    cFont(int slot, char *name, unsigned char *data, int a, int b) { Load(slot, name, data, a, b); }
     int GetCharacter(unsigned short ch, sOverlayProps &props, float &outWidth);  // 0x004c3db0 (cFont::GetCharacter)
 
     // 0x004c3e30 (PS2 GetCharacterWidth__5cFontFPUsRiRf) -- advance width of the next character.

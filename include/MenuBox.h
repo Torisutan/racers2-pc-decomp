@@ -67,6 +67,7 @@ struct cMenuBox {
     // cMenuBoxManager::Update (0x0031a4e0) calls Begin__8cMenuBoxF12eMenuBoxModePv here.
     void Begin(int mode, void *arg);  // 0x00417e40  (PS2 cMenuBox::Begin(eMenuBoxMode, void*))
     void Update(float dt);            // 0x00418280  (PS2 cMenuBox::Update(float))
+    void SetUpMenuBoxOverlays(int style, const sPoint &centre, const sPoint &size, int tab);   // 0x00418ba0 (PS2 0x003199a0)
     void SetUpShrinkGrow(int mode);   // 0x00418a10  (PS2 cMenuBox::SetUpShrinkGrow(eMenuBoxFadeMode))
     int  GetNextMenuType(int &type, int &arg);   // 0x00418fd0  (PS2 GetNextMenuType__8cMenuBoxFRiRi 0x00319df0)
                                                  // returns the next menu type: Update 0x004182a3 compares eax with +0x64
@@ -82,7 +83,7 @@ struct cMenuBox {
                            // the PC body is 0x196 (406B), not the 544 a next-rowed-address guess would give.
     // The five out-params are filled from the style index; Begin passes its own +0x78/+0x88/+0xf0/+0x100
     // sPoint fields and its +0x94 int. PS2 GetMenuBoxPosAndSize__8cMenuBoxFiR6sPointR6sPointR6sPointR6sPointRi.
-    void GetMenuBoxPosAndSize(int style, sPoint &pos, sPoint &size, sPoint &pos2, sPoint &size2,
+    int  GetMenuBoxPosAndSize(int style, sPoint &pos, sPoint &size, sPoint &pos2, sPoint &size2,
                               int &out);   // 0x00419090 [declared-only]
 };
 

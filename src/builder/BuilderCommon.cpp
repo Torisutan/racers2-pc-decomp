@@ -328,7 +328,7 @@ void cStaticOverlayManager::Hide()
 void cStaticOverlayManager::Destroy()
 {
     for (int i = 0; i < m_count; i++) {
-        m_ids[i] = 0;
+        m_names[i] = 0;
         m_overlays[i]->SetVisibility(0);
         gpRenderer->UnloadTexture(m_overlays[i]->props.texture.m_handle, 1);
         m_overlays[i]->Free();
@@ -338,13 +338,13 @@ void cStaticOverlayManager::Destroy()
 }
 
 // cStaticOverlayManager::FindOverlayByName(char*)  (OG 0x00460970, 0x6f bytes) — return the built overlay whose
-// source-id string (m_ids[i] @+0x200) matches `name`, or 0. PC-outlined helper (no PS2 twin: PS2 inlined this
+// name (m_names[i] @+0x200) matches `name`, or 0. PC-outlined helper (no PS2 twin: PS2 inlined this
 // search into Show/EndBuild). `this` is spilled to the stack across the strcmp (which clobbers ecx) and reloaded
 // to index m_overlays on the hit; m_count is hoisted (loop-invariant); strcmp inlines to the 2-byte compare.
 cOverlay* cStaticOverlayManager::FindOverlayByName(char* name)
 {
     for (int i = 0; i < m_count; i++) {
-        if (strcmp(name, (char*)m_ids[i]) == 0)
+        if (strcmp(name, m_names[i]) == 0)
             return m_overlays[i];
     }
     return 0;
@@ -1007,81 +1007,36 @@ void cScrollingMenu::SetUpCamera()
 // reloc operands, so it is modelled as a declared-only Init() -- that emits the same
 // `lea ecx,<addr>; call <masked reloc>` shape the OG has.
 
-// cStaticOverlayManager::Build(sInitOverlayProps*, int)  (OG 0x00460690, 0x20b; PS2 0x2729e0) -- build one
-// cOverlay per descriptor: fill a local sOverlayProps, load the texture, ask the overlay manager for a
-// sprite, record it and its source id, set its layer, and start it hidden.
-//
-// SIZE 0x20b CONFIRMED: `ret 8` at 0x00460898 (3 bytes), FIVE `90` bytes, next function at 0x004608a0.
-// **`ret 8` = TWO stack args**, matching the declared signature.
-//
-// *** esp REGIONS -- THE MID-BODY PUSH IS CONDITIONAL. `sub esp,0x84` + three pushes (ebx/ebp/edi) gives
-// REGION A at esp = orig-0x90; a FOURTH push (esi) at 0x0046072f sits INSIDE the `count > 0` branch,
-// giving REGION B at orig-0x94 for the whole loop. Both regions were anchored to a known argument and
-// both check out: region A `[esp+0x98]` = orig+8 = the count, region B `[esp+0x98]` = orig+4 = the array.
-// The identical text resolves to a DIFFERENT argument in each region. ***
-//
-// *** THE LOCAL `props` SITS AT orig-0x54 AND SPANS orig-0x54..orig-1 -- EXACTLY 0x54 BYTES, matching
-// include/Overlay.h's model, with `layer` (+0x50) landing on the last dword written. That exact fit is
-// what pins both the base and the size, and it corrected this row's own evidence line twice: the struct
-// is 0x54 (not 0x50) and the sub-object ctor is at +0x2c (not +0x28). props+0x28 is a separate field --
-// the COLOUR, defaulted to -1 and overwritten per item, which the loop confirms independently. ***
-//
-// The single sPoint temp reused for (0,0) and then (1,1) is the store-reload "dance" Overlay.h's own
-// comment describes for value-type members -- which is why the pairs are assigned WHOLE here rather than
-// component by component.
+// cStaticOverlayManager::Build(sInitOverlayProps*, int)  (0x00460690, PS2 0x2729e0) -- make one hidden overlay per
+// descriptor.
 void cStaticOverlayManager::Build(sInitOverlayProps *init, int count)
 {
-    sOverlayProps props;
-
     m_count = 0;
-    props.colour = 0xffffffff;
 
-    // 16t MEASURED BOTH VARIANTS OF THE SECOND-TEMPORARY LEVER, BOTH REJECTED:
-    //   * a second temp with SEQUENTIAL lifetime is INERT -- VC6 coalesces it into this slot, frame stays 92.
-    //   * a second temp with OVERLAPPING lifetime DOES add 8 (frame 92 -> 100, mechanism confirmed) but
-    //     measured WORSE: 43.2% -> 41.5%, LOGIC 86 -> 100. The OG's 40 extra frame bytes are NOT temporaries.
-    sPoint tmp;
-    tmp.x = 0.0f;
-    tmp.y = 0.0f;
-    props.corner[0] = tmp;
-    props.corner[1] = tmp;
-    props.clip[0] = tmp;
-    tmp.x = 1.0f;
-    tmp.y = 1.0f;
-    props.clip[1] = tmp;
-    props.angle = 0.0f;
-    props.i44 = 0;
-    props.flags = 0;
-    props.cameraType = 0.0f;   // +0x4c
-    props.layer = 0;
+    sOverlayProps props;
+    for (int i = 0; i < count; i++, init++) {
+        cTextureUV uv0(init->u0, init->v0);
+        cTextureUV uv1(init->u1, init->v1);
+        cBGRA colour(init->b, init->g, init->r, init->a);
+        props.texture.m_uv[0] = uv0;
+        props.texture.m_uv[1] = uv1;
+        props.colour = colour;
+        props.texture.m_handle = gpRenderer->LoadTexture(init->texName, 0, -1, 1, 1);
+        sPoint topLeft(init->left, init->top);
+        sPoint bottomRight(init->right, init->bottom);
+        sPoint tileSize(init->tileX, init->tileY);
+        props.corner[0] = topLeft;
+        props.corner[1] = bottomRight;
+        props.tileSize = tileSize;
+        props.angle = init->angle;
+        props.i44 = init->mode;
+        props.flags = init->flags;
 
-    if (count > 0) {
-        do {
-            // Read before the LoadTexture call, exactly as the OG orders it.
-            props.texture.m_uv[0].u = init->uv1x;
-            props.texture.m_uv[0].v = init->uv1y;
-            props.texture.m_uv[1].u = init->uv2x;
-            props.texture.m_uv[1].v = init->uv2y;
-            props.colour = init->colour;
-            props.texture.m_handle = gpRenderer->LoadTexture(init->texName, 0, -1, 1, 1);
-
-            props.corner[0] = init->pos;
-            props.corner[1] = init->size;
-            props.tileSize.x = init->uv0.x;   // +0x20
-            props.tileSize.y = init->uv0.y;   // +0x24
-            props.angle = init->angle;
-            props.i44 = init->d38;
-            props.flags = init->d3c;
-
-            // m_count is RE-READ at every use, and the overlay is re-read out of the array rather than
-            // kept in a local -- both are what the OG does (Rule 6).
-            m_overlays[m_count] = gOverlayManager.GetOverlay(props);
-            m_overlays[m_count]->SetLayer(init->layer);
-            m_ids[m_count] = init->id;
-            m_overlays[m_count]->SetVisibility(0);
-            m_count++;
-            init++;
-        } while (--count);
+        m_overlays[m_count] = gOverlayManager.GetOverlay(props);
+        m_overlays[m_count]->SetLayer(init->layer);
+        m_names[m_count] = init->name;
+        m_overlays[m_count]->SetVisibility(0);
+        m_count++;
     }
 }
 

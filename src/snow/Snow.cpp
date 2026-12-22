@@ -12,6 +12,9 @@
 #include "Random.h"        // cRandomWrapper::GetNonCriticalRandFloat
 #include "Camera.h"
 #include "Point.h"
+#include "TerrainOcclusion.h"   // cOcclusionDeterminer
+#include "GameControl.h"        // gTheGameManager
+#include "ReverbArea.h"         // cReverbAreaManager
 
 
 // PC 0x0046d7f0. A random overlay coordinate, just off either screen edge at the extremes (-0.12 to 1.08).
@@ -76,21 +79,21 @@ void cWorldSnow::Shutdown()
         i++;
         rec++;
     } while (i < 0xf);
-    void **p = (void **)field8;
+    cParticle **p = m_particles;
     int j = 0;
     if (fieldc > 0) {
         do {
-            gParticleManager.FreeParticle((cParticle *)*p);
+            gParticleManager.FreeParticle(*p);
             j++;
             p++;
         } while (j < fieldc);
     }
     fieldc = 0;
-    if (field8 != 0) {
+    if (m_particles != 0) {
         cMemorySystem *ms = cMemorySystem::GetMemorySys();
-        ms->FreeMemory((void *)field8);
+        ms->FreeMemory(m_particles);
     }
-    field8 = 0;
+    m_particles = 0;
     gpRenderer->UnloadTexture(field14, 1);
     gpRenderer->UnloadTexture(field10, 1);
 }
@@ -100,7 +103,7 @@ void cWorldSnow::Shutdown()
 // cWorldSnow vptr stores), then seed the (even-masked) particle count from pInit->0x34, cache pInit->0x38
 // and the owning camera.
 cWorldSnow::cWorldSnow(sInitSnow *pInit, cCamera *cam)
-    : field8(0), fieldc(0)
+    : m_particles(0), fieldc(0)
 {
     fieldc = pInit->f34 & ~1;
     field4c = pInit->f38;
@@ -301,4 +304,86 @@ void sSnowFlake::Reset(float aspect)
     m_i08 = 0;
     m_i04 = 0;
     m_i0c = 0;
+}
+
+// cWorldSnow::SetupParticles()  (OG 0x0046e770, 0x1a5 bytes; PS2 0x26c7b0) -- find out whether the camera is in the
+// open, then scatter all the particles round the centre again, half with each texture.
+void cWorldSnow::SetupParticles()
+{
+    unsigned char c = FloatToInt(m_fade * 255.0f);
+    cBGRA colour;
+    colour.a = c;
+    colour.b = c;
+    colour.g = c;
+    colour.r = c;
+
+    if (cOcclusionDeterminer::pOcclusionDeter != 0)
+        m_outside = cOcclusionDeterminer::pOcclusionDeter->m_underground != 1;
+    if (m_outside == 1)
+        m_outside = gTheGameManager.m_reverbAreaMgr->IsOutsideAllAreas(camera);
+    m_fade = m_outside == 0 ? 0.0f : 1.0f;
+
+    cParticle **p = m_particles;
+    for (int i = 0; i < 2; i++) {
+        int texture = i == 0 ? field10 : field14;
+        for (int j = 0; j < fieldc >> 1; j++, p++) {
+            SetupVelocity((*p)->m_vel);
+            (*p)->m_tint = colour;
+            (*p)->m_mode = (eTransparencyType)2;
+            Vector offset(RandomOffset(), RandomOffset(), RandomOffset());
+            (*p)->m_pos = m_centre;
+            (*p)->SetSize(0.5f, 0.5f);
+            (*p)->m_size = 0.04f;
+            (*p)->m_pos += offset;
+            (*p)->m_tex = cTextureRect(texture, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
+        }
+    }
+}
+
+// cWorldSnow::Initialise()  (OG 0x0046da20, 0x2a1 bytes; PS2 0x26b3c0; slot 0) -- load the two flake textures, take an
+// even number of particles from the pool and scatter them, then make the 15 flakes that melt on the screen.
+void cWorldSnow::Initialise()
+{
+    sOverlayProps props;
+    m_centre = Vector(0.0f, 0.0f, 0.0f);
+    m_24 = Vector(0.0f, 0.0f, 0.0f);
+    m_30 = Vector(0.0f, -0.1f, 0.0f);
+    m_48 = -300;
+    field4c = 0;
+    m_outside = 1;
+    m_fade = 1.0f;
+    m_aspect = (float)camera->m_viewRect.w / (float)camera->m_viewRect.h;
+    field10 = gpRenderer->LoadTexture("game data\\arctic\\textures\\snowflakes\\snowflake1.tga", 0, -1, 1, 1);
+    field14 = gpRenderer->LoadTexture("game data\\arctic\\textures\\snowflakes\\snowflake2.tga", 0, -1, 1, 1);
+
+    cMemorySystem *memory = cMemorySystem::GetMemorySys();
+    m_particles = (cParticle **)memory->GetMemoryHigh(fieldc * sizeof(cParticle *), "Snow particles");
+    int n;
+    for (n = 0; n < fieldc; n++) {
+        cParticle *p = gParticleManager.GetParticle();
+        if (p == 0)
+            break;
+        m_particles[n] = p;
+    }
+    if (n & 1) {
+        n--;
+        gParticleManager.FreeParticle(m_particles[n]);
+    }
+    fieldc = n;
+    SetupParticles();
+
+    props.colour = 0xffffffff;
+    props.flags = 0;
+    props.i44 = 2;
+    props.cameraType = 3;
+    props.texture = cTextureRect(field10, cTextureUV(0.0f, 0.0f), cTextureUV(1.0f, 1.0f));
+    for (int i = 0; i < 15; i++) {
+        props.corner[0] = sPoint(0.0f, 0.0f);
+        props.corner[1] = props.corner[0];
+        props.corner[1] += sPoint(0.05f, 0.05f);
+        props.angle = 0.0f;
+        flakes[i].a = gOverlayManager.GetOverlay(props);
+        flakes[i].a->SetVisibility(0);
+        flakes[i].visible = 0;
+    }
 }

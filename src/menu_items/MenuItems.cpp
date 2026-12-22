@@ -117,6 +117,39 @@ int cMenuItem::UpdateArrows(const sEdgeControlData &ec, int flag)
 // Menu.cpp rather than Menu Items.cpp, i.e. out-of-line copies of header inlines. This TU still emits them
 // (the cMenuItem vtable is instantiated here), so the rows keep their labels.
 
+// cMenuItem::SetUpArrowOverlays(const sPoint&, float, int, float)  (0x00419780, PS2 0x002a7a70) -- put the left and
+// right arrows on both sides of a point. Layer -1 stands for the usual one.
+void cMenuItem::SetUpArrowOverlays(const sPoint &p, float halfWidth, int layer, float scale)
+{
+    if (layer == -1)
+        layer = 9;
+    halfWidth += 0.03f;
+
+    cOverlayTextureManager *textures = gTheGameManager.m_overlayTextureMgr;
+    sOverlayProps props;
+    props.clip[0] = sPoint(0.0f, 0.0f);
+    props.clip[1] = sPoint(1.0f, 1.0f);
+    props.flags = 1;
+    props.corner[0] = sPoint(0.0f, 0.0f);
+    props.corner[1] = sPoint(0.0f, 0.0f);
+    sPoint size(scale * 0.029296875f, scale * 0.0494791679f);
+
+    for (int i = 0; i < 2; i++) {
+        cOverlay *arrow = gOverlayManager.GetOverlay(props);
+        arrows[i] = arrow;
+        sPoint position = p;
+        if (i == 0)
+            position.x -= halfWidth;
+        else
+            position.x += halfWidth;
+        arrow->SetPosition(position);
+        arrow->SetSize(size);
+        arrow->props.texture = textures->m_tex[0xa8 + i];
+        arrow->SetLayer(layer);
+        arrow->SetVisibility(1);
+    }
+}
+
 // cMenuItem::RemoveArrowOverlays()  (OG 0x00419910, 0x24 bytes) — free the item's two arrow overlays
 // (@+0x8, @+0x4 walked backward), nulling each slot. Keystone called by every subclass End(). Kept
 // out-of-line (auto_inline off) so the already-blessed End goldens still emit a CALL here, not an inline.

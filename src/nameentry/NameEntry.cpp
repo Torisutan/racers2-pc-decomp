@@ -69,7 +69,7 @@ extern "C" void *memset(void *, int, unsigned);
 // was the hand-flattened pointer sweep). Residue: the OG hoists `mov ecx,50` above the +0x1f0 store.
 // The scalars are MEMBER INITIALIZERS (before the compiler's vptr store -- the OG's late position).
 cNameEntry::cNameEntry()
-    : cMenuItem(-1), m_1e8(-1.0f), m_1ec(-1.0f), m_1f0(-1), m_1f4(-1), m_1f8(-1)
+    : cMenuItem(-1), m_mouseX(-1.0f), m_mouseY(-1.0f), m_mouseRow(-1), m_mouseCol(-1), m_1f8(-1)
 {
     // PS2 0x31f870 shape: nested 5x10 grid zero, then a 3-count button loop, then the 8-slot pair loop.
     for (int r = 0; r < 5; r++)
@@ -90,6 +90,8 @@ cNameEntry::cNameEntry()
 #include "LeagueTracks.h"
 #include "MenuCtor.h"   // cMenuManager::m_activePlayers (+0x218)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "Secondaries.h"   // cSecondaryManager::m_mouse
+#include "EdgeControlData.h"
 
 // The cMENU manager singleton POINTER at 0x005544a8 (NOT the secondary manager -- see Secondaries.h).
 // Only its flags word @+0x218 is needed here; bit 0 selects the red highlight over the blue.
@@ -303,4 +305,158 @@ void cNameEntry::FindMenuItemBounds()
                 boundsMax.y = mx.y;
         }
     }
+}
+
+// The absolute value by clearing the sign bit, as the helpers in Car.cpp and ScMesh.cpp do. [inferred]
+static inline float FloatAbs(float value)
+{
+    int magnitude = *(int *)&value & 0x7fffffff;
+    return *(float *)&magnitude;
+}
+
+// cNameEntry::Update(int&, const sEdgeControlData&)  (0x00424d70, PS2 0x00320650) -- move about the keys by mouse, by the
+// direction controls or by typing, and press them: a letter or the space bar adds a character, the arrow takes the last
+// one off, the tick finishes the name. Returns 2 once the name is finished and 1 when the player backs out.
+int cNameEntry::Update(int &result, const sEdgeControlData &ec)
+{
+    result = -1;
+    int row = m_cursorRow;
+    int col = m_cursorCol;
+    int leftClick = 0;
+    int rightClick = 0;
+    cMouseControl *mouse = gTheGameManager.m_secondaryMgr->m_mouse;
+
+    if (mouse != 0 && mouse->m_active != 0) {
+        if (mouse->m_buttonsPressed & 1)
+            leftClick = 1;
+        if (mouse->m_buttonsPressed & 2)
+            rightClick = 1;
+        GetMouseActiveChar(m_mouseRow, m_mouseCol, mouse);
+        if (m_mouseRow != -1 && m_mouseCol != -1)
+            mouse->SetCursorActive(1);
+
+        sPoint position;
+        mouse->GetCursorPosition(position);
+        if (FloatAbs(m_mouseX - position.x) > 0.0001f || FloatAbs(m_mouseY - position.y) > 0.0001f || leftClick != 0) {
+            if (m_mouseRow != -1 && m_mouseCol != -1) {
+                row = m_mouseRow;
+                col = m_mouseCol;
+                if (row != m_cursorRow || col != m_cursorCol) {
+                    HighlightActiveChars(0);
+                    m_cursorRow = row;
+                    m_cursorCol = col;
+                    HighlightActiveChars(1);
+                    result = 3;
+                }
+            }
+            m_mouseX = position.x;
+            m_mouseY = position.y;
+        }
+    }
+
+    if (ec.analogEdge & 0xc) {
+        row += (ec.analogEdge & 4) ? -1 : 1;
+        if (row < 0) {
+            row = f14 != 0 ? 5 : 0;
+        } else if (row > m_lastRow) {
+            if (m_cursorRow == 5) {
+                if (row < 5)
+                    row = m_lastRow;
+                else
+                    row = f14 != 0 ? 0 : 5;
+            } else {
+                row = 5;
+            }
+        }
+        if (row != m_cursorRow) {
+            if (row == 5) {
+                result = 3;
+                col = 0;
+            } else {
+                if (m_cursorRow == 5) {
+                    int above[3] = { 4, 8, 9 };
+                    col = above[m_cursorCol];
+                }
+                if (m_chars[row][col] == 0) {
+                    int step = col > 5 ? -1 : 1;
+                    do {
+                        col += step;
+                    } while (m_chars[row][col] == 0);
+                }
+                result = 3;
+            }
+        }
+    } else if (ec.analogEdge & 3) {
+        int step = (ec.analogEdge & 1) ? -1 : 1;
+        do {
+            int count = 10;
+            int wrap = f14;
+            if (row == 5) {
+                count = 3;
+                if (m_player == 0) {
+                    wrap = 0;
+                    count = 2;
+                }
+            }
+            col += step;
+            if (col < 0) {
+                if (wrap != 0)
+                    col = count - 1;
+                else
+                    col = m_cursorCol;
+            } else if (col > count - 1) {
+                if (wrap != 0)
+                    col = 0;
+                else
+                    col = m_cursorCol;
+            }
+        } while (row != 5 && m_chars[row][col] == 0);
+        if (col != m_cursorCol)
+            result = 3;
+    } else if ((ec.buttonEdge & 1) || (leftClick != 0 && m_mouseRow == m_cursorRow && m_mouseCol == m_cursorCol)) {
+        if (m_cursorRow == 5) {
+            switch (m_cursorCol) {
+            case 1:
+                if (m_player != 0) {
+                    RemoveNameChar();
+                    result = 1;
+                } else {
+                    result = 2;
+                }
+                goto pressed;
+            case 2:
+                if (m_player != 0) {
+                    m_nameValid = 1;
+                    result = 0;
+                } else {
+                    result = 2;
+                }
+                goto pressed;
+            }
+        }
+        result = 0;
+        AddNameChar(m_cursorRow, m_cursorCol);
+        if (m_player >= 8) {
+            row = 5;
+            col = 2;
+        }
+    } else if ((ec.buttonEdge & 0x202) || rightClick != 0) {
+        result = 1;
+        return 1;
+    } else {
+        CheckForKeyboardTyping(result, row, col);
+    }
+
+pressed:
+    if (result != -1) {
+        if (m_player >= 8 && (row != 5 || col == 0)) {
+            result = 2;
+        } else {
+            HighlightActiveChars(0);
+            m_cursorRow = row;
+            m_cursorCol = col;
+            HighlightActiveChars(1);
+        }
+    }
+    return m_nameValid != 0 ? 2 : 0;
 }
