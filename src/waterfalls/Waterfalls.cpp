@@ -536,7 +536,7 @@ void cWaterFall::Render()
         if (z < 0)
             z = 0;
 
-        gpRenderer->device->DrawBatch(5, 0, this, z);
+        gpRenderer->AddSorted(5, 0, this, z);
     }
 }
 
@@ -552,7 +552,8 @@ void cSteamPoint::Render()
      && IsSphereInside(gCurrentCamera->m_cullingPlanes, pos, m_radius)) {
         // gpRenderer is loaded TWICE by the OG (Rule 6) -- and unlike ThunderBall there is no `z -= 10`.
         int z = gpRenderer->GetZOrder(&m_init.m_pos);
-        gpRenderer->device->DrawBatch(5, 0, this, z);
+        cRenderer *renderer = gpRenderer;
+        renderer->device->DrawBatch(5, 0, this, z);
     }
 }
 

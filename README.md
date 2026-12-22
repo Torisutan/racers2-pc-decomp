@@ -23,13 +23,13 @@ matcher compares against.
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **63.5 %** of game code bytes `###################...........`  
-Byte-identical: **82.8 %** of game functions `#########################.....`
+Byte-identical: **82.9 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,977 (82.8 %) | 671,056 (63.5 %) |
-| Reimplemented, accepted near-match | 55 | 36,665 |
-| Written, not yet byte-identical | 128 | 145,812 |
+| Byte-identical with the original | 5,979 (82.9 %) | 671,463 (63.5 %) |
+| Reimplemented, accepted near-match | 54 | 36,497 |
+| Written, not yet byte-identical | 127 | 145,573 |
 | Not yet written | 1,055 | 203,093 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -313,7 +313,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/viz/VisualizationObjectsInternal.cpp` | 36/38 | 86.1 % |
 | `src/water/Water.cpp` | 17/17 | 100.0 % |
 | `src/watercourse/WaterCourses.cpp` | 14/15 | 60.0 % |
-| `src/waterfalls/Waterfalls.cpp` | 25/28 | 70.6 % |
+| `src/waterfalls/Waterfalls.cpp` | 27/28 | 75.5 % |
 | `src/waveforms/Waveforms.cpp` | 16/16 | 100.0 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 38/40 | 76.2 % |
