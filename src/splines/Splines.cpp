@@ -510,7 +510,7 @@ void cSpline::GetPoint(Vector &out, int section, float t) const
         else
             next = m_numSections - 1;
     }
-    if (m_sections[section].m_flags & 1) {
+    if (m_sections[section].m_straight) {
         out = m_sections[next].a;
         Subtract(out, m_sections[section].a);
         Scale(out, t);
@@ -562,7 +562,7 @@ void cSpline::GetDirection(Vector &out, int section, float t) const
         else
             next = m_numSections - 1;
     }
-    if (m_sections[section].m_flags & 1) {
+    if (m_sections[section].m_straight) {
         out = m_sections[next].a;
         Subtract(out, m_sections[section].a);
         return;

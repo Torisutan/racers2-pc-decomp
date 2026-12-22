@@ -13,17 +13,14 @@
 // cForceContact -- one contact-force record (0xcc). CLASS NAME ORACLE-ATTESTED: LR2.MAP's Force Objects.cpp
 // carries __vt__13cForceContact, __dt__13cForceContactFv, PreparePhysics/UpdatePhysics__13cForceContactFv
 // (PC 0x004fba30 / 0x004fbab0). Base cReactiveForceObject: the global's dynamic initializer (PC 0x004e66c0)
-// constructs each record as cPassiveForceObject 0x004cd7c0, then stores the cReactiveForceObject vptr
-// (0x005368e0), clears +0xbc and stores the cForceContact vptr (0x00536ca4) -- the inline ctor chain.
+// constructs each record as cPassiveForceObject 0x004cd7c0, then clears +0xbc and stores the cReactiveForceObject vptr
+// (0x005368e0) and the cForceContact vptr (0x00536ca4) -- the inline ctor chain.
 // Layout by arithmetic: 0x80 records from +0x58 end at 0x6658 = the count, GetObjectSize = 0x665c.
 // The destructor stays IMPLICIT (no user-declared ~): the OG teardown resets only the cPassiveForceObject vptr.
 struct cForceContact : cReactiveForceObject {
-    cForceContact() { m_bc = 0; }
     virtual int IsContact() { return 1; }   // slot 1 (0x00403920, folded)  [inferred] name
     virtual int PreparePhysics();           // slot 2  0x004fba30
     virtual int UpdatePhysics();            // slot 3  0x004fbab0 [declared-only]
-    char  padb0[0xbc - 0xb0];   // +0xb0  (cReactiveForceObject ends with m_invTransform, +0x8c..+0xaf)
-    int   m_bc;                 // +0xbc  cleared by the ctor and UpdatePhysics, set by PreparePhysics [meaning TODO]
     Vector normal;             // +0xc0 [inferred name], whole contact normal copied by AddContacts
 };                              // 0xcc
 
@@ -36,7 +33,7 @@ struct cContactForceController : cObject {
     cForceContact        m_records[0x80];   // +0x58 .. +0x6657
     int                  m_count;           // +0x6658  live record count (cap 0x80)
 
-    cContactForceController() : cObject(14, 0, 0) { m_count = 0; }
+    cContactForceController() : cObject(14, 0, 0), m_count(0) {}
 
     // slot 20 (new): PS2 GetObjectSize__23cContactForceControllerFv is multidef -> inline.
     virtual int GetObjectSize() { return 0x665c; }   // 0x004e6730

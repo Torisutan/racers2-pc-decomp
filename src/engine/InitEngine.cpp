@@ -26,6 +26,7 @@
 #include "MemorySystem.h"       // cMemorySystem::SetEngineShutDown
 #include "ObjectList.h"         // ShutDownAllObjects
 #include "SoundInterface.h"     // ShutdownSoundSystem
+#include "InitEngine.h"
 
 
 

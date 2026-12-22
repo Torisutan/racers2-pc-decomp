@@ -25,6 +25,13 @@
 #include "TextureBlends.h"   // cTextureBlend / cTextureBlends
 
 #include "RenderSetupCache.h"
+#include "MathsConstants.h"
+
+// Every Direct3D result in DrawCommitGeometry (0x004e61e3, 0x004e6227) goes through it. (OG 0x004e1950) [inferred]
+HRESULT CheckResult(HRESULT hr)
+{
+    return hr;
+}
 
 // PC 0x004e6360. Cache hits for a reduced map set are reused by the original
 // requested mask; called by CreateRenderSetup after a successful fallback.

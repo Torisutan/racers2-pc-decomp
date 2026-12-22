@@ -14,7 +14,7 @@
 
 #include "Object.h"   // cObject spine (0x58)
 #include "Maths.h"    // Vector
-#include "SplinePoint.h"   // the default point
+#include "SplinePoint.h"   // cSplSection and the default point
 #include <stddef.h>   // offsetof
 
 // CreateBasisMatrix and CreateFirstDerivative use four rows of polynomial coefficients.
@@ -30,16 +30,6 @@ struct cCubicSpline {
     float m_tension;                              // +0x84  scale for the variable-tension basis
 };
 typedef char _chk_cCubicSpline_size[(sizeof(cCubicSpline) == 0x88) ? 1 : -1];
-
-// One spline section (stride 0x20, the cSpline::m_sections array). MakeModel reads the two Vectors;
-// ReCalculateSplineLength sums the cached per-section length at +0x18.
-struct cSplSection {
-    Vector a;          // +0x00
-    Vector b;          // +0x0c
-    float  m_length;   // +0x18  cached section arc length (ReCalculateSplineLength sums it)
-    int    m_flags;    // +0x1c  bit 0: the section is a straight line (GetPoint lerps a->next a) [inferred]
-};
-typedef char _chk_cSplSection_size[(sizeof(cSplSection) == 0x20) ? 1 : -1];
 
 // The spawn record: cSpline's ctor 0x004d0c80 reads these and copies the sections out. Names [inferred].
 struct sInitSpline : sInitCObject {

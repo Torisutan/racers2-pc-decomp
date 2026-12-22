@@ -7,10 +7,6 @@
    "OFFSET": 2,
    "RAWCAST": 1
   },
-  "src/dinput/DInput.cpp": {
-   "ADDR": 2,
-   "ASM": 1
-  },
   "src/dinput/DInputFormat.cpp": {
    "ASM": 10
   },

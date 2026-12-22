@@ -330,7 +330,25 @@ struct cPS2SoundInterface : cSoundInterface {
     void UpdateEffects();                      // 0x004af980 [inferred]
     void StopFinishedEffects();                // 0x004af860 [inferred]
     void UpdateActiveEffects();                // 0x004af8d0 [inferred]
-    int  UpdateMediaStream();                  // 0x004ee900 [inferred]
+    int  PlayNextCommentary();                 // 0x004ee900 [inferred]
+    int  QueueCommentary(int offset, int size);   // 0x004ee880 [inferred]
+    void ClearCommentaryQueue()                // [inferred] inlined in StreamingSFXInit and StreamingSFXStop
+    {
+        for (int i = 0; i < 8; i++) {
+            m_queuedSizes[i] = 0;
+            m_queuedOffsets[i] = 0;
+            m_queuedUsed[i] = 0;
+        }
+    }
+    int  CheckSoundResult(HRESULT hr);         // 0x004ef630 [inferred]
+    virtual void StreamingSFXInit(char *name, int a, int b);                 // 0x004ee700
+    virtual void StreamingSFXVol(float vol);                                 // 0x004ee7e0
+    virtual void StreamingSFXPlay(int offset, int size);                     // 0x004ee800
+    virtual void StreamingSFXStop(int all);                                  // 0x004ee820
+    virtual void StreamingSFXShutDown();                                     // 0x004ee7a0
+    virtual void MediaStreamInit(void *format);                              // 0x004ee9b0
+    virtual void MediaStreamShutdown();                                      // 0x004eeaa0
+    virtual void MediaStreamSample(unsigned char *samples, int size, int b); // 0x004eead0
     void ResetEffects();                       // 0x004b02d0 [inferred]
     cPS2SoundEffect *GetFreeEffect();          // 0x004b0320 [inferred]
     void ResetSamples();                       // 0x004b07c0 [inferred]
@@ -381,14 +399,26 @@ struct cPS2SoundInterface : cSoundInterface {
     float            m_musicVolume;            // +0x249f8 [inferred]
     cSoundListener   m_listeners[8];           // +0x249fc
     int              m_numListeners;           // +0x24b9c
-    int              m_mediaStreamOpen;        // +0x24ba0 [inferred]
-    char             _unmodelled24ba4[0x2a624 - 0x24ba4];
+    int              m_commentaryOpen;         // +0x24ba0 [inferred]
+    class cCommentaryStream *m_commentary;     // +0x24ba4 [inferred]
+    int              m_firstQueued;            // +0x24ba8 [inferred] the queue of commentary clips
+    int              m_numQueued;              // +0x24bac [inferred]
+    int              m_queuedSizes[8];         // +0x24bb0 [inferred]
+    int              m_queuedOffsets[8];       // +0x24bd0 [inferred]
+    int              m_queuedUsed[8];          // +0x24bf0 [inferred]
+    IDirectSoundBuffer *m_mediaBuffer;         // +0x24c10 [inferred] the sound of a movie
+    int              m_mediaPlaying;           // +0x24c14 [inferred]
+    int              m_unk24c18;               // +0x24c18
+    int              m_mediaBufferSize;        // +0x24c1c [inferred]
+    int              m_mediaPosition;          // +0x24c20 [inferred]
+    BYTE             m_mediaSamples[0x5a00];   // +0x24c24 [inferred]
 };
 
 typedef char SoundInterfaceSizeCheck[(sizeof(cPS2SoundInterface) == 0x2a624) ? 1 : -1];
 
 // The lazily-built sound system singleton [inferred names].
-extern void *g_soundInit;         // 0x00653128  (cached FUN_004ee6d0 result)
+void *GetSoundWindow();           // 0x004ee6d0 [inferred]
+extern void *g_soundInit;         // 0x00653128  what GetSoundWindow returned
 extern cSoundInterface *g_soundSystem;   // 0x0065312c  (the singleton; 0 until first init)
 
 #endif // LR2_SOUNDENGINE_H

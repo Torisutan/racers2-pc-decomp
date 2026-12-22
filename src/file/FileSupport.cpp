@@ -304,16 +304,16 @@ void cCompressedArchive::DecodeBlock(int index)
         curBlock = index;
         if (curPos != chunks[index].offset) {
             cFileCat *cat = cFileCat::GetFileCat();
-            ((cFile *)&cat->field2c)->Seek(chunks[index].offset);
+            cat->m_archive.Seek(chunks[index].offset);
         }
         if (chunks[index].size < 0x20000) {
             cFileCat *cat = cFileCat::GetFileCat();
-            ((cFile *)&cat->field2c)->InternalReadFile(buffer + 0x20040 - chunks[index].size,
+            cat->m_archive.InternalReadFile(buffer + 0x20040 - chunks[index].size,
                                                        chunks[index].size, chunks[index].offset, 1);
             Decompress(buffer + 0x20040 - chunks[index].block, buffer, 0);
         } else {
             cFileCat *cat = cFileCat::GetFileCat();
-            ((cFile *)&cat->field2c)->InternalReadFile(buffer, 0x20000, chunks[index].offset, 1);
+            cat->m_archive.InternalReadFile(buffer, 0x20000, chunks[index].offset, 1);
         }
         curPos = chunks[index].size + chunks[index].offset;
     }

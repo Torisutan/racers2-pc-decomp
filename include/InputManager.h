@@ -18,7 +18,8 @@
 // (RenderDevice.h), sDeviceResolver (DeviceResolver.h) and cDeviceResolver (DInput.cpp).
 struct IDirectInput8A;
 
-struct cInputDevice;   // full declaration: include/InputDevice.h
+struct cInputDevice;         // full declaration: include/InputDevice.h
+struct cDirectInputDevice;   // DirectInput.h
 
 struct cInputManager {
     cInputManager() : di(0), count(0) {}         // [inferred] inlined in the start-up code 0x004aece0
@@ -30,15 +31,16 @@ struct cInputManager {
 
     IDirectInput8A *di;                          // +0x04
     int count;                                   // +0x08
-    cInputDevice *devices[32];                   // +0x0c
-    cInputDevice *keyboard;                      // +0x8c
-    cInputDevice *mouse;                         // +0x90
+    cDirectInputDevice *devices[32];             // +0x0c  (GetDeviceInfo and the DirectInput members are used on them)
+    cDirectInputDevice *keyboard;                // +0x8c
+    cDirectInputDevice *mouse;                   // +0x90
 
     void AcquireAll();                           // 0x004af130
-    void AddDevice(cInputDevice *device);        // 0x004af090
+    void AddDevice(cDirectInputDevice *device);        // 0x004af090
 };
 typedef char _chk_cInputManager_size[(sizeof(cInputManager) == 0x94) ? 1 : -1];
 
+extern cInputManager  g_theInputManager; // 0x00653080
 extern cInputManager *g_inputManager;   // 0x00549e80  (holds 0x00653080 -- the singleton object)
 
 #endif // LR2_INPUTMANAGER_H

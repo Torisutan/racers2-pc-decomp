@@ -38,23 +38,6 @@ extern "C" char *strcat(char *dst, const char *src);
 // Defined below; forward-declared for cFileCat::FileExists (OG FUN_004a2460).
 void __fastcall PathToUpper(char *p);
 
-// String24::String24  (OG FUN_004a2170, 0x004a2170, 0x12 bytes; PS2 0x00219d60)
-// The engine's 24-byte name buffer (String24.h). Zero it and return `this`. NOTE: this is NOT
-// sFileName (which is 128 bytes) — the two were conflated because the memset size lives in the
-// skeleton-masked `mov ecx,#`. sFileName's 128-byte ctors are the ICF-twin sDirectoryName ctors below.
-String24::String24()
-{
-    memset(d, 0, sizeof(d));
-}
-
-// String24::String24(const char*)  (OG FUN_004a2130, 0x004a2130, 0x35 bytes; PS2 0x00219d10)
-// Zero the 24-byte buffer, then copy the source string in.
-String24::String24(const char *s)
-{
-    memset(d, 0, sizeof(d));
-    strcpy(d, s);
-}
-
 // sDirectoryName::sDirectoryName  (OG FUN_004a2360, 0x004a2360, 0x12 bytes)
 // Zero the 128-byte path buffer and return `this`.
 sDirectoryName::sDirectoryName()
@@ -119,21 +102,8 @@ cFileCat *cFileCat::GetFileCat()
 // Zero the record tables (indices/handles to -1), set the state from FUN_0049ada0, and store the
 // three catalog filenames. Returns `this`.
 cFileCat::cFileCat()
+    : field14(0), field18(0), field1c(0), field20(0), field24(0), field28(0), field44(-1), field48(0)
 {
-    field14 = 0;
-    field18 = 0;
-    field1c = 0;
-    field20 = 0;
-    field24 = 0;
-    field28 = 0;
-    field2c = 0;
-    field30 = -1;
-    field34 = 0;
-    field38 = 0;
-    field3c = -1;
-    field40 = 0;
-    field44 = -1;
-    field48 = 0;
     state = FUN_0049ada0();
     archiveName  = "GameData.Dat";
     catalogName  = "FileList.Inf";
@@ -171,14 +141,11 @@ int cFileCat::ReadData(cFile *f, void *buf, int size, int count)
     int offset = f->field08 + f->field0c;
     if (f->field04 == -1)
         return f->InternalRead(buf, size, offset, count);
-    // Reference the embedded archive file (cFileCat+0x2c) inline at each use so the compiler
-    // recomputes `lea ecx,[this+0x2c]` per call (a cached local would burn a callee-saved reg).
-    if (offset != field44 && field40 == 0)
-        ((cFile *)&field2c)->Seek(offset);
-    int read = ((cFile *)&field2c)->InternalRead(buf, size, offset, count);
-    int newCursor = f->field0c + size;
-    f->field0c = newCursor;
-    field44 = f->field08 + newCursor;
+    if (offset != field44 && m_archive.isArchive == 0)
+        m_archive.Seek(offset);
+    int read = m_archive.InternalRead(buf, size, offset, count);
+    f->field0c += size;
+    field44 = f->field08 + f->field0c;
     return read;
 }
 
@@ -267,8 +234,8 @@ int cFileCat::SeekCurrent(cFile *f, int offset)
     if (f->field04 == -1)
         return f->InternalSeekCurrent(offset);
     int pos = f->field0c + offset + f->field08;
-    if (pos != field44 && field40 == 0)
-        ((cFile *)&field2c)->Seek(pos);
+    if (pos != field44 && m_archive.isArchive == 0)
+        m_archive.Seek(pos);
     f->field0c = f->field0c + offset;
     field44 = f->field0c + f->field08;
     return field44;
@@ -525,7 +492,7 @@ void cFileCat::Initialise(int param)
         field24 = size / 0x88;
         for (int i = 0; i < field24; i++)
             PathToUpper(field20[i].name.path);
-        ((cFile *)&field2c)->OpenFile(archiveName, kFileRead, 0);
+        m_archive.OpenFile(archiveName, kFileRead, 0);
         // cat teardown = scope-exit ~cFile at the block brace.
         break;
     }

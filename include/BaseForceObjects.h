@@ -70,6 +70,9 @@ struct cPassiveForceObject {
 // so far reaches it by cast, so laying the field out would assert a size this TU has not verified.
 struct Vector;
 struct cReactiveForceObject : cPassiveForceObject {
+    // The start-up code 0x004e66c0 clears +0xbc before it stores this class's vptr (0x005368e0).
+    cReactiveForceObject() : m_bc(0) {}
+
     // out = the world-space force whose acceleration along `dir` matches `accel` along `dir`.
     // PS2 GetWorldForceToProduceAccelerationInDirection__20cReactiveForceObjectFR6VectorRC6VectorRC6Vector.
     void GetWorldForceToProduceAccelerationInDirection(Vector &out, const Vector &accel,
@@ -78,6 +81,8 @@ struct cReactiveForceObject : cPassiveForceObject {
     // bytes; cForceContact's next attested field is at +0xbc. Name [inferred].
     Matrix m_transform;   // +0x68
     Matrix m_invTransform;   // +0x8c  filled by CacheMassMatrix(1)  [inferred] name
+    char   padb0[0xbc - 0xb0];
+    int    m_bc;             // +0xbc  cleared by the ctor and cForceContact::UpdatePhysics, set by its PreparePhysics [meaning TODO]
     void CacheMassMatrix(int invert);   // 0x004cdd00 (PS2 0x212b50)
     void GetWorldAccelDiff(Vector &out);   // 0x004cdc10 (PS2 GetWorldAccelDiff__20cReactiveForceObjectFR6Vector 0x212a10)
 };

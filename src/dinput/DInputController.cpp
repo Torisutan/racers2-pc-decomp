@@ -10,9 +10,8 @@
 // Reuses CheckHR + the same string/GUID/DIDATAFORMAT objects as the DI init. Those were raw ADDRESSES
 // until 2026-07-30; they are now symbols (StringConstants.h, DInputGuids.cpp, DInputFormats.cpp).
 
-#define DIRECTINPUT_VERSION 0x0800
-#include <windows.h>
-#include <dinput.h>
+#include "DirectInput.h"
+#include "WindowsInfo.h"
 #include "StringConstants.h"   // the CheckHR API-name strings @0x00549e84..
 
 #include "FMemset.h"   // fmemset -- the engine's fast fill
@@ -44,12 +43,7 @@ struct cJoystickAxis {
 // vptr, then the body (type = 3). The element-ctor calls keep the base vptr store alive.
 // The base is cInputDevice (InputDevice.h): its vtable 0x536ed4 has _purecall in slots 0..3 and the default
 // stubs after, and Init's slot-8 vcall (+0x20) is cInputDevice::Shutdown.
-#include "InputDevice.h"
-
-struct cGameController : cInputDevice {
-    char                 name[0x80];    // +0x000c..0x008b (device product name, DInput.cpp model)
-    IDirectInputDevice8 *diDevice;      // +0x008c
-    DIDEVCAPS            caps;          // +0x0090..0x00bb (0x2c)
+struct cGameController : cDirectInputDevice {
     cForceEffect         m_effects[32];  // +0x00bc..0x1d3b  the first seven are used
     cJoystickAxis        m_axes[32];     // +0x1d3c..0x20bb
     int                  m_numAxes;      // +0x20bc
@@ -103,12 +97,8 @@ typedef char _chk_cGameController_size[(sizeof(cGameController) == 0x2124) ? 1 :
 // The EnumObjects thunk Init() passes below; defined further down, next to the member it forwards to.
 int __stdcall ControllerObjectEnumCallback(const void *lpddoi, cGameController *pvRef);  // FUN_004edbd0
 
-// CheckHR (OG FUN_004aed00): if hr!=0, report via dev error slot; returns hr==0?1:0.
-extern "C" int CheckHR(IDirectInputDevice8 *dev, HRESULT hr, const char *what);
-
 extern "C" IDirectInput8 *gControllerDI;   // DAT_00653084 (2nd IDirectInput8 object)
 extern "C" HRESULT        g_lastHR;         // 0x006e4634  (shared last-HRESULT scratch)
-extern "C" void          *gHwnd;            // DAT_0067a4a0 (window handle)
 extern "C" void          *gActiveController;// DAT_006e47d0 (last-initialised controller)
 
 // Init(lpddi)  (OG FUN_004ed9a0, 0x004ed9a0, 428B; [inferred])
@@ -118,7 +108,7 @@ int cGameController::Init(const DIDEVICEINSTANCEA *lpddi)
 {
     IDirectInputDevice8 *localDev;
 
-    SetForegroundWindow((HWND)gHwnd);
+    SetForegroundWindow(gWindowsInfo.hwnd);
     if (m_initialised != 0)
         Shutdown();
     type = 3;
@@ -132,7 +122,7 @@ int cGameController::Init(const DIDEVICEINSTANCEA *lpddi)
     diDevice = localDev;
     g_lastHR = diDevice->SetDataFormat(&c_dfDIJoystick);
     CheckHR(diDevice, g_lastHR, s_diSetDataFormat);
-    g_lastHR = diDevice->SetCooperativeLevel((HWND)gHwnd, 5);
+    g_lastHR = diDevice->SetCooperativeLevel(gWindowsInfo.hwnd, 5);
     CheckHR(diDevice, g_lastHR, s_diSetCoopLevel);
 
     fmemset(dst, 0, sizeof(*dst));
@@ -164,6 +154,17 @@ int cGameController::CountFFActuators(const DIDEVICEOBJECTINSTANCEA *lpddoi)
         return 0;
     if (lpddoi->dwFlags & DIDOI_FFACTUATOR)
         m_numActuators++;
+    return 1;
+}
+
+// The EnumDevices callback: a joystick that initialises joins the input manager's list. (OG 0x004edb50)
+int __stdcall DeviceEnumCallback(const DIDEVICEINSTANCEA *instance, void *unused)
+{
+    cGameController *controller = new cGameController;
+    if (controller->Init(instance) == 1)
+        g_theInputManager.AddDevice(controller);
+    else
+        delete controller;
     return 1;
 }
 
@@ -228,7 +229,7 @@ cGameController::cGameController()
 // OG 0x004ed850
 void cGameController::Shutdown()
 {
-    SetForegroundWindow((HWND)gHwnd);
+    SetForegroundWindow(gWindowsInfo.hwnd);
     Acquire();
     ReleaseEffects();
     SetAutoCentre(1);

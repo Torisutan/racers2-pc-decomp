@@ -1,14 +1,10 @@
 // SoundEngine.cpp -- cSoundInterface::GetSoundSystem(int), the sound-system singleton getter.
 // PS2 twin: Sound Engine.cpp -> cSoundInterface::GetSoundSystem(int) @ PS2 0x002cdf70.
 // PC OG: FUN_004af2f0 (0x6c bytes). Called from WinMain and AppMainLoop with quality=1. Lazy-inits the
-// global sound system @0x0065312c on first call: cache a handle read by FUN_004ee6d0 into 0x653128,
+// global sound system @0x0065312c on first call: cache a handle read by GetSoundWindow into 0x653128,
 // allocate the 0x2a624-byte sound object (FUN_004a4190), construct it (FUN_004af380 with FUN_0043dcd0's
 // arg), then register a one-shot atexit teardown (thunk 0x4af2e0). Backend base.
 
-// 0x004ee6d0 is SIX BYTES and does NO work: `a1 a0 a4 67 00` MOV EAX,[0x0067a4a0] / `c3` RET -- a plain
-// read of the global at 0x0067a4a0. It is NOT a hardware bring-up; the caller merely caches what it
-// returns into 0x653128. Corrected 2026-08-29 (tick 42); see its status.json row.
-extern void *FUN_004ee6d0();                 // returns the global @0x0067a4a0 (result cached @0x653128)
 extern void *FUN_004a4190(unsigned int n);   // allocator (returns the block, or 0)
 extern void *FUN_0043dcd0();                 // construct argument source
 
@@ -42,7 +38,7 @@ extern "C" int  atexit(void (*func)());    // 0x00519f5e (CRT atexit)
 cSoundInterface *cSoundInterface::GetSoundSystem(int quality)
 {
     if (g_soundSystem == 0 && quality == 1) {
-        g_soundInit = FUN_004ee6d0();
+        g_soundInit = GetSoundWindow();
         cSoundSystemBlock *blk = (cSoundSystemBlock *)FUN_004a4190(0x2a624);
         g_soundSystem = blk ? blk->Construct(FUN_0043dcd0()) : 0;
         if (g_soundAtexitOnce != 0) {
@@ -106,7 +102,7 @@ cPS2SoundInterface::cPS2SoundInterface(int reverbType)
 void cPS2SoundInterface::Initialise()
 {
     m_unk1c = 12;
-    m_mediaStreamOpen = 0;
+    m_commentaryOpen = 0;
     m_useStreamingMusic = 0;
     m_musicStarted = 0;
     m_cdTrack = 0;
@@ -214,8 +210,8 @@ void cPS2SoundInterface::UpdateSoundSystem(int frames)
         StopFinishedEffects();
         UpdateActiveEffects();
         gpSoundOutput->UpdateListener();
-        if (m_mediaStreamOpen)
-            UpdateMediaStream();
+        if (m_commentaryOpen)
+            PlayNextCommentary();
     }
 }
 

@@ -1,8 +1,9 @@
-// CmdLine.h -- globals of this compiland.
+// CmdLine.h -- functions of this compiland.
 
 #ifndef LR2_CMDLINE_H
 #define LR2_CMDLINE_H
 
-extern char *g_cmdLine;   // 0x0067a4f0  cached process command line
+int CmdLine_HasArg(char *arg);      // 0x004b4a60
+int CmdLine_GetArgInt(char *arg);   // 0x004b4b30
 
 #endif // LR2_CMDLINE_H

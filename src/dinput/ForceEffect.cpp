@@ -26,6 +26,81 @@ extern "C" HRESULT g_lastHR;   // 0x006e4634  (shared last-HRESULT scratch; C li
 
 #define FE_SETP "IDirectInputEffect_SetParameters"
 
+// Per-kind data-format descriptor builders (external; called by the cForceEffect ctor).
+extern "C" void *BuildAxisFormat(unsigned type, int a, int b);         // FUN_004ec820
+extern "C" void *BuildButtonFormat(unsigned type, int a);              // FUN_004ecbe0
+extern "C" void *BuildPovFormat(unsigned type, int a);                 // FUN_004eca50
+extern "C" void *BuildScaledFormat(unsigned type, int a, int b);       // FUN_004ed030
+extern "C" void *BuildCurveFormat(unsigned type, int a, int b, int c); // FUN_00473140
+extern "C" void *BuildRelFormat(unsigned type, int a, int b);          // FUN_004ecd70
+extern "C" void *BuildDualFormat(unsigned type, int a, int b, int c);  // FUN_004ed250
+
+// cForceEffect::cForceEffect()  (OG 0x004ec670, 0x10 bytes) -- the default ctor: zero the first four
+// dwords and return `this`.
+//   mov eax,ecx / xor ecx,ecx / mov [eax+0xc],ecx / mov [eax+4],ecx / mov [eax+8],ecx / mov [eax],ecx / ret
+// The class is known from cGameController (DInputController.cpp), whose array of these also gets the
+// ForceEffect.cpp methods.
+// STORE ORDER IS +0xc, +4, +8, +0 -- NOT declaration order, so this must be a BODY of assignments; a
+// member-init list would emit declaration order and mismatch.
+cForceEffect::cForceEffect()
+{
+    m_numAxes = 0;
+    m_effect = 0;
+    m_dirty = 0;
+    m_device = 0;
+}
+
+// cForceEffect::cForceEffect(device, kind, type)  (OG FUN_004ec680, 0x004ec680, 378B; [inferred])
+// Build the parameter block for `kind` and let the device make the effect.
+cForceEffect::cForceEffect(IDirectInputDevice8A *device, int kind, unsigned type)
+{
+    if (type > 2)
+        type = 2;
+    m_numAxes = type;
+    m_fieldE0 = 0;
+    m_effect = 0;
+    m_dirty = 0;
+    m_device = device;
+    if (m_device == 0)
+        return;
+    void *desc;
+    switch (kind) {
+    case 0:
+        desc = BuildAxisFormat(type, 0, 0);
+        g_lastHR = device->CreateEffect(GUID_ConstantForce, (LPCDIEFFECT)desc, &m_effect, 0);
+        return;
+    case 1:
+        desc = BuildButtonFormat(type, 0);
+        g_lastHR = device->CreateEffect(GUID_Friction, (LPCDIEFFECT)desc, &m_effect, 0);
+        return;
+    case 2:
+        desc = BuildPovFormat(type, 0);
+        g_lastHR = device->CreateEffect(GUID_Spring, (LPCDIEFFECT)desc, &m_effect, 0);
+        return;
+    case 3:
+        desc = BuildScaledFormat(type, 0x3f800000, 0);
+        g_lastHR = device->CreateEffect(GUID_Sine, (LPCDIEFFECT)desc, &m_effect, 0);
+        return;
+    case 4:
+        desc = BuildCurveFormat(type, 0x3f800000, 0, 0x3f000000);
+        g_lastHR = device->CreateEffect(GUID_Square, (LPCDIEFFECT)desc, &m_effect, 0);
+        return;
+    case 5:
+        desc = BuildRelFormat(type, 0, 0);
+        g_lastHR = device->CreateEffect(GUID_ConstantForce, (LPCDIEFFECT)desc, &m_effect, 0);
+        return;
+    case 6:
+        desc = BuildDualFormat(type, 0, 0, 0);
+        g_lastHR = device->CreateEffect(GUID_Sine, (LPCDIEFFECT)desc, &m_effect, 0);
+        break;
+    }
+}
+
+// Empty; folded into the shared empty body 0x00479030.
+cForceEffect::~cForceEffect()
+{
+}
+
 // FUN_004ed520 -- push a parameter update to the effect (no null-guard; flags 0x20000140).
 void cForceEffect::ApplyA(float a, float b)
 {

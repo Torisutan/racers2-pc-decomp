@@ -29,6 +29,8 @@ struct cForceEffect {
     cForceEffect();                                                       // 0x004ec670
     cForceEffect(IDirectInputDevice8A *device, int kind, unsigned type);  // 0x004ec680
 
+    ~cForceEffect();       // empty, not inline: 0x004ee190 and 0x004edb50 call the shared empty body 0x00479030
+
     void ApplyA(float x, float y);           // 0x004ed520  constant force
     void ApplyB(float k);                    // 0x004ed580  spring
     void ApplyC(float k);                    // 0x004ed5e0  friction

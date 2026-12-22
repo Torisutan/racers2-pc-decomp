@@ -1,8 +1,9 @@
 // CmdLine.cpp -- PC-only command-line argument parsing (LR2, PC).
+#include "WindowsInfo.h"
 #include "CmdLine.h"
 // Cluster 0x004b49e0-0x004b4b30, adjacent to the WindowUtil helpers (likely the same "PC/Windows
 // Specific.cpp" platform .obj; grouped by concern here). No PS2 oracle -> descriptive LOCAL names +
-// TODO owner. The process command line is cached at g_cmdLine (0x0067a4f0). Backend base.
+// TODO owner. The process command line is cached at gWindowsInfo.commandLine. Backend base.
 
 extern "C" char        *strncpy(char *dst, const char *src, unsigned int n);
 extern "C" unsigned int  strlen(const char *s);
@@ -29,7 +30,7 @@ char *CmdLine_FindArg(char *haystack, char *needle)
 // FUN_004b4a60 -- is `arg` present on the process command line?
 int CmdLine_HasArg(char *arg)
 {
-    return CmdLine_FindArg(g_cmdLine, arg) != 0;
+    return CmdLine_FindArg(gWindowsInfo.commandLine, arg) != 0;
 }
 
 extern "C" int Atoi_0051a19b(const char *s);          // FUN_0051a19b (string->int; CRT atoi)
@@ -43,9 +44,9 @@ extern "C" int Atoi_0051a19b(const char *s);          // FUN_0051a19b (string->i
 // Not source-steerable without heavy contortion.
 int CmdLine_GetArgValue(char *arg, char *out, int outsize)
 {
-    char *end = g_cmdLine + strlen(g_cmdLine);
+    char *end = gWindowsInfo.commandLine + strlen(gWindowsInfo.commandLine);
     int i = 0;
-    char *hit = CmdLine_FindArg(g_cmdLine, arg);
+    char *hit = CmdLine_FindArg(gWindowsInfo.commandLine, arg);
     if (hit == 0)
         return 0;
     char *v = hit + strlen(arg);

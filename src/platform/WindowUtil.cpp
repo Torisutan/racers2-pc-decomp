@@ -4,12 +4,113 @@
 // the exact class/owner. Backend base.
 
 #include <windows.h>
+#include "MathsConstants.h"
+#include "WindowsInfo.h"
 #include "WindowUtil.h"
+#include "CmdLine.h"
+#include "Application.h"
+#include "Camera.h"             // g_screenSize
+#include "DebugHandling.h"
 
 int  Window_ScreenRectToClient(HWND hwnd, RECT *r);  // FUN_004b4e80 (defined below)
 int  Window_SetWidth(HWND hwnd, int width);          // FUN_004b4c40 (defined below)
 int  Window_SetHeight(HWND hwnd, int height);        // FUN_004b4cd0 (defined below)
 
+
+#define MAIN_WINDOW_CLASS "Saracen II"
+
+// Called by main first. (OG 0x004b4690)
+int InitialiseWindows(HINSTANCE instance, WNDPROC procedure, char *commandLine)
+{
+    gWindowsInfo.instance = instance;
+    gWindowsInfo.windowProcedure = procedure;
+    gWindowsInfo.commandLine = commandLine;
+    _strlwr(gWindowsInfo.commandLine);
+    return 1;
+}
+
+// Called by cPS2Renderer::Initialise once the screen size is known. (OG 0x004b46c0)
+int CreateMainWindow(WNDPROC procedure)
+{
+    if (RegisterMainWindowClass(procedure, (UINT)GetStockObject(BLACK_BRUSH)) == 0)
+        return 0;
+    int x = 0;
+    int y = 0;
+    if (CmdLine_HasArg("/windowx"))
+        x = CmdLine_GetArgInt("/windowx");
+    if (CmdLine_HasArg("/windowy"))
+        y = CmdLine_GetArgInt("/windowy");
+    return OpenMainWindow(1, x, y, g_screenSize->w, g_screenSize->h, g_screenSize->fullScreen);
+}
+
+// The background is a brush or one of the system colours. (OG 0x004b4750)
+ATOM RegisterMainWindowClass(WNDPROC procedure, UINT background)
+{
+    HINSTANCE instance = gWindowsInfo.instance;
+    if (background <= COLOR_INFOBK)
+        background++;
+    WNDCLASSEX windowClass;
+    windowClass.cbSize = sizeof(windowClass);
+    windowClass.style = CS_HREDRAW | CS_VREDRAW;
+    windowClass.lpfnWndProc = procedure;
+    windowClass.cbClsExtra = 0;
+    windowClass.cbWndExtra = 0;
+    windowClass.hInstance = instance;
+    windowClass.hIcon = LoadIcon(instance, MAKEINTRESOURCE(cApplication::GetApp()->GetMainIconHandle()));
+    windowClass.hCursor = cApplication::GetApp()->IsEditor() ? 0 : LoadCursor(0, IDC_ARROW);
+    windowClass.hbrBackground = (HBRUSH)background;
+    windowClass.lpszMenuName = 0;
+    windowClass.lpszClassName = MAIN_WINDOW_CLASS;
+    windowClass.hIconSm = 0;
+    return RegisterClassEx(&windowClass);
+}
+
+// Opens the main window, and in an editor the view inside it. (OG 0x004b4800)
+int OpenMainWindow(int unused, int x, int y, int width, int height, int fullScreen)
+{
+    HWND hwnd;
+    HWND view;
+    if (x == 0)
+        x = CW_USEDEFAULT;
+    if (y == 0)
+        y = CW_USEDEFAULT;
+    if (width == 0)
+        width = GetSystemMetrics(SM_CXSCREEN) / 4 * 3;
+    if (height == 0)
+        height = GetSystemMetrics(SM_CYSCREEN) / 4 * 3;
+    if (fullScreen != 0) {
+        hwnd = CreateWindowEx(WS_EX_TOPMOST, MAIN_WINDOW_CLASS, gWindowsInfo.title, WS_POPUP, 0, 0,
+                              GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN), 0, 0,
+                              gWindowsInfo.instance, 0);
+    } else {
+        RECT rect = { 0, 0, width, height };
+        AdjustWindowRectEx(&rect, WS_OVERLAPPEDWINDOW, cApplication::GetApp()->IsEditor(), WS_EX_OVERLAPPEDWINDOW);
+        hwnd = CreateWindowEx(WS_EX_OVERLAPPEDWINDOW, MAIN_WINDOW_CLASS, gWindowsInfo.title,
+                              WS_OVERLAPPEDWINDOW & ~WS_THICKFRAME, x, y, rect.right - rect.left,
+                              rect.bottom - rect.top, 0, 0, gWindowsInfo.instance, 0);
+    }
+    if (hwnd == 0)
+        return 0;
+    if (cApplication::GetApp()->IsEditor()) {
+        view = CreateWindowEx(0, "static", "I love this editor", WS_CHILD | WS_VISIBLE | SS_BLACKFRAME, 0, 0, width,
+                              height, hwnd, (HMENU)1, gWindowsInfo.instance, 0);
+        if (view == 0)
+            Fatal("Could not make view window");
+    } else {
+        view = hwnd;
+    }
+    ShowWindow(hwnd, SW_HIDE);
+    SetForegroundWindow(hwnd);
+    SetFocus(hwnd);
+    ShowWindow(hwnd, SW_SHOWNORMAL);
+    Window_ResizeClient(hwnd);
+    gWindowsInfo.hwnd = hwnd;
+    gWindowsInfo.viewHwnd = view;
+    if (cApplication::GetApp()->IsEditor())
+        gWindowsInfo.accelerators = LoadAccelerators(gWindowsInfo.instance,
+                                                     MAKEINTRESOURCE(cApplication::GetApp()->GetMainKeyboardAccelerators()));
+    return 1;
+}
 
 // FUN_004b4b80 -- window outer width.
 int Window_GetWidth(HWND hwnd)

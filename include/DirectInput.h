@@ -1,12 +1,84 @@
-// DirectInput.cpp [inferred compiland name, see src/dinput/DInput.cpp] -- globals of this compiland.
+// The DirectInput 8 device classes (PC only) and the globals of their compilands: DInput.cpp (the input manager),
+// DInputMouse.cpp, DInputKeyboard.cpp and DInputController.cpp. All names [inferred].
 // (Not DInput.h: on Windows that name shadows the DX8 SDK's <dinput.h>.)
 
 #ifndef LR2_DIRECTINPUT_H
 #define LR2_DIRECTINPUT_H
 
-// The full-turn constant InitConst6e4560 precomputes as pi + pi from this compiland's pi copy.
-// NEITHER IS ORACLE-NAMED: address-anchored placeholders.
-extern float g_pi536e60;       // 0x00536e60 (= 3.14159274f)
-extern float g_twopi6e4560;    // 0x006e4560
+#ifndef DIRECTINPUT_VERSION
+#define DIRECTINPUT_VERSION 0x0800
+#endif
+#include <windows.h>
+#include <dinput.h>
+#include "InputDevice.h"
+
+// A device without force feedback ignores the calls (see InputDevice.h). The three-argument body is kept at
+// 0x004aefe0, in the .obj that first builds a device (DInput.cpp); the others are folded.
+inline int cInputDevice::GetButtonsNum() const { return 0; }
+inline int cInputDevice::GetAxesNum() const { return 0; }
+inline void cInputDevice::SwitchForceFeedBack(int on) {}
+inline int cInputDevice::IsDeviceConnected() const { return 0; }
+inline void cInputDevice::Shutdown() {}
+inline int cInputDevice::IsAForceFeedbackDevice() const { return 0; }
+inline void cInputDevice::ApplyConstantForce(unsigned int dir, float mag) {}
+inline void cInputDevice::ApplySpring(float k) {}
+inline void cInputDevice::ApplyFriction(float k) {}
+inline void cInputDevice::ApplyJolt(float mag) {}
+inline void cInputDevice::ApplySinePeriodic(float a, float b) {}
+inline void cInputDevice::ApplySquarePeriodic(float a, float b, float c) {}
+inline void cInputDevice::ApplyRumble(float a, float b, float c) {}
+inline void cInputDevice::RemoveAllForces() {}
+inline void cInputDevice::RemoveConstantForce() {}
+inline void cInputDevice::RemoveSpring() {}
+inline void cInputDevice::RemoveFriction() {}
+inline void cInputDevice::RemoveSinePeriodic() {}
+inline void cInputDevice::RemoveSquarePeriodic() {}
+inline void cInputDevice::RemoveJolt() {}
+inline void cInputDevice::RemoveRumble() {}
+
+// What all three DirectInput devices share: cInputManager::AddDevice (0x004af090) and AcquireAll (0x004af130) use
+// these members on every device in the list.
+struct cDirectInputDevice : cInputDevice {
+    char                 name[0x80];    // +0x0c  the product name
+    IDirectInputDevice8 *diDevice;      // +0x8c
+    DIDEVCAPS            caps;          // +0x90
+
+    void GetDeviceInfo();               // 0x004af1e0
+};
+
+// vtable 0x0053598c
+struct cKeyboardDevice : cDirectInputDevice {
+    BYTE keys[0x100];                   // +0xbc
+
+    cKeyboardDevice() { type = 1; }
+    virtual int   ReadState(int unused);                  // 0x004ec590
+    virtual int   IsButtonPressed(int key);               // 0x004ec630
+    virtual float GetButtonValue(int key);                // folded with cGameController's, 0x004ee050
+    virtual float GetAxisValue(int axis) { return 0.0f; } // 0x004aeff0, in the .obj that builds the device
+};
+typedef char _chk_cKeyboardDevice_size[(sizeof(cKeyboardDevice) == 0x1bc) ? 1 : -1];
+
+// vtable 0x00535928
+struct cMouseDevice : cDirectInputDevice {
+    DIMOUSESTATE state;                 // +0xbc
+
+    cMouseDevice() { type = 2; }
+    int SetAxisRange(const DIDEVICEOBJECTINSTANCEA *object);    // 0x004ec3f0
+    virtual int   ReadState(int unused);                  // 0x004ec470
+    virtual int   IsButtonPressed(int button);            // 0x004ec4d0
+    virtual float GetButtonValue(int button);             // folded with cGameController's, 0x004ee050
+    virtual float GetAxisValue(int axis);                 // 0x004ec500
+};
+typedef char _chk_cMouseDevice_size[(sizeof(cMouseDevice) == 0xcc) ? 1 : -1];
+
+// The callbacks cInputManager::Initialise passes to EnumObjects and EnumDevices.
+int __stdcall MouseAxisEnumCallback(const DIDEVICEOBJECTINSTANCEA *object, cMouseDevice *mouse);   // 0x004ec450
+int __stdcall DeviceEnumCallback(const DIDEVICEINSTANCEA *instance, void *unused);                // 0x004edb50
+
+extern HRESULT gMouseStateHR;       // 0x006e4554  the last result of a mouse call
+extern HRESULT gKeyboardStateHR;    // 0x006e455c  the last result of a keyboard call
+
+// Reports a failed call; 1 when hr is DI_OK. (0x004aed00)
+extern "C" int CheckHR(IDirectInputDevice8 *dev, HRESULT hr, const char *what);
 
 #endif // LR2_DIRECTINPUT_H

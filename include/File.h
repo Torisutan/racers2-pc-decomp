@@ -45,6 +45,8 @@ struct cFile {
     // Callers: cFileCat::cFileCat, cCompressedArchive::cCompressedArchive, WriteErrorMessage.
     static int UserFunc_GetFileSysMode();                               // FUN_0049ada0 (returns 3)
 
+    // Inlined in cFileCat::cFileCat (0x004a257a..0x004a2589).
+    cFile() : hFile(0), field04(-1), field08(0), field0c(0), field10(-1), isArchive(0) {}
     cFile(const char *name, FileAccessType type, int *result);          // FUN_004a21b0
     ~cFile();                                                            // FUN_004a22d0 (ICF twin of CloseFile; scope-exit teardown)
     void OpenFile(const char *name, FileAccessType type, int *result);  // FUN_004a21f0
@@ -106,12 +108,7 @@ struct cFileCat {
     sFileCatEntry *field20;   // +0x20  catalog release-file records base (0x88-byte: sDirectoryName + offset + size)
     int    field24;       // +0x24  catalog release-file record count (OpenReleaseFile / FileExists search these)
     int    field28;       // +0x28  OpenReleaseFile last-index cache (TODO)
-    int    field2c;       // +0x2c  START of an embedded cFile (the shared GAMEDATA.GTC archive file):
-    int    field30;       // +0x30    +0x2c hFile, +0x30 size(-1), +0x34/+0x38 base/cursor(0),
-    int    field34;       // +0x34    +0x3c field10(-1), +0x40 isArchive(0). ReadData Seek/Read it via
-    int    field38;       // +0x38    (cFile*)&field2c. Ctor's 0x2c..0x40 inits match cFile's ctor.
-    int    field3c;       // +0x3c
-    int    field40;       // +0x40  (= embedded cFile isArchive) ReadData: skip seek if !=0
+    cFile  m_archive;     // +0x2c  the open GameData.Dat; the atexit destructor 0x004a2550 calls ~cFile on it
     int    field44;       // +0x44  init -1; ReadData cached archive position (base+cursor)
     int    field48;       // +0x48  flags (OpenReleaseFile tests &1)
 
