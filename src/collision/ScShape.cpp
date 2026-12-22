@@ -253,19 +253,36 @@ int scShape::Intersect(scShape *other)
 // scShape::Allocate, so `this` IS an scShape. LR2.MAP's scShape.cpp then supplies the exact overload --
 // it lists BOTH `scShape::scShape()` (0x28) and `scShape::scShape(cTerrain2*)` (0x70), and `ret 4` selects
 // the second. The argument type is corroborated by the last callee, scTerrain::Build(cTerrain2*).
-//
-// **THE OWNED TERRAIN POINTER IS RE-READ.** The OG loads `[esi+4]` into edi for the scMesh reset and the
-// `[edi] = 0` store, then loads `[esi+4]` AGAIN into ecx for the Build call. Written as one cached local it
-// would collapse to a single load, so the second read is spelled out as the member expression again.
 scShape::scShape(cTerrain2 *terrain)
 {
     Reset();
     Allocate(0, 0, 0, 1);
 
-    scTerrain *t = m_terrain;
-    t->m_mesh.Reset();
-    t->m_terrain = 0;
+    m_terrain->Reset();
     m_terrain->Build(terrain);
+}
+
+// scShape::Allocate(int,int,int,int)  (OG 0x004f9490, 0x1b0; PS2 0x00261ce0) -- throw the old parts away and make room for
+// the given numbers of spheres and boxes, and for a tree or a terrain if asked for.
+void scShape::Allocate(int spheres, int boxes, int tree, int terrain)
+{
+    Delete();
+    if (spheres > 0)
+        m_spheres = new scSphere[spheres];
+    else
+        m_spheres = 0;
+    if (boxes > 0)
+        m_boxes = new scOBox[boxes];
+    else
+        m_boxes = 0;
+    if (tree)
+        m_tree = new scAABBtree;
+    else
+        m_tree = 0;
+    if (terrain)
+        m_terrain = new scTerrain;
+    else
+        m_terrain = 0;
 }
 
 // scShape::Delete()  (OG 0x004f9640, 0x5b bytes; PS2 0x261f60) — release the shape's owned resources: destroy

@@ -474,6 +474,7 @@ struct scMesh {
     int RayIntersect(const Vector &origin, const Vector &direction,
                      cCollisionInfo &info, const scList16 &list); // 0x004fb3e0
 
+    scMesh() { Reset(); }         // inline: scShape::Allocate 0x004f9490 resets each new mesh twice
     void Reset();                 // 0x004fb040  clear the four record fields (@+0/+4/+8/+0xc)
     void Delete();                 // 0x004fb050  op-delete the two owned buffers, then Reset
     void Allocate(int nVerts, int nTris);   // 0x004fb080

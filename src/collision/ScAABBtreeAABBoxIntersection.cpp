@@ -92,27 +92,27 @@ int scAABBtree::Intersect(const Vector &min, const Vector &max) const
         return 0;
     switch (m_axisFlags) {
     case 4:
-        if (!Intersect1D(min.x, max.x, m_centre.x))
+        if (!Intersect1D(min.x, max.x, m_box.m_centre.x))
             return 0;
         break;
     case 2:
-        if (!Intersect1D(min.y, max.y, m_centre.y))
+        if (!Intersect1D(min.y, max.y, m_box.m_centre.y))
             return 0;
         break;
     case 1:
-        if (!Intersect1D(min.z, max.z, m_centre.y))
+        if (!Intersect1D(min.z, max.z, m_box.m_centre.y))
             return 0;
         break;
     case 6:
-        if (!Intersect2D(min.x, min.y, max.x, max.y, m_centre.x, m_centre.y))
+        if (!Intersect2D(min.x, min.y, max.x, max.y, m_box.m_centre.x, m_box.m_centre.y))
             return 0;
         break;
     case 5:
-        if (!Intersect2D(min.x, min.z, max.x, max.z, m_centre.x, m_centre.z))
+        if (!Intersect2D(min.x, min.z, max.x, max.z, m_box.m_centre.x, m_box.m_centre.z))
             return 0;
         break;
     case 3:
-        if (!Intersect2D(min.y, min.z, max.y, max.z, m_centre.y, m_centre.z))
+        if (!Intersect2D(min.y, min.z, max.y, max.z, m_box.m_centre.y, m_box.m_centre.z))
             return 0;
         break;
     case 7:
@@ -150,7 +150,7 @@ inline void scAABBtree::Subdivide2D(float minX, float minY, float maxX, float ma
         const unsigned short *child = &m_nodes[branch->m_node + 1];
         int scale = branch->m_scale * 2;
         float step = 1.0f / scale;
-        const sPoint *corner = m_cornerPairs;
+        const scPoint *corner = m_cornerPairs;
         scBranch *top = stack->Top();
         for (int bit = 1, n = 4; n > 0; n--, bit <<= 1, corner++) {
             if (children & bit) {
@@ -245,7 +245,7 @@ inline int scAABBtree::Intersect3D(float minX, float minY, float minZ, float max
         AddLeafTriangles(&m_nodes[1], TriList);
         return 1;
     }
-    StackSpace.Start(m_centre.x, m_centre.y, m_centre.z);
+    StackSpace.Start(m_box.m_centre.x, m_box.m_centre.y, m_box.m_centre.z);
     const scBranch *branch = StackSpace.Front();
     while (!StackSpace.IsEmpty()) {
         if (IsLeaf(branch->m_node))

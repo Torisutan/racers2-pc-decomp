@@ -89,26 +89,58 @@ struct scStack {
 };
 typedef char scStack_size[(sizeof(scStack) == 0x1014) ? 1 : -1];
 
+// scAABBox -- NAME PS2-attested (__ct__8scAABBoxFRC6VectorRC6Vector, SubdivideBox__10scAABBtreeCFRC8scAABBoxP8scAABBox,
+// scAABBtree.cpp). scShape::Allocate 0x004f9490 clears both vectors from one Vector(0,0,0), the half size first, before
+// the tree's arrays are built, so the default constructor does it. Member names [inferred].
+struct scAABBox {
+    Vector m_centre;                // +0x00
+    Vector m_halfSize;              // +0x0c
+
+    scAABBox() { m_centre = m_halfSize = Vector(0.0f, 0.0f, 0.0f); }
+};
+
+// [inferred] name. The corner of a two-axis split. Not sPoint: the default constructor clears both (the array loop in
+// scShape::Allocate 0x004f9490, PS2 0x00261ce0), and sPoint's is empty (0x00409190).
+struct scPoint {
+    float x, y;
+
+    scPoint() { x = 0.0f; y = 0.0f; }
+    scPoint(float px, float py) { x = px; y = py; }
+};
+
 struct scAABBtree {
     unsigned short *m_nodes;        // +0x00  [inferred element type: 2-byte stride]
     int             m_numNodes;     // +0x04
     scMesh          m_mesh;         // +0x08
     // Subdivision state (2026-12-04, from PS2 GetSubdivisionInfo__10scAABBtreeFv 0x2698d0, which reads the
     // centre/half-size and writes the rest; PC Reset zeroes +0x94..+0xb0). Names [inferred].
-    Vector          m_centre;       // +0x18
-    Vector          m_halfSize;     // +0x24
+    scAABBox        m_box;          // +0x18  the root box
     Vector          m_corners[8];   // +0x30  subdivision child offsets (8 or 4 used)
     int             m_numCorners;   // +0x90  8 or 4
     unsigned int    m_axisFlags;    // +0x94  bit 4/2/1 = x/y/z axis worth splitting
     int             m_numAxes;      // +0x98  popcount of m_axisFlags
     Vector          m_min;          // +0x9c  centre - halfSize
     Vector          m_max;          // +0xa8  centre + halfSize
-    // +0xb4  the four 2D corners of a two-axis split (GetSubdivisionInfo cases 3/5/6). sPoint, not float[8]:
-    // PC 0x00508ee0 builds each one in a 2-float stack temporary and copies it whole -- sPoint(x, y) then the
-    // implicit copy-assign -- and sPoint is the engine's only 2-float value type. Name [inferred].
-    sPoint          m_cornerPairs[4];
+    // +0xb4  the four 2D corners of a two-axis split (GetSubdivisionInfo cases 3/5/6). Name [inferred].
+    scPoint         m_cornerPairs[4];
     float           m_axisStep[3];  // +0xd4  per-split-axis child step: Subdivide1D scales it by 1/(2*branch scale) [inferred]
+    float           m_unknownE0[8]; // +0xe0  TODO: no reader found yet; both builds allocate 0x100 bytes for a tree
 
+    // Inline: expanded in scShape::Allocate 0x004f9490 (the PS2 copy calls Reset for the body).
+    scAABBtree()
+    {
+        m_nodes = 0;
+        m_numNodes = 0;
+        m_mesh.Reset();
+        m_axisFlags = 0;
+        m_numAxes = 0;
+        m_min.x = 0;
+        m_min.y = 0;
+        m_min.z = 0;
+        m_max.x = 0;
+        m_max.y = 0;
+        m_max.z = 0;
+    }
     ~scAABBtree();                 // 0x00508ec0  (PS2 __dt__10scAABBtreeFv; non-virtual)
     void Reset();                  // 0x00508e50  (PS2 Reset__10scAABBtreeFv)
     int  Read(int cursor);          // 0x004fa9a0  (PS2 0x00268d60, 0x64)
@@ -120,16 +152,16 @@ struct scAABBtree {
     // The corners of the box. [inferred], inline in scShape::GetPmin and GetPmax.
     Vector GetPmin() const
     {
-        Vector corner = m_centre;
-        corner.x -= m_halfSize.x;
-        corner.y -= m_halfSize.y;
-        corner.z -= m_halfSize.z;
+        Vector corner = m_box.m_centre;
+        corner.x -= m_box.m_halfSize.x;
+        corner.y -= m_box.m_halfSize.y;
+        corner.z -= m_box.m_halfSize.z;
         return corner;
     }
     Vector GetPmax() const
     {
-        Vector corner = m_centre;
-        corner += m_halfSize;
+        Vector corner = m_box.m_centre;
+        corner += m_box.m_halfSize;
         return corner;
     }
     int Intersect(scOBox &box, scColl &coll);      // 0x00509a90 (PS2 0x0036e860)
@@ -175,12 +207,20 @@ struct scAABBtree {
     int GetChildMask3D(const float *pos, float minX, float maxX, float minY, float maxY, float minZ, float maxZ) const; // 0x0050ab60
     static scList16 TriList; // 0x006fdfd8, PAL 0x00425c60 (scAABBtree.cpp)
 };
+typedef char scAABBtree_size[(sizeof(scAABBtree) == 0x100) ? 1 : -1];
 // Members 2026-12-04 (raw cleanup): same layout as src/collision/ScTerrain.cpp's owner definition --
 // source cTerrain2* @+0, the owned scMesh BY VALUE @+4 (Read/Write forward to it).
 struct cTerrain2;
 struct scTerrain {
     cTerrain2 *m_terrain;           // +0x00
     scMesh     m_mesh;              // +0x04
+    // [inferred] name; inline in the constructor and again in scShape::scShape(cTerrain2 *) 0x004f9110.
+    void Reset()
+    {
+        m_mesh.Reset();
+        m_terrain = 0;
+    }
+    scTerrain() { Reset(); }
     ~scTerrain();                  // 0x004fae20  (PS2 __dt__9scTerrainFv; non-virtual)
     void Build(cTerrain2 *t);      // 0x004faef0  (PS2 Build__9scTerrainFP9cTerrain2)
     int  Read(int cursor);       // 0x004fad30  (PS2 0x00269520)

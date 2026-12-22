@@ -7,6 +7,7 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "MobilePhysics.h"
+#include "Random.h"
 
 
 static inline float LegoWheelAbs(float value)
@@ -408,6 +409,27 @@ void cLegoTyreMarks::AddSkidding(const Vector &pos, const Vector &vel, const cBG
         handle = fx->StartSkidmark(width, p, vel, cBGRA(faded));
     else
         fx->AddSkidmark(handle, p, vel, cBGRA(faded));
+}
+
+// cLegoTyreMarks::AddIceCracks(const Vector&, const Vector&)  (OG 0x0044c4f0, 0x13f; PS2 0x00353e80) -- lay a piece of the
+// crack trail in a random shade of light blue; a new trail also gets a width up to a fifth off f8 either way.
+// Residual: operand order in the first random draw.
+void cLegoTyreMarks::AddIceCracks(const Vector &pos, const Vector &normal)
+{
+    cBGRA colour(20, 20, 50, 255);
+    cBGRA extra(100, 100, 150, 255);
+    extra *= cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+    colour.r += extra.r;
+    colour.g += extra.g;
+    colour.b += extra.b;
+    colour.a += extra.a;
+    float change = f8 * (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f);
+    float size = f8 - change * 0.4f;
+    cEffectSkidmarks *fx = gTheGameManager.m_effectsMgr->iceCracks;
+    if (iceHandle == -1)
+        iceHandle = fx->StartSkidmark(size, pos, normal, colour);
+    else
+        fx->AddSkidmark(iceHandle, pos, normal, colour);
 }
 
 #include "CollisionSystem.h"   // cCollisionInfo (spine): +0xc contact vector, +0x24 dist, +0x28/+0x2c parties

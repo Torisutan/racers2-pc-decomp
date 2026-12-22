@@ -15,7 +15,7 @@ int scAABBtree::RayIntersect(const Vector &origin, const Vector &direction, cCol
 // a branch: `scale` applies only to the axes the tree splits.
 void scAABBtree::FindBranchScale(float scale, Vector &out) const
 {
-    const Vector &half = m_halfSize;
+    const Vector &half = m_box.m_halfSize;
     switch (m_axisFlags) {
     case 0:
         out = half;

@@ -191,6 +191,12 @@ void cLoadingScreensManager::Update(int noElapsed)
 
 // ---------------------------------------------------------------------------------------------------
 
+// [inferred] `low` plus up to `range`; both draws of UpdateBricks need it for the operand order.
+static inline float RandomRange(float low, float range)
+{
+    return low + cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(range);
+}
+
 // [inferred] fabs on the bits of the float, as the OG does it (`and reg,7fffffffh`).
 static inline float BitAbs(float v)
 {
@@ -200,16 +206,15 @@ static inline float BitAbs(float v)
 
 // cLoadingScreensManager::UpdateBricks(float)  (OG 0x00433aa0, 0x1a9; PS2 0x0036def0) -- a brick that has reached its target
 // gets a new one 5 to 20 percent up or down (inwards at the ends) and a speed; the others move towards theirs.
-// Residual: operand order in the two random draws.
 void cLoadingScreensManager::UpdateBricks(float dt)
 {
     for (int i = 0; i < 5; i++) {
         if (m_brickPhase[i] == m_brickRand[i]) {
-            float step = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 0.15f + 0.05f;
+            float step = RandomRange(0.05f, 0.15f);
             float sign;
             if (m_brickRand[i] > 0.99f)
                 sign = -1.0f;
-            else if (m_brickRand[i] >= 0.01f && (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandInt() & 0x1000000))
+            else if (m_brickRand[i] >= 0.01f && (cRandomWrapper::GetRandomWrapper()->b1.Rand() & 0x1000000))
                 sign = -1.0f;
             else
                 sign = 1.0f;
@@ -222,7 +227,7 @@ void cLoadingScreensManager::UpdateBricks(float dt)
                 step -= m_brickRand[i];
                 m_brickRand[i] = 0.0f;
             }
-            m_brick3c[i] = step / (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 0.15f + 0.05f);
+            m_brick3c[i] = step / RandomRange(0.05f, 0.15f);
         }
         float move = m_brick3c[i] * dt;
         if (BitAbs(m_brickRand[i] - m_brickPhase[i]) < BitAbs(move))

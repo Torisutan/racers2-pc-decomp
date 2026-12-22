@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **57.4 %** of game code bytes `#################.............`  
-Byte-identical: **79.5 %** of game functions `########################......`
+Byte-identical: **57.5 %** of game code bytes `#################.............`  
+Byte-identical: **79.6 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,738 (79.5 %) | 606,700 (57.4 %) |
-| Reimplemented, accepted near-match | 117 | 37,033 |
+| Byte-identical with the original | 5,740 (79.6 %) | 607,557 (57.5 %) |
+| Reimplemented, accepted near-match | 117 | 36,927 |
 | Written, not yet byte-identical | 157 | 167,411 |
-| Not yet written | 1,203 | 245,482 |
+| Not yet written | 1,201 | 244,731 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -83,7 +83,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/CarBuilderOverlays.cpp` | 4/4 | 100.0 % |
 | `src/car/LegoCar.cpp` | 70/78 | 39.6 % |
 | `src/car/LegoCarBricks.cpp` | 40/44 | 75.9 % |
-| `src/car/LegoWheel.cpp` | 27/29 | 50.2 % |
+| `src/car/LegoWheel.cpp` | 27/30 | 47.5 % |
 | `src/car/Wheel.cpp` | 19/20 | 56.5 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 80/82 | 72.3 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 33/34 | 86.1 % |
@@ -105,7 +105,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScMesh.cpp` | 11/11 | 100.0 % |
 | `src/collision/ScOBBox.cpp` | 11/13 | 77.4 % |
 | `src/collision/ScPhysics.cpp` | 2/3 | 23.8 % |
-| `src/collision/ScShape.cpp` | 9/11 | 42.3 % |
+| `src/collision/ScShape.cpp` | 10/12 | 48.7 % |
 | `src/collision/ScShell.cpp` | 12/15 | 51.0 % |
 | `src/collision/ScSphere.cpp` | 4/5 | 61.2 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
@@ -175,7 +175,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/lighting/PS2Lighting.cpp` | 15/15 | 100.0 % |
 | `src/lightning/Lightning.cpp` | 14/16 | 65.6 % |
 | `src/list/IntrusiveList.cpp` | 9/10 | 67.6 % |
-| `src/loadingscreens/LoadingScreens.cpp` | 19/20 | 70.2 % |
+| `src/loadingscreens/LoadingScreens.cpp` | 20/20 | 100.0 % |
 | `src/loadworld/Layers.cpp` | 6/6 | 100.0 % |
 | `src/loadworld/LoadWorld.cpp` | 43/43 | 100.0 % |
 | `src/localisation/LocalisationStrings.cpp` | 9/10 | 84.0 % |
