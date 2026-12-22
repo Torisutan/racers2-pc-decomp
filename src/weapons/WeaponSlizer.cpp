@@ -26,6 +26,11 @@ sInitWeaponSlizer DefaultLWSlizerInit = sInitLegoWeapon(sInitGeneralMobile(   //
 // SLIZER_CARRIED_OFFSET and SLIZER_PARTICLE_COLOUR are in LR2.MAP; the other names are [inferred].
 const float SLIZER_SPIN_TIME = 0.6f;                                          // 0x00533bb0
 const float SLIZER_PARTICLE_START_SIZE = 0.0125f;                             // 0x00533bb4 [inferred]
+const float SLIZER_PARTICLE_GROWTH = 0.8f;                                    // 0x00533bb8 [inferred]
+const float SLIZER_PARTICLE_FADE = 1.5f;                                      // 0x00533bbc [inferred]
+const float SLIZER_TRAIL_FADE = 1.0f;                                         // 0x00533bc0 [inferred]
+const float SLIZER_TRAIL_SHRINK = -0.35f;                                     // 0x00533bc4 [inferred]
+const float SLIZER_TRAIL_WIDTH = 1.8f;                                        // 0x00533bc8 [inferred]
 static const float SlizerSpinRate = 1.0f / SLIZER_SPIN_TIME;                  // 0x00576218
 static const Vector SLIZER_CARRIED_OFFSET(0.0f, 1.5f, 0.0f);                  // 0x00576360
 static const cBGRA SLIZER_PARTICLE_COLOUR = 0xfff0e020;                       // 0x00576220  yellow
@@ -145,11 +150,10 @@ void cWeaponSlizer::UpdateTrail(float dt)
         particle->m_f4c = SLIZER_PARTICLE_START_SIZE;
         particle->m_fade = 1.0f;
     }
-    Vector side(up.y * m_vel.z - up.z * m_vel.y,
-                up.z * m_vel.x - up.x * m_vel.z,
-                up.x * m_vel.y - up.y * m_vel.x);
+    Vector side;
+    side.CrossProduct(up, m_vel);
     side.Normalise();
-    side *= 1.8f;
+    side *= SLIZER_TRAIL_WIDTH;
     poly->m_pos = pos;
     poly->m_dir = side;
     poly->m_width = 1.0f;
@@ -159,29 +163,29 @@ void cWeaponSlizer::UpdateTrail(float dt)
     for (int i = 0; i < 0x30; i++, pp++) {
         cParticle *p = *pp;
         if (p) {
-            p->m_fade -= dt * 1.5f;
+            p->m_fade -= SLIZER_PARTICLE_FADE * dt;
             if (p->m_fade < 0.0f)
                 p->m_fade = 0.0f;
             cBGRA colour = SLIZER_PARTICLE_COLOUR;
             colour *= p->m_fade;
             p->m_tint = colour;
-            p->m_f4c += dt * 0.8f;
+            p->m_f4c += SLIZER_PARTICLE_GROWTH * dt;
             p->m_f38 = p->m_f4c;
             p->m_f3c = p->m_f4c;
             Vector step = p->m_vel;
             step *= dt * 4.0f;
             p->m_pos += step;
-            p->m_f40 = FloatToInt(m_spinAngle * 0.2f * (256.0f / TWO_PI)) & 0xff;
+            p->m_f40 = FloatToInt(256.0f / (PI + PI) * (m_spinAngle * 0.2f)) & 0xff;
         }
     }
 
     sSlizerTrailPoly *slot = m_trailPolys;
     for (int j = 0; j < 0x40; j++, slot++) {
-        slot->m_alpha -= dt * 1.0f;
+        slot->m_alpha -= SLIZER_TRAIL_FADE * dt;
         if (slot->m_alpha < 0.0f) {
             slot->m_alpha = 0.0f;
         } else {
-            slot->m_width -= dt * -0.35f;
+            slot->m_width -= SLIZER_TRAIL_SHRINK * dt;
             if (slot->m_width < 0.0f)
                 slot->m_width = 0.0f;
             Vector offset = slot->m_dir;
