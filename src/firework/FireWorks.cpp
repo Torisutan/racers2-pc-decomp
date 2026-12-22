@@ -117,7 +117,7 @@ void cFireWork::Render()
     if (m_trail[0] != 0) {
         // NAMED LOCAL (see Geyser.cpp): a nested call lets MSVC hoist the device/vtable load above the helper.
         int v = gpRenderer->GetZOrder(&m_pos);
-        gpRenderer->device->DrawBatch(4, 0, this, v);
+        gpRenderer->AddSorted(4, 0, this, v);
     }
 }
 

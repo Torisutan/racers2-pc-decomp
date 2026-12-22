@@ -146,6 +146,13 @@ struct cAtomPhysics {
     // gLegoCollisionEffects atexit teardown 0x00451630 and ~cGeneralStatic 0x004a3db0 all inline the bare
     // vptr re-stamp. (PS2 has __dt__12cAtomPhysicsFv out-of-line in Rigid Physics.cpp; CodeWarrior's choice.)
     virtual ~cAtomPhysics() {}
+    // [inferred] Whether the body is not being held still (0x004859c9).
+    int IsFree() const
+    {
+        if (flags & 1)
+            return 0;
+        return 1;
+    }
     // Hold the body still (only one that IsMobile can be held) or let it go. [inferred] name; inlined in
     // cSplineLinker::StartMotion 0x004d7270 / StopMotion 0x004d7300.
     void SetImmobile(int immobile)

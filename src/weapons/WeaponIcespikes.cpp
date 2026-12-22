@@ -218,8 +218,7 @@ void cWeaponIcespikes::Render()
         if (f188 >= 5) {
             for (int i = 0; i < 0x10; i++)
             {
-                cRenderer *renderer = gpRenderer;
-                renderer->device->DrawBatch(3, 0, &m_shards[i], 0x64);
+                gpRenderer->AddSorted(3, 0, &m_shards[i], 0x64);
             }
         } else {
             cObject::Render();

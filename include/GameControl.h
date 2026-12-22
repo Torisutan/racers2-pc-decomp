@@ -228,6 +228,7 @@ struct cGameManager : cObject {
     // 0x0040a600: PC-only install-path lookup (registry). A MEMBER: every caller loads ecx with the manager
     // (Secondaries.cpp passes &gTheGameManager). Returns 1 when the registry holds the path. Name [inferred].
     int  GetInstallPath(const char **path, int cdPath);            // 0x0040a600
+    int  IsCDPresent();                                             // 0x0040a6d0 [inferred name]
     // PC-only: keep the screenshots in "<My Documents>\Games\LEGO Racers 2\Photos". Name [inferred].
     void SetUpPhotoDirectory();                                    // 0x0040a760
     void StopMusic();                                              // 0x0040a3b0

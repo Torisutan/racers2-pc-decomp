@@ -781,7 +781,7 @@ void cSpline::AddVerticesForCrossSection(int &idx, const Vector &pos, const Vect
     side.z = dir.x * up.y - dir.y * up.x;
     side.x = dir.y * up.z - dir.z * up.y;
     side.y = dir.z * up.x - dir.x * up.z;
-    if (side.Dot(side) == 0.0f)
+    if (side.GetLengthSquared() == 0.0f)
         side = Vector(0.0f, 1.0f, 0.0f);
     else
         side.Normalise();

@@ -111,8 +111,8 @@ struct cSecondaryManager : cObject {
     sScreenRes m_screenReses[50];   // +0x264 FindAndStoreAvailableScreenReses table
     int  m_numScreenReses;       // +0x4bc its count (cap 50); cMenuManager::CreateMenu case 0x0a reads it
                                  //        as the slider's entry count (<= 1 skips the slider)
-    int  m_i4c0;                 // +0x4c0 ctor 0 [meaning unidentified; int vs float unknown]
-    int  m_i4c4[2];              // +0x4c4 the ctor clears the pair in a loop of its own (0x00427041, 0x0042704c)
+    int  m_cdMessageShown;       // +0x4c0 set while DoCDCheck asks for the disc [inferred name]
+    struct cTextString *m_cdText[2];   // +0x4c4 the two lines it shows (0x0042add6, 0x0042adec) [inferred name]
     int  m_keyboardLayout;       // +0x4cc column of the key label table, set by FindKeyboardLayoutType [name inferred]
     void *m_languageBlock;       // +0x4d0 allocated localisation block
     int   m_languageStrings[9];  // +0x4d4 per-language string handles (end = 0x4f8 = GetObjectSize)
@@ -141,7 +141,7 @@ struct cSecondaryManager : cObject {
     void DestroyLanguageStrings();                             // 0x0042a660 (clear the +0x4d4 table, free +0x4d0)
     void LoadStuffNeededForCDCheck();                          // 0x0042a6f0 (PS2 0x2a7430)
     void Begin();                                              // 0x004279b0 (PS2 0x2a1ef0)
-    int  DoCDCheck(int a);                                     // 0x0042ac90 [declared-only]
+    int  DoCDCheck(int showMessage);                           // 0x0042ac90 (PS2 0x2a7a60)
     // 0x0042af30 -- the oracle name is verbatim, not a joke of ours. PS2 stubs it at 8 bytes; the PC
     // build carries the real check (GetDriveTypeA == DRIVE_CDROM -> RequestExitGame). Static: the body
     // never touches `this` and ends in a bare `ret`.

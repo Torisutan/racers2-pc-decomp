@@ -477,7 +477,7 @@ void cWeaponSlizer::Render()
         cParticle *e = m_trailParticles[i];
         if (e != 0 && e->m_visible != 0) {
             int z = gpRenderer->GetZOrder(&e->m_pos);
-            gpRenderer->device->DrawBatch(2, 0, e, z);
+            gpRenderer->AddSorted(2, 0, e, z);
         }
     }
 
@@ -510,7 +510,7 @@ void cWeaponSlizer::Render()
                 v[3].colour = colour;
             }
             int z = gpRenderer->GetZOrder(&v[0].pos);
-            gpRenderer->device->DrawBatch(3, 0, seg, z);
+            gpRenderer->AddSorted(3, 0, seg, z);
         }
     }
 }
@@ -602,13 +602,6 @@ static inline void SensorCross(Vector &out, const Vector &a, const Vector &b)
     out.x = left - right;
 }
 
-static inline void AddScaled(Vector &out, const Vector &v, float s)
-{
-    out.x += v.x * s;
-    out.y += v.y * s;
-    out.z += v.z * s;
-}
-
 // cWeaponSensor::SetSensorPosition(const Vector&, const Vector&, const Vector&)  (OG 0x0048d8d0, PS2 0x002fd890)
 // -- face the sensor along `dir` with its sideways component (across `vel` and world up) removed, place it two
 // units ahead of `pos`, turn it from up onto that facing, and forget the last hit.
@@ -625,7 +618,7 @@ void cWeaponSensor::SetSensorPosition(const Vector &pos, const Vector &dir, cons
     m_facing.Normalise();
 
     this->pos = pos;
-    AddScaled(this->pos, m_facing, 2.0f);
+    this->pos.AddScaled(2.0f, m_facing);
     quat.CreateReorientationQuat(up, m_facing);
     ResetSensorInfo();
 }

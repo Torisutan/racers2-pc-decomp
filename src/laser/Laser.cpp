@@ -77,7 +77,7 @@ void cQuadRing::Render()
     int n = 8;
     do {
         int v = gpRenderer->GetZOrder(&q->v[0].pos);
-        gpRenderer->device->DrawBatch(3, 0, q, v);
+        gpRenderer->AddSorted(3, 0, q, v);
         q++;
         n = n - 1;
     } while (n != 0);

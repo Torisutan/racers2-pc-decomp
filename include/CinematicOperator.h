@@ -103,6 +103,7 @@ struct cCinematicOperator {
     int   UpdateShotFixedPath(float dt);        // 0x0045ced0
     int   UpdateShotPathObject(float dt);       // 0x0045d280
     int   UpdateShotPathPath(float dt);         // 0x0045d3b0
+    void  InitShotNULL();                       // 0x00479030 (shared empty body)
     void  InitShotObjectObject();               // 0x0045c990
     void  InitShotObjectStatic();               // 0x0045c920
     void  InitShotPathObject();                 // 0x0045c9e0
@@ -111,14 +112,14 @@ struct cCinematicOperator {
     // Class-scope world axes (PS2-attested cCinematicOperator::WORLD_*_VECTOR, PS2 .rodata 0x0038A548..).
     // On PC they are ctor-initialised .bss Vectors, written at load time by CinematicOperator.cpp's
     // initializers 0x0045c5a0 / 0x0045c5d0 / 0x0045c600 (defined there, in that order).
-    static Vector WORLD_FORWARD_VECTOR;   // 0x0056fb18  (0, 0, 1)
-    static Vector WORLD_RIGHT_VECTOR;     // 0x0056fa90  (1, 0, 0)
-    static Vector WORLD_UP_VECTOR;        // 0x0056fb28  (0, 1, 0)
+    static const Vector WORLD_FORWARD_VECTOR;   // 0x0056fb18  (0, 0, 1)
+    static const Vector WORLD_RIGHT_VECTOR;     // 0x0056fa90  (1, 0, 0)
+    static const Vector WORLD_UP_VECTOR;        // 0x0056fb28  (0, 1, 0)
     // PS2 `m_ClearShot__18cCinematicOperator` (CinematicOperator.cpp .data, 0x5c): the default-constructed
     // shot every new shot is reset from. Was the repo-local view cCinematicOperatorStatics::m_ClearShot typed as
     // a raw 23-dword blob (ScriptedEvents.h) until 15.12.2026; its PC load-time initializer 0x0045c630 is
     // `mov ecx,0x0056fa28 / jmp sCinematicShot::sCinematicShot` -- i.e. exactly this declaration's definition.
-    static sCinematicShot m_ClearShot;    // 0x0056fa28
+    static const sCinematicShot m_ClearShot;    // 0x0056fa28
     // The camera every object-bound shot falls back to (the InitShot* bodies store it into m_shot.camera).
     static cCinematicCamera *m_pNULLCam;  // 0x0056fa88
 };
@@ -131,14 +132,10 @@ typedef char _chk_cCinOp_aim[((unsigned)&((cCinematicOperator *)0)->m_aimPoint =
 typedef char _chk_cCinOp_shotPos[((unsigned)&((cCinematicOperator *)0)->shotPos == 0xc0) ? 1 : -1];
 typedef char _chk_cCinOp_pathLen[((unsigned)&((cCinematicOperator *)0)->pathLen == 0xfc) ? 1 : -1];
 
-// The three per-shot-type member-function tables of this compiland (.rdata, consecutive): initialisers,
-// updaters, and the float-returning zoom functions. Only ZoomFuncs carries an LR2.MAP name (.rodata, 108 B);
-// the first two are repo-local names.
+// Entry types of the three member-function tables InitFuncs, UpdateFuncs and ZoomFuncs, which are file constants of
+// CinematicOperator.cpp (LR2.MAP: local, .rodata).
 typedef void  (cCinematicOperator::*InitShotFn)();
 typedef int   (cCinematicOperator::*UpdateShotFn)(float);
 typedef float (cCinematicOperator::*ZoomFn)(float);
-extern InitShotFn   g_initShotTable[];     // 0x005324e0
-extern UpdateShotFn g_updateShotTable[];   // 0x00532508
-extern ZoomFn       ZoomFuncs[];           // 0x00532530
 
 #endif // LR2_CINEMATICOPERATOR_H

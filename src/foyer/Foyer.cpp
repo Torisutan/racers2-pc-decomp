@@ -723,7 +723,20 @@ void cFoyerManager::SetBossGate()
 #include "Skeleton.h"   // cSkeleton, what GetActorSkeleton hands out; the challenge characters are placed the same way
 
 // Where a challenge character waits while its challenge is not offered.
-static Vector Hidden(0.0f, 0.0f, 0.0f);   // 0x0056cb80
+static const Vector Hidden(0.0f, 0.0f, 0.0f);   // 0x0056cb80
+
+// Per story state and challenge character: which of the two markers the character stands at (0 = hidden) and whether
+// its trigger is on.
+static const int AllStates[8][8] = {   // 0x00530c9c
+    { 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 1, 0, 1, 0, 1, 0, 1, 0 },
+    { 2, 1, 0, 0, 0, 0, 0, 0 },
+    { 2, 1, 2, 1, 0, 0, 0, 0 },
+    { 2, 1, 2, 1, 2, 1, 0, 0 },
+    { 2, 1, 2, 1, 2, 1, 2, 1 },
+    { 2, 1, 2, 1, 2, 1, 2, 1 }
+};
 
 void cFoyerManager::SetChallengePositions(int mode)
 {

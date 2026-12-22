@@ -1275,9 +1275,9 @@ int cGameManager::GetInstallPath(const char **path, int cdPath)
     return result;
 }
 
-// IsSwedishCDPresent() [inferred]  (OG 0x0040a6d0, 0x90 bytes; PC-only, no caller) -- 1 if the installed CD path is a CD
+// cGameManager::IsCDPresent() [inferred]  (OG 0x0040a6d0, 0x90 bytes; PC-only, called by cSecondaryManager::DoCDCheck) -- 1 if the installed CD path is a CD
 // drive holding the Swedish export file. The catalog is off during the check.
-int IsSwedishCDPresent()
+int cGameManager::IsCDPresent()
 {
     int present = 0;
     const char *path;

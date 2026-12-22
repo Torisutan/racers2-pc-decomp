@@ -418,8 +418,7 @@ void cShockwaveParticles::Render(Vector &pos)
 {
     m_position = pos;
     int z = gpRenderer->GetZOrder(&m_position);
-    cRenderer *renderer = gpRenderer;
-    renderer->device->DrawBatch(4, 0, this, z);
+    gpRenderer->AddSorted(4, 0, this, z);
 }
 
 // cWeaponShockwave::CalculateRingColour(float)  (OG 0x0048ada0, 0x77 bytes; PS2 0x002e6e10) -- the ring's
@@ -448,7 +447,7 @@ void cShockwaveRing::Render(float radius, float height, float colour, int phase,
         seg->m_position = pos;
         seg->m_height = height;
         int z = gpRenderer->GetZOrder(&pos);
-        gpRenderer->device->DrawBatch(4, (int)seg, this, z);
+        gpRenderer->AddSorted(4, (int)seg, this, z);
         m_counter++;
     }
 }

@@ -108,6 +108,7 @@ struct cWeaponCorkScrew : cLegoWeapon {
     // OVERRIDE of cMobilePhysics slot 13, same convention.
     int   PreventCollisionImpulse(struct cCollisionInfo *info);         // 0x00485990
     float GetTotalWeaponEffectTime();  // 0x00483ad0 (PS2 cWeaponCorkScrew::GetTotalWeaponEffectTime)
+    void  InitialiseObject();          // 0x00483b20  slot 4 (PS2 0x0031b590)
     void  ShutDownObject();            // 0x004845b0  slot 7
     void  ActivateWeapon(cLegoRacer *racer);   // 0x004846c0 (PS2 0x0031c330)
     void  UseWeapon();                 // 0x00484750 (PS2 0x0031c3b0)

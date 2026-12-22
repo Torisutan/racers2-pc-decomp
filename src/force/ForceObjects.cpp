@@ -23,35 +23,22 @@ void cContactForceController::ClearAll()
 // so a full bank drops every remaining record too.
 void cContactForceController::AddContacts(cCollisionInfo *info, int count)
 {
-    int i = 0;
-    if (count > 0) {
-        do {
-            unsigned short flags = info[i].flags;
-            if ((flags & 0x40) == 0) {
-                cAtomPhysics *a = info[i].bodyA;
-                cAtomPhysics *b = info[i].bodyB;
-                // The OG's `test al,32 / jz` FALLS THROUGH into the notify path, so that is the source's
-                // `if` body -- the twin's rendering has the arms the other way round.
-                if ((flags & 0x20) != 0) {
-                    a->StoreSpecialContact(&info[i]);
-                    b->StoreSpecialContact(&info[i]);
-                } else if ((flags & 2) != 0) {
-                    int n = m_count;
-                    if (n >= 0x80)    // the OG tests `cmp ecx,128 / jge`, not `> 0x7f`
-                        return;
-                    // Record pointer FIRST, then bump the count: that leaves `n` dead after the store, so
-                    // the OG's `inc ecx` is emitted instead of a preserving `lea edx,[ecx+1]`.
-                    cForceContact *rec = &m_records[n];
-                    m_count = n + 1;
-                    rec->SetupContactPoints(&info[i]);
-                    // Whole-Vector moves: the OG builds the zero triple in a stack temp and copies it out,
-                    // which is what the 16-byte frame is for (the spilled loop counter plus a Vector).
-                    rec->normal = info[i].normal;
-                    rec->m_force = Vector(0.0f, 0.0f, 0.0f);
-                }
-            }
-            i++;
-        } while (i < count);
+    for (int i = 0; i < count; i++) {
+        if (info[i].flags & 0x40)
+            continue;
+        cAtomPhysics *a = info[i].bodyA;
+        cAtomPhysics *b = info[i].bodyB;
+        if (info[i].flags & 0x20) {
+            a->StoreSpecialContact(&info[i]);
+            b->StoreSpecialContact(&info[i]);
+        } else if (info[i].flags & 2) {
+            if (m_count >= 0x80)
+                return;
+            cForceContact *rec = &m_records[m_count++];
+            rec->SetupContactPoints(&info[i]);
+            rec->normal = info[i].normal;
+            rec->m_force = Vector(0.0f, 0.0f, 0.0f);
+        }
     }
 }
 

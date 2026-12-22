@@ -169,13 +169,12 @@ public:
     void UnregisterStartPos(const cFoyerStartPos* sp);// 0x0043a460
 };
 
-// The foyer's script/challenge tables. NAMES ATTESTED (LR2.MAP foyer.cpp): ScriptNames/ScriptNamePrefixes/ScriptNameDirs (.data 20 B = 5 ptrs: 'jump short'.., 'sandy'.., 'sandy island'..), Triggers/Racers (.data 16 B: '*challenge' triggers / the 4 characters), Positions (.data 32 B = 8 markers), AllStates (.rodata 256 B = 8 x 8 ints). Matched by size + contents read from the image.
+// The foyer's script/challenge tables. NAMES ATTESTED (LR2.MAP foyer.cpp): ScriptNames/ScriptNamePrefixes/ScriptNameDirs (.data 20 B = 5 ptrs: 'jump short'.., 'sandy'.., 'sandy island'..), Triggers/Racers (.data 16 B: '*challenge' triggers / the 4 characters), Positions (.data 32 B = 8 markers). Matched by size + contents read from the image.
 extern char *ScriptNames[];     // 0x00541c0c
 extern char *ScriptNamePrefixes[];   // 0x00541c20
 extern char *ScriptNameDirs[];     // 0x00541c34
 extern char *Racers[];        // 0x00541c58 -- 4 character names ("policeman" @0x00541c68)
 extern char *Triggers[];         // 0x00541c48 -- 4 trigger names ("policemanchallenge" @0x0053eba8)
 extern char *Positions[];         // 0x00541c7c -- 8 marker names, two per character
-extern const int AllStates[][8];  // 0x00530c9c -- per-mode selector rows, stride 0x20
 
 #endif // LR2_FOYER_H

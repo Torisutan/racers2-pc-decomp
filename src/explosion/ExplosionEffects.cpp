@@ -115,7 +115,7 @@ void cExplosionFireball::Render()
 {
     if (particle != 0) {
         int v = gpRenderer->GetZOrder(&m_pos);
-        gpRenderer->device->DrawBatch(2, 0, particle, v);
+        gpRenderer->AddSorted(2, 0, particle, v);
     }
 }
 
@@ -257,7 +257,7 @@ void cExplosionScreenFlash::Render()
 void cExplosionSmokingDebris::Render()
 {
     int v = gpRenderer->GetZOrder(m_debris->GetPosition());
-    gpRenderer->device->DrawBatch(4, 0, this, v);
+    gpRenderer->AddSorted(4, 0, this, v);
 }
 
 // cExplosionSmokingDebris::Initialise()  (OG 0x00472110, 0x0f bytes) — clear the whole particle
@@ -441,7 +441,7 @@ void cExplosionBlastRing::Render()
 {
     Vector ring[50];
     Vector *p = ring;
-    float angStep = (g_pi532d3c + g_pi532d3c) * g_24th532d50;
+    float angStep = (PI + PI) * (1.0f / 24.0f);
     int material = m_materials[m_cursor >> 16];
     float outer = m_width + m_radius;
     float half = m_maxRadius * 0.5f;   // OG: fld [ecx+a98] THEN fmul the pool 0.5f
@@ -451,8 +451,7 @@ void cExplosionBlastRing::Render()
 
     Vector *centre = &m_centre;
     float angle = 0.0f;
-    int i = 25;                                     // 25 angles x 2 radii = a CLOSED ring (v25 == v0)
-    do {
+    for (int i = 0; i < 25; i++, angle += angStep) {   // 25 angles x 2 radii = a CLOSED ring (v25 == v0)
         // PS2 0x2ecb20 renders the ring update as Vector += with a literal 0.0 y (pfVar2[1] = pfVar2[1] + 0.0):
         // the inline operator+= is what keeps the OG's y self-moves (mov esi,[eax-8] / mov [eax-8],esi).
         float sn = sin(angle);
@@ -461,9 +460,7 @@ void cExplosionBlastRing::Render()
         p[-1] += Vector(sn * m_radius, 0.0f, cs * m_radius);
         *p = *centre; p++;
         p[-1] += Vector(sn * outer, 0.0f, cs * outer);
-        angle += angStep;
-        i--;
-    } while (i != 0);
+    }
 
     float fade;
     if (m_radius < half)
@@ -484,7 +481,7 @@ void cExplosionBlastRing::Render()
         for (int j = 0; j < 4; j++)
             rec->v[j].colour = (j & 2) ? ca : cb;
         int z = gpRenderer->GetZOrder(&rec->v[0].pos);
-        gpRenderer->device->DrawBatch(3, 0, rec, z);
+        gpRenderer->AddSorted(3, 0, rec, z);
     }
 }
 
@@ -592,18 +589,20 @@ void cExplosionScreenFlash::Init4730e0(cBGRA colour, float a, float fadeStep, co
 // --- cExplosionHotFragments small virtuals (particle-array variants of the template) ---
 
 
+#define MAX(a, b)   (((a) > (b)) ? (a) : (b))   // [inferred], as in FlameTrail.cpp
+
 // cExplosionHotFragments::Render()  (OG 0x004715d0, 0x108; PS2 0x002ec1a0) -- queue the burst when the sphere around
 // it is in view: distance from the centre to the first fragment plus that fragment's larger side.
-// Residual: the OG loads both sides before comparing them (fcompp), ours compares with memory.
+// Residual: one compare of the inlined plane loop sits two instructions later in retail.
 void cExplosionHotFragments::Render()
 {
     if (count > 0) {
         Vector d = m_pos;
         d -= particles[0]->m_pos;
-        float radius = d.GetLength() + (particles[0]->m_f3c < particles[0]->m_f38 ? particles[0]->m_f38 : particles[0]->m_f3c);
+        float radius = MAX(particles[0]->m_f38, particles[0]->m_f3c) + d.GetLength();
         if (IsSphereInside(gCurrentCamera->m_cullingPlanes, &m_pos, radius)) {
             int v = gpRenderer->GetZOrder(&m_pos);
-            gpRenderer->device->DrawBatch(4, 0, this, v);
+            gpRenderer->AddSorted(4, 0, this, v);
         }
     }
 }
@@ -1043,7 +1042,7 @@ void cBoulderObject::Render()
             return;
         }
         int z = gpRenderer->GetZOrder(GetPosition());
-        gpRenderer->device->DrawBatch(5, 0, this, z);
+        gpRenderer->AddSorted(5, 0, this, z);
     }
 }
 

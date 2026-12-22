@@ -172,21 +172,14 @@ header *cMemorySystem::FindBestBlock(header **ppList, unsigned want)
 // Re-seat gpCurr onto a valid node of the address-ordered high free list. Walk from
 // gpHeaders via link0; snap gpCurr to the node it falls at/after, or to the last
 // node if it runs off the end.  void / no args; `this` unused.
-//
-// Snaps gpCurr onto the address-ordered high free list. Behaviorally exact.
-// Near-miss under pack/8943 /O2: 22 vs 24 insns (~70%). pack MERGES the two advance-branches
-// and shares the return tail; the OG keeps them separate (an extra jmp + duplicated ret block)
-// and tests `eax` where pack tests `ecx`. Tried do-while / for(;;) / inline-link0 / goto-CFG —
-// pack always over-merges the branches. A code-generator layout choice not controllable from C.
 void cMemorySystem::InternalFixgpCurr()
 {
     header *node = gpHeaders;
     header *cur  = gpCurr;
     header *prev;
     do {
-        header *next = node->link0;
-        if (next != 0) {
-            if (cur >= node && cur < next) {
+        if (node->link0 != 0) {
+            if (cur >= node && cur < node->link0) {
                 gpCurr = node;
                 return;
             }
@@ -197,7 +190,7 @@ void cMemorySystem::InternalFixgpCurr()
             }
         }
         prev = node;
-        node = next;
+        node = node->link0;
     } while (node != 0);
     gpCurr = prev;
 }

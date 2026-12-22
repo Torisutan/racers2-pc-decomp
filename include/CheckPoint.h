@@ -43,7 +43,7 @@ struct cCheckPointObjectInfo {
     int    m_lap;                  // +0x2c  lap count (IncrementLap)
     int    m_numLaps;              // +0x30  RegisterObject copies the supervisor's +0x60
     float  m_lapPosition;          // +0x34  fractional position along the lap
-    unsigned int m_flags;          // +0x38  2 = first line, 4 = crossed, 8 = lap counted
+    int    m_flags;                // +0x38  1 = checkpoint reached, 2 = first line, 4 = crossed, 8 = lap counted
     int    m_i3c;                  // +0x3c  race position, one-based; zero before the first ranking pass
     cLapTimer *m_timer;            // +0x40  owning lap timer (RegisterObject: cLapTimerManager::GetLapTimer)
     cCheckPointObjectInfo(cGeneralMobile *mobile = 0, int idx = 0);   // 0x004bca20 (PS2 0x2648f0)
@@ -51,6 +51,13 @@ struct cCheckPointObjectInfo {
     // [inferred] name and inline form (body in CheckPoint.cpp): RegisterObject 0x004bc5f7 and ChangeRegisteredObject
     // 0x004bc6cb hold the same store, test and position read; the first copies the stored pointer before it uses it.
     inline void SetMobile(cGeneralMobile *mobile);
+    // Names [inferred], in place in cLegoRacer::UpdateObject 0x00448fc0 (PS2 0x00289650 makes a 0/1 value of each test).
+    int HasReachedCheckPoint() const { if (m_flags & 1) return 1; return 0; }
+    int IsFirstLine() const { if (m_flags & 2) return 1; return 0; }
+    int HasCrossedLine() const { if (m_flags & 4) return 1; return 0; }
+    int HasCountedLap() const { if (m_flags & 8) return 1; return 0; }
+    int IsOnLastLap() const { if (m_lap == m_numLaps) return 1; return 0; }
+    int HasFinished() const { if (m_lap > m_numLaps) return 1; return 0; }
     Vector &GetCPDir();                         // 0x004bca80 (PS2 0x00265940)
     void IncrementLap(int lapLimit, int wrap);  // 0x004bcba0 (PS2 IncrementLap__21cCheckPointObjectInfoFii)
     void ResetInfo();                           // 0x004bcb10 (PS2 0x002659d0)

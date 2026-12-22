@@ -8,9 +8,6 @@
 // LR2.MAP lists three PerceptPriority (object,local) .rodata tables (Car AI.cpp 0x18 B, Mech/Berg AI.cpp 8 B;
 // PC 0x005320b8 / 0x00532254 / 0x00531f18). Each lives as a static const int in its own .cpp -- Car AI.cpp's
 // 6-entry table at 0x005320b8 is defined there when its ExaminePerception is written. (Was a shared extern here.)
-// The minimum forward dot-product a pickup must have before the AI will divert to collect it.
-// PS2 attests the symbol as PickupMaxDotP; it lives in .data, so it is a TUNABLE.
-extern float PickupMaxDotP;      // 0x0056f7dc
 // The start-sequence timing constants (Car AI.cpp .rdata; read by StartSequenceInitiated). Names [inferred].
 extern float g_startDelay532054;        // 0x00532054  (= 0.8f) doubled into the base delay
 extern float g_startJitter532058;       // 0x00532058  (= 0.25f) random +-jitter on it
@@ -53,6 +50,12 @@ struct __declspec(novtable) cLegoAIObject : cAIObject {
     int        m_i218;              // +0x218
     Vector     m_racerPosition;     // +0x21c  copied by cLegoRacer::UpdateObject
     Quaternion m_racerOrientation;  // +0x228  copied by cLegoRacer::UpdateObject
+    // [inferred] name; cLegoRacer::UpdateObject 0x00449412 fetches both parts, the last first, before it copies them.
+    void SetRacerPose(const Vector &position, const Quaternion &orientation)
+    {
+        m_racerPosition = position;
+        m_racerOrientation = orientation;
+    }
     int        m_i238;              // +0x238
     float      m_recoverTimer;      // +0x23c
     float      m_f240;              // +0x240

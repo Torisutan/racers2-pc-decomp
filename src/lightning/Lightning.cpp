@@ -61,15 +61,15 @@ void cLightning::Render()
     if (visible) {
         if (particles[0] != 0) {
             int z = gpRenderer->GetZOrder(&descriptor.start);
-            gpRenderer->device->DrawBatch(5, 0, this, z);
+            gpRenderer->AddSorted(5, 0, this, z);
         }
         if (particles[0] != 0) {
             int z = gpRenderer->GetZOrder(&descriptor.start);
-            gpRenderer->device->DrawBatch(2, 0, particles[0], z);
+            gpRenderer->AddSorted(2, 0, particles[0], z);
         }
         if (particles[1] != 0) {
             int z = gpRenderer->GetZOrder(&descriptor.end);
-            gpRenderer->device->DrawBatch(2, 0, particles[1], z);
+            gpRenderer->AddSorted(2, 0, particles[1], z);
         }
     }
 }

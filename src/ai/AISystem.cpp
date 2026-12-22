@@ -937,97 +937,61 @@ void *cRegisterAISection::MakeGameObj(int version, void *initData)
     return 0;
 }
 
-// cAISupervisor::AdvanceSection(cAISection*&, const Vector&, Vector&, int, int, cGeneralMobile*)
-// (OG 0x004b6450, 0x29c; PS2 @0x2c4160) -- score every live link of *sec and advance to the best one.
-//
-// SIZE 0x29c CONFIRMED: `ret 0x18` at 0x004b66e6 (3 bytes), FOUR `90` bytes, next function at 0x004b66f0.
-// **`ret 0x18` = SIX stack args**, which is what pins the six-parameter signature. FOUR separate `ret 0x18`
-// sites (0x004b649f, 0x004b64dd, 0x004b663d, 0x004b66e9) -- multi-exit, so the first `ret` is not the end.
-//
-// *** THIS FUNCTION IS THE FXCH EXPERIMENT. The dot product below compiles in the OG to
-// `fld y; fmul v.y; FXCH; fmul v.z; faddp; FXCH; fmul v.x; faddp` -- TWO `FXCH` permuting THREE live ST
-// slots. FXCH is one of the three standing reject criteria and, like FLD STn before 15m, it has NEVER been
-// put to a measurement. It is written out here to get that evidence either way. ***
-//
-// THREE esp REGIONS, not two: `[esp+0x28]` at 0x004b6453 is read after `sub esp,0x18` but BEFORE the three
-// pushes, so it is arg4 (mode) there and arg1 after them; a FOURTH push (ebx) at 0x004b64fc shifts
-// everything again for the loop body. Anchors verified in each region.
-//
-// The `mode == 0` arm negates the section vector's X AND Z ONLY (two `FCHS`, on the components loaded
-// before and after y) -- it is (-x, +y, -z), NOT a whole-vector negation.
-//
-// The loop counter lives in arg6's stack slot, which is dead on this path -- the catalogued
-// "a local can land outside the frame in a dead arg slot" (14q/14r).
+// cAISupervisor::AdvanceSection(cAISection *&, const Vector &, Vector &, int, int, cGeneralMobile *)
+// (0x004b6450, 0x299 bytes; PS2 0x002c4160) -- score every link of the section, forwards or backwards, and move to the
+// one with the lowest score. Without a mobile the score is how far the link turns away from `dir`; with one it is the
+// distance to the section that mobile is in. `a` is not read.
 void cAISupervisor::AdvanceSection(cAISection *&sec, const Vector &a, Vector &dir, int mode, int flag,
                                    cGeneralMobile *mobile)
 {
-    int  *links;
-    int   n;
-    int   i;
-
-    // DECLARED AND ZEROED HERE, NOT AT ITS FIRST USE: the OG's prologue already has `mov [esp+20],0`
-    // before the mode dispatch, alongside a spill of `this` to [esp+12].
-    int   found = 0;
-
-    (void)a;   // present in the attested signature; the PC body never reads it
+    int *links;
+    int found = 0;
 
     if (mode != 0) {
         links = sec->m_links;
-        for (n = 0; n < 8; n++) {
-            if (links[n] == 0)
-                break;
-        }
-        if (n < 2) {
-            sec = m_sections[links[0] - 1];
+        if (sec->GetNumLinks() < 2) {
+            sec = GetSection(links[0]);
             return;
         }
     } else {
         links = sec->m_links2;
-        for (n = 0; n < 8; n++) {
-            if (links[n] == 0)
-                break;
-        }
-        if (n < 2) {
-            sec = m_sections[links[0] - 1];
+        if (sec->GetNumLinks2() < 2) {
+            sec = GetSection(links[0]);
             return;
         }
     }
 
-    float *score = m_scores;
+    int i;
     for (i = 0; i < 8; i++)
-        score[i] = -1.0f;
+        m_scores[i] = -1.0f;
 
     if (mobile == 0) {
         for (i = 0; i < 8; i++) {
             if (links[i] != 0) {
-                cAISection *s = m_sections[links[i] - 1];
+                cAISection *next = GetSection(links[i]);
                 dir.Normalise();
                 Vector heading;
                 if (mode != 0) {
-                    heading = s->m_nodes[0].dir;
+                    heading = next->m_nodes[0].dir;
                 } else {
-                    heading = s->m_nodes[7].dir;
+                    heading = next->m_nodes[7].dir;
                     heading.x = -heading.x;
                     heading.z = -heading.z;
                 }
-                float d = heading.Dot(dir);
-                if (d < 0.0f)
-                    d = 0.0f;
-                d = 1.0f - d;
-                if (d < 0.0f)
-                    d = 0.0f;
-                else if (d > 1.0f)
-                    d = 1.0f;
-                score[i] = d;
-                if (s->m_sA0 != 0 && found == 0) {
+                float score = dir.Dot(heading);
+                if (score < 0.0f)
+                    score = 0.0f;
+                score = 1.0f - score;
+                if (score < 0.0f)
+                    score = 0.0f;
+                else if (score > 1.0f)
+                    score = 1.0f;
+                m_scores[i] = score;
+                if (next->m_sA0 != 0 && found == 0) {
                     found = links[i];
-                    score[i] = 10000.0f;
+                    m_scores[i] = 10000.0f;
                 }
             }
-        }
-        if (found != 0 && flag != 0) {
-            sec = m_sections[found - 1];
-            return;
         }
     } else {
         cAIObject *object = (cAIObject *)GetAIObject(mobile);
@@ -1035,20 +999,27 @@ void cAISupervisor::AdvanceSection(cAISection *&sec, const Vector &a, Vector &di
             cAISection *target = object->m_section;
             for (i = 0; i < 8; i++) {
                 if (links[i] != 0)
-                    score[i] = (float)RecurseDistToSection(m_sections[links[i] - 1], target, 0, 0);
+                    m_scores[i] = (float)RecurseDistToSection(GetSection(links[i]), target, 0, 0);
             }
         }
     }
 
-    float best = m_scores[0];
-    int win = links[0];
-    for (i = 1; i < 8; i++) {
-        if (m_scores[i] >= 0.0f && best > m_scores[i]) {
-            win = links[i];
-            best = m_scores[i];
+    int winner;
+    if (found != 0 && flag != 0) {
+        winner = found;
+    } else {
+        float best = m_scores[0];
+        winner = links[0];
+        for (i = 1; i < 8; i++) {
+            if (m_scores[i] < 0.0f)
+                continue;
+            if (best > m_scores[i]) {
+                best = m_scores[i];
+                winner = links[i];
+            }
         }
     }
-    sec = m_sections[win - 1];
+    sec = GetSection(winner);
 }
 
 // cAISection::InitialiseObject()  (OG 0x004b56e0, 0xee bytes) -- run the cObject base, copy the init

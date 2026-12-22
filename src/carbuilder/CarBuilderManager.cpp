@@ -18,7 +18,7 @@
 // = 76 floats), no WRITE xref. The values below are read straight out of the image, 8 per line; the
 // consumer indexes pairs (CarDisplayInfo[k*2], the leading float is the display scale) with k <= 0x25,
 // so 76 entries is exactly the extent the map attests.
-float CarDisplayInfo[76] = {
+static const float CarDisplayInfo[76] = {
     1.2f, 0.0f, 1.0f, 0.5f, 1.0f, 0.7f, 1.4f, 0.2f,
     0.9f, 0.0f, 1.0f, 0.0f, 0.9f, 1.2f, 1.3f, 0.5f,
     1.3f, 0.2f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.6f,
@@ -133,23 +133,23 @@ static const float CarBuilder3DFov = 15.0f;                      // 0x00532920
 static const sPoint CarBuilderString3DPos(CarBuilder3DLeft + CarBuilder3DWidth, CarBuilder3DTop - 0.08f);   // 0x005715e0
 static const sPoint CarBuilderStringBricksLeftPos(0.08f, 0.845f);  // 0x00571608
 
-Vector NowhereVec(10000.0f, 10000.0f, 10000.0f);           // 0x005715f8  <- stub 0x004674c0
-Vector CarBuilderCarPosition(0.0f, -10.0f, 10.0f);         // 0x00571498  <- stub 0x004674f0
+static const Vector NowhereVec(10000.0f, 10000.0f, 10000.0f);           // 0x005715f8  <- stub 0x004674c0
+static const Vector CarBuilderCarPosition(0.0f, -10.0f, 10.0f);         // 0x00571498  <- stub 0x004674f0
 // The build grid in cells and its centre cell (Car Builder.cpp).
-sBCDGridVector CarBuilderGridSize(10, 27, 17);             // 0x005714a8  <- stub 0x00467520
-sBCDGridVector CarBuilderGridCentre(5, 0, 8);              // 0x00571610  <- stub 0x00467550
-Vector TopDownCameraOffset(0.0f, 34.0f, 0.0f);             // 0x00571488  <- stub 0x00467580
-Vector TopDownCameraLookOffsetBuild(-0.2f, 0.0f, 0.4f);    // 0x005715c0  <- stub 0x004675b0
-Vector TopDownCameraLookOffsetDisplay(0.0f, 0.0f, 0.0f);   // 0x00571470  <- stub 0x004675e0
-Vector TopDownCameraUpDir(-1.0f, 0.0f, 0.0f);              // 0x005714b8  <- stub 0x00467610 [inferred binding]
-Vector ThreeDCameraCircleCentre(0.0f, 5.0f, 0.0f);         // 0x005714d8  <- stub 0x00467640
-Vector ThreeDCameraTargetOffset(0.0f, 2.0f, 0.0f);         // 0x005714c8  <- stub 0x00467670
+static const sBCDGridVector CarBuilderGridSize(10, 27, 17);             // 0x005714a8  <- stub 0x00467520
+static const sBCDGridVector CarBuilderGridCentre(5, 0, 8);              // 0x00571610  <- stub 0x00467550
+static const Vector TopDownCameraOffset(0.0f, 34.0f, 0.0f);             // 0x00571488  <- stub 0x00467580
+static const Vector TopDownCameraLookOffsetBuild(-0.2f, 0.0f, 0.4f);    // 0x005715c0  <- stub 0x004675b0
+static const Vector TopDownCameraLookOffsetDisplay(0.0f, 0.0f, 0.0f);   // 0x00571470  <- stub 0x004675e0
+static const Vector TopDownCameraUpDir(-1.0f, 0.0f, 0.0f);              // 0x005714b8  <- stub 0x00467610 [inferred binding]
+static const Vector ThreeDCameraCircleCentre(0.0f, 5.0f, 0.0f);         // 0x005714d8  <- stub 0x00467640
+static const Vector ThreeDCameraTargetOffset(0.0f, 2.0f, 0.0f);         // 0x005714c8  <- stub 0x00467670
 // Turning angles of the 3D camera. Names [inferred].
 static const float ThreeDCameraTurnRate = PI * 0.2f;             // 0x005715b8
 static const float ThreeDCameraTurnStep = PI * 0.1f;             // 0x005714ac
 static const float ThreeDCameraTwoTurns = PI * 4.0f;             // 0x005715f4
-Vector ThreeDCameraUpDir(0.0f, 1.0f, 0.0f);                // 0x005715d0  <- stub 0x00467730 [inferred binding]
-Vector CarDisplayCarPosition(0.0f, 1000.0f, -2000.0f);     // 0x005715e8  <- stub 0x00467760
+static const Vector ThreeDCameraUpDir(0.0f, 1.0f, 0.0f);                // 0x005715d0  <- stub 0x00467730 [inferred binding]
+static const Vector CarDisplayCarPosition(0.0f, 1000.0f, -2000.0f);     // 0x005715e8  <- stub 0x00467760
 static const cRGBA CarBuilderAmbLightCol(100, 100, 100, 255);   // 0x005714b0  the builder's grey ambient light
 static sBuilderLightDesc CarBuilderDirLightInit[3] = {   // 0x005714e8  its three directional lights
     sBuilderLightDesc(sColour(0.5f, 0.5f, 0.5f, 1.0f), sColour(1.0f, 1.0f, 1.0f, 1.0f),
@@ -946,7 +946,7 @@ void cCarBuilderManager::UpdateCameras(float dt)
     eye.x = look.x + car.x + TopDownCameraOffset.x * deep;
     eye.y = car.y + TopDownCameraOffset.y * deep + look.y;
     eye.z = deep * TopDownCameraOffset.z + car.z + at.z;
-    m_cameras[0]->PointAtThereFromHere(eye, at, TopDownCameraUp);
+    m_cameras[0]->PointAtThereFromHere(eye, at, TopDownCameraUpDir);
 
     float c = (float)cos(m_orbitAngle);
     float s = (float)sin(m_orbitAngle);
@@ -958,7 +958,7 @@ void cCarBuilderManager::UpdateCameras(float dt)
     target.x = car.x + ThreeDCameraTargetOffset.x;
     target.y = car.y + ThreeDCameraTargetOffset.y;
     target.z = car.z + ThreeDCameraTargetOffset.z;
-    m_cameras[1]->PointAtThereFromHere(orbit, target, ThreeDCameraUp);
+    m_cameras[1]->PointAtThereFromHere(orbit, target, ThreeDCameraUpDir);
 
     m_orbitAngle = dt * m_orbitRate + m_orbitAngle;
 }

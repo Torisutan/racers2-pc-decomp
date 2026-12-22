@@ -24,7 +24,7 @@ static const float LaneBlockDistance = 6.0f;   // 0x005320ac
 float g_aiPerceptRangeSq56f7c8 = LaneBlockDistance * LaneBlockDistance;   // 0x0056f7c8
 
 // A target counts as straight ahead within 20 degrees.
-float PickupMaxDotP = (float)cos(20.0f * (PI * (1.0f / 180.0f)));   // 0x0056f7dc
+static const float PickupMaxDotP = (float)cos(20.0f * (PI * (1.0f / 180.0f)));   // 0x0056f7dc
 
 // The object-registry entry of cCarAIObject; pCarAIObj points here.
 cRegisterCarAIObject RegisterCarAIObject;   // 0x0056f7e0 [inferred name]
@@ -231,6 +231,8 @@ void cCarAIObject::UpdateLockedState()
     }
 }
 
+#define MIN(a, b)   (((a) < (b)) ? (a) : (b))   // [inferred], as in FlameTrail.cpp: retail reads the smaller width again
+
 // cCarAIObject::Recovering()  (OG 0x00457430, 0x231 bytes; PS2 Recovering__12cCarAIObjectFv 0x0027e370) --
 // steer back onto the racing line: aim at the current node, and once inside the node's narrower half-width
 // drop back to following (state 1). Between one and four widths out, blend the aim toward the supervisor's
@@ -246,18 +248,17 @@ void cCarAIObject::Recovering()
         if (m_steeringDirection.GetLengthSquared() < 0.001f)
             m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);
         float dist = m_steeringDirection.Normalise();
-        float left = node->leftWidth;
-        float right = node->rightWidth;
-        float width = left < right ? node->leftWidth : node->rightWidth;
+        float width = MIN(node->leftWidth, node->rightWidth);
         if (dist < width) {
             m_state = 1;
             m_stuckTimer = 0.0f;
         } else if (width * 4.0f > dist) {
             float t = (dist - width) / (width * 3.0f);
-            Matrix *m = m_mobile->GetRotationMat();
+            Vector heading;
+            m_mobile->GetRotationMat()->GetColumn(2, heading);
             Vector curve;
             m_supervisor->GetAverageCurve(&m_section, &m_sectionNode, *m_mobile->GetPosition(), m_forwards,
-                                          curve, 0, Vector(m->m[2], m->m[5], m->m[8]));
+                                          curve, 0, heading);
             curve *= 1.0f - t;
             m_steeringDirection *= t;
             m_steeringDirection += curve;

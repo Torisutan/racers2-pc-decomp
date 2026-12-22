@@ -307,7 +307,7 @@ void cGoldenBrick::Render()
             bob += BrickBobStep;
         }
         int z = gpRenderer->GetZOrder(GetPosition());
-        gpRenderer->device->DrawBatch(5, 0, this, z);
+        gpRenderer->AddSorted(5, 0, this, z);
     }
 }
 

@@ -1507,6 +1507,63 @@ void cSecondaryManager::FindKeyboardLayoutType()
     }
 }
 
+// cSecondaryManager::DoCDCheck(int)  (OG 0x0042ac90, 0x295 bytes; PS2 0x002a7a60 only returns 1) -- 1 if the disc is in
+// the drive. With showMessage set the two "insert the disc" lines go up until it is; while they are up the disc is
+// looked for again only when a button is pressed.
+int cSecondaryManager::DoCDCheck(int showMessage)
+{
+    if (cFile::UserFunc_GetFileSysMode() != 3)
+        return 1;
+    if (m_cdMessageShown) {
+        if (m_state == 9)
+            m_controls->ReadSecondaryControllerData(-1);
+        if (!m_controls->AnyControllerActivity())
+            return 0;
+    }
+    int present = gTheGameManager.IsCDPresent();
+    if (showMessage) {
+        if (present) {
+            for (int i = 0; i < 2; i++) {
+                if (m_cdText[i] != 0) {
+                    m_cdText[i]->Free();
+                    m_cdText[i] = 0;
+                }
+            }
+            m_cdMessageShown = 0;
+        } else {
+            if (m_cdText[0] == 0) {
+                sTextStringProps props;
+                props.font = (cFont *)gTheGameManager.m_fontMgr->m_fonts[1];
+                props.layer = 15;
+                m_cdText[0] = gOverlayManager.GetTextString(props, -1);
+                m_cdText[1] = gOverlayManager.GetTextString(props, -1);
+
+                float scale = 0.5f;
+                m_cdText[0]->SetScale(scale);
+                m_cdText[0]->SetText(0x39f, 9, 0.0f);
+                float width = m_cdText[0]->cachedWidth;
+                if (width > 0.8f)
+                    scale = 0.8f / width * 0.5f;
+                m_cdText[0]->SetScale(scale);
+                m_cdText[0]->SetPosition(sPoint(0.5f, 0.45f), -1);
+                m_cdText[0]->SetText(0x39f, 9, 0.0f);
+
+                scale = 0.5f;
+                m_cdText[1]->SetScale(scale);
+                m_cdText[1]->SetText(0x2b, 9, 0.0f);
+                width = m_cdText[1]->cachedWidth;
+                if (width > 0.8f)
+                    scale = 0.8f / width * 0.5f;
+                m_cdText[1]->SetScale(scale);
+                m_cdText[1]->SetPosition(sPoint(0.5f, 0.52f), -1);
+                m_cdText[1]->SetText(0x2b, 9, 0.0f);
+            }
+            m_cdMessageShown = 1;
+        }
+    }
+    return present;
+}
+
 // cSecondaryManager::cSecondaryManager(sInitSecondaryManager*)  (OG 0x00426f20, 0x13d bytes; PS2 0x002a0e20) -- the
 // front-end manager starts in state 9 with every pool handle free (-1), every pointer and table cleared, the
 // memory-card slot 1 and the UK keyboard column (2).
@@ -1531,7 +1588,7 @@ cSecondaryManager::cSecondaryManager(sInitSecondaryManager *init)
       m_i24c(0),
       m_memCardResult(0),
       m_numScreenReses(0),
-      m_i4c0(0),
+      m_cdMessageShown(0),
       m_keyboardLayout(2),
       m_languageBlock(0)
 {
@@ -1552,7 +1609,7 @@ cSecondaryManager::cSecondaryManager(sInitSecondaryManager *init)
     for (i = 0; i < 3; i++)
         m_loadSaveText[i] = 0;
     for (i = 0; i < 2; i++)
-        m_i4c4[i] = 0;
+        m_cdText[i] = 0;
     for (i = 0; i < 9; i++)
         m_languageStrings[i] = 0;
 }

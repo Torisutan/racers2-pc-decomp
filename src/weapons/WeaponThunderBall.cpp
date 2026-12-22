@@ -194,7 +194,7 @@ void cWeaponThunderBall::Render()
         if (z < 0)
             z = 0;
         // gpRenderer is RE-READ here -- the OG loads 0x00549dfc a SECOND time (Rule 6).
-        gpRenderer->device->DrawBatch(5, 0, this, z);
+        gpRenderer->AddSorted(5, 0, this, z);
     }
 }
 

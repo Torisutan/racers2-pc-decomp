@@ -348,7 +348,7 @@ void cCarBrickManager::DetatchBrickFromCar(int idx, float dt)
     cLegoCarBrick *b = m_bricks[idx];
     b->m_state = (b->m_state & ~1) | 4;
     b->_unk1b4 = 0;
-    cCollisionSystem::EnableCollisions(b->m_collObj);
+    cCollisionSystem::EnableCollisions(b->GetCollisionObject());
     b->m_physGroup = ((cLegoRacer *)m_car->racer)->m_i60 + 2;
 
     Vector push;

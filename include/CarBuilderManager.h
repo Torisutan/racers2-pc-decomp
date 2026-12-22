@@ -36,27 +36,8 @@ extern int NumCarsPerWorld[];     // 0x0053ee34  how many cars that world contri
 // cScrollingMenu::cScrollingMenu(int) 0x004609e0 -- same story, same fix (was cCBMScrollingMenuCtor /
 // cCBScrollingMenuCtor::Ctor). // cScrollingMenu::cScrollingMenu(int) 0x004609e0 (@+0x490)
 
-// --- cCarBuilderManager::UpdateCameras support -------------------------------------------------
-// EVERY name below is the PS2 oracle's, read off the twin of UpdateCameras (0x00270450) -- these are real
-// named globals in the OG, not anonymous pool constants, so they get their attested names rather than the
-// value+address convention. Each Vector is three consecutive floats at the given PC address.
+// Car Builder.cpp keeps its camera and car placement vectors and CarDisplayInfo as file constants (LR2.MAP: local, .rodata).
 #include "Maths.h"   // Vector
-
-extern Vector TopDownCameraLookOffsetDisplay;   // 0x00571470  look-at offset, car-DISPLAY mode
-extern Vector TopDownCameraOffset;              // 0x00571488  eye offset from the look-at point
-extern Vector NowhereVec;                       // 0x005715f8  far outside the world
-extern Vector CarBuilderCarPosition;            // 0x00571498  where the car sits in BUILD mode
-extern Vector ThreeDCameraTargetOffset;         // 0x005714c8  orbit camera's look-at offset
-extern Vector ThreeDCameraCircleCentre;         // 0x005714d8  orbit camera's circle centre
-extern Vector TopDownCameraLookOffsetBuild;     // 0x005715c0  look-at offset, BUILD mode
-extern Vector CarDisplayCarPosition;            // 0x005715e8  where the car sits in DISPLAY mode
-extern Vector TopDownCameraUp;                  // 0x005714b8  up vector passed to the top-down camera
-extern Vector ThreeDCameraUp;                   // 0x005715d0  up vector passed to the orbit camera
-
-// Per-world index of the first car; indexed by the world at cCarBuilderManager+0x04.
-extern int   FirstCarsPerWorld[];               // 0x0053ee48
-// Per-car display record, stride 8; the leading float is the car's display scale.
-extern float CarDisplayInfo[];                  // 0x005327d0
 
 // The two fit bounds and their reciprocals -- the OG multiplies by the reciprocal rather than dividing,
 // so both objects are real and both are needed. Values attested by the twin's folded literals.

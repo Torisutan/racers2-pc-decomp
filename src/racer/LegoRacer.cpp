@@ -630,13 +630,13 @@ int cLegoRacer::UpdateObject(float dt)
                 m_ghostCar->m_samplePos = *GetPosition();
                 m_ghostCar->m_sampleDir = *GetOrientation();
                 m_ghostCar->GenerateGhostDataForFrame();
-                if (m_checkPointInfo->m_flags & 4)
-                    m_ghostCar->GhostLapChecker((m_checkPointInfo->m_flags & 8) != 0);
+                if (m_checkPointInfo->HasCrossedLine())
+                    m_ghostCar->GhostLapChecker(m_checkPointInfo->HasCountedLap());
             }
         }
     } else {
         cControlData raw;
-        cAIObject *ai = (cAIObject *)m_aiSupervisor->GetAIObject(m_mobile);
+        cAIObject *ai = (cAIObject *)m_aiSupervisor->GetAIObject(GetMobile());
         raw = ai->m_control;
         m_aiEdge.CalculateEdgeValues(raw);
         m_aiControl = raw;
@@ -666,7 +666,7 @@ int cLegoRacer::UpdateObject(float dt)
         if (m_gripLoss < 0.0f) m_gripLoss = 0.0f;
     }
 
-    if (m_racerControl == 1 && (GetControlData(0)->m_buttons[1] & 0x40) != 0)
+    if (m_racerControl == 1 && GetControlData(0)->GetDrivingButton(6))
         m_flags |= 0x100;
     else
         m_flags &= ~0x100;
@@ -681,13 +681,11 @@ int cLegoRacer::UpdateObject(float dt)
         }
     }
 
-    if (m_checkPointInfo != 0 && (m_checkPointInfo->m_flags & 1) != 0) {
-        int crossed = (m_checkPointInfo->m_flags & 4) != 0;
-        cLegoAIObject *ai = (cLegoAIObject *)m_aiSupervisor->GetAIObject(m_mobile);
-        cGeneralMobile *mobile = m_mobile;
-        const Quaternion &orientation = *mobile->GetQuaternion();
-        ai->m_racerPosition = *mobile->GetPosition();
-        ai->m_racerOrientation = orientation;
+    if (m_checkPointInfo != 0 && m_checkPointInfo->HasReachedCheckPoint()) {
+        int sound = -1;
+        int crossed = m_checkPointInfo->HasCrossedLine();
+        cLegoAIObject *ai = (cLegoAIObject *)m_aiSupervisor->GetAIObject(GetMobile());
+        ai->SetRacerPose(*GetMobile()->GetPosition(), *GetMobile()->GetQuaternion());
         if (ai->m_section != 0) {
             ai->m_prevSection = ai->m_section;
             ai->m_prevSectionNode = ai->m_sectionNode;
@@ -701,25 +699,29 @@ int cLegoRacer::UpdateObject(float dt)
                                                             Vector(0.0f, 0.0f, 0.0f), Vector(0.0f, 1.0f, 0.0f), 0);
             }
         }
-        ai->m_i238 = 0;
         ai->m_i218 = 1;
+        ai->m_i238 = 0;
         if (m_racerControl != 1) {
-            if (m_raceResult == 1 && m_checkPointInfo->m_lap > m_checkPointInfo->m_numLaps && crossed)
-                PlaySound(m_checkPointInfo->m_i3c == 1 ? RacerSoundWin : RacerSoundLose);
-        } else {
-            if (crossed) {
-                if (m_checkPointInfo->m_lap == m_checkPointInfo->m_numLaps) {
-                    PlaySound(RacerSoundFinalLap);
-                    return 1;
-                }
-                if (m_checkPointInfo->m_lap > m_checkPointInfo->m_numLaps) {
-                    PlaySound(m_checkPointInfo->m_i3c == 1 ? RacerSoundWin : RacerSoundLose);
-                    return 1;
-                }
+            if (m_raceResult == 1 && m_checkPointInfo->HasFinished() && crossed) {
+                if (m_checkPointInfo->m_i3c == 1)
+                    sound = RacerSoundWin;
+                else
+                    sound = RacerSoundLose;
             }
-            if ((m_checkPointInfo->m_flags & 2) == 0)
-                PlaySound(RacerSoundLap);
+        } else if (crossed && m_checkPointInfo->IsOnLastLap()) {
+            sound = RacerSoundFinalLap;
+        } else if (crossed && m_checkPointInfo->HasFinished()) {
+            if (m_checkPointInfo->m_i3c == 1)
+                sound = RacerSoundWin;
+            else
+                sound = RacerSoundLose;
+        } else if (m_checkPointInfo->IsFirstLine()) {
+            sound = -1;
+        } else {
+            sound = RacerSoundLap;
         }
+        if (sound != -1)
+            PlaySound((eRacerSounds)sound);
     }
     return 1;
 }

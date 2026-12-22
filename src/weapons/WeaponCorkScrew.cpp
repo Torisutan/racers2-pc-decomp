@@ -18,6 +18,8 @@
 #include "EffectsManager.h"   // cEffectsManager::corkFurrow
 #include "GameControl.h"      // gTheGameManager
 #include "WeaponSlizer.h"     // cWeaponSensor
+#include <string.h>
+#include "InitSoundEffect.h"
 
 const float cWeaponCorkScrew::m_CorkBuildTime = 4.5f;   // 0x0053365c
 const float cWeaponCorkScrew::m_CorkFireTime = 0.0f;    // 0x00533660
@@ -45,6 +47,94 @@ cWeaponCorkScrew::cWeaponCorkScrew(sInitLegoWeapon *init) : cLegoWeapon(init)
 {
     m_kind = 4;
     m_engineTex[0] = -1;
+}
+
+// cWeaponCorkScrew::InitialiseObject()  (OG 0x00483b20, 0xa05 bytes; PS2 0x0031b590) -- name the drill tip and its spinner
+// after this weapon; the first time only, load the sounds, make the two parts and the sensor and load the trail
+// textures. Every time: hide all of it.
+void cWeaponCorkScrew::InitialiseObject()
+{
+    strcpy(MyInitDrillTipGM.owner.d, m_objName.d);
+    strcpy(MyInitDrillTipGM.name.d, m_objName.d);
+    strcat(MyInitDrillTipGM.name.d, "Drill");
+    strcpy(MyInitSpinnerCO.owner.d, MyInitDrillTipGM.name.d);
+    strcpy(MyInitSpinnerCO.name.d, MyInitDrillTipGM.name.d);
+    strcat(MyInitSpinnerCO.name.d, "SPN");
+
+    if ((m_objControl & 0x800000) == 0) {
+        cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
+        String24 launchName("Launch");
+        String24 flyName("FlyLoop");
+        String24 explodeName("Explode");
+        String24 drillName("Drill");
+        static sFileName SFXFile1("Game Data\\sounds\\weapons\\csfire.vag");
+        static sFileName SFXFile2("Game Data\\sounds\\weapons\\loops\\CSfly.vag");
+        static sFileName SFXFile3("Game Data\\sounds\\weapons\\bhhit.vag");
+        static sFileName SFXFile4("Game Data\\sounds\\weapons\\loops\\CSDrill.vag");
+        static sInitSoundEffect SFXLaunch(launchName, SFXFile1, m_objName, 1);
+        static sInitSoundEffect SFXFly(flyName, SFXFile2, m_objName, 1);
+        static sInitSoundEffect SFXExplode(explodeName, SFXFile3, m_objName, 1);
+        static sInitSoundEffect SFXDrill(drillName, SFXFile4, m_objName, 1);
+        sound->SfxAddSound(&SFXLaunch, this, 0);
+        sound->SfxAddSound(&SFXFly, this, 0);
+        sound->SfxAddSound(&SFXExplode, this, 0);
+        sound->SfxAddSound(&SFXDrill, this, 0);
+
+        snd5ac = sound->SfxGetSound(this, &launchName);
+        snd5ac->SetVol(1.0f, 1.0f);
+        snd5ac->SetPitch(1.0f);
+        snd5ac->SetFlags(0x1c0);
+        snd5ac->StopSound();
+        snd5b0 = sound->SfxGetSound(this, &flyName);
+        snd5b0->SetVol(1.0f, 1.0f);
+        snd5b0->SetPitch(1.0f);
+        snd5b0->SetFlags(0x5c0);
+        snd5b0->StopSound();
+        snd5b4 = sound->SfxGetSound(this, &explodeName);
+        snd5b4->SetVol(1.0f, 1.0f);
+        snd5b4->SetPitch(1.0f);
+        snd5b4->SetFlags(0x1c0);
+        snd5b4->StopSound();
+        snd5b8 = sound->SfxGetSound(this, &drillName);
+        snd5b8->SetVol(1.0f, 1.0f);
+        snd5b8->SetPitch(1.0f);
+        snd5b8->SetFlags(0x5c0);
+        snd5b8->StopSound();
+
+        sub1f4 = new cGeneralMobile(12, &MyInitDrillTipGM);
+        sub1f4->m_control.SetFlag22(1);
+        sub1f8 = new cSpinner(MyInitSpinnerCO);
+        sub1f8->m_control.SetFlag22(1);
+        if (m_engineTex[0] == -1) {
+            m_engineTex[0] = gpRenderer->LoadTexture("Game data\\common\\textures\\corkscrew_trail_01.tga", 0, -1, 1, 1);
+            m_engineTex[1] = gpRenderer->LoadTexture("Game data\\common\\textures\\corkscrew_trail_02.tga", 0, -1, 1, 1);
+            m_engineTex[2] = gpRenderer->LoadTexture("Game data\\common\\textures\\corkscrew_trail_03.tga", 0, -1, 1, 1);
+            m_engineTex[3] = gpRenderer->LoadTexture("Game data\\common\\textures\\corkscrew_trail_04.tga", 0, -1, 1, 1);
+        }
+        sub208 = new cWeaponSensor;
+        sub208->m_control.SetFlag22(1);
+    }
+    cLegoWeapon::InitialiseObject();
+    sub208->InitialiseObject();
+
+    m_control.SetSleepingRender(1);
+    m_control.SetSleepingUpdate(1);
+    m_control.SetFlag1(1);
+    cCollisionSystem::DisableCollisions(m_collObj);
+    cCollisionSystem::DisableCollisions(sub208->m_collObj);
+    m_control.SetFlags13_20(4);
+
+    sub1f4->InitialiseObject();
+    sub1f8->InitialiseObject();
+    sub1f4->m_control.SetSleepingRender(1);
+    sub1f4->m_control.SetSleepingUpdate(1);
+    sub1f4->m_control.SetFlag1(1);
+    sub208->m_control.SetFlag1(1);
+    sub208->m_control.SetSleepingUpdate(1);
+
+    m_furrowUp = Vector(0.0f, 1.0f, 0.0f);
+    m_furrow = -1;
+    InitEngineEffect();
 }
 
 // cWeaponCorkScrew::DeactivateWeapon()  (OG 0x00484960, 0xf3 bytes) -- take the drill out of the collision
@@ -137,7 +227,7 @@ void cWeaponCorkScrew::Render()
         int i = 0;
         do {
             int z = gpRenderer->GetZOrder(&seg->v[0].pos);
-            gpRenderer->device->DrawBatch(3, 0, seg, z);
+            gpRenderer->AddSorted(3, 0, seg, z);
             i++;
             seg++;
         } while (i < 8);
@@ -289,12 +379,8 @@ int cWeaponCorkScrew::PreventCollisionImpulse(cCollisionInfo *info)
 
     other->ProcessMessage(LRMSG_HitByCorkScrew, this);
 
-    // RESIDUAL (91.8%, 30.11.2026): retail tests the flag as `mov edx,[ecx+12]; not dl; movsx eax,dl;
-    // and eax,1` -- a dword load whose low BYTE is inverted. Every spelling tried (casts to signed char,
-    // by-value inline helpers, the PS2 twin's `bool r = false; if (..) r = (flags & 1) == 0`) makes VC6
-    // narrow to a byte load or use sete. Likely a bitfield or char-returning accessor not yet modelled.
     if (other->m_physics->IsMobile(0))
-        return !(other->m_physics->flags & 1);
+        return other->m_physics->IsFree();
     return 0;
 }
 

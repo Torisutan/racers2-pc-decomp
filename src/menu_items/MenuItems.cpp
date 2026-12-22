@@ -846,7 +846,7 @@ void cStringSelect::SetClipWindow(const sPoint &a, const sPoint &b)
 // (0x3d000000 and 0x3d2aaaab), but a float division is not a constant-expression to VC6, so the
 // object gets a dynamic initialiser that stores the two folded values. That is the whole reason a
 // POD `sPoint` with literal-looking values needs an initialiser function at all.
-sPoint SliderSize(1.0f / 32.0f, 1.0f / 24.0f);   // 0x00561208 (.x) / 0x0056120c (.y)
+static const sPoint SliderSize(1.0f / 32.0f, 1.0f / 24.0f);   // 0x00561208 (.x) / 0x0056120c (.y)
 
 // cSlider::SetMessageText()  (OG 0x0041ac50, 0x7e bytes; PS2 0x002a92b0) -- when the slider owns a text-
 // element array (@+0x68), pick the notch nearest the current value (@+0x54) via FindNearestNotchValue,

@@ -1065,10 +1065,10 @@ unsigned cBrickManager::FindBestGridPos(int col, int flags, sBCDGridVector &pos,
     return score;
 }
 
-// The unique-block id of the last brick, which is the chassis. [inferred] helper.
-static inline int GetChassisId(const sBrickCreationWrapper &car)
+// The chassis is the last brick of the record. [inferred] helper.
+static inline sBrickCreationBrick &GetChassis(sBrickCreationWrapper &car)
 {
-    return car.m_bricks[car.m_lead - 1].uniqueId;
+    return car.m_bricks[car.m_lead - 1];
 }
 
 // cBrickManager::StoreOutCarCreationData(int)  (OG 0x00403060, 0x172; PS2 0x002c09e0) -- pack the placed bricks into
@@ -1089,8 +1089,10 @@ void cBrickManager::StoreOutCarCreationData(int save)
     }
 
     int type;
-    sFileName name = *(sFileName *)uniqueBlocks->GetName(GetChassisId(m_creation[0]), type);
-    m_creation[0].m_f08 = gTheGameManager.m_secondaryMgr->m_carBuilder->GetChassisIndexFromChassisName(name.name);
+    sBrickCreationBrick &chassis = GetChassis(m_creation[0]);
+    sFileName name = *(sFileName *)uniqueBlocks->GetName(chassis.uniqueId, type);
+    cCarBuilderManager *carBuilder = gTheGameManager.m_secondaryMgr->m_carBuilder;
+    m_creation[0].m_f08 = carBuilder->GetChassisIndexFromChassisName(name.name);
     CalcCarBounds(m_creation);
 
     if (save != 0) {

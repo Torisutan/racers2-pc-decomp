@@ -370,16 +370,11 @@ void cOverlayTextureManager::RemovePlayerFaceTextures(const sCharacterInfo *info
 
 // cOverlayTextureManager::LoadHUDTextures(int)  (0x004342a0, PS2 0x00340de0) -- once (flag 1): the HUD's own graphics (one
 // picture, 14 parts), the digits, the gold brick, the weapon and timer icons, and the map of this track.
-// Not matched (91.9%): retail expands three more of the Fn434b00 calls before VC6 starts to call it.
 // strcpy as an MSVC intrinsic so the inlined repne-scasb/rep-movs shape is emitted instead of a CRT call.
 // Placed HERE (not at the top of the file) so its codegen effect cannot reach the blessed functions above.
 extern "C" char *strcpy(char *dst, const char *src);
 #pragma intrinsic(strcpy)
 
-// gpRaceData @0x0053e3c0 viewed for the three words this loader reads. The field NAMES are TODO -- no oracle
-// field names exist; the disassembly only shows [EDX+8] / [EDX+0xc] / [EDX+0x10] at 0x00434a34..0x00434a8b.
-// Observed roles, each cited elsewhere in-tree: +0xc is the world/track slot (src/award/AwardDisplay.cpp:62),
-// +8 the mode and +0x10 the stage (src/ai/CarAI.cpp:95). These names are OFFSET-derived, deliberately not semantic.
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 // (sRaceDataHudView retired 03.12.2026: gpRaceData is the typed sRaceData, include/RaceData.h.)
@@ -432,27 +427,37 @@ void cOverlayTextureManager::LoadHUDTextures(int mode)
         m_tex[27].m_handle = h;
         Fn434d90(167, 172, 248, 246, 27, 1.0f / 256.0f, 1.0f / 256.0f);
 
-        m_tex[31].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
+        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
+        m_tex[31].m_handle = h;
         Fn434d90(4, 6, 60, 56, 31, 1.0f / 256.0f, 1.0f / 64.0f);
-        m_tex[32].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
+        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
+        m_tex[32].m_handle = h;
         Fn434d90(66, 6, 122, 56, 32, 1.0f / 256.0f, 1.0f / 64.0f);
-        m_tex[33].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
+        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
+        m_tex[33].m_handle = h;
         Fn434d90(124, 6, 180, 56, 33, 1.0f / 256.0f, 1.0f / 64.0f);
-        m_tex[34].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
+        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers1.tga", 0, -1, 1, 1);
+        m_tex[34].m_handle = h;
         Fn434d90(184, 6, 240, 56, 34, 1.0f / 256.0f, 1.0f / 64.0f);
 
-        m_tex[35].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
+        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
+        m_tex[35].m_handle = h;
         Fn434d90(8, 6, 66, 54, 35, 1.0f / 256.0f, 1.0f / 64.0f);
-        m_tex[36].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
+        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
+        m_tex[36].m_handle = h;
         Fn434d90(70, 6, 126, 56, 36, 1.0f / 256.0f, 1.0f / 64.0f);
-        m_tex[37].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
+        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
+        m_tex[37].m_handle = h;
         Fn434d90(129, 6, 185, 56, 37, 1.0f / 256.0f, 1.0f / 64.0f);
-        m_tex[38].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
+        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers2.tga", 0, -1, 1, 1);
+        m_tex[38].m_handle = h;
         Fn434d90(190, 6, 246, 56, 38, 1.0f / 256.0f, 1.0f / 64.0f);
 
-        m_tex[39].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers3.tga", 0, -1, 1, 1);
+        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers3.tga", 0, -1, 1, 1);
+        m_tex[39].m_handle = h;
         Fn434d90(5, 6, 61, 56, 39, 1.0f / 128.0f, 1.0f / 64.0f);
-        m_tex[30].m_handle = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers3.tga", 0, -1, 1, 1);
+        h = gpRenderer->LoadTexture("Game Data\\Fonts\\numbers3.tga", 0, -1, 1, 1);
+        m_tex[30].m_handle = h;
         Fn434d90(66, 6, 122, 56, 30, 1.0f / 128.0f, 1.0f / 64.0f);
 
         m_tex[6].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Pause menu system\\pa gold brick icon.tga", 0, -1, 1, 1);
@@ -500,22 +505,16 @@ void cOverlayTextureManager::LoadHUDTextures(int mode)
         m_tex[20].m_handle = gpRenderer->LoadTexture("Game Data\\HUD\\Weapon icon targas\\timer 06.tga", 0, -1, 1, 1);
         m_tex[20].Fn434b00();
 
-        // The track map: the 27th LoadTexture. The OG loads gpRaceData ONCE into EDX and uses it for all three
-        // fields; the +8 test is done first and jumps OUT to the Bonus-Games branch, which is what the
-        // `!= 3` shape below asks MSVC for (cmp / je to the tail-placed branch).
-        sRaceData *rd = gpRaceData;
-        if (rd->m_gameMode != 3) {
-            const char *world;
-            switch (rd->m_world) {
-                case 1:  world = "arctic";    break;   // 0x0053e784
-                case 2:  world = "adventure"; break;   // 0x0054014c
-                case 3:  world = "mars";      break;   // 0x0053e774 -- retail reads "mars"; the row prose said
-                                                       // "lom" and is WRONG (evidence sec 0.2)
-                case 4:  world = "carcraze";  break;   // 0x0053e768
-                default: world = "sandy";     break;   // 0x0053e760
+        // The map of the track. PS2 copies the name in every case and reads gpRaceData again for the track number.
+        if (gpRaceData->m_gameMode != 3) {
+            switch (gpRaceData->m_world) {
+                case 1:  strcpy(MapName, "arctic");    break;   // 0x0053e784
+                case 2:  strcpy(MapName, "adventure"); break;   // 0x0054014c
+                case 3:  strcpy(MapName, "mars");      break;   // 0x0053e774
+                case 4:  strcpy(MapName, "carcraze");  break;   // 0x0053e768
+                default: strcpy(MapName, "sandy");     break;   // 0x0053e760
             }
-            strcpy(MapName, world);
-            sprintf(EntireName, "Game Data\\HUD\\Maps\\%s%d.tga", MapName, rd->m_track);
+            sprintf(EntireName, "Game Data\\HUD\\Maps\\%s%d.tga", MapName, gpRaceData->m_track);
         } else {
             sprintf(EntireName, "Game Data\\HUD\\Bonus Games\\Map.tga");   // 0x0054010c, 2 args
         }

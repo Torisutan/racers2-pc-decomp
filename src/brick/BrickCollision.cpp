@@ -5,7 +5,7 @@
 #include "MathsConstants.h"
 
 // The three unit axes (PS2 .rodata AxesVec, 0x24 bytes; built at load time by 0x00403480).
-const Vector AxesVec[3] = {   // 0x00553890
+static const Vector AxesVec[3] = {   // 0x00553890
     Vector(1.0f, 0.0f, 0.0f), Vector(0.0f, 1.0f, 0.0f), Vector(0.0f, 0.0f, 1.0f),
 };
 

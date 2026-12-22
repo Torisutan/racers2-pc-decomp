@@ -25,10 +25,10 @@
 // this TU's shared-header constant cluster (0x0045c4a0..0x0045c570) and precede
 // m_ClearShot / m_pNULLCam (0x0045c630 / 0x0045c650). 2026-12-09 Shank-Mods/port1; values match
 // Shank-Mods/racers2 (reference only).
-Vector cCinematicOperator::WORLD_FORWARD_VECTOR(0.0f, 0.0f, 1.0f);   // 0x0056fb18
-Vector cCinematicOperator::WORLD_RIGHT_VECTOR(1.0f, 0.0f, 0.0f);     // 0x0056fa90
-Vector cCinematicOperator::WORLD_UP_VECTOR(0.0f, 1.0f, 0.0f);        // 0x0056fb28
-sCinematicShot cCinematicOperator::m_ClearShot;                       // 0x0056fa28 (load-time init 0x0045c630)
+const Vector cCinematicOperator::WORLD_FORWARD_VECTOR(0.0f, 0.0f, 1.0f);   // 0x0056fb18
+const Vector cCinematicOperator::WORLD_RIGHT_VECTOR(1.0f, 0.0f, 0.0f);     // 0x0056fa90
+const Vector cCinematicOperator::WORLD_UP_VECTOR(0.0f, 1.0f, 0.0f);        // 0x0056fb28
+const sCinematicShot cCinematicOperator::m_ClearShot;                       // 0x0056fa28 (load-time init 0x0045c630)
 cCinematicCamera *cCinematicOperator::m_pNULLCam = gpNULLCamera;      // 0x0056fa88
 
 // sCinematicShot::sCinematicShot()  (PS2 __ct__14sCinematicShotFv @0x27a0b0 / PC 0x45c660). Field-init ctor:
@@ -54,11 +54,11 @@ cCinematicOperator::cCinematicOperator()
 
 // The shot-scale tables (PS2 start_scale 0x0038A5E0 / end_scale 0x0038A640, eight Vectors each; values
 // read off the load-time initializers 0x0045c710 / 0x0045c820, which store them in this order).
-static Vector start_scale[8] = {   // 0x0056f9c0
+static const Vector start_scale[8] = {   // 0x0056f9c0
     Vector(0.0f, 2.0f, 8.0f),  Vector(8.0f, 2.0f, 8.0f),   Vector(8.0f, 2.0f, 0.0f),   Vector(8.0f, 2.0f, -8.0f),
     Vector(0.0f, 2.0f, -8.0f), Vector(-8.0f, 2.0f, -8.0f), Vector(-8.0f, 2.0f, 0.0f),  Vector(-8.0f, 2.0f, 8.0f),
 };
-static Vector end_scale[8] = {     // 0x0056fab8
+static const Vector end_scale[8] = {     // 0x0056fab8
     Vector(0.0f, 1.7f, 5.0f),  Vector(-8.0f, 1.7f, 5.0f),  Vector(5.0f, 1.7f, 0.0f),   Vector(-8.0f, 1.7f, -5.0f),
     Vector(0.0f, 1.7f, -5.0f), Vector(8.0f, 1.7f, -5.0f),  Vector(-5.0f, 1.7f, 0.0f),  Vector(8.0f, 1.7f, 5.0f),
 };
@@ -70,6 +70,11 @@ float cCinematicOperator::GetBoundingRadius(const cAtomPhysics* p)
     if (p != 0)
         return p->m_owner->m_occlRadius;   // cObject +0x50
     return g_zero52f2f0;
+}
+
+// Shot types without an initialiser. Shares the empty body 0x00479030.
+void cCinematicOperator::InitShotNULL()
+{
 }
 
 // cCinematicOperator::InitShotPathObject()  (OG 0x0045c9e0, 0x48; PS2 InitShotPathObject__18cCinematicOperator
@@ -150,18 +155,49 @@ int cCinematicOperator::TimeCondition(float dt)
     return 2;
 }
 
-// The per-mode shot initialiser table at 0x005324e0, indexed by the shot type (m_shot.type) and invoked as a
-// MEMBER function pointer. Decoded entries: 4 -> InitShotObjectStatic 0x0045c920, 5 -> InitShotObjectObject
-// 0x0045c990, 8 -> InitShotPathObject 0x0045c9e0, 10 -> 0x0045d270, 11 -> 0x0045cdc0, every other slot ->
-// 0x00479030 (the shared one-byte `ret` stub). Declared EXTERN with no definition (masked reloc).
-
+// One initialiser, one updater per shot type (m_shot.type) and one zoom function per m_shot.zoomType.
+static const InitShotFn InitFuncs[10] = {
+    &cCinematicOperator::InitShotNULL,
+    &cCinematicOperator::InitShotNULL,
+    &cCinematicOperator::InitShotNULL,
+    &cCinematicOperator::InitShotNULL,
+    &cCinematicOperator::InitShotObjectStatic,
+    &cCinematicOperator::InitShotObjectObject,
+    &cCinematicOperator::InitShotNULL,
+    &cCinematicOperator::InitShotNULL,
+    &cCinematicOperator::InitShotPathObject,
+    &cCinematicOperator::InitShotNULL
+};   // 0x005324e0
+static const UpdateShotFn UpdateFuncs[10] = {
+    &cCinematicOperator::UpdateShotNULL,
+    &cCinematicOperator::UpdateShotFixedStatic,
+    &cCinematicOperator::UpdateShotFixedObject,
+    &cCinematicOperator::UpdateShotFixedPath,
+    &cCinematicOperator::UpdateShotObjectStatic,
+    &cCinematicOperator::UpdateShotObjectObject,
+    &cCinematicOperator::UpdateShotObjectPath,
+    &cCinematicOperator::UpdateShotNULL,
+    &cCinematicOperator::UpdateShotPathObject,
+    &cCinematicOperator::UpdateShotPathPath
+};   // 0x00532508
+static const ZoomFn ZoomFuncs[9] = {
+    &cCinematicOperator::NoZoom,
+    &cCinematicOperator::DefaultZoom,
+    &cCinematicOperator::ZoomInHold,
+    &cCinematicOperator::ZoomIn,
+    &cCinematicOperator::HoldZoomOut,
+    &cCinematicOperator::ZoomOut,
+    &cCinematicOperator::FixedValueZoom,
+    &cCinematicOperator::FixedSizeZoom,
+    &cCinematicOperator::CustomSizeZoom
+};   // 0x00532530
 
 // cCinematicOperator::InitializeShot()  (OG 0x0045ca30, 0x7d bytes) -- set up a shot: run the per-type
 // initialiser, cache the bounding radii of the two subjects, and precompute the reciprocals the per-frame
 // update needs so it never divides. Statement order from PS2.
 void cCinematicOperator::InitializeShot()
 {
-    (this->*g_initShotTable[m_shot.type])();
+    (this->*InitFuncs[m_shot.type])();
     m_targetSize = GetBoundingRadius(m_shot.target);
     m_objectDist = GetBoundingRadius(m_shot.object);
     m_halfLength = m_shot.length * 0.5f;
@@ -172,15 +208,6 @@ void cCinematicOperator::InitializeShot()
     m_cut = 1;
     InitializeCamTargetPosition();
 }
-
-// The per-mode shot UPDATER table at 0x00532508 -- exactly TEN entries, the same type index the InitShot
-// table uses:
-//   [0] 0x0045d270 UpdateShotNULL      [5] 0x0045d0a0 UpdateShotObjectObject
-//   [1] 0x0045cdc0                     [6] 0x0045d160
-//   [2] 0x0045ce20                     [7] 0x0045d270 UpdateShotNULL (shared with type 0)
-//   [3] 0x0045ced0                     [8] 0x0045d280 UpdateShotPathObject
-//   [4] 0x0045cf70 UpdateShotObjectStatic  [9] 0x0045d3b0
-// 0x00532530 starts the THIRD table (ZoomFuncs, float-returning).
 
 // cCinematicOperator::UpdateShotNULL(float)  (OG 0x0045d270, 8 bytes) -- `mov eax,2; ret 4`.
 int cCinematicOperator::UpdateShotNULL(float)
@@ -194,14 +221,8 @@ int cCinematicOperator::UpdateShotNULL(float)
 int cCinematicOperator::UpdateShot(float dt)
 {
     dt *= m_timeScale;
-    return (this->*g_updateShotTable[m_shot.type])(dt);
+    return (this->*UpdateFuncs[m_shot.type])(dt);
 }
-
-// The ZOOM table -- attested name `ZoomFuncs`, a FILE-LOCAL object in CinematicOperator.cpp (LR2.MAP line
-// 1926). NINE entries at 0x00532530..0x00532553, indexed by m_shot.zoomType, dispatched by SetZoom.
-//   [0] NoZoom  [1] DefaultZoom  [2] ZoomInHold  [3] ZoomIn  [4] HoldZoomOut  [5] ZoomOut
-//   [6] FixedValueZoom  [7] FixedSizeZoom  [8] CustomSizeZoom
-// (PC address order == PS2 address order 9-for-9, and table order == the map's link order.)
 
 // cCinematicOperator::NoZoom(float)  (OG 0x0045cbe0, 9 bytes) -- `fld [0.0f]; ret 4`.
 float cCinematicOperator::NoZoom(float)

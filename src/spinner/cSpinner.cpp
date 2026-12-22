@@ -124,11 +124,7 @@ void cSpinner::InitialiseObject()
                 Vector *position = physics->GetPosition();
                 m_slideOrigin = *position;
                 Vector start = *position;
-                const Vector &dir = ((sInitSpinner *)m_objInit)->slideDir;
-                float distance = m_slidePos;
-                start.x += dir.x * distance;
-                start.y += dir.y * distance;
-                start.z += dir.z * distance;
+                start.AddScaled(m_slidePos, ((sInitSpinner *)m_objInit)->slideDir);
                 physics->SetPosition(start);
             }
         }

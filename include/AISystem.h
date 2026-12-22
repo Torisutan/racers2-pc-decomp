@@ -129,6 +129,9 @@ struct cAISupervisor : cObject {
     int         m_i888;                          // +0x888 cleared by InitialiseObject
     cAIObject  *m_objects[0x20];                 // +0x88c registered AI objects (RegisterObject)
 
+    // [inferred] name: a section from its id, which counts from 1.
+    cAISection *GetSection(int id) const { return m_sections[id - 1]; }
+
     cAISupervisor(sInitAISupervisor &init);      // 0x004b5ff0
     int  GetObjectSize();                        // 0x004b6050 (PS2 cAISupervisor::GetObjectSize) -- return 0x90c
     void InitialiseObject();                     // 0x004b6060  copy init fields + zero the two arrays
@@ -325,6 +328,16 @@ struct cAISection : cObject {
         int n;
         for (n = 0; n < 8; n++)
             if (m_links[n] == 0)
+                break;
+        return n;
+    }
+
+    // [inferred] name: the same over the links backwards.
+    int GetNumLinks2() const
+    {
+        int n;
+        for (n = 0; n < 8; n++)
+            if (m_links2[n] == 0)
                 break;
         return n;
     }

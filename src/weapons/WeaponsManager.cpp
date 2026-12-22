@@ -180,6 +180,32 @@ int cWeaponsManager::WeaponBlackBoxAllocator(cLegoRacer *racer)
     return 1;
 }
 
+// Weapon percentages by race position (row) and weapon kind (column), for eight, six and four racers.
+static const float gWeaponPercentages[8][7] = {   // 0x00533f58
+    { 0.0f, 0.0f, 20.0f, 7.0f, 45.0f, 5.0f, 23.0f },
+    { 0.0f, 0.0f, 20.0f, 10.0f, 40.0f, 5.0f, 25.0f },
+    { 18.0f, 6.0f, 11.0f, 11.0f, 26.0f, 22.0f, 6.0f },
+    { 17.0f, 11.0f, 11.0f, 11.0f, 22.0f, 17.0f, 11.0f },
+    { 10.0f, 15.0f, 15.0f, 15.0f, 20.0f, 15.0f, 10.0f },
+    { 5.0f, 18.0f, 18.0f, 15.0f, 15.0f, 15.0f, 14.0f },
+    { 4.0f, 22.0f, 22.0f, 17.0f, 13.0f, 9.0f, 13.0f },
+    { 0.0f, 27.0f, 24.0f, 18.0f, 13.0f, 5.0f, 13.0f }
+};
+static const float gWeaponPercentagesSixRacers[6][7] = {   // 0x00534038
+    { 0.0f, 0.0f, 20.0f, 7.0f, 45.0f, 5.0f, 23.0f },
+    { 0.0f, 0.0f, 20.0f, 10.0f, 40.0f, 5.0f, 25.0f },
+    { 18.0f, 6.0f, 11.0f, 11.0f, 26.0f, 22.0f, 6.0f },
+    { 10.0f, 15.0f, 15.0f, 15.0f, 20.0f, 15.0f, 10.0f },
+    { 5.0f, 18.0f, 18.0f, 15.0f, 15.0f, 15.0f, 14.0f },
+    { 0.0f, 27.0f, 24.0f, 18.0f, 13.0f, 5.0f, 13.0f }
+};
+static const float gWeaponPercentagesFourRacers[4][7] = {   // 0x005340e0
+    { 0.0f, 0.0f, 20.0f, 7.0f, 45.0f, 5.0f, 23.0f },
+    { 18.0f, 6.0f, 11.0f, 11.0f, 26.0f, 22.0f, 6.0f },
+    { 10.0f, 15.0f, 15.0f, 15.0f, 20.0f, 15.0f, 10.0f },
+    { 4.0f, 20.0f, 25.0f, 20.0f, 13.0f, 5.0f, 13.0f }
+};
+
 // cWeaponsManager::FindProbabilitySpread(sLegoWeaponProbSpread&, cLegoRacer*)  (OG 0x004906f0, PS2 0x002e2040)
 // -- the weapon percentages for a racer: fixed spreads in game modes 3 and 5, otherwise the row for the
 // racer's race position in the table for this racer count; AI racers get kind 1's share moved onto kind 3.
@@ -682,12 +708,12 @@ void cBonusPickupRenderer::RenderDirectly(void *ctx)
 void cWeaponsManager::RenderBonusPickup(cBonusPickup *p)
 {
     int z = gpRenderer->GetZOrder(p->GetPosition());
-    gpRenderer->device->DrawBatch(4, (int)p, &m_bonusRenderer, z);
+    gpRenderer->AddSorted(4, (int)p, &m_bonusRenderer, z);
 }
 
 // cWeaponsManager::RenderPickupBand(cWeaponPickup*)  (OG 0x004911e0, 0x3a; PS2 0x002e2fe0)
 void cWeaponsManager::RenderPickupBand(cWeaponPickup *p)
 {
     int z = gpRenderer->GetZOrder(p->GetPosition());
-    gpRenderer->device->DrawBatch(4, (int)p, &m_bandRenderer, z);
+    gpRenderer->AddSorted(4, (int)p, &m_bandRenderer, z);
 }
