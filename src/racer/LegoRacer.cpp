@@ -573,20 +573,6 @@ cLegoRacer *cLegoRacer::CreateARacer(int idx)
 #include "NetworkControl.h"
 #include "UniqueBlocks.h"    // cLegoUniqueBlocks::FindSeatPosition
 
-// cLegoRacer::GetForceFeedbackDevice()  (PS2 0x002894c0; inlined on PC) -- the player's own device, if it can push back.
-inline cInputDevice *cLegoRacer::GetForceFeedbackDevice()
-{
-    if (m_racerControl != 1)
-        return 0;
-    cController *controller = g_controlInterface->GetController(this, 0, 0, 1);
-    if (controller == 0)
-        return 0;
-    cInputDevice *device = (cInputDevice *)controller->GetRealDevice();
-    if (device == 0)
-        return 0;
-    return device->IsAForceFeedbackDevice() ? device : 0;
-}
-
 // cLegoRacer::InitialiseObject()  (OG 0x00448980, 0x5b7 bytes; PS2 0x00288e80) -- the first time only: find the AI
 // supervisor of the game mode, claim the controller and register the AI object. Every time: reset the racer's state and
 // put it on its start position.

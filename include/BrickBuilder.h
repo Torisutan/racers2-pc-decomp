@@ -161,4 +161,7 @@ struct cBrickManager : cObject {
     int  ActivateANewBrick(int id, int rotation);            // 0x00401830 (PS2 0x2be4e0) 0 = no free brick
 };
 
+extern sFileName UniqueBrickNamesWorldSpecific[5];   // 0x00553140
+extern sFileName UniqueBrickNamesGeneric;            // 0x005537e8
+
 #endif // LR2_BRICKBUILDER_H

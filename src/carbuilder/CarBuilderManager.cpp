@@ -466,7 +466,7 @@ void cCarBuilderManager::Begin(int player, int world, int c)
     m_player = player;
     m_subState = 0;
     m_i30 = -1;
-    m_i18 = 0;
+    m_timer = 0.0f;
     int list = (m_mode == -1) ? m_world : 0;
     LoadPreBuiltCars();
 
@@ -876,6 +876,8 @@ void cCarBuilderManager::DisableMenuItems()
 }
 #include "PoolConstants.h"
 #include <math.h>
+#include "SecondaryControls.h"
+#include "SoundEffect.h"
 
 #define MAX(a, b)   (((a) > (b)) ? (a) : (b))   // [inferred], as in FlameTrail.cpp
 
@@ -1046,4 +1048,312 @@ void cCarBuilderManager::GetDriverPos(Vector &pos)
     }
     if (found == 0)
         pos = NowhereVec;
+}
+
+// cCarBuilderManager::Update(float, cSecondaryControls *)  (OG 0x00468350, 0xab0 bytes; PS2 0x0026de50) -- one frame of
+// the car builder. State 0 is the introduction, 1 the menu, 2 a brick being placed, 3 the end. Returns 1 when the car is
+// done, 2 to go back, otherwise 0.
+int cCarBuilderManager::Update(float dt, cSecondaryControls *controls)
+{
+    sEdgeControlData edge;
+    edge.buttons = edge.buttonEdge = edge.analog = edge.analogEdge = 0;
+    if (controls != 0) {
+        for (int i = 0; i <= 2; i++) {
+            if (controls->IsControllerActive(i))
+                edge.MergeControlData(*(sEdgeControlData *)controls->GetEdgeControlData(i));
+        }
+    }
+    cMouseControl *mouse = gTheGameManager.m_secondaryMgr->m_mouse;
+    if (mouse != 0)
+        mouse->SetCursorActive(0);
+
+    int result = 0;
+    int sound = -1;
+    int ready = m_menu.Update(dt);
+    switch (m_state) {
+    case 0:
+        if (!(m_subState & 1)) {
+            m_subState |= 1;
+            gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)3, -1.0f, m_player);
+            m_timer = 0.0f;
+        } else {
+            m_timer += dt;
+            if (m_timer > 20.0f || (edge.buttonEdge & 1)) {
+                m_timer = 0.0f;
+                m_state = 1;
+                m_menu.Show(m_iconTexture, 0);
+                gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)3, -1.0f, m_player);
+                m_subState |= 0x10;
+                sound = 0;
+            } else if ((edge.buttonEdge & 0x202) && m_i14) {
+                result = 2;
+            }
+        }
+        break;
+
+    case 1: {
+        int selectCar = 0;
+        int selectBrick = 0;
+        int selectSaved = 0;
+        if (ready) {
+            sScrollingMenuItem item;
+            m_menu.GetCurrentSelection(item);
+            if (item.type == 3 && m_brickMgr->numActiveBricks == 0)
+                selectBrick = 1;
+
+            int accept = edge.buttonEdge & 1;
+            int direction = 0;
+            if (!accept) {
+                if (edge.analog & 1) {
+                    direction = -1;
+                } else if (edge.analog & 2) {
+                    direction = 1;
+                } else if (mouse != 0 && mouse->m_active) {
+                    switch (m_menu.CheckMouseActivation(mouse)) {
+                    case 1:
+                        direction = -1;
+                        break;
+                    case 2:
+                        direction = 1;
+                        break;
+                    case 3:
+                        accept = 1;
+                        break;
+                    }
+                }
+            }
+
+            if (direction) {
+                if (direction == -1) {
+                    if (m_menu.MoveLeft())
+                        sound = 3;
+                } else {
+                    if (m_menu.MoveRight())
+                        sound = 3;
+                }
+                if (item.type == 1)
+                    selectCar = 1;
+                else if (item.type == 3)
+                    selectBrick = 1;
+                else if (item.type == 11)
+                    selectSaved = 1;
+            } else if (accept) {
+                if (item.type > 2 && item.value != 999) {
+                    if (item.type == 9) {
+                        if (item.value == 0) {
+                            sound = 0;
+                            if (m_subState & 4) {
+                                m_subState |= 8;
+                                m_brickMgr->CreateEscapeList();
+                                m_brickMgr->StoreOutCarCreationData(0);
+                                gpRaceData->m_players[m_player].m_carData = m_brickMgr->m_creation[0];
+                                m_carDisplay->SetNewCar(&gpRaceData->m_players[m_player].m_carData, CarBuilderCarPosition,
+                                                        Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0);
+                                m_menu.MoveDown(10);
+                            } else {
+                                gpRaceData->m_players[m_player].m_carData = *m_cars[m_i30];
+                                m_state = 3;
+                            }
+                            sBrickCreationWrapper &car = gpRaceData->m_players[m_player].m_carData;
+                            sBrickCreationBrick &chassis = car.m_bricks[car.m_lead - 1];
+                            m_brickMgr->uniqueBlocks->FindSeatPosition(chassis.uniqueId, chassis.rotation,
+                                                                       gpRaceData->m_players[m_player].m_seat, 0);
+                            gpRaceData->m_players[m_player].m_wheelData = &WheelData[gpRaceData->m_players[m_player].m_carData.m_f08];
+                        } else {
+                            sound = 2;
+                            m_menu.MoveUp();
+                            if ((m_subState & 4) && m_brickMgr->numActiveBricks == 20) {
+                                m_brickMgr->CycleThruActiveBricks(-1);
+                                m_brickMgr->RemoveCurrentBrick();
+                                m_state = 2;
+                                m_menu.HideText();
+                            }
+                        }
+                        gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)3, -1.0f, m_player);
+                    } else if (item.type == 10) {
+                        sound = 0;
+                        if (item.value == 0) {
+                            sCarCreationData *car = gpGameData->m_savedCars[m_world];
+                            int i;
+                            for (i = 0; i < 8; i++, car++) {
+                                if (car->m_lead == 0)
+                                    break;
+                            }
+                            if (i == 8) {
+                                m_menu.MoveDown(11);
+                                selectSaved = 1;
+                            } else {
+                                StoreBuildToSavedSlot(i);
+                                m_state = 3;
+                            }
+                        } else {
+                            m_state = 3;
+                        }
+                        gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)3, -1.0f, m_player);
+                    } else if (item.type == 11) {
+                        sound = 0;
+                        StoreBuildToSavedSlot(item.value);
+                        m_carDisplay->SetNewCar(&gpGameData->m_savedCars[m_world][item.value], CarBuilderCarPosition,
+                                                Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0);
+                        m_state = 3;
+                        gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)3, -1.0f, m_player);
+                    } else {
+                        if (item.type == 3) {
+                            sound = 5;
+                            m_brickMgr->PlaceCurrentBrick();
+                            DisableMenuItems();
+                            m_menu.MoveUp();
+                            m_brickMgr->DeselectCurrentBrick();
+                            gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)3, -1.0f, m_player);
+                        } else {
+                            sound = 7;
+                            m_brickMgr->ActivateANewBrick(item.value, 0);
+                            m_brickMgr->PositionCurrentBrickInBestPos(Vector(CarBuilderCarPosition), 0);
+                            m_state = 2;
+                            m_menu.HideText();
+                        }
+                        gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)3, -1.0f, m_player);
+                        if (m_brickMgr->numActiveBricks == 1)
+                            m_subState |= 0x400;
+                        else if (m_brickMgr->numActiveBricks == 2)
+                            m_subState |= 0x800;
+                        else
+                            m_subState |= 0x1000;
+                    }
+                } else {
+                    sound = 5;
+                    m_menu.MoveDown(-1);
+                    gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)3, -1.0f, m_player);
+                    switch (item.f04) {
+                    case 1:
+                        selectCar = 1;
+                        m_subState &= ~4;
+                        m_subState |= 0x20;
+                        break;
+                    case 2:
+                        m_subState |= 4;
+                        if (m_brickMgr->numActiveBricks == 0)
+                            m_subState |= 0x40;
+                        else
+                            m_subState |= 0x80;
+                        break;
+                    case 3:
+                        selectBrick = 1;
+                        m_subState |= 0x100;
+                        break;
+                    case 4:
+                    case 5:
+                    case 6:
+                    case 7:
+                    case 8:
+                        m_subState |= 0x200;
+                        break;
+                    }
+                }
+            } else if (edge.buttonEdge & 0x202) {
+                sound = 2;
+                if (item.type == 0) {
+                    if (m_i14)
+                        result = 2;
+                } else {
+                    if (item.type == 3) {
+                        m_brickMgr->DeactivateCurrentBrick();
+                        selectBrick = 0;
+                        DisableMenuItems();
+                    }
+                    m_menu.MoveUp();
+                    gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)3, -1.0f, m_player);
+                    if (item.type == 9 && (m_subState & 4) && m_brickMgr->numActiveBricks == 20) {
+                        m_brickMgr->CycleThruActiveBricks(-1);
+                        m_brickMgr->RemoveCurrentBrick();
+                        m_state = 2;
+                        m_menu.HideText();
+                    }
+                }
+            } else if ((edge.buttonEdge & 0xc) && (m_subState & 4) && m_brickMgr->numActiveBricks > 0
+                       && item.type != 3 && item.type != 9) {
+                sound = 9;
+                m_brickMgr->CycleThruActiveBricks((edge.buttonEdge & 8) ? 1 : -1);
+                m_brickMgr->RemoveCurrentBrick();
+                if (m_brickMgr->numActiveBricks == 1) {
+                    m_menu.MoveDown(3);
+                } else {
+                    m_state = 2;
+                    m_menu.HideText();
+                }
+                gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)3, -1.0f, m_player);
+            }
+
+            if (selectCar || selectBrick || selectSaved) {
+                sScrollingMenuItem selected;
+                m_menu.GetCurrentSelection(selected);
+                if (selectCar) {
+                    m_i30 = selected.value;
+                    m_carDisplay->SetNewCar(m_cars[m_i30], CarDisplayCarPosition,
+                                            Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0);
+                } else if (selectSaved) {
+                    m_carDisplay->SetNewCar(&gpGameData->m_savedCars[m_world][selected.value], CarBuilderCarPosition,
+                                            Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0);
+                } else {
+                    if (m_brickMgr->numActiveBricks != 0)
+                        m_brickMgr->DeactivateCurrentBrick();
+                    m_brickMgr->ActivateANewBrick(selected.value, 0);
+                    m_brickMgr->PositionCurrentBrickInBestPos(Vector(CarBuilderCarPosition), 0);
+                }
+            }
+        }
+        break;
+
+    }
+    case 2:
+        m_brickMgr->Update(dt, edge);
+        if (edge.buttonEdge & 1) {
+            int id = m_brickMgr->GetCurrentBrickUniqueID();
+            if (m_brickMgr->PlaceCurrentBrick()) {
+                sound = 7;
+                if (m_brickMgr->numActiveBricks >= 20) {
+                    GoBackToScrollingMenu();
+                } else {
+                    m_brickMgr->ActivateANewBrick(id, 0);
+                    m_brickMgr->PositionCurrentBrickInBestPos(Vector(CarBuilderCarPosition), 0);
+                    m_subState |= 0x1000;
+                }
+            } else {
+                sound = 2;
+            }
+        } else if (edge.buttonEdge & 0x202) {
+            sound = 8;
+            m_brickMgr->DeactivateCurrentBrick();
+            GoBackToScrollingMenu();
+        } else if (edge.buttonEdge & 0xc) {
+            if (m_brickMgr->PlaceCurrentBrick()) {
+                sound = 9;
+                m_brickMgr->CycleThruActiveBricks((edge.buttonEdge & 8) ? 1 : -1);
+                m_brickMgr->RemoveCurrentBrick();
+            } else {
+                sound = 2;
+            }
+        }
+        break;
+
+    case 3:
+        if (!(m_subState & 2)) {
+            m_subState |= 2;
+            gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)3, -1.0f, m_player);
+            m_menu.HideText();
+            m_timer = 0.0f;
+        } else {
+            m_timer += dt;
+            if (m_timer > 5.0f || (edge.buttonEdge & 1))
+                result = 1;
+        }
+        break;
+    }
+
+    if (sound != -1 && gTheGameManager.m_secondaryMgr->m_sounds[sound])
+        gTheGameManager.m_secondaryMgr->m_sounds[sound]->StartSound();
+    UpdateCameras(dt);
+    if (!(m_subState & 8))
+        SetBricksLeftText();
+    return result;
 }

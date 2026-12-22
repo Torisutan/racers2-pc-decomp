@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **64.2 %** of game code bytes `###################...........`  
-Byte-identical: **83.0 %** of game functions `#########################.....`
+Byte-identical: **64.7 %** of game code bytes `###################...........`  
+Byte-identical: **83.1 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,991 (83.0 %) | 678,325 (64.2 %) |
-| Reimplemented, accepted near-match | 55 | 37,576 |
-| Written, not yet byte-identical | 127 | 145,573 |
-| Not yet written | 1,042 | 195,152 |
+| Byte-identical with the original | 5,993 (83.1 %) | 683,489 (64.7 %) |
+| Reimplemented, accepted near-match | 61 | 47,371 |
+| Written, not yet byte-identical | 122 | 134,712 |
+| Not yet written | 1,039 | 191,054 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 7 / 0 / 14
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,431
 
 <details><summary>Per source file</summary>
 
@@ -168,7 +168,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/leaguetracks/LeagueTracks.cpp` | 13/13 | 100.0 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 33/33 | 100.0 % |
 | `src/legocheats/LegoCheats.cpp` | 13/13 | 100.0 % |
-| `src/legomechracer/LegoMechRacer.cpp` | 39/40 | 54.7 % |
+| `src/legomechracer/LegoMechRacer.cpp` | 40/40 | 100.0 % |
 | `src/legomessages/LegoObjectMessages.cpp` | 28/28 | 100.0 % |
 | `src/legonormalracer/LegoNormalRacer.cpp` | 34/34 | 100.0 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
@@ -257,7 +257,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/screenfades/ScreenFades.cpp` | 7/7 | 100.0 % |
 | `src/screenprint/ScreenPrint.cpp` | 10/10 | 100.0 % |
 | `src/sea/Sea.cpp` | 13/15 | 37.0 % |
-| `src/secondaries/Secondaries.cpp` | 70/76 | 58.5 % |
+| `src/secondaries/Secondaries.cpp` | 71/76 | 77.6 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 11/11 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 8/8 | 100.0 % |
 | `src/selectcar/SelectCar.cpp` | 42/42 | 100.0 % |
@@ -319,13 +319,13 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponBloodhound.cpp` | 39/41 | 78.6 % |
 | `src/weapons/WeaponCorkScrew.cpp` | 44/44 | 100.0 % |
 | `src/weapons/WeaponIcespikes.cpp` | 27/28 | 80.1 % |
-| `src/weapons/WeaponNemesis.cpp` | 32/32 | 100.0 % |
+| `src/weapons/WeaponNemesis.cpp` | 32/34 | 54.3 % |
 | `src/weapons/WeaponOilslick.cpp` | 17/18 | 61.5 % |
 | `src/weapons/WeaponPickups.cpp` | 22/22 | 100.0 % |
 | `src/weapons/WeaponShockwave.cpp` | 40/41 | 90.9 % |
 | `src/weapons/WeaponSlizer.cpp` | 65/69 | 72.7 % |
 | `src/weapons/WeaponStealth.cpp` | 30/30 | 100.0 % |
-| `src/weapons/WeaponThunderBall.cpp` | 19/19 | 100.0 % |
+| `src/weapons/WeaponThunderBall.cpp` | 19/20 | 48.8 % |
 | `src/weapons/WeaponsManager.cpp` | 39/39 | 100.0 % |
 | `src/world/World.cpp` | 3/3 | 100.0 % |
 

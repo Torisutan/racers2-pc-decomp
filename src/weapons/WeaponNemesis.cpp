@@ -15,6 +15,8 @@ static float NemesisSliceAngle = (PI + PI) * 0.0625f;   // 0x00575260
 const float cWeaponNemesis::m_GrowTime = 2.0f;      // 0x00533834
 const float cWeaponNemesis::m_ReleaseTime = 6.0f;   // 0x00533838
 const float cWeaponNemesis::m_FadeTime = 3.0f;      // 0x0053383c
+const float NemesisLargestSize = 1.3f;              // 0x00533840 [inferred]
+const float NemesisFullSize = 0.4f;                 // 0x00533844 [inferred]
 
 // cWeaponNemesis::GetObjectSize()  (OG 0x00486c30; PS2 cWeaponNemesis::GetObjectSize) -- the object size.
 int cWeaponNemesis::GetObjectSize()
@@ -79,7 +81,7 @@ void cWeaponNemesis::UseWeapon()
         *pf = f;
     }
     f188 = 1;
-    m_i194 = 0;
+    m_stateTime = 0;
     m_origin = *m_target->GetPosition();
     m_f1a4 = 0;
     m_f1b4 = 0;
@@ -87,7 +89,7 @@ void cWeaponNemesis::UseWeapon()
     m_origin.y += 2.0f;
     m_f1bc = 0;
     m_f1ac = 0;
-    m_f1b0 = 0;
+    m_firstPicture = 0;
     m_growRate = 0.4f / m_GrowTime;
     for (int i = 6; i >= 0; i--) {
         cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
@@ -262,4 +264,217 @@ void cWeaponNemesis::InitialiseObject()
     }
 
     m_control.SetFlags13_20(4);
+}
+
+#include "RenderObject.h"
+#include "GameControl.h"       // gTheGameManager
+#include "EffectsManager.h"
+#include "CarSmoke.h"
+#include "ControlData.h"
+
+// cWeaponNemesis::UpdateObject(float)  (OG 0x004878b0, 0x551 bytes; PS2 0x002df430) -- turn the rings, and let the
+// tornado grow (2), hang behind its racer until he lets it go or it hits him (3), run free (4) and fade (5). The
+// howl follows its size, and it smokes.
+int cWeaponNemesis::UpdateObject(float dt)
+{
+    int result = cLegoWeapon::UpdateObject(dt);
+    if (state < 5)
+        return result;
+
+    m_f1b8 += dt * 2.0f;
+    m_f1b4 += dt;
+    m_f1bc += dt * 2.6f;
+    m_f1ac += dt * 15.0f;
+    if (m_f1ac > 1.0f) {
+        m_f1ac -= 1.0f;
+        m_firstPicture++;
+        if (m_firstPicture > 15)
+            m_firstPicture = 0;
+    }
+
+    if (_unk4594 & 1) {
+        Vector pos = *m_target->m_mobile->GetPosition();
+        Vector behind(0.0f, 0.0f, -3.0f);
+        Matrix rotation;
+        rotation = *m_target->GetOrientation();
+        behind *= rotation;
+        pos += behind;
+        m_origin = pos;
+    }
+
+    for (int i = 6; i >= 0; i--)
+        m_angles[i] += (float)(i + 6) * dt * 1.1f;
+
+    switch (f188) {
+    case 3:
+        m_stateTime += dt;
+        if (m_stateTime > m_ReleaseTime) {
+            sNemesisHit hit;
+            hit.m_direct = 1;
+            hit.m_strength = 15.0f;
+            hit.m_direction = Vector(0.0f, 0.0f, 0.0f);
+            m_target->HitRacerWithWeapon(m_kind, 0.0f, &hit);
+            f188 = 5;
+            m_stateTime = 0;
+            m_growRate = m_f1a4 / m_FadeTime;
+        }
+        if (!m_target->GetControlData(0)->m_driving.useWeapon) {
+            f188 = 4;
+            _unk4594 &= ~1;
+            m_sounds[3]->StartSound();
+        }
+        break;
+    case 4:
+        m_stateTime += dt;
+        if (m_f1a4 < NemesisLargestSize) {
+            m_f1a4 += dt * m_growRate;
+            if (m_f1a4 > NemesisLargestSize)
+                m_f1a4 = NemesisLargestSize;
+        }
+        if (m_stateTime > m_ReleaseTime) {
+            f188 = 5;
+            m_stateTime = 0;
+            m_growRate = m_f1a4 / m_FadeTime;
+        }
+        break;
+    case 5:
+        if (m_stateTime == 0.0f)
+            m_sounds[2]->StartSound();
+        m_stateTime += dt;
+        m_f1a4 -= dt * m_growRate;
+        if (m_stateTime > m_FadeTime)
+            DeactivateWeapon();
+        break;
+    default:
+        f188 = 2;
+    case 2:
+        m_stateTime += dt;
+        m_f1a4 += dt * m_growRate;
+        if (m_stateTime > m_GrowTime) {
+            f188 = 3;
+            m_stateTime = 0;
+        }
+        break;
+    }
+
+    float size = m_f1a4 / NemesisLargestSize;
+    float volume = size * 0.5f + 0.5f;
+    m_sounds[1]->SetPitch(size * 1.5f + 0.5f);
+    m_sounds[1]->SetVol(volume, volume);
+
+    Vector smoke = m_origin;
+    float spread = m_f1a4 * 0.5f;
+    smoke.x += cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat(-spread, spread);
+    cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+    smoke.y += random->GetCriticalRandFloat(m_f1a4 * 1.5f);
+    smoke.z += cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat(-spread, spread);
+    ((cEffectCarSmoke *)gTheGameManager.m_effectsMgr->carSmoke)->MakeSmokeMask(smoke, m_f1a4 * 1.5f, 0xffff9030);
+    SetPosition(m_origin);
+    return 1;
+}
+
+// cWeaponNemesis::Render()  (OG 0x004882e0, 0x575 bytes; PS2 0x002dfef0) -- the tornado is a stack of eight rings
+// that get wider and wobble, joined by seven bands of quads; a short piece of a second band turns around each of the
+// first seven rings (as cBonusVortex::Render). Until it is let go it hangs three units behind its racer.
+void cWeaponNemesis::Render()
+{
+    if (state == 5 && f188 != 1) {
+        Vector centre;
+        if (_unk4594 & 1) {
+            Vector pos = m_target->m_mobile->m_renderObject->m_position;
+            Vector behind(0.0f, 0.0f, -3.0f);
+            Matrix rotation;
+            rotation = *m_target->GetOrientation();
+            behind *= rotation;
+            pos += behind;
+            centre = pos;
+        } else {
+            centre = *GetPosition();
+        }
+
+        static Vector WhorlCentreLevels[8];    // 0x00575268
+        static Vector WhorlPoints[8][16];      // 0x00574a28
+        static Vector CirclePoints[7][14];     // 0x005744e0
+        int i, j;
+
+        float scale = m_f1a4 / NemesisFullSize;
+        if (scale > 1.0f)
+            scale = 1.0f;
+        for (i = 0; i < 8; i++) {
+            float height = (float)i;
+            float sway = (float)(i + 1) * 0.2f * scale;
+            float angle = height * 0.6f + m_f1b4;
+            WhorlCentreLevels[i].x = (float)cos(angle) * sway;
+            WhorlCentreLevels[i].z = (float)sin(angle) * sway;
+            WhorlCentreLevels[i].y = height * m_f1a4 * 0.8f;
+            WhorlCentreLevels[i] += centre;
+        }
+
+        float size = m_f1a4;
+        for (i = 0; i < 8; i++) {
+            const Vector &middle = WhorlCentreLevels[i];
+            const float *whispAngle = &m_angles[i];
+            float radius = size * 0.3f;
+            size *= 1.5f;
+            float angle = m_f1b8;
+            float wobble = m_f1bc;
+            Vector *point = WhorlPoints[i];
+            for (j = 0; j < 16; j++, point++) {
+                point->x = (float)cos(angle) * radius + middle.x;
+                point->y = (float)cos(wobble) * radius * 0.1f + middle.y;
+                point->z = (float)sin(angle) * radius + middle.z;
+                angle += NemesisSliceAngle;
+                wobble += NemesisSliceAngle;
+            }
+            if (i != 7) {
+                point = CirclePoints[i];
+                radius = radius * 1.1f + 0.2f;
+                angle = *whispAngle;
+                wobble = m_f1bc;
+                float height = radius * 0.2f;
+                float toRadians = PI * (1.0f / 180.0f);
+                float step = toRadians * 15.0f;
+                for (j = 0; j < 7; j++) {
+                    point->x = (float)cos(angle) * radius * 1.1f + middle.x;
+                    point->y = (float)cos(wobble) * radius * 0.1f + middle.y;
+                    point->z = (float)sin(angle) * radius * 1.1f + middle.z;
+                    point++;
+                    *point = point[-1];
+                    point->y += height;
+                    point++;
+                    angle += step;
+                    wobble += step;
+                }
+            }
+        }
+
+        for (i = 0; i < 7; i++) {
+            sRenderQuad *quad = m_ringQuads[i];
+            for (j = 0; j < 16; j++, quad++) {
+                int next = j + 1;
+                if (next >= 16)
+                    next = 0;
+                quad->v[0].pos = WhorlPoints[i][j];
+                quad->v[2].pos = WhorlPoints[i + 1][j];
+                quad->v[1].pos = WhorlPoints[i][next];
+                quad->v[3].pos = WhorlPoints[i + 1][next];
+                quad->m_material = m_textures[(m_firstPicture + j) % 16];
+                cRenderer *renderer = gpRenderer;
+                renderer->device->DrawBatch(3, 0, quad, 0x64);
+            }
+        }
+
+        for (i = 0; i < 7; i++) {
+            sRenderQuad *quad = m_whispQuads[i];
+            Vector *point = CirclePoints[i];
+            for (j = 0; j < 6; j++, quad++, point += 2) {
+                quad->v[0].pos = point[0];
+                quad->v[1].pos = point[2];
+                quad->v[2].pos = point[1];
+                quad->v[3].pos = point[3];
+                cRenderer *renderer = gpRenderer;
+                renderer->device->DrawBatch(3, 0, quad, 0x64);
+            }
+        }
+    }
 }

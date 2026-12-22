@@ -70,7 +70,7 @@ public:
     int           m_player;                 // +0x000c player record index (SetUpMiniFig's appearance)
     int           m_subState;               // +0x0010 GetState's out-param
     int           m_i14;                    // +0x0014 zeroed by the ctor
-    int           m_i18;                    // +0x0018
+    float         m_timer;                  // +0x0018 seconds in state 0 or 3 (Update adds dt at 0x468422) [inferred]
     struct cFont *m_font;                   // +0x001c Initialise's font
     cBrickManager *m_brickMgr;              // +0x0020 the brick manager being built into
     cCarDisplay  *m_carDisplay;             // +0x0024

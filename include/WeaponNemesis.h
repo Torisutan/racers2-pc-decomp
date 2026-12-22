@@ -40,6 +40,8 @@ struct cWeaponNemesis : cLegoWeapon {
     // slot 4 -- the pointer dword at .rdata 0x005338a8 (vtable base 0x00533898 + 0x10) is the ONLY
     // file-backed dword in the image equal to 0x00486c60, i.e. the vtable is its sole entry.
     void  InitialiseObject();           // 0x00486c60
+    int   UpdateObject(float dt);       // 0x004878b0
+    void  Render();                     // 0x004882e0
     void  ShutDownObject();            // 0x00487690 (slot 7) base + stop 4 sounds + unload 6+16 textures
     // 0x00487860 (PS2 DeactivateWeapon__14cWeaponNemesisFv 0x002df360). RE-ATTRIBUTED 2026-08-13 (tick 13x):
     // this address was filed as `src/unknown/tu_00487860.cpp` under an invented `cUnk487860::Activate`, on
@@ -57,12 +59,12 @@ struct cWeaponNemesis : cLegoWeapon {
     // InitialiseObject (PS2 0x002de080) fills them as 7 rows x 16 and 7 rows x 6 (row strides 0x700 /
     // 0x2a0). Dimensions from those loops; names [inferred].
     // +0x194..+0x1d8: what UseWeapon 0x00487730 sets up. Names [inferred].
-    int            m_i194;                // +0x194  UseWeapon 0
+    float          m_stateTime;           // +0x194  seconds in the present state (f188); UseWeapon 0 [inferred]
     Vector         m_origin;              // +0x198  UseWeapon: the racer's position, raised 2.0 in y
     float          m_f1a4;                // +0x1a4  UseWeapon 0
     float          m_growRate;            // +0x1a8  UseWeapon 0.4f / m_GrowTime
     float          m_f1ac;                // +0x1ac  UseWeapon 0
-    float          m_f1b0;                // +0x1b0  UseWeapon 0
+    int            m_firstPicture;        // +0x1b0  Render 0x00488705 adds it to the column of the ring picture; UseWeapon 0 [inferred]
     float          m_f1b4;                // +0x1b4  UseWeapon 0
     float          m_f1b8;                // +0x1b8  UseWeapon 0
     float          m_f1bc;                // +0x1bc  UseWeapon 0

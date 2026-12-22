@@ -123,6 +123,9 @@ typedef char _chk_cLight_size[(sizeof(cLight) == 0x3c) ? 1 : -1];
 struct sInitAmbientLight : sInitCObject {
     cRGBA m_colour;                      // +0x34 [inferred] name
     sInitAmbientLight(const cRGBA &colour, int ctl) : sInitCObject(ctl), m_colour(colour) {}
+    // [inferred] The record cSecondaryManager::StartFrontEnd builds at 0x00429b50: control word through its constructor.
+    sInitAmbientLight(const cRGBA &colour)
+        : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24("")), m_colour(colour) {}
 };
 
 // The object keeps a copy of its init data and has no renderer light (PC 0x00500150; size 0x90).
@@ -169,6 +172,10 @@ struct cPointLight : cObject, cLight {
 struct sInitDirectionalLight : sInitCObject {
     sColour ambient, diffuse, specular;  // +0x34, +0x44, +0x54
     Vector direction;                    // +0x64
+    // [inferred] As sInitPointLight; the cObject part is copied twice at 0x00429c2c, so it comes in by value.
+    sInitDirectionalLight(const sColour &ambientColour, const sColour &diffuseColour, const sColour &specularColour,
+                          const Vector &dir, sInitCObject base)
+        : sInitCObject(base), ambient(ambientColour), diffuse(diffuseColour), specular(specularColour), direction(dir) {}
 };
 
 struct cDirectionalLight : cObject, cLight {

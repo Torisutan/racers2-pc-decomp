@@ -124,7 +124,7 @@ struct sUniqueBlockRotation {        // 0x28, four per record (one per 90-degree
 };
 struct sUniqueBlockData {
     int    active;                  // +0x000 (AddName: 0) -> IsBlockActive
-    char   name[0x80];              // +0x004 model path (AddName memcpy 0x80) -> GetName
+    sFileName name;                 // +0x004 model path -> GetName; the type from its ctor call 0x00408f95
     int    index;                   // +0x084 the record's own number, InitialiseUniqueModelBlocks 0x00404c48 [inferred]
     int    type;                    // +0x088 brick-dir index -> GetName's outType
     sUniqueBlockRotation rot[4];    // +0x08c
@@ -136,8 +136,43 @@ struct sUniqueBlockData {
 typedef char _chk_sUniqueBlockData_size[(sizeof(sUniqueBlockData) == 0x13c) ? 1 : -1];
 typedef char _chk_sUniqueBlockData_scale[(offsetof(sUniqueBlockData, scale) == 0x12c) ? 1 : -1];
 
+// The spawn record of cLegoUniqueBlocks: read off cGameManager::CreateInGameManagers 0x00408e1f..0x00408fcc, which builds
+// it and expands the constructor below. Names follow the class's members [inferred].
+struct sInitUniqueBlocks : sInitCObject {
+    sFileName ubFileName;                       // +0x034
+    sFileName maskFile1;                        // +0x0b4
+    sFileName maskFile2;                        // +0x134
+    struct sBrickCreationWrapper **cars1;       // +0x1b4
+    int       numCars1;                         // +0x1b8
+    struct sBrickCreationWrapper **cars2;       // +0x1bc
+    int       numCars2;                         // +0x1c0
+    int       modelMode;                        // +0x1c4
+    int       useCollision;                     // +0x1c8
+    float     progressFrom;                     // +0x1cc
+    float     progressTo;                       // +0x1d0
+
+    // PS2 builds the mask names, reads the number of cars and then builds the cObject part: the record comes first here.
+    // The defaults are read off the same place; the caller sets the progress afterwards.
+    sInitUniqueBlocks(const sInitCObject &base, const sFileName &ubFile, struct sBrickCreationWrapper **firstCars, int numFirstCars,
+                      const sFileName &mask1 = sFileName(""), const sFileName &mask2 = sFileName(""),
+                      struct sBrickCreationWrapper **secondCars = 0, int numSecondCars = 0, int mode = 0,
+                      int collision = 0, float from = -1.0f, float to = -1.0f)
+        : sInitCObject(base), ubFileName(ubFile), maskFile1(mask1), maskFile2(mask2), cars1(firstCars),
+          numCars1(numFirstCars), cars2(secondCars), numCars2(numSecondCars), modelMode(mode),
+          useCollision(collision), progressFrom(from), progressTo(to) {}
+};
+
+extern sFileName UniqueBrickNamesFile;   // 0x005538c8
+
 class cLegoUniqueBlocks : public cObject {
 public:
+    // Header inline: expanded at 0x00408ed4.
+    cLegoUniqueBlocks(sInitUniqueBlocks *init)
+        : cObject(9, init, 0), m_gridSize(0.4f), m_gridHeight(0.16f), m_ubFileName(init->ubFileName),
+          m_maskFile1(init->maskFile1), m_maskFile2(init->maskFile2), m_cars1(init->cars1), m_numCars1(init->numCars1),
+          m_cars2(init->cars2), m_numCars2(init->numCars2), m_modelMode(init->modelMode),
+          m_useCollision(init->useCollision), m_progressFrom(init->progressFrom), m_progressTo(init->progressTo) {}
+
     // LAYOUT 03.12.2026; sizeof 0x27a10 = GetObjectSize. Names [inferred].
     float  m_gridSize;              // +0x058 GetPointOnGridFromRenderGroup: grid pitch [inferred]
     float  m_gridHeight;            // +0x05c the same upwards: fdiv/fmul in GridAlignUniqueModel 0x004053b5, 0x00405531 [inferred]

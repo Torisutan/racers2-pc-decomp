@@ -98,6 +98,14 @@ struct cRandomWrapper {
             return low;
         return low + a0.GetScaledRand(high - low);
     }
+    // [inferred] overload: 0 up to `scale`, always 0 while m_randomEnabled is clear; inlined in cWeaponNemesis::UpdateObject
+    // 0x004878b0 and cWeaponCorkScrew::UpdatePhysics 0x004857b0.
+    float GetCriticalRandFloat(float scale)
+    {
+        if (m_randomEnabled == 0)
+            return 0.0f;
+        return a0.GetScaledRand(scale);
+    }
     // [inferred] overload: 0 up to `scale`; inlined in cWaterSheet::Drop 0x004f7690.
     float GetNonCriticalRandFloat(float scale) { return a1.GetScaledRand(scale); }
     // [inferred] overload: between `low` and `high`, the twin of GetCriticalRandFloat(low, high); both limits are copied before

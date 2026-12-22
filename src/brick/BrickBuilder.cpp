@@ -54,7 +54,7 @@
 #include "LegoCar.h"            // gLegoWheelModelFileNames
 
 // The brick list of each world, its list of special bricks, and the list used in every world.
-static sFileName UniqueBrickNamesWorldSpecific[5] = {   // 0x00553140
+sFileName UniqueBrickNamesWorldSpecific[5] = {   // 0x00553140
     sFileName("game data\\objects\\bricks\\UniqueBricksSandy.txt"),
     sFileName("game data\\objects\\bricks\\UniqueBricksArctic.txt"),
     sFileName("game data\\objects\\bricks\\UniqueBricksAdventure.txt"),

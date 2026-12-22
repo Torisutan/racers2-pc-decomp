@@ -36,15 +36,6 @@ void operator delete(void *p);// 0x004a41b0
 // shifts nothing. NOTE: the `cTBAimSource` view above is the SAME +0x58 subobject this MI now names
 // (cMobilePhysics); it is retained as a placeholder-virtual view because only its slot 5 is vcalled and
 // cMobilePhysics's virtual slot order is unattested (see the vein memory's Phase B note).
-// The 4-byte beam colour (+0x210/+0x214). Same four fields as Overlay.h's cBGRA and Explosion.h's
-// cExplBGRA, but with the component ctor ActivateWeapon builds its by-value temporaries with.
-struct cTBColour {
-    unsigned char b, g, r, a;
-    cTBColour() {}
-    cTBColour(unsigned char b_, unsigned char g_, unsigned char r_, unsigned char a_)
-    { b = b_; g = g_; r = r_; a = a_; }
-};
-
 // 03.12.2026 (raw cleanup): now on its REAL cLegoWeapon base (cLegoWeapon : cGeneralMobileFadable has no
 // dtor of its own, so the dtor still tail-jmps ~cGeneralMobile). Own data +0x194..+0x257, object size
 // 0x258 (GetObjectSize). Offsets read off the PC bodies (== PS2 twins); names [inferred].
@@ -53,13 +44,13 @@ struct cWeaponThunderBall : cLegoWeapon {
     static const float m_ThunderBuildTime;   // 0x00533e64
     static const float m_ThunderFireTime;    // 0x00533e68
     char          _pad194[0x19c - 0x194];   // +0x194
-    int           m_i19c;          // +0x19c  zeroed by UseWeapon. TODO
+    float         m_timer;         // +0x19c  seconds since the shot started to build [inferred]
     float         m_radius;        // +0x1a0  blast radius (2.0f on activate; cull + hit sphere)
     char          _pad1a4[0x1a8 - 0x1a4];   // +0x1a4
-    float         m_buildTimer;    // +0x1a8  1.2f on fire
-    int           m_i1ac;          // +0x1ac  zeroed on fire. TODO
+    float         m_growth;        // +0x1a8  added to the radius every step once fired; 1.2f, shrinks by 2% a step [inferred]
+    float         m_brightness;    // +0x1ac  0..1, scales the colours and the damage [inferred]
     int           m_stage;         // +0x1b0  0 idle, 2 on fire
-    int           m_i1b4;          // +0x1b4  2 on fire. TODO
+    int           m_release;       // +0x1b4  2 while the button is held, 1 let go after a second, 0 let go before [inferred]
     int           m_i1b8;          // +0x1b8  zeroed on activate. TODO
     int           m_hit[8];        // +0x1bc  per-racer "already shocked this discharge" (gpRaceData order)
     cRenderGroup *m_renderGroup;   // +0x1dc  effect render group (ShutDownObject deletes it)
@@ -68,13 +59,14 @@ struct cWeaponThunderBall : cLegoWeapon {
     int           m_texture2;      // +0x1e8
     int           m_texture1;      // +0x1ec
     char          _pad1f0[0x210 - 0x1f0];   // +0x1f0
-    cTBColour     m_colourA;       // +0x210
-    cTBColour     m_colourB;       // +0x214
+    cBGRA         m_colourA;       // +0x210  the blast ring's inner and
+    cBGRA         m_colourB;       // +0x214  outer colour
     Vector        m_centre;        // +0x218  ball centre (snapshotted from the owner's mobile on fire)
     Vector        m_rotation;      // +0x224  ball rotation angles (RenderDirectly) [inferred]
-    char          _pad230[0x24c - 0x230];   // +0x230
-    int           m_soundA;        // +0x24c  sound handle
-    int           m_soundB;        // +0x250  sound handle
+    Vector        m_rotationStep;  // +0x230  added to m_rotation every step [inferred]
+    char          _pad23c[0x24c - 0x23c];   // +0x23c
+    cSoundEffect *m_soundA;        // +0x24c  the blast
+    cSoundEffect *m_soundB;        // +0x250  the early release
     cSoundEffect *m_fireSink;      // +0x254  looping fire sound/effect: slot 13 on fire, StopSound'd on shutdown
 
     cWeaponThunderBall(sInitLegoWeapon *init);   // 0x0048e4f0 (PS2 __ct__18cWeaponThunderBallFP15sInitLegoWeapon)
@@ -91,6 +83,8 @@ struct cWeaponThunderBall : cLegoWeapon {
     void  DeactivateWeapon();                  // 0x0048f190
     int   GetObjectSize();              // 0x0048e510 (PS2 GetObjectSize; ICF fold w/ cKillSphereSupervisor) return 0x258
     float GetTotalWeaponEffectTime();   // 0x0048e520 (PS2 GetTotalWeaponEffectTime) m_ThunderBuildTime + m_ThunderFireTime
+    int   UpdateObject(float dt);       // 0x0048f1d0 (PS2 0x00301890, slot 6)
+    void  GenerateVertices(float radius, int mode);   // 0x0048f850 (PS2 0x003022d0) [declared-only]
     int   RadiusCollisionCheck(int stage, int damage);   // 0x0048f710 (PS2 0x302050)
     void  RenderDirectly(void *ctx);    // 0x0048fc80 (PS2 0x003026f0)
     void  Render();                     // 0x0048fbf0 (PS2 Render__18cWeaponThunderBallFv 0x302670)

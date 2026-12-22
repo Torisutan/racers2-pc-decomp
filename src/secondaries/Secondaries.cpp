@@ -1618,6 +1618,268 @@ cSecondaryManager::cSecondaryManager(sInitSecondaryManager *init)
 #include "Pause.h"          // g_pauseMode
 #include "MenuCtor.h"       // cMenuManager::NotifyLoadSaveHasFinished
 
+#include "RaceControl.h"      // cRaceManager
+#include "BattleManager.h"    // cBattleManager
+#include "NetworkControl.h"   // cNetworkControl
+#include "BonusGames.h"       // cBonusGameManager
+#include "Foyer.h"            // cFoyerManager
+
+#include "Patches.h"            // DefaultState
+#include "BrickBuilder.h"       // the lists of unique bricks
+#include "LoadingScreens.h"
+#include "ReverbArea.h"
+#include "GameLoopTimeController.h"   // GetLoopTimeController
+
+// cSecondaryManager::StartFrontEnd(int)  (OG 0x004297d0, 0xb05 bytes; PS2 0x002a5f20) -- load everything the menus and the
+// two builders show, behind a loading screen. world = -1: the whole front end; 0 to 4: only the car builder of that world.
+void cSecondaryManager::StartFrontEnd(int world)
+{
+    m_frontEndLoaded = 1;
+    m_i68 = world;
+    gpRenderer->SetVideoRAMScheme(gpGameData->_unk21c);
+    gpRenderer->SetLoadingState(0);
+    gOverlayManager.SetNumLayersOnTop(2);
+
+    cLoadingScreensManager *loading = gTheGameManager.m_loadingScreensMgr;
+    loading->Begin(1);
+    if (!gpRenderer->SetLoadingState(2))
+        RequestExitGame();
+    loading->Update(1);
+    gpRenderer->SetLoadingState(1);
+
+    m_camera->SetCameraActive();
+    cSoundInterface::GetSoundSystem(1)->ListenerAdd(&m_camera->m_objName, m_camera);
+    cSoundInterface::GetSoundSystem(1)->MasterSetReverb(0.0f, 0.0f);
+    if (gTheGameManager.m_reverbAreaMgr != 0)
+        gTheGameManager.m_reverbAreaMgr->Reset();
+    cMobilePhysics::ChangeGravity(0.0f);
+
+    gTheGameManager.LoadEverPresentThings(1);
+    loading->SetLoadingProgress(0.05f);
+    loading->Update(0);
+    gTheGameManager.m_overlayTextureMgr->LoadMouseCursorTextures();
+    loading->SetLoadingProgress(0.1f);
+    loading->Update(0);
+    gTheGameManager.m_bodypartMgr->CacheAllTheThingsThatNeedCaching();
+    loading->SetLoadingProgress(0.2f);
+    loading->Update(0);
+    gTheGameManager.m_npcTextMgr->LoadNPCs(-1);
+    loading->SetLoadingProgress(0.3f);
+    loading->Update(0);
+
+    int i;
+    sInitCObject object(0, String24("NoName"), String24(""));
+    sInitCamera cameraInit(object, cRect(0, 0, 0, 0), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f),
+                           Vector(0.0f, 0.0f, 0.0f), 0, 0, 0, 0, 1, 0.01f);
+    for (i = 0; i < 3; i++) {
+        m_cameras3D[i] = new cCamera(&cameraInit);
+        m_cameras3D[i]->InitialiseObject();
+        m_cameras3D[i]->m_control.SetFlag22(1);
+        m_cameras3D[i]->_unk1c8 = -1;
+        m_cameras3D[i]->m_active = 0;
+        m_cameras3D[i]->_unk318 = 0;
+        m_cameras3D[i]->_unk1ac = 128.0f;
+    }
+    loading->SetLoadingProgress(0.32f);
+    loading->Update(0);
+
+    sInitLegoMiniFig figInit(0, 5, 0, 0, 0, NoName);
+    m_miniFig = new cLegoMiniFig(figInit);
+    m_miniFig->InitialiseObject();
+    loading->SetLoadingProgress(0.33f);
+    loading->Update(0);
+
+    sInitAmbientLight ambientInit(cRGBA(0x96, 0x96, 0x96, 0xff));
+    m_ambientLight = new cAmbientLight(&ambientInit);
+    m_ambientLight->InitialiseObject();
+
+    sInitDirectionalLight lightInit(sColour(0.5f, 0.5f, 0.5f, 1.0f), sColour(1.0f, 1.0f, 1.0f, 1.0f),
+                                    sColour(0.5f, 0.5f, 0.5f, 1.0f), Vector(0.0f, -1.0f, 0.0f), DefaultState);
+    for (i = 0; i < 3; i++) {
+        m_dirLights[i] = new cDirectionalLight(&lightInit);
+        m_dirLights[i]->InitialiseObject();
+        m_dirLights[i]->SwitchLight(0);
+    }
+    loading->SetLoadingProgress(0.34f);
+    loading->Update(0);
+
+    sFileName noFile("");
+    const sFileName *mask1;
+    const sFileName *mask2 = &noFile;
+    if (world < 0) {
+        mask1 = &UniqueBrickNamesFile;
+    } else {
+        mask1 = &UniqueBrickNamesGeneric;
+        mask2 = &UniqueBrickNamesWorldSpecific[world];
+    }
+
+    sCarCreationData *savedCars[5 * 8];
+    int numSavedCars = 0;
+    for (i = 0; i < 5; i++) {
+        if (i == world || world == -1) {
+            for (int j = 0; j < 8; j++)
+                savedCars[numSavedCars++] = &gpGameData->m_savedCars[i][j];
+        }
+    }
+    sInitCObject blocksObject(2, String24("NoName"), String24(""));
+    sInitUniqueBlocks blocksInit(blocksObject, UniqueBrickNamesFile,
+                                 m_carCreationData, 46, *mask1, *mask2, savedCars, numSavedCars, 1, 1);
+    blocksInit.progressFrom = 0.34f;
+    blocksInit.progressTo = 0.7f;
+    m_uniqueBlocks = new cLegoUniqueBlocks(&blocksInit);
+    m_uniqueBlocks->InitialiseObject();
+
+    m_carBuilder->Initialise(gTheGameManager.m_fontMgr->m_fonts[1], world);
+    loading->SetLoadingProgress(0.8f);
+    loading->Update(0);
+    if (world == -1) {
+        m_charBuilder->Initialise(gTheGameManager.m_fontMgr->m_fonts[1]);
+        loading->SetLoadingProgress(0.9f);
+        loading->Update(0);
+        gTheGameManager.m_overlayTextureMgr->LoadPlayerFaceTextures(0);
+        loading->SetLoadingProgress(0.95f);
+        loading->Update(0);
+        m_background->Begin();
+        m_circularThing->Begin();
+        LoadLanguageStrings();
+    }
+    cSoundInterface::GetSoundSystem(1)->UpLoadAllSounds();
+    loading->SetLoadingProgress(1.0f);
+    loading->Update(0);
+    gTheGameManager.m_loadingScreensMgr->End();
+
+    if (!gpRenderer->SetLoadingState(2))
+        RequestExitGame();
+    ResetCameraViewport();
+    gpGameData->_unk21c = gpRenderer->GetVideoRAMScheme();
+    m_mouse->Begin();
+    cSoundInterface::GetSoundSystem(1)->MasterPauseSounds(0);
+    gTheGameManager.PlayMusic(0, 1);
+    GetLoopTimeController().ResetTimer(0);
+}
+
+// cSecondaryManager::UpdateMenu(sEdgeControlData *, float)  (OG 0x00427eb0, 0x382 bytes; PS2 0x002a25e0) -- update the
+// menus and do what the chosen item asks for: start or restart the race, open a builder, leave the game.
+void cSecondaryManager::UpdateMenu(sEdgeControlData *control, float dt)
+{
+    int gameMode;
+    cSecondaryControls *controls = 0;
+    if (control == 0) {
+        if (g_pauseMode.m_active)
+            m_controls->ReadSecondaryControllerData(-1);
+        controls = m_controls;
+    }
+    if (controls != 0)
+        m_cheatDetector->Update(controls);
+
+    switch (gTheGameManager.m_menuMgr->UpdateMenu(dt, 0, control, controls)) {
+    case 1:
+        StartTheRace(0);
+        break;
+    case 2:
+        StartCharacterBuilder(!(gTheGameManager.m_menuMgr->m_activePlayers & 1));
+        break;
+    case 3:
+        StartCarBuilder(!(gTheGameManager.m_menuMgr->m_activePlayers & 1), gpRaceData->m_world);
+        break;
+    case 4:
+        if (m_frontEndLoaded)
+            FinishFrontEnd(1);
+        m_state = 9;
+        gTheGameManager.m_storyMgr->NotifySecondariesHaveFinished();
+        break;
+    case 5:
+        RequestExitGame();
+        break;
+    case 6:
+        CheckMemCardSpace();
+        break;
+    case 7:
+        if (g_pauseMode.m_active)
+            g_pauseMode.UnpauseGame(1);
+        m_state = 9;
+        break;
+    case 8:
+        if (g_pauseMode.m_active)
+            g_pauseMode.UnpauseGame(0);
+        if (gTheGameManager.m_networkControl->m_netMode != 3)
+            gTheGameManager.m_networkControl->IQuiteEnjoyedThatSoLetsDoItAgain();
+        else if (gpRaceData->m_gameMode == 3)
+            gTheGameManager.m_battleMgr->RestartBattle();
+        else if (gpRaceData->m_gameMode == 4)
+            gTheGameManager.m_bonusGameMgr->Restart();
+        else
+            gTheGameManager.m_raceMgr->RestartRace(0);
+        m_state = 9;
+        break;
+    case 9:
+        if (g_pauseMode.m_active)
+            g_pauseMode.UnpauseGame(0);
+        if (gpRaceData->m_storyActive) {
+            if (gTheGameManager.m_gameMode == 4)
+                gTheGameManager.m_raceMgr->QuitRace(0);
+            else if (gTheGameManager.m_gameMode == 6)
+                gTheGameManager.m_bonusGameMgr->QuitBonus(0);
+        } else if (gpRaceData->m_gameMode == 2) {
+            if (gTheGameManager.m_networkControl->m_netMode != 3)
+                gTheGameManager.m_networkControl->LetsGoNextRaceDriverTypePeople();
+            else
+                gTheGameManager.m_raceMgr->NextRace(gpRaceData->m_leagueKind[gpRaceData->m_leagueRace],
+                                                    gpRaceData->m_leagueTrack[gpRaceData->m_leagueRace],
+                                                    gpRaceData->m_leagueLaps[gpRaceData->m_leagueRace]);
+        }
+        m_state = 9;
+        break;
+    case 10:
+        gTheGameManager.m_foyerMgr->m_pending = 1;
+        if (gTheGameManager.m_gameMode == 3)
+            gTheGameManager.m_foyerMgr->QuitFoyer();
+        else if (gTheGameManager.m_gameMode == 4)
+            gTheGameManager.m_raceMgr->QuitRace(0);
+        else if (gTheGameManager.m_gameMode == 6)
+            gTheGameManager.m_bonusGameMgr->QuitBonus(0);
+        m_state = 9;
+        break;
+    case 11:
+        gTheGameManager.m_bonusGameMgr->NotifyBonusHasBeenAwarded();
+        m_state = 9;
+        break;
+    case 12:
+        if (g_pauseMode.m_active)
+            g_pauseMode.UnpauseGame(0);
+        gTheGameManager.m_raceMgr->RestartRace(1);
+        m_state = 9;
+        break;
+    case 13:
+        if (g_pauseMode.m_active)
+            g_pauseMode.UnpauseGame(0);
+        gameMode = gTheGameManager.m_gameMode;
+        if (gTheGameManager.m_networkControl->m_netMode != 3)
+            gTheGameManager.m_networkControl->ThatsItManGameOverManGameOver();
+        else if (gameMode == 5)
+            gTheGameManager.m_battleMgr->QuitBattle();
+        else if (gameMode == 4)
+            gTheGameManager.m_raceMgr->QuitRace(1);
+        else if (gameMode == 3)
+            gTheGameManager.m_foyerMgr->QuitFoyer();
+        else if (gameMode == 6)
+            gTheGameManager.m_bonusGameMgr->QuitBonus(1);
+        m_state = 9;
+        break;
+    case 14:
+        m_state = 9;
+        break;
+    }
+
+    if (m_state != 2 && m_state != 3 && m_state != 4 && m_state != 5) {
+        m_background->SetMode(0);
+        m_menuBox->SwitchOnOff(0);
+        m_circularThing->SwitchOnOff(0);
+    }
+    m_menuBox->Update(dt);
+    m_circularThing->Update(dt);
+}
+
 // cSecondaryManager::UpdateLoadSave(float)  (OG 0x00428270, 0x2c4 bytes; PS2 0x002a2b30) -- load or save the game, say
 // how it went, and wait for a button.
 void cSecondaryManager::UpdateLoadSave(float dt)

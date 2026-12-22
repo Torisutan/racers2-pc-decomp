@@ -2201,6 +2201,211 @@ void cMenuManager::UpdateMenuTab(int which)
     }
 }
 
+#include "LapTimer.h"   // cTimerText
+
+const float MenuTabTextScale = 0.5f;   // 0x005302ac  [inferred]
+
+// cMenuManager::SetUpMenuTab(int, eMenuType, int, const sPoint &, sPoint &)  (OG 0x0041d360, 0x80f bytes + tables; PS2
+// 0x00298400) -- the box beside the menu: what the highlighted entry stands for (world picture, game mode, track, best
+// time, league list). `size` grows to the space the texts need; the picture itself is placed for the selected tab only.
+void cMenuManager::SetUpMenuTab(int selected, int menuType, int tab, const sPoint &pos, sPoint &size)
+{
+    if (m_unk1dc == 0)
+        return;
+
+    cOverlayTextureManager *textures = gTheGameManager.m_overlayTextureMgr;
+    if (selected == 0)
+        size = sPoint(0.0f, 0.0f);
+    float bottom = 0.0f;
+    sPoint pictureSize(0.0f, 0.0f);
+    int numTexts = 9;
+    float drop = 0.0f;
+    cTextureRect texture;
+    int id;
+    texture.m_handle = -1;
+    switch (m_currentMenu) {
+    case 0x1c: {
+        sPoint position = pos;
+        position.x += size.x * 0.5f;
+        cTextString *text = m_text[numTexts++];
+        switch (gpRaceData->m_gameMode) {
+        case -1: id = 0x69; break;
+        case 0:  id = 0x68; break;
+        case 2:  id = 0x78; break;
+        case 5:  id = 0x6a; break;
+        default: id = -1; break;
+        }
+        text->SetText(id, 9, 0.0f);
+        text->SetScale(MenuTabTextScale);
+        text->SetPosition(position, -1);
+
+        int world = gpRaceData->m_world;
+        if (gpRaceData->m_gameMode == 2)
+            world = gpRaceData->m_leagueKind[gpRaceData->m_leagueRace];
+        texture = textures->m_tex[0x106 + world];
+        pictureSize = sPoint(0.125f, 0.16666667f);
+        drop = 0.02f;
+        if ((gpRaceData->m_gameMode == 5 || gpRaceData->m_gameMode == -1) && tab >= 0 && tab <= 4) {
+            position = pos;
+            position.x += size.x * 0.5f;
+            position.y += pictureSize.y + drop;
+            text = m_text[numTexts++];
+            text->SetText(0xa6, 5, 0.0f);
+            text->SetScale(MenuTabTextScale);
+            text->SetPosition(position, -1);
+
+            position.y += 0.02f;
+            sBestTime best = *gpGameData->m_bestTimes.GetBestLapTime(gpRaceData->m_world, tab + 1);
+            cTimerText time(best.time, ':');
+            text = m_text[numTexts++];
+            text->SetText((unsigned char *)time.m_text, 5, 0.0f);
+            text->SetScale(MenuTabTextScale);
+            text->SetPosition(position, -1);
+
+            position.y += 0.03f;
+            text = m_text[numTexts++];
+            text->SetText((unsigned short *)&best.holderName, 1, 0.0f);
+            text->SetScale(MenuTabTextScale);
+            text->SetPosition(position, -1);
+            position.y += 0.03f;
+        } else {
+            m_text[10]->SetText(-1, 0, 0.0f);
+            m_text[11]->SetText(-1, 0, 0.0f);
+            m_text[12]->SetText(-1, 0, 0.0f);
+            m_text[13]->SetText(-1, 0, 0.0f);
+        }
+        break;
+    }
+    case 0x1e:
+        texture = textures->m_tex[0x106 + gpRaceData->m_world];
+        pictureSize = sPoint(0.125f, 0.16666667f);
+        drop = 0.0f;
+        if (tab >= 0 && tab <= 4) {
+            sPoint position = pos;
+            position.x += size.x * 0.5f;
+            position.y += pictureSize.y + drop;
+            sBestTime best = *gpGameData->m_bestTimes.GetBestBonusTime(gpRaceData->m_world, tab);
+            cTimerText time(best.time, ':');
+            cTextString *text = m_text[numTexts++];
+            text->SetText(0xaf, 5, 0.0f);
+            text->CatText((unsigned char *)time.m_text, 1);
+            text->SetScale(MenuTabTextScale);
+            text->SetPosition(position, -1);
+            position.y += 0.02f;
+        } else {
+            m_text[9]->SetText(-1, 0, 0.0f);
+        }
+        break;
+    case 0x1a: {
+        cLeagueTracks *tracks = (cLeagueTracks *)m_items[17];
+        sPoint low = tracks->boundsMin;
+        sPoint high = tracks->boundsMax;
+        size = high;
+        size -= low;
+        bottom = pos.y + size.y;
+        sPoint position = pos;
+        position.x += size.x * 0.5f;
+        tracks->SetNewPosition(position);
+        break;
+    }
+    case 0x22: {
+        sPoint position = pos;
+        position.x += size.x * 0.5f;
+        cTextString *text = m_text[numTexts++];
+        switch (gpRaceData->m_gameMode) {
+        case -1: id = 0x69; break;
+        case 0:  id = 0x68; break;
+        case 2:  id = 0x78; break;
+        case 5:  id = 0x6a; break;
+        case 4:  id = 0x141; break;
+        case 3:  id = 0x79; break;
+        default: id = -1; break;
+        }
+        text->SetText(id, 9, 0.0f);
+        text->SetScale(MenuTabTextScale);
+        text->SetPosition(position, -1);
+
+        texture = textures->m_tex[0x106 + gpRaceData->m_world];
+        pictureSize = sPoint(0.125f, 0.16666667f);
+        drop = 0.02f;
+        position = pos;
+        position.x += size.x * 0.5f;
+        position.y += pictureSize.y + drop;
+        if (gpRaceData->m_gameMode != 3) {
+            char laps[3];
+            laps[0] = 0;
+            if (gpRaceData->m_gameMode == 4) {
+                id = gpRaceData->m_track == 1 ? 0xad : 0xae;
+            } else {
+                switch (gpRaceData->m_world) {
+                case 1:  id = 0x8d; break;
+                case 2:  id = 0x97; break;
+                case 3:  id = 0x9c; break;
+                case 4:  id = 0xa1; break;
+                default: id = 0x92; break;
+                }
+                id += gpRaceData->m_track - 1;
+                if (gpRaceData->m_gameMode != 5) {
+                    int numLaps = gpGameData->m_laps[gpRaceData->m_world][gpRaceData->m_track - 1];
+                    laps[0] = '0' + numLaps / 10 % 10;
+                    laps[1] = '0' + numLaps % 10;
+                    laps[2] = 0;
+                }
+            }
+            text = m_text[numTexts++];
+            text->SetText(id, 5, 0.0f);
+            if (laps[0] != 0)
+                text->CatText((unsigned char *)laps, 1);
+            text->SetScale(MenuTabTextScale);
+            text->SetPosition(position, -1);
+            position.y += 0.02f;
+        }
+        break;
+    }
+    case 0xd:
+    case 0xe:
+        texture = textures->m_tex[0xaa];
+        pictureSize = sPoint(0.125f, 0.16666667f);
+        drop = 0.0f;
+        break;
+    default:
+        return;
+    }
+
+    if (texture.m_handle != -1) {
+        sPoint position = pos;
+        position.y += drop;
+        if (selected != 0) {
+            position.x += size.x * 0.5f;
+            position.y += pictureSize.y * 0.5f;
+            m_overlay->SetPosition(position);
+            m_overlay->SetSize(pictureSize);
+            m_overlay->props.texture = texture;
+            m_overlay->SetVisibility(1);
+        } else {
+            if (pictureSize.x > size.x)
+                size.x = pictureSize.x;
+            float low = position.y + pictureSize.y;
+            if (low > bottom)
+                bottom = low;
+        }
+    }
+
+    for (int i = 9; i < numTexts; i++) {
+        if (m_text[i]->text[0] != 0) {
+            sPoint low;
+            sPoint high;
+            m_text[i]->GetStringBounds(low, high);
+            float width = high.x - low.x;
+            if (width > size.x)
+                size.x = width;
+            if (high.y > bottom)
+                bottom = high.y;
+        }
+    }
+    size.y = bottom - pos.y;
+}
+
 // cMenuManager::UpdateLeftRightMenuItems(const sEdgeControlData &, int &, int &)
 // (OG 0x00422b30, 0x129 bytes; PS2 UpdateLeftRightMenuItems__12cMenuManagerFRK16sEdgeControlDataRiS3_
 //  0x0029f8f0, 0x244 -- the PS2 inlines both callees, PC wins) -- body-confirmed.

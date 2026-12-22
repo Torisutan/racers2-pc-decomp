@@ -148,6 +148,7 @@ struct cSecondaryManager : cObject {
     static int CheckGameIsNotRunningStraightOffCDCosThatWouldBeVeryNaughtyAccordingToLego();
     void RestartMenu();                                         // 0x00427df0 (PS2 0x2a2520)
     void StartTheRace(int a);                                  // 0x0042a770 (PS2 0x2a74f0)
+    void StartFrontEnd(int world);                             // 0x004297d0 (PS2 0x2a5f20) world -1 = the menus
     // NB: SaveGame / LoadGame / SetMemoryCardSlot are already declared below -- Menu.cpp's former
     // `cSecMgrV` view was redundant with this spine, not additive.
     void SetRaceData();                                        // 0x00428650 [declared-only]

@@ -24,6 +24,7 @@ struct Quaternion;
 #include "MobilePhysics.h"   // sPhysicalSurfaceProps -- embedded at cLegoRacer+0xe4
 #include "EdgeControlData.h" // sEdgeControlData -- the edge half of each cLegoRacer control bank
 #include "InputDevice.h"     // cInputDevice (cLegoRacerFeedback)
+#include "ControlGeneric.h"  // cControlInterface, cController (GetForceFeedbackDevice)
 #include "Random.h"          // cRandomWrapper (cLegoRacerFeedback::ApplyImpact)
 
 struct cAISupervisor;
@@ -300,7 +301,7 @@ struct cLegoRacer : cObject {
     void RemoveSounds();                           // 0x44ab90 -- stop + clear this racer's 6 sound handles (@+0x1d0..+0x1e4)
     void ShutDownObject();                         // 0x448f40 (cObject vtable slot 7; PS2 0x00289520)
     void InitialiseObject();                       // 0x448980 (cObject vtable slot 4; PS2 0x00288e80)
-    cInputDevice *GetForceFeedbackDevice();        // PS2 0x002894c0; always inlined on PC (Lego Racer.cpp)
+    cInputDevice *GetForceFeedbackDevice();        // PS2 0x002894c0; always inlined on PC, below
     // 0x0044a280 (PS2 ProcessMessage__10cLegoRacerFR8String24Pv 0x28ad20, 1204 bytes). NINE arms, each
     // an independent `if`; only the "HIT A RACER" arm returns. Declared NON-VIRTUAL like the rest of
     // this flat view -- the OG's `ret 8` __thiscall shape is what a plain member emits.
@@ -321,6 +322,20 @@ struct cLegoRacer : cObject {
     // Return type int as in the reconstruction (src/racer/LegoRacer.cpp sRacerCamOwner view).
     int  ProcessNormalRacerCamera(struct cCamera *cam, int &mode, float pitch, float speed);
 };
+// cLegoRacer::GetForceFeedbackDevice()  (PS2 0x002894c0; inlined on PC) -- the player's own device, if it can push back.
+inline cInputDevice *cLegoRacer::GetForceFeedbackDevice()
+{
+    if (m_racerControl != 1)
+        return 0;
+    cController *controller = g_controlInterface->GetController(this, 0, 0, 1);
+    if (controller == 0)
+        return 0;
+    cInputDevice *device = (cInputDevice *)controller->GetRealDevice();
+    if (device == 0)
+        return 0;
+    return device->IsAForceFeedbackDevice() ? device : 0;
+}
+
 #include <stddef.h>   // offsetof (layout guards)
 typedef char _chk_cLegoRacer_controls[(offsetof(cLegoRacer, m_playerControl) == 0xb0) ? 1 : -1];
 typedef char _chk_cLegoRacer_ghost[(offsetof(cLegoRacer, m_ghostCar) == 0x11c) ? 1 : -1];

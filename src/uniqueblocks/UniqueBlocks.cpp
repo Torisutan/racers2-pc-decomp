@@ -6,7 +6,7 @@
 #include "MathsConstants.h"
 
 // The list of every unique brick (PS2 UniqueBrickNamesFile).
-sDirectoryName UniqueBrickNamesFile("game data\\objects\\bricks\\UniqueBricks.txt");   // 0x005538c8
+sFileName UniqueBrickNamesFile("game data\\objects\\bricks\\UniqueBricks.txt");   // 0x005538c8
 
 // The kinds of brick, named by the directory of the model.
 char gBrickDirNames[6][0x18] = { "CHASSIS", "SQUARE", "SLOPED", "WEIRD", "WINDOW", "TRIM" };   // 0x0053e24c
@@ -41,7 +41,7 @@ void cLegoUniqueBlocks::AddName(const sUniqueBlockDataFromUBFile& data)
 {
     int n = m_numBlocks;
     m_blocks[n].active = 0;
-    memcpy(m_blocks[n].name, data.name, 0x80);
+    memcpy(m_blocks[n].name.name, data.name, 0x80);
     m_blocks[n].type = data.dirIndex;
     *(int *)&m_blocks[n].scale = *(const int*)&data.scale;
     m_blocks[n].ori = data.ori;
@@ -96,7 +96,7 @@ char* cLegoUniqueBlocks::GetName(int idx, int& outType)
     if (idx >= m_numBlocks)
         FatalError("invalid name ID in uniqueblocknames");
     outType = m_blocks[idx].type;
-    return m_blocks[idx].name;
+    return m_blocks[idx].name.name;
 }
 
 // cLegoUniqueBlocks::GetUniqueIDFromName(const sFileName&)  (OG 0x00404870, 0x70 bytes)
@@ -104,7 +104,7 @@ char* cLegoUniqueBlocks::GetName(int idx, int& outType)
 int cLegoUniqueBlocks::GetUniqueIDFromName(const char* name)
 {
     for (int i = 0; i < m_numBlocks; i++) {
-        if (strcmp(m_blocks[i].name, name) == 0)
+        if (strcmp(m_blocks[i].name.name, name) == 0)
             return i;
     }
     return -1;

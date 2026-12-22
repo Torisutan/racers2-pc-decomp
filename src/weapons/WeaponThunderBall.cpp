@@ -4,6 +4,10 @@
 #include "LegoRacer.h"   // cLegoRacer::m_mobile (+0x1e8)
 #include "MathsConstants.h"
 #include "Camera.h"
+#include "ControlGeneric.h"
+#include "EffectsManager.h"
+#include "Explosion.h"
+#include "GameControl.h"
 
 const float cWeaponThunderBall::m_ThunderBuildTime = 4.5f;   // 0x00533e64
 const float cWeaponThunderBall::m_ThunderFireTime = 0.0f;    // 0x00533e68
@@ -70,8 +74,8 @@ void cWeaponThunderBall::ActivateWeapon(cLegoRacer *racer)
 {
     cLegoWeapon::ActivateWeapon(racer);   // cLegoWeapon::ActivateWeapon 0x004814b0
     m_radius = 2.0f;
-    m_colourA = cTBColour(0xff, 0x80, 0x80, 0x80);
-    m_colourB = cTBColour(0xff, 0x10, 0x10, 0x80);
+    m_colourA = cBGRA(0xff, 0x80, 0x80, 0x80);
+    m_colourB = cBGRA(0xff, 0x10, 0x10, 0x80);
     m_i1b8 = 0;
     m_stage = 0;
 }
@@ -97,8 +101,8 @@ void cWeaponThunderBall::ShutDownObject()
 {
     cLegoWeapon::ShutDownObject();
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ss->SfxRemoveSound((cSoundEffect *)m_soundA);
-    ss->SfxRemoveSound((cSoundEffect *)m_soundB);
+    ss->SfxRemoveSound(m_soundA);
+    ss->SfxRemoveSound(m_soundB);
     ss->SfxRemoveSound(m_fireSink);
     gpRenderer->UnloadMaterial(m_material);
     gpRenderer->UnloadTexture(m_texture1, 1);
@@ -126,16 +130,16 @@ void cWeaponThunderBall::UseWeapon()
     for (int i = 0; i < gpRaceData->m_numRacers; i++)
         m_hit[i] = 0;
 
-    m_i19c = 0;
+    m_timer = 0.0f;
     m_stage = 2;
-    m_i1b4 = 2;
+    m_release = 2;
     m_fireSink->StartSound();
 
     // The owner racer's vehicle mobile; its cMobilePhysics base (+0x58) slot 5 = GetPosition.
     Vector *aim = m_target->m_mobile->GetPosition();
     m_centre = *aim;
-    m_buildTimer = 1.2f;
-    m_i1ac = 0;
+    m_growth = 1.2f;
+    m_brightness = 0.0f;
 }
 
 #include "GameData.h"   // gpRaceData @0x0053e3c0 -- racer count at +0x18, racer array at +0x28
@@ -206,11 +210,102 @@ void cWeaponThunderBall::RenderDirectly(void *)
     rotation.RotAnglesToMatrix(m_rotation);
 
     Vector position;
-    if (m_i1b4 != 1 && m_stage < 3)
+    if (m_release != 1 && m_stage < 3)
         position = m_target->m_mobile->m_renderObject->m_position;
     else
         position = m_centre;
 
     gpRenderer->SetWorldMatrix(&rotation, &position);
     gpRenderer->ProcessAndRenderGeometry(*m_renderGroup);
+}
+
+// cWeaponThunderBall::UpdateObject(float)  (OG 0x0048f1d0, 0x53a bytes; PS2 0x00301890) -- stage 2: the ball grows over
+// its racer while the button is held, and stays behind once it is let go. Stage 3: the blast. Stage 4: the shell
+// spreads and fades, hitting whoever it passes, until it is fifty units wide.
+int cWeaponThunderBall::UpdateObject(float dt)
+{
+    int updated = cLegoWeapon::UpdateObject(dt);
+    int hit = 0;
+    unsigned int buttons = m_target->GetControlData(0)->GetButtons();
+    cInputDevice *device = m_target->GetForceFeedbackDevice();
+
+    if (m_release == 2 && (buttons & 8) == 0) {
+        if (m_timer >= 1.0f) {
+            m_soundB->StartSound();
+            m_release = 1;
+        } else {
+            m_release = 0;
+        }
+    }
+    m_timer += dt;
+    m_rotation += m_rotationStep;
+
+    switch (m_stage) {
+    case 3:
+        gTheGameManager.m_effectsMgr->explosion->InitiateBlastRing(m_centre, 1.0f, 15.0f, 2.65f, 0.0f, m_colourA,
+                                                                   m_colourB, 0);
+        if (device)
+            device->ApplyJolt(1.0f);
+        m_soundA->StartSound();
+        m_fireSink->StopSound();
+        if (m_release == 2)
+            m_target->HitRacerWithWeapon(6, 255.0f, 0);
+        state = 4;
+        m_stage = 4;
+
+    case 4:
+        GenerateVertices(m_radius, 2);
+        m_radius += m_growth;
+        m_growth *= 0.98f;
+        if (m_radius > 50.0f)
+            DeactivateWeapon();
+        m_brightness = 1.0f - m_radius / 50.0f;
+        RadiusCollisionCheck(m_stage, FloatToInt(255.0f * m_brightness));
+        break;
+
+    case 2:
+        if (m_release != 1) {
+            cGeneralMobile *vehicle = m_target->m_mobile;
+            Vector vel = vehicle->GetVel();
+            m_centre = *vehicle->GetPosition();
+            SetPosition(m_centre);
+            SetVel(vel);
+            float power = m_timer / 2.0f / m_ThunderBuildTime;
+            if (device)
+                device->ApplyConstantForce(0, power < 0.2f ? 0.2f : power);
+        } else {
+            if (device)
+                device->RemoveConstantForce();
+            SetPosition(m_centre);
+            SetVel(Vector(0.0f, 0.0f, 0.0f));
+            hit = RadiusCollisionCheck(m_stage, FloatToInt(255.0f * m_brightness));
+        }
+
+        if (m_timer < 2.0f) {
+            m_fireSink->SetVol(0.5f + 0.25f * m_timer, 0.5f + 0.25f * m_timer);
+        } else {
+            m_fireSink->SetVol(1.0f, 1.0f);
+        }
+        if (m_timer < 4.0f) {
+            m_fireSink->SetPitch(0.5f + 0.125f * m_timer);
+            m_soundA->SetPitch(0.5f + 0.125f * m_timer);
+        } else {
+            m_fireSink->SetPitch(1.0f);
+            m_soundA->SetPitch(1.0f);
+        }
+        GenerateVertices(m_radius, 1);
+        if (m_brightness < 1.0f)
+            m_brightness += 1.0f / (2.0f * PhysicsFPS);
+        if (m_brightness > 1.0f)
+            m_brightness = 1.0f;
+        m_radius += 0.005f;
+        if (m_timer >= m_ThunderBuildTime || hit) {
+            if (device)
+                device->RemoveConstantForce();
+            m_stage = 3;
+            m_timer = m_ThunderBuildTime;
+        }
+        break;
+    }
+    return updated;
 }
