@@ -1,5 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["src/events/ScriptedEventList.cpp", "claude-lead", null, "2026-12-22T11:43:16", "2026-12-22T14:13:16"]
-["src/foyer/Foyer.cpp", "claude-lead", null, "2026-12-22T11:43:20", "2026-12-22T14:13:20"]
-["src/rain/Rain.cpp", "claude-lead", null, "2026-12-22T11:43:23", "2026-12-22T14:13:23"]
-["src/skinprocess/SkinProcess.cpp", "claude-lead", null, "2026-12-22T11:43:27", "2026-12-22T14:13:27"]
