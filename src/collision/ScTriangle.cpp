@@ -73,15 +73,10 @@ int scTriangle::RayIntersect(const Vector &origin, const Vector &direction, cCol
     return 1;
 }
 
-// scColl::AddPointCollision (PC0x0050b910, PAL0x0022b6a0) is a header inline (ScMesh.h, MAP multidef).
-
-// PC 0x0050b4a0, PAL 0x0022a8e0.
-// PC keeps the plane and edge contact builders out of line. PAL inlines their
-// fill logic into this overload and calls the scColl allocators from there.
-int __cdecl AddSpherePlaneContact(const scTriangle *triangle, const Vector &normal,
-                                  float radius, const Vector &centre, float distance,
-                                  scColl &coll); // 0x0050ba00 [inferred]
-int __cdecl AddSphereEdgeContact(const scTriangle *triangle, const scSphere &sphere,
+// PC 0x0050b4a0, PAL 0x0022a8e0 and its three contact builders. All three are inlines [inferred names]: the copies
+// of the plane and edge ones stand behind Intersect, their first caller, where VC6 puts an inline it did not
+// expand, and the point one is expanded at both of Intersect's corner exits (0x0050b6ad and 0x0050b793).
+inline int __cdecl AddSphereEdgeContact(const scTriangle *triangle, const scSphere &sphere,
                                  const scVertex *from, const scVertex *to,
                                  const Vector &edgeOffset, const scVertex *start,
                                  float fraction, scColl &coll) // 0x0050bc70 [inferred]
@@ -107,7 +102,7 @@ int __cdecl AddSphereEdgeContact(const scTriangle *triangle, const scSphere &sph
 }
 
 // PC0x0050ba00; PAL fills this record in scTriangle::Intersect after AddPlaneCollision.
-int __cdecl AddSpherePlaneContact(const scTriangle *triangle, const Vector &normal,
+inline int __cdecl AddSpherePlaneContact(const scTriangle *triangle, const Vector &normal,
                                   float radius, const Vector &centre, float distance, scColl &coll)
 {
     float depth = radius - distance;
@@ -125,83 +120,71 @@ int __cdecl AddSpherePlaneContact(const scTriangle *triangle, const Vector &norm
     return 1;
 }
 
-int scTriangle::Intersect(const scSphere &sphere, float distance, scColl &coll) const
+inline int __cdecl AddSpherePointContact(const scTriangle *triangle, const scSphere &sphere,
+                                         const scVertex *vertex, Vector &offset, float length,
+                                         scColl &coll)
 {
-    const float planeRadiusSquared = sphere.radiusSquared - distance * distance;
-    int from = 2;
-    int to = 0;
-    Vector relative = sphere.centre;
-    relative.x -= vertices[from]->m_a.x;
-    relative.y -= vertices[from]->m_a.y;
-    relative.z -= vertices[from]->m_a.z;
-    Vector edge;
-    float side;
-    do {
-        edge = vertices[to]->m_a;
-        const Vector &start = vertices[from]->m_a;
-        edge.x -= start.x;
-        edge.y -= start.y;
-        edge.z -= start.z;
-        side = (edge.x * normal.y - edge.y * normal.x) * relative.z
-             + (edge.z * normal.x - edge.x * normal.z) * relative.y
-             + (edge.y * normal.z - edge.z * normal.y) * relative.x;
-        if (side > 0.0f)
-            break;
-        relative.x -= edge.x;
-        relative.y -= edge.y;
-        relative.z -= edge.z;
-        from = to;
-        ++to;
-        if (to == 3)
-            return AddSpherePlaneContact(this, normal, sphere.radius, sphere.centre, distance, coll);
-    } while (true);
-
-    float edgeLengthSquared = edge.z * edge.z + edge.y * edge.y + edge.x * edge.x;
-    float inverseEdgeLengthSquared = 1.0f / edgeLengthSquared;
-    if (planeRadiusSquared < inverseEdgeLengthSquared * side * side)
+    if (length < 0.0001f)
         return 0;
-
-    float projection = relative.z * edge.z + relative.y * edge.y + relative.x * edge.x;
-    const scVertex *vertex;
-    if (projection < 0.0f) {
-        float squared = relative.z * relative.z + relative.y * relative.y + relative.x * relative.x;
-        if (sphere.radiusSquared < squared || static_cast<float>(sqrt(squared)) < 0.0001f)
-            return 0;
-        vertex = vertices[from];
-    } else {
-        float projectedSquared = projection * projection * inverseEdgeLengthSquared;
-        if (edgeLengthSquared < projectedSquared) {
-            relative.x -= edge.x;
-            relative.y -= edge.y;
-            relative.z -= edge.z;
-            float squared = relative.Dot(relative);
-            if (sphere.radiusSquared < squared || static_cast<float>(sqrt(squared)) < 0.0001f)
-                return 0;
-            vertex = vertices[to];
-        } else {
-            if (sphere.radiusSquared < relative.Dot(relative) - projectedSquared)
-                return 0;
-            float fraction = projection * inverseEdgeLengthSquared;
-            edge.x *= fraction;
-            edge.y *= fraction;
-            edge.z *= fraction;
-            return AddSphereEdgeContact(this, sphere, vertices[from], vertices[to],
-                                        edge, vertices[from], fraction, coll);
-        }
-    }
-
+    offset *= -1.0f / length;
     cCollisionInfo *contact = coll.AddPointCollision(vertex);
     if (!contact)
         return 0;
     contact->hitPoint = vertex->m_a;
-    contact->f4a |= 2;
-    contact->f4a = (contact->f4a & 3) | ((this - pTrianglesArray) << 2);
-    contact->normal.x = vertex->m_b.x * -1.0f;
-    contact->normal.y = vertex->m_b.y * -1.0f;
-    contact->normal.z = vertex->m_b.z * -1.0f;
-    contact->normalCopy = Vector(contact->normal.x, contact->normal.y, contact->normal.z);
+    contact->triangleFeature = 1;
+    contact->triangleIndex = triangle - pTrianglesArray;
+    contact->normal = vertex->m_b;
+    contact->normal *= -1.0f;
+    contact->normalCopy = contact->normal;
     contact->dist = sphere.FindCollisionDepth(contact->hitPoint, contact->normalCopy);
     return 1;
+}
+
+int scTriangle::Intersect(const scSphere &sphere, float distance, scColl &coll) const
+{
+    const float planeRadiusSquared = sphere.radiusSquared - distance * distance;
+    int from = 2;
+    Vector relative = sphere.centre;
+    relative -= vertices[from]->m_a;
+    Vector edge;
+    float side;
+    for (int to = 0; to < 3; ++to) {
+        edge = vertices[to]->m_a;
+        edge -= vertices[from]->m_a;
+        Vector cross;
+        cross.CrossProduct(edge, normal);
+        side = cross.Dot(relative);
+        if (side > 0.0f) {
+            float edgeLengthSquared = edge.GetLengthSquared();
+            float inverseEdgeLengthSquared = 1.0f / edgeLengthSquared;
+            if (inverseEdgeLengthSquared * side * side > planeRadiusSquared)
+                return 0;
+            float projection = relative.Dot(edge);
+            if (projection < 0.0f) {
+                float squared = relative.GetLengthSquared();
+                if (squared > sphere.radiusSquared)
+                    return 0;
+                return AddSpherePointContact(this, sphere, vertices[from], relative, (float)sqrt(squared), coll);
+            }
+            float projectedSquared = projection * projection * inverseEdgeLengthSquared;
+            if (projectedSquared > edgeLengthSquared) {
+                relative -= edge;
+                float squared = relative.GetLengthSquared();
+                if (squared > sphere.radiusSquared)
+                    return 0;
+                return AddSpherePointContact(this, sphere, vertices[to], relative, (float)sqrt(squared), coll);
+            }
+            if (relative.GetLengthSquared() - projectedSquared > sphere.radiusSquared)
+                return 0;
+            float fraction = projection * inverseEdgeLengthSquared;
+            edge *= fraction;
+            return AddSphereEdgeContact(this, sphere, vertices[from], vertices[to],
+                                        edge, vertices[from], fraction, coll);
+        }
+        relative -= edge;
+        from = to;
+    }
+    return AddSpherePlaneContact(this, normal, sphere.radius, sphere.centre, distance, coll);
 }
 
 // [inferred] This TU's absolute value: the OG clears bit 31 of a by-value copy in its stack slot

@@ -23,13 +23,13 @@ matcher compares against.
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **57.6 %** of game code bytes `#################.............`  
-Byte-identical: **79.6 %** of game functions `########################......`
+Byte-identical: **79.7 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,746 (79.6 %) | 608,159 (57.6 %) |
+| Byte-identical with the original | 5,747 (79.7 %) | 608,394 (57.6 %) |
 | Reimplemented, accepted near-match | 118 | 37,084 |
-| Written, not yet byte-identical | 150 | 166,652 |
+| Written, not yet byte-identical | 149 | 166,417 |
 | Not yet written | 1,201 | 244,731 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -109,7 +109,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScShell.cpp` | 12/15 | 51.0 % |
 | `src/collision/ScSphere.cpp` | 4/5 | 61.2 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
-| `src/collision/ScTriangle.cpp` | 15/18 | 45.5 % |
+| `src/collision/ScTriangle.cpp` | 16/18 | 51.0 % |
 | `src/control/ControlGeneric.cpp` | 31/32 | 96.1 % |
 | `src/control/ControlInterface.cpp` | 8/8 | 100.0 % |
 | `src/control/SecondaryControls.cpp` | 11/11 | 100.0 % |
@@ -215,7 +215,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/overlaytextures/OverlayTextures.cpp` | 30/36 | 42.0 % |
 | `src/parser/AsciiParser.cpp` | 8/8 | 100.0 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 13/13 | 100.0 % |
-| `src/parser/ScriptParsing.cpp` | 34/34 | 100.0 % |
+| `src/parser/ScriptParsing.cpp` | 35/35 | 100.0 % |
 | `src/particles/Particles.cpp` | 14/15 | 82.1 % |
 | `src/partitioner/scPartitioner.cpp` | 17/17 | 100.0 % |
 | `src/partitioner/scPartitionerInfo.cpp` | 10/11 | 93.3 % |

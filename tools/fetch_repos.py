@@ -185,10 +185,46 @@ def py(*args):
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
+def golden_label(src, pc, size, golden, name):
+    """The obj label of a collaborator-DONE row that pins none, or (None, why). Byte twins (`$E` thunks, 6-byte
+    getters, adjustors) all answer the masked-byte resolver, and a body holding a jump table answers nothing, so
+    110 DONE rows had no golden here and the gate never looked at them (22.12.2026). Decide by evidence, first
+    rule that leaves exactly one label wins:
+      1. the resolver's only hit;  2. the golden's file name, which bless spells from the label;
+      3. the definition annotated with this row's address, then the adjustor's method (rematch_rows' rules);
+      4. Class::Method of the ledger name.
+    Nothing is proven here: the golden is the OG slice and the gate still compares the source against it."""
+    import rematch_rows as RR
+    import task as T
+    import variant_search as VS
+    if not src or not os.path.isfile(os.path.join(ROOT, src)):
+        return None, "row has no src"
+    cands = RR.candidate_labels(src, pc)
+    if len(cands) == 1:
+        return cands[0], ""
+    pool = cands or T.obj_labels(src)
+    stem = os.path.basename(golden.replace("\\", "/"))[:-len(".match")]
+    hits = [c for c in pool if re.sub(r"[^A-Za-z0-9._-]", "_", c) == stem]
+    if len(hits) != 1 and cands:
+        try:
+            cfg = VS.config_from_db(pc)
+            hits = [c for c in cands if VS.label_fits_source(cfg, c)]
+        except SystemExit:
+            hits = []
+        if len(hits) != 1:
+            hits = RR.thunk_twin_by_name(pc, hits or cands)
+    if len(hits) != 1:
+        dtor = re.match(r"(\w+)::~\1\(\)", name or "")
+        if dtor and ("scalar deleting" in name or "ScalarDeletingDtor" in stem):
+            hits = [c for c in pool if c.startswith(f"??_G{dtor.group(1)}@@")]
+        else:
+            hits = T.label_candidates(name, pool)
+    return (hits[0], "") if len(hits) == 1 else (None, "label ambiguous" if cands else "no label fits")
+
+
 def regen_goldens(missing):
     """Rebuild goldens of collaborator-DONE rows from THIS machine's exe (a v2 golden is the OG slice)."""
     import sqlite3, json
-    import rematch_rows as RR
     out = []
     if not missing:
         return out
@@ -207,11 +243,12 @@ def regen_goldens(missing):
         lab = con.execute("SELECT json FROM fn_field WHERE key=(SELECT key FROM fn WHERE pc=?) AND field='obj_label'",
                           (pc,)).fetchone()
         label = json.loads(lab[0]) if lab else None
+        why = ""
         if not label:
-            cands = RR.candidate_labels(src, pc)
-            label = cands[0] if len(cands) == 1 else None
+            name = con.execute("SELECT ps2_name FROM fn WHERE pc=?", (pc,)).fetchone()
+            label, why = golden_label(src, pc, size, golden, name and name[0])
         if not label:
-            out.append(f"0x{pc:08x} golden NOT rebuilt (label ambiguous) -> {golden}")
+            out.append(f"0x{pc:08x} golden NOT rebuilt ({why}) -> {golden}")
             continue
         og_lst, how = [], ""
         if pc not in starts:

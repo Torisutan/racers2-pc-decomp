@@ -419,6 +419,8 @@ def cmd_ledger_set(a):
             k, _, v = kv.partition('=')
             if not k or k in LEDGER_HOT or k in FN_COLUMNS or k in ('pc_addr', 'pc_size', 'ps2_addr', 'match'):
                 raise SystemExit(f'--field {k!r}: use the dedicated option / not editable here')
+            if k == 'obj_label' and v.endswith('~'):    # a value cut by this CLI's own column cap (22 pins, 22.12.2026)
+                raise SystemExit(f'--field obj_label: {v!r} is truncated output, pass the whole label')
             if k not in order:
                 order.append(k)
                 con.execute('UPDATE fn SET field_order=? WHERE key=?', (json.dumps(order), key))
