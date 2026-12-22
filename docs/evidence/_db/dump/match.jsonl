@@ -4699,6 +4699,7 @@
 [4502448, "src/car/LegoWheel.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-21T16:40:54", "compiler-generated ??_G of the inline virtual dtor"]
 [4502480, "src/car/LegoWheel.cpp", "sp5", null, null, 31.1, 89.9, "FLOOR-NEAR-REJECT", null, "2026-12-05T13:32:21", "PC and PAL twins force-decompiled. Three source shapes measured in vector staging, suspension length and slip force. Best SP5 612 vs 656 insns, different frame and x87 schedule; PAL inlines length-squared where PC outlines it."]
 [4502480, "src/car/LegoWheel.cpp", "sp5", null, null, 27.1, 91.4, "FLOOR-NEAR-REJECT", null, "2026-12-05T14:15:52", "PC/PAL grounded and free-wheel paths. Three distinct shapes measured against verified 0x9cf body. Kept two PC length evaluations and actual force application. See scratch/lap-p4/lego-wheel-contact-v4.txt."]
+[4502480, "src/car/LegoWheel.cpp", "sp5", null, null, 60.3, null, "REQUEUE", "match_function_2", "2026-12-22T14:58:04", null]
 [4505024, "src/car/LegoWheel.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/car/LegoWheel.cpp:17 cLegoWheel::InitialiseObject", "2026-11-27T09:05:49", null]
 [4505024, "src/car/LegoWheel.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T19:18:19", null]
 [4505056, "src/car/LegoWheel.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T23:37:58", null]
