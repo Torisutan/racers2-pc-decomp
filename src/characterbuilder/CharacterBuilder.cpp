@@ -487,15 +487,16 @@ void cCharacterBuilderManager::ClipOverlayToViewport(cOverlay *ov)
 //
 // The two drop shadows get colour 0,0,0,0x80 (black at half alpha) and sit one layer BELOW their label
 // (5 vs 6), which is what makes them read as shadows.
+// Not matched (99.5 %): one fmul (the overlay height) is scheduled three instructions late.
 void cCharacterBuilderManager::Initialise(cFont *font)
 {
     m_font = font;
     m_overlays.Build(CharBuilderProps, NumCharBuilderProps);
     BuildScrollingMenu();
 
+    m_2770 = m_font;
     sTextStringProps tsp;
-    tsp.font = m_font;
-    m_2770 = tsp.font;
+    tsp.font = m_2770;
     tsp.scale = 0.71428573f;
 
     m_texts[0] = gOverlayManager.GetTextString(tsp, -1);
@@ -517,21 +518,12 @@ void cCharacterBuilderManager::Initialise(cFont *font)
     m_texts[4]->SetScale(0.685f);
 
     sOverlayProps op;
-    op.corner[0].x = 0.0f;
-    op.corner[0].y = 0.0f;
-    op.corner[1].x = 0.25f;
-    op.corner[1].y = cScrollingMenu::ASPECT_RATIO * 0.25f;
-    op.clip[0].x = 0.0f;
-    op.clip[0].y = 0.0f;
-    op.clip[1].x = 1.0f;
-    op.clip[1].y = 1.0f;
-    op.colour = 0xffffffff;
+    op.colour = cBGRA(255, 255, 255, 255);
+    op.flags = 0;
+    op.i44 = 0;
     op.texture.m_handle = -1;
-    op.angle = 0.0f;
-    op.i44 = 0.0f;
-    op.flags = 0.0f;
-    op.cameraType = 0.0f;
-    op.layer = 0;
+    op.corner[0] = sPoint(0.0f, 0.0f);
+    op.corner[1] = sPoint(0.25f, cScrollingMenu::ASPECT_RATIO * 0.25f);
 
     m_partOverlays[0] = gOverlayManager.GetOverlay(op);
     m_partOverlays[1] = gOverlayManager.GetOverlay(op);

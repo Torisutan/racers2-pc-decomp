@@ -330,8 +330,8 @@ int cCheckPointSupervisor::UpdateObject(float dt)
                 linkCount = 4;
             }
 
-            int next = 0;
             int crossed = 0;
+            int next = 0;
             float nearestSquared = 1.0e12f;
             for (int link = 0; link < linkCount; ++link, ++links) {
                 if (*links != 0) {
@@ -360,9 +360,7 @@ int cCheckPointSupervisor::UpdateObject(float dt)
             Vector &direction = info.m_toCheckPoint;
             direction = m_checkPoints[next - 1]->m_polygon.centre;
             const Vector &position = *info.m_mobile->GetPosition();
-            direction.x -= position.x;
-            direction.y -= position.y;
-            direction.z -= position.z;
+            direction -= position;
             info.m_dirNormalised = 0;
             info.m_lapPosition = CalculateLapLinePos(from, next, info.m_nextDistance, crossed);
             if (crossed && next == m_lapCheckPoint)
@@ -370,8 +368,8 @@ int cCheckPointSupervisor::UpdateObject(float dt)
         }
 
         if (m_numRacers > 0) {
-            int *positions = RacePositions + firstActive;
-            for (int place = firstActive; place <= m_numRacers - 1; ++place, ++positions) {
+            for (int place = firstActive; place <= m_numRacers - 1; ++place) {
+                int *positions = &RacePositions[place];
                 if (place == m_numRacers - 1) {
                     m_objects[RacePositions[place]].m_i3c = m_numRacers;
                     break;
