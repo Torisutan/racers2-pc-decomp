@@ -69,25 +69,6 @@ static int FlareTextures[cSunFlare::FlareCount] = { // 0x005471f4
 void cSunFlare::InitialiseObject()
 {
     sOverlayProps props;
-    sPoint t;
-    sPoint topLeft, bottomRight, uvMin, uvMax;
-
-    props.colour = -1;
-    props.texture.m_handle = 0;
-
-    t.x = 0.0f; t.y = 0.0f;
-    props.corner[0] = t;
-    t.x = 0.0f; t.y = 0.0f;
-    props.corner[1] = t;
-    props.clip[0].x = 0.0f;
-    props.clip[0].y = 0.0f;
-    t.x = 1.0f; t.y = 1.0f;
-    props.clip[1] = t;
-    props.angle = 0.0f;
-    props.i44 = 0;
-    props.flags = 0;
-    props.layer = 0;
-
     cObjectList *objList = cObjectList::GetpObjList();
 
     static cBGRA FlareColours[FlareCount] = { // 0x00571bc4
@@ -107,51 +88,36 @@ void cSunFlare::InitialiseObject()
     m_textures[3] = gpRenderer->LoadTexture(
         "game data\\common\\effects\\common\\textures\\flares\\sml_flare3.tga", 0, -1, 1, 1);
 
-    topLeft.x = 0.0f; topLeft.y = 0.0f;
-    bottomRight.x = 0.0f; bottomRight.y = 0.0f;
-
-    uvMin.x = 0.0f; uvMin.y = 0.0f;
-    uvMax.x = 1.0f; uvMax.y = 1.0f;
-
-    for (int i = 0; i < FlareCount; ++i) {
-        sPoint sp;
-        sp.x = FlareSizes[i];
-        sp.y = FlareSizes[i];
-        m_sizes[i] = sp;
+    int i;
+    for (i = 0; i < FlareCount; ++i) {
+        m_sizes[i] = sPoint(FlareSizes[i], FlareSizes[i]);
         m_colours[i] = FlareColours[i];
 
-        props.corner[0] = topLeft;
-        props.corner[1] = bottomRight;
-        props.colour = 0;
-        props.texture.m_handle = m_textures[FlareTextures[i]];
-        props.texture.m_uv[0].u = uvMin.x; props.texture.m_uv[0].v = uvMin.y;
-        props.texture.m_uv[1].u = uvMax.x; props.texture.m_uv[1].v = uvMax.y;
+        props.corner[0] = sPoint(0.0f, 0.0f);
+        props.corner[1] = sPoint(0.0f, 0.0f);
+        props.colour = cBGRA(0);
         props.angle = 0.0f;
-        props.i44 = 4;
         props.flags = 1;
-
-        cOverlay *ov = gOverlayManager.GetOverlay(props);
-        m_overlays[i] = ov;
-        ov->SetVisibility(0);
+        props.i44 = 4;
+        props.texture.m_handle = m_textures[FlareTextures[i]];
+        props.texture.m_uv[0] = cTextureUV(0.0f, 0.0f);
+        props.texture.m_uv[1] = cTextureUV(1.0f, 1.0f);
+        m_overlays[i] = gOverlayManager.GetOverlay(props);
+        m_overlays[i]->SetVisibility(0);
     }
 
-    sPoint u;
-
-    u.x = 0.0f; u.y = 0.0f; props.corner[0] = u;
-    u.x = 1.0f; u.y = 1.0f; props.corner[1] = u;
-    u.x = 0.0f; u.y = 0.0f;
-    props.texture.m_uv[0].u = u.x; props.texture.m_uv[0].v = u.y;
-    u.x = 1.0f; u.y = 1.0f;
-    props.texture.m_uv[1].u = u.x; props.texture.m_uv[1].v = u.y;
-    props.colour = 0;
-    props.texture.m_handle = -1;
+    // The last one covers the whole screen, without a picture.
+    props.corner[0] = sPoint(0.0f, 0.0f);
+    props.corner[1] = sPoint(1.0f, 1.0f);
+    props.colour = cBGRA(0);
     props.angle = 0.0f;
-    props.i44 = 2;
     props.flags = 0;
-
-    cOverlay *ov2 = gOverlayManager.GetOverlay(props);
-    m_overlays[FlareCount] = ov2;
-    ov2->SetVisibility(0);
+    props.i44 = 2;
+    props.texture.m_handle = -1;
+    props.texture.m_uv[0] = cTextureUV(0.0f, 0.0f);
+    props.texture.m_uv[1] = cTextureUV(1.0f, 1.0f);
+    m_overlays[i] = gOverlayManager.GetOverlay(props);
+    m_overlays[i]->SetVisibility(0);
 
     m_maxAlpha = 1.0f;
     m_alpha = 0.0f;

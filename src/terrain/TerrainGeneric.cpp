@@ -73,23 +73,10 @@ void cRenderTerrain::Render()
 cRenderObject::cRenderObject(cObject *owner, const sFileName &name, const Vector *pos, const Quaternion *rot,
                              int ownsModel)
     : m_owner(owner), m_model(0), m_modelName(name), m_orientation(*rot), m_position(*pos),
-      m_forcedMaterial(-1)
+      m_forcedMaterial(-1), m_ownsModel(ownsModel), m_shadowable(0), m_shadowRegistered(0), m_sphereClip(1),
+      m_forcedOverride(0), m_flag5(0), m_fadeAmount(0.0f), m_fadeScale(1.0f / (DefaultFadeBack - DefaultFadeFront)),
+      m_fadeNear(DefaultFadeFront), m_fadeFar(DefaultFadeBack), m_bbox(0), m_activeLights(0xffffffff)
 {
-    m_flagBits.ownsModel = ownsModel;
-    m_flagBits.shadowable = 0;
-    m_flagBits.shadowRegistered = 0;
-    m_flagBits.sphereClip = 1;
-    m_flagBits.forcedOverride = 0;
-    m_flagBits.bit5 = 0;
-    m_fadeAmount = 0.0f;
-    m_fadeScale = 1.0f / (DefaultFadeBack - DefaultFadeFront);
-    m_fadeNear = DefaultFadeFront;
-    m_fadeFar = DefaultFadeBack;
-    m_bbox = 0;
-    m_activeLights.mask = 0xffffffff;
-    m_activeLights.direction.x = 0.0f;
-    m_activeLights.direction.y = 0.0f;
-    m_activeLights.direction.z = 0.0f;
 }
 
 // cRegisterTerrain2 — object-registry factory for cTerrain2 (PS2 cRegisterTerrain2, Terrain Generic.cpp).
@@ -619,24 +606,15 @@ void cTerrain2::GetSurfacePropsAtPos(sPhysicalSurfaceProps &out, const Vector &p
         GetSurfacePropsCoverage(minX, minZ, maxX, maxZ, out);
 }
 
-static inline unsigned char TerrainColour(float value)
-{
-    int whole = (int)value;
-    float fraction = value - whole;
-    if (fraction > 0.5f || (fraction == 0.5f && whole % 2 != 0))
-        ++whole;
-    return (unsigned char)whole;
-}
-
 // PC 0x004cb780, PAL 0x0030aaa0. Blend the physical surfaces by their packed layer weights.
 void cTerrain2::GetSurfacePropsCoverage(int minX, int minZ, int maxX, int maxZ, sPhysicalSurfaceProps &out)
 {
-    float weightSum = 0.0f;
     float grip = 0.0f, slow = 0.0f, magnitude = 0.0f;
     float blue = 0.0f, green = 0.0f, red = 0.0f;
-    float ice = 0.0f, noIce = 0.0f, skid = 0.0f, noSkid = 0.0f;
+    int surfaceId = 0;
+    float ice = 0.0f, skid = 0.0f, noIce = 0.0f, noSkid = 0.0f;
+    float weightSum = 0.0f;
     float strongest = -1.0f;
-    short surfaceId = 0;
     for (int x = minX; x <= maxX; ++x) {
         for (int z = minZ; z <= maxZ; ++z) {
             const sHMapPoint *point = (const sHMapPoint *)GetHeightmapPoint(x, z);
@@ -650,11 +628,11 @@ void cTerrain2::GetSurfacePropsCoverage(int minX, int minZ, int maxX, int maxZ, 
                 case 0: weight4 = point->weight0; break;
                 case 1: weight4 = point->weight1; break;
                 case 2: weight4 = point->weight2; break;
-                default: weight4 = point->weight3; break;
+                case 3: weight4 = point->weight3; break;
                 }
                 float weight = (float)weight4;
-                sPhysicalSurfaceProps *material = cSurfaceManagerBase::pSurfaceManager->GetpSurface(m_surfaceIds[layer]);
                 weightSum += weight;
+                sPhysicalSurfaceProps *material = cSurfaceManagerBase::pSurfaceManager->GetpSurface(m_surfaceIds[layer]);
                 grip += material->m_f00 * weight;
                 slow += material->m_f04 * weight;
                 magnitude += material->m_magnitude * weight;
@@ -669,7 +647,7 @@ void cTerrain2::GetSurfacePropsCoverage(int minX, int minZ, int maxX, int maxZ, 
                     skid += weight;
                 else
                     noSkid += weight;
-                if (strongest < weight) {
+                if (weight > strongest) {
                     strongest = weight;
                     surfaceId = material->m_surfaceId;
                 }
@@ -685,12 +663,12 @@ void cTerrain2::GetSurfacePropsCoverage(int minX, int minZ, int maxX, int maxZ, 
     out.m_f00 = inverse * grip;
     out.m_f04 = inverse * slow;
     out.m_magnitude = inverse * magnitude;
-    out.m_colour.b = TerrainColour(inverse * blue);
-    out.m_colour.g = TerrainColour(inverse * green);
-    out.m_colour.r = TerrainColour(inverse * red);
+    out.m_colour.b = (unsigned char)FloatToInt(inverse * blue);
+    out.m_colour.g = (unsigned char)FloatToInt(inverse * green);
+    out.m_colour.r = (unsigned char)FloatToInt(inverse * red);
     out.m_surfaceId = surfaceId;
-    out.m_bit0 = noIce < ice;
-    out.m_bit1 = noSkid < skid;
+    out.m_bit0 = ice > noIce;
+    out.m_bit1 = skid > noSkid;
 }
 
 // cTerrain2::CreateMipEdges()  (OG 0x004caeb0, 0x243; PS2 CreateMipEdges__9cTerrain2Fv 0x309d70) -- give

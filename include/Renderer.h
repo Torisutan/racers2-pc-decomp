@@ -188,6 +188,10 @@ struct cRenderer {
     // its own address -- in TU-local views in src/firework/FireWorks.cpp and src/geyser/Geyser.cpp; both
     // are noted there. Returns the depth-sort key the effect batch is drawn with.
     int         GetZOrder(const Vector *pos);
+    // [inferred] Queue an effect for the depth-sorted pass. Expanded in cEffectFlameTrails::Render 0x004761e0, which works
+    // the order out first and keeps a second copy of `device` for the call (0x004761f5); 0x00479a9e, 0x0047a8f7, 0x004fe458
+    // and 0x00501251 have the same copy.
+    void        AddSorted(int mode, int b, void *effect, int zOrder) { device->DrawBatch(mode, b, effect, zOrder); }
     int         GetZOrder(float depth); // PC 0x004bdf30 / PAL 0x002f6cd0
     void        RenderLink(cRenderLink &);          // PC 0x4bda20, PAL 0x2f6650
     void        RenderShadowTexture(struct cRenderObject &); // PC 0x4c6fe0, PAL 0x267c40

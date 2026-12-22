@@ -180,6 +180,8 @@ struct sInitSteamPoint : sInitCObject {
     Vector     m_attachOffset;   // +0x90
     int        m_enabled;        // +0x9c
 
+    // The copy a cSteamPoint keeps (0x004cfe60).
+    sInitSteamPoint() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888)) {}
     // [inferred]
     sInitSteamPoint(const cObjectControl &control, const String24 &name, const String24 &owner)
         : sInitCObject(control, name, owner) {}
@@ -192,25 +194,24 @@ typedef char _chk_sInitSteamPoint_size[(sizeof(sInitSteamPoint) == 0xa0) ? 1 : -
 struct cSteamPoint : cObject {
     // LAYOUT 03.12.2026 (Waterfalls.cpp raw cleanup); sizeof 0x150 = cRegisterSteamPoint::MakeGameObj
     // `push 0x150`. Names [inferred] unless noted; the unknown spans are never read by the bodies here.
-    char      _unk58[0x8c - 0x58];
-    Vector    m_keyPos;          // +0x8c  Render: gpRenderer->GetZOrder(&m_keyPos) depth key
-    char      _unk98[0xc4 - 0x98];
-    float     m_emitSpeed;       // +0xc4  scales m_emitVel (UpdatePosAndOri) [name inferred]
-    char      _unkc8[0xd0 - 0xc8];
-    String24  m_attachName;      // +0xd0  compared against the engine default name (InitialiseObject)
-    Vector    m_attachOffset;    // +0xe8  offset from the attached body (AttachToObject)
-    int       m_enabled;         // +0xf4  drives control bits 3/2 of m_objControl (InitialiseObject)
+    sInitSteamPoint m_init;      // +0x58  copy of the descriptor; m_pos follows the attached body
     cParticle **m_particles;     // +0xf8  heap array "Steam point particles"
     int       m_numParticles;    // +0xfc
     int       m_texture;         // +0x100 smoke1.tga
-    char      _unk104[0x10c - 0x104];
+    cBGRA     m_colour;          // +0x104 opaque
+    cBGRA     m_fadedColour;     // +0x108 m_colour by the descriptor's opacity, for the middle of a puff's life
     Vector    m_emitVel;         // +0x10c emission velocity: m_emitDir rotated by the body, * m_emitSpeed [inferred]
     Vector    m_emitDir;         // +0x118 local emission direction [inferred]
     Vector    m_pos;             // +0x124 cull centre (Render)
     float     m_radius;          // +0x130 cull radius (Render)
-    char      _unk134[0x14c - 0x134];
+    float     m_riseSpeed;       // +0x134 per physics step
+    int       m_fadeInEnd;       // +0x138 ages in 1/256 seconds: a fifth, three fifths and the whole life
+    int       m_fadeOutStart;    // +0x13c
+    int       m_lifeEnd;         // +0x140
+    int       m_fadeInRate;      // +0x144 opacity gained in 1/256 second, 8.8
+    int       m_fadeOutRate;     // +0x148
     cAtomPhysics *m_attachPhysics; // +0x14c the attach target's m_physics (cObject +0x54)
-    cSteamPoint(sInitSteamPoint &init);   // 0x004cfe60 [declared-only ctor; masked reloc]
+    cSteamPoint(sInitSteamPoint *init);   // 0x004cfe60 (PS2 0x00327ea0)
     // 0x004d02e0 (PS2 InitialiseObject__11cSteamPointFv 0x328860, slot 4) -- base init, load the smoke
     // texture (+0x100), allocate and zero the particle array (+0xf8, count @+0xfc), resolve the optional
     // attach-target object (+0x14c) when the name @+0xd0 is not the engine default, then two bitfield
@@ -222,7 +223,7 @@ struct cSteamPoint : cObject {
     void AttachToObject(cMobilePhysics *physics, Vector &offset);   // 0x004d09d0
     void UpdatePosAndOri();               // 0x004d0a00 (PS2 0x00329320)
 };
-typedef char _chk_cSteamPoint_name[(offsetof(cSteamPoint, m_attachName) == 0xd0) ? 1 : -1];
+typedef char _chk_cSteamPoint_name[(offsetof(cSteamPoint, m_init.m_attachName) == 0xd0) ? 1 : -1];
 typedef char _chk_cSteamPoint_tex[(offsetof(cSteamPoint, m_texture) == 0x100) ? 1 : -1];
 typedef char _chk_cSteamPoint_pos[(offsetof(cSteamPoint, m_pos) == 0x124) ? 1 : -1];
 typedef char _chk_cSteamPoint_size[(sizeof(cSteamPoint) == 0x150) ? 1 : -1];

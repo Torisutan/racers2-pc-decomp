@@ -20,10 +20,14 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
+#include "ScratchName.h"
+#include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaTime
 
 // Fade, shard tilt and bobbing values. Names [inferred].
 const float BrickFadeTime = 0.2f;                                    // 0x00530ebc
 static const float BrickFadeRate = 1.0f / BrickFadeTime;             // 0x0056cbf8
+const int BrickNumShards = 6;                                        // 0x00530ec0 [inferred]
+const float BrickRingSpeed = 40.0f;                                  // 0x00530ec4 [inferred]
 const float BrickShardRadius = 1.3f;                                 // 0x00530ec8 [inferred]
 const float BrickShardHeight = 1.5f;                                 // 0x00530ecc [inferred]
 const float BrickBobHeight = 0.2f;                                   // 0x00530ed0 [inferred]
@@ -52,6 +56,45 @@ cGoldenBrick::cGoldenBrick(sInitGoldenBrick &init)
 {
     for (int i = 0; i < 2; i++)
         m_models[i] = 0;
+}
+
+// cGoldenBrick::InitialiseObject()  (OG 0x0043b550, 0x30f bytes; PS2 0x003513a0, vtable slot 4) -- the first time: show the
+// brick and set up its ring of shards, unless the player already has it; then make room for the sparkles.
+void cGoldenBrick::InitialiseObject()
+{
+    if ((m_objControl & 0x800000) == 0) {
+        if (gTheGameManager.m_storyMgr->RegisterGoldenBrick(this)) {
+            StartFade(1);
+            m_shardObject = new cRenderObject(this, DAT_553888);
+            char name[] = "game data\\common\\models\\Pickups\\gbshard_01.MD2";
+            for (int i = 0; i < 2; i++) {
+                name[40] = (i + 1) / 10 + '0';
+                name[41] = (i + 1) % 10 + '0';
+                m_models[i] = cModel::Read(name, 0, 0, 0);
+            }
+            m_shardOrient = Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+            m_124 = 0;
+            CalculateRotationQuat(m_shardStep, Vector(0.0f, 1.0f, 0.0f), (PI + PI) * (1.0f / BrickNumShards));
+            float ringSpeed = BrickRingSpeed * PI * 2.0f;   // turns to radians, a minute
+            ringSpeed *= 1.0f / 60.0f;                      // to a second
+            CalculateRotationQuat(m_shardTurn, Vector(0.0f, -1.0f, 0.0f),
+                                  ringSpeed * cAtomPhysics::PhysicsDeltaTime);
+            CalculateRotationQuat(m_shardSpin, Vector(1.0f, 0.0f, 0.0f), BrickShardTilt);
+        } else {
+            SwitchVisOnOff(0);
+        }
+        m_emitTimer = 0.0f;
+        m_emitInterval = 20.0f;
+        m_nextParticle = 0;
+        m_numParticles = 85;
+        cMemorySystem *ms = cMemorySystem::GetMemorySys();
+        m_particles = (cParticle **)ms->GetMemoryHigh(m_numParticles * sizeof(cParticle *),
+                                                      "Golden brick dust particles");
+        for (int i = 0; i < m_numParticles; i++)
+            m_particles[i] = 0;
+        m_texture = gpRenderer->LoadTexture("game data\\arctic\\textures\\snowflakes\\snowflake2.tga", (eMapType)0, -1, 1, 1);
+    }
+    cGeneralStatic::InitialiseObject();
 }
 
 // cGoldenBrick::ShutDownObject()  (OG 0x0043b8c0, 0xc0 bytes; slot 7) — full teardown: base teardown, free
@@ -149,7 +192,7 @@ float cRandqfloat::rand()
 int cGoldenBrick::UpdateObject(float dt)
 {
     if (m_state != 0) {
-        m_shardOrient *= m_unkE8;
+        m_shardOrient *= m_shardTurn;
         if (++m_124 >= 0x2000) {
             m_shardOrient.Normalise();
             m_124 = 0;

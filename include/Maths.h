@@ -159,10 +159,13 @@ struct Vector {
     // Bricks.cpp as well as wherever else it is used.
     // HEADER INLINE (2026-12-20): `multidef` = defined in the class header. cHUD::CalcScreenPosOfObject
     // 0x00432c30 expands it in place (fsqrt tail, y/z popped with fstp st(2)/fstp st(0)); the out-of-line
-    // COMDAT copy 0x004403a0 is what the non-inlined call sites reach.
+    // COMDAT copy 0x004403a0 is what the non-inlined call sites reach. The result goes through a local: where the length is
+    // kept, retail holds y and z on the x87 stack, reads x twice and pops both before it stores the root (0x00476af1..
+    // 0x00476b0b, 0x00476c4f, 0x0047699d).
     float GetLength() const                                                              // 0x004403a0
     {
-        return (float)sqrt(GetLengthSquared());
+        float length = (float)sqrt(GetLengthSquared());
+        return length;
     }
 
     // In-place transform by the TRANSPOSE of a matrix. ADDED 2026-11-27: the PS2 twin of

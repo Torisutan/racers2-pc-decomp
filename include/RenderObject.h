@@ -34,6 +34,14 @@ struct cRenderObject {
     // a header inline; its PC COMDAT copy is 0x004c8e90 (in TerrainGeneric.obj). Body + mem-init order in
     // docs/ai/discovery/TerrainGeneric.md -- TODO write it in-class (the +0xb4 flags bitfield question is open).
     cRenderObject(struct cObject *owner, const sFileName &name, const Vector *pos, const Quaternion *rot, int ownsModel);
+    // [inferred] The same for a render object whose place and model come later: cGoldenBrick::InitialiseObject 0x0043b550
+    // expands it and builds the name in place (0x0043b5aa). Every store lies before the vtable's, so all are initialisers;
+    // the flags start with bit 3 (sphere clipped) set and bits 0-2, 4 and 5 clear.
+    cRenderObject(struct cObject *owner, const char *name)
+        : m_owner(owner), m_model(0), m_modelName(name), m_orientation(Vector(0.0f, 0.0f, 0.0f), 1.0f),
+          m_position(0.0f, 0.0f, 0.0f), m_forcedMaterial(-1), m_flags((m_flags & ~0x37) | 8), m_fadeAmount(0.0f),
+          m_fadeScale(1.0f / (DefaultFadeBack - DefaultFadeFront)), m_fadeNear(DefaultFadeFront),
+          m_fadeFar(DefaultFadeBack), m_bbox(0) {}
     // Default fade distances (LR2.MAP Render Object.cpp; were g_fadeNear549c74 / g_fadeFar549c78).
     static float DefaultFadeFront;   // 0x00549c74 (= 150.0f)
     static float DefaultFadeBack;    // 0x00549c78 (= 200.0f)
@@ -51,13 +59,13 @@ struct cRenderObject {
     union {
         unsigned int m_flags;
         struct {
-            unsigned int ownsModel : 1;         // bit 0  ShutDown frees the model
-            unsigned int shadowable : 1;        // bit 1
-            unsigned int shadowRegistered : 1;  // bit 2
-            unsigned int sphereClip : 1;        // bit 3  set by the ctor
-            unsigned int forcedOverride : 1;    // bit 4  SetForcedMaterial / SetForcedTexture
-            unsigned int bit5 : 1;              // bit 5  cleared by the ctor [role unknown]
-        } m_flagBits;
+            unsigned int m_ownsModel : 1;         // bit 0  ShutDown frees the model
+            unsigned int m_shadowable : 1;        // bit 1
+            unsigned int m_shadowRegistered : 1;  // bit 2
+            unsigned int m_sphereClip : 1;        // bit 3  set by the ctor
+            unsigned int m_forcedOverride : 1;    // bit 4  SetForcedMaterial / SetForcedTexture
+            unsigned int m_flag5 : 1;              // bit 5  cleared by the ctor [role unknown]
+        };
     };
     float    m_depth;              // +0xb8  depth source without a bbox (cModel::Render) [inferred]
     float    m_shadowSignificance; // +0xbc  cached by RenderShadow

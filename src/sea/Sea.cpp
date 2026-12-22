@@ -14,6 +14,83 @@ extern void  operator delete(void *p);                         // 0x004a41b0
 #include "Terrain2.h"         // cTerrain2 (+0x248): m_physics, its cAtomPhysics base, m_occlusion
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 #include "Renderer.h"
+#include "Textures.h"          // cMaterialProps
+
+// cSea::InitialiseObject()  (OG 0x004fde10, 0x50b bytes; PS2 0x0036a1b0, vtable slot 4) -- choose the size of the two
+// meshes, cut the sea into grids, and load the material, the textures and one buffer of each kind that the grids are
+// batched into. The vertex buffer gives the colour back in its own format.
+void cSea::InitialiseObject()
+{
+    cMaterialProps props;
+    cObject::InitialiseObject();
+
+    wavePhase = 0.0f;
+    threshold2 = 2.0f;
+    packedColor.Convert(initData.colour);
+    packedColor.a = 255;
+
+    isHighDetail = 1;
+    plainMesh.columns = 3;
+    plainMesh.rows = 3;
+    if (gpRenderer->m_detailLevel <= 2) {
+        waveMesh.columns = 3;
+        waveMesh.rows = 3;
+        isHighDetail = 0;
+    } else {
+        waveMesh.columns = 9;
+        waveMesh.rows = 9;
+    }
+    plainMesh.numVertices = plainMesh.columns * plainMesh.rows;
+    waveMesh.numVertices = waveMesh.columns * waveMesh.rows;
+    plainMesh.numIndices = (plainMesh.columns * 2 + 1) * (plainMesh.rows - 1);
+    waveMesh.numIndices = (waveMesh.columns * 2 + 1) * (waveMesh.rows - 1);
+    plainMesh.step = cTextureUV(1.0f / (plainMesh.columns - 1), 1.0f / (plainMesh.rows - 1));
+    waveMesh.step = cTextureUV(1.0f / (waveMesh.columns - 1), 1.0f / (waveMesh.rows - 1));
+    vertexCount = 0;
+    vertexCapacity = waveMesh.numVertices * 16;
+    indexCount = 0;
+    indexCapacity = waveMesh.numIndices * 16;
+    texelStep = 1.0f / 64.0f;
+    CreateRequiredGrids();
+
+    props.props.m_colour0 = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    props.props.m_colour10 = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    props.props.m_colour20 = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    props.props.m_lightColour = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    props.props.m_unknown40 = 0.0f;
+    props.props.m_blendMode = 1;
+    material = gpRenderer->LoadMaterial(&props, 1);
+    tex1dc = tex1e0 = -1;
+    tex1dc = gpRenderer->LoadTexture(initData.textureName.name, 0, -1, 1, 1);
+    if (initData.secondaryTexture.name[0] != 0)
+        tex1e0 = gpRenderer->LoadTexture(initData.secondaryTexture.name, 4, tex1dc, 1, 1);
+
+    renderGroup = new cRenderGroup;
+    renderGroup->SetMaterial(material);
+    renderGroup->SetNumPrimitives(0);
+    renderGroup->SetNumVertices(0);
+    renderGroup->SetVertexBuffer(gpRenderer->CreateVertexBuffer(0xd, vertexCapacity, 1, 1));
+    renderGroup->SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_1, indexCapacity));
+    renderGroup->m_textureBlends.Clear();
+    renderGroup->m_textureBlends.AddBlend(0, tex1dc, 0, 3);
+    if (tex1e0 != -1)
+        renderGroup->m_textureBlends.AddBlend(4, tex1e0, 0, 3);
+    renderGroup->SetFlag6(1);
+    gpRenderer->FinaliseRenderGroup(*renderGroup);
+
+    vertexBuffer = renderGroup->GetVertexBuffer();
+    indexBuffer = renderGroup->GetPrimitiveBuffer();
+    colorOffsetInVertex = vertexBuffer->GetColourOffset() - vertexBuffer->GetVectorOffset();
+    texcoordOffsetInVertex = vertexBuffer->GetTextureCoordsOffset() - vertexBuffer->GetVectorOffset();
+    vertexStride = vertexBuffer->GetVertexSize();
+    if (vertexBuffer->Open(0, 1, 0, 0) == 1) {
+        vertexBuffer->SetVertex(0);
+        vertexBuffer->SetColour(packedColor);
+        packedColor = *vertexBuffer->GetColour();
+        vertexBuffer->Close(0);
+    }
+    UpdateObject(0.0f);
+}
 
 // cSea::ShutDownObject()  (OG 0x004fe320, 0x89; PS2 ShutDownObject__4cSeaFv 0x36a6e0, vtable slot 7) -- tear
 // down + free the render group (+0x1bc), unload the two sea textures (+0x1e0 then +0x1dc) and the material
@@ -153,8 +230,8 @@ void cSea::FlushVertexBatch()
     if (indexCount > 0) {
         indexBuffer->Close(1, 0);
         vertexBuffer->Close(1);
-        renderGroup->f2 = vertexCount;
-        renderGroup->f0 = indexCount - 3;
+        renderGroup->SetNumVertices(vertexCount);
+        renderGroup->SetNumPrimitives(indexCount - 3);
         Matrix *rot = terrain->m_physics->GetRotationMat();
         gpRenderer->SetWorldMatrix(rot, terrain->GetPosition());
         gpRenderer->ProcessAndRenderGeometry(*renderGroup);

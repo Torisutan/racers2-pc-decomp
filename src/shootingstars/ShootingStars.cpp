@@ -152,46 +152,34 @@ void cShootingStars::InitialiseObject()
     props.props.m_blendMode = 1;
     material = gpRenderer->LoadMaterial(&props, 1);
     renderGroup = new cRenderGroup;
-    int count = init.numStars;
-    renderGroup->f4 = (unsigned short)material;
-    renderGroup->f0 = 0;
-    renderGroup->f2 = 0;
-    renderGroup->fc = (cVertexBuffer *)gpRenderer->CreateVertexBuffer(0xd, count * 4, 1, 1);
-    renderGroup->f10 = (cPrimitiveBuffer *)gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_0, count * 6);
-    cTextureBlends &blends = renderGroup->m_textureBlends;
-    blends.m_mapTypes = 0;
-    blends.m_count = 0;
-    blends.m_b7 = 1;
-    cTextureBlends &newBlends = renderGroup->m_textureBlends;
-    if (newBlends.m_count < 4) {
-        cTextureBlend &blend = newBlends.m_blends[newBlends.m_count++];
-        blend.m_mapType = 0;
-        blend.m_state.m_texture = -1;
-        blend.m_state.m_b6 = 0;
-        blend.m_state.m_b7 = 0;
-        newBlends.m_mapTypes |= 1;
-    }
-    renderGroup->m_flags.m_flag5 = 1;
-    renderGroup->m_flags.m_flag6 = 1;
-    cPrimitiveBuffer *buffer = renderGroup->f10;
-    if (buffer->Open(0, count * 6, 1) == 1) {
-        unsigned short *indices = (unsigned short *)cMemorySystem::GetMemorySys()->GetMemory(
-            count * 12, "Temp indices");
-        short base = 0;
+    int numIndices = init.numStars * 6;
+    int numVertices = init.numStars * 4;
+    renderGroup->SetMaterial(material);
+    renderGroup->SetNumPrimitives(0);
+    renderGroup->SetNumVertices(0);
+    renderGroup->SetVertexBuffer(gpRenderer->CreateVertexBuffer(0xd, numVertices, 1, 1));
+    renderGroup->SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_0, numIndices));
+    renderGroup->m_textureBlends.Clear();
+    renderGroup->m_textureBlends.AddBlend(0, -1, 0, 0);
+    renderGroup->SetFlag5(1);
+    renderGroup->SetFlag6(1);
+    cPrimitiveBuffer *primitives = renderGroup->GetPrimitiveBuffer();
+    if (primitives->Open(0, numIndices, 1) == 1) {
+        unsigned short *indices = (unsigned short *)cMemorySystem::GetMemorySys()->GetMemory(numIndices * 2, "Temp indices");
         unsigned short *p = indices;
-        for (int i = 0; i < init.numStars; ++i) {
+        int base = 0;
+        for (int i = 0; i < init.numStars; i++) {
             *p++ = base;
-            *p++ = base+1;
-            *p++ = base+2;
-            *p++ = base+1;
-            *p++ = base+3;
-            *p++ = base+2;
+            *p++ = base + 1;
+            *p++ = base + 2;
+            *p++ = base + 1;
+            *p++ = base + 3;
+            *p++ = base + 2;
             base += 4;
         }
-        fmemcpy(buffer->nextIndex, indices, count * 12);
-        buffer->nextIndex += count * 6;
+        primitives->AddIndices(indices, numIndices);
         cMemorySystem::GetMemorySys()->FreeMemory(indices);
-        buffer->Close(1, 1);
+        primitives->Close(1, 1);
     }
     colour = cRGBA(0, 0xb0, 0xff, 0);
     direction = Vector(1, 0, 0);

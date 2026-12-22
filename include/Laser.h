@@ -59,7 +59,7 @@ struct sInitLaser : sInitCObject {
     float  m_waveParams[4];  // +0x54  -> m_waveInit.f04..f10
     float  m_fadeTime;       // +0x64  decay = 255 / (fadeTime * numRings), 0 = none
     int    m_numRings;       // +0x68
-    int    m_ringSegments;   // +0x6c
+    float  m_ringRadius;     // +0x6c
     float  m_radius;         // +0x70
     float  m_twist;          // +0x74
 };
@@ -70,6 +70,7 @@ struct cLaserEffect : cObject {
     // beam endpoints/colour/timing out of the init block, derive the direction (end - start) and Normalise
     // it, and precompute the fade step as 255.0 / (duration * +0xb0).
     cLaserEffect(sInitLaser *init);
+    void InitialiseObject();     // 0x004782a0 (slot 4; PS2 0x0035c020)
     void ShutDownObject();       // 0x00478620 (slot 7): base teardown + scalar-delete sub @+0xa8 + delete +0xc0
     int  UpdateObject(float dt);  // 0x00478650 (PS2 0x35c5b0, vtable slot 6)
     void Render();                // 0x00478770 -- draw each of the +0xb0 rings in the +0xc0 array
@@ -86,8 +87,8 @@ struct cLaserEffect : cObject {
     cWaveForm    *m_waveForm;            // +0xa8  alpha curve sampled by UpdateObject
     int           m_decay;               // +0xac  per-ring alpha decay (0 = uniform alpha)
     int           m_numRings;            // +0xb0
-    int           m_ringSegments;        // +0xb4  cVectorRing::Build arg [inferred]
-    float         m_radius;              // +0xb8
+    float         m_ringRadius;          // +0xb4  thickness of the beam: cVectorRing::Build's float (0x0047855f) [inferred]
+    float         m_radius;              // +0xb8  how far the twisted beam runs from its axis
     float         m_twist;               // +0xbc  total twist over the beam (x 2*PI / rings) [inferred]
     cQuadRing    *m_rings;               // +0xc0  new cQuadRing[m_numRings]
     float         m_time;                // +0xc4  effect clock

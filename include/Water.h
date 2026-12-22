@@ -71,21 +71,21 @@ struct cWaterSheet : cObject {
     unsigned char m_reflectTable[256];   // +0x2a8  (i * i >> 8) * m_reflection
 
     cWaterSheet(sInitWaterSheet &init);   // 0x4f6f70 [declared-only ctor; masked reloc]
-    // 0x004f7c90 (0x7a) -- the OUTLINED per-cell ripple step. **ADDRESS-NAMED on purpose:** the PS2 twin
-    // inlines this block about nine times so no oracle symbol exists, and the worklist's proposal for this
-    // address (cWaterSheet::UpdateObject) was DISPROVED -- UpdateObject takes one float, this takes six
-    // dword args plus `this` (`ret 0x18`). Arguments are (col, row, colLeft, colRight, rowUp, rowDown);
-    // the cell index is `col + (row << shift)` with shift @+0x7c over the {h,v} pair array @+0xb8.
+    // 0x004f7c90 (0x7a) -- one ripple step of one cell, an inline of Water.cpp: UpdateObject expands it five times and
+    // calls the copy behind it for the last three. ADDRESS-NAMED on purpose: the PS2 twin has no copy, so no symbol exists.
+    // Arguments are (col, row, colLeft, colRight, rowUp, rowDown); the cell index is `col + (row << shift)` with the
+    // shift @+0x7c over the {h,v} pair array @+0xb8.
     void Fn4f7c90(int col, int row, int cl, int cr, int ru, int rd);   // 0x004f7c90
+    void StepInnerCell(sRipplePair *cell);   // [inferred] inline, 0x004f7aec in UpdateObject
+    int  UpdateObject(float dt); // 0x004f78b0 (slot 6; PS2 0x002c85c0)
     void InitialiseObject();     // 0x004f71f0 (slot 4; PS2 0x2c7bf0)
     void ShutDownObject();       // 0x004f75c0 (slot 7) free render group/textures/material/buffer + 4 sub-objs + base
     virtual ~cWaterSheet();              // ??_G 0x004f71c0 compiler-generated; 0x004f71e0 vptr = 0x005370f4 + tail-jmp ~cObject
     // 0x004f8050 (0x157; vtable slot 12) -- cull, pick a LOD from distance, stamp the per-LOD counts
     // into the primitive block, then draw immediately or queue for the sorted pass.
     void  Render();
-    // 0x004f7d10 (0x333) -- rebuild the vertex buffer for the current LOD. [declared-only]
     void  Drop();                // 0x004f7690 (PS2 0x002c8200)
-    void  UpdateVertexBuffer();
+    void  UpdateVertexBuffer();  // 0x004f7d10 (0x333) -- rebuild the vertex buffer for the current LOD [declared-only]
     // 0x004f81b0 (0x12) -- the sort key for this sheet, derived from the render device's depth
     // parameters: `(device->field1c - 1) << device->field14`. NON-VIRTUAL (absent from the class
     // vtable 0x005370f4, whose 20 slots are all accounted for) and it never touches `this`.

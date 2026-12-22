@@ -28,11 +28,14 @@ struct cWaterCourseGrid {
     float          m_radius;         // +0x34  1.2 x half the diagonal (CentreGeometry)
     int            f38;              // +0x38
     void CentreGeometry(Vector &offset);                              // 0x00501880 (PS2 0x00347220)
-    void UpdateUVCoords(int wave, int grid, int frame, float scale);  // 0x00500f30 (PS2 0x003465e0) [declared-only]
+    void UpdateUVCoords(int wave, int grid, int frame, float scale);  // 0x00500f30 (PS2 0x003465e0)
     cWaterCourseGrid();    // 0x00500d20
 };
 typedef char _chk_cWaterCourseGrid_size[(sizeof(cWaterCourseGrid) == 0x3c) ? 1 : -1];
 
+
+// How fast each column of a grid waves, 16.16; every fourth column shares one. Name [inferred].
+extern int WaveFrequencies[4];   // 0x0054ba4c
 
 // The init record a cWaterCourse is built from. The ctor (0x005004e0) default-constructs it at this+0x58
 // (`lea edi,[ebx+0x58]; call 0x00500290`) and then copies the argument over it with `rep movsd`,

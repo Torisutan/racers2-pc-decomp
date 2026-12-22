@@ -52,6 +52,8 @@ struct cRenderGroup {
     void SetMaterial(int material) { f4 = (unsigned short)material; }
     void SetVertexBuffer(cVertexBuffer *buffer) { fc = buffer; }
     void SetPrimitiveBuffer(cPrimitiveBuffer *buffer) { f10 = buffer; }
+    cVertexBuffer *GetVertexBuffer() { return fc; }
+    cPrimitiveBuffer *GetPrimitiveBuffer() { return f10; }
     void SetFlag5(int on) { m_flags.m_flag5 = on; }
     void SetFlag6(int on) { m_flags.m_flag6 = on; }
 

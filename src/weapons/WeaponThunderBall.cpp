@@ -176,7 +176,8 @@ int cWeaponThunderBall::RadiusCollisionCheck(int stage, int damage)
         if (racer != 0 && racer != m_target) {
             Vector gap = m_centre;
             gap -= *racer->m_mobile->GetPosition();
-            if (gap.GetLength() <= m_radius && m_hit[i] == 0) {
+            float distance = gap.GetLengthSquared();
+            if ((float)sqrt(distance) <= m_radius && m_hit[i] == 0) {
                 float amount = (float)damage;
                 m_hit[i] = 1;
                 if (stage < 3)

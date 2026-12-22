@@ -10,6 +10,8 @@
 #include "FileName.h"
 #include "ScratchName.h"             // DAT_553888
 #include "VisualizationObjects.h"    // cRGBA
+#include "BGRA.h"
+#include "TextureUV.h"
 
 // PAL cRegisterSea::MakeGameObj (0x0036c2b0) constructs each name, then copies the
 // descriptor into cSea+0x58. The PC cSea constructor (0x004fdd30) copies 0x57 dwords.
@@ -28,33 +30,33 @@ struct sInitSea : sInitCObject {
 };
 typedef char sInitSea_size_is_0x15c[(sizeof(sInitSea) == 0x15c) ? 1 : -1];
 
-// cSeaGrid -- the sea's per-cell grid record, the array owned at cSea+0x1b4 with cSea+0x1c8 live entries.
-// ORACLE: LR2.MAP lists cSeaGrid::cSeaGrid() in this TU, so the CLASS NAME is attested; the FIELDS below
-// are read off cSea::RenderDirectly and nothing else, so only the three it touches are mapped.
-// STRIDE 32 IS BYTE-EVIDENCE, not a guess: RenderDirectly walks the array with `add ebp,32`.
-// gx/gz are SIGNED bytes -- the OG loads them with `movsx`, which is the signedness signal.
-// CORRECTED 2026-09-02 (tick 175) from the cSea::RenderGrid listing: the record has NO PADDING. What
-// tick 174 wrote as `pad1a` and `pad1c[4]` are five real fields, and +0..+20 are six real dwords -- the
-// earlier version was not wrong about anything it claimed, it simply had only RenderDirectly's three
-// fields to go on. Every type below is byte-observable:
+// cSeaGrid -- one patch of the sea, 32 bytes; the array is owned at cSea+0x1b4 with cSea+0x1c8 live entries. The class
+// name is attested (LR2.MAP lists cSeaGrid::cSeaGrid()); member names [inferred] from RenderGrid 0x004fe700.
 struct cSeaGrid {
-    int           field00;   // +0   dword, use NOT YET PINNED (mov eax,[ebx] / mov ecx,[ebx])  TODO
-    float         f04;       // +4   FLOAT -- integer-copied to a slot, then `fadd dword ptr [ebp-100]`
-    float         f08;       // +8   FLOAT -- `fld dword ptr [ebx+8]`, scaled by descriptor +16
-    float         f0c;       // +12  FLOAT -- `fld dword ptr [ebx+12]`, scaled by descriptor +20
-    float         f10;       // +16  FLOAT -- integer-copied, then `fld` from the slot
-    float         f14;       // +20  FLOAT -- integer-copied, then `fld` from the slot
-    signed char   gx;        // +24  grid X   (movsx -> SIGNED)
-    signed char   gz;        // +25  grid Z   (movsx -> SIGNED)
-    signed char   type;      // +26  selector (movsx): tested against 0, then compared against 2
-    unsigned char flags;     // +27  bit 5 (0x20) gates RenderDirectly; bit 4 (0x10) gates RenderGrid
-    unsigned char c1c;       // +28  (mov al,byte ptr [ebx+28])
-    unsigned char c1d;       // +29  (mov dl,byte ptr [ebx+29], read twice)
-    unsigned char c1e;       // +30  (mov dl,byte ptr [ebx+30])
-    unsigned char c1f;       // +31  (mov al,byte ptr [ebx+31])
+    float         x;         // +0x00  position of the first corner
+    float         z;         // +0x04
+    float         width;     // +0x08  extent along x and z
+    float         depth;     // +0x0c
+    cTextureUV    uv;        // +0x10  texture position of the first corner
+    signed char   gx;        // +0x18  terrain grid under it (movsx)
+    signed char   gz;        // +0x19
+    signed char   type;      // +0x1a  0 = waveMesh, else plainMesh; 2 fades between the corners' opacities
+    unsigned char flags;     // +0x1b  bit 5: ask the occlusion determiner; bit 4: opacity follows the depth of the water
+    unsigned char alpha[4];  // +0x1c  opacity at the corners: near left, near right, far left, far right
 };
+typedef char cSeaGrid_size[(sizeof(cSeaGrid) == 0x20) ? 1 : -1];
 
 struct cTerrain2;
+
+// One grid of points; filled in by cSea::InitialiseObject 0x004fde83..0x004fdf7b. Type and member names [inferred].
+struct sSeaMesh {
+    int        columns;       // +0x00
+    int        rows;          // +0x04
+    int        numVertices;   // +0x08  columns * rows
+    int        numIndices;    // +0x0c  one strip: (2 * columns + 1) * (rows - 1)
+    cTextureUV step;          // +0x10  distance between neighbours, for a whole grid of 1
+};
+typedef char sSeaMesh_size[(sizeof(sSeaMesh) == 0x18) ? 1 : -1];
 
 struct cSea : cObject {
     sInitSea initData;            // +0x58
@@ -78,20 +80,9 @@ struct cSea : cObject {
     // (last member tex1e0), so these append without moving anything above them, and 31 dwords here is
     // exactly 0x7c bytes: 0x1e4 + 0x7c = 0x260 == sizeof(cSea). Extent is PROVEN, not assumed: the only
     // "push 0x260" in all of .text is 0x004ff880 inside cRegisterSea::MakeGameObj (row DONE, 0x25).
-    // Two descriptor sub-records (A = the fixed 3x3 block, B = the detail-scaled one). Names follow the
-    // packet proposal; where its name confidence was LOW the field keeps an offset name instead.
-    int   descAN;        // +0x1e4 grid N for descriptor A (3, 0x004fde83) HIGH value / MED name
-    int   descA_1e8;     // +0x1e8 second copy of N (0x004fde89); ROLE TODO (packet name confidence LOW)
-    int   descAN2;       // +0x1ec vertex rows = N*N, hard-coded 9 here (0x004fdec9)
-    int   descAnIdx;     // +0x1f0 (2N+1)(N-1) = 14 for N=3 (0x004fdf2f)
-    float descAScale;    // +0x1f4 1.0f (0x004fdf0b)
-    float descAdUV;      // +0x1f8 1.0f (0x004fdf39)
-    int   descBN;        // +0x1fc grid N for descriptor B: 3 or 9 by the detail setting (0x004fdea3/0x004fdeb7)
-    int   descB_200;     // +0x200 second copy of N (0x004fdea9/0x004fdebd); ROLE TODO (packet name confidence LOW)
-    int   descBN2;       // +0x204 N*N (0x004fdf15)
-    int   descBnIdx;     // +0x208 (2N+1)(N-1) (0x004fdef9)
-    float descBScale;    // +0x20c 1.0f/(N-1) (0x004fdf67)
-    float descBdUV;      // +0x210 1.0f/(N-1) (0x004fdf7b)
+    // The point grids a sea cell is drawn with: a plain 3 x 3 one, and one with waves whose size follows the detail level.
+    sSeaMesh plainMesh;  // +0x1e4
+    sSeaMesh waveMesh;   // +0x1fc
     // Live vertex/index batch accounting + the wave terms.
     int   vertexCount;   // +0x214 batch vertex count; read as a WORD (0x004fec0c) into a buffer header +2
     int   vertexCapacity;// +0x218 N*N*16 (shl at 0x004fdf45)
@@ -104,7 +95,7 @@ struct cSea : cObject {
     float threshold2;    // +0x234 2.0f, a compare threshold (0x004fde32 / fcomp 0x004fe8da)
     float sinPhase075;   // +0x238 sin(wavePhase)*0.075 (0x004fe401)
     float sinPhase1p015; // +0x23c sin(wavePhase+1.0f)*0.15 (0x004fe415)
-    unsigned int packedColor;     // +0x240 packed colour: InitialiseObject flips RGB->BGR and forces alpha 0xFF (0x004fde47..0x004fde76)
+    cBGRA packedColor;   // +0x240 the descriptor's colour, opaque, as the vertex buffer stores it (InitialiseObject 0x004fde47..0x004fde76, 0x004fe2fe)
     unsigned short *idxWriteCursor; // +0x244 index write cursor, BYTE address, steps += 2 (0x004fec20..0x004fec3a)
     cTerrain2 *terrain;  // +0x248  CreateRequiredGrids calls cTerrain2::GetGridInfo on this object
     int   isHighDetail;  // +0x24c bool: 1 in the high-detail path, 0 in the N=3 path (0x004fde7d / 0x004fdeaf)
@@ -128,6 +119,7 @@ struct cSea : cObject {
     // 0x004fe700 (PS2 RenderGrid__4cSeaFP8cSeaGrid 0x36AC20) -- emit one grid cell into the open batch.
     // [declared-only: called DIRECTLY (`e8 rel32`) from RenderDirectly, so it is non-virtual.]
     void RenderGrid(cSeaGrid *g);
+    void CreateRequiredGrids();   // 0x004fed90 (PS2 0x0036b670) [declared-only]
 };
 typedef char cSea_size_is_0x260[(sizeof(cSea) == 0x260) ? 1 : -1];
 

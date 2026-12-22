@@ -180,58 +180,6 @@ cWaterSheet::~cWaterSheet()
 // cWaterSheet+0xb8 and the row shift at +0x7c, so a cell index is `col + (row << shift)`.
 // sRipplePair: include/Water.h (03.12.2026).
 
-// cWaterSheet::Fn4f7c90(col, row, cl, cr, ru, rd)  (OG 0x004f7c90, 0x7a) -- the OUTLINED per-cell ripple
-// step: average the four neighbours, accelerate the cell toward that average, damp it, and accumulate the
-// resulting surface height into the running total @+0x70.
-//
-// SIZE 0x7a CONFIRMED: `ret 0x18` at 0x004f7d07, six `90` bytes, next function at 0x004f7d10. **`ret 0x18`
-// IS the argument count** -- 24 bytes = six dwords, with `this` in ECX.
-//
-// NO FRAME AT ALL: four register pushes and no `sub esp`, so there are no locals -- every intermediate
-// lives in a register or on the x87 stack.
-//
-// NOT AN x87 REJECT: one value is threaded through ST0 from the first `fld` to the final `fstp` -- no FXCH,
-// no FLD STn, nothing left across a branch (there are no branches). The two non-popping `fst [edi+4]`
-// stores are what keep it in ST0 across the decay multiply.
-//
-// OPERAND ORDER IS PER-INDEX AND NOT UNIFORM -- taken from the listing, not normalised:
-//   ru/rd:  (r << shift) + col     (`add ebx,ebp` / `add ebp,ecx`)
-//   cl:     cl + (row << shift)    (`add ecx,edx`)
-//   cr:     (row << shift) + cr    (`add edx,ecx`)
-//   cell:   col + (row << shift)   (`add edi,edx`)
-// The neighbour sum is accumulated in the order ru, rd, cl, cr.
-//
-// The final line is likewise written in the OG's order -- `fadd [edi]` then `fadd [eax+0x70]` means the new
-// velocity is the LEFT operand, so `total = v + cell->h + total`, not `total += v + cell->h`.
-//
-// 0x0052f49c = 0.25f (the same pooled constant tick 14i verified); +0x2a4 is the acceleration/stiffness
-// factor and +0x244 the per-step decay. Both are read straight off `this`, so no naming is needed.
-void cWaterSheet::Fn4f7c90(int col, int row, int cl, int cr, int ru, int rd)
-{
-    int          shift   = m_rowShift;
-    int          rowBase = row << shift;
-    sRipplePair *pairs   = m_cells;
-    sRipplePair *cell    = &pairs[col + rowBase];
-
-    float v = pairs[(ru << shift) + col].h
-            + pairs[(rd << shift) + col].h
-            + pairs[cl + rowBase].h
-            + pairs[rowBase + cr].h;
-
-    v = v * 0.25f;
-    v = (v - cell->h) * m_init.m_stiffness + cell->v;
-    cell->v = v;
-    v = v * m_init.m_damping;
-    cell->v = v;
-
-    // SPLIT DELIBERATELY. As one expression -- `total = v + cell->h + total` -- VC6 RE-ASSOCIATES it into
-    // `(total + cell->h) + v`: it emits `fld [total]; fadd [cell->h]`, then `fadd st,st(1)` against the
-    // still-live v, and needs a trailing `fstp st(0)` to drop the spare register. Completing `v + cell->h`
-    // in its own statement keeps the whole chain on ST0 exactly as the OG does.
-    v = v + cell->h;
-    m_totalHeight = v + m_totalHeight;
-}
-
 // cRegisterWaterSheet::cRegisterWaterSheet()  (OG 0x004f8270, 0x1a bytes; `ret` at 0x004f8289, then SIX
 // `90` before cRegisterWaterSheet::MakeGameObj at 0x004f8290 -- the +0x20 spacing.)
 // ORACLE: LR2.MAP 1368 places gRegisterWaterSheet in `Water.cpp`, this TU; the .bss line at 23916 gives
@@ -285,6 +233,128 @@ void cWaterSheet::Drop()
     m_cells[((row + 1) << m_rowShift) + col + 1].v -= m_init.m_dropDepth;
 }
 
+// cWaterSheet::Fn4f7c90(col, row, cl, cr, ru, rd)  (OG 0x004f7c90, 0x7a) -- the per-cell ripple
+// step: average the four neighbours, accelerate the cell toward that average, damp it, and accumulate the
+// resulting surface height into the running total @+0x70.
+//
+// SIZE 0x7a CONFIRMED: `ret 0x18` at 0x004f7d07, six `90` bytes, next function at 0x004f7d10. **`ret 0x18`
+// IS the argument count** -- 24 bytes = six dwords, with `this` in ECX.
+//
+// NO FRAME AT ALL: four register pushes and no `sub esp`, so there are no locals -- every intermediate
+// lives in a register or on the x87 stack.
+//
+// NOT AN x87 REJECT: one value is threaded through ST0 from the first `fld` to the final `fstp` -- no FXCH,
+// no FLD STn, nothing left across a branch (there are no branches). The two non-popping `fst [edi+4]`
+// stores are what keep it in ST0 across the decay multiply.
+//
+// OPERAND ORDER IS PER-INDEX AND NOT UNIFORM -- taken from the listing, not normalised:
+//   ru/rd:  (r << shift) + col     (`add ebx,ebp` / `add ebp,ecx`)
+//   cl:     cl + (row << shift)    (`add ecx,edx`)
+//   cr:     (row << shift) + cr    (`add edx,ecx`)
+//   cell:   col + (row << shift)   (`add edi,edx`)
+// The neighbour sum is accumulated in the order ru, rd, cl, cr.
+//
+// The final line is likewise written in the OG's order -- `fadd [edi]` then `fadd [eax+0x70]` means the new
+// velocity is the LEFT operand, so `total = v + cell->h + total`, not `total += v + cell->h`.
+//
+// 0x0052f49c = 0.25f (the same pooled constant tick 14i verified); +0x2a4 is the acceleration/stiffness
+// factor and +0x244 the per-step decay. Both are read straight off `this`, so no naming is needed.
+// An inline: UpdateObject 0x004f78b0 expands it five times and calls this copy, laid out right behind it, for the last three.
+inline void cWaterSheet::Fn4f7c90(int col, int row, int cl, int cr, int ru, int rd)
+{
+    int          shift   = m_rowShift;
+    int          rowBase = row << shift;
+    sRipplePair *pairs   = m_cells;
+    sRipplePair *cell    = &pairs[col + rowBase];
+
+    float v = pairs[(ru << shift) + col].h
+            + pairs[(rd << shift) + col].h
+            + pairs[cl + rowBase].h
+            + pairs[rowBase + cr].h;
+
+    v = v * 0.25f;
+    v = (v - cell->h) * m_init.m_stiffness + cell->v;
+    cell->v = v;
+    v = v * m_init.m_damping;
+    cell->v = v;
+
+    // SPLIT DELIBERATELY. As one expression -- `total = v + cell->h + total` -- VC6 RE-ASSOCIATES it into
+    // `(total + cell->h) + v`: it emits `fld [total]; fadd [cell->h]`, then `fadd st,st(1)` against the
+    // still-live v, and needs a trailing `fstp st(0)` to drop the spare register. Completing `v + cell->h`
+    // in its own statement keeps the whole chain on ST0 exactly as the OG does.
+    v = v + cell->h;
+    m_totalHeight = v + m_totalHeight;
+}
+
+// The same step for a cell away from the edges, whose neighbours lie around it in memory. Expanded at 0x004f7aec, its
+// only use; name [inferred].
+inline void cWaterSheet::StepInnerCell(sRipplePair *cell)
+{
+    float v = cell[m_init.m_columns].h + cell[-m_init.m_columns].h + cell[-1].h + cell[1].h;
+    v = v * 0.25f;
+    v = (v - cell->h) * m_init.m_stiffness + cell->v;
+    cell->v = v;
+    v = v * m_init.m_damping;
+    cell->v = v;
+    v = v + cell->h;
+    m_totalHeight = v + m_totalHeight;
+}
+
+// cWaterSheet::UpdateObject(float)  (OG 0x004f78b0, 0x3d6 bytes; PS2 0x002c85c0, vtable slot 6) -- one step of the ripples
+// while the sheet is seen and the detail level allows it. The sheet wraps round on both axes, so its edges are stepped
+// one by one. Afterwards the cells move, less the mean height, so the water neither rises nor sinks.
+int cWaterSheet::UpdateObject(float dt)
+{
+    if (m_visible) {
+        m_visible = 0;
+        if (gpRenderer->m_detailLevel > 2) {
+            int columns = m_init.m_columns;
+            if (m_init._unk16c != 0) {
+                m_dropTimer++;
+                if (m_dropTimer >= m_init._unk16c) {
+                    m_dropTimer = 0;
+                    Drop();
+                }
+            }
+
+            m_totalHeight = 0.0f;
+            int column;
+            Fn4f7c90(0, 0, columns - 1, 1, m_init.m_rows - 1, 1);
+            for (column = 1; column < m_init.m_columns - 1; column++)
+                Fn4f7c90(column, 0, column - 1, column + 1, m_init.m_rows - 1, 1);
+            Fn4f7c90(column, 0, column - 1, 0, m_init.m_rows - 1, 1);
+
+            sRipplePair *cell = &m_cells[m_init.m_columns];
+            int row;
+            for (row = 1; row < m_init.m_rows - 1; row++) {
+                Fn4f7c90(0, row, columns - 1, 1, row - 1, row + 1);
+                cell++;
+                for (column = 1; column < m_init.m_columns - 1; column++) {
+                    StepInnerCell(cell);
+                    cell++;
+                }
+                Fn4f7c90(columns - 1, row, columns - 2, 0, row - 1, row + 1);
+                cell++;
+            }
+
+            Fn4f7c90(0, row, columns - 1, 1, m_init.m_rows - 2, 0);
+            for (column = 1; column < m_init.m_columns - 1; column++)
+                Fn4f7c90(column, row, column - 1, column + 1, m_init.m_rows - 2, 0);
+            Fn4f7c90(column, row, column - 1, 0, m_init.m_rows - 2, 0);
+
+            int count = m_lodCountB[0];
+            cell = m_cells;
+            m_totalHeight /= count;
+            for (int i = 0; i < count; i++) {
+                cell->h += cell->v - m_totalHeight;
+                cell++;
+            }
+            m_lod = -1;
+        }
+    }
+    return 0;
+}
+
 #include "Camera.h"   // gCurrentCamera (cCamera*, 0x00679ef0): m_cullingPlanes @+0x270, cMobilePhysics @+0x58
 
 // 0x004aa730 -- RESOLVED 2026-09-02 (tick 178). Tick 177 left this address-named because the oracle has
@@ -311,7 +381,8 @@ void cWaterSheet::Render()
         float limit = 2.0f;
         Vector v = m_init.m_centre;
         v -= *gCurrentCamera->GetPosition();
-        float ratio = v.GetLength() / m_radius;
+        float ratio = v.GetLengthSquared();
+        ratio = (float)sqrt(ratio) / m_radius;
         int lod = 3;
         for (int i = 0; i < 4; i++) {
             if (ratio < limit) {

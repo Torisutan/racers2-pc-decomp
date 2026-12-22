@@ -381,36 +381,16 @@ void cFireWork::SetNextTrailParticle(Vector pos)
 // 0x00475b75, so the function is 0x00475b40..0x00475b77 == 0x38, followed by EIGHT `90` up to the rowed
 // 0x00475b80. Stopping at the first `ret` would have sliced 0x1a and mis-scored the whole thing -- 37w's
 // null-tail trap, in a plain non-factory function this time.
-//
-// The loop counts UP with the test at the BOTTOM (`cmp eax,4` / `jl`), unlike this TU's other four loops
-// which count a register DOWN to zero -- so it is written as a `do/while (++i < 4)`, not as their idiom.
-//
-// **NEAR-FLOOR, NOT A BYTE MATCH -- 95.2% skeleton / 100.0% control flow on the `pack` backend, 20 of 21
-// instructions identical, the single residual being that VC6 emits `xor eax,eax` BEFORE `push esi` while
-// the OG defers the counter init until after the push. Same 2-instruction prologue-scheduling class as
-// cFireWorkManager::Initialise above (85.7%).** The 100% control-flow score plus 20/21 says the STRUCTURE,
-// every offset and every constant are right; only the schedule is not.
-//
-// TWO SOURCE SHAPES WERE MEASURED AND REJECTED, so do not "simplify" this back into either:
-//   - `while ((*p)->m_active != 0) { i++; p++; if (i >= 4) return; }` with the tail after the loop:
-//     71.4% / 44.4% on BOTH base and pack -- VC6 rotates it and duplicates the loop head.
-//   - declaring `int i` BEFORE `p`: 41.9% on pack, 14.6% on base -- the declaration order flips the whole
-//     allocation (VC6 copies `this` into eax and counts in edx, where the OG counts in eax and walks ecx).
-// The `base` backend rotates even the shape kept below (71.4% / 44.4%), which is what identifies this as a
-// loop-rotation floor rather than a wrong reconstruction.
 void cFireWorkManager::MakeFireWork(const Vector &pos, float scale)
 {
     cFireWork **p = m_fireworks;
-    int i = 0;
-    do {
+    for (int i = 0; i < 4; i++, p++) {
         if ((*p)->m_active == 0) {
             (*p)->m_field46c = scale;
             (*p)->GetParticles(pos);
             return;
         }
-        i++;
-        p++;
-    } while (i < 4);
+    }
 }
 
 // cFireWorkManager::SwitchFireWorks(int)  (OG 0x00475b80; PS2 0x349bf0) -- record the enable flag (m_running)

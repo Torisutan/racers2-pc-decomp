@@ -28,6 +28,10 @@ struct cBGRA {
     // in both binaries. Inline, so no LR2.MAP symbol; the form (ctor vs a hand copy) is [inferred].
     cBGRA(const cRGBA &c) { r = c.r; g = c.g; b = c.b; a = c.a; }
 
+    // [inferred] The same into an existing colour: cSea::InitialiseObject 0x004fde3c stores r, g, b, a straight into its member, the
+    // alpha too although the next statement replaces it.
+    void Convert(const cRGBA &c) { r = c.r; g = c.g; b = c.b; a = c.a; }
+
     // [inferred] Whole-word compare: cExplosionBlastRing::Initiate 0x00471f40 tests both colours against a built cBGRA(0).
     friend int operator==(const cBGRA &x, const cBGRA &y) { return *(const int *)&x == *(const int *)&y; }
 

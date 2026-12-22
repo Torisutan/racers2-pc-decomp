@@ -22,15 +22,12 @@ cEffectFlameTrails::cEffectFlameTrails() : field4(0), primitive(0)
 
 // cEffectFlameTrails::Render()  (OG 0x004761e0, vtable slot 2; PS2 cEffectFlameTrails::Render) -- when any trail
 // record is live (field4 > 0), dispatch the trail batch through the renderer's context (cRenderer+0x7c) slot 0,
-// with a fold mask ((field1c-1) << field14) - 1 derived from the context.
-// REIMPLEMENTED floor (functionally equivalent, ~53% reg-normalized, CF 100%): the OG spills this/mask/vtable
-// into 3 callee-saved regs (esi/ebx/edi); our source shape lets MSVC allocate leaner (fewer saves). No vendored
-// backend (base/sp5/pack/pack5/rtm) reproduces the OG's heavier allocation -- a source-shape floor, not blessed.
+// with the last draw order but one, ((field1c-1) << field14) - 1.
 void cEffectFlameTrails::Render()
 {
     if (field4 > 0) {
-        sRenderContext *dev = gpRenderer->device;
-        dev->DrawBatch(4, 0, this, ((dev->field1c - 1) << dev->field14) - 1);
+        gpRenderer->AddSorted(4, 0, this,
+                              ((gpRenderer->device->field1c - 1) << gpRenderer->device->field14) - 1);
     }
 }
 
@@ -149,10 +146,6 @@ void cEffectFlameTrails::RenderDirectly(void *)
     cActiveLights lights;
     int i;
 
-    lights.mask = -1;
-    lights.direction.x = 0.0f;
-    lights.direction.y = 0.0f;
-    lights.direction.z = 0.0f;
     cTextureUV uvTop(0.0f, 0.0f);
     cTextureUV uvBottom(0.0f, 0.9f);
 
@@ -305,30 +298,27 @@ void cEffectFlameTrails::DropTrail(Vector &pos, Vector &dir, cAtomPhysics *phys,
 void cEffectFlameTrails::StartANewTrail(Vector &pos, Vector &dir, cAtomPhysics *phys, int half,
                                         sFlameTrail *prev)
 {
-    int n = field4;
-    if (n == 0x20)
+    if (field4 == 0x20)
         return;
 
-    sFlameTrail *tr = &trails[n];
-    field4 = n + 1;
+    sFlameTrail *tr = &trails[field4++];
+    sFlameTrailPoint *pt = tr->m_points;
     tr->m_state = 1;
-    tr->m_mode = (short)((half != 1) + 1);
+    tr->m_mode = (half != 1) + 1;
     tr->m_phys = phys;
     tr->f208 = 0.0f;
     tr->f20c = 0.0f;
     tr->f210 = 0.0f;
     tr->m_prev = prev;
     tr->m_next = 0;
-
-    sFlameTrailPoint *pt = &tr->m_points[0];
     if (prev != 0) {
         pt = &tr->m_points[1];
         tr->f208 = prev->f208;
         tr->f20c = prev->f20c;
         prev->m_next = tr;
         for (int i = 1; i < prev->m_count; i++) {
-            tr->f208 = g_pt25_532f34 * prev->m_points[i].m_length + tr->f208;
-            tr->f20c = g_pt05_532f38 * prev->m_points[i].m_length + tr->f20c;
+            tr->f208 += g_pt25_532f34 * prev->m_points[i].m_length;
+            tr->f20c += g_pt05_532f38 * prev->m_points[i].m_length;
         }
         tr->f208 = (float)fmod(tr->f208, 1.0);
     }
@@ -348,21 +338,73 @@ void cEffectFlameTrails::StartANewTrail(Vector &pos, Vector &dir, cAtomPhysics *
             field4--;
             return;
         }
-        float len = (float)sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
-        if (len > g_three532f18) {
-            d.SetScaled(d, g_three532f18 / len);
+        float length = d.GetLength();
+        if (length > g_three532f18) {
+            d *= g_three532f18 / length;
             d += last->m_position;
             pt->m_position = d;
             pt->m_length = g_three532f18;
             UpdateFlamePoint(dir, tr);
             DropTrail(pos, dir, phys, half);
-        } else {
-            pt->m_length = len;
-            UpdateFlamePoint(dir, tr);
+            return;
         }
-    } else {
-        tr->m_count = 1;
-        pt->m_length = 0.0f;
+        pt->m_length = length;
+        UpdateFlamePoint(dir, tr);
+        return;
+    }
+    tr->m_count = 1;
+    pt->m_length = 0.0f;
+}
+
+// cEffectFlameTrails::ExtendTrail(Vector&, Vector&, int, sFlameTrail*)  (OG 0x00476a90, 0x2ae bytes; PS2 0x0035b190) --
+// move the trail's newest point along while it is within a segment's length of the one before; past that, add another
+// point. A step longer than a segment is cut to one segment and the rest goes back to DropTrail.
+void cEffectFlameTrails::ExtendTrail(Vector &pos, Vector &dir, int half, sFlameTrail *tr)
+{
+    Vector d;
+    float length;
+    sFlameTrailPoint *pt = &tr->m_points[tr->m_count - 2];
+    if (tr->m_count > 1) {
+        d = pos;
+        d -= pt->m_position;
+        length = d.GetLength();
+        if (length > 0.01f && length < g_three532f18) {
+            pt++;
+            if (IsFlameVertical(d))
+                return;
+            pt->m_position = pos;
+            pt->m_length = length;
+            pt->m_width = g_three532f14;
+            if (half != 0)
+                pt->m_width *= 0.5f;
+            UpdateFlamePoint(dir, tr);
+            return;
+        }
+    }
+
+    pt = &tr->m_points[tr->m_count];
+    d = pos;
+    d -= pt[-1].m_position;
+    if (IsFlameVertical(d) == 1)
+        return;
+    pt->m_position = pos;
+    pt->m_width = g_three532f14;
+    if (half != 0)
+        pt->m_width *= 0.5f;
+    length = d.GetLength();
+    if (length >= 0.01f) {
+        tr->m_count++;
+        if (length > g_three532f18) {
+            d *= g_three532f18 / length;
+            d += pt[-1].m_position;
+            pt->m_position = d;
+            pt->m_length = g_three532f18;
+            UpdateFlamePoint(dir, tr);
+            DropTrail(pos, dir, tr->m_phys, half);
+            return;
+        }
+        pt->m_length = length;
+        UpdateFlamePoint(dir, tr);
     }
 }
 

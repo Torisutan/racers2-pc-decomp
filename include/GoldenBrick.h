@@ -34,7 +34,7 @@ struct cGoldenBrick : cGeneralStatic {
     cRenderObject *m_shardObject;           // +0xc4  owned; RenderShard draws with it [inferred]
     Quaternion m_shardOrient;               // +0xc8  place of the first shard on the ring [inferred]
     Quaternion m_shardStep;                 // +0xd8  from one shard to the next [inferred]
-    Quaternion m_unkE8;                     // +0xe8  not read by a reconstructed body
+    Quaternion m_shardTurn;                 // +0xe8  how far the ring turns each frame [inferred]
     Quaternion m_shardSpin;                 // +0xf8  turn of each shard about itself [inferred]
     float m_bobAngle;                       // +0x108  [inferred]
     float m_emitTimer;                      // +0x10c  physics ms banked toward the next sparkle [inferred]
@@ -56,6 +56,7 @@ struct cGoldenBrick : cGeneralStatic {
     // SwitchVisOnOff, which is exactly why they folded. The row lives on the cBonusVortex side
     // (src/bonusgame/BonusVortex.cpp, inside that contiguous /Gy- cluster); this stays declared-only.
     void SwitchVisOnOff(int on);            // 0x00439b50 [declared-only; ICF fold, see BonusVortex.cpp]
+    void InitialiseObject();                // 0x0043b550 (PS2 0x003513a0, slot 4)
     void ShutDownObject();                  // 0x0043b8c0 (slot 7 teardown)
     int  UpdateObject(float dt);            // 0x0043b980 (PS2 0x00351890, slot 6)
     void Render();                          // 0x0043bce0 (PS2 0x00351d90, slot 12)

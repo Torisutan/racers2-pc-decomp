@@ -119,9 +119,9 @@ void cThrusterMobile::InitialiseObject()
         init.m_colour = m_steamColour;
         init.m_f70 = 0.5f;
         init.m_ori = Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f);
-        m_thrusterA = new cSteamPoint(init);
+        m_thrusterA = new cSteamPoint(&init);
         m_thrusterA->InitialiseObject();
-        m_thrusterB = new cSteamPoint(init);
+        m_thrusterB = new cSteamPoint(&init);
         m_thrusterB->InitialiseObject();
     }
     cGeneralMobile::InitialiseObject();

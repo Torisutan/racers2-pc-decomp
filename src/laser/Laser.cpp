@@ -18,7 +18,7 @@ cLaserEffect::cLaserEffect(sInitLaser *init)
       m_waveType(init->m_waveType),
       m_colour(init->m_colour),
       m_numRings(init->m_numRings),
-      m_ringSegments(init->m_ringSegments),
+      m_ringRadius(init->m_ringRadius),
       m_radius(init->m_radius),
       m_twist(init->m_twist)
 {
@@ -177,6 +177,57 @@ void cLaserEffect::ShutDownObject()
     delete m_waveForm;
     // cQuadRing has no destructor, so the PS2 `delete[]` is a plain operator delete on PC (no null test).
     operator delete(m_rings);
+}
+
+// cLaserEffect::InitialiseObject()  (OG 0x004782a0, 0x378 bytes; PS2 0x0035c020, vtable slot 4) -- the first time, build
+// the beam: one quad ring per step from start to end, its centre winding round the axis at m_radius, then the
+// waveform that drives the alpha. With a trail decay the waveform sweeps over the rings instead.
+void cLaserEffect::InitialiseObject()
+{
+    if ((m_objControl & 0x800000) == 0) {
+        m_rings = new cQuadRing[m_numRings];
+        Vector beam = m_end;
+        beam -= m_start;
+        float twist = TWO_PI * m_twist / m_numRings;
+        Vector side;
+        PerpendicularVector(side, m_axis);
+        int i;
+        float angle;
+        for (i = 0, angle = 0.0f; i < m_numRings; i++, angle += twist) {
+            float from = (float)i / m_numRings;
+            float to = (float)(i + 1) / m_numRings;
+
+            Vector start = beam;
+            start *= from;
+            start += m_start;
+            Vector offset = side;
+            RotVectorAroundAnAxis(offset, m_axis, angle, 0);
+            offset *= m_radius;
+            start += offset;
+
+            Vector end = beam;
+            end *= to;
+            end += m_start;
+            Vector endOffset = side;
+            RotVectorAroundAnAxis(endOffset, m_axis, angle + twist, 0);
+            endOffset *= m_radius;
+            end += endOffset;
+
+            cVectorRing startRing;
+            startRing.Build(start, m_axis, m_ringRadius);
+            cVectorRing endRing;
+            endRing.Build(end, m_axis, m_ringRadius);
+            m_rings[i].Build(startRing, endRing, m_colour);
+        }
+        if (m_decay == 0) {
+            m_waveForm = cWaveForm::Factory(m_waveInit);
+        } else {
+            m_waveInit.f08 = m_waveInit.f04 = m_numRings * 0.5f;
+            m_waveForm = cWaveForm::Factory(m_waveInit);
+        }
+    }
+    cObject::InitialiseObject();
+    m_time = 0.0f;
 }
 
 // cLaserEffect::UpdateObject(float)  (OG 0x00478650, 0x111; PS2 UpdateObject__12cLaserEffectFf

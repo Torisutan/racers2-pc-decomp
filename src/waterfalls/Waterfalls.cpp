@@ -38,14 +38,14 @@ cWaterFall::cWaterFall(sInitWaterFall *init) : cObject(9, init, 0)
     attachB = 0;
     accumB0 = 0;
     accumB4 = 0;
-    m_splashColour = cBGRA(m_init.colour);   // FLOOR: OG converts straight into the member (no temp)
+    m_splashColour.Convert(m_init.colour);
+    m_splashColour.a = 0xff;
     vecCC = Vector(0.0f, 0.0f, 0.0f);
     radius = 0;
     spawnCountC = 0;
     spawnCountB = 0;
     spawnCountA = 0;
     recordCount = 0;
-    m_splashColour.a = 0xff;
 }
 
 // cWaterFall::InitialiseObject()  (OG 0x004ce500, 0xef; PS2 InitialiseObject__10cWaterFallFv, slot 4) --
@@ -171,7 +171,7 @@ void *cRegisterSteamPoint::MakeGameObj(int version, void *initData)
 {
     cSteamPoint *obj = (cSteamPoint *)::operator new(0x150);
     if (obj != 0)
-        return new (obj) cSteamPoint(*(sInitSteamPoint *)initData);
+        return new (obj) cSteamPoint((sInitSteamPoint *)initData);
     return 0;
 }
 
@@ -347,17 +347,17 @@ void cSteamPoint::InitialiseObject()
     for (int i = 0; i < m_numParticles; i++, p++)
         *p = 0;
     String24 def(DAT_553888);
-    if ((m_attachName == def) == 0)
-        m_attachPhysics = ((cObject *)EnsureGetcObject(&m_attachName, 1, 0))->m_physics;
+    if ((m_init.m_attachName == def) == 0)
+        m_attachPhysics = ((cObject *)EnsureGetcObject(&m_init.m_attachName, 1, 0))->m_physics;
 
     unsigned int *f = &m_objControl;
-    int b = (m_enabled != 0);
+    int b = (m_init.m_enabled != 0);
     if (((*f >> 3) & 1) != (unsigned int)b) {
         *f = (*f & 0xfffffff7) | ((b & 1) << 3);
         if ((*f & 8) == 0)
             *f = *f | 0x2000000;
     }
-    b = (m_enabled != 0);
+    b = (m_init.m_enabled != 0);
     if (((*f >> 2) & 1) != (unsigned int)b)
         *f = (*f & 0xfffffffb) | ((b & 1) << 2);
 }
@@ -437,7 +437,7 @@ void cSteamPoint::Render()
     if (gCurrentCamera->GetZOrder(pos) + m_radius > 0.1f
      && IsSphereInside(gCurrentCamera->m_cullingPlanes, pos, m_radius)) {
         // gpRenderer is loaded TWICE by the OG (Rule 6) -- and unlike ThunderBall there is no `z -= 10`.
-        int z = gpRenderer->GetZOrder(&m_keyPos);
+        int z = gpRenderer->GetZOrder(&m_init.m_pos);
         gpRenderer->device->DrawBatch(5, 0, this, z);
     }
 }
@@ -543,7 +543,7 @@ void cWaterFall::GetEdgePosition(float distance, int &edge, float &fraction)
 void cSteamPoint::AttachToObject(cMobilePhysics *physics, Vector &offset)
 {
     m_attachPhysics = (cAtomPhysics *)physics;
-    m_attachOffset = offset;
+    m_init.m_attachOffset = offset;
 }
 
 // cSteamPoint::UpdatePosAndOri()  (OG 0x004d0a00, 0xd7; PS2 0x00329320) -- follow the attached body: the key
@@ -551,10 +551,10 @@ void cSteamPoint::AttachToObject(cMobilePhysics *physics, Vector &offset)
 // the emission velocity is the local direction rotated the same way, scaled by the emission speed.
 void cSteamPoint::UpdatePosAndOri()
 {
-    Vector &pos = m_keyPos;
+    Vector &pos = m_init.m_pos;
     Quaternion *q = m_attachPhysics->GetQuaternion();
     Matrix rot;
-    pos = m_attachOffset;
+    pos = m_init.m_attachOffset;
     rot = *q;
     pos *= rot;
     pos += *m_attachPhysics->GetPosition();
@@ -562,7 +562,7 @@ void cSteamPoint::UpdatePosAndOri()
     m_emitVel = m_emitDir;
     rot = *q;
     m_emitVel *= rot;
-    m_emitVel *= m_emitSpeed;
+    m_emitVel *= m_init.m_emitSpeed;
 }
 
 // The edge record is NOT defined in this TU any more. include/Waterfalls.h now carries
@@ -596,8 +596,8 @@ void cSteamPoint::UpdatePosAndOri()
 // is what an inline helper taken BY VALUE produces. Same idiom as CarFAbs in src/car/LegoCar.cpp.
 static inline float WFAbs(float f)
 {
-    *(int *)&f &= 0x7fffffff;
-    return f;
+    int bits = *(int *)&f & 0x7fffffff;
+    return *(float *)&bits;
 }
 
 extern "C" double sqrt(double x);   // CRT; intrinsic under /O2 -- a bare fsqrt, no call
@@ -912,4 +912,70 @@ void cWaterFall::UpdateModel()
         }
     }
     vb->Close(1);
+}
+
+#include "FloatToInt.h"
+#include "MobilePhysics.h"   // cAtomPhysics::PhysicsFPS
+
+// A number with eight binary places [inferred name]; expanded five times in the constructor below.
+inline int FloatToFixed8(float f)
+{
+    return FloatToInt(f * 256.0f);
+}
+
+// [inferred] Are two vectors the same but for rounding?
+inline int SameVector(const Vector &a, const Vector &b)
+{
+    return WFAbs(a.x - b.x) <= 0.0001f && WFAbs(a.y - b.y) <= 0.0001f && WFAbs(a.z - b.z) <= 0.0001f;
+}
+
+// [inferred] The same expansion stands at 0x004c8ced (cTerrain2::InitialiseObject) and 0x004d3088 (cOcclusionDeterminer's
+// constructor), so it probably belongs in Maths.h.
+inline int IsIdentity(const Quaternion &q)
+{
+    float w = q.w;
+    return w == 1.0f && SameVector(Vector(0.0f, 0.0f, 0.0f), q);
+}
+
+// cSteamPoint::cSteamPoint(sInitSteamPoint *)  (OG 0x004cfe60, 0x471 bytes) -- keep the descriptor and work out the
+// colours, the number of puffs, the four stages of their life, and a sphere around the whole column.
+cSteamPoint::cSteamPoint(sInitSteamPoint *init) : cObject(9, init, 0)
+{
+    m_init = *init;
+    m_colour.Convert(m_init.m_colour);
+    m_colour.a = 0xff;
+    m_fadedColour = m_colour;
+    m_fadedColour *= m_init.m_opacity;
+    m_numParticles = FloatToInt(m_init.m_density * 16.0f);
+    m_riseSpeed = m_init.m_rise / (m_init.m_life * cAtomPhysics::PhysicsFPS);
+    m_fadeInEnd = FloatToFixed8(m_init.m_life * 0.2f);
+    m_fadeOutStart = m_fadeInEnd + FloatToFixed8(m_init.m_life * 0.4f);
+    m_lifeEnd = m_fadeOutStart + FloatToFixed8(m_init.m_life * 0.4f);
+    float rate = 1.0f / (m_init.m_life * 0.2f) * 255.0f;
+    m_fadeInRate = FloatToFixed8(rate * m_init.m_opacity);
+    rate = 1.0f / (m_init.m_life * 0.4f) * 255.0f;
+    m_fadeOutRate = FloatToFixed8(rate * m_init.m_opacity);
+
+    m_emitVel = Vector(0.0f, 0.0f, 0.0f);
+    m_emitDir = Vector(0.0f, 0.0f, 0.0f);
+    m_pos = m_init.m_pos;
+    m_pos.y += m_init.m_rise * 0.5f;
+    Vector corner = m_init.m_pos;
+    corner.x += m_init.m_size;
+    corner.x += m_init.m_spread;
+    corner.x += m_init.m_spreadRate * m_riseSpeed;
+    corner.x *= 1.25f;
+    corner -= m_pos;
+    m_radius = corner.GetLength();
+
+    if (m_init.m_emitSpeed != 0.0f) {
+        if (!IsIdentity(m_init.m_ori)) {
+            Matrix rotation;
+            rotation = m_init.m_ori;
+            rotation.GetColumn(2, m_emitVel);
+            m_emitVel *= m_init.m_emitSpeed;
+            m_emitDir = m_emitVel;
+        }
+    }
+    m_attachPhysics = 0;
 }

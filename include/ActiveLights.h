@@ -9,6 +9,11 @@
 struct cActiveLights {
     unsigned int mask; // enabled-light bits; -1 requests recalculation [inferred]
     Vector direction; // accumulated and normalised lighting direction [inferred]
+
+    // 0x0043b880: this constructor out of line, laid out after its caller cGoldenBrick::InitialiseObject 0x0043b550.
+    cActiveLights() : mask(0xffffffff), direction(0.0f, 0.0f, 0.0f) {}
+    // [inferred] cRenderObject's constructor 0x004c8e90 stores all four words before its vtable, so they are initialisers.
+    cActiveLights(unsigned int lights) : mask(lights), direction(0.0f, 0.0f, 0.0f) {}
 };
 
 typedef char ActiveLightsSizeCheck[(sizeof(cActiveLights) == 0x10) ? 1 : -1];
