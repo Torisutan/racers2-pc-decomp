@@ -260,6 +260,11 @@ void CreateMipVertex(sMapGrid *grid, sMapGrid *finer, int x, int z)
 #include "DebugHandling.h"     // Fatal 0x004ab2a0
 #include <string.h>
 
+// [inferred] CreateMip4Accels passes the vertex count to CreateVertexBuffer as `mov ax` + `and 0xffff`, the code of
+// an inline returning unsigned short; reading f2 directly gives `xor eax` + `mov ax`. Kept in this file: declaring it
+// in RenderGroup.h reorders cLegoMechRacer::SetupFootsteps 0x00446790 (byte-identical without it).
+static inline unsigned short GetNumVertices(const cRenderGroup &group) { return group.f2; }
+
 // cTerrain2::CreateMip4Accels(cFile*)  (OG 0x004c9fa0, 0x68d; PS2 0x00308980) -- the far-distance terrain:
 // cut the heightmap into 16x16 blocks and give each one a cRenderGroup of (dim/128+1)^2 vertices drawn as
 // one zig-zag triangle strip. The strip's indices are the same for every block, so one index buffer is
@@ -274,7 +279,7 @@ void cTerrain2::CreateMip4Accels(cFile *file)
     for (i = 0; i < 16; i++) {
         for (j = 0; j < 16; j++) {
             accel->m_x0 = i * cellsX;
-            accel->m_z0 = j * cellsZ;
+            accel->m_z0 = cellsZ * j;
             accel->m_x1 = accel->m_x0 + cellsX;
             accel->m_z1 = accel->m_z0 + cellsZ;
             accel++;
@@ -283,6 +288,7 @@ void cTerrain2::CreateMip4Accels(cFile *file)
 
     int vertsX = m_dimX / 16 / 8 + 1;
     int vertsZ = m_dimZ / 16 / 8 + 1;
+    accel = m_mips;   // set here, before CreatePrimitiveBuffer, as on PS2 (0x308ac4)
     int numIndices = (vertsX * 2 + 1) * (vertsZ - 1) - 1;
     cPrimitiveBuffer *indexBuffer = gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_1, numIndices);
     unsigned short *indices =
@@ -326,10 +332,10 @@ void cTerrain2::CreateMip4Accels(cFile *file)
     cMemorySystem::GetMemorySys()->FreeMemory(indices);
 
     cShadeProps shade;
+    shade.f00 = 0;
     shade.f04 = cRGBA(0, 0, 0, 0);
     shade.f08 = cRGBA(0x70, 0x70, 0x70, 0x70);
     shade.f0c = cRGBA(0, 0, 0, 0);
-    shade.f00 = 0;
     shade.f10 = 0;
     shade.f14 = 0;
     shade.f18 = 0;
@@ -352,13 +358,12 @@ void cTerrain2::CreateMip4Accels(cFile *file)
 
     int numVerts = vertsZ * vertsX;
     int numPrims = numIndices - 2;
-    accel = m_mips;
     for (i = 0; i < 0x100; i++, accel++) {
         sTerrMip4Accel &mip = *accel;
         mip.m_group.SetNumVertices(numVerts);
         mip.m_group.f0 = numPrims;
         mip.m_group.SetMaterial(m_baseMaterial);
-        mip.m_group.SetVertexBuffer(gpRenderer->CreateVertexBuffer(0xb, mip.m_group.f2, 1, 0));
+        mip.m_group.SetVertexBuffer(gpRenderer->CreateVertexBuffer(0xb, GetNumVertices(mip.m_group), 1, 0));
         mip.m_group.SetPrimitiveBuffer(indexBuffer);
         mip.m_group.m_textureBlends.Clear();
         mip.m_group.m_textureBlends.AddBlend(0, m_mipTexture, 0, 0);
