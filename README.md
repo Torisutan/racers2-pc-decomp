@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **65.3 %** of game code bytes `####################..........`  
+Byte-identical: **65.4 %** of game code bytes `####################..........`  
 Byte-identical: **83.2 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,002 (83.2 %) | 690,140 (65.3 %) |
+| Byte-identical with the original | 6,003 (83.2 %) | 690,568 (65.4 %) |
 | Reimplemented, accepted near-match | 70 | 52,307 |
-| Written, not yet byte-identical | 108 | 125,736 |
+| Written, not yet byte-identical | 107 | 125,308 |
 | Not yet written | 1,035 | 188,443 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -236,7 +236,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/platform/Screenshot.cpp` | 5/5 | 100.0 % |
 | `src/platform/WindowUtil.cpp` | 17/17 | 100.0 % |
 | `src/postrace/PostRace.cpp` | 7/7 | 100.0 % |
-| `src/race/RaceControl.cpp` | 33/35 | 42.0 % |
+| `src/race/RaceControl.cpp` | 34/35 | 51.1 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 50/52 | 90.8 % |
 | `src/racer/LegoRacer.cpp` | 50/52 | 63.6 % |

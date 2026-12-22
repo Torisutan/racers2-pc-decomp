@@ -513,23 +513,23 @@ void cRaceManager::StopRacersAndWeapons()
 // nudges the difficulty UP by 0.03, slower than the AI maximum-mean nudges it DOWN by 0.03, and in
 // between leaves it alone. The scalar is g_storyMgr+0x1e28.
 // Neither build reads `this` or calls a helper. The PC initializes the AI extrema
-// before testing the lap count, then traverses the selected human's lap history
-// with a separate cursor after storing both AI means.
+// before testing the lap count. The human's laps are summed by the same guarded
+// loop as the AI's.
 // PC 0x40e490 stores the two AI means before summing the human lap history.
 // PAL 0x2b2760 confirms the three loops and the +/-0.03 difficulty adjustment.
 void cRaceManager::AdjustDynamicDifficulty()
 {
+    float bestHum = 1e11f;
     float sumMin = 0.0f;
     float sumMax = 0.0f;
-    float bestHum = 1e11f;
     int aiCount = 0;
     int humIdx = -1;
     for (int i = 0; i < gpRaceData->m_numRacers; i++) {
         cLapTimer *timer = gpRaceData->m_racers[i]->m_checkPointInfo->m_timer;
         if (gpRaceData->m_players[i].m_control == 1) {
-            if (timer->m_raceTime.whole + timer->m_raceTime.fraction < bestHum) {
+            if (timer->m_raceTime.GetSeconds() < bestHum) {
                 humIdx = i;
-                bestHum = timer->m_raceTime.whole + timer->m_raceTime.fraction;
+                bestHum = timer->m_raceTime.GetSeconds();
             }
         } else {
             float mx = 0.0f;
@@ -551,9 +551,10 @@ void cRaceManager::AdjustDynamicDifficulty()
             sumMin /= (float)aiCount;
             sumMax /= (float)aiCount;
             float sum = 0.0f;
-            const float *time = timer->m_lapTimes;
-            for (int j = 0; j < timer->m_numLaps; j++, time++)
-                sum += *time;
+            if (timer->m_numLaps > 0) {
+                for (int j = 0; j < timer->m_numLaps; j++)
+                    sum += timer->m_lapTimes[j];
+            }
             sum /= (float)timer->m_numLaps;
             float step = 0.0f;
             if (sum < sumMin)
