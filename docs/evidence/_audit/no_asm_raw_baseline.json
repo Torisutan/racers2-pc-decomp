@@ -10,6 +10,9 @@
   "src/dinput/DInputFormat.cpp": {
    "ASM": 6
   },
+  "src/effects/FlameTrail.cpp": {
+   "RAWCAST": 2
+  },
   "src/events2/ScriptedEvents.cpp": {
    "OFFSET": 1
   },
