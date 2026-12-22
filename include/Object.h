@@ -205,6 +205,10 @@ struct cObject {
                                      //        layout -4); ctor level -1, shift 0, index 0 [member name inferred]
     float          m_occlRadius;     // +0x50  cached occlusion radius (ctor 0x4f000000 = 2^31)
     cAtomPhysics  *m_physics;        // +0x54  physics body (ctor param 3); last field, size 0x58
+
+    // [inferred] name and inline form: IsVisible 0x004aa540 loads the radius before the depth it is added to,
+    // as an inlined getter does.
+    float GetRadius() const { return m_occlRadius; }
 };
 
 // Compile-time layout checks (VC6-safe negative-array form). sizeof is the attested 0x58.

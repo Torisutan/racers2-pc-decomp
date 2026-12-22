@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **48.2 %** of game code bytes `##############................`  
-Byte-identical: **76.3 %** of game functions `#######################.......`
+Byte-identical: **48.4 %** of game code bytes `###############...............`  
+Byte-identical: **76.4 %** of game functions `#######################.......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,508 (76.3 %) | 509,339 (48.2 %) |
+| Byte-identical with the original | 5,513 (76.4 %) | 511,778 (48.4 %) |
 | Reimplemented, accepted near-match | 115 | 31,524 |
-| Written, not yet byte-identical | 266 | 219,568 |
+| Written, not yet byte-identical | 261 | 217,129 |
 | Not yet written | 1,326 | 296,195 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -137,7 +137,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/events/ScriptActor.cpp` | 25/25 | 100.0 % |
 | `src/events/ScriptedEventList.cpp` | 41/46 | 73.5 % |
 | `src/events2/ScriptedEvents.cpp` | 55/56 | 92.3 % |
-| `src/explosion/ExplosionEffects.cpp` | 26/35 | 35.7 % |
+| `src/explosion/ExplosionEffects.cpp` | 27/35 | 42.5 % |
 | `src/explosion/ExplosionManager.cpp` | 27/29 | 46.5 % |
 | `src/file/FileSupport.cpp` | 22/22 | 100.0 % |
 | `src/file/FileSupportGeneric.cpp` | 26/30 | 57.2 % |
@@ -146,7 +146,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/flare/cFlare.cpp` | 10/12 | 53.9 % |
 | `src/font/Font.cpp` | 6/6 | 100.0 % |
 | `src/fonts/Fonts.cpp` | 5/6 | 75.0 % |
-| `src/force/BaseForceObjects.cpp` | 10/11 | 64.3 % |
+| `src/force/BaseForceObjects.cpp` | 11/11 | 100.0 % |
 | `src/force/ForceObjects.cpp` | 10/11 | 58.3 % |
 | `src/force/MaterialPoint.cpp` | 9/10 | 79.4 % |
 | `src/foyer/Foyer.cpp` | 39/42 | 82.3 % |
@@ -208,7 +208,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/npctext/NPCTextCtor.cpp` | 3/3 | 100.0 % |
 | `src/object/AppMainLoop.cpp` | 1/2 | 2.3 % |
 | `src/object/ObjectControl.cpp` | 26/28 | 91.3 % |
-| `src/object/ObjectRendering.cpp` | 5/8 | 18.8 % |
+| `src/object/ObjectRendering.cpp` | 6/8 | 77.9 % |
 | `src/object/TimeController.cpp` | 1/1 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 56/56 | 100.0 % |
 | `src/overlaytextures/OverlayTextures.cpp` | 30/36 | 42.0 % |
@@ -273,10 +273,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/splines/Splines.cpp` | 26/28 | 51.9 % |
 | `src/splineskeleton/SplineSkeleton.cpp` | 12/13 | 81.6 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 9/9 | 100.0 % |
-| `src/story/StoryControl.cpp` | 64/68 | 89.7 % |
+| `src/story/StoryControl.cpp` | 65/68 | 98.6 % |
 | `src/sunshine/Sunshine.cpp` | 8/9 | 24.0 % |
 | `src/surface/SurfaceManager.cpp` | 9/9 | 100.0 % |
-| `src/terrain/TerrainCollision.cpp` | 6/10 | 15.4 % |
+| `src/terrain/TerrainCollision.cpp` | 7/10 | 31.2 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 28/37 | 44.4 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 19/29 | 28.6 % |

@@ -94,57 +94,43 @@ int cPassiveForceObject::ForceObjectIsSleeping()
 // showed that its two call sites take DIFFERENT bodies (record 0 vs record 1) -- Ghidra had dropped the arg.
 void cPassiveForceObject::ApplyForce(int flip)
 {
-    if (ForceObjectIsSleeping() != 0)
+    if (ForceObjectIsSleeping())
         return;
 
     int applied = 0;
-    int i = 0;
-    do {
+    int i;
+    for (i = 0; i < 2; i++) {
         if (pts[i].f28 == 0) {
             cMobilePhysics *body = (cMobilePhysics *)pts[i].m_body;
-            if ((body->m_owner->m_control.editorSleepAll | body->m_owner->m_control.flag1) == 0) {
+            if (!body->m_owner->m_control.IsSleeping()) {
                 applied = 1;
-                Vector f = m_force;
-                if (i == 1) {
-                    f.x = f.x * -1.0f;
-                    f.y = f.y * -1.0f;
-                    f.z = f.z * -1.0f;
-                }
-                if (flip != 0) {
-                    f.x = f.x * -1.0f;
-                    f.y = f.y * -1.0f;
-                    f.z = f.z * -1.0f;
-                }
-                body->m_accumFC.x = f.x + body->m_accumFC.x;
-                body->m_accumFC.y = f.y + body->m_accumFC.y;
-                body->m_accumFC.z = f.z + body->m_accumFC.z;
-                Vector r = pts[i].m_relPos;
-                body->m_accum108.x = (r.y * f.z - r.z * f.y) + body->m_accum108.x;
-                body->m_accum108.y = (f.x * r.z - f.z * r.x) + body->m_accum108.y;
-                body->m_accum108.z = (f.y * r.x - r.y * f.x) + body->m_accum108.z;
+                Vector force = m_force;
+                if (i == 1)
+                    force *= -1.0f;
+                if (flip)
+                    force *= -1.0f;
+                body->m_accumFC += force;
+                Vector offset = pts[i].m_relPos;
+                Vector torque;
+                torque.CrossProduct(offset, force);
+                body->m_accum108 += torque;
             }
         }
-        i = i + 1;
-    } while (i < 2);
+    }
 
     if (applied) {
-        cMaterialPoint *pt = pts;
-        int n = 2;
-        do {
-            if (pt->f28 == 0
-                && (pt->m_body->m_owner->m_control.editorSleepAll | pt->m_body->m_owner->m_control.flag1) != 0)
-                ((cMobilePhysics *)pt->m_body)->m_a0 = 1;
-            pt++;
-            n = n - 1;
-        } while (n != 0);
+        for (i = 0; i < 2; i++) {
+            if (pts[i].f28 == 0 && pts[i].m_body->m_owner->m_control.IsSleeping())
+                ((cMobilePhysics *)pts[i].m_body)->m_a0 = 1;
+        }
     }
 
-    if (pts[0].f28 == 0) {
-        if (pts[1].f28 != 0)
-            ((cMobilePhysics *)pts[0].m_body)->TryToSleep();
-    } else if (pts[1].f28 == 0) {
+    int fixed0 = pts[0].f28;
+    int fixed1 = pts[1].f28;
+    if (fixed0 == 0 && fixed1 != 0)
+        ((cMobilePhysics *)pts[0].m_body)->TryToSleep();
+    if (fixed0 != 0 && fixed1 == 0)
         ((cMobilePhysics *)pts[1].m_body)->TryToSleep();
-    }
 }
 
 // cPassiveForceObject::cPassiveForceObject()  (OG 0x004cd7c0, 0x52; PS2 __ct__19cPassiveForceObjectFv 0x212390)

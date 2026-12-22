@@ -359,47 +359,48 @@ int cTerrain2::GetCornerPoints(int gx, int gz, Vector *out)
         return 0;
     if (gz < 0)
         return 0;
-    if (m_dimX - 1 <= gx)
+    if (gx >= m_dimX - 1)
         return 0;
-    if (m_dimZ - 1 <= gz)
+    if (gz >= m_dimZ - 1)
         return 0;
     sGridInfo *grid = (sGridInfo *)GetHeightMapGrid(gx, gz);
-    if (m_gridSpanX <= (gx - grid->originX) + 1
-     || m_gridSpanZ <= (gz - grid->originZ) + 1)
+    if (gx - grid->originX + 1 >= m_gridSpanX || gz - grid->originZ + 1 >= m_gridSpanZ)
         grid = 0;
     float x0 = ((float)gx - m_centerX) * m_scale.x;
     float x1 = x0 + m_scale.x;
     float z0 = ((float)gz - m_centerZ) * m_scale.z;
     float z1 = z0 + m_scale.z;
-    sHMapPoint *h00, *h01, *h10, *h11;
+    sHMapPoint *points[2][2];
     if (grid == 0) {
-        h00 = (sHMapPoint *)GetHeightmapPoint(gx, gz);
-        h01 = (sHMapPoint *)GetHeightmapPoint(gx, gz + 1);
-        h10 = (sHMapPoint *)GetHeightmapPoint(gx + 1, gz);
-        h11 = (sHMapPoint *)GetHeightmapPoint(gx + 1, gz + 1);
+        points[0][0] = (sHMapPoint *)GetHeightmapPoint(gx, gz);
+        points[0][1] = (sHMapPoint *)GetHeightmapPoint(gx, gz + 1);
+        points[1][0] = (sHMapPoint *)GetHeightmapPoint(gx + 1, gz);
+        points[1][1] = (sHMapPoint *)GetHeightmapPoint(gx + 1, gz + 1);
     } else {
-        gx = gx - grid->originX;
-        gz = gz - grid->originZ;
-        grid->mip[0].SetMipEdges(DAT_0067a688);
-        int row0 = grid->mip[0].width * gz + gx;
-        sHMapPoint *base = (sHMapPoint *)grid->mip[0].points;
-        int row1 = (gz + 1) * (int)grid->mip[0].width + gx;
-        h00 = &base[row0];
-        h10 = &base[row0 + 1];
-        h01 = &base[row1];
-        h11 = &base[row1 + 1];
+        gx -= grid->originX;
+        gz -= grid->originZ;
+        sMapGrid *map = &grid->mip[0];
+        map->SetMipEdges(DAT_0067a688);
+        points[0][0] = (sHMapPoint *)map->points + map->width * gz + gx;
+        points[0][1] = (sHMapPoint *)map->points + map->width * (gz + 1) + gx;
+        points[1][0] = (sHMapPoint *)map->points + map->width * gz + gx + 1;
+        points[1][1] = (sHMapPoint *)map->points + map->width * (gz + 1) + gx + 1;
     }
-    out[0].z = z0;
-    out[0].x = x0;
-    out[0].y = (float)h00->height * m_scale.y;
-    out[1].x = x0;
-    out[1].z = z1;
-    out[1].y = (float)h01->height * m_scale.y;
-    out[2].x = x1;
-    out[2].z = z0;
-    out[2].y = (float)h10->height * m_scale.y;
-    out[3].x = x1;
-    out[3].z = z1;
-    out[3].y = (float)h11->height * m_scale.y;
-    return !h11->hollow;
+    out->x = x0;
+    out->z = z0;
+    out->y = (float)points[0][0]->height * m_scale.y;
+    out++;
+    out->x = x0;
+    out->z = z1;
+    out->y = (float)points[0][1]->height * m_scale.y;
+    out++;
+    out->x = x1;
+    out->z = z0;
+    out->y = (float)points[1][0]->height * m_scale.y;
+    out++;
+    out->x = x1;
+    out->z = z1;
+    out->y = (float)points[1][1]->height * m_scale.y;
+    out++;
+    return !points[1][1]->hollow;
 }

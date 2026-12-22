@@ -713,11 +713,14 @@ void cExplosionHotFragments::RenderDirectly(void *)
         phase = (PI + PI) * 0.0625f + phase;
     }
     gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
-    cParticle **p = particles;
-    gpRenderer->SetupParticleRendering((*p)->m_tex.m_handle, (*p)->m_mode, ((*p)->m_f38), ((*p)->m_size));
-    for (int j = 0; j < count; j++, p++) {
-        (*p)->m_tint = tints[j & 15];
-        gpRenderer->RenderParticle(**p);
+    cParticle *first = particles[0];
+    float width = first->m_f38;
+    float size = first->m_size;
+    gpRenderer->SetupParticleRendering(first->m_tex.m_handle, first->m_mode, width, size);
+    for (int j = 0; j < count; j++) {
+        cBGRA tint = tints[j & 15];
+        particles[j]->m_tint = tint;
+        gpRenderer->RenderParticle(*particles[j]);
     }
     gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);
 }

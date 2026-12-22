@@ -11,13 +11,12 @@ int cObject::IsVisible()
 {
     float depth = gCurrentCamera->GetZOrder(&m_renderObject->m_position);
     m_renderObject->m_depth = depth;
-    if (!(m_occlRadius + depth > 0.1f))
+    if (GetRadius() + depth <= 0.1f)
         return 0;
     depth -= m_occlRadius;
-    if (cRenderObject::DistanceScalar * m_renderObject->m_fadeFar <= depth)
+    if (depth >= cRenderObject::DistanceScalar * m_renderObject->m_fadeFar)
         return 0;
-    if (!gCurrentCamera->m_cullingPlanes.IsSphereInside(
-            &m_renderObject->m_position, m_occlRadius))
+    if (!gCurrentCamera->IsSphereInside(&m_renderObject->m_position, m_occlRadius))
         return 0;
     cOcclusionDeterminer *occlusion = cOcclusionDeterminer::pOcclusionDeter;
     if (occlusion) {
@@ -30,7 +29,7 @@ int cObject::IsVisible()
     }
     cBoundingBox *box = m_renderObject->m_bbox;
     if (box) {
-        if (!gCurrentCamera->m_cullingPlanes.IsSphereInside(&box->m_centre, box->m_unk70))
+        if (!gCurrentCamera->IsSphereInside(&box->m_centre, box->m_unk70))
             return 0;
         if (!box->m_unk60) {
             int outside = -1;

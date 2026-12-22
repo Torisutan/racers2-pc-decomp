@@ -834,31 +834,38 @@ void cStoryManager::GoldenBrickCollected(cGoldenBrick* brick)
 // consumed it (cLegoCheatDetector then does not apply it itself), zero for an unrecognised code.
 //
 // The cheat codes select a SET of independent award actions, so the switch only raises flags and the
-// actions run afterwards in a fixed order. Cheat 0 is "everything" and reaches the shared cheat-1 body by
-// FALLING THROUGH -- that fall-through is what lets MSVC hoist the world-unlock loop out of its `if` and
-// makes cases 2/3/4 (single-action cheats) thread straight into their one body.
+// actions run afterwards in a fixed order. Cheat 0 is "everything". An unknown code clears `result` and raises
+// no flag, as in the PS2 twin.
 //
 // One flag drives TWO blocks: `worlds` guards both the per-world unlock loop and AwardAllRace, exactly as
 // the twin does (its iVar12 is tested twice). Cheats 5-8 instead select a world index and award race bricks
 // up to that world's threshold in g_worldAccess[idx*3 + 1].
 int cStoryManager::ActivateCheat(int cheat)
 {
-    // All seven flags are int. The OG's 28-byte frame is 5 flag slots + worldIdx + a spilled `this`: it
-    // keeps TWO of the flags in REGISTERS (`mov edi,1 / mov ebx,edi`). That is MSVC's allocation choice,
-    // not a type difference, and it only makes that choice when register pressure is low enough -- which
-    // is why the sub-object pointers are NOT hoisted into locals below. Computing them up front
-    // (`lea [esi+7668]` spilled to the frame) is exactly what starves the allocator. Casting at each use
-    // is also the idiom the rest of this file already uses.
-    int bonuses = 0, cars = 0, hidden = 0, adventure = 0;
-    int upgrades = 0, tracks = 0, worlds = 0;
+    int result = 1;
+    int bonuses = 0;
+    int cars = 0;
+    int worlds = 0;
+    int hidden = 0;
+    int upgrades = 0;
+    int adventure = 0;
+    int tracks = 0;
     int worldIdx = -1;
 
     switch (cheat) {
     case 0:
-        bonuses = 1; cars = 1; hidden = 1; adventure = 1;
-        /* fall through -- cheat 0 is cheat 1 plus the four extras above */
+        bonuses = 1;
+        cars = 1;
+        worlds = 1;
+        hidden = 1;
+        upgrades = 1;
+        adventure = 1;
+        tracks = 1;
+        break;
     case 1:
-        upgrades = 1; tracks = 1; worlds = 1;
+        worlds = 1;
+        upgrades = 1;
+        tracks = 1;
         break;
     case 2:
         bonuses = 1;
@@ -869,22 +876,25 @@ int cStoryManager::ActivateCheat(int cheat)
     case 4:
         hidden = 1;
         break;
-    case 5: case 6: case 7: case 8:
+    case 5:
+    case 6:
+    case 7:
+    case 8:
         worldIdx = cheat - 4;
-        upgrades = worldIdx == 4;
+        if (worldIdx == 4)
+            upgrades = 1;
         tracks = 1;
         break;
     default:
-        return 0;
+        result = 0;
+        break;
     }
 
     if (worlds) {
-        int w = 0;
-        do {
-            if (m_current.m_trackLock.IsWorldUnlocked(w) == 0)
+        for (int w = 0; w < 5; w++) {
+            if (!m_current.m_trackLock.IsWorldUnlocked(w))
                 m_current.m_trackLock.UnlockWorld(w);
-            w++;
-        } while (w < 5);
+        }
     }
     if (bonuses) {
         m_current.m_trackLock.UnlockAllBonuses();
@@ -896,14 +906,11 @@ int cStoryManager::ActivateCheat(int cheat)
         m_current.m_goldenBricks.AwardAllRace();
     if (hidden) {
         m_current.m_goldenBricks.AwardAllHidden();
-        cGoldenBrick **brick = m_registeredBricks;
-        int n = 3;
-        do {
-            if (*brick != 0 && (*brick)->m_state != 0)
-                (*brick)->GoldenBrickCollected();
-            brick++;
-            n--;
-        } while (n != 0);
+        for (int g = 0; g < 3; g++) {
+            cGoldenBrick *brick = m_registeredBricks[g];
+            if (brick != 0 && brick->m_state != 0)
+                brick->GoldenBrickCollected();
+        }
     }
     if (upgrades) {
         m_current.m_carUpgrades.AwardAll();
@@ -913,26 +920,19 @@ int cStoryManager::ActivateCheat(int cheat)
     if (adventure)
         m_current.m_bossDefeated = 1;
     if (tracks) {
-        int s = 1;
-        do {
+        for (int s = 1; s < 5; s++)
             m_current.m_goldenBricks.AwardGoldenBrickRace(0, s);
-            s++;
-        } while (s < 5);
         m_current.m_scriptSel = 7;
     }
     if (worldIdx != -1) {
-        int t = 1;
-        do {
-            int s = 1;
-            do {
+        for (int t = 1; t < 4; t++) {
+            for (int s = 1; s < 5; s++) {
                 if (m_current.m_goldenBricks.GetNumGoldenBricks() < g_worldAccess[worldIdx * 3 + 1])
                     m_current.m_goldenBricks.AwardGoldenBrickRace(t, s);
-                s++;
-            } while (s < 5);
-            t++;
-        } while (t < 4);
+            }
+        }
     }
-    return 1;
+    return result;
 }
 
 // cStoryManager::SetNewUnlockedTracks()  (OG 0x00411520, 0x14c; PS2 SetNewUnlockedTracks__13cStoryManagerFv
