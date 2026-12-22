@@ -97,7 +97,7 @@ inline void cPS2Renderer::SetRenderState(DWord state, DWord value)
 {
     if (rsShadow[state] != value) {
         rsShadow[state] = value;
-        pDevice->SetRenderState((D3DRENDERSTATETYPE)state, value);
+        GetDevice()->SetRenderState((D3DRENDERSTATETYPE)state, value);
     }
 }
 
@@ -2313,11 +2313,11 @@ void cPS2Renderer::RenderLineList(Vector *points, int count)
 // place. The SetRenderState / SetStreamSource expansions vs calls are the inline budget, not the source.
 void cPS2Renderer::SetRenderPipeline(eRenderPipeline pipeline)
 {
-    static eRenderPipeline currentPipeline;   // 0x0067bd70 [inferred name] PS2 gp-0x6860 (guarded local)
+    static eRenderPipeline LastType;   // 0x0067bd70; PS2 LastType$2960 (guarded local)
     static DWord stencilRef;                  // 0x0067bd74 [inferred name] PC-only, pipelines 11/12
 
     if (pipeline == RENDER_PIPELINE_END_CURRENT) {
-        switch (currentPipeline) {
+        switch (LastType) {
         case 1: pipeline = (eRenderPipeline)2; break;
         case 3: pipeline = (eRenderPipeline)4; break;
         case 5: pipeline = (eRenderPipeline)6; break;
@@ -2344,7 +2344,7 @@ void cPS2Renderer::SetRenderPipeline(eRenderPipeline pipeline)
     case 3: {
         cPS2VertexBuffer *vb = field_c7eec;
         SetStreamSource((IDirect3DVertexBuffer8 *)vb->GetHardwareBuffer(), vb->GetVertexSize(), vb->m_storage->fvf);
-        pDevice->SetIndices((IDirect3DIndexBuffer8 *)field_c7ef0->GetHardwareBuffer(), 0);
+        GetDevice()->SetIndices((IDirect3DIndexBuffer8 *)field_c7ef0->GetHardwareBuffer(), 0);
         PrepareMovieTexture(-1);
         SetRenderState(D3DRS_SPECULARENABLE, 0);
         SetRenderState(D3DRS_LIGHTING, 0);
@@ -2378,8 +2378,8 @@ void cPS2Renderer::SetRenderPipeline(eRenderPipeline pipeline)
         SetRenderState(D3DRS_SPECULARENABLE, 0);
         SetRenderState(D3DRS_LIGHTING, 0);
         SetStreamSource(particleVB, 0x20, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1);
-        cPS2Renderer::CalculateMatrices();
-        pDevice->SetIndices((IDirect3DIndexBuffer8 *)field_c7efc->GetHardwareBuffer(), 0);
+        transforms.Calculate();
+        GetDevice()->SetIndices((IDirect3DIndexBuffer8 *)field_c7efc->GetHardwareBuffer(), 0);
         particleVB->Lock(0, 0x10000, &particleData, D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK);
         break;
     case RENDER_PIPELINE_END_PARTICLES:
@@ -2427,7 +2427,7 @@ void cPS2Renderer::SetRenderPipeline(eRenderPipeline pipeline)
         SetRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
         break;
     }
-    currentPipeline = pipeline;
+    LastType = pipeline;
 }
 
 // cPS2Renderer::RenderShadowVolume(int)  (0x004dffb0, slot 84; PS2 0x227780 is a void stub). Two-pass stencil

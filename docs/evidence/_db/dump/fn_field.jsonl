@@ -34821,6 +34821,7 @@
 ["0x004e03d0", "ps2_addr", "\"0x00227750\""]
 ["0x004e0560", "evidence", "\"ledger cycle C 2026-10-17 (coordinator): size from ledgerfix-toppers3-rows-004ac130, terminator-verified with tools/check_staged_sizes.py (36 checked PASS=36 FAIL=0); metadata from the census-toppers-real-batch3 packet table. shape: thiscall, ret 4; Ghidra body_end 0x004e0ce4 | OWNER BASIS: cRenderer vtable slot 73\""]
 ["0x004e0560", "notes", "\"*** rnd1-bank 2026-10-17 (verified by coordinator): NAMED. vtable slot 73 (ELF 0x0039B208+292 = 0x00227190). Frameless body opens with an enum switch over ~15 values (cmp arg,0xE) which is the shape of eRenderPipeline. Oracle: LR2.MAP line 14151. *** [anchor2+coordinator 2026-10-18] pc_size 0x785 CONFIRMED CORRECT, do not re-flag: terminator POP EBX/EDI/ESI + RET 0x4 (c2 04 00) at 0x004e0ce2 ends exactly at 0x004e0ce5 = pc_addr+pc_size. What follows is 8d 49 00 align padding then a 22-entry switch jump table (0x004e0ce8..0x004e0d40, dwords point BACK into this body) then next fn at 0x004e0d40. sizeext1's UNDER flag was its known `lea ecx,[ecx]`-pad decoder desync.\""]
+["0x004e0560", "obj_label", "\"?SetRenderPipeline@cPS2Renderer@@UAEXW4eRenderPipeline@@@Z\""]
 ["0x004e0560", "pc_addr", "\"0x004e0560\""]
 ["0x004e0560", "pc_size", "\"0x785\""]
 ["0x004e0560", "ps2_addr", "\"0x00227190\""]

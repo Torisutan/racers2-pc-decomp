@@ -202,8 +202,9 @@ struct cPS2Renderer : cRenderer {
     virtual void TransformVector(const Vector &, Vector &);
     virtual float TransformAndProject(const Vector &, Vector &);   // slot  24  -> PC 0x004ddc00
     virtual float TransformProjectAndScale(const Vector &, Vector &);   // slot  25  -> PC 0x004ddce0
-    // slot 26 -> PC 0x004abf00; PS2 0x312080 (PS2 Rendering Support.cpp). Header inline on PC: ProcessPoint and
-    // SetRenderPipeline expand it in place (no virtual call), each with Multiply left out of line.
+    // slot 26 -> PC 0x004abf00; PS2 0x312080 (PS2 Rendering Support.cpp). Header inline on PC: ProcessPoint
+    // expands it in place (no virtual call) with Multiply left out of line. SetRenderPipeline calls
+    // transforms.Calculate() itself: through this method VC6's inline budget would leave Calculate a call.
     virtual void CalculateMatrices()
     {
         transforms.Calculate();
@@ -532,14 +533,14 @@ inline void cPS2Renderer::SetStreamSource(IDirect3DVertexBuffer8 *vb, UINT strid
         cachedStreamVB = vb;
         if (cachedVShader != fvf) {
             cachedVShader = fvf;
-            pDevice->SetVertexShader(fvf);
+            GetDevice()->SetVertexShader(fvf);
         }
     } else if (cachedStreamVB != vb) {
         cachedStreamVB = vb;
-        pDevice->SetStreamSource(0, vb, stride);
+        GetDevice()->SetStreamSource(0, vb, stride);
         if (cachedVShader != fvf) {
             cachedVShader = fvf;
-            pDevice->SetVertexShader(fvf);
+            GetDevice()->SetVertexShader(fvf);
         }
     }
 }

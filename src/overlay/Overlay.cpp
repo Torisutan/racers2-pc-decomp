@@ -244,21 +244,21 @@ void cOverlayManager::RenderOverlay(int onTop)
     for (int layer = first; layer <= last; layer++) {
         sOverlayNode *node = overlayLayers[layer];
         int i;
-        for (i = 0; i < 300; i++) {
+        for (i = 0; i < 300; node = node->next, i++) {
             if (node == 0)
                 break;
             cOverlay *ov = node->item;
             if (ov->props.cameraType == 3) {
                 if (!gCurrentCamera->m_affectsWorld)
-                    goto nextOverlay;
+                    continue;
             } else if (ov->props.cameraType != camType) {
-                goto nextOverlay;
+                continue;
             }
             if (!(ov->state & 2))
-                goto nextOverlay;
+                continue;
             if (ov->props.corner[1].x < ov->props.clip[0].x || ov->props.corner[1].y < ov->props.clip[0].y ||
                 ov->props.corner[0].x > ov->props.clip[1].x || ov->props.corner[0].y > ov->props.clip[1].y)
-                goto nextOverlay;
+                continue;
             blends.m_blends[0].m_state.m_texture = (short)ov->props.texture.m_handle;
             if (ov->props.flags != 2) {
                 gpRenderer->RenderOverlay(ov->props, blends);
@@ -275,24 +275,20 @@ void cOverlayManager::RenderOverlay(int onTop)
                     }
                 }
             }
-        nextOverlay:
-            node = node->next;
         }
         sTextStringNode *tnode = textLayers[layer];
-        for (i = 0; i < 200; i++) {
+        for (i = 0; i < 200; tnode = tnode->next, i++) {
             if (tnode == 0)
                 break;
             cTextString *ts = tnode->item;
             if (ts->props.scalingEnabled == 3) {
                 if (!gCurrentCamera->m_affectsWorld)
-                    goto nextText;
+                    continue;
             } else if (ts->props.scalingEnabled != camType) {
-                goto nextText;
+                continue;
             }
             if ((ts->stateFlags & 2) && ts->text[0] != 0)
                 ts->Render(blends);
-        nextText:
-            tnode = tnode->next;
         }
     }
     gpRenderer->SetRenderPipeline((eRenderPipeline)10);
