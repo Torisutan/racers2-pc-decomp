@@ -20,24 +20,24 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **45.4 %** of game code bytes `##############................`  
-Byte-identical: **75.2 %** of game functions `#######################.......`
+Byte-identical: **45.6 %** of game code bytes `##############................`  
+Byte-identical: **75.3 %** of game functions `#######################.......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,427 (75.2 %) | 479,630 (45.4 %) |
+| Byte-identical with the original | 5,434 (75.3 %) | 481,731 (45.6 %) |
 | Reimplemented, accepted near-match | 110 | 29,690 |
-| Written, not yet byte-identical | 329 | 241,262 |
+| Written, not yet byte-identical | 322 | 239,161 |
 | Not yet written | 1,349 | 306,044 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
-- Last full byte-accuracy gate: PASS (2026-12-21)
+- Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 20 / 0 / 19
-- PS2 functions paired with their PC counterpart: 3,434
+- PS2 functions paired with their PC counterpart: 3,434 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -75,7 +75,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/builder/CarDisplay.cpp` | 12/12 | 100.0 % |
 | `src/camera/Camera.cpp` | 42/44 | 79.5 % |
 | `src/camera/CinematicCamera.cpp` | 23/23 | 100.0 % |
-| `src/camera/CinematicOperator.cpp` | 52/58 | 71.1 % |
+| `src/camera/CinematicOperator.cpp` | 53/58 | 77.6 % |
 | `src/camera/CinematicSpline.cpp` | 7/7 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 12/12 | 100.0 % |
 | `src/car/Car.cpp` | 14/14 | 100.0 % |
@@ -90,7 +90,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/checkpoint/CheckPoint.cpp` | 27/34 | 36.3 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 24/24 | 100.0 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 17/17 | 100.0 % |
-| `src/circularthing/CircularThing.cpp` | 27/31 | 32.5 % |
+| `src/circularthing/CircularThing.cpp` | 29/31 | 48.0 % |
 | `src/classregister/ClassRegister.cpp` | 8/8 | 100.0 % |
 | `src/clouds/Clouds.cpp` | 9/11 | 18.8 % |
 | `src/collision/BoundingBox.cpp` | 5/5 | 100.0 % |
@@ -144,7 +144,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/file/IDXFileSystem.cpp` | 0/1 | 0.0 % |
 | `src/firework/FireWorks.cpp` | 18/20 | 30.3 % |
 | `src/flare/cFlare.cpp` | 10/12 | 53.9 % |
-| `src/font/Font.cpp` | 5/6 | 48.4 % |
+| `src/font/Font.cpp` | 6/6 | 100.0 % |
 | `src/fonts/Fonts.cpp` | 5/6 | 75.0 % |
 | `src/force/BaseForceObjects.cpp` | 10/11 | 64.3 % |
 | `src/force/ForceObjects.cpp` | 10/11 | 58.3 % |
@@ -165,7 +165,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/laser/Laser.cpp` | 18/18 | 100.0 % |
 | `src/leaguetracks/LeagueTracks.cpp` | 11/12 | 74.8 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 33/33 | 100.0 % |
-| `src/legocheats/LegoCheats.cpp` | 12/13 | 73.4 % |
+| `src/legocheats/LegoCheats.cpp` | 13/13 | 100.0 % |
 | `src/legomechracer/LegoMechRacer.cpp` | 40/40 | 100.0 % |
 | `src/legomessages/LegoObjectMessages.cpp` | 28/28 | 100.0 % |
 | `src/legonormalracer/LegoNormalRacer.cpp` | 34/34 | 100.0 % |
@@ -212,7 +212,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/object/TimeController.cpp` | 1/1 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 56/56 | 100.0 % |
 | `src/overlaytextures/OverlayTextures.cpp` | 30/36 | 42.0 % |
-| `src/parser/AsciiParser.cpp` | 7/8 | 65.9 % |
+| `src/parser/AsciiParser.cpp` | 8/8 | 100.0 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 13/13 | 100.0 % |
 | `src/parser/ScriptParsing.cpp` | 34/34 | 100.0 % |
 | `src/particles/Particles.cpp` | 14/15 | 82.1 % |
@@ -245,7 +245,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/reverb/cReverbArea.cpp` | 40/42 | 89.5 % |
 | `src/scfileread/scFileRead.cpp` | 8/8 | 100.0 % |
 | `src/scfilewrite/scFileWrite.cpp` | 8/8 | 100.0 % |
-| `src/screenfades/ScreenFades.cpp` | 6/7 | 62.5 % |
+| `src/screenfades/ScreenFades.cpp` | 7/7 | 100.0 % |
 | `src/screenprint/ScreenPrint.cpp` | 10/10 | 100.0 % |
 | `src/sea/Sea.cpp` | 9/14 | 10.7 % |
 | `src/secondaries/Secondaries.cpp` | 63/74 | 45.5 % |

@@ -155,58 +155,57 @@ void cLegoCheatDetector::CheckForCheatsActivated()
 // Any cheat that actually took effect ends with the refresh pair on the secondary manager's +0x164 object.
 void cLegoCheatDetector::ActivateCheat(int cheat)
 {
-    // NOT hoisted: the OG recomputes &gpGameData->m_runtimeTrackLock inside each case (`mov edx,[gpGameData]` /
-    // `lea ecx,[edx+544]`), so lifting it above the switch adds work on the story path.
+    int changed = 0;
 
     if (gpRaceData->m_storyActive != 0 && gTheGameManager.m_storyMgr->ActivateCheat(cheat) != 0)
-        goto notify;
+        changed = 1;
 
-    switch (cheat) {
-    case 0:
-    case 1:
-        gpGameData->m_runtimeTrackLock.UnlockAll();
-        if (cheat == 0)
-            gpGameData->m_runtimeCarLock.UnlockAll();
-        goto setbit;
-    case 2:
-        gpGameData->m_runtimeTrackLock.UnlockAllBonuses();
-        activeCheats = activeCheats | (1 << (cheat & 0x1f));
-        break;
-    default:
-        return;
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-        {
-            // A local HERE only: the OG computes gpGameData+0x220 once for this case and reuses it for all
-            // three calls, but recomputes it in the other cases.
-            cTrackLockData *t = &gpGameData->m_runtimeTrackLock;
-            if (t->IsWorldUnlocked(cheat - 4) != 0)
-                return;
-            t->UnlockWorld(cheat - 4);
-            t->UnlockAllTracksForUnlockedWorlds(1, 0);
+    if (!changed) {
+        switch (cheat) {
+        case 0:
+        case 1:
+            gpGameData->m_runtimeTrackLock.UnlockAll();
+            if (cheat == 0)
+                gpGameData->m_runtimeCarLock.UnlockAll();
+            changed = 1;
+            activeCheats |= 1 << cheat;
+            break;
+        case 2:
+            gpGameData->m_runtimeTrackLock.UnlockAllBonuses();
+            changed = 1;
+            activeCheats |= 1 << cheat;
+            break;
+        case 5:
+        case 6:
+        case 7:
+        case 8:
+            {
+                cTrackLockData *t = &gpGameData->m_runtimeTrackLock;
+                if (!t->IsWorldUnlocked(cheat - 4)) {
+                    t->UnlockWorld(cheat - 4);
+                    t->UnlockAllTracksForUnlockedWorlds(1, 0);
+                    changed = 1;
+                    activeCheats |= 1 << cheat;
+                }
+            }
+            break;
+        case 9:
+        case 10:
+        case 11:
+        case 12:
+        case 13:
+            if (cheat != 11 || IsLevelNameOverridden("fol")) {   // 0x0053ecc8
+                if (activeCheats & (1 << cheat))
+                    activeCheats &= ~(1 << cheat);
+                else
+                    activeCheats |= 1 << cheat;
+                changed = 1;
+            }
+            break;
         }
-setbit:
-        activeCheats = activeCheats | (1 << (cheat & 0x1f));
-        break;
-    case 9:
-    case 10:
-    case 11:
-    case 12:
-    case 13:
-        if (cheat == 11 && IsLevelNameOverridden(g_cheatCmdLineSwitch) == 0)
-            return;
-        unsigned int m = 1 << (cheat & 0x1f);
-        unsigned int cur = activeCheats;
-        if ((m & cur) == 0)
-            activeCheats = cur | m;
-        else
-            activeCheats = ~m & cur;
     }
 
-notify:
-    {
+    if (changed) {
         cSoundEffect *s = gTheGameManager.m_secondaryMgr->m_sounds[4];
         s->StopSound();
         s->StartSound();

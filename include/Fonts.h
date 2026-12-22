@@ -48,8 +48,6 @@ struct cFont {
     int   m_textures[8];  // +0x1d30  [inferred] texture handles; DuplicateFont re-references each
     int   m_numTextures;  // +0x1d50  [inferred] count of m_textures (last dword: sizeof 0x1d54)
 
-    // [inferred] Inline: `new cFont` in cTimeBar::cTimeBar 0x004e7528 and cLegoFontManager::LoadFonts only calls Load.
-    cFont(int slot, char *name, unsigned char *data, int a, int b) { Load(slot, name, data, a, b); }
     int GetCharacter(unsigned short ch, sOverlayProps &props, float &outWidth);  // 0x004c3db0 (cFont::GetCharacter)
 
     // 0x004c3e30 (PS2 GetCharacterWidth__5cFontFPUsRiRf) -- advance width of the next character.
@@ -59,6 +57,20 @@ struct cFont {
     // PS2 Load__5cFontFiPcPUcii and DuplicateFont__5cFontFiR5cFont.
     void Load(int slot, char *name, unsigned char *data, int a, int b);  // 0x004c3540
     void DuplicateFont(int mode, cFont &src);                            // 0x004c3ed0
+
+    // Inline constructors, so LR2.MAP has no symbol for them: cLegoFontManager::LoadFonts null-tests the new block
+    // and calls Load / DuplicateFont on it, on both platforms.
+    cFont(int slot, char *name, unsigned char *data, int a, int b) { Load(slot, name, data, a, b); }
+    cFont(int mode, cFont &src) { DuplicateFont(mode, src); }
+
+    // [inferred] names. LoadFonts reads the size twice and copies both metrics through the FPU, as inlined float
+    // parameters do.
+    void SetSize(float w, float h)
+    {
+        scaleX = w / 640.0f;
+        scaleY = h / 480.0f;
+    }
+    void SetBaseline(float b) { baseline = b; }
 };
 
 #endif // LR2_FONTS_H

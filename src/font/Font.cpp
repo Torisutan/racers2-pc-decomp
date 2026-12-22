@@ -94,10 +94,7 @@ void cLegoFontManager::DestroyFonts(int mode)
 // from the named data blob) or a clone of an already-loaded slot (cFont::DuplicateFont). Either way the
 // slot then caches the source dataIndex and the font gets its two scale metrics and its mode.
 //
-// The two metrics are the PC's fold of the twin's DIVISIONS: PS2 divides the row's size by 640.0 and 480.0,
-// the PC multiplies by 0x00530698 and 0x00530694 -- read as 0.00156250002f and 0.00208333344f, i.e. exactly
-// 1/640 and 1/480. MSVC will not turn `x / 640.0f` into a reciprocal multiply on its own (1/640 is not
-// exactly representable), so the source must have spelled it as a multiply; it is written that way here.
+// The two metrics divide the row's size by 640 and 480, as on PS2; VC6 turns both into reciprocal multiplies.
 void cLegoFontManager::LoadFonts(int mode)
 {
     // A real switch, not an if/else chain: the OG dispatches with a chained `sub eax,N` / `jz`, which is
@@ -119,39 +116,18 @@ void cLegoFontManager::LoadFonts(int mode)
         break;
     }
 
-    // 08.12.2026: written as the PS2 twin indexes it -- `LegoFontInitData[i]` through a row reference and
-    // `m_fonts[i]` -- and VC6 itself strength-reduces the row walk to the OG's pointer biased +8 into the row
-    // (`[esi-8]..[esi+16]`). The old hand-biased `char *e` walker scored the same 84.4. The size is read
-    // twice exactly as the OG does: scaleX from the row, scaleY from the `sz` local.
-    //
-    // SIGNED guard: the OG's early exit is `cmp eax,edx / jg`, not an unsigned compare.
-    if (start <= mode) {
-        int i = start;
-        do {
+    for (int i = start; i <= mode; i++) {
+        if (m_fonts[i] == 0) {
             sLegoFontInit &row = LegoFontInitData[i];
-            if (m_fonts[i] == 0) {
-                cFont *f;
-                if (row.dupSource == -1) {
-                    f = (cFont *)::operator new(0x1d54);
-                    if (f != 0)
-                        f->Load(i, row.name, LegoFontData[row.dataIndex],
-                                row.a, row.b);
-                    m_fonts[i] = f;
-                    m_fontDataIndex[i] = row.dataIndex;
-                } else {
-                    f = (cFont *)::operator new(0x1d54);
-                    if (f != 0)
-                        f->DuplicateFont(2, *m_fonts[row.dupSource]);
-                    m_fonts[i] = f;
-                    m_fontDataIndex[i] = LegoFontInitData[row.dupSource].dataIndex;
-                }
-                float sz = row.size;
-                cFont *fp = m_fonts[i];
-                fp->scaleX = row.size * (1.0f / 640.0f);
-                fp->scaleY = sz * (1.0f / 480.0f);
-                m_fonts[i]->baseline = row.mode;
+            if (row.dupSource == -1) {
+                m_fonts[i] = new cFont(i, row.name, LegoFontData[row.dataIndex], row.a, row.b);
+                m_fontDataIndex[i] = row.dataIndex;
+            } else {
+                m_fonts[i] = new cFont(2, *m_fonts[row.dupSource]);
+                m_fontDataIndex[i] = LegoFontInitData[row.dupSource].dataIndex;
             }
-            i++;
-        } while (i <= mode);
+            m_fonts[i]->SetSize(row.size, row.size);
+            m_fonts[i]->SetBaseline(row.mode);
+        }
     }
 }

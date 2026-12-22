@@ -277,36 +277,24 @@ int cCircularThing::SetUpIconsForMenu(int menu)
 // The PC body never touches `this`.
 void cCircularThing::CalcIconPos(float angle, sPoint &outPos, float &outScale)
 {
-    float twoPi = g_pi52fa20 + g_pi52fa20;
-    if (angle < g_zero52f2f0) {
-        do {
-            angle = angle + twoPi;
-        } while (angle < g_zero52f2f0);
-    }
-    if (twoPi < angle) {
-        do {
-            angle = angle - twoPi;
-        } while (twoPi < angle);
-    }
+    float twoPi = g_pi52fa20 * 2.0f;
+    while (angle < 0.0f)
+        angle += twoPi;
+    while (angle > twoPi)
+        angle -= twoPi;
 
-    float u = (float)sin((angle + g_ctPhase55e63c) - g_pi52fa20 * g_half52f408);
-    float v = (float)sin(angle + g_ctPhase55e63c);
+    float a = angle;
+    a += g_ctPhase55e63c;
+    float u = (float)sin(a - g_pi52fa20 * 0.5f);
+    float v = -((float)sin(a) * g_ctSquash52fa3c);
 
-    outPos.x = (CircularThingXAxis.x * u
-                + CircularThingYAxis.x * -(v * g_ctSquash52fa3c)) * g_ctRadius52fa38;
-    outPos.y = (CircularThingXAxis.y * u
-                + CircularThingYAxis.y * -(v * g_ctSquash52fa3c)) * g_ctRadius52fa38;
-    outPos.x = CircularThingPos.x + outPos.x;
-    outPos.y = CircularThingPos.y + outPos.y;
-    outPos.x = CircularThingCentreOffset.x + outPos.x;
-    outPos.y = CircularThingCentreOffset.y + outPos.y;
+    outPos.x = (CircularThingYAxis.x * v + CircularThingXAxis.x * u) * g_ctRadius52fa38;
+    outPos.y = (CircularThingYAxis.y * v + CircularThingXAxis.y * u) * g_ctRadius52fa38;
+    outPos += CircularThingPos;
+    outPos += CircularThingCentreOffset;
 
-    float w = (float)sin(g_pi52fa20 * g_half52f408 + angle);
-    if (g_zero52f2f0 < w) {
-        outScale = g_ctScaleUp52fa40 * w + g_one52f2d0;
-        return;
-    }
-    outScale = g_ctScaleDn52fa44 * w + g_one52f2d0;
+    float w = (float)sin(angle + g_pi52fa20 * 0.5f);
+    outScale = (w > 0.0f ? g_ctScaleUp52fa40 : g_ctScaleDn52fa44) * w + 1.0f;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -318,44 +306,34 @@ void cCircularThing::CalcIconPos(float angle, sPoint &outPos, float &outScale)
 // live a[i] icon's size/position/texture onto its c[i] fade twin, and place a half-size-offset shadow
 // d[i] behind it (offset by CircularThingShadowOffsetMult * size). The two overlay pairs get the SAME
 // five-dword texture rectangle (a[i]+0x30) as the on-screen icon so the cross-fade looks seamless.
-//
-// The OG walks a SINGLE base pointer at &c[0] (+0x38), reaching a[i]=p[-0xe], c[i]=p[0], d[i]=p[6],
-// e[i]=p[0xc], down-counting from 6 -- the same one-register walk as ReturnOverlays.
 void cCircularThing::SetUpFadeIcons(int menu)
 {
     if (menu == -1)
         return;
     GrabOverlays(1);
 
-    int p = 0;
-    int n = 6;
-    do {
-        if (e[p] >= g_zero52f2f0) {
+    for (int i = 0; i < 6; i++) {
+        if (e[i] >= 0.0f) {
             sPoint size;
-            a[p]->GetSize(size);
-            c[p]->SetSize(size);
+            a[i]->GetSize(size);
+            c[i]->SetSize(size);
 
-            sPoint pos = a[p]->props.corner[0];
+            sPoint pos = a[i]->props.corner[0];
             sPoint half = size;
-            half.x = half.x * g_half52f408;
-            half.y = half.y * g_half52f408;
-            pos.x = pos.x + half.x;
-            pos.y = pos.y + half.y;
-            c[p]->SetPosition(pos);
-            c[p]->props.texture = a[p]->props.texture;
+            half *= 0.5f;
+            pos += half;
+            c[i]->SetPosition(pos);
+            c[i]->props.texture = a[i]->props.texture;
 
-            d[p]->SetSize(size);
+            d[i]->SetSize(size);
             sPoint shadow = size;
-            shadow.x = CircularThingShadowOffsetMult.x * shadow.x;
-            shadow.y = CircularThingShadowOffsetMult.y * shadow.y;
-            pos.x = pos.x + shadow.x;
-            pos.y = pos.y + shadow.y;
-            d[p]->SetPosition(pos);
-            d[p]->props.texture = a[p]->props.texture;
+            shadow.x *= CircularThingShadowOffsetMult.x;
+            shadow.y *= CircularThingShadowOffsetMult.y;
+            pos += shadow;
+            d[i]->SetPosition(pos);
+            d[i]->props.texture = a[i]->props.texture;
         }
-        p = p + 1;
-        n = n - 1;
-    } while (n != 0);
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

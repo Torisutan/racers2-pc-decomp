@@ -54,6 +54,4 @@ struct cLegoCheatDetector {
     static const sCheatCodeRec *m_pLegoCheatInits[16];   // 0x0053ec88
 };
 
-extern char   *g_cheatCmdLineSwitch;               // 0x0053ecc8
-
 #endif // LR2_LEGOCHEATS_H

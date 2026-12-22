@@ -465,11 +465,9 @@ int cCinematicOperator::UpdateShotPathObject(float dt)
 
     m_camera->PointAtThereFromHere(cam, m_aimPoint, Vector(0.0f, 1.0f, 0.0f));
 
-    Vector up = m_aimPoint;
-    float dx = up.x - cam.x;
-    float dy = up.y - cam.y;
-    float dz = up.z - cam.z;
-    SetZoom((float)sqrt(dz * dz + dy * dy + dx * dx));
+    Vector dir = m_aimPoint;
+    dir -= cam;
+    SetZoom(dir.GetLength());
     return TimeCondition(dt);
 }
 

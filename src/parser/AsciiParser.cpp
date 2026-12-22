@@ -98,61 +98,58 @@ int cAsciiParser::LineChecker(char *&pos, char *end)
 void cAsciiParser::GetNextString(char *&pos, char *end, char *out,
                                  int allowSpaces, int trimTrailing, int skipComments)
 {
-    char *p;
     char c;
-    int iVar4;
     int n = 0;
     int started = 0;
+
     while (1) {
-        p = pos;
-        if (p > end)
-            goto done;
-        c = *p;
+        if (pos > end)
+            break;
+        c = *pos;
         if (c == '\r') {
-            if (p[1] == '\n')
-                pos = p + 2;
-            else
-                pos = p + 1;
-            if (n != 0)
-                goto done;
-            continue;
-        }
-        if (c == '\n') {
-            pos = p + 1;
-            if (n != 0)
-                goto done;
-            continue;
-        }
-        if (c != '#' || skipComments != 1) {
-            iVar4 = IsWhiteSpace(c);
-            if (iVar4 == 0) {
-                iVar4 = IsValidAscii(c);
-                if (iVar4 != 0) {
-                    started = 1;
-                    out[n] = c;
-                    n++;
-                }
-            } else if (started) {
-                if (allowSpaces == 0)
-                    goto done;
-                out[n] = c;
-                pos = pos + 1;
-                n++;
-                continue;
+            if (pos[1] == '\n') {
+                pos += 2;
+                if (n != 0)
+                    break;
+            } else {
+                pos++;
+                if (n != 0)
+                    break;
             }
-            pos = pos + 1;
-            continue;
-        }
-        iVar4 = LineChecker(pos, end);
-        if (iVar4 == 3) {
-            *out = 0;
-            return;
+        } else if (c == '\n') {
+            pos++;
+            if (n != 0)
+                break;
+        } else if (c == '#' && skipComments == 1) {
+            if (LineChecker(pos, end) == 3) {
+                *out = 0;
+                return;
+            }
+        } else if (IsWhiteSpace(c)) {
+            if (started) {
+                if (!allowSpaces)
+                    break;
+                out[n++] = c;
+                pos++;
+            } else {
+                pos++;
+            }
+        } else if (IsValidAscii(c)) {
+            started = 1;
+            out[n] = c;
+            n++;
+            pos++;
+        } else {
+            pos++;
         }
     }
-done:
+
     out[n] = 0;
-    if (trimTrailing != 0) {
-        while (n > 0 && (iVar4 = IsWhiteSpace(out[n - 1])) != 0) {
+    if (trimTrailing) {
+        while (n > 0) {
+            char last = out[n - 1];
+            if (!IsWhiteSpace(last))
+                break;
             n--;
             out[n] = 0;
         }

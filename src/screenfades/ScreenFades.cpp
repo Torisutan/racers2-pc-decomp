@@ -56,11 +56,11 @@ void cEffectScreenFades::ScreenFade(int mode, float time)
         m_overlay->SetAlpha(0xff);
         m_state = 2;
         m_elapsed = 0.0f;
-        if (time == g_zero52f2f0)
+        if (time == 0.0f)
             m_time = g_pt75_533014;
         else
             m_time = time;
-        m_rate = g_one52f2d0 / m_time;
+        m_rate = 1.0f / m_time;
         break;
 
     case 3:
@@ -69,11 +69,11 @@ void cEffectScreenFades::ScreenFade(int mode, float time)
         m_overlay->SetAlpha(0);
         m_state = 3;
         m_elapsed = 0.0f;
-        if (time == g_zero52f2f0)
+        if (time == 0.0f)
             m_time = g_pt75_533014;
         else
             m_time = time;
-        m_rate = g_one52f2d0 / m_time;
+        m_rate = 1.0f / m_time;
         break;
     }
 }
