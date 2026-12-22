@@ -174,11 +174,11 @@ void cControllerConfig::ShutDown()
 // Content is closed: 280/280 slots, 0 unknowns. Values from retail code, never guessed.
 // ---------------------------------------------------------------------------------------------
 
-struct sKeyLabelChar {            // [inferred] 4-byte element; PC 0x004154d0 builds it
+struct sKeyLabelChar {            // [inferred] 4-byte element; the array loops build it through 0x004154d0, which
+                                  // returns nothing: VC6's closure of a constructor with a default argument
     unsigned short ch;
     unsigned short nul;
-    sKeyLabelChar() { ch = 0; nul = 0; }
-    sKeyLabelChar(unsigned char c) { ch = c; nul = 0; }
+    sKeyLabelChar(unsigned char c = 0) { ch = c; nul = 0; }
 };
 
 struct sKeyLabelRecord {          // [inferred] 0x28 record; PC 0x004153d0 builds it (thiscall, ret 0x28)

@@ -231,7 +231,7 @@ void SetDistanceScalar(float scalar, float reference)
         float scale = reference / scalar;
         cRenderObject::DistanceScalar = scale * scale;
     } else {
-        cRenderObject::DistanceScalar = 0.0f;
+        cRenderObject::DistanceScalar = 1.0f;
     }
 }
 

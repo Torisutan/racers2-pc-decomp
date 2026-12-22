@@ -5,7 +5,7 @@
 // StateActive/StateInAir/Render/PreventCollisionImpulse/UpdatePhysics/SetState/IgnoreRacerCollision @0x3129a0+.
 // The manager's ProcessPickup/DropAllPickups drive it via SetState + the +0x190 collect timer (see BonusGames.h).
 //
-// PC cluster (Bonus Game Pickups.cpp .obj): getters 0x00496120/0x00496130, IgnoreRacerCollision 0x00496430,
+// PC cluster (Bonus Game Pickups.cpp .obj): IgnoreRacerCollision 0x00496430,
 // SetState 0x00496250 (PS2 SetState__12cBonusPickupFiP6VectorP6Vector @0x003130f0). Object size 0x1c4.
 
 #ifndef BONUSGAMEPICKUPS_H
@@ -83,7 +83,6 @@ struct cBonusPickup : cGeneralMobile {
     Vector        m_terrainMin;          // +0x1ac cTerrain2::GetPmin, cached by InitialiseObject
     Vector        m_terrainMax;          // +0x1b8 cTerrain2::GetPmax (UpdatePhysics clamps x/z 3.0 inside)
     // --- methods ---
-    // (0x00496120/0x00496130 getters are ICF folds of generic accessors — not attributed here; see .cpp note)
     // ORACLE-ATTESTED t320: IgnoreRacerCollision__12cBonusPickupFv @PS2 0x003135B0. Was the invented
     // `CanCollect` tagged [inferred: not in LR2.MAP] -- that verdict expired; see the .cpp for the four
     // signals. Callers test `== 0`, which only reads correctly under THIS name.

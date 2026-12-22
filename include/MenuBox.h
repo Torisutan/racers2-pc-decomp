@@ -109,7 +109,6 @@ struct cMenuBoxManager {
     void Begin(int mode);   // 0x004194c0
     void End();             // 0x004194f0
     void SwitchOnOff(int on);  // 0x00419680
-    void SwitchBoxesOff(int);  // 0x004196a8 [inferred: PC-outlined tail of SwitchOnOff(off) — per-box loop]
     void Update(float dt);     // 0x00419520  (PS2 cMenuBoxManager::Update(float) 0x0031a4e0)
 };
 

@@ -572,13 +572,13 @@ void cBonusGameManager::QuitBonus(int keepPhase)
         gpRaceData->m_gameMode = 7;
         gTheGameManager.m_secondaryMgr->SetRaceData();
         int world = gpRaceData->m_world;
-        gTheGameManager.m_stateStarted = 0;
         gTheGameManager.m_gameMode = 2;
+        gTheGameManager.m_stateStarted = 0;
         gTheGameManager.m_pendingWorld = world;
         statePhase = 8;
     } else {
-        gTheGameManager.m_stateStarted = 0;
         gTheGameManager.m_gameMode = 2;
+        gTheGameManager.m_stateStarted = 0;
         statePhase = 8;
     }
 }

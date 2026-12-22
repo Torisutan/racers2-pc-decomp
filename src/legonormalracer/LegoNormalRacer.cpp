@@ -336,10 +336,10 @@ void cLegoNormalRacer::SetWeaponFiredTimer()
         return;
     }
     switch (w->m_kind) {
+    case 7:  m_rating1a0 = 0;    break;
+    case 6:  m_rating1a0 = 7.0f; break;
     case 2:  m_rating1a0 = 5.0f; break;
     case 5:  m_rating1a0 = 1.0f; break;
-    case 6:  m_rating1a0 = 7.0f; break;
-    case 7:  m_rating1a0 = 0;    break;
     default: m_rating1a0 = 3.0f; break;   // types 3,4 + anything outside 2..7
     }
 }

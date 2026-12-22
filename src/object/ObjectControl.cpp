@@ -206,11 +206,11 @@ cObject::~cObject()
 
 
 // GetpObjList()  (OG FUN_004a2dd0) -- the master-list header singleton; the trivial 2-field ctor is
-// inlined into the function-static guard, plus an atexit(dtor) registration.
+// inlined into the function-static guard; VC6 registers an empty stub (0x004a2e10) for any static with a ctor.
 cObjectList *cObjectList::GetpObjList()
 {
-    static cObjectList inst;
-    return &inst;
+    static cObjectList TheList;         // 0x00578be8
+    return &TheList;
 }
 
 // Derived per-frame filter lists (rebuilt by ValidatePhysicalAndCollidables).

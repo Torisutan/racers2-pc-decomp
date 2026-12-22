@@ -260,34 +260,19 @@ void cMenuBoxManager::End()
     }
 }
 
-// cMenuBoxManager::SwitchBoxesOff(int)  (OG 0x004196a8, 0x18 bytes) [inferred] — call each box's 0x418260
-// handler across all 6 slots. This is the PC-outlined off-path of SwitchOnOff (tail-jumped into when on==0);
-// no distinct PS2 symbol, so [inferred] + anchored by OG address. The int arg is unused (ret 4).
-// auto_inline(off) so SwitchOnOff below tail-JMPs here instead of inlining this loop.
-#pragma auto_inline(off)
-void cMenuBoxManager::SwitchBoxesOff(int)
-{
-    cMenuBox **p = m_boxes;
-    int i = 6;
-    do {
-        (*p)->Fn418260();
-        p++;
-        i--;
-    } while (i != 0);
-}
-#pragma auto_inline(on)
-
-// cMenuBoxManager::SwitchOnOff(int)  (OG 0x00419680, 0x25 bytes) — toggle the boxes. If the manager is open
+// cMenuBoxManager::SwitchOnOff(int)  (OG 0x00419680, 0x43 bytes) — toggle the boxes. If the manager is open
 // or turning on: record the on-flag @+0x18; turning ON hands box[0] the secondary-manager (0x417e40),
-// turning OFF tail-calls the per-box switch-off loop.
+// turning OFF resets all six boxes (the loop at 0x004196a8 belongs to this function, as in the PS2 twin).
 void cMenuBoxManager::SwitchOnOff(int on)
 {
     if (m_field1c != 0 || on != 0) {
         m_field18 = on;
-        if (on != 0)
+        if (on != 0) {
             m_boxes[0]->Begin(0, gTheGameManager.m_menuMgr);
-        else
-            SwitchBoxesOff(0);
+        } else {
+            for (int i = 0; i < 6; i++)
+                m_boxes[i]->Fn418260();
+        }
     }
 }
 

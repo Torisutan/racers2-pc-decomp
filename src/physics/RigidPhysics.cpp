@@ -295,10 +295,6 @@ void cAtomPhysics::GetSurfacePropsAtPos(sPhysicalSurfaceProps &out, const Vector
 }
 
 
-// Function-local static scratch position (@0x00579108, guard byte @0x005790c8): trivial ctor, declared
-// dtor whose thunk at 0x004a6eb0 is a BARE `ret`. Same static-local-guard shape as the two below.
-struct sAttachedPos { ~sAttachedPos(); char pad[0xc]; };
-
 // cMobilePhysics::GetAttachedPos() const  (OG 0x004a6e00, 0xa8 bytes, ends 0x004a6ea8 then EIGHT `90`)
 // Transform this body's attached offset (@+0x7c) out of the attached source object's frame and back into
 // world space: copy it to a local, rotate by the source's matrix (provider slot 6), then add the source's
@@ -310,7 +306,7 @@ struct sAttachedPos { ~sAttachedPos(); char pad[0xc]; };
 //
 // **THIS FUNCTION CONFIRMS Maths.h's ADDRESS FOR `Vector::operator*=(const Matrix&)`: it calls 0x004a4e00,
 // exactly what that header documents.** SetAttachedPos's tail call is 0x004a4e50 -- a DIFFERENT function,
-// so the TU-local `sVecOp::Fn4a4e50` there is right to stay separate.
+// Vector::TransposedMatMul.
 //
 // The OG reloads `[this+0xa4]` for BOTH provider dispatches, and `pop esi` lands in the middle of the
 // x87 accumulate -- both transcribed rather than tidied (32f).
@@ -322,9 +318,9 @@ Vector *cMobilePhysics::GetAttachedPos() const
     v.x += o->x;
     v.y += o->y;
     v.z += o->z;
-    static sAttachedPos g;
-    *(Vector *)&g = v;
-    return (Vector *)&g;
+    static Vector ReturnPos;            // 0x00579108
+    ReturnPos = v;
+    return &ReturnPos;
 }
 
 // cMobilePhysics::GetRelativeAttachedPos(Vector &)  (OG 0x004a6ec0, 0x33 bytes, ends 0x004a6ef3 then
@@ -384,28 +380,16 @@ void cMobilePhysics::GetOffsetFromParentVelWS(Vector &offset, Vector &velWS)
     velWS += p->m_vel;
 }
 
-// Function-local scratch matrix (@0x005790e0): trivial ctor, non-trivial dtor -> its only init glue is the
-// MSVC6 static-local guard byte (@0x0057911c) that atexit-registers the dtor thunk (@0x004a7030) exactly once.
-struct sAttachedMat { ~sAttachedMat(); void BuildFromQ(void *q); char pad[0x40]; };   // BuildFromQ = 0x004a4d30
-
 // cMobilePhysics::GetAttachedMat() const  (OG 0x004a6ff0, 0x3f bytes) -- rebuild the shared scratch matrix from
 // this body's attached quaternion (GetAttachedQ) and return it; the static's dtor is lazily atexit-registered.
 Matrix *cMobilePhysics::GetAttachedMat() const
 {
-    static sAttachedMat g;
-    g.BuildFromQ(GetAttachedQ());
-    return (Matrix *)&g;
+    static Matrix Temp;                 // 0x005790e0
+    Temp = *GetAttachedQ();
+    return &Temp;
 }
 
 // (cAttachedProvider is declared above, before GetAttachedPos -- the lowest-addressed user of it.)
-
-// Function-local scratch types for SetAttachedPos below. sPosMat is the 0x24 (3x3) matrix built by
-// 0x004a4d30 -- the SAME callee sAttachedMat::BuildFromQ uses, but this one is a PLAIN STACK LOCAL with no
-// dtor (the OG's epilogue is `pop`/`pop`/`add esp,0x24`/`ret 4`, with no destructor call), so it must not
-// reuse sAttachedMat. sVecOp is the Vector-side operator at 0x004a4e50 -- UNROWED AND UNNAMED; it is NOT
-// Maths.h's `Vector::operator*=(const Matrix&)`, which that header addresses at 0x004a4e00.
-struct sPosMat { void BuildFromQ(const void *q); char pad[0x24]; };   // BuildFromQ = 0x004a4d30
-struct sVecOp  { void Fn4a4e50(const void *m); };                     // 0x004a4e50, thiscall on a Vector
 
 // cMobilePhysics::GetAttachedQ() const  (OG 0x004a7040, 0x6c bytes) -- copy the attached source object's
 // quaternion (provider slot 7) into the shared scratch quaternion, post-process it (Fn4a5500 with this+0x88),
@@ -443,9 +427,9 @@ void cMobilePhysics::SetAttachedPos(const Vector &p)
     v->x -= o->x;
     v->y -= o->y;
     v->z -= o->z;
-    sPosMat m;
-    m.BuildFromQ(m_parentPhysics->GetQuaternion());
-    ((sVecOp *)v)->Fn4a4e50(&m);
+    Matrix m;
+    m = *m_parentPhysics->GetQuaternion();
+    v->TransposedMatMul(m);
 }
 
 // cMobilePhysics::SetAttachedQ(const Quaternion&)  (OG 0x004a7130, 0x58 bytes) -- store the CONJUGATE of the

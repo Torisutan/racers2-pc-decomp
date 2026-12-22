@@ -20,13 +20,9 @@ public:
     virtual void StopVideo();
     virtual int  IsVideoPlaying() const;
 
-    // **THE EMPTY DTOR IS LOAD-BEARING, NOT DECORATION.** A user-declared destructor makes the class
-    // non-trivial, which is what makes VC6 register the object with atexit at all. That registration
-    // is the `push <thunk>` / `call 0x00519f5e` pair in GetVideoPlayer's body, and the thunk it pushes
-    // (0x0049a3d0) is a BARE `ret` in the OG -- an empty dtor that inlined away to nothing. Delete
-    // this line and the atexit half of the function disappears.
-    // It is deliberately NON-virtual: the vtable is three slots wide and all three are accounted for.
-    ~cVideoInterface() {}
+    // [inferred] An empty constructor: VC6 registers an atexit stub for a function-local static whose class has a
+    // constructor. With no destructor the stub is a bare ret, as at 0x0049a3d0; a destructor would store the vtable there.
+    cVideoInterface() {}
 
     static cVideoInterface *GetVideoPlayer();   // 0x0049a390
 };

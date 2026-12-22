@@ -119,7 +119,7 @@ int cLegoStomperMech::UpdateObject(float dt)
             dt = step->shake;
             if (dt != 0.0f)
                 ((cEffectCameraShaker *)gTheGameManager.m_effectsMgr->camShaker)
-                    ->MakeAShake(3, pos, 0.15f, 45.0f, dt, 0);
+                    ->MakeAShake(3, pos, 0.2f, 45.0f, dt, 0);
         }
         r = 1;
     }

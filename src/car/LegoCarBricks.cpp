@@ -124,15 +124,14 @@ const Vector *cLegoCarBrick::GetInitPosition() const
 // The 16-byte table element GetInitOrientation hands out: a quaternion as {axis Vector, scalar w}. Modelled
 // TU-LOCALLY and uniquely named -- the real `Quaternion` is still only forward-declared in the spine
 // (include/Maths.h), and defining it there would touch every TU that includes Maths.h for the sake of one
-// function. The declared-only destructor is DELIBERATE: it is what makes MSVC emit the function-local
-// static's guard byte + `atexit` registration, which the OG has.
+// function. The constructor alone makes VC6 emit the function-local static's guard byte and the `atexit`
+// registration of an empty stub (0x004401d0, a bare ret), so the element has no destructor.
 // 2026-12-11: retrying with the real Quaternion(const Vector&, float) folds the axis constants (og=66 vs
 // ours=40 insns, no 12-byte Vector temp), so this element type still stands in. TODO: find the dev form.
 struct sBrickQuat {
     Vector v;
     float  w;
     sBrickQuat(const Vector &axis, float scalar) : v(axis), w(scalar) {}
-    ~sBrickQuat();   // declared-only
 };
 
 // cLegoCarBrick::GetInitOrientation() const  (OG 0x00440070, 0x150 bytes; PS2 0x00294090) -- return the
@@ -143,13 +142,14 @@ struct sBrickQuat {
 // the table at RUNTIME on first call, where GCC emits it as pre-initialised .data. Do not copy the PS2 body.
 // Each entry's three-float axis is assigned as a VALUE (the OG builds it in scratch slots and copies it
 // out), while the scalar w is a direct immediate store -- the Vector-value-assignment lever.
+// The constant is the five-digit 0.70711f: 0x3f350529 at 0x004400d1, 0x0044013b, 0x00440162 and 0x00440187.
 const void *cLegoCarBrick::GetInitOrientation() const
 {
     static sBrickQuat orients[4] = {
         sBrickQuat(Vector(0.0f, 0.0f, 0.0f), 1.0f),           // identity
-        sBrickQuat(Vector(0.0f, 0.70710677f, 0.0f), 0.70710677f),   // 90 deg about Y
+        sBrickQuat(Vector(0.0f, 0.70711f, 0.0f), 0.70711f),   // 90 deg about Y
         sBrickQuat(Vector(0.0f, 1.0f, 0.0f), 0.0f),           // 180 deg
-        sBrickQuat(Vector(0.0f, 0.70710677f, 0.0f), -0.70710677f)   // 270 deg
+        sBrickQuat(Vector(0.0f, 0.70711f, 0.0f), -0.70711f)   // 270 deg
     };
 
     int i = m_placement->m_orientation;

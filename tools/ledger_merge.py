@@ -31,6 +31,7 @@ TABLES = {
 # absorbed row key -> (head row key, joined size). A wrong cut that `lr2.py row-merge` undid.
 ABSORBED = {
     "0x0042acae": ("0x0042ac90", 0x295),   # cSecondaryManager::DoCDCheck(int) is one function (PS2 0x002a7a60)
+    "0x004196a8": ("0x00419680", 0x43),    # cMenuBoxManager::SwitchOnOff(int) is one function (PS2 0x0031a790)
 }
 
 

@@ -38,6 +38,8 @@ struct cEffectsManager : cObject {
     cEffectChild  *flares;              // +0x84
     cEffectChild  *flameTrails;         // +0x88
 
+    cExplosionManager *GetExplosionManager() { return explosion; }   // [inferred] 0x00496130
+
     virtual void InitialiseObject();                  // InitialiseObject, slot 4 (0x00470ce0)
     virtual int  UpdateObject(float dt);          // UpdateObject(float), slot 6 (0x00471080)
     virtual void ShutDownObject();                  // ShutDownObject, slot 7 (0x00470f50)

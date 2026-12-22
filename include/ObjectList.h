@@ -16,7 +16,6 @@ public:
     int m_field0;   // +0x00 (0x578be8)
     int m_field1;   // +0x04 (0x578bec)
     cObjectList() { m_field0 = 0; m_field1 = 0; }
-    ~cObjectList();
 
     static cObjectList *GetpObjList();                  // FUN_004a2dd0 (function-static getter)
     // The per-frame collidable list ValidatePhysicalAndCollidables rebuilds. STATIC DATA MEMBERS, names

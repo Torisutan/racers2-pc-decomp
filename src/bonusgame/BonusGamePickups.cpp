@@ -82,9 +82,8 @@ void cBonusPickup::ShutDownObject()
         delete m_spawn;     // virtual: `push 1; call [vt+0]`
 }
 
-// NOTE: the tiny getters physically in this .obj (0x00496120 -> +0xa4, 0x00496130 -> +0x64) are ICF folds of
-// generic accessors shared binary-wide (0x00496120 is already owned as cMobilePhysics::GetpParentPhysics), so
-// they are NOT attributed to cBonusPickup here -- an unnamed folded getter's owning class cannot be proven.
+// The two getters in this .obj are the header accessors StateInAir calls: 0x00496120 (+0xa4, folded with
+// cMobilePhysics::GetpParentPhysics) and 0x00496130 (+0x64).
 
 // cBonusPickup::IgnoreRacerCollision()  (OG 0x00496430, 0x1c; PS2 IgnoreRacerCollision__12cBonusPickupFv
 // @0x003135B0, 0x28) -- true while the just-dropped pickup is still in its grace window, i.e. while the
@@ -367,12 +366,10 @@ void cBonusPickup::StateActive(float dt)
 #include "Explosion.h"
 #include "GameControl.h"   // cGameManager + gTheGameManager @0x005543f8 (OBJECT, not a pointer)
 
-// The landed arm reaches the explosion manager through two generic accessors that ICF-folded onto this
-// .obj's own +0xa4/+0x64 getters (see the note above 0x00496120/0x00496130). Cast-only TU views: they
-// add no symbol to the wide cGameManager spine, and both call relocs are masked either way.
-// [TU-LOCAL INVENTED NAMES -- the fold makes the owning class unprovable, exactly as the getter note says.]
-struct sBPGameMgrOwner { void *GetOwnerA4(); };            // 0x00496120 -> [ecx+0xa4]
-struct sBPExplOwner    { cExplosionManager *GetExplMgr64(); }; // 0x00496130 -> [ecx+0x64]
+#include "EffectsManager.h"
+
+// The landed arm reaches the explosion manager through two header accessors, which retail calls out of line
+// (0x00496120, 0x00496130: the copies behind this function). Their names are [inferred].
 
 // 0x00534488 = 1.0f, the air time; 0x005780d0 = 1.0f / it, from the dynamic initializer at 0x00495af0
 // (thunk 0x00495ae0). [LOCAL NAMES -- no oracle symbols.]
@@ -384,7 +381,7 @@ void cBonusPickup::StateInAir(float dt)
     m_stateTimer += dt;
     if (m_stateTimer > g_bpAirTime) {
         SetState(0, 0, 0);
-        ((sBPExplOwner *)((sBPGameMgrOwner *)&gTheGameManager)->GetOwnerA4())->GetExplMgr64()
+        gTheGameManager.GetEffectsManager()->GetExplosionManager()
             ->InitiateHotFragments(
                 *m_spawn->GetPosition(),
                 0.75f, 3.0f, 0x50, 0xffff00, 1.0f);
