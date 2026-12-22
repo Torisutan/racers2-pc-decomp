@@ -690,15 +690,22 @@ int cWeaponSensor::PreventCollisionImpulse(cCollisionInfo *info)
 #include "EffectsManager.h"   // cEffectsManager::explosion
 #include "Explosion.h"        // cExplosionManager
 
+// [inferred] Same helper as in CheckPoint.cpp: the OG copies the first point out before it subtracts.
+static inline float DistanceSquared(const Vector &a, const Vector &b)
+{
+    Vector gap = a;
+    gap -= b;
+    float distance = gap.GetLengthSquared();
+    return distance;
+}
+
 // cWeaponSlizer::DeactivateWeapon()  (OG 0x0048bf10, 0x14e; PS2 0x002fbe80, slot 24) -- blow the slizer up unless it is
 // far from the racer who fired it, then put it and its sensor to sleep.
-// OPEN (80%): retail calls Vector::Dot 0x00431ef0 out of line for the distance, as cWorldSnow::RenderDirectly does; ours expands it.
+// OPEN (82%): retail calls Vector::Dot 0x00431ef0 out of line for the distance, as cWorldSnow::RenderDirectly does; ours expands it.
 void cWeaponSlizer::DeactivateWeapon()
 {
     const Vector &racer = *m_target->GetPosition();
-    Vector gap = *GetPosition();
-    gap -= racer;
-    if (gap.GetLengthSquared() < 1000.0f * 1000.0f) {
+    if (DistanceSquared(*GetPosition(), racer) < 1000.0f * 1000.0f) {
         gTheGameManager.m_effectsMgr->explosion->InitiateFireball(pos, 1.0f);
         gTheGameManager.m_effectsMgr->explosion->InitiateHotFragments(pos, 1.5f, 3.0f, 256, cBGRA(64, 64, 255, 0), 1.0f);
         m_snd2cb4->StartSound();
@@ -714,15 +721,6 @@ void cWeaponSlizer::DeactivateWeapon()
 }
 
 #include <math.h>   // sinf / cosf, expanded in place
-
-// [inferred] Same helper as in CheckPoint.cpp: the OG copies the first point out before it subtracts.
-static inline float DistanceSquared(const Vector &a, const Vector &b)
-{
-    Vector gap = a;
-    gap -= b;
-    float distance = gap.GetLengthSquared();
-    return distance;
-}
 
 // cWeaponSlizer::UpdateObject(float)  (OG 0x0048c060, 0x2d9; PS2 0x002fc0d0, slot 6) -- hold the disk until the fire button
 // is let go, or for SLIZER_ARM_TIME at most. In flight, spin it round the normal of the ground, which its up axis follows,
