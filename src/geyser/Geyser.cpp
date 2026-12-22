@@ -11,6 +11,8 @@
 #include "Maths.h"       // Vector (the spawn position copied into +0xc)
 #include "Overlay.h"     // cBGRA (the particle tint stored at +0x24)
 #include "EffectRenderer.h"   // cEffectRenderer, the vtable-only base
+#include "EffectsManager.h"
+#include "GameControl.h"
 #include "MathsConstants.h"
 extern void Fatal(const char *fmt, ...);   // 0x004ab2a0 (Debug Handling.cpp)
 // The starvation message is a pooled literal, homed in src/data/StringConstants.cpp. Our text was
@@ -48,15 +50,15 @@ struct cGeyserObject : cEffectRenderer {
 
     // DATA (03.12.2026, from GetParticles/Shutdown/Render/RenderDirectly; size 0x298 = the ctor's malloc).
     // Names [inferred] from the writes in GetParticles unless noted.
-    float      m_04;                // +0x004  4.0f, set only by the ctor (TODO)
-    int        m_active;            // +0x008  GetParticles: 1
+    float      m_04;                // +0x004  4.0f: how long a particle lives, in seconds
+    int        m_active;            // +0x008  0 waiting, 1 building up, 2 blowing, 3 dying down
     Vector     m_pos;               // +0x00c  spawn position (Render hands &m_pos to cRenderer::GetZOrder)
     char       _unk18[0x24 - 0x18]; // +0x018  not touched by any reconstructed body (TODO)
     cBGRA      m_tint;              // +0x024  particle tint
     float      m_life;              // +0x028  lifetime argument
-    int        m_age;               // +0x02c  GetParticles: 0 (int store)
-    float      m_rateA;             // +0x030  GetParticles: 30.0f
-    float      m_rateB;             // +0x034  GetParticles: 10.0f
+    float      m_strength;          // +0x02c  0..1, how hard the jet blows (Update 0x00477830)
+    float      m_rateA;             // +0x030  seconds left to blow, from 30.0f
+    float      m_rateB;             // +0x034  seconds left to wait, from 10.0f
     cParticle *m_particles[0x80];   // +0x038  the 128 claimed water particles
     cTextureRect m_frames[4];       // +0x238  one per texture
     int        m_textures[4];       // +0x288  texture handles (Shutdown unloads them back to front)
@@ -77,7 +79,7 @@ void cGeyserObject::Initialise()
 {
     cParticle **slot = m_particles;
     m_life = 0.0f;
-    m_age = 0;
+    m_strength = 0.0f;
     m_textures[0] = gpRenderer->LoadTexture("game data\\common\\textures\\geyser01.tga", 0, -1, 1, 1);
     m_frames[0] = cTextureRect(m_textures[0], cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
     m_textures[1] = gpRenderer->LoadTexture("game data\\common\\textures\\geyser02.tga", 0, -1, 1, 1);
@@ -90,6 +92,130 @@ void cGeyserObject::Initialise()
         slot[i] = 0;
     m_active = 0;
     gParticleManager.RegisterRenderer(this);
+}
+
+#include "DustPuffs.h"
+#include "MobilePhysics.h"    // DeltaTime
+#include "Random.h"
+#include "Wind.h"
+
+// cGeyserObject::Update()  (OG 0x00477830, 0x635 bytes; PS2 0x0032e110) -- one step of the jet. It waits, builds up to
+// full strength, blows for a while with random dips, dies down and waits again. At most one particle starts per step;
+// those in the air fade, stretch along their way, drift with the wind and spread out at the top.
+int cGeyserObject::Update()
+{
+    static int TextureIndex = 0;   // 0x005726c4  PS2 TextureIndex$1686
+
+    cParticle **slot = m_particles;
+    float dip = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.7f, 1.0f);
+    int chance = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandInt() & 0x7f;
+    Vector jet(0.0f, m_life * m_strength, 0.0f);
+    int started = 0;
+    if (slot[0] == 0)
+        return 0;
+    TextureIndex++;
+
+    switch (m_active) {
+    default:
+        m_rateB -= cMobilePhysics::DeltaTime;
+        if (m_rateB <= 0.0f)
+            m_active = 1;
+        break;
+    case 3:
+        if (m_strength > 0.0f)
+            m_strength -= 0.005f;
+        else {
+            m_active = 0;
+            m_strength = 0.0f;
+        }
+        break;
+    case 2:
+        m_rateA -= cMobilePhysics::DeltaTime;
+        if (chance > 0x78)
+            m_strength = m_strength > dip ? dip : m_strength;
+        if (m_rateA <= 0.0f) {
+            m_rateA = 30.0f;
+            m_rateB = 10.0f;
+            m_active = 3;
+            break;
+        }
+        // fall through
+    case 1:
+        if (m_strength < 1.0f)
+            m_strength += 0.01f;
+        else {
+            m_active = 2;
+            m_strength = 1.0f;
+        }
+        break;
+    }
+
+    for (int i = 0; i < 0x80; i++, slot++) {
+        cParticle *p = *slot;
+        if (p->m_fade > 0.0f) {
+            p->m_f4c += cMobilePhysics::DeltaTime;
+            if (p->m_f4c < m_04) {
+                cBGRA tint = p->m_tint;
+                if (tint.r > 0)
+                    tint.r--;
+                if (tint.g > 0)
+                    tint.g--;
+                if (tint.b > 0)
+                    tint.b--;
+                p->m_tint = tint;
+
+                Vector old = p->m_pos;
+                p->m_pos += p->m_vel;
+                Vector &pos = p->m_pos;
+                Vector way = pos;
+                way -= old;
+                p->m_pos = pos;
+                p->SetSize((4.0f - p->m_f4c) / 3.5f, way.GetLength() * 3.0f);
+
+                Vector lastWind = gTheGameManager.m_effectsMgr->wind->m_lastWind;
+                lastWind *= 30.0f;
+                Vector wind = gTheGameManager.m_effectsMgr->wind->m_wind;
+                wind *= 30.0f;
+                p->m_vel -= lastWind;
+                p->m_vel += wind;
+
+                if (p->m_vel.y > 0.5f && (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandInt() & 0x7f) > 0x78) {
+                    float size = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.5f);
+                    size += 0.5f;
+                    ((cEffectDustPuffs *)gTheGameManager.m_effectsMgr->dustPuffs)->MakeDustParticle(pos, cBGRA(0x40, 0x40, 0x40, 0), size + 1.0f, size);
+                }
+                if ((m_active != 3 ? p->m_f5c : 1.0f) * 0.8f > p->m_vel.y) {
+                    if (p->m_fade <= 1.0f)
+                        p->m_fade += 0.05f;
+                    p->m_vel.x = p->m_f54 * p->m_fade;
+                    p->m_vel.z = p->m_user58 * p->m_fade;
+                }
+                p->m_vel.y -= 0.0165f;
+            } else
+                p->m_fade = 0.0f;
+        } else if (started == 0 && m_active != 0) {
+            Vector pos = m_pos;
+            pos.y -= p->m_user58;
+            p->m_pos = pos;
+            cBGRA tint = p->m_colour;
+            tint.b = (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandInt() & 0x7f) + 0x80;
+            p->m_tint = tint;
+            if ((i & 0xf) == 0) {
+                float size = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.5f);
+                size += 0.5f;
+                ((cEffectDustPuffs *)gTheGameManager.m_effectsMgr->dustPuffs)->MakeDustParticle(pos, cBGRA(0x40, 0x40, 0x40, 0), size + 2.0f, size);
+            }
+            p->m_vel = jet;
+            p->m_tex = m_frames[TextureIndex & 3];
+            p->m_f4c = 0.0f;
+            p->m_fade = 0.1f;
+            p->m_f54 = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.2f) - 0.1f;
+            p->m_user58 = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.2f) - 0.1f;
+            p->m_f5c = m_strength;
+            started = 1;
+        }
+    }
+    return 1;
 }
 
 // cGeyserObject::Render()  (OG 0x00477f20, 0x2e bytes; vtable slot 2 of the cEffectRenderer family) -- when the
@@ -301,7 +427,7 @@ void cGeyserObject::GetParticles(const Vector &pos, cBGRA colour, float t)
     m_tint = colour;
     m_life = t;
     m_active = 1;
-    m_age = 0;
+    m_strength = 0.0f;
     m_rateA = 30.0f;
     m_rateB = 10.0f;
 
@@ -314,7 +440,7 @@ void cGeyserObject::GetParticles(const Vector &pos, cBGRA colour, float t)
         p->m_live = 0;
         p->m_frame = 0;
         p->m_user58 = 0.0f;
-        p->_unk5c = 0;
+        p->m_f5c = 0.0f;
         p->m_mode = (eTransparencyType)2;
         p->m_size = 5.0f;
         cBGRA tint = m_tint;

@@ -56,7 +56,7 @@ struct cParticle {
         float  m_user58;       // +0x58  [inferred] Waterfall/Geyser float view
         int    m_visible;      // +0x58  [inferred] Slizer trail-particle draw flag
     };
-    int        _unk5c;
+    float      m_f5c;          // +0x5c  [inferred] Geyser: the strength of the jet when the particle started (0x00477e36)
     cParticle *prev;   // +0x60
     cParticle *next;   // +0x64
 

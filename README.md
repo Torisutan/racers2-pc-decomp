@@ -28,9 +28,9 @@ Byte-identical: **83.4 %** of game functions `#########################.....`
 | Stage | Functions | Code bytes |
 |---|---:|---:|
 | Byte-identical with the original | 6,014 (83.4 %) | 692,151 (65.5 %) |
-| Reimplemented, accepted near-match | 75 | 55,447 |
-| Written, not yet byte-identical | 120 | 138,135 |
-| Not yet written | 1,006 | 170,893 |
+| Reimplemented, accepted near-match | 76 | 56,394 |
+| Written, not yet byte-identical | 121 | 139,724 |
+| Not yet written | 1,004 | 168,357 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -159,7 +159,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/gamedata/GameData.cpp` | 5/5 | 100.0 % |
 | `src/genmobile/GenMobile.cpp` | 22/22 | 100.0 % |
 | `src/genstatic/GenStatic.cpp` | 11/11 | 100.0 % |
-| `src/geyser/Geyser.cpp` | 18/18 | 100.0 % |
+| `src/geyser/Geyser.cpp` | 18/19 | 46.8 % |
 | `src/hud/Hud.cpp` | 69/71 | 73.6 % |
 | `src/hud/HudMap.cpp` | 19/19 | 100.0 % |
 | `src/hud/HudPositions.cpp` | 11/11 | 100.0 % |
@@ -306,7 +306,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/trigger/ScriptTrigger.cpp` | 21/21 | 100.0 % |
 | `src/trigger/ScriptTriggerManager.cpp` | 16/16 | 100.0 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 17/17 | 100.0 % |
-| `src/uniqueblocks/UniqueModifier.cpp` | 14/14 | 100.0 % |
+| `src/uniqueblocks/UniqueModifier.cpp` | 14/15 | 82.1 % |
 | `src/unknown/tu_004e2850.cpp` | 28/32 | 19.1 % |
 | `src/video/PlayMovie.cpp` | 4/5 | 21.5 % |
 | `src/viz/VisualizationObjects.cpp` | 36/36 | 100.0 % |

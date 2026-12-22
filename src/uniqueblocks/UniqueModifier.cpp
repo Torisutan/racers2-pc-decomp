@@ -76,6 +76,94 @@ int cLegoUniqueBlocks::FindSeatPosition(int block, int seat, Vector &out, int ap
 // It is included HERE rather than at the top so nothing above this point is affected.
 #include "Models.h"   // cModelTracker::DeleteModel (0x4a7a70), sModelDelDtor = ~cModel
 
+#include "RaceData.h"         // sBrickCreationWrapper: the cars whose bricks are loaded
+#include "GameControl.h"      // gTheGameManager: the loading screen
+#include "LoadingScreens.h"
+
+// cLegoUniqueBlocks::InitialiseUniqueModelBlocks(int)  (OG 0x00404a40, 0x3b3 bytes; PS2 0x002bbab0) -- load the models
+// of the bricks that the two lists and the cars name. Bit 0 of a block's mask asks for the model itself, bits 1..3 for
+// its copies turned by that many quarters; those are only made on request, and never for a chassis. The loading bar
+// moves from m_progressFrom to m_progressTo, when both are set.
+void cLegoUniqueBlocks::InitialiseUniqueModelBlocks(int rotations)
+{
+    static int BlockMask[0x200];   // 0x00553a50  PS2 BlockMask$1247
+
+    float progress = m_progressTo - m_progressFrom;
+    cLoadingScreensManager *loadingScreens = 0;
+    if (m_progressFrom >= 0.0f && m_progressTo >= 0.0f)
+        loadingScreens = gTheGameManager.m_loadingScreensMgr;
+
+    int i;
+    for (i = 0; i < m_numBlocks; i++)
+        BlockMask[i] = 0;
+    SetUniqueBlockMask(m_maskFile1, BlockMask, -1);
+    SetUniqueBlockMask(m_maskFile2, BlockMask, -1);
+
+    if (m_numCars1 + m_numCars2 != 0) {
+        for (i = 0; i < m_numCars1 + m_numCars2; i++) {
+            sBrickCreationWrapper **cars;
+            int index;
+            if (i < m_numCars1) {
+                cars = m_cars1;
+                index = i;
+            } else {
+                cars = m_cars2;
+                index = i - m_numCars1;
+            }
+            sBrickCreationWrapper *car = cars[index];
+            for (int j = 0; j < car->m_lead; j++) {
+                BlockMask[car->m_bricks[j].uniqueId] |= 1;
+                BlockMask[car->m_bricks[j].uniqueId] |= 1 << car->m_bricks[j].rotation;
+            }
+        }
+    }
+
+    m_numModelBlocks = m_numBlocks;
+    float step = 0.8f / m_numBlocks;
+    for (i = 0; i < m_numBlocks; i++) {
+        if (loadingScreens != 0) {
+            loadingScreens->SetLoadingProgress(m_progressFrom + progress * step * (i + 1));
+            loadingScreens->Update(0);
+        }
+        sUniqueBlockData *data = &m_blocks[i];
+        if (BlockMask[i] == 0) {
+            data->active = 0;
+            for (int j = 0; j < 4; j++)
+                data->rot[j].model = 0;
+        } else {
+            data->active = 1;
+            int type;
+            data->rot[0].model = cModel::Read(GetName(i, type), 1, 0, 1);
+            data->index = i;
+            CentreUniqueModel(data);
+            cModel *model = data->rot[0].model;
+            for (int j = 1; j < 4; j++) {
+                if (rotations != 0 && (BlockMask[i] & (1 << j)) != 0 && type != 0) {
+                    data->rot[j].boundsMin = data->rot[0].boundsMin;
+                    data->rot[j].boundsMax = data->rot[0].boundsMax;
+                    data->rot[j].model = new cModel;
+                    *data->rot[j].model = *model;
+                    RotateUniqueModel(data, j);
+                    GridAlignUniqueModel(data, j);
+                } else
+                    data->rot[j].model = 0;
+            }
+            GridAlignUniqueModel(data, 0);
+        }
+    }
+
+    if (loadingScreens != 0) {
+        loadingScreens->SetLoadingProgress(progress * 0.9f + m_progressFrom);
+        loadingScreens->Update(0);
+    }
+    if (m_useCollision != 0)
+        m_collision->ReadBrickCollisionData();
+    if (loadingScreens != 0) {
+        loadingScreens->SetLoadingProgress(progress + m_progressFrom);
+        loadingScreens->Update(0);
+    }
+}
+
 // cLegoUniqueBlocks::ShutDownUniqueModelBlocks()  (OG 0x00404e00, 0x64 bytes) — release the loaded models
 // for every unique-block record. Walk the records back-to-front (rec = &record[N-1], stride 0x13c); each
 // record holds 4 model slots at +0x8c + k*0x28 (k = 3..0). Slot 0 is a shared, ref-counted model -> release
