@@ -539,15 +539,18 @@ void cBoundingBox::CalculateCircular()
 // the renderer), the cModelResources id tables, the material list, and the GE0/GE1 render-group tree (detail
 // levels -> render groups -> per-group texstage remap + vertex/index buffers). `b` (param4) seeds the per-group
 // colour flag; `c` (param5) rides through to the collision-embed handler; `name` is unused by the parser.
-// Not matched (48 %): the calls follow retail, the registers and stack slots differ. Retail also clears only the
+// Not matched (48 %; 90 % with registers and stack slots left out). Retail takes the count of the new groups from the
+// local at 0x004a887c, where AllocateRenderGroups reads the member. Retail also clears only the
 // vertex count and data of the source buffer here, while cPS2VertexBuffer 0x004abde0 proves the longer constructor.
 // See docs/evidence/render/ModelLoading.md.
-// [inferred] Expanded in ReadModel: retail expands the first corner only and calls the Vector helpers for the
-// rest, the budget of an inline inside an inline.
-static inline void SetBox(cBoundingBox *box, const Vector &low, const Vector &high, const Vector &offset, float angle)
+// CalculateBoundingBox__6cModelFR6VectorR6VectorR6VectorRf in LR2.MAP (stripped on PS2; parameter names [inferred]):
+// the eight corners of a box turned about y and moved, then its centre and radius. A cModel member there; kept here
+// because of its one use, in ReadModel.
+static inline void CalculateBoundingBox(cModel &model, Vector &low, Vector &high, Vector &offset, float &angle)
 {
     Matrix orientation;
     orientation.RotAnglesToMatrix(Vector(0.0f, angle, 0.0f));
+    cBoundingBox *box = model.m_boundingBox;
     box->m_corners[0] = Vector(low.x, high.y, low.z);
     box->m_corners[1] = Vector(low.x, low.y, low.z);
     box->m_corners[2] = Vector(high.x, high.y, low.z);
@@ -583,6 +586,11 @@ static inline int GetNumIndices(const cRenderGroup &group, ePrimitiveType type)
     return numIndices;
 }
 
+inline void cModel::AllocateRenderGroups(int level)
+{
+    DetailLevel(level).groups = new cRenderGroup[DetailLevel(level).groupCount];
+}
+
 void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
 {
     int platformGeometry = 0;
@@ -609,7 +617,7 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
             float angle;
             file.Read(&extent, sizeof(extent), 1);
             file.Read(&angle, 4, 1);
-            SetBox(m_boundingBox, extent.low, extent.high, extent.offset, angle);
+            CalculateBoundingBox(*this, extent.low, extent.high, extent.offset, angle);
         }
         char spare[0x40];
         file.Read(spare, 0x40, 1);
@@ -691,7 +699,7 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
                 file.Read(&numGroups, 4, 1);
                 DetailLevel(level).groupCount = numGroups;
             }
-            DetailLevel(level).groups = new cRenderGroup[numGroups];
+            AllocateRenderGroups(level);
             cRenderGroup *group = DetailLevel(level).groups;
             totalGroups += numGroups;
 
@@ -863,10 +871,6 @@ cModel::~cModel()
         ::operator delete(m_boundingBox);
 }
 
-inline void cModel::AllocateRenderGroups(int level)
-{
-    DetailLevel(level).groups = new cRenderGroup[DetailLevel(level).groupCount];
-}
 
 // PC 0x004a9070 / PAL 0x0020c0d0: copy the flat model header, then
 // replace its owned bounding box, detail groups, shadow descriptor and shell.
