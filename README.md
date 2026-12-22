@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **65.1 %** of game code bytes `####################..........`  
-Byte-identical: **83.1 %** of game functions `#########################.....`
+Byte-identical: **65.2 %** of game code bytes `####################..........`  
+Byte-identical: **83.2 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,999 (83.1 %) | 687,822 (65.1 %) |
+| Byte-identical with the original | 6,000 (83.2 %) | 688,470 (65.2 %) |
 | Reimplemented, accepted near-match | 70 | 52,307 |
-| Written, not yet byte-identical | 111 | 128,054 |
+| Written, not yet byte-identical | 110 | 127,406 |
 | Not yet written | 1,035 | 188,443 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -251,7 +251,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
 | `src/render/VertexBuffers.cpp` | 32/32 | 100.0 % |
 | `src/renderobject/RenderObject.cpp` | 13/14 | 77.9 % |
-| `src/reverb/cReverbArea.cpp` | 42/43 | 78.9 % |
+| `src/reverb/cReverbArea.cpp` | 43/43 | 100.0 % |
 | `src/scfileread/scFileRead.cpp` | 8/8 | 100.0 % |
 | `src/scfilewrite/scFileWrite.cpp` | 8/8 | 100.0 % |
 | `src/screenfades/ScreenFades.cpp` | 7/7 | 100.0 % |

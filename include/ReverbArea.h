@@ -92,7 +92,8 @@ inline cReverbGateway::cReverbGateway(sInitReverbGateway *init)
     side *= init->width * 0.5f;
     Vector up;
     m.GetColumn(1, up);
-    up *= init->height * 0.5f;
+    float halfHeight = init->height * 0.5f;
+    up *= halfHeight;
     m.GetColumn(2, m_normal);
     m_normal *= -1.0f;
     m_corners[0] = m_position;

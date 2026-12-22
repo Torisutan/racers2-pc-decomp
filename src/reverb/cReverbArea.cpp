@@ -96,11 +96,18 @@ cRegisterReverbArea gRegisterReverbArea;          // 0x0056cd58
 
 // cRegisterReverbArea::MakeGameObj(int, void*)  (OG 0x0043ced0, 0x38 bytes, ret 8; PS2 0x00357800) -- force
 // control bit 2 on in the descriptor (as the gateway factory does), then allocate 0x8c and construct the area.
+// [inferred] The descriptor's twin of cObject's control-word setter SetSleepingUpdate: the same bit and the same "store
+// only on change" test. Both factories expand it, and without it the gateway's constructor has too much inline
+// budget left. It stands here because a new inline in InitCObject.h reaches nearly every file.
+static inline void SetSleepingUpdate(sInitCObject &init, int sleep)
+{
+    if (init.control.m_bit2 != (unsigned int)sleep)
+        init.control.m_bit2 = sleep;
+}
 void *cRegisterReverbArea::MakeGameObj(int version, void *initData)
 {
     sInitReverbArea *init = (sInitReverbArea *)initData;
-    if (init->control.m_bit2 != 1)
-        init->control.m_bit2 = 1;
+    SetSleepingUpdate(*init, 1);
     void *mem = ::operator new(0x8c);
     if (mem != 0)
         return new (mem) cReverbArea(init);
@@ -115,8 +122,7 @@ cRegisterReverbGateway gRegisterReverbGateway;    // 0x0056cd38
 void *cRegisterReverbGateway::MakeGameObj(int version, void *initData)
 {
     sInitReverbGateway *init = (sInitReverbGateway *)initData;
-    if (init->control.m_bit2 != 1)
-        init->control.m_bit2 = 1;
+    SetSleepingUpdate(*init, 1);
     return new cReverbGateway(init);
 }
 
