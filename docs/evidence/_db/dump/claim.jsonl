@@ -1,1 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["src/ai/AISystem.cpp", "lead-sib", null, "2026-12-22T07:57:01", "2026-12-22T10:27:01"]
+["src/circularthing/CircularThing.cpp", "lead-sib", null, "2026-12-22T07:57:07", "2026-12-22T10:27:07"]
+["src/collision/CollisionPhysics.cpp", "lead-sib", null, "2026-12-22T07:57:04", "2026-12-22T10:27:04"]
+["src/explosion/ExplosionEffects.cpp", "lead-sib", null, "2026-12-22T07:56:57", "2026-12-22T10:26:57"]
