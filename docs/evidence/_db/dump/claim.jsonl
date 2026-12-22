@@ -1,7 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x4f8470", "claude-lead", null, "2026-12-22T21:57:20", "2026-12-23T00:27:20"]
-["0x4f88c0", "claude-lead", null, "2026-12-22T21:57:28", "2026-12-23T00:27:28"]
-["0x50ad60", "claude-lead", null, "2026-12-22T22:07:16", "2026-12-23T00:37:16"]
-["hdr:Maths.h", "claude-lead", null, "2026-12-22T22:07:55", "2026-12-23T00:37:55"]
-["src/collision/ScAABBtreeRayIntersection.cpp", "claude-lead", null, "2026-12-22T22:07:12", "2026-12-23T00:37:12"]
-["src/raytracing/Raytracing.cpp", "claude-lead", null, "2026-12-22T21:57:15", "2026-12-23T00:27:15"]
