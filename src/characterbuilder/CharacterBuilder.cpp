@@ -322,19 +322,10 @@ void cCharacterBuilderManager::Begin(int world)
     if (x < w0 + g_half532734)
         x = w0 + g_half532734;
 
-    sPoint p;
-    p.y = g_pt009_532728;
-    p.x = x;
-    m_texts[0]->SetPosition(p, -1);
-    p.x = g_pt005_532738 + x;
-    p.y = g_pt005_532738 + g_pt009_532728;
-    m_texts[1]->SetPosition(p, -1);
-    p.x = g_pt9_532730;
-    p.y = g_pt055_53272c;
-    m_texts[2]->SetPosition(p, -1);
-    p.x = g_pt005_532738 + g_pt9_532730;
-    p.y = g_pt055_53272c + g_pt005_532738;
-    m_texts[3]->SetPosition(p, -1);
+    m_texts[0]->SetPosition(sPoint(x, g_pt009_532728), -1);
+    m_texts[1]->SetPosition(sPoint(x + g_pt005_532738, g_pt009_532728 + g_pt005_532738), -1);
+    m_texts[2]->SetPosition(sPoint(g_pt9_532730, g_pt055_53272c), -1);
+    m_texts[3]->SetPosition(sPoint(g_pt9_532730 + g_pt005_532738, g_pt055_53272c + g_pt005_532738), -1);
 
     m_texts[4]->SetText(
         gpGameData->m_names[m_world].name, 9, 0.0f);

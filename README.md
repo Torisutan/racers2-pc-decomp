@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **50.8 %** of game code bytes `###############...............`  
+Byte-identical: **51.0 %** of game code bytes `###############...............`  
 Byte-identical: **77.1 %** of game functions `#######################.......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,561 (77.1 %) | 536,256 (50.8 %) |
+| Byte-identical with the original | 5,565 (77.1 %) | 538,521 (51.0 %) |
 | Reimplemented, accepted near-match | 116 | 32,078 |
-| Written, not yet byte-identical | 240 | 207,372 |
+| Written, not yet byte-identical | 236 | 205,107 |
 | Not yet written | 1,298 | 280,920 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 20 / 0 / 19
-- PS2 functions paired with their PC counterpart: 3,431
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -86,7 +86,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/LegoWheel.cpp` | 27/29 | 50.2 % |
 | `src/car/Wheel.cpp` | 19/20 | 56.5 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 79/81 | 71.7 % |
-| `src/characterbuilder/CharacterBuilder.cpp` | 32/34 | 76.0 % |
+| `src/characterbuilder/CharacterBuilder.cpp` | 33/34 | 86.1 % |
 | `src/checkpoint/CheckPoint.cpp` | 28/34 | 45.7 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 25/25 | 100.0 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 17/17 | 100.0 % |
@@ -140,7 +140,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/explosion/ExplosionEffects.cpp` | 27/35 | 42.5 % |
 | `src/explosion/ExplosionManager.cpp` | 27/29 | 46.5 % |
 | `src/file/FileSupport.cpp` | 22/22 | 100.0 % |
-| `src/file/FileSupportGeneric.cpp` | 27/30 | 76.2 % |
+| `src/file/FileSupportGeneric.cpp` | 28/30 | 96.4 % |
 | `src/file/IDXFileSystem.cpp` | 1/1 | 100.0 % |
 | `src/firework/FireWorks.cpp` | 18/20 | 30.3 % |
 | `src/flare/cFlare.cpp` | 10/12 | 53.9 % |
@@ -279,7 +279,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/terrain/TerrainCollision.cpp` | 7/10 | 31.2 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 28/37 | 44.4 % |
-| `src/terrainocclusion/TerrainOclusion.cpp` | 19/29 | 28.6 % |
+| `src/terrainocclusion/TerrainOclusion.cpp` | 20/29 | 33.0 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 47/49 | 53.0 % |
 | `src/textures/Textures.cpp` | 39/39 | 100.0 % |
@@ -302,7 +302,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/waveforms/Waveforms.cpp` | 14/15 | 92.1 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 35/36 | 91.1 % |
-| `src/weapons/WeaponCorkScrew.cpp` | 30/32 | 81.3 % |
+| `src/weapons/WeaponCorkScrew.cpp` | 31/32 | 97.8 % |
 | `src/weapons/WeaponIcespikes.cpp` | 25/27 | 44.7 % |
 | `src/weapons/WeaponNemesis.cpp` | 19/20 | 26.0 % |
 | `src/weapons/WeaponOilslick.cpp` | 16/17 | 62.4 % |

@@ -213,18 +213,10 @@ extern "C" int rand(void);   // CRT rand (PC 0x0052xxxx thunk)
 // corners in the order (-w,+w), (+w,+w), (-w,-w), (+w,-w). Every corner is built in ONE reused stack
 // Vector, transformed in place by the object's orientation matrix, and then offset by the object's world
 // position (+0x78..+0x80) -- so the transform applies to the local corner offset, not the final point.
-//
-// LAYOUT NOTE: the quads are reached through a walking float pointer rather than a declared array member.
-// 8 * 0x70 from +0x238 would run to +0x5b8, which overlaps the sound handles WeaponCorkScrew.h records at
-// +0x5ac..+0x5b8 (from the ShutDownObject reconstruction). Only +0x238..+0x5a0 is actually written here, so
-// the two readings are not necessarily in conflict -- but declaring the array would assert a layout this
-// function does not prove. Left as offsets; see status.json.
 void cWeaponCorkScrew::UpdateEngineEffect()
 {
     Matrix m = *GetRotationMat();   // cMobilePhysics slot 6 through the +0x58 base
 
-    // SIGNED int, not unsigned: the OG converts with `fild dword`. An unsigned source makes MSVC
-    // zero-extend through a 64-bit temp (`fild qword`) and costs 4 bytes of frame with it.
     int r = rand();
     float w = 0.75f;
     float z = -2.0f;
@@ -232,31 +224,29 @@ void cWeaponCorkScrew::UpdateEngineEffect()
         float nw = -w;
         m_quads[i].m_material = m_engineTex[m_engineFrame >> 1];
 
-        Vector v = Vector(nw, w, z);
+        Vector v;
+        v.Set(nw, w, z);
         v *= m;
-        m_quads[i].v[0].pos.x = v.x + pos.x;
-        m_quads[i].v[0].pos.y = v.y + pos.y;
-        m_quads[i].v[0].pos.z = v.z + pos.z;
+        v += pos;
+        m_quads[i].v[0].pos = v;
 
-        v = Vector(w, w, z);
+        v.Set(w, w, z);
         v *= m;
-        m_quads[i].v[1].pos.x = v.x + pos.x;
-        m_quads[i].v[1].pos.y = v.y + pos.y;
-        m_quads[i].v[1].pos.z = v.z + pos.z;
+        v += pos;
+        m_quads[i].v[1].pos = v;
 
-        v = Vector(nw, nw, z);
+        v.Set(nw, nw, z);
         v *= m;
-        m_quads[i].v[2].pos.x = v.x + pos.x;
-        m_quads[i].v[2].pos.y = v.y + pos.y;
-        m_quads[i].v[2].pos.z = v.z + pos.z;
+        v += pos;
+        m_quads[i].v[2].pos = v;
 
-        v = Vector(w, nw, z);
+        v.Set(w, nw, z);
         v *= m;
-        m_quads[i].v[3].pos.x = v.x + pos.x;
-        m_quads[i].v[3].pos.y = v.y + pos.y;
-        m_quads[i].v[3].pos.z = v.z + pos.z;
-        z = z - (float)((r & 0x1f) + 0x10) * 0.00390625f;
-        w = w - 0.09f;
+        v += pos;
+        m_quads[i].v[3].pos = v;
+
+        z -= ((r & 0x1f) + 0x10) / 32.0f / 8.0f;
+        w -= 0.09f;
     }
 
     m_engineFrame++;

@@ -504,6 +504,27 @@ int cOcclusionDeterminer::CompareGridToFrustum(cOcclusionGridInfo *grid)
     return ClipFlagsAnd ? 4 : 8;
 }
 
+// Both helpers are written out inline by the PS2 twin of CreateViewingFrustumInformation(cCamera&); the PC code keeps
+// the plane block in its own register and re-reads the plane count it has just stored. Names [inferred].
+static inline void SetNumPlanes(cCullingPlanes &planes, int num)
+{
+    planes.m_numPlanes = num;
+    planes.m_normalEnd = &planes.m_normal[planes.m_numPlanes];
+}
+
+static inline void TransformPlanes(cCullingPlanes &out, const cCullingPlanes &in, const Matrix &rotation, const Vector &offset)
+{
+    for (int i = 0; i < out.m_numPlanes; i++) {
+        Vector normal = in.m_normal[i];
+        Vector point = in.m_point[i];
+        normal *= rotation;
+        point *= rotation;
+        point += offset;
+        out.m_normal[i] = normal;
+        out.m_point[i] = point;
+    }
+}
+
 // cOcclusionDeterminer::CreateViewingFrustumInformation(cCamera&)  (OG 0x004d46a0, 0x236; PS2 0x0030e3f0) --
 // bring the camera's five view planes into the determiner's frame (rotate normals and points by the camera
 // orientation times the inverse placement, then offset the points by the eye, itself moved into the frame), then
@@ -512,10 +533,10 @@ int cOcclusionDeterminer::CompareGridToFrustum(cOcclusionGridInfo *grid)
 int cOcclusionDeterminer::CreateViewingFrustumInformation(cCamera &cam)
 {
     int level = count - 1;
+    int nextLevel = level - 1;
     int width = m_width >> level;
     int depth = m_depth >> level;
     cOcclusionGridInfo *info = GetGridInfo(level, 0, 0);
-    int nextLevel = level - 1;
     Vector eye = cam.m_eyePos;
     Matrix view;
     view = cam.m_eyeQuat;
@@ -523,17 +544,8 @@ int cOcclusionDeterminer::CreateViewingFrustumInformation(cCamera &cam)
     eye *= m_rotation;
     Matrix toFrame;
     toFrame.GetMatMul(view, m_rotation);
-    m_frustum.m_numPlanes = 5;
-    m_frustum.m_normalEnd = &m_frustum.m_normal[m_frustum.m_numPlanes];
-    for (int i = 0; i < m_frustum.m_numPlanes; i++) {
-        Vector normal = cam.m_cameraPlanes.m_normal[i];
-        Vector point = cam.m_cameraPlanes.m_point[i];
-        normal *= toFrame;
-        point *= toFrame;
-        point += eye;
-        m_frustum.m_normal[i] = normal;
-        m_frustum.m_point[i] = point;
-    }
+    SetNumPlanes(m_frustum, 5);
+    TransformPlanes(m_frustum, cam.m_cameraPlanes, toFrame, eye);
     for (int z = 0; z < depth; z++) {
         for (int x = 0; x < width; x++) {
             int result = CompareGridToFrustum(info);

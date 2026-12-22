@@ -421,15 +421,7 @@ static int gFileCatInitialised;   // 0x00578b64
 //                     open the shared archive file (embedded cFile at +0x2c) for reading.
 // `param` gates the once-guard: Initialise(0) is the lazy auto-init (runs once); a non-zero arg forces
 // a re-run. The OG dispatches via a dense 0..3 jump table (case 0 shares the default/return epilogue).
-// FUNCTIONAL FLOOR (35.4% skeleton / 63.6% control-flow, behaviorally exact — every instruction traced
-// from the OG). TWO non-source-controllable divergences cascade the diff alignment: (1) SWITCH-TABLE
-// JUMP-FORM: the OG emits `cmp eax,3; ja default; jmp [eax*4+tbl]` (table at 0x4a2800, tbl[2]==tbl[3]);
-// our VC6 build emits a compare chain (`cmp eax,#; jg`) instead, invariant across all 5 backends and 2
-// switch shapes (shared vs separate case 2/3, ±case 0) — the documented switch-table floor class.
-// (2) the `FileExists(archive) && FileExists(catalog)` guard: OG lays build inline + jumps to the larger
-// load block (jz build; jnz load), our build inlines load (jz/jz) — a whole-function block-ordering
-// decision. The case bodies (4MB alloc, catalog read, size/0x88 magic-divide, PathToUpper loops, the
-// 0x80-from-0x88 name copy, embedded-archive OpenFile) are instruction-exact but land at shifted offsets.
+// `exists` is the PS2 twin's own flag (both files are tested before the branch).
 void cFileCat::Initialise(int param)
 {
     if (param == 0) {
@@ -440,10 +432,16 @@ void cFileCat::Initialise(int param)
     field48 = 0;
     switch (state) {
     case 0:
-        break;   // present so MSVC emits the dense 0..3 jump table (case 0 shares the return epilogue)
-    case 1:
+        return;
+    case 1: {
         field18 = (sDirectoryName *)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x400000, "cFileCat: Unique file list");
-        if (FileExists(archiveName) && FileExists(catalogName)) {
+        int exists = FileExists(archiveName) && FileExists(catalogName);
+        if (!exists) {
+            // Missing archive or catalog -> create empty files to build into.
+            cFile arc(archiveName, kFileWrite, 0);
+            cFile cat(catalogName, kFileWrite, 0);
+            // teardown = scope-exit ~cFile (reverse: ~cat then ~arc).
+        } else {
             // Both files present -> load the existing catalog.
             cFile cat(catalogName, kFileRead, 0);
             int size = cat.Size();
@@ -453,22 +451,20 @@ void cFileCat::Initialise(int param)
             for (int i = 0; i < field24; i++)
                 PathToUpper(field20[i].name.path);
             field1c = field24;
-            for (int j = 0; j < field1c; j++)
-                field18[j] = field20[j].name;
-            cMemorySystem::GetMemorySys()->FreeMemory(field20);
+            sFileCatEntry *entry = field20;
+            for (int j = 0; j < field1c; j++, entry++)
+                field18[j] = entry->name;
+            cMemorySystem *memory = cMemorySystem::GetMemorySys();
+            memory->FreeMemory(field20);
 
             cFile arc(archiveName, kFileRead, 0);
             field14 = arc.Size();
             if (field14 & 0x7ff)
                 Fatal("offset misaligned");
             // arc/cat teardown = scope-exit ~cFile (reverse order: ~arc then ~cat) at the block brace.
-        } else {
-            // Missing archive or catalog -> create empty files to build into.
-            cFile arc(archiveName, kFileWrite, 0);
-            cFile cat(catalogName, kFileWrite, 0);
-            // teardown = scope-exit ~cFile (reverse: ~cat then ~arc).
         }
         break;
+    }
     case 2:
     case 3: {
         // Runtime mount: read the resident catalog and open the shared archive for reading.
