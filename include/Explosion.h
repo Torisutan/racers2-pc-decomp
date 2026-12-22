@@ -111,10 +111,10 @@ struct cExplosionManager {
     cExplosionList m_fireballs;       // +0x0c  pool 0  cExplosionFireball (stride 0x30, 0x20)
     cExplosionList m_hotFragments;    // +0x1c  pool 1  cExplosionHotFragments (stride 0xfcc, 8)
     cExplosionList m_blastRings;      // +0x2c  pool 2  cExplosionBlastRing (stride 0xac8, 8)
-    cExplosionList m_pool3;           // +0x3c  pool 3  Sparks|CampFire (TODO T1)
+    cExplosionList m_campFires;           // +0x3c  pool 3  cExplosionCampFire (stride 8, 0x10)
     cExplosionList m_smokingDebris;   // +0x4c  pool 4  cExplosionSmokingDebris (stride 0x1fc, 0x20)
     cExplosionList m_screenFlash;     // +0x5c  pool 5  cExplosionScreenFlash (1)
-    cExplosionList m_pool6;           // +0x6c  pool 6  (TODO T1)
+    cExplosionList m_sparks;           // +0x6c  pool 6  cExplosionSparks (stride 8, 8)
     int            m_ringTex[16];     // +0x7c  ring01..ring16.tga
     int            m_texExplosion;    // +0xbc  explosion2\combined.tga (fireball elements)
     int            m_texFireball;     // +0xc0  fireball\combined.tga (volcanic boulder)

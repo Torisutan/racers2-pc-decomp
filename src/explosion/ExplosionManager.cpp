@@ -23,6 +23,8 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "ExplosionManager.h"
+#include "InitGeneralMobile.h"
+#include <stdio.h>
 
 // cExplosionRenderer vtable (PC 0x00532db0). Address is reloc-masked at link; the extern only
 // needs to exist so MSVC emits the reloc'd vtable store.
@@ -58,358 +60,125 @@ cExplosionManager::cExplosionManager()
     m_fireballs.base     = 0;     // +0x0c
     m_hotFragments.base  = 0;     // +0x1c
     m_blastRings.base    = 0;     // +0x2c
-    m_pool3.base         = 0;     // +0x3c
+    m_campFires.base         = 0;     // +0x3c
     m_smokingDebris.base = 0;     // +0x4c
     m_screenFlash.base   = 0;     // +0x5c
-    m_pool6.base         = 0;     // +0x6c
+    m_sparks.base         = 0;     // +0x6c
 }
 
-// --- TU-LOCAL VIEWS USED ONLY BY cExplosionManager::Initialise() ------------------------------
-// Every type below is a byte-shaped view whose only job is to make Initialise() emit the observed
-// instruction sequence. None is used by another TU, so none goes in include/Explosion.h. Pool class
-// identity comes from the slot-0 callee of the vptr the build loop stores: five of the seven are
-// attested by a DONE row. Pools 3 and 6 are the MEASURED-IMPOSSIBLE pair -- their two vtables are
-// byte-identical in all six slots because every slot is an ICF fold hub, so NO class name may be
-// attached to either (evidence-00473250 section 9, TODO T1).
-
-// Pools 0/1/5/6: the shared base ctor is called OUT OF LINE and the element's own vptr is stored
-// after it -- precisely what a derived ctor with a class-body body emits, and what the bytes show
-// (`call 0x00473aa0` at 0x00473417/0x00473484/0x0047360c/0x00473662, then `mov [e],vptr`).
-struct cExplEltPool6 : cExplosionRenderer {                 // stride 0x8, capacity 8
-    virtual void Initialise(); virtual int Update(); virtual void Render(); virtual void Shutdown();   // vtable 0x00532d68 (vt_cExplPool6)
-};
-// Pool 3's construct is FULLY INLINE and stores the BASE vptr and then the own vptr (two
-// consecutive stores to [e]). Keep the redundant store: MSVC emits it and the byte layer flags its
-// absence. `volatile` is what stops the first store being optimised away -- the same trick
-// cExplosionBlastRing::cExplosionBlastRing above uses.
-struct cExplEltPool3 {                                      // stride 0x8, capacity 0x10
-    void *vtable;
-    int   field4;
-    cExplEltPool3()
-    {
-        field4 = 0;
-        *(int volatile *)&vtable = (int)&vt_cExplosionRenderer;
-        *(int *)&vtable = (int)&vt_cExplPool3;
-    }
-};
-// Pools 2 and 4 call their OWN out-of-line ctor (0x00473b80 / 0x00473be0) and store nothing after it.
-struct cExplEltSmokingDebris {                              // = cExplosionSmokingDebris, stride 0x1fc
-    void *vtable; int field4; char _rest[0x1FC - 8 - 8];
-    cBoulderObject *renderObj;   // +0x1f4  the boulder this function arms (Initialise news a cBoulderObject here)
-    cSoundEffect *soundHandle;   // +0x1f8  SfxGetSound result
-    cExplEltSmokingDebris();                                // 0x00473be0
-    void  ToggleDebrisObject(int on);                       // 0x00472c80
-};
-
-// The boulder: 0x188 bytes. Its ctor 0x00473ab0 forwards (eObjType, sInitGeneralMobile*) to
-// cGeneralMobile::cGeneralMobile 0x004bce10 and stores its vptr pair at +0x00/+0x58. The name is
-// [inferred]: content-attested by the two vtables it stores, but LR2.MAP has NO cBoulderObject ctor
-// line because PS2 inlined it into THIS very row (TODO T2).
-// The one-shot template record. Field ORDER is byte evidence (the rep movsd counts 13 / 14 / 32 and
-// every store displacement); the NAMES are descriptive. PS2: ExplosionObjectGM, 0xf0 (LR2.MAP:24006).
-// EVERY member is a char array on purpose: String24/sFileName carry user-declared ctors and MSVC
-// would default-construct them, but the OG calls NO default ctor anywhere in this block.
-struct sExplInitNames {                                     // GM +0x00, 0x34
-    int  kind;                                              // +0x00  written 2
-    char name[0x18];                                        // +0x04  "Explosion Object", then sprintf'd
-    char sub[0x18];                                         // +0x1c  ""
-};
-// TU-local 0xC view of Vector, used ONLY by the folded template ctor below. The OG calls NO Vector
-// ctor anywhere in this block (evidence-00473250 section 6b: 16 callee targets, none of them
-// ??0Vector@@QAE@MMM@Z) -- it writes the three floats straight into a frame slot and copies them
-// dword-by-dword into the record. include/Maths.h's Vector has an OUT-OF-LINE 3-float ctor, so a
-// `Vector` MEMBER here makes MSVC 6 emit (a) that call and (b) an implicit
-// sExplInitMotion/sExplInitMotion2 default ctor, neither of which the OG has. A class-body ctor is
-// implicitly inline, so it expands INTO the temporary; the user-declared dtor is what makes MSVC 6
-// materialise that temporary in the frame instead of constructing in place (the shape that closed
-// 0x0045ee90). The size is asserted, so no record offset moves.
-// A BY-CONST-REF USER `operator=` HERE DOES NOT WORK -- measured 2026-10-19 (GaussImpl, compile 3),
-// reverted. The OG materialises each 3-float rvalue in a slot (zeros written into one slot twice at
-// 0x004732a2..28 and 0x004732c0..cc; (1,1,1) written as three immediates at 0x00473305/31b/327 and
-// then READ BACK at 0x0047330f/31b/327 before the record stores at 0x0047332b/349/350), which looks
-// exactly like an rvalue bound to a by-ref parameter. Adding `const sExplVec3 &operator=(const
-// sExplVec3 &)` in the class body did NOT reproduce it: the frame STAYED 716, the function got
-// SMALLER (578 insns vs 586, further from the OG's 611) and control-flow dropped to 97.7 -- MSVC 6
-// folds a ref-bound rvalue copy completely. Its apparent skeleton gain (50.1 vs 46.4) was the
-// sequence-alignment cliff, not convergence: INSERT fell 43 -> 5 on 8 FEWER instructions.
-struct sExplVec3 {
-    float x, y, z;
-    sExplVec3(float a, float b, float c) : x(a), y(b), z(c) {}
-    ~sExplVec3() {}
-};
-typedef char _chk_sExplVec3[(sizeof(sExplVec3) == 0x0C) ? 1 : -1];
-struct sExplInitMotion {                                    // 0x28  POD: the OG calls NO ctor here
-    float  v0[3];                                           // +0x00 (0,0,0)
-    float  v1[3];                                           // +0x0c (0,0,0)
-    float  f18, f1c, f20, f24;                              // +0x18 1.0  +0x1c 2.0  +0x20 0.8  +0x24 0
-};
-struct sExplInitMotion2 {                                   // GM +0x34, 0x38  POD
-    sExplInitMotion m;                                      // +0x00
-    float  f28;                                             // +0x28 1000.0f
-    float  vec[3];                                          // +0x2c (1,1,1)
-};
-typedef char _chk_sExplInitMotion[(sizeof(sExplInitMotion) == 0x28) ? 1 : -1];
-typedef char _chk_sExplInitMotion2[(sizeof(sExplInitMotion2) == 0x38) ? 1 : -1];
-// The whole build lives in the CONSTRUCTOR so that MSVC's block-scope-static guard covers it: the
-// guard bit is set first (`or dl,1` / `mov [0x00571cac],dl` at 0x00473291, BEFORE the ctor runs) and
-// everything below then runs exactly once. The three flag writes at +0xec are `and al,0FEh` /
-// `and al,0FDh` / `and eax,3` on ONE load/store pair; they provably store 0, but the C form is
-// UNRESOLVED (TODO T3) -- do NOT "simplify" them to `= 0`, which changes the bytes.
-struct sExplInitTemplate {                                  // 0xf0 = PS2 ExplosionObjectGM
-    sExplInitNames   names;                                 // +0x00
-    sExplInitMotion2 motion;                                // +0x34
-    char             model[0x80];                           // +0x6c the .md2 path
-    unsigned int     flags;                                 // +0xec
-    // The body lives IN THE CLASS BODY on purpose: it is implicitly `inline`, which is what makes
-    // MSVC 6 fold the whole construct into Initialise() -- the OG has no out-of-line call here
-    // (0x00473291 sets guard bit 1, then the rep movsd's write the static IN PLACE).
-    sExplInitTemplate()
-    {
-        // PATH LITERALS ARE FULL PATHS, not bare filenames (evidence section 0 item 10): there is no
-        // runtime prefix concatenation here, so a bare tail would load the wrong file -- and the byte
-        // diff would NOT catch it immediately. Only this one .md2 path and the .vag below are literals.
-        // STATEMENT ORDER IS THE OG'S (its insns 16-84): rock's ctor, then the whole motion record
-        // built in the frame WITHOUT any ctor call, then the two String24s, then the 13/14/32-dword
-        // copies into the static. MEASURED 2026-10-19 (Fahrenheit VI): this order does NOT move the
-        // frame -- the three orders tried (rock/m/m2/strings, strings-first, named-vector locals) all
-        // emit the same 588 instructions, and only making the Vector locals ADDRESSABLE grows the
-        // frame (716 -> 728). The OG's rock-at-frame-top placement (L+0x264) is still unreproduced.
-        sFileName rock("game data\\common\\effects\\explosions\\models\\rock.md2");
-
-        sExplInitMotion m;
-        *(sExplVec3 *)m.v0 = sExplVec3(0.0f, 0.0f, 0.0f);
-        *(sExplVec3 *)m.v1 = sExplVec3(0.0f, 0.0f, 0.0f);
-        m.f18 = 1.0f;
-        m.f1c = 2.0f;
-        m.f20 = 0.8f;
-        m.f24 = 0.0f;
-
-        sExplInitMotion2 m2;
-        m2.m = m;                                               // rep movsd, 10 dwords
-        *(sExplVec3 *)m2.vec = sExplVec3(1.0f, 1.0f, 1.0f);
-        m2.f28 = 1000.0f;
-
-        // The OG materialises TWO separate String24 objects here (0x00473337 and 0x00473361 take the
-        // addresses of two DISTINCT slots, L+0x1CC and L+0x1B4, adjacent), ctor's both with
-        // String24::String24(const char*) 0x004A2130, and copies each into the record with a 6-dword
-        // rep movsd off the ctor's returned `this` (mov esi,eax at 0x00473368 / 0x0047338C).
-        String24 objName("Explosion Object");
-        String24 nulName("");
-        sExplInitNames t;
-        t.kind = 2;
-        *(String24 *)t.name = objName;
-        *(String24 *)t.sub  = nulName;
-        names = t;                                              // rep movsd, 13 dwords
-        motion = m2;                                            // rep movsd, 14 dwords
-
-        *(sFileName *)model = rock;                             // rep movsd, 32 dwords
-
-        flags &= ~1u;
-        flags &= ~2u;
-        flags &= 3u;
-    }
-    ~sExplInitTemplate() {}                                 // empty -> the bare-ret thunk 0x00473b70
-};
-typedef char _chk_sExplInitTemplate[(sizeof(sExplInitTemplate) == 0xF0) ? 1 : -1];
-
-// Wrappers so MSVC emits a guard bit + atexit registration for the two name statics (the bare-ret
-// thunks 0x00473b60 / 0x00473b50). The mem-initializer is what makes the ctor run IN PLACE at the
-// static's own address (`mov ecx,offset X` / `push <literal>` / `call <ctor>`).
-struct sExplStaticName {
-    String24  d;
-    sExplStaticName(const char *s) : d(s) {}
-    ~sExplStaticName() {}
-};
-struct sExplStaticFileName {
-    sFileName d;
-    sExplStaticFileName(const char *s) : d(s) {}
-    ~sExplStaticFileName() {}
-};
-
-extern "C" int sprintf(char *buf, const char *fmt, ...);    // 0x00519f9f (the vendored CRT blob)
-
-// cExplosionManager::Initialise()  (OG 0x00473250, 0x846 = 2118 bytes; PS2
-// Initialise__17cExplosionManagerFv 0x002eee00 0xe78 -- LR2.MAP:17710).
-//
-// TWO PATHS behind `if (active != 0)`. RE-INIT reinitialises every element of all seven pools and
-// then unwinds the active table. BUILD constructs the whole subsystem once: three block-scope
-// statics (the 0xf0 template record, the sound name, the sound file name) whose guards MSVC packs
-// into ONE byte at 0x00571cac, one bit each in DECLARATION order (bit 1 / bit 2 / bit 4), with the
-// three bare-ret destructor thunks 0x00473b70/60/50; the active-entry table, sized by the SUM of the
-// seven pool capacities (105 = 0x69, stored as ONE immediate at 0x004733ec) times 8 = 0x348; the
-// seven pooled arrays; three named textures plus sixteen sprintf'd ring textures; and one
-// cBoulderObject per smoking-debris element.
-//
-// POOL (stride, capacity) AND CONSTRUCT SHAPE -- the seven heads are the +0x10-strided block at
-// +0x0c..+0x6c (the cExplosionList view already in include/Explosion.h):
-//   0 +0x0c 0x30  x0x20  base ctor OUT-OF-LINE, then own vptr   cExplosionFireball
-//   1 +0x1c 0xfcc x8     base ctor OUT-OF-LINE, then own vptr   cExplosionHotFragments
-//   2 +0x2c 0xac8 x8     own ctor 0x00473b80                    cExplosionBlastRing
-//   3 +0x3c 0x8   x0x10  FULLY INLINE, TWO vptr stores          Sparks|CampFire [TODO T1]
-//   4 +0x4c 0x1fc x0x20  own ctor 0x00473be0                    cExplosionSmokingDebris
-//   5 +0x5c 0x28  x1     base ctor OUT-OF-LINE, then own vptr   cExplosionScreenFlash
-//   6 +0x6c 0x8   x8     base ctor OUT-OF-LINE, then own vptr   the other of the pair [TODO T1]
-// The init loop that follows each pool calls SLOT 0 (`call [edx]`, NO displacement -- the ledger's
-// "slot 2" prose is wrong). Pools 0-2 compute the element address inline through the guarded
-// expression; pools 3-6 call cExplosionList::GetElementByIndex. That asymmetry is in the OG.
-//
-// THE ELEMENT FETCH IN THE BOULDER LOOP IS GUARDED BUT THE STORE IS NOT: on a pool whose capacity is
-// 0 the OG stores through a null element pointer. Reproduced, not fixed (same latent null-deref as
-// InitiateScreenFlash above).
+// cExplosionManager::Initialise() -- PC 0x00473250, PS2 0x002eee00. The first call builds the seven pools, loads the
+// textures and gives every smoking-debris element its boulder and sound; later calls only reset the pools. LR2.MAP names
+// the three statics, and the PS2 body names the class of every pool: 3 is cExplosionCampFire, 6 is cExplosionSparks.
+// Not matched (see the journal): retail calls GetElementByIndex 0x00473b30 out of line from pool 3 on and expands the
+// base constructor for pool 3 only; this build does neither.
 void cExplosionManager::Initialise()
 {
-    int i;                                      // MSVC 6 does not scope a for-init to its for statement
-    // 0x0047325e `mov [ebp+0CCh],edi` sits BEFORE the 0x00473260 branch, so the one-shot
-    // re-skin latch is cleared on BOTH paths, not only the build path. The build block is the
-    // fall-through and the re-init block the taken (far) branch, which is what `active == 0` gives.
-    m_reskinned = 0;                        // +0xcc the one-shot re-skin latch
-    if (active == 0) {
+    int i;
 
-        static sExplInitTemplate GM;                    // guard bit 1 of 0x00571cac
-        char ringName[0x80];                        // the sprintf'd ring-texture path. The OG has it
-        // at L+0x1E4 with rock immediately ABOVE it at L+0x264 (0x264+0x80 = 740 = the frame size);
-        // ours has the two objects SWAPPED (rock 0x1CC, ringName 0x24C). MEASURED 2026-10-19
-        // (Fahrenheit VI): this is NOT steerable by declaration order -- declaring ringName after
-        // the static, before the static, and at function scope (outside the if) all emit the SAME
-        // 716-byte frame at the SAME 58.9%, so the residual is MSVC's own slot choice, not a
-        // source-order bug. Ruled out here; see the queue note for the full set.
+    m_reskinned = 0;
+    if (active == 0) {
+        static sInitGeneralMobile ExplosionObjectGM(
+            sInitCObject(2, String24("Explosion Object")),
+            sInitMobilePhysics(
+                sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 2.0f, 0.8f, 0),
+                1000.0f, MatDiag(1.0f, 1.0f, 1.0f)),
+            "game data\\common\\effects\\explosions\\models\\rock.md2");
 
         activeCount = 0;
-        activeCap = 0x20 + 8 + 8 + 0x10 + 0x20 + 1 + 8; // 105 = 0x69, ONE immediate in the OG
+        activeCap = 0x20;
+        activeCap += 8;
+        activeCap += 8;
+        activeCap += 0x10;
+        activeCap += 0x20;
+        activeCap += 1;
+        activeCap += 8;
         active = new sActiveEntry[activeCap];
 
-        {   // ---- pool 0: cExplosionFireball ----
-            cExplosionList *l = &m_fireballs;
-            l->base = new cExplosionFireball[0x20];
-            l->stride = 0x30;
-            l->capacity = 0x20;
-            l->activeCount = 0;
-            for (i = 0; i < l->capacity; i++)
-                ExplosionElement(l, i)->Initialise();
-        }
-        {   // ---- pool 1: cExplosionHotFragments ----
-            cExplosionList *l = &m_hotFragments;
-            l->base = new cExplosionHotFragments[8];
-            l->stride = 0xFCC;
-            l->capacity = 8;
-            l->activeCount = 0;
-            for (i = 0; i < l->capacity; i++)
-                ExplosionElement(l, i)->Initialise();
-        }
-        {   // ---- pool 2: cExplosionBlastRing ----
-            cExplosionList *l = &m_blastRings;
-            l->base = new cExplosionBlastRing[8];
-            l->stride = 0xAC8;
-            l->capacity = 8;
-            l->activeCount = 0;
-            for (i = 0; i < l->capacity; i++)
-                ExplosionElement(l, i)->Initialise();
-        }
-        {   // ---- pool 3: Sparks|CampFire, the unresolved half (TODO T1) ----
-            cExplosionList *l = &m_pool3;
-            l->base = new cExplEltPool3[0x10];
-            l->stride = 8;
-            l->capacity = 0x10;
-            l->activeCount = 0;
-            for (i = 0; i < l->capacity; i++)
-                ((cEffectObj *)l->GetElementByIndex(i))->Initialise();
-        }
-        {   // ---- pool 4: cExplosionSmokingDebris ----
-            cExplosionList *l = &m_smokingDebris;
-            l->base = new cExplEltSmokingDebris[0x20];
-            l->stride = 0x1FC;
-            l->capacity = 0x20;
-            l->activeCount = 0;
-            for (i = 0; i < l->capacity; i++)
-                ((cEffectObj *)l->GetElementByIndex(i))->Initialise();
-        }
-        {   // ---- pool 5: cExplosionScreenFlash ----
-            cExplosionList *l = &m_screenFlash;
-            l->base = new cExplosionScreenFlash[1];
-            l->stride = 0x28;
-            l->capacity = 1;
-            l->activeCount = 0;
-            for (i = 0; i < l->capacity; i++)
-                ((cEffectObj *)l->GetElementByIndex(i))->Initialise();
-        }
-        {   // ---- pool 6: the other half of the byte-identical pair (TODO T1) ----
-            cExplosionList *l = &m_pool6;
-            l->base = new cExplEltPool6[8];
-            l->stride = 8;
-            l->capacity = 8;
-            l->activeCount = 0;
-            for (i = 0; i < l->capacity; i++)
-                ((cEffectObj *)l->GetElementByIndex(i))->Initialise();
-        }
+        m_fireballs.base = new cExplosionFireball[0x20];
+        m_fireballs.stride = sizeof(cExplosionFireball);
+        m_fireballs.capacity = 0x20;
+        m_fireballs.activeCount = 0;
+        for (i = 0; i < m_fireballs.capacity; i++)
+            ((cEffectObj *)m_fireballs.GetElementByIndex(i))->Initialise();
 
-        // The three named textures. Arg order is (name, mapType 0, -1, 1, 1) and the ids land at
-        // +0xbc / +0xc0 / +0xc4; gpRenderer is RE-READ before every one of the four loads.
+        m_hotFragments.base = new cExplosionHotFragments[8];
+        m_hotFragments.stride = sizeof(cExplosionHotFragments);
+        m_hotFragments.capacity = 8;
+        m_hotFragments.activeCount = 0;
+        for (i = 0; i < m_hotFragments.capacity; i++)
+            ((cEffectObj *)m_hotFragments.GetElementByIndex(i))->Initialise();
+
+        m_blastRings.base = new cExplosionBlastRing[8];
+        m_blastRings.stride = sizeof(cExplosionBlastRing);
+        m_blastRings.capacity = 8;
+        m_blastRings.activeCount = 0;
+        for (i = 0; i < m_blastRings.capacity; i++)
+            ((cEffectObj *)m_blastRings.GetElementByIndex(i))->Initialise();
+
+        m_campFires.base = new cExplosionCampFire[0x10];
+        m_campFires.stride = sizeof(cExplosionCampFire);
+        m_campFires.capacity = 0x10;
+        m_campFires.activeCount = 0;
+        for (i = 0; i < m_campFires.capacity; i++)
+            ((cEffectObj *)m_campFires.GetElementByIndex(i))->Initialise();
+
+        m_smokingDebris.base = new cExplosionSmokingDebris[0x20];
+        m_smokingDebris.stride = sizeof(cExplosionSmokingDebris);
+        m_smokingDebris.capacity = 0x20;
+        m_smokingDebris.activeCount = 0;
+        for (i = 0; i < m_smokingDebris.capacity; i++)
+            ((cEffectObj *)m_smokingDebris.GetElementByIndex(i))->Initialise();
+
+        m_screenFlash.base = new cExplosionScreenFlash[1];
+        m_screenFlash.stride = sizeof(cExplosionScreenFlash);
+        m_screenFlash.capacity = 1;
+        m_screenFlash.activeCount = 0;
+        for (i = 0; i < m_screenFlash.capacity; i++)
+            ((cEffectObj *)m_screenFlash.GetElementByIndex(i))->Initialise();
+
+        m_sparks.base = new cExplosionSparks[8];
+        m_sparks.stride = sizeof(cExplosionSparks);
+        m_sparks.capacity = 8;
+        m_sparks.activeCount = 0;
+        for (i = 0; i < m_sparks.capacity; i++)
+            ((cEffectObj *)m_sparks.GetElementByIndex(i))->Initialise();
+
         m_texExplosion = gpRenderer->LoadTexture("game data\\common\\textures\\explosion2\\combined.tga", 0, -1, 1, 1);
         m_texFireball = gpRenderer->LoadTexture("game data\\common\\effects\\common\\textures\\fireball\\combined.tga", 0, -1, 1, 1);
         m_texSnowflake = gpRenderer->LoadTexture("game data\\arctic\\textures\\snowflakes\\snowflake2.tga", 0, -1, 1, 1);
-
-        // Sixteen ring textures, ids at +0x7c..+0xbc. The counter value that is sprintf'd is the same
-        // value the loop test compares against 0x10, so it is ONE value, not two.
-        int *ring = m_ringTex;
-        for (i = 1; i <= 0x10; i++) {
-            sprintf(ringName, "game data\\common\\effects\\explosions\\textures\\ring%02d.tga", i);
-            ring[i - 1] = gpRenderer->LoadTexture(ringName, 0, -1, 1, 1);
+        for (i = 0; i < 0x10; i++) {
+            char fileName[0x80];
+            sprintf(fileName, "game data\\common\\effects\\explosions\\textures\\ring%02d.tga", i + 1);
+            m_ringTex[i] = gpRenderer->LoadTexture(fileName, 0, -1, 1, 1);
         }
 
-        // The two name statics are constructed AFTER the ring loop, not before it: the guard-bit
-        // tests sit at 0x00473747 (bit 2) and 0x00473773 (bit 4), both past the loop's back-edge at
-        // 0x00473745. MEASURED 2026-10-19 (Fahrenheit VI): declaring them here instead of above the
-        // loop is worth +3.9 skeleton / +1.9 control-flow. Their order relative to GM is unchanged,
-        // so the one guard byte keeps bit 1 / bit 2 / bit 4 in declaration order.
-        static sExplStaticName       SoundName("Lava Fire");                            // guard bit 2
-        static sExplStaticFileName   SoundFileName("Game Data\\sounds\\common\\lavashot.vag"); // bit 4
-
-        cSoundInterface *sys = cSoundInterface::GetSoundSystem(1);
-
-        // One cBoulderObject per smoking-debris element. The bound is the literal 0x20; the element
-        // fetch re-reads the pool header every iteration (0x004737bd), and `this` is RELOADED from the
-        // spilled slot because EBP is the element pointer here, not `this`.
-        // MEASURED 2026-10-19 (GaussImpl): writing the bound as the memory form the OG's head reads
-        // (`(&m_smokingDebris)->capacity`, i.e. [this+54h]) is WORSE -- 590
-        // insns vs 586, skeleton 46.0 (-0.4), control-flow 98.2 (-0.4): MSVC adds a PRE-LOOP bound
-        // test (`mov eax,[ebx+84]` / `cmp eax,ebp` / `jle`) because a memory bound is not provably
-        // positive, which costs an extra block, and the head we already emit reads the SAME dword
-        // ([ebx+84] vs the OG's [ebp+84] -- register naming only). Reverted; the literal stays.
+        static String24 SoundName("Lava Fire");
+        static sFileName SoundFileName("Game Data\\sounds\\common\\lavashot.vag");
+        cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
         for (i = 0; i < 0x20; i++) {
-            cExplosionList *l = &m_smokingDebris;
-            cExplEltSmokingDebris *d = (cExplEltSmokingDebris *)ExplosionElement(l, i);
+            cExplosionSmokingDebris *debris = (cExplosionSmokingDebris *)m_smokingDebris.GetElementByIndex(i);
 
-            sprintf(GM.names.name, "Explosion Boulder %d", i);
-            d->renderObj = new cBoulderObject(8, (sInitGeneralMobile *)&GM);       // 8 << 8 = 0x800 stored by the ctor
-            d->renderObj->InitialiseObject();     // vcall slot 4
-            // TODO T5: the bit's name in cGeneralMobile/cObject is NOT established. It is a load/or/
-            // store (0x00473835-0x00473840), not `or [mem],imm`, so write it that way.
-            d->renderObj->m_objControl = d->renderObj->m_objControl | 0x400000;   // cObject::m_objControl (+0x08)
-            d->ToggleDebrisObject(0);
+            sprintf(ExplosionObjectGM.name.d, "Explosion Boulder %d", i);
+            debris->m_debris = new cBoulderObject(8, &ExplosionObjectGM);
+            debris->m_debris->InitialiseObject();
+            debris->m_debris->m_control.SetFlag22(1);
+            debris->ToggleDebrisObject(0);
 
-            sInitSoundEffect rec(SoundName.d, SoundFileName.d, *(String24 *)GM.names.name, 1);
-
-            sys->SfxAddSound(&rec, d->renderObj, 0);
-            d->soundHandle = sys->SfxGetSound(d->renderObj, &SoundName.d);
-
-            cSoundEffect *snd = d->soundHandle;
-            snd->SetFlags(0x180);
-            snd->SetObjectDistances(150.0f, 250.0f);
+            sInitSoundEffect init(SoundName, SoundFileName, ExplosionObjectGM.name, 1);
+            sound->SfxAddSound(&init, debris->m_debris, 0);
+            debris->m_sound = sound->SfxGetSound(debris->m_debris, &SoundName);
+            debris->m_sound->SetFlags(0x180);
+            debris->m_sound->SetObjectDistances(150.0f, 250.0f);
         }
-
-        // +0xC8 = the default debris model, taken from element 0 of pool #4 and read through TWO
-        // pointers: cObject::m_renderObject (+0x48) -> cRenderObject::m_model (+0x08).
-        cExplEltSmokingDebris *d0 =
-            (cExplEltSmokingDebris *)ExplosionElement(&m_smokingDebris, 0);
-        m_debrisModel = d0->renderObj->m_renderObject->m_model;
+        m_debrisModel = ((cExplosionSmokingDebris *)m_smokingDebris.GetElementByIndex(0))->m_debris->m_renderObject->m_model;
     } else {
         ReinitialiseElements(0x20, &m_fireballs);
         ReinitialiseElements(8,    &m_hotFragments);
         ReinitialiseElements(8,    &m_blastRings);
-        ReinitialiseElements(0x10, &m_pool3);
+        ReinitialiseElements(0x10, &m_campFires);
         ReinitialiseElements(0x20, &m_smokingDebris);
         ReinitialiseElements(1,    &m_screenFlash);
-        ReinitialiseElements(8,    &m_pool6);
+        ReinitialiseElements(8,    &m_sparks);
 
         // Unwind the active table from the END. The head pointer never advances -- only the end does
         // -- and activeCount is re-read from memory every iteration (0x00473a7a), so it is NOT a
@@ -485,10 +254,10 @@ void cExplosionManager::Shutdown()
     gpRenderer->UnloadTexture(m_texSnowflake, 1);
     gpRenderer->UnloadTexture(m_texFireball, 1);
     gpRenderer->UnloadTexture(m_texExplosion, 1);
-    m_pool6.Destroy();
+    m_sparks.Destroy();
     m_screenFlash.Destroy();
     m_smokingDebris.Destroy();
-    m_pool3.Destroy();
+    m_campFires.Destroy();
     m_blastRings.Destroy();
     m_hotFragments.Destroy();
     m_fireballs.Destroy();

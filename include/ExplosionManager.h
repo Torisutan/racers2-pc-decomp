@@ -1,11 +1,24 @@
-// Explosion Manager.cpp -- globals of this compiland.
+// Explosion Manager.cpp -- types only this compiland uses.
 
 #ifndef LR2_EXPLOSIONMANAGER_H
 #define LR2_EXPLOSIONMANAGER_H
 
-// Vtables the pool-3 element ctor stores by hand (a raw construct still counted by the raw ratchet:
-// the real classes are not modelled yet).
-extern int vt_cExplosionRenderer;   // 0x00532db0  cExplosionRenderer
-extern int vt_cExplPool3;           // 0x00532d98  pool 3  Sparks|CampFire, UNRESOLVED [TODO T1]
+#include "Explosion.h"
+
+// Explosion Effects.cpp's two small effects; the manager only allocates and initialises them. LR2.MAP names both.
+struct cExplosionCampFire : cExplosionRenderer {
+    cExplosionCampFire() {}
+    virtual void Initialise();
+    virtual int  Update();
+    virtual void Render();
+    virtual void Shutdown();
+};
+struct cExplosionSparks : cExplosionRenderer {
+    cExplosionSparks() {}
+    virtual void Initialise();
+    virtual int  Update();
+    virtual void Render();
+    virtual void Shutdown();
+};
 
 #endif // LR2_EXPLOSIONMANAGER_H

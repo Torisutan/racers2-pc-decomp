@@ -33,7 +33,7 @@
 #include "Random.h"        // cRandomWrapper::GetRandomWrapper
 #include "MathsConstants.h"
 
-// The effect vtables: vt_cExplosionRenderer in ExplosionManager.h, the two subclasses' in ExplosionEffects.h.
+// ExplosionManager.h holds the two effects without fields, cExplosionCampFire and cExplosionSparks.
 #include "ExplosionManager.h"
 #include "ExplosionEffects.h"
 
