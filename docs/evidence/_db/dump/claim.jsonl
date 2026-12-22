@@ -1,1 +1,6 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["src/ai/AISystem.cpp", "lead-sib", null, "2026-12-22T05:40:37", "2026-12-22T08:10:37"]
+["src/builder/BuilderCommon.cpp", "lead-sib", null, "2026-12-22T05:40:29", "2026-12-22T08:10:29"]
+["src/leaguetracks/LeagueTracks.cpp", "lead-sib", null, "2026-12-22T05:40:20", "2026-12-22T08:10:20"]
+["src/render/Renderer.cpp", "lead-sib", null, "2026-12-22T05:40:25", "2026-12-22T08:10:25"]
+["src/secondaries/Secondaries.cpp", "lead-sib", null, "2026-12-22T05:40:33", "2026-12-22T08:10:33"]
