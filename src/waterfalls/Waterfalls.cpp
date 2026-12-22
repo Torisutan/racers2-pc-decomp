@@ -777,9 +777,8 @@ void cWaterFall::FindWaterfallEdges(int)
 
         // Start at the vertex farthest from the origin.
         for (i = 0; i < recordCount; i++) {
-            float distance = edge[i].m_pos.GetLengthSquared();
-            if (bestDistance < distance) {
-                bestDistance = distance;
+            if (bestDistance < edge[i].m_pos.GetLengthSquared()) {
+                bestDistance = edge[i].m_pos.GetLengthSquared();
                 best = i;
             }
         }
@@ -794,9 +793,8 @@ void cWaterFall::FindWaterfallEdges(int)
             for (i = j + 1; i < recordCount; i++) {
                 Vector gap = edge[j].m_pos;
                 gap -= edge[i].m_pos;
-                float distance = gap.GetLengthSquared();
-                if (bestDistance > distance) {
-                    bestDistance = distance;
+                if (bestDistance > gap.GetLengthSquared()) {
+                    bestDistance = gap.GetLengthSquared();
                     best = i;
                 }
             }

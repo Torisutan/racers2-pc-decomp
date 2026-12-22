@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **65.1 %** of game code bytes `####################..........`  
+Byte-identical: **65.2 %** of game code bytes `####################..........`  
 Byte-identical: **83.2 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,002 (83.2 %) | 688,225 (65.1 %) |
+| Byte-identical with the original | 6,003 (83.2 %) | 688,413 (65.2 %) |
 | Reimplemented, accepted near-match | 73 | 54,115 |
-| Written, not yet byte-identical | 108 | 127,651 |
+| Written, not yet byte-identical | 107 | 127,463 |
 | Not yet written | 1,032 | 186,635 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -186,7 +186,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/materialanimators/MaterialAnimators.cpp` | 34/37 | 49.1 % |
 | `src/maths/Bezier.cpp` | 4/4 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
-| `src/maths/Maths.cpp` | 25/30 | 62.2 % |
+| `src/maths/Maths.cpp` | 26/30 | 66.5 % |
 | `src/mech/StomperMech.cpp` | 30/30 | 100.0 % |
 | `src/memory/Memory.cpp` | 18/20 | 94.5 % |
 | `src/menu/Menu.cpp` | 88/92 | 31.0 % |

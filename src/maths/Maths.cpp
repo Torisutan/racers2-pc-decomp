@@ -204,9 +204,8 @@ void Quaternion::CreateLineOfSightOri(const Vector &look, const Vector &eye, con
 {
     Vector direction = look;
     direction -= eye;
-    float length = direction.GetLength();
-    if (length != 0.0f) {
-        direction *= 1.0f / length;
+    if (direction.GetLength() != 0.0f) {
+        direction *= 1.0f / direction.GetLength();
         Vector vertical = up;
         CreateDirectionOri(direction, vertical, axis);
     }

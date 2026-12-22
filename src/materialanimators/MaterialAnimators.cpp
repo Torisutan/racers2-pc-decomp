@@ -329,7 +329,8 @@ int TankTrackMaterialAnimator(cMaterial *material, int mode)
                 float speed;
                 if (lenSq > 0.001f) {
                     Matrix *m = phys->GetRotationMat();
-                    Vector fwd(m->m[2], m->m[5], m->m[8]);
+                    Vector fwd;
+                    m->GetColumn(2, fwd);
                     float len = (float)sqrt(lenSq);
                     vel *= 1.0f / len;
                     speed = len * vel.Dot(fwd) * 0.02f;
