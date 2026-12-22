@@ -120,7 +120,7 @@ cController *cControlInterface::GetController(void *owner, void *mode, int creat
     return ret;
 }
 
-// cControlInterface::Restart(int arg)  (OG FUN_004b7c70, 0x004b7c70, 0xcc bytes; PS2 0x21c9a0)
+// cControlInterface::Restart(int arg)  (OG FUN_004b7c70, 0x004b7c70, 0xd0 bytes; PS2 0x21c9a0)
 // Spin until the device layer is ready (LockControlInterface() != 0), reset the frame/timer accumulators, then re-arm
 // every controller (device 0/1 by pause state), and on a full restart (arg==0) invalidate the
 // last-used indices. Finish via UnlockControlInterface with the lock token.
