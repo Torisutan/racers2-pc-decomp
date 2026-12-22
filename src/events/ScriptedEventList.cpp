@@ -338,48 +338,23 @@ static inline int SameFileName(const sFileName &a, const sFileName &b)
 // cEventList::Create(sFileName&)  (OG 0x0047f820, 0xec) -- static FIND-OR-CREATE factory. Scans the
 // loaded-list stack for a list already carrying this name (case-insensitively, capped at 0x80) and
 // returns it; otherwise allocates, constructs, initialises and pushes a new one.
-// LOAD-BEARING, all pinned from the OG:
-//   * FOUR callee-saved pushes (ebx/ebp/esi/edi, param at [esp+20]) because the outer scan keeps BOTH a
-//     walking POINTER (`add ebp,4`) AND a separate INT INDEX live -- write both, not one;
-//   * the count is RE-READ from the global on each miss (`mov ecx,[#]`), NOT cached;
-//   * BOTH the NUL hit AND the 0x80 cap reach the SAME found-block (`return m_pListsLoaded[i];`);
-//   * the NUL test uses the UNFOLDED character while the comparison uses the folded copies;
-//   * the flags tail is a LOCAL COPY stored back ONCE: `v = f; if ((v & 4) != 4) v |= 4; f = v;`.
-// OG: push ebx/ebp/esi/edi; mov edi,[esp+20]; cmp byte [edi],0/jz; mov eax,[count]; mov [esp+20],0 ...
+// Byte-identical with the inlined SameFileName compare; PS2 0x002d73a0 keeps its result flag.
 cEventList *cEventList::Create(sFileName &name)
 {
     if (name.name[0] == 0)
         return 0;
 
-    cEventList **p = m_pListsLoaded;
     for (int i = 0; i < m_numLoaded; i++) {
-        int same = 1;
-        for (int j = 0; j < 128; j++) {
-            char raw = name.name[j];
-            char b = (*p)->scriptName.name[j];
-            char a = raw;
-            if (a >= 'a' && a <= 'z') a &= 0xdf;
-            if (b >= 'a' && b <= 'z') b &= 0xdf;
-            if (a != b) {
-                same = 0;
-                break;
-            }
-            if (raw == 0)
-                break;
-        }
-        if (same)
+        if (SameFileName(name, m_pListsLoaded[i]->scriptName))
             return m_pListsLoaded[i];
-        p++;
     }
 
     cEventList *e = new cEventList(name);
     unsigned int *f = &e->m_objControl;
     *f |= 0x400000;
     e->InitialiseObject();
-    unsigned int v = *f;
-    if ((v & 4) != 4)
-        v |= 4;
-    *f = v;
+    if ((*f & 4) != 4)
+        *f |= 4;
     m_pListsLoaded[m_numLoaded] = e;
     m_numLoaded++;
     return e;

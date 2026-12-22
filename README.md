@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **42.1 %** of game code bytes `#############.................`  
+Byte-identical: **42.2 %** of game code bytes `#############.................`  
 Byte-identical: **73.0 %** of game functions `######################........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,265 (73.0 %) | 444,442 (42.1 %) |
+| Byte-identical with the original | 5,270 (73.0 %) | 445,611 (42.2 %) |
 | Reimplemented, accepted near-match | 109 | 29,291 |
-| Written, not yet byte-identical | 367 | 256,436 |
+| Written, not yet byte-identical | 362 | 255,267 |
 | Not yet written | 1,474 | 326,457 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -66,7 +66,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/LOMBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/SandyBonusGame.cpp` | 26/29 | 80.9 % |
 | `src/boulder/BoulderSpitter.cpp` | 8/8 | 100.0 % |
-| `src/brick/BrickBuilder.cpp` | 40/49 | 54.1 % |
+| `src/brick/BrickBuilder.cpp` | 41/49 | 57.1 % |
 | `src/brick/BrickCollision.cpp` | 10/10 | 100.0 % |
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 4/4 | 100.0 % |
@@ -131,7 +131,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/engine/EnsureObjectsLinked.cpp` | 3/3 | 100.0 % |
 | `src/engine/InitEngine.cpp` | 4/4 | 100.0 % |
 | `src/events/ScriptActor.cpp` | 24/25 | 79.1 % |
-| `src/events/ScriptedEventList.cpp` | 40/46 | 68.1 % |
+| `src/events/ScriptedEventList.cpp` | 41/46 | 73.5 % |
 | `src/events2/ScriptedEvents.cpp` | 55/56 | 92.3 % |
 | `src/explosion/ExplosionEffects.cpp` | 25/35 | 29.1 % |
 | `src/explosion/ExplosionManager.cpp` | 27/29 | 46.5 % |
@@ -188,7 +188,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/menu_items/MenuItems.cpp` | 59/61 | 92.4 % |
 | `src/messagebox/MessageBox.cpp` | 6/6 | 100.0 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 13/13 | 100.0 % |
-| `src/minifigs/Minifigs.cpp` | 63/70 | 83.5 % |
+| `src/minifigs/Minifigs.cpp` | 65/70 | 87.8 % |
 | `src/models/Models.cpp` | 32/37 | 35.2 % |
 | `src/motion/ObjectMotion.cpp` | 6/8 | 9.6 % |
 | `src/mousecontrol/MouseControl.cpp` | 16/16 | 100.0 % |
@@ -296,7 +296,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponNemesis.cpp` | 19/20 | 26.0 % |
 | `src/weapons/WeaponOilslick.cpp` | 16/17 | 62.4 % |
 | `src/weapons/WeaponPickups.cpp` | 19/20 | 91.1 % |
-| `src/weapons/WeaponShockwave.cpp` | 24/29 | 42.1 % |
+| `src/weapons/WeaponShockwave.cpp` | 25/29 | 48.0 % |
 | `src/weapons/WeaponSlizer.cpp` | 62/67 | 65.3 % |
 | `src/weapons/WeaponStealth.cpp` | 26/26 | 100.0 % |
 | `src/weapons/WeaponThunderBall.cpp` | 17/19 | 61.4 % |

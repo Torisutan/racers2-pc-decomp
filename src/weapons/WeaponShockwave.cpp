@@ -378,12 +378,14 @@ void cWeaponShockwave::Render()
 
     Vector pos = m_target->m_mobile->m_renderObject->m_position;
     Vector top = pos;
-    top.y += g_one52f2d0;
+    top.y += 1.0f;
 
     for (int i = 0; i < 6; i++) {
-        float radius = m_ringRadius[i];
-        float height = ((radius * g_pt0125_531680) * g_half52f408 + g_half52f408) * g_30_53156c;
-        m_ring.Render(m_ringRadius[i], height, CalculateRingColour(radius), m_ringPhase[i], top);
+        float height = m_ringRadius[i] / 80.0f;
+        height *= 0.5f;
+        height += 0.5f;
+        height *= 30.0f;
+        m_ring.Render(m_ringRadius[i], height, CalculateRingColour(m_ringRadius[i]), m_ringPhase[i], top);
     }
 
     m_particles.Render(pos);

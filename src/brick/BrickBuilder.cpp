@@ -396,28 +396,26 @@ void cBrickManager::CycleThruActiveBricks(int dir)
             currentBrick->EndFadingWireframeEffect();
     }
 
-    cLegoBrickObject *cur;
-    do {
-        idx = idx + dir;
-        if (idx < brickListCount) {
-            if (idx < 0)
-                idx = brickListCount - 1;
-        } else {
+    while (1) {
+        idx += dir;
+        if (idx >= brickListCount)
             idx = 0;
-        }
-        cur = brickList[idx];
-        currentBrick = cur;
-    } while ((cur->m_stateFlags & 0x10) == 0 || cur->m_coveredCount > 0);
+        else if (idx < 0)
+            idx = brickListCount - 1;
+        currentBrick = brickList[idx];
+        if ((currentBrick->m_stateFlags & 0x10) && currentBrick->m_coveredCount <= 0)
+            break;
+    }
 
     currentBrickIndex = idx;
-    if (uniqueBlocks->m_blocks[cur->m_uniqueId].type == 0) {
-        fadingBrickIdx = idx;
-        field_19c = cur;
+    if (uniqueBlocks->m_blocks[currentBrick->m_uniqueId].type == 0) {
+        fadingBrickIdx = currentBrickIndex;
+        field_19c = currentBrick;
     } else {
-        Vector pos = *cur->GetPosition();
-        cur->StartFadingWireframeEffect(pos, pos, 1);
+        Vector pos = *currentBrick->GetPosition();
+        currentBrick->StartFadingWireframeEffect(pos, pos, 1);
     }
-    cur->SelectBrick();
+    currentBrick->SelectBrick();
 }
 
 // ===========================================================================

@@ -820,16 +820,14 @@ void cLegoMiniFig::DoSeatPositionThing(Vector *pos)
     Quaternion q = *racer->GetOrientation();
     int i = racer->m_playerSlot;
     Vector v = gpRaceData->m_players[i].m_seat;
-    v.y += g_fifth52f6e4;
-    v.z -= g_tenth52f3c8;
+    v += Vector(0.0f, 0.2f, -0.1f);
     Matrix m;
     m = q;
     v *= m;
-    if (pos == 0)
-        pos = racer->GetPosition();
-    v.x = v.x + pos->x;
-    v.y = v.y + pos->y;
-    v.z = v.z + pos->z;
+    if (pos != 0)
+        v += *pos;
+    else
+        v += *racer->GetPosition();
     skeleton->SetPosition(v);
     skeleton->SetOrientation(q);
 }
@@ -858,10 +856,8 @@ void cLegoMiniFig::MakeTheMiniFigLookSomewhereInteresting()
         Vector v;
         if (gTheGameManager.m_foyerMgr->GetTargetPos(v)) {
             cSkeleton *sk = skeleton;
-            *(int *)&sk->m_headTarget.x = *(int *)&v.x;
-            *(int *)&sk->m_headTarget.y = *(int *)&v.y;
-            *(int *)&sk->m_headBlend = 0x3f800000;   // 1.0f (interleaved before z, matching the OG order)
-            *(int *)&sk->m_headTarget.z = *(int *)&v.z;
+            sk->m_headTarget = v;
+            sk->m_headBlend = 1.0f;
             skeleton->HeadOverride(1);
         }
     } else if (gTheGameManager.m_gameMode == 4) {
@@ -873,8 +869,8 @@ void cLegoMiniFig::MakeTheMiniFigLookSomewhereInteresting()
             Vector target = gTheGameManager.m_raceMgr->m_checkPoints->m_checkPoints[id - 1]->m_polygon.centre;
             skeleton->HeadOverride(1);
             cSkeleton *sk = skeleton;
-            *(int *)&sk->m_headBlend = 0x3f800000;   // 1.0f (stored first in this branch)
             sk->m_headTarget = target;
+            sk->m_headBlend = 1.0f;
         }
     }
 }
