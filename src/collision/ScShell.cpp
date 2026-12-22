@@ -196,17 +196,12 @@ void cCollisionObject::UpdateBox(int index, const Vector &v, const Quaternion &q
     shell->m_shape.m_spheres[index].centre = v;   // scSphere is 0x14 (include/ScSphere.h)
 }
 
-// [inferred] Whether an object's partitioner record is registered. No symbol attests it: retail expands scBoundingVolume's
-// constructor in SetupAsRay as if one more inline call followed it, and this test is what stands there. It belongs in
-// PartitionerInfo.h, where one more inline changes SetupLegodudeFootsteps 0x00450e70.
-static inline int IsEnabled(const scPartitionerInfo &info)
-{
-    return info.tag != -1;
-}
-
 // cCollisionObject::SetupAsRay(const Vector&, const Vector&, float)  (OG 0x004d8460, 0x37a bytes; PS2 0x0022a0b0)
 // Turn the shell's box into a ray: centred on `origin`, its x axis turned onto `dir`, `length` long and without
 // thickness. Then the score and the bounds are taken again, and an object that is registered is entered anew.
+// Not matched (59 %, 221 of 221 instructions): inside scBoundingVolume's constructor retail calls vector operators which
+// this build expands. One more inline call after the constructor gives retail's bytes, but nothing else attests one
+// (owner ruling 2026-12-22: inlining evidence alone is not enough).
 void cCollisionObject::SetupAsRay(const Vector &origin, const Vector &dir, float length)
 {
     scOBox *box = m_shell->m_shape.m_boxes;
@@ -219,7 +214,7 @@ void cCollisionObject::SetupAsRay(const Vector &origin, const Vector &dir, float
     box->m_halfExtent = Vector(length, 0.0f, 0.0f);
     CalculateScore();
     m_shell->m_bound = scBoundingVolume(m_shell->m_shape.GetPmin(), m_shell->m_shape.GetPmax());
-    if (IsEnabled(m_partInfo)) {
+    if (m_partInfo.tag != -1) {
         Disable();
         Enable();
     }
