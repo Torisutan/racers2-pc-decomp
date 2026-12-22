@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **57.5 %** of game code bytes `#################.............`  
+Byte-identical: **57.6 %** of game code bytes `#################.............`  
 Byte-identical: **79.6 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,743 (79.6 %) | 607,684 (57.5 %) |
-| Reimplemented, accepted near-match | 117 | 36,927 |
-| Written, not yet byte-identical | 154 | 167,284 |
+| Byte-identical with the original | 5,746 (79.6 %) | 608,159 (57.6 %) |
+| Reimplemented, accepted near-match | 118 | 37,084 |
+| Written, not yet byte-identical | 150 | 166,652 |
 | Not yet written | 1,201 | 244,731 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 16 / 0 / 19
-- PS2 functions paired with their PC counterpart: 3,431
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 13 / 0 / 19
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -208,7 +208,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/npctext/NPCTextCtor.cpp` | 3/3 | 100.0 % |
 | `src/nvr/NVRsystem.cpp` | 8/8 | 100.0 % |
 | `src/object/AppMainLoop.cpp` | 2/2 | 100.0 % |
-| `src/object/ObjectControl.cpp` | 26/28 | 91.3 % |
+| `src/object/ObjectControl.cpp` | 27/28 | 93.4 % |
 | `src/object/ObjectRendering.cpp` | 8/10 | 86.9 % |
 | `src/object/TimeController.cpp` | 2/2 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 56/56 | 100.0 % |
@@ -241,7 +241,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/raytracing/Raytracing.cpp` | 6/6 | 100.0 % |
 | `src/render/AVIVideoFile.cpp` | 4/4 | 100.0 % |
 | `src/render/DeviceMaterial.cpp` | 3/3 | 100.0 % |
-| `src/render/Renderer.cpp` | 22/24 | 86.3 % |
+| `src/render/Renderer.cpp` | 24/24 | 100.0 % |
 | `src/render/Rendering.cpp` | 154/168 | 74.6 % |
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
 | `src/render/VertexBuffers.cpp` | 31/32 | 97.3 % |

@@ -54,14 +54,9 @@ struct String24Init { void Construct(); };   // FUN_004a2170 (String24::String24
 // radius is what cGeneralMobile::RelinkToOcclusion (0x004bcf30) later re-sends.
 void cObject::LinkToOcclusion(cOcclusionDeterminer *det)
 {
-    cRenderObject *renderObject = m_renderObject;
-    if (renderObject != 0) {
-        cModel *model = renderObject->m_model;
-        if (model != 0) {
-            float radius = model->m_radius;
-            m_occlRadius = radius;
-            det->GetOcclusionLink(renderObject->m_position, radius, m_occlusionLink);
-        }
+    if (m_renderObject != 0 && m_renderObject->m_model != 0) {
+        m_occlRadius = m_renderObject->m_model->GetRadius();
+        det->GetOcclusionLink(m_renderObject->m_position, m_occlRadius, m_occlusionLink);
     }
 }
 

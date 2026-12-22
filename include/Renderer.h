@@ -48,6 +48,22 @@ struct cSimpleList {
 
     // [inferred] Expanded in InitialiseGeneric (0x004be297).
     cSimpleList(int elementSize) : data(0), stride(elementSize), count(0), capacity(0) {}
+
+    // [inferred] names and inline form. cRenderer::RemoveTerrainFromShadowList 0x004be5e0 is byte-identical with these two
+    // expanded in it (it re-reads data and stride per element, where hand-written indexing hoists both); PS2 0x2f7650 has
+    // the same steps: drop the count, then slide the tail down one element a byte at a time.
+    void *GetElement(int i) { return data + stride * i; }
+    void RemoveElement(int i)
+    {
+        count--;
+        if (i < count) {
+            int bytes = (count - i) * stride;
+            char *dst = (char *)GetElement(i);
+            char *src = dst + stride;
+            for (int k = 0; k < bytes; k++)
+                *dst++ = *src++;
+        }
+    }
 };
 typedef char _chk_cSimpleList_size[(sizeof(cSimpleList) == 0x10) ? 1 : -1];
 struct cBaseTexture;

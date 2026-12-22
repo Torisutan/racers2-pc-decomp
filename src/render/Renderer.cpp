@@ -136,50 +136,36 @@ int cRenderer::InitialiseGeneric()
     return Initialise();
 }
 
-// The 4-byte BGRA cRenderer::ConvertHSVToBGR returns BY VALUE. It needs its own view rather than the
-// canonical POD cBGRA (include/Overlay.h) because the OG returns it through a HIDDEN POINTER (sret), and
-// MSVC only does that for a type that is not trivially returnable -- a 4-byte POD would come back in EAX.
-// The declared-only destructor is what makes it non-trivial; nothing in this function calls it. Uniquely
-// named, per the documented dup-ratchet escape already used by cExplBGRA in include/Explosion.h.
 // cRenderer::ConvertHSVToBGR(int, int, int)  (OG 0x004be460, 0x144; PS2 ConvertHSVToBGR__9cRendererFiii
 // @0x2f74a0) -- the standard HSV->RGB sector algorithm in 10-bit fixed point (0x400 == 1.0), returning a
-// packed BGRA with alpha forced opaque.
+// packed BGRA with alpha forced opaque. The result goes through a hidden pointer because cBGRA has constructors.
 //
 // `sec` is the hue sector already SCALED by 0x400 -- it is both the switch key and the term subtracted to
-// get the fractional part, which is why the OG compares against 0, 0x400 ... 0x1400 rather than 0..5. The
-// three interpolants are the usual p/q/t, and each divide by 0x400 carries MSVC's signed-division fixup
-// (`>> 31 & 0x3ff` added before the shift), so they are written as plain `/ 0x400` here. Channels are
-// finally narrowed 10-bit -> 8-bit by `>> 2`.
+// get the fractional part, which is why the OG compares against 0, 0x400 ... 0x1400 rather than 0..5.
+// The switch has NO default: for any other sector both binaries read the three channels uninitialised (the PC
+// loads all three from one dead argument slot, PS2 0x2f74a0 uses whatever the registers held).
 cBGRA cRenderer::ConvertHSVToBGR(int h, int s, int v)
 {
-    int pRaw = (0x400 - s) * v;
     int sec  = (h / 60) * 0x400;
     int frac = (h * 0x400) / 60 - sec;
+    int p = (0x400 - s) * v / 0x400;
+    int q = (0x400 - frac * s / 0x400) * v / 0x400;
+    int t = (0x400 - (0x400 - frac) * s / 0x400) * v / 0x400;
 
-    int qRaw = frac * s;
-    qRaw = (0x400 - (qRaw / 0x400)) * v;
-    int tRaw = (0x400 - frac) * s;
-    tRaw = (0x400 - (tRaw / 0x400)) * v;
-
-    int p = pRaw / 0x400;
-    int q = qRaw / 0x400;
-    int t = tRaw / 0x400;
-
-    int bb, gg, rr;
+    int r, g, b;
     switch (sec) {
-    case 0x0000: bb = p; gg = t; rr = v; break;
-    case 0x0400: bb = p; gg = v; rr = q; break;
-    case 0x0800: bb = t; gg = v; rr = p; break;
-    case 0x0c00: bb = v; gg = q; rr = p; break;
-    case 0x1000: bb = v; gg = p; rr = t; break;
-    case 0x1400: bb = q; gg = p; rr = v; break;
-    default:     bb = s; gg = s; rr = s; break;
+    case 0x0000: r = v; g = t; b = p; break;
+    case 0x0400: r = q; g = v; b = p; break;
+    case 0x0800: r = p; g = v; b = t; break;
+    case 0x0c00: r = p; g = q; b = v; break;
+    case 0x1000: r = t; g = p; b = v; break;
+    case 0x1400: r = v; g = p; b = q; break;
     }
 
     cBGRA out;
-    out.b = (unsigned char)(bb >> 2);
-    out.g = (unsigned char)(gg >> 2);
-    out.r = (unsigned char)(rr >> 2);
+    out.r = (unsigned char)(r >> 2);
+    out.g = (unsigned char)(g >> 2);
+    out.b = (unsigned char)(b >> 2);
     out.a = 0xff;
     return out;
 }
@@ -210,53 +196,13 @@ void cRenderer::AddTerrainToShadowList(void *terrain)
     *slot = terrain;
 }
 
-// cRenderer::RemoveTerrainFromShadowList(cTerrain2*)  (OG 0x004be5e0, 0x62 bytes, `ret 4` at 0x004be63f
-// then THREE `90`; PS2 @SLES 0x2f7650) -- the erase half of the pair above: linear-search the
-// projected-shadow growable array for `terrain`, and on a hit drop the count by one and slide the tail
-// down over the removed slot.
-//
-// **THE HOIST LEVER CUTS BOTH WAYS INSIDE THIS ONE LOOP.** `count` is read ONCE into a register before the
-// loop and the bottom test compares against that register -- so it is a LOCAL. But `stride` and `data` are
-// RE-READ from the header on EVERY iteration (`mov edi,[ecx+4]` / `mov ebx,[ecx]` at the top of the body),
-// so those two must stay BARE member reads. Hoisting all three, or none, diverges either way.
-//
-// The tail slide is a BYTE copy, not a `rep movs` and not a memmove call: the OG counts
-// `(last - i) * stride` bytes and moves them one at a time with `mov dl,[ecx]` / `mov [eax],dl`, guarded by
-// a `test`/`jle` before the do-while.
-//
-// **BOTH LOOPS USE A COMPILER-GENERATED GUARD, NOT A HAND-WRITTEN ONE (the 35h lever).** The OG's two
-// `test`/`jle` guards in front of bottom-tested loops are what /O2 makes of a plain `for`. This body used
-// to spell all three exits by hand -- `if (n <= 0) return;`, a `for (;;)` with `break`/`return` arms, and a
-// `while (bytes > 0)` -- and that cost control flow 75.0. Written as two plain `for`s with the found block
-// inline and ending in `return`, control flow is 100.0 and skeleton went 42.2 -> 46.3.
-//
-// **RESIDUAL AT 46.3, STATED AS AN OBSERVATION: ours HOISTS `data` and `stride` out of the search loop and
-// then STRENGTH-REDUCES the indexed address into a cursor it advances by `stride` (`add esi,edx`), while
-// the OG re-reads both fields and does a fresh `imul` every iteration.** The two are one mechanism, not
-// two: MSVC can only strength-reduce the multiply BECAUSE it hoisted the stride, and a variable stride is
-// otherwise irreducible. The extra live value is also why ours burns a fourth callee-saved register
-// (`push ebp` / `pop ebp`, 48 insns against the OG's 47) where the OG keeps the header pointer in ECX
-// itself. **No source spelling that defeats the invariant-load hoist is known; `volatile` would change
-// semantics and is not it.**
+// cRenderer::RemoveTerrainFromShadowList(cTerrain2*)  (OG 0x004be5e0, 0x62 bytes; PS2 @SLES 0x2f7650) -- the
+// erase half of the pair above: find `terrain` in the projected-shadow list and take it out.
 void cRenderer::RemoveTerrainFromShadowList(void *terrain)
 {
-    cSimpleList *l = terrainShadowList;
-    int n = l->count;
-    int i;
-    for (i = 0; i < n; i++) {
-        if (*(void **)(l->data + l->stride * i) == terrain) {
-            int last = l->count - 1;
-            l->count = last;
-            if (i < last) {
-                int bytes = (last - i) * l->stride;
-                char *dst = l->data + l->stride * i;
-                char *src = dst + l->stride;
-                for (; bytes > 0; bytes--) {
-                    *dst = *src;
-                    dst++;
-                    src++;
-                }
-            }
+    for (int i = 0; i < terrainShadowList->count; i++) {
+        if (*(void **)terrainShadowList->GetElement(i) == terrain) {
+            terrainShadowList->RemoveElement(i);
             return;
         }
     }
