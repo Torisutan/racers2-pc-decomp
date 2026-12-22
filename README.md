@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **41.9 %** of game code bytes `#############.................`  
+Byte-identical: **42.0 %** of game code bytes `#############.................`  
 Byte-identical: **72.9 %** of game functions `######################........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,257 (72.9 %) | 442,931 (41.9 %) |
+| Byte-identical with the original | 5,261 (72.9 %) | 443,539 (42.0 %) |
 | Reimplemented, accepted near-match | 109 | 29,291 |
-| Written, not yet byte-identical | 375 | 257,947 |
+| Written, not yet byte-identical | 371 | 257,339 |
 | Not yet written | 1,474 | 326,457 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -144,7 +144,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/fonts/Fonts.cpp` | 5/6 | 75.0 % |
 | `src/force/BaseForceObjects.cpp` | 10/11 | 64.3 % |
 | `src/force/ForceObjects.cpp` | 10/11 | 58.3 % |
-| `src/force/MaterialPoint.cpp` | 7/9 | 51.3 % |
+| `src/force/MaterialPoint.cpp` | 8/9 | 70.8 % |
 | `src/foyer/Foyer.cpp` | 39/42 | 82.3 % |
 | `src/foyer/FoyerCtor.cpp` | 6/7 | 40.8 % |
 | `src/foyer/Hotspots.cpp` | 7/8 | 66.6 % |
@@ -179,13 +179,13 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/materialanimators/MaterialAnimators.cpp` | 22/25 | 49.0 % |
 | `src/maths/Bezier.cpp` | 3/3 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
-| `src/maths/Maths.cpp` | 19/30 | 35.1 % |
+| `src/maths/Maths.cpp` | 20/30 | 39.9 % |
 | `src/mech/StomperMech.cpp` | 15/15 | 100.0 % |
 | `src/memory/Memory.cpp` | 15/20 | 47.8 % |
 | `src/menu/Menu.cpp` | 86/92 | 25.2 % |
 | `src/menu/MenuCtor.cpp` | 5/6 | 52.3 % |
 | `src/menu_box/MenuBox.cpp` | 49/53 | 59.4 % |
-| `src/menu_items/MenuItems.cpp` | 58/61 | 90.6 % |
+| `src/menu_items/MenuItems.cpp` | 59/61 | 92.4 % |
 | `src/messagebox/MessageBox.cpp` | 6/6 | 100.0 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 13/13 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 63/70 | 83.5 % |
@@ -300,7 +300,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponSlizer.cpp` | 62/67 | 65.3 % |
 | `src/weapons/WeaponStealth.cpp` | 26/26 | 100.0 % |
 | `src/weapons/WeaponThunderBall.cpp` | 17/19 | 61.4 % |
-| `src/weapons/WeaponsManager.cpp` | 37/38 | 98.9 % |
+| `src/weapons/WeaponsManager.cpp` | 38/38 | 100.0 % |
 | `src/weapons/WeaponsManagerCtor.cpp` | 0/1 | 0.0 % |
 | `src/world/World.cpp` | 3/3 | 100.0 % |
 

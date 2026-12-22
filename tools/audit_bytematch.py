@@ -52,7 +52,7 @@ Usage:
   python tools/audit_bytematch.py --all --inc <abs include>              # every TU with goldens
 """
 from __future__ import annotations
-import argparse, collections, os, sys
+import argparse, collections, os, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import json  # noqa: E402
@@ -346,7 +346,11 @@ def main() -> int:
     seen = set()
     attr_counts = collections.Counter()        # attribution class -> count over BYTE-OK goldens
     attr_rows = collections.defaultdict(list)  # class -> [(golden, va, ledger src, [all candidates])]
+    unit_t0, unit_prev = time.time(), None
     for d, srcs, own_src in units:
+        if unit_prev is not None:                  # seconds per unit: audit_parallel balances its shards on these
+            print(f"UNIT-TIME {time.time() - unit_t0:.1f} {unit_prev}")
+        unit_t0, unit_prev = time.time(), d
         pool = {}                                  # key (src,backend,flags,label) -> triples
         legacy = {}                                # key -> legacy skeleton
         fx_of = {}                                 # (src,backend,flags) -> that obj's fixup records
@@ -670,6 +674,8 @@ def main() -> int:
                 else:
                     _finding("STRICT", f"{sim*100:5.1f}% strict-skel (legacy passed) <- {label[:38]}")
 
+    if unit_prev is not None:
+        print(f"UNIT-TIME {time.time() - unit_t0:.1f} {unit_prev}")
     if rl_census:
         print("RELOC-ADDEND fields: DIR32 closed {} / FAILED {} / UNPROVEN {} / unresolved {}   "
               "REL32 closed {} / FAILED {} / unresolved {}   "

@@ -14,12 +14,14 @@ shard can leave a few more reloc operands as counted residuals. Verdicts must st
   python tools/audit_parallel.py [-j 7] [--out scratch/baseline/audit_parallel_<date>.txt] [--compare FILE]
 Takes and releases the `build` claim itself (agent auditor-par). Exit 0 = GATE PASS (and compare equal).
 """
-import argparse, collections, datetime, os, re, subprocess, sys, time, uuid
+import argparse, collections, datetime, json, os, re, subprocess, sys, time, uuid
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 COUNT_RE = re.compile(r'^BYTE-OK\s+\d+\s')
 PAIR_RE = re.compile(r'([A-Z][A-Z-]+)\s+(\d+)')
+TIME_RE = re.compile(r'^UNIT-TIME\s+([\d.]+)\s+(\S.*)$', re.M)
+UNIT_TIMES = os.path.join(ROOT, 'scratch', 'baseline', 'unit_times.json')   # {dir: seconds} of the last sweep
 FIND_RE = re.compile(r'^\s{1,4}([A-Z][A-Z-]+)\s+(\S+\.match)\b')
 
 
@@ -33,6 +35,10 @@ def weight(d):
     n = len(os.listdir(g)) if os.path.isdir(g) else 0
     c = len([f for f in os.listdir(d) if f.endswith(('.cpp', '.c'))]) if os.path.isdir(d) else 0
     return n + 3 * c                     # compile cost per TU + compare cost per golden
+
+
+def unit_key(d):
+    return os.path.relpath(d, ROOT).replace('\\', '/').lower()
 
 
 def parse(text):
@@ -90,11 +96,20 @@ def main():
     import gate_state
     gated = gate_state.snapshot()                        # what this run checks, by content (publish gate)
     try:
-        dirs = sorted(golden_dirs(), key=weight, reverse=True)
+        try:
+            times = json.load(open(UNIT_TIMES, encoding='utf-8'))
+        except (OSError, ValueError):
+            times = {}
+        every = golden_dirs()
+        known = [d for d in every if unit_key(d) in times]
+        # seconds measured by the last sweep; a dir without one is scaled from its static weight
+        rate = sum(times[unit_key(d)] for d in known) / max(1, sum(weight(d) for d in known)) if known else 1.0
+        cost = {d: times.get(unit_key(d), weight(d) * rate) for d in every}
+        dirs = sorted(every, key=cost.get, reverse=True)
         shards = [[] for _ in range(a.j)]
         load = [0] * a.j
         for d in dirs:                                   # greedy balance, heaviest first
-            i = load.index(min(load)); shards[i].append(d); load[i] += weight(d)
+            i = load.index(min(load)); shards[i].append(d); load[i] += cost[d]
         os.makedirs(os.path.join(ROOT, 'scratch', 'baseline'), exist_ok=True)
         procs = []
         for i, sh in enumerate(shards):
@@ -113,8 +128,11 @@ def main():
             rc = p.wait(); f.close()
             text = open(log, encoding='utf-8', errors='replace').read()
             c, fd, g = parse(text)
+            times.update({unit_key(d): float(sec) for sec, d in TIME_RE.findall(text)})
             total.update(c); finds += fd; gates.append((i, g, rc, nd))
             print(f'  shard {i}: {nd} dirs, rc={rc}, {g}, BYTE-OK {c.get("BYTE-OK", 0)}', flush=True)
+        with open(UNIT_TIMES, 'w', encoding='utf-8') as tf:
+            json.dump(times, tf, indent=0, sort_keys=True)
         # Stage 2 (2026-11-30): reloc TARGET check, still under the build claim. Byte-identical code can
         # point at the wrong constant / global (masked reloc); this stage fails the gate on VALUE-MISMATCH,
         # ID-CONFLICT, or a WEAK positive control. Its lines never match COUNT_RE/FIND_RE (no --compare effect).

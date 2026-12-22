@@ -47,28 +47,24 @@ void cMaterialPoint::CacheWorldRelPos()
     }
 }
 
+// cMaterialPoint::GetWorldVel(Vector&) const  (OG 0x004cdf10, 0xd5; PS2 0x00213ec0) -- the body's velocity at this
+// point: angular velocity x lever arm, plus the linear velocity. Store order z, x, y as in the PS2 twin.
 void cMaterialPoint::GetWorldVel(Vector &out) const
 {
     if (f28 != 0) {
-        Vector zero;
-        zero.x = 0.0f;
-        zero.y = 0.0f;
-        zero.z = 0.0f;
-        out = zero;
+        out = Vector(0.0f, 0.0f, 0.0f);
         return;
     }
+    Vector rel = m_relPos;
     // The body is a cMobilePhysics (cAtomPhysics-derived per the oracle; that inheritance is not modelled
     // in MobilePhysics.h yet, hence the cast).
-    const cMobilePhysics *o = (const cMobilePhysics *)m_body;
-    float rx = m_relPos.x;
-    float ry = m_relPos.y;
-    float rz = m_relPos.z;
-    out.z = ry * o->m_angVel.x - rx * o->m_angVel.y;
-    out.x = rz * o->m_angVel.y - ry * o->m_angVel.z;
-    out.y = rx * o->m_angVel.z - rz * o->m_angVel.x;
-    out.x = out.x + o->m_vel.x;
-    out.y = out.y + o->m_vel.y;
-    out.z = o->m_vel.z + out.z;
+    const cMobilePhysics *body = (const cMobilePhysics *)m_body;
+    float velX = rel.z * body->m_angVel.y - rel.y * body->m_angVel.z;
+    float velY = rel.x * body->m_angVel.z - rel.z * body->m_angVel.x;
+    out.z = rel.y * body->m_angVel.x - rel.x * body->m_angVel.y;
+    out.x = velX;
+    out.y = velY;
+    out += body->m_vel;
 }
 
 // cMaterialPoint::GetWorldAcceleration(Vector&)  (OG 0x004ce1c0, 0x13f bytes; PS2

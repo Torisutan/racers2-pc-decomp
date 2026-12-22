@@ -398,18 +398,11 @@ void cWeaponsManager::WeaponIsStolen(cLegoWeapon* weapon, cLegoRacer* racer)
 // cWeaponsManager::GiveRacerStolenWeapon(cLegoWeapon*, cLegoRacer*)  (OG 0x00490250, 0x38 bytes)
 void cWeaponsManager::GiveRacerStolenWeapon(cLegoWeapon* weapon, cLegoRacer* racer)
 {
-    int n = m_numActive;
-    int i = 0;
-    if (n > 0) {
-        cLegoWeapon** p = &m_active[0].weapon;
-        do {
-            if (*p == weapon) {
-                m_active[i].racer = racer;
-                return;
-            }
-            i++;
-            p += 2;
-        } while (i < n);
+    for (int i = 0; i < m_numActive; i++) {
+        if (m_active[i].weapon == weapon) {
+            m_active[i].racer = racer;
+            return;
+        }
     }
 }
 

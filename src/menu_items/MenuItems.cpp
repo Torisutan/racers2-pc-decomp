@@ -677,39 +677,31 @@ void cNumberSelect::ConvertValueToText()
 // 0x004b3b70 = the cTextString::SetText(unsigned char*, int, float) ASCII overload. The third,
 // 0x0041b840, is cNumberSelect::ConvertValueToText (LR2.MAP).
 //
-// The bound fields are written EXACTLY as the OG reads them (+0x48 tested first, +0x4c second, +0x14 as
-// the wrap selector) rather than renamed to min/max: the two arms use +0x14 differently -- the low arm
-// treats it as a flag choosing +0x4c, while the high arm STORES it -- and inventing names for that
-// asymmetry would be guessing at meaning the bytes do not settle.
+// Statement shape from the PS2 twin (0x002aa890): past either limit the value wraps to the other one when f14 is
+// set, else it stays at the limit it passed.
 int cNumberSelect::Update(int &result, const sEdgeControlData &ec)
 {
     result = -1;
     int delta = UpdateArrows(ec, 1);
-    // EARLY RETURN, not a wrapping `if`: the OG's `jz` after UpdateArrows jumps straight to the shared
-    // epilogue, the same landing pad the unchanged-value test uses.
-    if (delta == 0)
-        return 0;
-
-    int oldv = m_value;
-    int lo   = m_lo;
-    int v    = delta + oldv;
-    m_value = v;
-    if (v < lo) {
-        m_value =
-            f14 ? m_hi : lo;
-    } else {
-        int hi = m_hi;
-        if (v > hi) {
-            int w = f14;
-            m_value = w ? w : hi;
+    if (delta != 0) {
+        int oldValue = m_value;
+        m_value += delta;
+        if (m_value < m_lo) {
+            if (f14)
+                m_value = m_hi;
+            else
+                m_value = m_lo;
+        } else if (m_value > m_hi) {
+            if (f14)
+                m_value = m_lo;
+            else
+                m_value = m_hi;
         }
-    }
-    int nv = m_value;
-    if (nv != oldv) {
-        ConvertValueToText();
-        m_text->SetText(
-            (unsigned char *)m_buf, 1, 0.0f);
-        result = 3;
+        if (m_value != oldValue) {
+            ConvertValueToText();
+            m_text->SetText((unsigned char *)m_buf, 1, 0.0f);
+            result = 3;
+        }
     }
     return 0;
 }
