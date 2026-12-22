@@ -1,6 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:FlameTrail.h", "claude-lead", null, "2026-12-22T15:40:30", "2026-12-22T18:10:30"]
-["hdr:RenderGroup.h", "claude-lead", null, "2026-12-22T15:41:16", "2026-12-22T18:11:16"]
-["hdr:Skidmark.h", "claude-lead", null, "2026-12-22T15:40:33", "2026-12-22T18:10:33"]
-["src/effects/FlameTrail.cpp", "claude-lead", null, "2026-12-22T15:40:23", "2026-12-22T18:10:23"]
-["src/effects/Skidmark.cpp", "claude-lead", null, "2026-12-22T15:40:27", "2026-12-22T18:10:27"]

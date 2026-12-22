@@ -238,7 +238,8 @@ static inline float SupportFAbs(float value)
     return *(float *)&magnitude;
 }
 
-// PC 0x004c4200. Not matched (79.3 %): retail keeps one more float local (a stored 0.0f that it adds to support.x and .z).
+// PC 0x004c4200. Not matched (97.3 %): operand order where the position is added, and scheduling around the plane distance.
+// The support point is where the vertical line through pos meets the triangle's plane.
 int cTerrain2::GetSupportPoint(const Vector &pos, Vector &support, Vector &normal)
 {
     Vector local = pos;
@@ -287,11 +288,12 @@ int cTerrain2::GetSupportPoint(const Vector &pos, Vector &support, Vector &norma
     b -= corners[1];
     Vector plane;
     plane.CrossProduct(a, b);
-    if (SupportFAbs(plane.y) < 0.00001f)
+    Vector up(0.0f, 1.0f, 0.0f);
+    float slope = up.Dot(plane);
+    if (SupportFAbs(slope) < 0.00001f)
         return 0;
-    float distance = (plane.Dot(corners[0]) - plane.Dot(local)) / plane.y;
     support = local;
-    support += Vector(0.0f, distance, 0.0f);
+    support.AddScaled((plane.Dot(corners[0]) - local.Dot(plane)) / slope, up);
     plane.Normalise();
     normal = plane;
     support *= *m_physics->GetRotationMat();
