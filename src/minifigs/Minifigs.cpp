@@ -383,7 +383,7 @@ void cLegoMiniFig::SetNextBuilderAnim(char *anim, float speed, int head)
 }
 
 // cLegoMiniFig::SetupLegodudeFootsteps()  (OG 0x00450e70, 0x37d; PS2 0x00290f70) -- load the two footstep sounds and
-// lay out the two steps of the run. Same shape as cLegoBergRacer::SetupFootsteps; descriptor names [inferred].
+// lay out the two steps of the run. Same shape as cLegoBergRacer::SetupFootsteps; descriptors Step1 and Step2 (PS2 names).
 void cLegoMiniFig::SetupLegodudeFootsteps()
 {
     sWalkerFootsteps *fs = &skeleton->m_footsteps;
@@ -392,11 +392,11 @@ void cLegoMiniFig::SetupLegodudeFootsteps()
     cSoundInterface *sfx = cSoundInterface::GetSoundSystem(1);
 
     String24 &name = skeleton->m_objName;
-    static sInitSoundEffect MFSound1("MFStep1", "game data\\sounds\\footstep\\grass04.vag", name, 1);
-    static sInitSoundEffect MFSound2("MFStep2", "game data\\sounds\\footstep\\grass05.vag", name, 1);
+    static sInitSoundEffect Step1("MFStep1", "game data\\sounds\\footstep\\grass04.vag", name, 1);
+    static sInitSoundEffect Step2("MFStep2", "game data\\sounds\\footstep\\grass05.vag", name, 1);
 
-    sfx->SfxAddSound(&MFSound1, skeleton, 0);
-    sfx->SfxAddSound(&MFSound2, skeleton, 0);
+    sfx->SfxAddSound(&Step1, skeleton, 0);
+    sfx->SfxAddSound(&Step2, skeleton, 0);
 
     fs->sounds[0] = sfx->SfxGetSound(skeleton, &String24("MFStep1"));
     fs->sounds[1] = sfx->SfxGetSound(skeleton, &String24("MFStep2"));

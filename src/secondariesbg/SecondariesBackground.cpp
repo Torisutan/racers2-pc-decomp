@@ -182,57 +182,62 @@ cSecondaryBackGroundManager::cSecondaryBackGroundManager()
 int cSecondaryBackGroundManager::GetNextMenuBackGround()
 {
     int nextMenu = gTheGameManager.m_menuMgr->m_nextMenu;
-    if (gpRaceData->m_mode == 1 && nextMenu != 1)
-        return 1;
-    if (gpRaceData->m_storyActive)
-        return 1;
-    switch (nextMenu) {
-    case 1: return 0;
-    case 2: return 0;
-    case 3: return 1;
-    case 4: return 2;
-    case 5: return 3;
-    case 6: return 3;
-    case 7: return 3;
-    case 8: return 3;
-    case 9: return 3;
-    case 10: return 3;
-    case 0xb: return 3;
-    case 0xc: return 3;
-    case 0xd: return 3;
-    case 0xe: return 3;
-    case 0xf: return 3;
-    case 0x10: return 3;
-    case 0x11: return 3;
-    case 0x12: return 3;
-    case 0x13: return 1;
-    case 0x14: return 1;
-    case 0x15: return 1;
-    case 0x16: return 1;
-    case 0x17: return 1;
-    case 0x18: return 2;
-    case 0x19: return 0;
-    case 0x1a: return 0;
-    case 0x1b:
-    case 0x1c:
-    case 0x1d:
-    case 0x1e:
-    case 0x1f:
-    case 0x20:
-    case 0x21:
-    case 0x22:
-        switch (gpRaceData->m_gameMode) {
-        case 0:  return 0;
-        case 2:  return 0;
-        case 3:  return 3;
-        case 4:  return 3;
-        case 5:  return 2;
-        case -1: return 2;
-        default: return -1;
+    int background;
+    if (gpRaceData->m_mode == 1 && nextMenu != 1) {
+        background = 1;
+    } else if (gpRaceData->m_storyActive) {
+        background = 1;
+    } else {
+        switch (nextMenu) {
+        case 1: background = 0; break;
+        case 2: background = 0; break;
+        case 3: background = 1; break;
+        case 4: background = 2; break;
+        case 0x18: background = 2; break;
+        case 5: background = 3; break;
+        case 6: background = 3; break;
+        case 0x2b: background = 3; break;
+        case 0x2c: background = 3; break;
+        case 0x2a: background = 3; break;
+        case 7: background = 3; break;
+        case 8: background = 3; break;
+        case 0xd: background = 3; break;
+        case 0xe: background = 3; break;
+        case 0xf: background = 3; break;
+        case 0xa: background = 3; break;
+        case 0xb: background = 3; break;
+        case 0xc: background = 3; break;
+        case 9: background = 3; break;
+        case 0x10: background = 3; break;
+        case 0x11: background = 3; break;
+        case 0x12: background = 3; break;
+        case 0x13: background = 1; break;
+        case 0x14: background = 1; break;
+        case 0x15: background = 1; break;
+        case 0x16: background = 1; break;
+        case 0x17: background = 1; break;
+        case 0x19: background = 0; break;
+        case 0x1a: background = 0; break;
+        case 0x1b:
+        case 0x1c:
+        case 0x1d:
+        case 0x1e:
+        case 0x1f:
+        case 0x20:
+        case 0x21:
+        case 0x22:
+            switch (gpRaceData->m_gameMode) {
+            case 0:  background = 0; break;
+            case 5:  background = 2; break;
+            case 4:  background = 3; break;
+            case 3:  background = 3; break;
+            case 2:  background = 0; break;
+            case -1: background = 2; break;
+            default: background = -1; break;
+            }
+            break;
+        default: background = -1; break;
         }
-    case 0x2a: return 3;
-    case 0x2b: return 3;
-    case 0x2c: return 3;
-    default: return -1;
     }
+    return background;
 }

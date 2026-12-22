@@ -103,14 +103,8 @@ int cBonusAIObject::UpdateObject(float dt)
             PerceiveEnvironment();
 
         if (m_i1f8 & 1) {
-            Matrix *m = m_mobile->GetRotationMat();
             Vector heading;
-            float hx = m->m[2];
-            heading.x = hx;
-            float hy = m->m[5];
-            heading.y = hy;
-            float hz = m->m[8];
-            heading.z = hz;
+            m_mobile->GetRotationMat()->GetColumn(2, heading);
             m_supervisor->FindNextPoint(&m_section, &m_sectionNode, *m_mobile->GetPosition(), heading, 1, 0, 0);
         } else {
             Vector vel = m_mobile->m_vel;
@@ -327,7 +321,10 @@ void cBonusAIObject::Recovering()
     if (m_steeringDirection.GetLengthSquared() < 0.001f)
         m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);
     float dist = m_steeringDirection.Normalise();
-    if (dist < (node->rightWidth > node->leftWidth ? node->leftWidth : node->rightWidth))
+    float left = node->leftWidth;
+    float right = node->rightWidth;
+    float width = left < right ? node->leftWidth : node->rightWidth;
+    if (dist < width)
         m_cutSceneDone = 1;
     m_recoverTime += cMobilePhysics::DeltaTime;
     if (m_recoverTime > 5.0f)

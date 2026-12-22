@@ -439,22 +439,21 @@ void cStoryManager::InformRaceResult(cLegoRacer* racer)
                 if (minWorld != -1)
                     m_current.m_targetJumpPoint = minWorld + 8;
             }
-            int val;
+            int car = -1;
             if (RaceData()->m_world == 2)
-                val = 0xf;
+                car = 0xf;
             else if (RaceData()->m_world == 4)
-                val = 0x25;
-            else
-                goto tail;
-            m_current.m_carLock.UnlockCar(val);
-            gpGameData->m_runtimeCarLock.Merge(m_current.m_carLock);
+                car = 0x25;
+            if (car >= 0) {
+                m_current.m_carLock.UnlockCar(car);
+                gpGameData->m_runtimeCarLock.Merge(m_current.m_carLock);
+            }
         }
     } else {
         cGoldenBrickAwards* ga = &m_current.m_goldenBricks;
         if (ga->HasGoldenBrickRace(RaceData()->m_world, RaceData()->m_track) == 0)
             ga->AwardGoldenBrickRace(RaceData()->m_world, RaceData()->m_track);
     }
-tail:
     if (RaceData()->m_world == 0) {
         int s = m_current.m_scriptSel;
         if (s >= 3 && s <= 6 && RaceData()->m_track == s - 2) {

@@ -246,7 +246,9 @@ void cCarAIObject::Recovering()
         if (m_steeringDirection.GetLengthSquared() < 0.001f)
             m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);
         float dist = m_steeringDirection.Normalise();
-        float width = node->rightWidth > node->leftWidth ? node->leftWidth : node->rightWidth;
+        float left = node->leftWidth;
+        float right = node->rightWidth;
+        float width = left < right ? node->leftWidth : node->rightWidth;
         if (dist < width) {
             m_state = 1;
             m_stuckTimer = 0.0f;
@@ -522,10 +524,7 @@ static inline float GetCriticalRandFloat(cRandomWrapper *random)
 // Arm the nemesis weapon when the AI holds one (+0x308): set bit 3 of the flag byte @+0x5d, then schedule
 // the release time into +0x2e4. With `fire` clear that is a flat 0.1f; otherwise it is
 // (m_ReleaseTime - 1.0f) + v*4.0f, where v is a random value in [-range, +range] and range = 1.0f - (+0x24c).
-// BODY-CONFIRMED vs the PS2 twin, which also shows what the PC INLINES: the twin calls
-// rand__11cRandqfloatFv, while the PC expands the LCG in place -- state = mult*state + inc, then the
-// mantissa trick (mask & state) | bias reinterpreted as a float in [1,2). Reproduced with the same
-// unsigned-int indexing + union idiom Random.h prescribes and cScriptActor::SetNextExpression already uses.
+// The PS2 twin calls cRandqfloat::rand for the draw; the PC expands it.
 // The 0.1f store is an INTEGER move of the bit pattern (IntConstants' DAT_005320b4), matching the OG.
 // The OG loads 0x00533838 = cWeaponNemesis::m_ReleaseTime (6.0), as the PS2 twin says (mapping in WeaponNemesis.h).
 void cCarAIObject::UseNemesis(int fire)
@@ -536,18 +535,10 @@ void cCarAIObject::UseNemesis(int fire)
             m_weaponTimerBits = DAT_005320b4;   // 0.1f, stored as its bit pattern
             return;
         }
-        float hi = 1.0f - m_skill;
+        float range = 1.0f - m_skill;
         cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-        float v = -hi;
-        if (random->m_randomEnabled != 0) {
-            cRandqfloat *stream = &random->a0;
-            unsigned int s = stream->m_mult * stream->m_state + stream->m_inc;
-            stream->m_state = s;
-            union { unsigned int u; float f; } bits;
-            bits.u = (stream->m_mask & s) | stream->m_biasBits;
-            v = (bits.f - 1.0f) * (hi - v) + v;
-        }
-        m_weaponTimer = v * 4.0f + (cWeaponNemesis::m_ReleaseTime - 1.0f);
+        float delay = random->GetCriticalRandFloat(-range, range) * 4.0f;
+        m_weaponTimer = cWeaponNemesis::m_ReleaseTime - 1.0f + delay;
     }
 }
 #include "WeaponsManager.h"   // cWeaponsManager::DoesRacerHaveAWeapon + g_weaponsManager @0x005544a4
@@ -752,68 +743,18 @@ int cCarAIObject::DoCheckpointInteraction()
 {
     int   commit = 0;
 
-    // The OG RE-READS the mobile out of this+0x58 at every use (mov eax,[esi+88] before each vcall)
-    // rather than holding it in a register. Hoisting it into a local costs two extra callee-saved
-    // registers -- the OG saves only ESI and EDI, a hoisted version saves EBX, EBP, ESI and EDI.
-    // The standing read-more-than-once-is-a-LOCAL lever runs the OTHER WAY here; the OG is the arbiter.
-    // FALSIFIED 2026-09-04 (tick 169): constructing these from three float args --
-    // `Vector myRight(m[2], m[5], m[8]);` -- to force the components through the FPU made things WORSE,
-    // 64.2 -> 58.9 percent, and broke control flow from a perfect 100 to 65.1. The member-by-member
-    // assignment below is the shape that keeps the branch spine exact. Do not re-try the ctor form.
-    Matrix *m = m_mobile->GetRotationMat();
-    // FIXED 2026-09-02 (tick 187), from a BANKED instance rather than a guess: copying through a NAMED
-    // FLOAT LOCAL is what makes VC6 route a float assignment through the FPU (fld/fstp) instead of an
-    // integer bit-copy. Found in the byte-matched cSplineSkeleton::SetSplineAndSkeleton 0x004d64d0, and
-    // proved on cWalkerSkeleton::SetForwardDirFromQuat 0x00452a40, which went 62.5% -> BYTE-IDENTICAL.
     Vector myRight;
-    float rx = m->m[2];
-    myRight.x = rx;
-    float ry = m->m[5];
-    myRight.y = ry;
-    float rz = m->m[8];
-    myRight.z = rz;
-    m = m_mobile->GetRotationMat();
+    m_mobile->GetRotationMat()->GetColumn(2, myRight);
     Vector fwd;
-    float fx = m->m[1];
-    fwd.x = fx;
-    float fy = m->m[4];
-    fwd.y = fy;
-    float fz = m->m[7];
-    fwd.z = fz;
+    m_mobile->GetRotationMat()->GetColumn(1, fwd);
 
-    // The OG re-reads the checkpoint out of this+0x284 at EVERY use -- five `mov ecx,[esi+644]` in the
-    // body -- and pushes only ESI and EDI. Holding it in a local costs a third callee-saved register.
-    Vector *p = m_tracked->GetPosition();
-    Vector toCp;
-    // A WHOLE-STRUCT COPY, and that is the simple explanation for the integer movs. Tick 187 recorded
-    // this as "matrix-element copies use the FPU, Vector-component copies do not"; tick 188 refines it.
-    // Writing the three components through named float locals emits fld/fstp and is WRONG here -- the OG
-    // uses mov ecx,[eax] at [#28]. Writing `toCp = *p` gives byte-identical output to three plain member
-    // assignments and says what the code MEANS: a Vector copy, which VC6 does with integer moves.
-    // The matrix-column extractions above are NOT struct copies -- they gather a stride-3 column -- which
-    // is why they need the named float local to reach the FPU.
-    toCp = *p;
-    p = m_mobile->GetPosition();
-    toCp.x = toCp.x - p->x;
-    toCp.y = toCp.y - p->y;
-    toCp.z = toCp.z - p->z;
+    Vector toCp = *m_tracked->GetPosition();
+    toCp -= *m_mobile->GetPosition();
 
     if (((cAIObject *)this)->FindQuadrant(myRight, toCp, fwd) == 0) {
-        Matrix *cm = m_tracked->GetRotationMat();
         Vector cpRight;
-        float crx = cm->m[2];
-        cpRight.x = crx;
-        float cry = cm->m[5];
-        cpRight.y = cry;
-        float crz = cm->m[8];
-        cpRight.z = crz;
-        cm = m_tracked->GetRotationMat();
-        float cfx = cm->m[1];
-        fwd.x = cfx;
-        float cfy = cm->m[4];
-        fwd.y = cfy;
-        float cfz = cm->m[7];
-        fwd.z = cfz;
+        m_tracked->GetRotationMat()->GetColumn(2, cpRight);
+        m_tracked->GetRotationMat()->GetColumn(1, fwd);
         if (m_forwards != 0) {
             cpRight.x = -cpRight.x;
             cpRight.y = -cpRight.y;
@@ -824,27 +765,8 @@ int cCarAIObject::DoCheckpointInteraction()
         toMe.y = -toCp.y;
         toMe.z = -toCp.z;
         if (((cAIObject *)this)->FindQuadrant(cpRight, toMe, fwd) == 0) {
-            // PARKED AT 99.3% (149 v 149, CF 100%, LOGIC 0). The only residual is ONE INSTRUCTION OF
-            // SCHEDULING: the OG issues the checkpoint re-load mov ecx,[esi+644] between the at.x store
-            // and the at.y load, filling the slot the moment ecx frees; ours issues mov edx,[eax+4]
-            // there and the re-load one instruction later.
-            // FALSIFIED 2026-09-02 (tick 189), both measured, both left it at exactly 99.3% with an
-            // identical composition: (1) copy-INITIALISATION `Vector at = *p;` instead of default-construct
-            // then assign -- kept anyway, it is the clearer spelling; (2) a FRESH variable for this
-            // GetPos result instead of reusing `p`. Source-level shape does not move this schedule.
-            p = m_tracked->GetPosition();
-            Vector at = *p;
-            // The OG both PUSHES the radius and stores it to a stack slot (mov eax,edx / push eax with
-            // mov [esp+8],edx alongside) -- that spare slot is the one 4-byte local our frame lacks
-            // (ours sub esp,72 vs the OG's 76). A named local gives it a home; passing the read
-            // inline as an rvalue does not. NB the returned float is NOT spilled: the OG keeps it on
-            // the x87 stack across both compares and drops it with fstp st(0).
-            // FOUR pointer hops, not three. The OG chain is mov ecx,[esi+644] / mov edx,[ecx+4] /
-            // mov eax,[edx+72] / mov ecx,[eax+8] / mov edx,[ecx+8] -- an extra deref at the end that an
-            // earlier reading of this row missed, and which only showed up once everything ahead of it
-            // matched and the diff pointer moved this far down.
-            float radius = m_tracked->m_owner->m_renderObject->m_model->m_radius;
-            float v = ((cAIObject *)this)->ApproxCollisionPredict(at, radius);
+            Vector at = *m_tracked->GetPosition();
+            float v = ((cAIObject *)this)->ApproxCollisionPredict(at, m_tracked->m_owner->m_renderObject->m_model->GetRadius());
             if (v <= g_one52f2d0 && v < g_pt8_52f3f8)
                 return 0;
             commit = 1;

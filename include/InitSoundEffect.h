@@ -34,8 +34,7 @@ struct sInitSoundEffect {
         m_valueFC = valueFC; m_value100 = value100; m_value104 = value104;
         m_value108 = value108; m_value10C = value10C; m_value110 = value110;
         m_flags114 = flags114;
-        if (group) m_group = *group;
-        else m_group = String24("Empty");
+        m_group = group ? *group : String24("Empty");
     }
     // No destructor: VC6 registers an atexit stub (a bare `ret`, PC 0x0043e970) for every function-local
     // static that has a constructor. The file-scope objects (FlyInit 0x0048ce60...) register none.

@@ -62,14 +62,13 @@ struct cControlInterface {
     // Those methods are still DEFINED there, against a local cRandSeedView, not here.
     // The volatile members are the ones the poll thread shares (cController::state too). Retail reads field4 anew for every use
     // (0x004b85cc, 0x004b85d3, 0x004b85fd in PollInputDevices) and loads field64 before each compare, while the plain field68
-    // is compared in memory (0x004b83ec in ReadController). field18 rests on less: in Restart the load of the controller count
-    // at 0x004b7cad does not move in front of the store to it.
+    // is compared in memory (0x004b83ec in ReadController).
     volatile int    field4;      // +0x04  last captured or loaded sample cell; -1 before the first poll
     unsigned        field8;      // +0x08  timing: tick scale (ticks per second)
     unsigned        fieldC;      // +0x0c  timing: seed divisor (Seed() = ticks / this / +1)
     int             count;       // +0x10
     int             field14;     // +0x14
-    volatile int    field18;     // +0x18  current physics tick for the reader
+    int             field18;     // +0x18  current physics tick for the reader
     int             field1c;     // +0x1c  input delay in cells for network reads
     float           field20;     // +0x20  frame scale: PollInputDevice reads it and the next one as floats
     float           field24;     // +0x24  frame scale
@@ -84,11 +83,7 @@ struct cControlInterface {
     // +0x6c..+0x83 [inferred name]: the GetTime snapshot SetPaused(1) takes (PC 0x004b8f40 passes this+0x6c to
     // GetTime); GetTime reports its elapsed fields while field64 == 1, SetPaused(0) moves the start by the pause.
     cPhysicsTimeInfo m_pausedTime;
-    sPhysicsTime    m_startTime; // +0x84  timing: recorded start [inferred]
-    int             field8c;     // +0x8c
-    int             field90;     // +0x90
-    int             field94;     // +0x94  timing: recorded start, ticks
-    int             field98;     // +0x98
+    cPhysicsTimeInfo m_startTime;        // +0x84  recorded start; GetTime subtracts its time and its ticks [inferred]
     cPhysicsTimeInfo m_stopWatchStart;   // +0x9c [inferred]
     cPhysicsTimeInfo m_stopWatchTime;    // +0xb4 [inferred]
 
@@ -102,7 +97,7 @@ struct cControlInterface {
     // PS2 __ct__17cControlInterfacev 0x00202530; inlined into the start-up code of ControlInterface on PC.
     cControlInterface()
         : field4(-1), field8(0), fieldC(0), count(0), field14(0), field18(0), field20(0.1f), field24(0.1f), field28(2),
-          field64(0), field68(0), field8c(0), field90(0), field94(0), field98(0)
+          field64(0), field68(0)
     {
         for (int i = 0; i < 12; i++)
             controllers[i] = 0;

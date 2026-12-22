@@ -416,11 +416,10 @@ void cSkeleton::CalculateHeadPoint(float dt)
                 m_headFlags &= ~1;
                 m_headBlend = 0.0f;
             }
-            float blend = m_headBlend;
-            if (blend < 1.0f) {
+            if (m_headBlend < 1.0f) {
                 Quaternion from = head->localRotation;
                 Quaternion to = m_headLook;
-                headRot.LinearInterpolatation(from, to, blend);
+                headRot.LinearInterpolatation(from, to, m_headBlend);
                 m_headBlend += dt;
             } else {
                 headRot = head->localRotation;
@@ -436,7 +435,8 @@ void cSkeleton::CalculateHeadPoint(float dt)
 
         head->localRotation = headRot;
         head->CalcBonePos();
-        m_headLastLook = m_headLook = headRot;
+        m_headLook = headRot;
+        m_headLastLook = headRot;
     }
 }
 

@@ -350,14 +350,10 @@ void *cMemorySystem::GetMemory(unsigned size, char *name)
     EnterFunction();
     unsigned aligned = (size + 15) & ~15u;
     void *p = InternalMalloc(aligned, 0);
-    if (cApplication::GetApp()->IsEditor()) {   // slot 5 (+0x14)
-        if (p != 0) goto done;
+    if (cApplication::GetApp()->IsEditor() && p == 0)
         EngineError("Out of memory");
-    } else {
-        if (p != 0) goto done;
-    }
-    EngineErrorf(g_oomMallocFmt549af8, aligned);
-done:
+    if (p == 0)
+        EngineErrorf(g_oomMallocFmt549af8, aligned);
     ExitFunction();
     return p;
 }
@@ -452,14 +448,10 @@ void *cMemorySystem::GetMemoryHigh(unsigned size, char *name)
     EnterFunction();
     unsigned aligned = (size + 15) & ~15u;
     void *p = InternalMalloc(aligned, 1);
-    if (cApplication::GetApp()->IsEditor()) {   // slot 5 (+0x14)
-        if (p != 0) goto done;
+    if (cApplication::GetApp()->IsEditor() && p == 0)
         EngineError("Out of memory");
-    } else {
-        if (p != 0) goto done;
-    }
-    EngineErrorf(g_oomMallocFmt549af8, aligned);
-done:
+    if (p == 0)
+        EngineErrorf(g_oomMallocFmt549af8, aligned);
     ExitFunction();
     return p;
 }

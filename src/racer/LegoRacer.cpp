@@ -352,14 +352,10 @@ int cLegoRacer::CanHaveShield()
 // cLegoRacer::IsStealthy()  (OG 0x0044b0a0, 0x30 bytes; PS2 0x0028c360) — the racer is stealthy when it holds an
 // active weapon (via the weapons manager) whose type @+0x180 is 7 (stealth) and whose state @+0x184 is 5 (live).
 // Body-confirmed == PS2 IsStealthy (weapon lookup, ==7 gate, ==5 state test).
-// REIMPLEMENTED FLOOR (skeleton 90.9%, CF 100%, all 5 backends + `me`-local source shape): the ONLY divergence is
-// the this-pointer setup for the DoesRacerHaveAWeapon call — the OG materialises `this` early (`mov eax,ecx; push
-// eax` before loading the mgr into ecx), while every vendored VC6 pushes ecx directly (`this` is dead after the
-// call, so it is not kept live; the byte-matching sibling GetCinematicInterestRating USES this after the call,
-// which is what forces the eax form there). this-in-ecx scheduling floor; functionally exact. Not blessed.
 int cLegoRacer::IsStealthy()
 {
-    cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon((cLegoRacer *)this);
+    cWeaponsManager *weapons = gTheGameManager.m_weaponsMgr;
+    cLegoWeapon *w = weapons->DoesRacerHaveAWeapon(this);
     if (w == 0)
         return 0;
     if (w->m_kind != 7)

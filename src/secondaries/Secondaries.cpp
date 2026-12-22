@@ -1127,7 +1127,10 @@ void cSecondaryManager::LoadSounds(int mode)
 {
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
     for (int i = 0; i < 10; i++) {
-        if (mode == 0 && i >= 5 && i <= 9) {
+        int load = 1;
+        if (mode == 0 && i >= 5 && i <= 9)
+            load = 0;
+        if (load == 0) {
             m_sounds[i] = 0;
         } else {
             sFileName file(SecSoundFiles[i]);

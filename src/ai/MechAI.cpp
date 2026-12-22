@@ -275,14 +275,8 @@ void cMechAIObject::DecideWhereToGo(float dt)
 
     Vector dir;
     if (m_state == 1) {
-        Matrix *m = m_mobile->GetRotationMat();
         Vector heading;
-        float hx = m->m[2];
-        heading.x = hx;
-        float hy = m->m[5];
-        heading.y = hy;
-        float hz = m->m[8];
-        heading.z = hz;
+        m_mobile->GetRotationMat()->GetColumn(2, heading);
         if (m_supervisor->m_i58 > 0 && m_section)
             m_supervisor->GetAverageCurve(&m_section, &m_sectionNode, *m_mobile->GetPosition(), m_lineDirection, dir,
                                           0, heading);
@@ -292,14 +286,8 @@ void cMechAIObject::DecideWhereToGo(float dt)
         dir = m_steeringDirection;
     }
 
-    Matrix *m = m_mobile->GetRotationMat();
     Vector axis;
-    float ax = m->m[2];
-    axis.x = ax;
-    float ay = m->m[5];
-    axis.y = ay;
-    float az = m->m[8];
-    axis.z = az;
+    m_mobile->GetRotationMat()->GetColumn(2, axis);
     axis.y = 0.0f;
     dir.y = 0.0f;
     if (dir.GetLengthSquared() < 0.001f)
@@ -309,25 +297,19 @@ void cMechAIObject::DecideWhereToGo(float dt)
     axis.Normalise();
     dir.Normalise();
 
-    float alignment = dir.y * axis.y + dir.x * axis.x + dir.z * axis.z;
+    float alignment = axis.y * dir.y + axis.x * dir.x + axis.z * dir.z;
     if (alignment > 1.0f)
         alignment = 1.0f;
-    else if (alignment < -1.0f)
+    if (alignment < -1.0f)
         alignment = -1.0f;
     float steer = (float)sqrt(1.0f - alignment);
 
-    m = m_mobile->GetRotationMat();
-    float rx = m->m[0];
-    axis.x = rx;
-    float ry = m->m[3];
-    axis.y = ry;
-    float rz = m->m[6];
-    axis.z = rz;
+    m_mobile->GetRotationMat()->GetColumn(0, axis);
     axis.y = 0.0f;
     if (axis.GetLengthSquared() < 0.001f)
         axis = Vector(1.0f, 0.0f, 0.0f);
     axis.Normalise();
-    if (dir.y * axis.y + dir.x * axis.x + dir.z * axis.z < 0.0f)
+    if (axis.y * dir.y + axis.x * dir.x + axis.z * dir.z < 0.0f)
         steer = -steer;
 
     if (m_state == 1 && node) {
@@ -535,23 +517,17 @@ int cMechAIObject::DoObstacleAvoid()
         return 0;
 
     Vector target = *m_tracked->GetPosition();
-    float urgency = m_tracked->m_owner->m_occlRadius;
-    float time = ApproxCollisionPredict(target, urgency);
+    float radius = m_tracked->m_owner->m_occlRadius;
+    float time = ApproxCollisionPredict(target, radius);
     if (time > 1.0f)
         return 0;
 
-    urgency = 1.0f - time;
+    float urgency = 1.0f - time;
     target = *m_tracked->GetPosition();
     target -= *m_mobile->GetPosition();
 
-    Matrix *m = m_mobile->GetRotationMat();
     Vector heading;
-    float hx = m->m[2];
-    heading.x = hx;
-    float hy = m->m[5];
-    heading.y = hy;
-    float hz = m->m[8];
-    heading.z = hz;
+    m_mobile->GetRotationMat()->GetColumn(2, heading);
 
     Vector dir;
     if (m_state == 1 && m_supervisor->m_i58 > 0 && m_section)
@@ -566,9 +542,8 @@ int cMechAIObject::DoObstacleAvoid()
     side.Normalise();
     float angle = (dir.x * side.x + dir.y * side.y + dir.z * side.z < 0.0f) ? -(AvoidTurnAngle * (PI * (1.0f / 180.0f)))
                                                                            : AvoidTurnAngle * (PI * (1.0f / 180.0f));
-    float turn = urgency * 0.5f;
-    turn += 0.5f;
-    RotVectorAroundAnAxis(dir, up, turn * angle, 0);
+    float half = urgency / 2.0f;
+    RotVectorAroundAnAxis(dir, up, angle * (0.5f + half), 0);
 
     m_steeringDirection = dir;
     m_state = 2;

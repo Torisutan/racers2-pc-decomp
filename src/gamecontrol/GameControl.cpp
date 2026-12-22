@@ -1434,7 +1434,7 @@ int cGameManager::UpdateObject(float dt)
         }
         m_stateStarted = 0;
         LoadWorld();
-        int mirrored = (m_secondaryMgr->m_cheatDetector->activeCheats >> 11) & 1;
+        int mirrored = (m_secondaryMgr->m_cheatDetector->activeCheats & 0x800) != 0;
         gpRenderer->SetMirrored(mirrored);
         g_controlInterface->field68 = mirrored;
         break;

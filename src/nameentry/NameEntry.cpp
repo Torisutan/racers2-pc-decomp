@@ -414,31 +414,38 @@ int cNameEntry::Update(int &result, const sEdgeControlData &ec)
         if (col != m_cursorCol)
             result = 3;
     } else if ((ec.buttonEdge & 1) || (leftClick != 0 && m_mouseRow == m_cursorRow && m_mouseCol == m_cursorCol)) {
+        int addChar = 1;
         if (m_cursorRow == 5) {
             switch (m_cursorCol) {
+            case 0:
+                break;
             case 1:
+                addChar = 0;
                 if (m_player != 0) {
                     RemoveNameChar();
                     result = 1;
                 } else {
                     result = 2;
                 }
-                goto pressed;
+                break;
             case 2:
+                addChar = 0;
                 if (m_player != 0) {
                     m_nameValid = 1;
                     result = 0;
                 } else {
                     result = 2;
                 }
-                goto pressed;
+                break;
             }
         }
-        result = 0;
-        AddNameChar(m_cursorRow, m_cursorCol);
-        if (m_player >= 8) {
-            row = 5;
-            col = 2;
+        if (addChar != 0) {
+            result = 0;
+            AddNameChar(m_cursorRow, m_cursorCol);
+            if (m_player >= 8) {
+                row = 5;
+                col = 2;
+            }
         }
     } else if ((ec.buttonEdge & 0x202) || rightClick != 0) {
         result = 1;
@@ -447,7 +454,6 @@ int cNameEntry::Update(int &result, const sEdgeControlData &ec)
         CheckForKeyboardTyping(result, row, col);
     }
 
-pressed:
     if (result != -1) {
         if (m_player >= 8 && (row != 5 || col == 0)) {
             result = 2;

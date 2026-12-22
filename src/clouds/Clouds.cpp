@@ -77,15 +77,6 @@ void *cRegisterClouds::MakeGameObj(int version, void *initData)
 // no value left on the stack across a branch. The only frame slot is the one float the OG makes with
 // `push ecx`.
 //
-// THE ARITHMETIC FORMS ARE READ OFF THE LISTING, and they are deliberately asymmetric:
-//   * `w + w` -- the OG emits `fadd st0,st0` (self-add), NOT a multiply. Writing `w * 2.0f` would fetch a
-//     pooled 2.0f and emit fmul. The PS2 decompiler renders it as `* 2.0`; that is a rendering artifact.
-//   * the WRAP-UP is compound (`p[0] += span`) -- VC6 loads the RHS first, matching `fld span; fadd [edx]`;
-//   * the WRAP-DOWN is explicit (`p[0] = p[0] - span`) -- the explicit form loads x first, matching
-//     `fld [edx]; fsub span`. Using `-=` there would flip the operand order.
-//   * comparisons follow the `fld A; fcomp B` + `test ah,0x41` rule = source `A > B`, so the guards are
-//     written `-halfWidth > p[0]` and `p[0] > halfWidth`, not the reversed forms the twin prints.
-//
 // The half-width at +0xb8 is RE-READ for all four comparisons (the OG reloads `[ecx+0xb8]` every time) and
 // the loop bound at +0x1dc is RE-READ at the bottom -- neither is cached.
 int cClouds::UpdateObject(float dt)
@@ -93,22 +84,18 @@ int cClouds::UpdateObject(float dt)
     float span = m_init.m_halfWidth + m_init.m_halfWidth;
     cCloud *c = m_clouds;
 
-    for (int i = 0; i < m_numClouds; i++) {
-        c->m_pos.x += c->m_vel.x;
-        c->m_pos.y += c->m_vel.y;
-        c->m_pos.z += c->m_vel.z;
+    for (int i = 0; i < m_numClouds; i++, c++) {
+        c->m_pos += c->m_vel;
 
-        if (-m_init.m_halfWidth > c->m_pos.x)
+        if (c->m_pos.x < -m_init.m_halfWidth)
             c->m_pos.x += span;
         else if (c->m_pos.x > m_init.m_halfWidth)
-            c->m_pos.x = c->m_pos.x - span;
+            c->m_pos.x -= span;
 
-        if (-m_init.m_halfWidth > c->m_pos.z)
+        if (c->m_pos.z < -m_init.m_halfWidth)
             c->m_pos.z += span;
         else if (c->m_pos.z > m_init.m_halfWidth)
-            c->m_pos.z = c->m_pos.z - span;
-
-        c++;
+            c->m_pos.z -= span;
     }
 
     return 0;

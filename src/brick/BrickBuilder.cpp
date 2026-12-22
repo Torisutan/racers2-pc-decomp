@@ -250,29 +250,35 @@ void cBrickManager::Update(float dt, struct sEdgeControlData &edge)
 //   ps2_name : cBrickManager::ChangeBrickToNewUniqueBlock(int,int)  [PS2 0x2be300]
 //   golden   : (none)
 // ===========================================================================
-// Authored comment block [VERBATIM, 12 lines] corpus frag 961 abs_off 3698250 gives the
-// semantics; seven source lines survive from a grep of the file (corpus frag 969
-// abs_off 3743379, lines 653-688). Together they pin the shape but NOT the whole body:
-//   653: // Three rejects: the block index must be in range (count at uniqueBlocks+0x27a0c), the block must be
-//   665:     if (id >= *(int *)((char *)uniqueBlocks + 0x27a0c))
-//   667:     if (uniqueBlocks->IsBlockActive(id) == 0)
-//   671:     cModel *model = uniqueBlocks->GetUniqueModel(id, rotation);
-//   674:         if (*(int *)((char *)uniqueBlocks + id * 0x13c + 0x284) != 0)
-//   676:     } else if (*(int *)((char *)uniqueBlocks + id * 0x13c + 0x284) == 0) {
-//   688:     char *rec = (char *)uniqueBlocks + id * 0x13c + rotation * 0x28;
-// Return type is int and the row is explicit: the OG sets EAX on every path (0 on the
-// three early rejects, 1 on success) -- include/BrickBuilder.h carries that correction.
-/* TODO(0x004016c0) -- no surviving body; golden target is NONE (floored REIMPLEMENTED) */
-#if 0   /* DISABLED BY THE LOCK HOLDER 2026-10-17: an empty-brace stub is not a body -- MSVC6 makes
-           C4716 "must return a value" an ERROR, and inventing a return would fabricate behaviour.
-           Row 0x004016c0 (REIMPLEMENTED, golden NONE) is left DECLARED-ONLY: needs a Tier-2 re-derivation
-           from the OG slice at 0x004016c0 (0x168 B), for which the seven surviving source lines above are
-           the floor plan. Not done this run. */
+// Give the selected brick the model of block `id` in the given rotation and move it to that model's own offset.
+// Refused (0) when the block is out of range or not loaded, when the settled brick would become anything but a
+// chassis (block type 0), and when any other brick would become one.
 int cBrickManager::ChangeBrickToNewUniqueBlock(int id, int rotation)
 {
-    /* TODO(0x004016c0) -- body lost. re-derive 0x004016c0, 0x168 bytes; three early returns of 0, one return of 1 */
+    if (id >= uniqueBlocks->m_numModelBlocks)
+        return 0;
+    if (!uniqueBlocks->IsBlockActive(id))
+        return 0;
+
+    cLegoBrickObject *brick = currentBrick;
+    cModel *model = uniqueBlocks->GetUniqueModel(id, rotation);
+    if (brick == field_19c) {
+        if (uniqueBlocks->m_blocks[id].type != 0)
+            return 0;
+    } else {
+        if (uniqueBlocks->m_blocks[id].type == 0)
+            return 0;
+    }
+
+    brick->ChangeBrickModel(id, rotation, model);
+    Vector offset = brick->m_wireframePos;
+    offset *= -1.0f;
+    brick->MoveThisBrick(offset);
+    offset = uniqueBlocks->m_blocks[id].rot[rotation].seatOffset;
+    brick->MoveThisBrick(offset);
+    brick->m_wireframePos = offset;
+    return 1;
 }
-#endif
 
 // ===========================================================================
 // ROW 0x00401830  size 0x343  state IDENTIFIED

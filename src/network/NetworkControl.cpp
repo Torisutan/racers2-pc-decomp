@@ -178,16 +178,7 @@ int cNetworkControl::ConnectToServer(int idx)
 // cNetworkControl::NetworkRacerFinished(int)  (OG 0x00494d10, 0x69 bytes)
 void cNetworkControl::NetworkRacerFinished(int id)
 {
-    int i = 0;
-    sNetPlayer* rec = m_players;
-    do {
-        if (rec->m_id == id)
-            goto found;
-        i++;
-        rec++;
-    } while (i < 8);
-    i = -1;
-found:
+    int i = FindPlayer(id);
     if (m_netMode == 2)
         m_players[i].m_finished = 1;
     if (id == gpNetworkManager->GetLocalPlayerGameID()) {

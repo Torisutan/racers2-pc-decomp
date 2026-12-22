@@ -1896,23 +1896,15 @@ void cLegoCar::GetBackWheelPos(Vector &out)
 
 // 0x004438b0, 0x7e, `ret 4`. The average of the two wheels' Vector at +0xd4 -- reached by pointer
 // ARITHMETIC (`mov eax,[ecx+0x1c8]; add eax,0xd4`), never a second dereference.
-// THE `sub esp,0xc` FRAME IS ONE Vector (the 17x/18x lever): the second wheel's three floats are staged
-// into a real local, and the add and the halving are FUSED into one statement per component. 0x0052f408
-// round-trips as exactly 0.5f.
 void cLegoCar::GetBackWheelOffset(Vector &out)
 {
     // wheel+0xd4 = the wheel's physics subobject m_relPos (+0x58 + 0x7c): its offset from its parent.
     out = wheels[2]->m_relPos;
 
-    // ONE INSTRUCTION SHORT OF BYTE-IDENTICAL, AND IT IS PURE SCHEDULING. 38 vs 38, and the only diff is
-    // WHERE `mov ecx,[ecx+8]` (t.z's copy) lands: the OG interleaves it AFTER the `fmul [0.5]`, we emit
-    // it one slot earlier. Every other instruction, including the register choices, is identical.
-    // MEASURED: splitting this into `Vector t; t = *(...)` (copy-assign instead of copy-init) is INERT
-    // -- still 97.4%, same single swap. Left in the simpler form.
-    Vector t = wheels[3]->m_relPos;
-    out.x = (t.x + out.x) * 0.5f;
-    out.y = (t.y + out.y) * 0.5f;
-    out.z = (t.z + out.z) * 0.5f;
+    // The PS2 shows the body expanded in CalcWheeliePosOffset: the sum is stored, then halved.
+    Vector other = wheels[3]->m_relPos;
+    out += other;
+    out *= 0.5f;
 }
 
 // cLegoCar::CalcWheeliePosOffset(Vector&, Quaternion&)  (OG 0x00443930, 0xbf; PS2 0x002857a0, 476)
@@ -2051,26 +2043,17 @@ void cLegoCar::ProcessMessage(String24 &msg, void *param)
 
 // cCarShellManager::SetShellSize 0x00445560 (PS2 0x00287f60), declared-only in LegoCar.h until 42h.
 // `sqrt` is already declared + made intrinsic earlier in this TU (line ~1195) -- do NOT re-declare it.
-// The shell bounds live behind TWO loads -- *(this+0x14) then +0x10 -- and carry a centre Vector at +0
-// and an extent Vector at +0x30. Frame `sub esp,0x1c` = 28 = float + Vector + Vector exactly, which is
-// what pins these three locals. Both corners (centre-extent) and (centre+extent) are measured, the
-// LARGER squared length wins, and one `fsqrt` stores to +0x30. The register-squaring shape
-// (`fld st(0)`/`fmul st,st(1)`/`fld st(2)`/`fmul st,st(3)`/`faddp`/...) is the same idiom already
-// byte-matched in src/camera/CinematicOperator.cpp -- copied verbatim, z/y/x order included.
+// The radius of the shell box about the car's origin: the longer of centre - extent and centre + extent.
 void cCarShellManager::SetShellSize()
 {
     scOBox *b = m_shell->m_shape.m_boxes;   // the shell's (first) oriented box
     Vector ext = b->m_halfExtent;
-    Vector v = b->m_centre;
-    float dx = v.x - ext.x;
-    float dy = v.y - ext.y;
-    float dz = v.z - ext.z;
-    v = b->m_centre;
-    v.x += ext.x;
-    v.y += ext.y;
-    v.z += ext.z;
-    float minusSq = dz * dz + dy * dy + dx * dx;
-    float best = v.z * v.z + v.y * v.y + v.x * v.x;
+    Vector lower = b->m_centre;
+    lower -= ext;
+    Vector upper = b->m_centre;
+    upper += ext;
+    float minusSq = lower.GetLengthSquared();
+    float best = upper.GetLengthSquared();
     if (minusSq > best)
         best = minusSq;
     m_shellSize = (float)sqrt(best);

@@ -90,6 +90,14 @@ struct cRandomWrapper {
         b.u = (r.m_mask & r.m_state) | r.m_biasBits;
         return b.f - 1.0f;
     }
+    // [inferred] overload: a decision draw between `low` and `high`, always `low` while m_randomEnabled is clear.
+    // Inlined in cCarAIObject::UseNemesis 0x004590b0 (the PS2 twin calls cRandqfloat::rand here).
+    float GetCriticalRandFloat(float low, float high)
+    {
+        if (m_randomEnabled == 0)
+            return low;
+        return low + a0.GetScaledRand(high - low);
+    }
     // [inferred] overload: 0 up to `scale`; inlined in cWaterSheet::Drop 0x004f7690.
     float GetNonCriticalRandFloat(float scale) { return a1.GetScaledRand(scale); }
     unsigned int GetNonCriticalRandInt() { return b1.Rand(); }   // [inferred] name

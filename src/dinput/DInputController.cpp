@@ -194,24 +194,22 @@ int cGameController::ReadState(int)
                 g_lastHR = diDevice->Poll();
                 if (g_lastHR != 0) {
                     g_lastHR = diDevice->Acquire();
-                    if (g_lastHR != 0)
-                        goto done;
-                    g_lastHR = diDevice->Poll();
-                    if (g_lastHR != 0)
-                        goto done;
+                    if (g_lastHR == 0)
+                        g_lastHR = diDevice->Poll();
                 }
             }
-            g_lastHR = diDevice->GetDeviceState(sizeof(joyState), &joyState);
-            if (g_lastHR != 0) {
-                g_lastHR = diDevice->Acquire();
-                if (g_lastHR == 0)
-                    g_lastHR = diDevice->GetDeviceState(sizeof(joyState), &joyState);
+            if (g_lastHR == 0) {
+                g_lastHR = diDevice->GetDeviceState(sizeof(joyState), &joyState);
+                if (g_lastHR != 0) {
+                    g_lastHR = diDevice->Acquire();
+                    if (g_lastHR == 0)
+                        g_lastHR = diDevice->GetDeviceState(sizeof(joyState), &joyState);
+                }
             }
         } else {
             fmemset(&joyState, 0, sizeof(joyState));
         }
     }
-done:
     FitAxes();
     return 1;
 }

@@ -190,9 +190,10 @@ int cOcclusionDeterminer::CreateStaticInformation2(cTerrain2 &terrain, int gx, i
     cOcclusionGridInfo *target = &grids[0][(gz << m_rowShift) + gx];
     viewer->SetupCornersWithIncrement(viewerCorners, m_viewerIncrement);
     target->SetupCornersWithIncrement(targetCorners, m_cellIncrement);
-    float t;
     Vector hit;
     Vector normal;
+    int polygons;
+    float t;
     int from;
     for (from = 4; from < 8; from++) {
         int to;
@@ -211,19 +212,16 @@ int cOcclusionDeterminer::CreateStaticInformation2(cTerrain2 &terrain, int gx, i
     for (from = 4; from < 8; from++) {
         for (int to = 4; to < 8; to++) {
             t = 1.0f;
-            if (!terrain.RayOccluded(viewerCorners[from], targetCorners[to], t, hit, normal))
-                goto groundVisible;
-        }
-    }
-    return kOcclusionGroundHidden;
-
-groundVisible:
-    int polygons;
-    GetPolygons(terrain, gx, gz, polygons);
-    for (int polygon = 0; polygon < polygons; polygon++) {
-        for (int corner = 0; corner < 8; corner++) {
-            if (!IsPolygonBackFacing(polygon, viewerCorners[corner]))
-                return kOcclusionVisible;
+            if (!terrain.RayOccluded(viewerCorners[from], targetCorners[to], t, hit, normal)) {
+                GetPolygons(terrain, gx, gz, polygons);
+                for (int polygon = 0; polygon < polygons; polygon++) {
+                    for (int corner = 0; corner < 8; corner++) {
+                        if (!IsPolygonBackFacing(polygon, viewerCorners[corner]))
+                            return kOcclusionVisible;
+                    }
+                }
+                return kOcclusionGroundHidden;
+            }
         }
     }
     return kOcclusionGroundHidden;

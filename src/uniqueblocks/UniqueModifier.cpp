@@ -14,6 +14,7 @@
 #include "VertexBuffer.h"   // cVertexBuffer: Open/Close, SetVertex/SetNextVertex, GetVector() (slot 22)
 #include "Renderer.h"
 #include "StringConstants.h"
+#include "Texture.h"          // cTexture::m_name
 
 // cLegoUniqueBlocks::FindSeatPosition(int, int, Vector &, int)  (OG 0x00405cf0, 0x1db bytes; PS2 0x002bd770) -- where the
 // driver sits on a chassis block: the middle of the first group with the seat texture, at the height of its highest vertex.
@@ -114,90 +115,28 @@ int __cdecl FindStringInString(const char *haystack, const char *needle);   // 0
 // are attested rather than inferred: the pin-type test is "contains PIN but not PINK, or HOLE, or UND"
 // — the PINK exclusion is there to stop the colour name matching the stud name.
 
-// The render god-object @0x549dfc. Slot 69 (vtable +0x114) maps a texture id to its record; the name
-// starts 8 bytes in on PC (PS2 uses +4, and slot +0x11c — the PS2 = PC + 8 rule). Placeholder-virtual view.
-struct cUBRenderer {
-    virtual void q00(); virtual void q01(); virtual void q02(); virtual void q03(); virtual void q04();
-    virtual void q05(); virtual void q06(); virtual void q07(); virtual void q08(); virtual void q09();
-    virtual void q10(); virtual void q11(); virtual void q12(); virtual void q13(); virtual void q14();
-    virtual void q15(); virtual void q16(); virtual void q17(); virtual void q18(); virtual void q19();
-    virtual void q20(); virtual void q21(); virtual void q22(); virtual void q23(); virtual void q24();
-    virtual void q25(); virtual void q26(); virtual void q27(); virtual void q28(); virtual void q29();
-    virtual void q30(); virtual void q31(); virtual void q32(); virtual void q33(); virtual void q34();
-    virtual void q35(); virtual void q36(); virtual void q37(); virtual void q38(); virtual void q39();
-    virtual void q40(); virtual void q41(); virtual void q42(); virtual void q43(); virtual void q44();
-    virtual void q45(); virtual void q46(); virtual void q47(); virtual void q48(); virtual void q49();
-    virtual void q50(); virtual void q51(); virtual void q52(); virtual void q53(); virtual void q54();
-    virtual void q55(); virtual void q56(); virtual void q57(); virtual void q58(); virtual void q59();
-    virtual void q60(); virtual void q61(); virtual void q62(); virtual void q63(); virtual void q64();
-    virtual void q65(); virtual void q66(); virtual void q67(); virtual void q68();
-    virtual char *GetTextureRecord(int id);      // slot 69 -> vtable +0x114
-};
-// 0x00549dfc is the cRenderer god-object singleton. This TU's view type is kept (it encodes the slots
-// this consumer uses) but reaches the ONE canonical global by cast -- a cast-only view adds no symbol.
-struct cRenderer;
-
-// The object held at cRenderGroup+0x0c; slot 12 (vtable +0x30) is invoked when the name matches.
-// PS2 reaches it through a +4 secondary base (MI) and slot +0x38; PC has no such adjust.
-struct cUBRenderGroupOwner {
-    virtual void r00(); virtual void r01(); virtual void r02(); virtual void r03(); virtual void r04();
-    virtual void r05(); virtual void r06(); virtual void r07(); virtual void r08(); virtual void r09();
-    virtual void r10(); virtual void r11();
-    virtual int  NotifyUniquePin();              // slot 12 -> vtable +0x30
-};
-
-// cLegoUniqueBlocks::UniquePinTypeTextureExists(cRenderGroup*)  (OG 0x00405a00, 0xa5 bytes; PS2 0x002bd260,
-// 256B) — dead-this member (`this` is never touched; the OG still emits `ret 4` for the one pushed arg).
-// Find the render group's first EMPTY texture slot (records of 8 bytes from +0x1c, count as a SIGNED short
-// at +0x18), take that slot's id (@+4) or -1 if there is none, ask the renderer for its record, and test the
-// name 8 bytes in against the four fragments. Body-confirmed 1:1 against the twin.
-int cLegoUniqueBlocks::UniquePinTypeTextureExists(cRenderGroup *rg)
+// cLegoUniqueBlocks::UniquePinTypeTextureExists(cRenderGroup*)  (OG 0x00405a00, 0xa5 bytes; PS2 0x002bd260) --
+// whether the group's base texture is one of the pin types, by its name. Yields the group's vertex count, 0 if not.
+int cLegoUniqueBlocks::UniquePinTypeTextureExists(cRenderGroup *group)
 {
-    int id;
-    short count = (short)rg->m_textureBlends.m_count;
-    short i = 0;
-    while (i < count) {
-        if (rg->m_textureBlends.m_blends[i].m_mapType == 0) {
-            // No `rec` variable: the OG holds nothing across the loop and RECOMPUTES the slot address
-            // here, so this stays a separate join-point block the way the twin's goto does.
-            cTextureBlend *rec = &rg->m_textureBlends.m_blends[i];
-            id = rec != 0 ? rec->m_state.m_texture : -1;
-            goto have_id;
-        }
-        i++;
-    }
-    id = -1;
-have_id:
-    char *name = ((cUBRenderer *)gpRenderer)->GetTextureRecord(id) + 8;
+    cTextureBlend *blend = group->m_textureBlends.GetBlend(0);
+    int texture = blend != 0 ? blend->m_state.m_texture : -1;
+    char *name = gpRenderer->GetTexture(texture)->m_name;
     if ((FindStringInString(g_strPIN, name) && !FindStringInString(g_strPINK, name))
         || FindStringInString(g_strHOLE, name)
         || FindStringInString(g_strUND, name))
-        return ((cUBRenderGroupOwner *)rg->fc)->NotifyUniquePin();
+        return group->GetVertexBuffer()->GetNumVertices();
     return 0;
 }
 
-// cLegoUniqueBlocks::UniqueSeatPosTextureExists(cRenderGroup*)  (OG 0x00405ed0, 0x6e bytes; PS2 0x002bda10,
-// 188B) — the direct twin of UniquePinTypeTextureExists above: identical empty-slot scan, identical renderer
-// lookup, but a single "SEAT_POS" name test instead of the four-fragment pin predicate. Same dead-this
-// member shape and the same `goto` join point. NOTE this one is 110 bytes, i.e. BELOW the 129-512 medium
-// bucket — taken anyway because it is a clone of a just-matched sibling and closes the TU's predicate pair.
-int cLegoUniqueBlocks::UniqueSeatPosTextureExists(cRenderGroup *rg)
+// cLegoUniqueBlocks::UniqueSeatPosTextureExists(cRenderGroup*)  (OG 0x00405ed0, 0x6e bytes; PS2 0x002bda10) --
+// the same for the texture that marks a seat position.
+int cLegoUniqueBlocks::UniqueSeatPosTextureExists(cRenderGroup *group)
 {
-    int id;
-    short count = (short)rg->m_textureBlends.m_count;
-    short i = 0;
-    while (i < count) {
-        if (rg->m_textureBlends.m_blends[i].m_mapType == 0) {
-            cTextureBlend *rec = &rg->m_textureBlends.m_blends[i];
-            id = rec != 0 ? rec->m_state.m_texture : -1;
-            goto have_id;
-        }
-        i++;
-    }
-    id = -1;
-have_id:
-    if (FindStringInString(g_strSEAT_POS, ((cUBRenderer *)gpRenderer)->GetTextureRecord(id) + 8))
-        return ((cUBRenderGroupOwner *)rg->fc)->NotifyUniquePin();
+    cTextureBlend *blend = group->m_textureBlends.GetBlend(0);
+    int texture = blend != 0 ? blend->m_state.m_texture : -1;
+    if (FindStringInString(g_strSEAT_POS, gpRenderer->GetTexture(texture)->m_name))
+        return group->GetVertexBuffer()->GetNumVertices();
     return 0;
 }
 
@@ -381,6 +320,7 @@ void cLegoUniqueBlocks::GridAlignUniqueModel(sUniqueBlockData *data, int rotatio
     float cellsPerUnit = 1.0f / m_gridSize;
     cModel *model = data->rot[rotation].model;
     int count = model->m_detailLevels->groupCount;
+    int aligned = 0;
     Vector offset(0.0f, 0.0f, 0.0f);
     Vector low = data->rot[rotation].boundsMin;
     Vector size = data->rot[rotation].boundsMax;
@@ -425,15 +365,17 @@ void cLegoUniqueBlocks::GridAlignUniqueModel(sUniqueBlockData *data, int rotatio
             offset.x = x * m_gridSize;
             offset.y = y * m_gridHeight;
             offset.z = z * m_gridSize;
-            goto aligned;
+            aligned = 1;
+            break;
         }
     }
-    if (FloatToInt(size.x * cellsPerUnit) & 1)
-        offset.x = -(m_gridSize * 0.5f);
-    if (FloatToInt(size.z * cellsPerUnit) & 1)
-        offset.z = -(m_gridSize * 0.5f);
+    if (!aligned) {
+        if (FloatToInt(size.x * cellsPerUnit) & 1)
+            offset.x = -(m_gridSize * 0.5f);
+        if (FloatToInt(size.z * cellsPerUnit) & 1)
+            offset.z = -(m_gridSize * 0.5f);
+    }
 
-aligned:
     Vector seat;
     if (data->type == 0) {
         if (FindSeatPosition(data->index, rotation, seat, 0)) {

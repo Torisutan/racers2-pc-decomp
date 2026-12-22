@@ -333,14 +333,6 @@ void cCamera::StoreSubFrameState(const Vector &pos, const Quaternion &quat)
 // cCamera function in this size class left unaccounted for; corroborated by StoreSubFrameState above,
 // which stores the "old" position this differences against. A countdown at +0x348 suppresses the
 // calculation and decrements instead -- what you want for the first frames after a camera cut.
-// PARKED at 40.0% skeleton / 100% control-flow. ORDER TAKEN FROM THE OG: all THREE subtractions are
-// computed FIRST, and only THEN is the reciprocal formed and each component scaled. Next untried lever
-// is the single-base-pointer idiom (`add ecx,0x118`, reaching the old position as `[ecx-0x64]`). Note
-// there is NO binary Vector::operator-, so the 16-byte temp is not an operator return slot.
-// NEAR-OK 90.9: d is a COPY of m_pos (the OG's integer-mov copy into the 16-byte frame), differenced and
-// scaled in place, then assigned whole. Residual: VC6 here loads inv first for the y/z multiplies (operand
-// order only); compound/commuted forms don't move it. The d-copy-then-modify shape is unevidenced (PS2
-// 0x208980 is fully scalar).
 void cCamera::StoreCamVel()
 {
     if (m_velSuppress != 0) {
@@ -348,13 +340,8 @@ void cCamera::StoreCamVel()
         return;
     }
     Vector d = pos;
-    d.x = d.x - m_oldPos.x;
-    d.y = d.y - m_oldPos.y;
-    d.z = d.z - m_oldPos.z;
-    float inv = g_one52f2d0 / cMobilePhysics::DeltaTime;
-    d.x = d.x * inv;
-    d.y = d.y * inv;
-    d.z = d.z * inv;
+    d -= m_oldPos;
+    d *= 1.0f / cMobilePhysics::DeltaTime;
     m_vel = d;
 }
 

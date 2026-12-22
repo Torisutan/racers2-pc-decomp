@@ -128,12 +128,11 @@ cController *cControlInterface::GetController(void *owner, void *mode, int creat
 // Do not retain a controller pointer across that call: it can invalidate the slot.
 int cControlInterface::Restart(int arg)
 {
-    unsigned int r = LockControlInterface();
-    while (r == 0) {
-        r = LockControlInterface();
-    }
+    unsigned int r;
+    while ((r = LockControlInterface()) == 0)
+        ;
     field64 = 0;
-    field94 = 0;
+    m_startTime.m_ticks = 0;
     m_startTime.m_sec = 0;
     m_startTime.m_usec = 0;
     field18 = 0;
@@ -388,7 +387,7 @@ extern cClockView *GetClock_4b2960();   // 0x004b2960
 // cControlInterface::GetTime(cPhysicsTimeInfo&)  (OG 0x004b8460, 0xb3 bytes; thiscall, RET 4; PS2 0x0021d5f0) --
 // read the clock singleton's raw sec/usec, compute the total tick count = usec*scale/1e6 + sec*scale
 // (scale = field8), then EITHER (field64 == 1) report the frozen snapshot field74/78/80, OR compute the
-// elapsed delta since the recorded start (m_startTime, field94), normalising negative usec by borrowing whole
+// elapsed delta since the recorded start (m_startTime), normalising negative usec by borrowing whole
 // seconds (+1e6).
 void cControlInterface::GetTime(cPhysicsTimeInfo &info)
 {
@@ -401,7 +400,7 @@ void cControlInterface::GetTime(cPhysicsTimeInfo &info)
         info.m_elapsed = info;
         info.m_elapsed -= m_startTime;
         info.m_elapsedTicks = info.m_ticks;
-        info.m_elapsedTicks -= field94;
+        info.m_elapsedTicks -= m_startTime.m_ticks;
     }
 }
 
@@ -480,7 +479,7 @@ int cControlInterface::PollInputDevices(int force)
 
 // cControlInterface::SetPaused(int)  (OG 0x004b8f40, 0xeb bytes; PS2 0x0021eeb0). Pausing snapshots the clock
 // into m_pausedTime (GetTime then reports that frozen elapsed time); un-pausing moves the recorded start
-// (m_startTime, field94) forward by the paused span, borrowing/carrying microseconds like GetTime.
+// (m_startTime) forward by the paused span, borrowing/carrying microseconds like GetTime.
 void cControlInterface::SetPaused(int paused)
 {
     if (field64 != paused) {
@@ -492,7 +491,7 @@ void cControlInterface::SetPaused(int paused)
             now -= m_pausedTime;
             m_startTime += now;
             now.m_ticks -= m_pausedTime.m_ticks;
-            field94 += now.m_ticks;
+            m_startTime.m_ticks += now.m_ticks;
         }
         field64 = paused;
     }

@@ -100,9 +100,9 @@ int cLegoNormalRacer::UpdateObject(float dt)
     default: {
         Vector *pos = &m_position;
         *pos = *m_car->GetPosition();
-        pos->x = m_seatOffset.x + pos->x;
-        pos->y = m_seatOffset.y + pos->y;
-        pos->z = m_seatOffset.z + pos->z;
+        pos->x += m_seatOffset.x;
+        pos->y += m_seatOffset.y;
+        pos->z += m_seatOffset.z;
         m_orientation = *m_car->GetQuaternion();
         m_orientation *= m_seatOrient;
         break;
@@ -279,8 +279,8 @@ void cLegoNormalRacer::HitRacerWithWeapon(int weapon, float strength, void *sour
         if (m_feedback.m_device)
             m_feedback.m_device->ApplyRumble(80.0f, 1.0f, 1.0f);
         if (m_mobile == m_car) {
-            strength *= 1.0f / 34.133f;
             Vector vel = m_car->GetVel();
+            strength /= 34.133f;
             m_car->DamageCar(strength);
             m_car->racer->TriggerShield(0.0f);
             vel.x *= 0.5f;
@@ -293,8 +293,8 @@ void cLegoNormalRacer::HitRacerWithWeapon(int weapon, float strength, void *sour
     case 9:
         if (m_mobile == m_car) {
             Vector vel = m_car->GetVel();
-            strength *= 1.0f / 34.133f;
-            m_car->DamageCar(strength * 0.1f);
+            strength /= 34.133f;
+            m_car->DamageCar(strength / 10.0f);
             m_car->racer->TriggerShield(0.0f);
             vel.x *= 0.5f;
             vel.y += strength * 2.0f;

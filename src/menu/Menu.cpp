@@ -3266,7 +3266,7 @@ void cMenuManager::SaveMenuData()
         break;
     }
     case 0x12: {
-        int player = ~m_activePlayers & 1;
+        int player = (m_activePlayers & 1) == 0;
         gpGameData->m_playerFlagA8[player] = GetOnOffValue(0);
         break;
     }
@@ -3279,7 +3279,7 @@ void cMenuManager::SaveMenuData()
         break;
     }
     case 0x20: {
-        int player = ~m_activePlayers & 1;
+        int player = (m_activePlayers & 1) == 0;
         sRacePlayerRecord *record = &gpRaceData->m_players[player];
         gpGameData->m_curMiniFig[player] = GetMiniFigInfo(0, record->m_character);
         if (record->m_character.face < 5)
@@ -3289,7 +3289,7 @@ void cMenuManager::SaveMenuData()
         break;
     }
     case 0x21: {
-        int player = ~m_activePlayers & 1;
+        int player = (m_activePlayers & 1) == 0;
         sRacePlayerRecord *record = &gpRaceData->m_players[player];
         int car = GetCCData(0, (CCWrap756 &)record->m_carData);
         if (gpRaceData->m_gameMode != 4 || gpRaceData->m_world != 0)

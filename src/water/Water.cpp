@@ -472,9 +472,9 @@ int cRegisterWaterSheet::ConvertInitDataToNewFormat(void *data, unsigned int &si
         sInitWaterSheetVersion1 old = *(sInitWaterSheetVersion1 *)data;
         sInitWaterSheet *init = (sInitWaterSheet *)data;
         init->_unk16c = old._unk14c;
+        init->m_texture = old.m_texture;
         init->m_uvScale[0] = old.m_uvScale;
         init->m_uvScale[1] = old.m_uvScale;
-        init->m_texture = old.m_texture;
         init->m_columns = old.m_columns;
         init->m_rows = old.m_rows;
         init->m_materialProps.Convert(old.m_shadeProps);
