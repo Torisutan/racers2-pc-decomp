@@ -54,8 +54,8 @@ struct cWorldSnow : cEffectRenderer {
     Vector    m_centre;           // +0x18  25 units ahead of the camera; the particles lie round it [inferred]
     Vector    m_24;               // +0x24  Initialise clears it
     Vector    m_30;               // +0x30  Initialise: (0, -0.1, 0), the velocity of calm snow
-    char      pad3c[0x48 - 0x3c]; // +0x3c..0x47
-    int       m_48;               // +0x48  Initialise: -300
+    Vector    m_windStep;         // +0x3c  what Update adds to m_30 every tick while the wind turns [inferred]
+    int       m_48;               // +0x48  Initialise: -300; Update counts it down, a new wind sets it to 200
     int       field4c;            // +0x4c  (= pInit->0x38)
     int       m_outside;          // +0x50  the camera is in the open: no roof of terrain or reverb area [inferred]
     float     m_fade;             // +0x54  1 outside, 0 inside [inferred]

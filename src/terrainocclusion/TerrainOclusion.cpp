@@ -429,6 +429,63 @@ int ExitGridCheck(int x, int z)
     return 1;
 }
 
+// cOcclusionDeterminer::GetTerrainGridVisibility(int,int)  (OG 0x004d42e0, 0x23a; PS2 0x0030dfd0) -- how much of a terrain
+// grid can be seen: the frustum state of its cell (4 = outside), with the stored visibility from the viewing cell, or from
+// all the cells in m_visibleGrids when there is no viewing cell. A 3 in a table sends the search one level down.
+// OPEN (57%): same instructions and branches as the OG but for two; the registers and stack slots differ (the OG keeps
+// `state` in the first argument's slot).
+int cOcclusionDeterminer::GetTerrainGridVisibility(int x, int z)
+{
+    int row = z >> m_levelShift;
+    x >>= m_levelShift;
+
+    int state;
+    int level;
+    for (level = count - 1; level >= 0; level--) {
+        state = GetGridInfo(level, x >> level, row >> level)->m_state;
+        if (state != 8)
+            break;
+    }
+    if (level < 0)
+        level = 0;
+    if (state != 4) {
+        if (m_resultTables != m_defaultTables) {
+            sOcclusionLevelInfo *table = &m_resultTables[level];
+            int cell = (x >> level) + ((row >> level) << table->m_rowShift);
+            int visibility = (table->states[cell >> 2] >> ((cell & 3) << 1)) & 3;
+            while (visibility == 3) {
+                level--;
+                table--;
+                cell = (x >> level) + ((row >> level) << table->m_rowShift);
+                visibility = (table->states[cell >> 2] >> ((cell & 3) << 1)) & 3;
+            }
+            return state | visibility;
+        } else if (m_numVisibleGrids > 0) {
+            int all = 0;
+            sOcclusionLevelInfo **grid = m_visibleGrids;
+            for (int i = 0; i < m_numVisibleGrids; i++, grid++) {
+                int l = level;
+                sOcclusionLevelInfo *table = *grid + l;
+                int cell = (x >> l) + ((row >> l) << table->m_rowShift);
+                int visibility = (table->states[cell >> 2] >> ((cell & 3) << 1)) & 3;
+                while (visibility == 3) {
+                    l--;
+                    table--;
+                    cell = (x >> l) + ((row >> l) << table->m_rowShift);
+                    visibility = (table->states[cell >> 2] >> ((cell & 3) << 1)) & 3;
+                }
+                if (visibility == 0)
+                    return state;
+                all |= visibility;
+            }
+            if (all == 3)
+                return state | 1;
+            return state | all;
+        }
+    }
+    return state;
+}
+
 // cOcclusionDeterminer::GetGridCluster(int,int)  (OG 0x004d3e10, 0x45 bytes).
 int cOcclusionDeterminer::GetGridCluster(int x, int z)
 {

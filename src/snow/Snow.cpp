@@ -11,6 +11,7 @@
 #include "MathsConstants.h"
 #include "Random.h"        // cRandomWrapper::GetNonCriticalRandFloat
 #include "Camera.h"
+#include "MobilePhysics.h"      // cAtomPhysics::Physics30FPSRatio
 #include "Point.h"
 #include "TerrainOcclusion.h"   // cOcclusionDeterminer
 #include "GameControl.h"        // gTheGameManager
@@ -419,4 +420,149 @@ void cWorldSnow::Initialise()
         flakes[i].a->SetVisibility(0);
         flakes[i].visible = 0;
     }
+}
+
+// cWorldSnow::SetupVelocity(Vector&)  (OG 0x0046e650, 0x11c; name [inferred]) -- the speed of a new particle: straight down
+// in calm snow, else down with a little to each side.
+void cWorldSnow::SetupVelocity(Vector &velocity)
+{
+    if (field4c == 1) {
+        velocity = Vector(0.0f, -0.1f, 0.0f);
+    } else {
+        velocity = Vector((cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 0.1f,
+                          (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 0.05f - 0.1f,
+                          (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 0.1f);
+    }
+}
+
+// [inferred] The draw behind the wind: Update 0x0046dcd0 calls cRandqfloat::rand (0x0043bcb0) on the second stream here,
+// and expands the header's draw everywhere else.
+static inline float NonCriticalRand(cRandomWrapper *random) { return random->a1.rand(); }
+
+// cWorldSnow::Update()  (OG 0x0046dcd0, 0x664; PS2 0x0026b780; slot 1) -- fade the snow in or out, turn the wind now and
+// then, move the particles and keep them round the centre, and let flakes land on the screen when the camera moves into
+// the snow or the snow blows into the camera.
+// OPEN (97%): all branches match; left are the load order of the camera's move in its length and its product with the view
+// axis, one fsub in each new wind, and the operand order of two random draws.
+int cWorldSnow::Update()
+{
+    int land = 0;
+    Vector high = m_centre;
+    Vector low = m_centre;
+    Vector oldWind = m_30;
+
+    if (cOcclusionDeterminer::pOcclusionDeter != 0)
+        m_outside = cOcclusionDeterminer::pOcclusionDeter->m_underground != 1;
+    if (m_outside == 1)
+        m_outside = gTheGameManager.m_reverbAreaMgr->IsOutsideAllAreas(camera);
+    if (m_outside == 1) {
+        m_fade += cAtomPhysics::Physics30FPSRatio * (1.0f / 120.0f);
+        if (m_fade > 1.0f)
+            m_fade = 1.0f;
+    } else {
+        m_fade -= cAtomPhysics::Physics30FPSRatio * (1.0f / 15.0f);
+        if (m_fade < 0.0f)
+            m_fade = 0.0f;
+    }
+
+    unsigned char c = FloatToInt(m_fade * 255.0f);
+    cBGRA colour;
+    colour.a = c;
+    colour.b = c;
+    colour.g = c;
+    colour.r = c;
+
+    high.x += 25.0f;
+    high.y += 25.0f;
+    high.z += 25.0f;
+    low.x -= 25.0f;
+    low.y -= 25.0f;
+    low.z -= 25.0f;
+
+    if (m_48 == -300) {
+        if (NonCriticalRand(cRandomWrapper::GetRandomWrapper()) > 0.995f) {
+            if (field4c == 1)
+                m_windStep = Vector((NonCriticalRand(cRandomWrapper::GetRandomWrapper()) - 0.5f) * 0.2f, -0.15f,
+                                    (NonCriticalRand(cRandomWrapper::GetRandomWrapper()) - 0.5f) * 0.2f);
+            else
+                m_windStep = Vector((NonCriticalRand(cRandomWrapper::GetRandomWrapper()) - 0.5f) * 0.2f, -0.1f,
+                                    (NonCriticalRand(cRandomWrapper::GetRandomWrapper()) - 0.5f) * 0.2f);
+            m_windStep -= m_30;
+            m_48 = 200;
+            m_windStep *= 0.005f;
+        }
+    } else {
+        m_48--;
+        if (m_48 > 0)
+            m_30 += m_windStep;
+    }
+
+    if (m_fade > 0.0f) {
+        cParticle **p = m_particles;
+        for (int i = 0; i < fieldc; i++, p++) {
+            if ((*p)->m_pos.x > high.x)
+                (*p)->m_pos.x -= 50.0f;
+            else if ((*p)->m_pos.x < low.x)
+                (*p)->m_pos.x += 50.0f;
+            if ((*p)->m_pos.y > high.y)
+                (*p)->m_pos.y -= 50.0f;
+            else if ((*p)->m_pos.y < low.y)
+                (*p)->m_pos.y += 50.0f;
+            if ((*p)->m_pos.z > high.z)
+                (*p)->m_pos.z -= 50.0f;
+            else if ((*p)->m_pos.z < low.z)
+                (*p)->m_pos.z += 50.0f;
+            Vector &velocity = (*p)->m_vel;
+            velocity -= oldWind;
+            velocity += m_30;
+            (*p)->m_pos += (*p)->m_vel;
+            (*p)->m_tint = colour;
+        }
+    }
+
+    if (camera != 0) {
+        Vector move = *camera->MobilePhysics()->GetPosition();
+        move -= m_24;
+        m_24 = *camera->MobilePhysics()->GetPosition();
+        float length = move.GetLength();
+        Matrix rotation = *camera->MobilePhysics()->GetRotationMat();
+        Vector ahead;
+        rotation.GetColumn(2, ahead);
+        if (length > 0.005f) {
+            if (move.Dot(ahead) > 0.0f) {
+                float draw = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+                if (draw > 1.0f - (length < 1.0f ? length : 1.0f) * 0.5f)
+                    land = 1;
+            }
+        } else if (m_30.Dot(ahead) < 0.0f) {
+            if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() > 0.95f)
+                land = 1;
+        }
+    }
+
+    for (int i = 0; i < 15; i++) {
+        if (flakes[i].visible == 1) {
+            if (flakes[i].m_i04++ >= 30) {
+                flakes[i].m_i0c = FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 0.8f) + 2;
+                flakes[i].m_i04 = 0;
+            }
+            if (flakes[i].m_i08 < flakes[i].m_i0c)
+                flakes[i].m_i08++;
+            else if (flakes[i].m_i08 > flakes[i].m_i0c)
+                flakes[i].m_i08--;
+            flakes[i].a->MovePosition(sPoint(0.0f, flakes[i].m_i08 / 8000.0f));
+            flakes[i].a->SetAngle(flakes[i].a->props.angle + flakes[i].m_turn * (flakes[i].m_i08 / 256.0f));
+            if (--flakes[i].m_life <= 0)
+                flakes[i].visible = 0;
+        } else if (land == 1) {
+            land = 0;
+            if (m_outside == 1) {
+                flakes[i].Reset(m_aspect);
+                flakes[i].visible = 1;
+            }
+        }
+        int life = flakes[i].m_life;
+        flakes[i].a->SetColour(cBGRA(life, life, life, life));
+    }
+    return 1;
 }

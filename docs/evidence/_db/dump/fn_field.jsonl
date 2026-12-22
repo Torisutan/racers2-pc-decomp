@@ -19010,6 +19010,7 @@
 ["0x0046e5c0", "pc_size", "\"0x89\""]
 ["0x0046e5c0", "ps2_addr", "\"0x0026c6e0\""]
 ["0x0046e650", "evidence", "\"ledger cycle F 2026-10-17 from pending-newrow-rows-2026-10-17.json (ledgerfix-ctri1-newrow_0046e650): staged by ledgerfix-ctri1-newrow_0046e650 :: new row in status.json[functions] (0x11c bytes of .text, no row anywhere) | verbatim row spec: \\\"ADD ROW: pc_addr 0x0046e650, pc_size 0x11c, og_size 0x11c, state IDENTIFIED, src EMPTY, ps2_addr EMPTY, ps2_name \\\"[LOCAL PLACEHOLDER -- UNATTESTED, NOT a PS2 name: LR2.MAP has no symbol for this body] 75-instruction body, entry mov eax, dword ptr [ecx + 0x4c], ret 4 terminator at 0x46e769, uses ECX (this-pointer) use; calls 0x4b99b0 [inferred]\\\", owner \\\"unattributed (0x46e5c0 cWorldSnow (Snow.cpp) / 0x46e770 cWorldSnow (Snow.cpp) neighbourhood) [bracket, NOT an attestation]\\\".\\\" | no ps2_name: no ADDRESSED-block LR2.MAP symbol cited | entry text: \\\"NAME IS A REPO-LOCAL PLACEHOLDER: LR2.MAP cannot attest this body, so ps2_addr stays empty and no class or member name is claimed.\\\" | missing-row proof: no row: 0x46e650 is the target of 1 VERIFIED call site(\""]
+["0x0046e650", "match", "\"NEAR-OK policy 27.11.2026: skel 97.3 regnorm 97.3 cf 100.0 changed 2/75 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 2, 'INSERT(ours)': 0, 'DELETE(og)': 0}\""]
 ["0x0046e650", "pc_addr", "\"0x0046e650\""]
 ["0x0046e650", "pc_size", "\"0x11c\""]
 ["0x0046e650", "ps2_addr", "\"\""]

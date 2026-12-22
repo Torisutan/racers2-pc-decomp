@@ -12,13 +12,6 @@
 #include "CullingPlanes.h"   // cCullingPlanes -- m_frustum @+0x108
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 
-// [inferred] cObject::IsVisible indexes eight-byte records, then packed two-bit
-// visibility results by the object's byte/shift pair.
-struct sOcclusionResultTable {
-    unsigned char *states;
-    int unknown4;
-};
-
 // One +0xf8 record (16 bytes): the cell and the exit cluster it belongs to. SetupVisibleGridList reads x/z,
 // GetGridCluster 0x004d3e10 returns m_cluster for a matching x/z. Names [inferred].
 struct sOcclusionGridCell {
@@ -56,10 +49,10 @@ struct cOcclusionLink {
     unsigned char  m_shift;      // +1  (cell & 3) * 2
     short          m_index;      // +2  cell >> 2
 };
-// One record of the +0xac per-level table (8 bytes; both builds read only the signed byte at +5, the row
-// shift of that level's result table). Names [inferred].
+// The visibility of one grid level: two bits per cell. The +0xac table holds one per level for every viewing cell;
+// GetTerrainGridVisibility 0x004d42e0 steps through the same 8-byte records at +0xb0. Names [inferred].
 struct sOcclusionLevelInfo {
-    int         m_unknown0;
+    unsigned char *states;       // +0  four cells per byte
     signed char m_unknown4;
     signed char m_rowShift;      // +5  cell index = x + (z << m_rowShift)
     short       m_unknown6;
@@ -81,8 +74,9 @@ struct cOcclusionDeterminer {
     cOcclusionGridInfo *grids[16];     // +0x68..+0xa7 (grids[0..count-1] freed by the dtor)
     unsigned int m_rowShift;           // +0xa8  log2 of the level-0 row width: index = x + (z << m_rowShift)
     sOcclusionLevelInfo *bufac;        // +0xac  per-level table (unconditional free; record type above)
-    sOcclusionResultTable *m_resultTables; // +0xb0, PC 0x004aa540 / PAL 0x00218910
-    int    unknownb4;                     // +0xb4, not read by this consumer
+    sOcclusionLevelInfo *m_resultTables; // +0xb0, PC 0x004aa540 / PAL 0x00218910; the viewing cell's records in bufac
+    sOcclusionLevelInfo *m_defaultTables; // +0xb4  what SetViewpoint 0x004d3a60 puts in m_resultTables before it looks for
+                                       //        a viewing cell; still there = use m_visibleGrids [inferred]
     unsigned char *m_visibilityData;   // +0xb8  two bits per cell, for every viewing cell [inferred]
     char   padbc[0xc0 - 0xbc];
     int    count;                      // +0xc0  live grid count

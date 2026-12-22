@@ -28,9 +28,9 @@ Byte-identical: **82.8 %** of game functions `#########################.....`
 | Stage | Functions | Code bytes |
 |---|---:|---:|
 | Byte-identical with the original | 5,974 (82.8 %) | 669,471 (63.4 %) |
-| Reimplemented, accepted near-match | 50 | 28,081 |
+| Reimplemented, accepted near-match | 51 | 28,365 |
 | Written, not yet byte-identical | 131 | 152,825 |
-| Not yet written | 1,060 | 206,249 |
+| Not yet written | 1,059 | 205,965 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -269,7 +269,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/skeleton/WalkerSkeleton.cpp` | 22/23 | 93.7 % |
 | `src/skinprocess/SkinProcess.cpp` | 4/6 | 33.3 % |
 | `src/skybox/Skybox.cpp` | 11/11 | 100.0 % |
-| `src/snow/Snow.cpp` | 17/17 | 100.0 % |
+| `src/snow/Snow.cpp` | 17/18 | 89.6 % |
 | `src/sound/CdMusic.cpp` | 15/15 | 100.0 % |
 | `src/sound/CommentaryStream.cpp` | 12/12 | 100.0 % |
 | `src/sound/SoundEngine.cpp` | 75/77 | 83.7 % |
