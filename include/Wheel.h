@@ -52,6 +52,29 @@ struct sInitWheel : sInitGeneralMobile {
     float  tyreGrip;            // +0x128 -> +0x22c
     float  invWheelInertia;     // +0x12c -> +0x230
     int    i238;                // +0x130 -> +0x238
+    int    m_134;               // +0x134  never read or written [inferred]: cLegoCar's static record 0x0056e098 ends at
+                                //         0x0056e1d0, and the frame of cRegisterCar::MakeGameObj holds 0x138 bytes for one
+
+    // [inferred] signature and defaults: cLegoCar::InitialiseObject's wheel record (0x00440b43..0x00440be3) and
+    // cRegisterCar::MakeGameObj 0x004c7800 both copy a finished sInitGeneralMobile and then store these values.
+    sInitWheel(const sInitGeneralMobile &mobile, float steer = 0.0f, float brake = 0.0f, float engine = 0.0f,
+               const Vector &suspension = Vector(0.0f, 1.0f, 0.0f), const Vector &axle = Vector(1.0f, 0.0f, 0.0f))
+        : sInitGeneralMobile(mobile)
+    {
+        steerScale = steer;
+        brakeTorqueScale = brake;
+        engineTorqueScale = engine;
+        radius = 0.375f;
+        springRate = 50000.0f;
+        springDamping = 7000.0f;
+        restLength = 0.3f;
+        forceLeverScale = 0.75f;
+        tyreGrip = 2.5f;
+        invWheelInertia = 0.02f;
+        i238 = 1;
+        suspensionAxis = suspension;
+        axleAxis = axle;
+    }
 };
 
 struct cWheel : cGeneralMobileFadable, cPassiveForceObject {
@@ -122,6 +145,7 @@ struct cWheel : cGeneralMobileFadable, cPassiveForceObject {
 };
 
 // cWheel extent: GetObjectSize 0x004cc930 is `mov eax,0x294; ret` and MakeGameObj pushes 0x294.
+typedef char sInitWheel_size_is_0x138[(sizeof(sInitWheel) == 0x138) ? 1 : -1];
 typedef char cWheel_size_is_0x294[(sizeof(cWheel) == 0x294) ? 1 : -1];
 typedef char cWheel_passive_at_0x18c[((unsigned)&((cWheel *)0)->pts == 0x18c + 4) ? 1 : -1];   // second base: vptr at +0x18c, pts right after
 

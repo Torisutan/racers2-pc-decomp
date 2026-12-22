@@ -172,6 +172,9 @@ struct cMenuManager : cObject {
     void SetClipWindow(const sPoint &mn, const sPoint &mx);     // 0x00423710
     void Method420be0(int p2);               // 0x00420be0 RemoveMenu
     void CreateMenu(int type, int arg);      // 0x0041dec0
+    // 0x0041caf0 (PS2 0x00297210 UpdateMenu__12cMenuManagerFf16eMenuControllersP16sEdgeControlDataP18cSecondaryControls)
+    int  UpdateMenu(float dt, int controllers, sEdgeControlData *control, struct cSecondaryControls *secondary);
+    int  GetCurrentItem() { return m_depth == 0 ? -1 : m_stack[m_depth - 1].item; }   // [inferred], inline
     int  UpdateMenuFade(float dt);           // 0x0041d100 (PS2 0x002979d0)
     void SetControlsActive(int p2);          // 0x00422f50
     void SetUpNetworkSessionsMenu();         // 0x00422d60

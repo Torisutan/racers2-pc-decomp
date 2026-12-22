@@ -237,6 +237,7 @@ struct cLegoRacer : cObject {
     void ResetForcedTexture();                     // 0x44ad10
     void ResetForcedMaterial();                    // 0x44ad30
     int  CanHaveShield();                          // 0x44b060 -- 1 if the racer can carry a shield
+    void InitialiseShield();                       // 0x44ad40
     void ShutdownShield();                         // 0x44ae80 -- if(CanHaveShield()) unload shield texture@+0x1b4 + material@+0x1b8
     void UpdateShield();                           // 0x44aec0 -- fade the shield overlay + expire it
     // 0x44afb0 (PS2 TriggerShield__10cLegoRacerFf) -- start the racer's shield. THE FLOAT IS ACCEPTED

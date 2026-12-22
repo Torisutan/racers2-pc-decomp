@@ -7,8 +7,9 @@
 #include "MathsConstants.h"
 #include "PoolConstants.h"
 
-// The fast-forward sound and the manager's own descriptor. All three names are in LR2.MAP.
+// The fast-forward sound, the marker texture and the manager's own descriptor. All three names are in LR2.MAP.
 static char *FF_SOUND_FILE = "game data\\sounds\\common\\looped\\fastfwrd.vag";       // 0x00548620
+static char *TRIGGER_TEXTURE_FILE = "game data\\common\\textures\\speech bubble.ifl"; // 0x00548624 [inferred] name
 static sInitSoundEffect FF_SOUND_INIT("FFSND", FF_SOUND_FILE, "noname", 1);         // 0x00572bf0
 static sInitCObject init = sInitCObject(2, String24("NoName"), String24(""));       // 0x00572bb8
 
@@ -74,6 +75,50 @@ void cTriggerManager::Delete()
         delete g_triggerManager;
         g_triggerManager = 0;
     }
+}
+
+// cTriggerManager::InitialiseObject()  (OG 0x0047e3e0, 0x232 bytes; PS2 0x002d9820, vtable slot 4) -- once: three
+// hidden, untextured full-width bands (a tenth of the screen high), the looped fast-forward sound at quarter volume,
+// and the speech-bubble particle that marks the trigger.
+void cTriggerManager::InitialiseObject()
+{
+    if ((m_objControl & 0x800000) == 0) {
+        sOverlayProps props;
+        props.colour = cBGRA(0xff, 0xff, 0xff, 0x20);
+        props.flags = 0;
+        props.i44 = 1;
+        props.corner[0] = sPoint(0.0f, 0.0f);
+        props.corner[1] = sPoint(1.0f, 0.1f);
+        props.texture.m_uv[0] = cTextureUV(0.0f, 1.0f);
+        props.texture.m_uv[1] = cTextureUV(1.0f, 0.0f);
+        props.texture.m_handle = -1;
+        for (int i = 0; i < 3; i++) {
+            cOverlay *overlay = gOverlayManager.GetOverlay(props);
+            overlay->SetVisibility(0);
+            overlay->SetLayer(0);
+            m_overlays[i] = overlay;
+        }
+
+        cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
+        FF_SOUND_INIT.m_flagsD8 = 0;
+        FF_SOUND_INIT.m_flagsF0 = 1;
+        ss->SfxAddSound(&FF_SOUND_INIT, this, 0);
+        m_ffSub = ss->SfxGetSound(this, &String24("FFSND"));
+        m_ffSub->SetVol(0.25f, 0.25f);
+
+        m_marker = gParticleManager.GetParticle();
+        m_marker->m_tint = 0xffffffff;
+        m_marker->m_tint.a = 0xff;
+        m_marker->m_f40 = 0;
+        m_marker->SetSize(1.0f, 1.0f);
+        m_marker->m_mode = (eTransparencyType)0;
+
+        cTextureRect texture;
+        texture.Fn434b00();
+        m_texture = texture.m_handle = gpRenderer->LoadTexture(TRIGGER_TEXTURE_FILE, 0, -1, 1, 1);
+        m_marker->m_tex = texture;
+    }
+    cObject::InitialiseObject();
 }
 
 // cTriggerManager::ShutDownObject()  (OG 0x0047e620, 0x57 bytes; PS2 0x002d9b90, vtable slot 7) — run the cObject

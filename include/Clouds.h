@@ -10,7 +10,28 @@
 
 #include "PolygonVertex.h"
 
-struct sInitClouds;
+#include "InitCObject.h"
+#include "ObjectControlWord.h"   // cObjectControl
+#include "FileName.h"
+#include "ScratchName.h"          // DAT_553888
+
+// The clouds of a world, in three layers. Field names [inferred] from cClouds::InitialiseObject 0x0046aab0, which
+// reads every one of them except m_unk64.
+struct sInitClouds : sInitCObject {
+    int       m_layerClouds[3];    // +0x034  clouds in each layer
+    float     m_layerSpeed[3];     // +0x040  speed along the wind, less up to a quarter
+    float     m_layerHeight[3];    // +0x04c
+    float     m_maxWidth;          // +0x058
+    float     m_maxHeight;         // +0x05c
+    float     m_halfWidth;         // +0x060  clouds wrap within [-m_halfWidth, +m_halfWidth] on x/z
+    int       m_unk64[3];          // +0x064  not read
+    sFileName m_textures[2];       // +0x070  0x004a2360 constructs both
+    int       m_additive;          // +0x170
+    float     m_layerOpacity[3];   // +0x174
+
+    sInitClouds() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888)) {}
+};
+typedef char sInitClouds_size[(sizeof(sInitClouds) == 0x180) ? 1 : -1];
 // [inferred] quad member of cCloud. PC InitialiseObject 0x0046aba2
 // calls its ctor on cloud+0x24, advancing each cloud by 0x94.
 // PAL cCloud ctor 0x002f5930 inlines this member's construction.
@@ -36,21 +57,19 @@ struct cCloud {
 };
 
 struct cClouds : cObject {
-    char    pad58[0xb8 - 0x58];   // +0x58..+0xb7  not yet modelled
-    float   m_halfWidth;          // +0xb8  clouds wrap within [-m_halfWidth, +m_halfWidth] on x/z
-    char    padbc[0x1d8 - 0xbc];  // +0xbc..+0x1d7 not yet modelled
+    sInitClouds m_init;           // +0x58  copied by the constructor 0x0046a940
     cCloud *m_clouds;             // +0x1d8  cloud record array (freed on shutdown)
     int     m_numClouds;          // +0x1dc
     int     tex1e0;               // +0x1e0  texture handle
     int     tex1e4;               // +0x1e4  texture handle
-    cClouds(sInitClouds &init);   // 0x46a940 [declared-only ctor; masked reloc]
+    cClouds(sInitClouds &init);   // 0x0046a940
     // 0x0046af00 (slot 6; PS2 UpdateObject__7cCloudsFf 0x2f59f0) -- drift every cloud record by its velocity
     // and wrap x/z back into [-halfWidth, +halfWidth]. Always returns 0.
     int  UpdateObject(float dt);  // 0x0046af00
     void ShutDownObject();        // 0x46aea0
     virtual ~cClouds();           // 0x46aaa0 (+ compiler-generated ??_G 0x46aa80; vtable 0x005329ac)
 };
-typedef char cClouds_halfWidth_at_0xb8[((unsigned)&((cClouds *)0)->m_halfWidth == 0xb8) ? 1 : -1];
+typedef char cClouds_halfWidth_at_0xb8[((unsigned)&((cClouds *)0)->m_init.m_halfWidth == 0xb8) ? 1 : -1];
 typedef char cClouds_size_0x1e8[(sizeof(cClouds) == 0x1e8) ? 1 : -1];
 typedef char cCloud_size_0x94[(sizeof(cCloud) == 0x94) ? 1 : -1];
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)

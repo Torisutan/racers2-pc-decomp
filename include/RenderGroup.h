@@ -6,12 +6,7 @@
 // / CopyWithOffset 0x20c5b0; PC 0x4a8e70 / 0x4a7cc0 / 0x4a9580 / 0x4a9300). Definition moved here from Models.cpp
 // so consuming TUs (Models, WeaponShockwave, ...) share one definition instead of local views.
 
-// Minimal 3-float vector (matches the engine Vector layout for the operator= zero-offset copy). Local helper.
-struct Vector3 {
-    float x, y, z;
-    Vector3(float _x, float _y, float _z) { x = _x; y = _y; z = _z; }
-};
-
+#include "Maths.h"   // Vector
 #include "TextureBlends.h"
 
 // PAL 0x20bdf0 and PC 0x4a8e70 initialise the scalar header followed by
@@ -58,7 +53,7 @@ struct cRenderGroup {
     // (terrain's 0x48-byte sTerrMip4Accel is not one of them: it CONTAINS a cRenderGroup at +8, per its PS2
     // ctor 0x306b20 / dtor 0x306ac0, so ~cTerrain2 reaches 0x4a7cc0 through that member.)
     ~cRenderGroup();                                                   // 0x4a7cc0 (declared-only; masked reloc)
-    cRenderGroup &CopyWithOffset(const cRenderGroup &o, const Vector3 &off); // 0x4a9300 (FP floor, declare-only)
+    cRenderGroup &CopyWithOffset(const cRenderGroup &o, const Vector &off); // 0x4a9300
     cRenderGroup &operator=(const cRenderGroup &o);                    // 0x4a9580
 };
 

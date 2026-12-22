@@ -33,15 +33,7 @@ void DeadPlayerCallbackPassthrough(int player, unsigned int time);   // 0x004937
 // A normalised 2D screen point; the "connecting" message box is opened via a cMessageBox reached through
 // (char *)g_secondaryManager +0x8c.  cMessageBox::Begin(mode, centre, scale).
 #include "Point.h"   // sPoint (spine value type)
-// TU-LOCAL VIEW. The canonical class now lives in include/MessageBox.h (opened 2026-09-02, tick 196);
-// this view is kept only so NetworkControl.cpp does not have to take on that header's includes, and it
-// declares no data, so it cannot disagree about layout. TODO: collapse this into MessageBox.h once the
-// NetworkControl.h closure is worth re-gating -- it reaches Point.h and GameData.h, so it is not a leaf.
-struct cMessageBox {
-    void Begin(int mode, const sPoint& centre, float scale);   // 0x00423a30 [UNROWED]
-    void ShutDown();   // 0x00423a00  Free() both owned text strings
-    void End();        // 0x00423a00  PS2 cMessageBox::End (PAL 0x336900); same body as ShutDown on PC (ICF fold)
-};
+#include "MessageBox.h"   // cMessageBox (the secondary manager's +0x8c box)
 // WAS `struct cStringThing { void FreeStrings(); };` ON 0x00423a00 UNTIL 2026-09-02 (tick 197), AND THAT
 // NAME WAS INVENTED -- `cStringThing` appears nowhere in LR2.MAP. It sat one line below a cMessageBox
 // view that already documented the SAME object at the SAME g_secondaryManager+0x8c slot: two names for

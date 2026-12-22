@@ -6,6 +6,7 @@
 #include "BonusGames.h"
 #include "BonusGamePickups.h"   // cBonusPickup : cGeneralMobile -- SetPosition (cMobilePhysics slot 8), momentum/velocity
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+#include "InitSoundEffect.h"   // sInitSoundEffect
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
@@ -34,6 +35,35 @@ cBonusGameManager::cBonusGameManager()
 // manager vtable (0x00534574), then tail-chain to the grand-base dtor (FUN_004a2ed0).
 cBonusGameManager::~cBonusGameManager()
 {
+}
+
+// cBonusGameManager::InitialiseObject()  (OG 0x00496860, 0x576 bytes; PS2 0x003138b0, slot 4) -- make the status text
+// in the middle of the screen and register the three sounds of the bonus games.
+void cBonusGameManager::InitialiseObject()
+{
+    if (!(m_objControl & 0x800000)) {
+        sTextStringProps props;
+        textString = gOverlayManager.GetTextString(props, -1);
+        textString->SetPosition(sPoint(0.5f, 0.5f), -1);
+        textString->SetFont(*gTheGameManager.m_fontMgr->m_fonts[1]);
+
+        static sInitSoundEffect scoreInit("BONUS_SCORE", "game data\\sounds\\common\\checkpt.vag", "noname", 1);
+        static sInitSoundEffect guardInit("BONUS_GUARD", "game data\\sounds\\weapons\\ststeal.vag", "noname", 1);
+        static sInitSoundEffect warnInit("TIMER_WARN", "game data\\sounds\\common\\timeout.vag", "noname", 1);
+        scoreInit.m_flagsD8 = 0;
+        guardInit.m_flagsD8 = 0;
+        warnInit.m_flagsD8 = 0;
+
+        cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
+        sound->SfxAddSound(&scoreInit, this, 0);
+        sound->SfxAddSound(&guardInit, this, 0);
+        sound->SfxAddSound(&warnInit, this, 0);
+        objRef = sound->SfxGetSound(this, &String24("BONUS_SCORE"));
+        soundRefE8 = sound->SfxGetSound(this, &String24("BONUS_GUARD"));
+        soundRefEC = sound->SfxGetSound(this, &String24("TIMER_WARN"));
+    }
+    cObject::InitialiseObject();
+    statePhase = 8;
 }
 
 // cBonusGameManager::GetObjectSize()  (OG FUN_004954a0, 6B: mov eax,0x15c; ret) -- vtable slot 20; the shared

@@ -1,6 +1,7 @@
 #ifndef LR2_PRIMITIVEBUFFER_H
 #define LR2_PRIMITIVEBUFFER_H
 
+#include "FMemcpy.h"
 #include "RenderEnums.h"
 
 struct cFile;
@@ -43,6 +44,17 @@ struct cPrimitiveBuffer {
                         int strideBytes, int reverseWinding); // 0x00502a90
     void SetRectangleStripIndices(int width, int height);       // 0x004bdf80 (PS2 0x2f6da0) [declared-only]
     void AddIndicesFromFile(cFile &, int);                     // LR2.MAP: Renderer.cpp
+    // [inferred] Both are expanded in cRenderGroup::CopyWithOffset (0x004a94e7 and 0x004a94ff; 0x004a950a, which loads
+    // the buffer once for both statements).
+    ePrimitiveType GetType() const { return m_type; }
+    int GetNumIndices() const { return numIndices; }
+    const unsigned short *GetIndices() const { return indexBase; }
+    int GetNumIndicesUsed() const { return nextIndex - indexBase; }
+    void AddIndices(const unsigned short *indices, int count)
+    {
+        fmemcpy(nextIndex, indices, count * sizeof(unsigned short));
+        nextIndex += count;
+    }
 };
 
 // The PC implementation uses an IDirect3DIndexBuffer8 for the platform buffer.

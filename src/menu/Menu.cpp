@@ -1860,6 +1860,218 @@ void cMenuManager::SetMenuClipWindow(const sPoint &mn, const sPoint &mx)
     } while (i != 0);
 }
 
+#include "MouseControl.h"
+#include "SecondaryControls.h"
+#include "MessageBox.h"
+
+// The absolute value by clearing the sign bit, as in MenuBox.cpp and NameEntry.cpp. [inferred]
+static inline float FloatAbs(float value)
+{
+    int magnitude = *(int *)&value & 0x7fffffff;
+    return *(float *)&magnitude;
+}
+
+// cMenuManager::UpdateMenu(float, eMenuControllers, sEdgeControlData *, cSecondaryControls *)  (OG 0x0041caf0, 0x605;
+// PS2 0x00297210) -- one frame of the menu for the controllers it belongs to: the yes/no question if there is one, else
+// moving, changing, choosing and cancelling with the pad or the mouse. Returns the action the menu asks for, 0 = none.
+int cMenuManager::UpdateMenu(float dt, int controllers, sEdgeControlData *control, cSecondaryControls *secondary)
+{
+    if (m_depth > 0 && controllers != m_stack[m_depth - 1].controller)
+        return 0;
+
+    m_selection = 1;
+    int active = 1;
+    if (m_depth == 0 && m_yesNoActive == 0)
+        active = 0;
+    if (m_controlFlags & 1)
+        active = 0;
+    if (m_fadePhase != 0)
+        active = 0;
+
+    sEdgeControlData edge;
+    edge.buttons = edge.buttonEdge = edge.analog = edge.analogEdge = 0;
+    int i;
+    if (secondary != 0) {
+        for (i = 0; i <= 2; i++) {
+            if (secondary->IsControllerActive(i))
+                edge.MergeControlData(*(sEdgeControlData *)secondary->GetEdgeControlData(i));
+        }
+    }
+    if (control != 0)
+        edge.MergeControlData(*control);
+
+    cMouseControl *mouse = gTheGameManager.m_secondaryMgr->m_mouse;
+    if (mouse != 0)
+        mouse->SetCursorActive(0);
+    m_highlight = -1;
+
+    if ((m_controlFlags & 2) &&
+        (edge.buttonEdge != 0 || (mouse != 0 && mouse->m_active != 0 && mouse->m_buttonsPressed != 0))) {
+        SetWaitForKeyPress(0);
+        gTheGameManager.m_secondaryMgr->m_messageBox->ShutDown();
+        return 0;
+    }
+    if (m_yesNoDirty != 0) {
+        if (edge.buttonEdge == 0)
+            m_yesNoDirty = 0;
+        else
+            active = 0;
+    }
+
+    int result;
+    if (m_yesNoActive != 0 && active != 0) {
+        int sound = -1;
+        result = 0;
+        int state = m_yesNo->Update(sound, edge);
+        int answer = -1;
+        if ((edge.buttonEdge & 1) || state == 2)
+            answer = 1;
+        else if (edge.buttonEdge & 0x202)
+            answer = 0;
+        if (answer != -1) {
+            if (answer != 0) {
+                m_unk210 = m_yesNo->m_value;
+                sound = 0;
+            } else {
+                m_unk210 = 0;
+                sound = 1;
+            }
+            m_yesNo->End();
+            m_yesNoActive = 0;
+            int question = m_unk214;
+            m_unk214 = -1;
+            switch (question) {
+            case 2:
+                if (m_unk210 != 0) {
+                    gpRaceData->m_leagueRace = 0;
+                    gpRaceData->m_hostWins = 0;
+                    gpRaceData->m_world = gpRaceData->m_leagueKind[0];
+                    gpRaceData->m_track = gpRaceData->m_leagueTrack[0];
+                    gpRaceData->m_numLaps = gpRaceData->m_leagueLaps[0];
+                    FinishMenu(1);
+                    m_pendingAction = 1;
+                } else {
+                    result = 0;
+                }
+                break;
+            case 1:
+                if (m_unk210 != 0) {
+                    gTheGameManager.m_storyMgr->StartLoadedAdventure();
+                    FinishMenu(1);
+                    m_pendingAction = 4;
+                } else {
+                    result = 0;
+                }
+                break;
+            case 0:
+                result = m_unk210 != 0 ? 5 : 0;
+                break;
+            default:
+                result = 14;
+                break;
+            }
+        }
+        if (sound != -1)
+            PlayMenuSound(sound);
+        return result;
+    }
+
+    if (m_numMenuOptions == 0 && m_fadePhase == 0)
+        return 0;
+
+    if (active != 0) {
+        int item = GetCurrentItem();
+        int newItem = item;
+        int step = 0;
+        if (edge.analogEdge & 8)
+            step = 1;
+        else if (edge.analogEdge & 4)
+            step = -1;
+
+        int leftClick = 0;
+        int rightClick = 0;
+        if (mouse->m_active == 0) {
+            mouse = 0;
+        } else {
+            if (mouse->m_buttonsPressed & 1)
+                leftClick = 1;
+            if (mouse->m_buttonsPressed & 2)
+                rightClick = 1;
+            for (i = 0; i <= 5; i++) {
+                if (IsOptionValid(i) && mouse->IsCursorWithinStringBounds(m_text[i])) {
+                    m_highlight = i;
+                    break;
+                }
+            }
+            sPoint position;
+            mouse->GetCursorPosition(position);
+            if (FloatAbs(m_unk220 - position.x) > 0.0001f || FloatAbs(m_unk224 - position.y) > 0.0001f) {
+                if (m_highlight != -1)
+                    step = m_highlight - item;
+                m_unk220 = position.x;
+                m_unk224 = position.y;
+            }
+            if (leftClick && m_highlight != -1)
+                step = m_highlight - item;
+        }
+
+        int changed = 0;
+        if (step != 0) {
+            do {
+                newItem += step;
+                if (newItem < 0)
+                    newItem = 5;
+                else if (newItem > 5)
+                    newItem = 0;
+            } while (!IsOptionValid(newItem));
+            if (newItem != item) {
+                HighlightItem(item, 0);
+                HighlightItem(newItem, 1);
+                m_stack[m_depth - 1].item = newItem;
+                PlayMenuSound(3);
+                UpdateMenuTab(0);
+                changed = 1;
+            }
+        }
+        int handled = 0;
+        if (!changed) {
+            int playSound;
+            int sound;
+            handled = UpdateLeftRightMenuItems(edge, playSound, sound);
+            if (playSound != 0 && sound != -1)
+                PlayMenuSound(sound);
+        }
+        if (!handled) {
+            if (((edge.buttonEdge & 1) || (leftClick && m_highlight == newItem)) && SelectMenuItem()) {
+                PlayMenuSound(0);
+            } else if (((edge.buttonEdge & 0x202) || rightClick) && CanCancelMenu()) {
+                PopMenu(0, 1);
+                PlayMenuSound(1);
+            } else if (m_currentMenu != 0x23 && m_currentMenu != 0x24) {
+                if (m_currentMenu == 1 && (edge.buttonEdge & 0x42)) {
+                    HighlightItem(GetCurrentItem(), 0);
+                    HighlightItem(5, 1);
+                    m_stack[m_depth - 1].item = 5;
+                    if (SelectMenuItem())
+                        PlayMenuSound(0);
+                }
+            } else if (edge.buttonEdge & 0x42) {
+                PopMenu(0, 1);
+                PlayMenuSound(1);
+                m_pendingAction = 7;
+            }
+        }
+    }
+
+    UpdateDynamicMenuOptions(edge);
+    result = 0;
+    if (m_fadePhase != 0)
+        result = UpdateMenuFade(dt);
+    else if (mouse != 0 && m_highlight != -1)
+        mouse->SetCursorActive(1);
+    return result;
+}
+
 // cMenuManager::UpdateMenuFade(float)  (OG 0x0041d100, 211B; PS2 0x002979d0) -- advance the between-menu fade
 // timer (accumulator @+0x1ac, phase @+0x1a8). Each call adds dt to the accumulator; once a half-period
 // (g_half52f408*g_pt5_530284 -- that operand ORDER is pinned by reloc_target_check: OG loads 0x530284 first)

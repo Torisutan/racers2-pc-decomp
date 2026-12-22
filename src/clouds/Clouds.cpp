@@ -8,6 +8,22 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 extern void  operator delete(void *p);                         // 0x004a41b0
 
+// cClouds::cClouds(sInitClouds&)  (OG 0x0046a940, 0x134; PS2 0x2f5010) -- keep the descriptor and count the clouds.
+// Below detail level 8 every level takes a tenth of them away.
+cClouds::cClouds(sInitClouds &init) : cObject(9, &init, 0), m_clouds(0), tex1e0(-1), tex1e4(-1)
+{
+    float density = 1.0f;
+    m_init = init;
+    if (gpRenderer->field_4d4 < 8)
+        density = 1.0f - (8 - gpRenderer->field_4d4) * 0.1f;
+
+    m_numClouds = 0;
+    for (int i = 0; i < 3; i++) {
+        m_init.m_layerClouds[i] = FloatToInt(m_init.m_layerClouds[i] * density);
+        m_numClouds += m_init.m_layerClouds[i];
+    }
+}
+
 // OG 0x0046ae60; the quad member constructor inlined into PAL cCloud
 // 0x002f5930. PC 0x0046aba2 passes cloud+0x24, not the cloud itself.
 // Real cPolygonVertex/UV members produce the nested construction loop.
@@ -74,7 +90,7 @@ void *cRegisterClouds::MakeGameObj(int version, void *initData)
 // the loop bound at +0x1dc is RE-READ at the bottom -- neither is cached.
 int cClouds::UpdateObject(float dt)
 {
-    float span = m_halfWidth + m_halfWidth;
+    float span = m_init.m_halfWidth + m_init.m_halfWidth;
     cCloud *c = m_clouds;
 
     for (int i = 0; i < m_numClouds; i++) {
@@ -82,14 +98,14 @@ int cClouds::UpdateObject(float dt)
         c->m_pos.y += c->m_vel.y;
         c->m_pos.z += c->m_vel.z;
 
-        if (-m_halfWidth > c->m_pos.x)
+        if (-m_init.m_halfWidth > c->m_pos.x)
             c->m_pos.x += span;
-        else if (c->m_pos.x > m_halfWidth)
+        else if (c->m_pos.x > m_init.m_halfWidth)
             c->m_pos.x = c->m_pos.x - span;
 
-        if (-m_halfWidth > c->m_pos.z)
+        if (-m_init.m_halfWidth > c->m_pos.z)
             c->m_pos.z += span;
-        else if (c->m_pos.z > m_halfWidth)
+        else if (c->m_pos.z > m_init.m_halfWidth)
             c->m_pos.z = c->m_pos.z - span;
 
         c++;

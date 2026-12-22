@@ -43,7 +43,13 @@ extern sFileName gLegoWheelModelFileNames[14];   // 0x0056d998
 struct sInitLegoCar : sInitCar {
     cLegoRacer *m_racer;               // +0x104 -> cLegoCar::racer
     void  *m_brickSource;              // +0x108 -> cLegoCar::brickSource
+    const Vector *m_10c;               // +0x10c  cLegoCar::CreateALegoCar stores the address of a static Vector; no reader found
+
+    // [inferred] CreateALegoCar 0x00443360 copies a finished sInitCar in (0x41 dwords), then stores the three words.
+    sInitLegoCar(const sInitCar &car, cLegoRacer *racer, void *brickSource, const Vector *v)
+        : sInitCar(car), m_racer(racer), m_brickSource(brickSource), m_10c(v) {}
 };
+typedef char _chk_sInitLegoCar_size[(sizeof(sInitLegoCar) == 0x110) ? 1 : -1];   // CreateALegoCar's ObjectFactory size
 typedef char _chk_sInitLegoCar_inertia[((unsigned)&((sInitLegoCar *)0)->mobilePhysics.inertia == 0x60) ? 1 : -1];
 typedef char _chk_sInitLegoCar_racer[((unsigned)&((sInitLegoCar *)0)->m_racer == 0x104) ? 1 : -1];
 

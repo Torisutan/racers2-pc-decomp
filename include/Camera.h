@@ -62,8 +62,14 @@ struct sScreenSize {
     char _pad10[0x14 - 0x10];
     float aspect;       // +0x14  height / width, stored by cPS2Renderer::Initialise (0x004ac130)
     int ditherEnable;   // +0x18  -> SetRenderState(D3DRS_DITHERENABLE)
-    char _pad1c[0x24 - 0x1c];
-    int largeVertexStorage; // +0x24 [inferred] 1 = sPCVertexStorage::Allocate takes at least 256 KB, else 64 KB
+    // +0x1c..+0x34 are the other settings of the rendering options dialog 0x0049a820; names after its registry values.
+    int antiAliasing;       // +0x1c  "AntiAliasing"
+    int writeOnlyVBs;       // +0x20  "WriteOnlyVBs"
+    int largeVertexStorage; // +0x24  "LargeVBs": 1 = sPCVertexStorage::Allocate takes at least 256 KB, else 64 KB
+    int hardwareTransformAndLighting; // +0x28
+    int nVidia;             // +0x2c  "NVidia"
+    int vSync;              // +0x30  "VSync"
+    int tripleBuffer;       // +0x34  "TripleBuffer"
 };
 extern sScreenSize *g_screenSize;                          // 0x0065307c (screen dimensions)
 // 0x004ba810 WAS declared here as `cViewportSetter::SetViewport(sViewRect)`. That class does not

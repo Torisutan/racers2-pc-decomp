@@ -17,8 +17,15 @@ struct sInitCar : sInitGeneralMobile {
     float m_f0;                         // +0xf0 -> cCar::m_driveLimit
     float m_f4;                         // +0xf4 -> cCar::m_driveScale
     float m_f8;                         // +0xf8 -> cCar::m_steeringScale
-    int   m_fc;                         // +0xfc -> cCar::m_cfg19c
+    float m_fc;                         // +0xfc -> cCar::m_cfg19c
     float m_f100;                       // +0x100 -> cCar::m_brakeScale
+
+    // [inferred] cLegoCar::CreateALegoCar 0x00443360 copies a finished sInitGeneralMobile in (0x3c dwords), then stores
+    // the five words.
+    sInitCar(const sInitGeneralMobile &mobile, float driveLimit, float driveScale, float steeringScale, float fc,
+             float brakeScale)
+        : sInitGeneralMobile(mobile), m_f0(driveLimit), m_f4(driveScale), m_f8(steeringScale), m_fc(fc),
+          m_f100(brakeScale) {}
 };
 typedef char sInitCar_f0_at_0xf0[((unsigned)&((sInitCar *)0)->m_f0 == 0xf0) ? 1 : -1];
 typedef char sInitCar_fc_at_0xfc[((unsigned)&((sInitCar *)0)->m_fc == 0xfc) ? 1 : -1];
@@ -63,7 +70,7 @@ struct cCar : cGeneralMobileFadable {
     float m_f190;                   // +0x190 GetSteerAngle multiplier; zeroed by InitialiseObject
     float m_f194;                   // +0x194 GetBrakeTorqueMagnitude multiplier; zeroed by InitialiseObject
     float m_steeringScale;         // +0x198 scales signed steering input
-    int   m_cfg19c;                // +0x19c copied from init+0xfc
+    float m_cfg19c;                // +0x19c copied from init+0xfc; UpdateObject multiplies by it (0x004c7e10)
     float m_driveLimit;            // +0x1a0 speed-dependent drive limit before boosts
     float m_driveScale;            // +0x1a4 scales drive input
     float m_brakeScale;            // +0x1a8 scales brake input

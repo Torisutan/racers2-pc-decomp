@@ -8,6 +8,8 @@
 #include "String24.h"
 #include "MathsConstants.h"
 #include "GameControl.h"
+#include "Application.h"
+#include "Wheel.h"
 
 
 // cCar::GetObjectSize()  (OG 0x004c7c90; PS2 cCar::GetObjectSize) -- the object size.
@@ -81,6 +83,50 @@ int cCar::DetachWheels()
         return 1;
     }
     return 0;
+}
+
+// cRegisterCar::MakeGameObj(int,void*)  (OG 0x004c7800, 0x458 bytes; PS2 0x00221340) -- build a car and, outside the
+// editor, its four wheels at the corners of the body: the front pair steers, the rear pair brakes and drives.
+void *cRegisterCar::MakeGameObj(int version, void *initData)
+{
+    int isEditor = cApplication::GetApp()->IsEditor();   // not used
+    sInitCar *carInit = (sInitCar *)initData;
+    cCar *car = new cCar(carInit);
+    if (cApplication::GetApp()->IsEditor())
+        return car;
+
+    Vector positions[4] = {
+        Vector(0.7f, -0.28f, 1.07f),
+        Vector(-0.7f, -0.28f, 1.07f),
+        Vector(0.7f, -0.28f, -1.07f),
+        Vector(-0.7f, -0.28f, -1.07f)
+    };
+    for (unsigned int i = 0; i < 4; i++) {
+        sInitMobilePhysics physics(
+            sInitAtomPhysics(Vector(2.0f, 1.5f, 11.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.5f, 0),
+            20.0f, MatDiag(1.0f, 1.0f, 1.0f));
+        physics.pos = positions[i];
+        Matrix rotation;
+        rotation = carInit->mobilePhysics.quat;
+        physics.pos *= rotation;
+        physics.pos += carInit->mobilePhysics.pos;
+
+        sInitGeneralMobile mobile(sInitCObject(0), physics,
+                                  "Game Data\\Objects\\Cars\\Rob's Mini\\Mini Wheel.md2");
+        sInitWheel init(mobile);
+        if (i < 2) {
+            init.steerScale = 1.0f;
+            init.brakeTorqueScale = 0.0f;
+            init.engineTorqueScale = 0.0f;
+        } else {
+            init.steerScale = 0.0f;
+            init.brakeTorqueScale = 1.0f;
+            init.engineTorqueScale = 4.0f;
+        }
+        cWheel *wheel = new cWheel(init);
+        wheel->LinkToParent(car, 0);
+    }
+    return car;
 }
 
 // cCar::InitialiseObject()  (OG 0x004c7cb0, 0x6f bytes; PS2 InitialiseObject__4cCarFv 0x00220CC0, vtable

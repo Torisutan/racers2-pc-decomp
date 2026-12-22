@@ -3,8 +3,11 @@
 
 #include <stdio.h>
 #include <string.h>
+#include "AsciiParser.h"
 #include "Bodyparts.h"
 #include "CharacterInfo.h"
+#include "File.h"
+#include "MemorySystem.h"
 #include "Models.h"
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
@@ -12,6 +15,220 @@
 // cBodypartManager::GetObjectSize()  (OG 0x00407f30, 6B) — sizeof cBodypartManager (vtable slot). PS2 twin
 // cBodypartManager::GetObjectSize @0x28dc40. `mov eax,imm; ret` is opt/backend-invariant.
 int cBodypartManager::GetObjectSize() { return 0x49c; }
+
+// cBodypartManager::InitialiseObject()  (OG 0x0044cd00, 0xafc bytes; PS2 0x0028c430, slot 4) -- read the eight lists of
+// part names: count the lines, make a record for each and give it the full path of its texture or model. A head whose
+// name is followed by "store" is marked for caching.
+void cBodypartManager::InitialiseObject()
+{
+    for (int set = 0; set < 8; set++) {
+        char *buffer;
+        int   size;
+        switch (set) {
+        case 1: {
+            cFile file(m_torsoFile.name, kFileRead, 0);
+            size = file.Size();
+            buffer = (char *)cMemorySystem::GetMemorySys()->GetMemory(size + 0x40, "torso texture names");
+            file.Read(buffer, size, 1);
+            break;
+        }
+        case 2: {
+            cFile file(m_legFile.name, kFileRead, 0);
+            size = file.Size();
+            buffer = (char *)cMemorySystem::GetMemorySys()->GetMemory(size + 0x40, "leg texture names");
+            file.Read(buffer, size, 1);
+            break;
+        }
+        case 3: {
+            cFile file(m_faceFile.name, kFileRead, 0);
+            size = file.Size();
+            buffer = (char *)cMemorySystem::GetMemorySys()->GetMemory(size + 0x40, "face texture names");
+            file.Read(buffer, size, 1);
+            break;
+        }
+        case 4: {
+            cFile file(m_alienHeadFile.name, kFileRead, 0);
+            size = file.Size();
+            buffer = (char *)cMemorySystem::GetMemorySys()->GetMemory(size + 0x40, "alienhead names");
+            file.Read(buffer, size, 1);
+            break;
+        }
+        case 5: {
+            cFile file(m_alienTorsoFile.name, kFileRead, 0);
+            size = file.Size();
+            buffer = (char *)cMemorySystem::GetMemorySys()->GetMemory(size + 0x40, "alientorso names");
+            file.Read(buffer, size, 1);
+            break;
+        }
+        case 6: {
+            cFile file(m_ramaHeadFile.name, kFileRead, 0);
+            size = file.Size();
+            buffer = (char *)cMemorySystem::GetMemorySys()->GetMemory(size + 0x40, "Ramahead names");
+            file.Read(buffer, size, 1);
+            break;
+        }
+        case 7: {
+            cFile file(m_ramaTorsoFile.name, kFileRead, 0);
+            size = file.Size();
+            buffer = (char *)cMemorySystem::GetMemorySys()->GetMemory(size + 0x40, "Ramatorso names");
+            file.Read(buffer, size, 1);
+            break;
+        }
+        default: {
+            cFile file(m_headFile.name, kFileRead, 0);
+            size = file.Size();
+            buffer = (char *)cMemorySystem::GetMemorySys()->GetMemory(size + 0x40, "head model names");
+            file.Read(buffer, size, 1);
+            break;
+        }
+        }
+
+        char *pos = buffer;
+        char *end = buffer + size - 1;
+        int   lines = 0;
+        while (pos < end) {
+            int result = cAsciiParser::LineChecker(pos, end);
+            if (result == 3)
+                break;
+            if (result == 0)
+                lines++;
+        }
+
+        char path[0x100];
+        switch (set) {
+        case 1:
+            strcpy(path, "game data\\characters\\bodies\\textures\\");
+            m_torsos = new sBodypartTexture[lines];
+            break;
+        case 2:
+            strcpy(path, "game data\\characters\\bodies\\textures\\");
+            m_legs = new sBodypartTexture[lines];
+            break;
+        case 3:
+            strcpy(path, "game data\\characters\\heads\\textures\\");
+            m_faces = new sBodypartTexture[lines];
+            break;
+        case 4:
+            strcpy(path, "game data\\Aliens\\alien heads\\models\\");
+            m_heads1 = new sBodypartHead[lines];
+            break;
+        case 5:
+            strcpy(path, "game data\\Aliens\\Alien Bodies\\textures\\");
+            m_torsos1 = new sBodypartTexture[lines];
+            break;
+        case 6:
+            strcpy(path, "game data\\Ramas\\Rama heads\\models\\");
+            m_heads2 = new sBodypartHead[lines];
+            break;
+        case 7:
+            strcpy(path, "game data\\Ramas\\Rama Bodies\\textures\\");
+            m_torsos2 = new sBodypartTexture[lines];
+            break;
+        default:
+            strcpy(path, "game data\\characters\\heads\\models\\");
+            m_heads = new sBodypartHead[lines];
+            break;
+        }
+
+        pos = buffer;
+        int i;
+        for (i = 0; i < lines; i++) {
+            char name[0x100];
+            int  cache = 0;
+            cAsciiParser::GetNextString(pos, end, name, 1, 1, 1);
+            if (set == 0) {
+                int length = strlen(name);
+                if (strcmp(&name[length - 5], "store") == 0) {
+                    cache = 1;
+                    char *p = &name[length - 6];
+                    int   found = 0;
+                    do {
+                        if (*p >= '0' && *p <= 'z') {
+                            p[1] = 0;
+                            found = 1;
+                        }
+                        p--;
+                    } while (p != name && !found);
+                }
+            }
+            cAsciiParser::PreCatString(name, path);
+            switch (set) {
+            case 1:
+                cAsciiParser::PostCatString(name, " torso.TGA");
+                m_torsos[i].m_name.SetName(name);
+                m_torsos[i].m_texture = -1;
+                break;
+            case 2:
+                cAsciiParser::PostCatString(name, " legs.TGA");
+                m_legs[i].m_name.SetName(name);
+                m_legs[i].m_texture = -1;
+                break;
+            case 3:
+                cAsciiParser::PostCatString(name, " face.TGA");
+                m_faces[i].m_name.SetName(name);
+                m_faces[i].m_texture = -1;
+                break;
+            case 4:
+                cAsciiParser::PostCatString(name, ".MD2");
+                m_heads1[i].m_name.SetName(name);
+                m_heads1[i].m_flags = 0;
+                break;
+            case 5:
+                cAsciiParser::PostCatString(name, " torso.TGA");
+                m_torsos1[i].m_name.SetName(name);
+                m_torsos1[i].m_texture = -1;
+                break;
+            case 6:
+                cAsciiParser::PostCatString(name, ".MD2");
+                m_heads2[i].m_name.SetName(name);
+                m_heads2[i].m_flags = 0;
+                break;
+            case 7:
+                cAsciiParser::PostCatString(name, " torso.TGA");
+                m_torsos2[i].m_name.SetName(name);
+                m_torsos2[i].m_texture = -1;
+                break;
+            default:
+                cAsciiParser::PostCatString(name, ".MD2");
+                m_heads[i].m_name.SetName(name);
+                m_heads[i].m_flags = 0;
+                if (cache)
+                    m_heads[i].m_flags = 1;
+                break;
+            }
+        }
+        cMemorySystem::GetMemorySys()->FreeMemory(buffer);
+
+        switch (set) {
+        case 1:
+            m_numTorsos = i;
+            break;
+        case 2:
+            m_numLegs = i;
+            break;
+        case 3:
+            m_numFaceRows = i >> 3;
+            m_facesPerRow = 8;
+            break;
+        case 4:
+            m_numHeads1 = i;
+            break;
+        case 5:
+            m_numTorsos1 = i;
+            break;
+        case 6:
+            m_numHeads2 = i;
+            break;
+        case 7:
+            m_numTorsos2 = i;
+            break;
+        default:
+            m_numHeads = i;
+            break;
+        }
+    }
+    cObject::InitialiseObject();
+}
 
 // cBodypartManager::GetHeadModelName(int, int)  (OG 0x0044d870, 0x4c bytes)
 // Return the head record for (index, variant) -- its first member is the name, hence the attested name.

@@ -143,8 +143,11 @@ struct sInitPointLight : sInitCObject {
     sColour ambient, diffuse, specular;
     Vector position;
     sLightRange range;
-    sInitPointLight(const sInitCObject &base) : sInitCObject(base) {}
-
+    // [inferred] The caller 0x0040f3d0 builds the cObject part first, so it is the last argument.
+    sInitPointLight(const sColour &ambientColour, const sColour &diffuseColour, const sColour &specularColour,
+                    const Vector &pos, const sLightRange &lightRange, const sInitCObject &base)
+        : sInitCObject(base), ambient(ambientColour), diffuse(diffuseColour), specular(specularColour), position(pos),
+          range(lightRange) {}
 };
 
 struct cPointLight : cObject, cLight {

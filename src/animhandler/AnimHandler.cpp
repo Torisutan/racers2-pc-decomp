@@ -3,6 +3,7 @@
 
 #include "AnimHandler.h"
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->FreeMemory (FreeAnim frees the anim data)
+#include "File.h"           // cFile
 #include "MathsConstants.h"
 
 // The singleton's global state (counter @0x006e4e98, handler ptr @0x006e4e9c) now lives in
@@ -41,6 +42,7 @@ void cAnimHandler::FreeAnim(int idx)
 #include "String24.h"   // String24 -- the 24-byte file-name value type
 #include <string.h>
 #pragma intrinsic(strcmp)   // the OG inlines the 2-bytes-at-a-time compare
+#pragma intrinsic(strlen)
 #pragma intrinsic(strcpy)   // and the strlen + rep-movsd copy
 
 // cAnimHandler::SetupAnimation(char*, String24*, int)  (OG 0x004f64d0, 0x13a; PS2
@@ -80,6 +82,57 @@ int cAnimHandler::SetupAnimation(char *name, String24 *file, int activate)
         }
     }
     return -1;
+}
+
+// The 0x20-byte head of a .bsa animation file; the frames follow it. Name and member names [inferred] from
+// cAnimHandler::ActivateAnim 0x004f6610 and what cAnimPlayer::UpdateAnim 0x004f68f0 does with the values.
+struct sAnimHeader {
+    char  id[0x10];
+    short numFrames;        // +0x10
+    short flags;            // +0x12
+    float frameRate;        // +0x14
+    int   numBones;         // +0x18
+    float unknown1c;        // +0x1c
+
+    // The two floats are copied through the x87 stack (0x004f6769, 0x004f6772), which VC6 does for a value that
+    // comes out of an inline function.
+    float GetFrameRate() const { return frameRate; }
+    float GetUnknown1c() const { return unknown1c; }
+};
+
+// cAnimHandler::ActivateAnim(int idx)  (OG 0x004f6610, 0x1c1 bytes) -- take a reference on an animation. The first one
+// loads the file <name><file>.bsa: the header is only needed for the slot's frame numbers, the frames stay in memory.
+void cAnimHandler::ActivateAnim(int idx)
+{
+    sAnimSlot *slot = &m_slots[idx];
+    if (slot->refs != 0) {
+        slot->refs++;
+        return;
+    }
+    slot->refs = 1;
+
+    char path[0x100];
+    strcpy(path, slot->name);
+    strcpy(path + strlen(path), slot->file);
+    strcpy(path + strlen(path), ".bsa");
+    cFile file(path, kFileRead, 0);
+
+    int size = file.Size();
+    sAnimHeader *header = (sAnimHeader *)cMemorySystem::GetMemorySys()->GetMemory(sizeof(sAnimHeader), "ANM Header");
+    slot->data = cMemorySystem::GetMemorySys()->GetMemoryHigh(size - sizeof(sAnimHeader), "ANM Body");
+    file.Read(header, sizeof(sAnimHeader), 1);
+    file.Read(slot->data, size - sizeof(sAnimHeader), 1);
+
+    slot->numFrames = header->numFrames;
+    slot->flags = header->flags;
+    slot->numBones = header->numBones;
+    slot->frameRate = header->GetFrameRate();
+    slot->unknown140 = header->GetUnknown1c();
+    slot->numFramesF = (float)slot->numFrames;
+    slot->frameSize = slot->numBones * 16 + 0x18;
+    slot->frameTime = 1.0f / slot->frameRate;
+    slot->length = slot->frameTime * slot->numFramesF;
+    cMemorySystem::GetMemorySys()->FreeMemory(header);
 }
 
 // cAnimHandler::~cAnimHandler()  (OG 0x004f6490, 0x36 = 54 bytes, terminator `c3` at 0x004f64c5 then ten

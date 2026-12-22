@@ -38,6 +38,7 @@ struct cTriggerManager : cObject {
     // ripple: accumulate dt into +0x64, drive a sine off it, fold the |result| into the +0x68 phase wrapped
     // to [0,1), then scroll the three trigger overlays (+0x6c..+0x74) a third of a cycle apart. Returns 1.
     int  UpdateObject(float dt);            // 0x0047e680
+    void InitialiseObject();     // 0x0047e3e0 (slot 4) three hidden overlays, the fast-forward sound, the marker particle
     void ShutDownObject();       // 0x0047e620 (slot 7) base + free 3 overlays + stop sounds + unload texture + free particle
     // 0x0047e350 (vtable 0x005331f0). A real virtual dtor on the cObject base: the empty body makes VC6 emit
     // the vptr store and the tail jmp to ~cObject; MSVC derives ??_G 0x0047e330 from it.

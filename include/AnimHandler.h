@@ -12,16 +12,22 @@
 //   +0x118  int used           0 = free slot
 //   +0x11c  int refs           reference count
 struct String24;
+
 struct sAnimSlot {
     char     name[0x100];   // +0x000
     char     file[0x18];    // +0x100  (a String24 by value)
     int      used;          // +0x118
     int      refs;          // +0x11c
     void    *data;          // +0x120  the loaded anim block; cAnimHandler::FreeAnim releases it at 0 refs
-    char     pad124[0x138 - 0x124];
+    int      flags;         // +0x124  bit 0: the first bone's own movement is left out [inferred]
+    int      numBones;      // +0x128  [inferred: a frame has one 16-byte rotation for each]
+    int      numFrames;     // +0x12c  [inferred: UpdateAnim wraps the frame number at it]
+    float    numFramesF;    // +0x130  the same as a float
+    int      frameSize;     // +0x134  bytes in a frame
     float    frameRate;     // +0x138  [inferred: cWalkerSkeleton::ProcessFootsteps scales the 30.0f reference
                             //         rate by it to turn cAnimPlayer::m_time into footstep time]
-    char     pad13c[0x144 - 0x13c];
+    float    frameTime;     // +0x13c  1 / frameRate
+    float    unknown140;    // +0x140  from the file header
     float    length;        // +0x144  anim length in seconds [inferred: cScriptActor StartScript/SetNextAnim
                             //         read it via cAnimPlayer::m_entry and divide it by the play speed]
     // `file` is stored as raw chars so sAnimSlot stays POD (a String24 member would give the slot table a
@@ -44,7 +50,7 @@ struct cAnimHandler {
                                            //  FreeAnim__12cAnimHandlerFi] drop one ref on entry
                                            // idx (stride 0x148), free its data via the memory system at 0 refs
     int  SetupAnimation(char *name, String24 *file, int activate);   // 0x004f64d0 (PS2 0x2d2070)
-    void ActivateAnim(int idx);            // 0x004f6610 [declared-only]
+    void ActivateAnim(int idx);            // 0x004f6610 (PS2 0x2d21f0)
 };
 typedef char _chk_cAnimHandler_size[(sizeof(cAnimHandler) == 0xa404) ? 1 : -1];
 

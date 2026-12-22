@@ -28,6 +28,8 @@
 #include "ShadowInfo.h"
 #include "InitSoundEffect.h"
 #include "SoundEffect.h"
+#include "EffectsManager.h"
+#include "FlameTrail.h"     // cEffectFlameTrails
 
 // The spawn descriptors of the minifig bodies and of the minifig head.
 static sInitSkeleton MyInitSkel = sInitSkeleton(   // 0x0056f020
@@ -922,6 +924,128 @@ void cLegoMiniFig::ModeInitDriving()
     cCollisionSystem::DisableCollisions(skeleton->m_collObj);
 }
 
+// Speed of the run animations: normal, the limits with some rage and with full rage, and the offset that turns the speed
+// into the length of a step. Names [inferred].
+static const float RunSpeedNormal = 1.25f;      // 0x00531b30
+static const float RunSpeedRage = 3.0f;         // 0x00531b34
+static const float RunSpeedFullRage = 4.0f;     // 0x00531b38
+static const float RunSpeedOffset = 1.75f;      // 0x00531b3c
+
+// cLegoMiniFig::ModeOnFoot(float)  (OG 0x00450720, 0x4ee bytes; PS2 0x00290540) -- the driver runs after losing the car:
+// steer and lean with the controls, run faster and trail flames with rage, blend the run animations and move the skeleton.
+void cLegoMiniFig::ModeOnFoot(float dt)
+{
+    float turn = 0.0f;
+    cControlData control = *racer->GetControlData(0);
+    cAnimMaster *am = skeleton->m_animMaster;
+    switch (footState) {
+    default:
+        if (skeleton->_unk2a8 & 4) {
+            footState = 2;
+            runBlend = 0.0f;
+            footBlend = 0.0f;
+            runSpeed = RunSpeedNormal;
+        }
+        break;
+
+    case 3: {
+        if (control.m_driving.accelerate) {
+            runBlend += 0.05f;
+            if (runBlend > 1.0f)
+                runBlend = 1.0f;
+        } else {
+            runBlend -= 0.03f;
+            if (runBlend < 0.0f)
+                runBlend = 0.0f;
+        }
+
+        float steer = (float)control.m_axis[0] * gAnalogScale;
+        float step = dt * 3.0f;
+        if (steer > 0.1f) {
+            turn = 100.0f;
+            runLean -= step;
+            if (runLean < -1.0f)
+                runLean = -1.0f;
+        } else if (steer < -0.1f) {
+            turn = -100.0f;
+            runLean += step;
+            if (runLean > 1.0f)
+                runLean = 1.0f;
+        } else if (runLean < 0.0f) {
+            runLean += step;
+            if (runLean > 0.0f)
+                runLean = 0.0f;
+        } else if (runLean > 0.0f) {
+            runLean -= step;
+            if (runLean < 0.0f)
+                runLean = 0.0f;
+        }
+
+        float left = runBlend * runLean;
+        float right = -left;
+        if (left < 0.0f)
+            left = 0.0f;
+        if (right < 0.0f)
+            right = 0.0f;
+        am->SetAnimBlend(left, 2);
+        am->SetAnimBlend(right, 3);
+        am->SetManualBlend(1.0f - runBlend);
+        if (turn != 0.0f)
+            skeleton->SteerWalkerSkeletonByAngle(turn);
+
+        float rage = racer->m_rageStrength;
+        if (rage != 0.0f) {
+            runSpeed += dt * 2.0f;
+            if (rage == 0.25f) {
+                if (runSpeed > RunSpeedRage)
+                    runSpeed = RunSpeedRage;
+            } else {
+                if (runSpeed > RunSpeedFullRage)
+                    runSpeed = RunSpeedFullRage;
+            }
+            Matrix matrix;
+            matrix = skeleton->m_renderObject->m_orientation;
+            Vector up(matrix.m[1], matrix.m[4], matrix.m[7]);
+            if (up.y > 0.25f) {
+                Vector pos = hitPos;
+                pos.y += 0.2f;
+                ((cEffectFlameTrails *)gTheGameManager.m_effectsMgr->flameTrails)->DropTrail(pos, up, m_physics, 1);
+            }
+        } else {
+            runSpeed -= dt * 5.0f;
+            if (runSpeed < RunSpeedNormal)
+                runSpeed = RunSpeedNormal;
+        }
+        am->SetManualSpeed(1, runSpeed);
+        am->SetManualSpeed(2, runSpeed);
+        am->SetManualSpeed(3, runSpeed);
+        skeleton->MoveWalkerSkeleton((RunSpeedOffset + RunSpeedNormal) / (RunSpeedOffset + runSpeed) * 5.0f, 1);
+        if (runBlend > 0.05f)
+            skeleton->ProcessFootsteps(1);
+        break;
+    }
+
+    case 2:
+        footBlend += dt * 3.0f;
+        am->SetManualBlend(footBlend);
+        if (footBlend > 1.0f) {
+            am->InitAnimIDIntoSlot(animRunLoop, 1);
+            am->InitAnimIDIntoSlot(animRunLeft, 2);
+            am->InitAnimIDIntoSlot(animRunRight, 3);
+            am->SetManualParameters(1, RunSpeedNormal, 0.0f, 0.0f);
+            am->SetManualParameters(2, RunSpeedNormal, 0.0f, 0.0f);
+            am->SetManualParameters(3, RunSpeedNormal, 0.0f, 0.0f);
+            am->SetManualBlend(1.0f);
+            footState = 3;
+            footBlend = 0.0f;
+            skeleton->SetPhysicsGroup(racer->m_i60 + 1);
+        }
+        break;
+    }
+    PositionFigHead();
+    MakeTheMiniFigLookSomewhereInteresting();
+}
+
 // cLegoMiniFig::ModeDriving(float)  (OG 0x0044fac0, 0x393; PS2 0x0028f3a0) -- lean with the steering and rock after a
 // crash: pick the animations of slots 1 and 2 by the sign of the two leans and blend them over the driving pose.
 void cLegoMiniFig::ModeDriving(float dt)
@@ -1106,9 +1230,9 @@ void cLegoMiniFig::ModeInitOnFoot()
     am->SetManualParameters(1, 1.0f, 0.0f, 0.0f);
     am->SetManualBlend(0.0f);
 
-    _unk11c[0] = 1;
-    _unk11c[1] = 0;
-    _unk11c[3] = 0;
+    footState = 1;
+    footBlend = 0.0f;
+    runLean = 0.0f;
 
     Vector pos = *racer->GetPosition();
     pos.y += 1.0f;

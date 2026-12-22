@@ -37,6 +37,12 @@ struct sInitSplineLinker : sInitCObject {
     float fac;                   // +0x78  -> +0xac
     float fb0;                   // +0x7c  -> +0xb0
     int   flag10;                // +0x80  non-zero sets flag 0x10
+
+    // [inferred] inline in cEventList::InitialiseObject 0x0047f0b0: each name is built, then copied by value.
+    sInitSplineLinker(const sInitCObject &base, String24 spline, String24 mobile, float v = 0.0f, int start = 1,
+                      float a0 = 0.0f, float a4 = 0.0f, float a8 = 0.0f, float ac = 0.0f, float b0 = 0.0f, int f10 = 0)
+        : sInitCObject(base), splineName(spline), mobileName(mobile), velocity(v), startFlag(start),
+          fa0(a0), fa4(a4), fa8(a8), fac(ac), fb0(b0), flag10(f10) {}
 };
 
 struct cSplineLinker : cObject {

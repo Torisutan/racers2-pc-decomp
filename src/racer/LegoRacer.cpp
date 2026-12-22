@@ -29,6 +29,7 @@
 // The checkpoint supervisor (declared-only) — held at +0x64 of g_raceMgr @0x00554474, NOT of the 0x00554478 slot (that is the cBattleManager singleton).
 #include "CheckPoint.h"   // cCheckPointSupervisor spine (ChangeRegisteredObject)
 #include "RaceControl.h"   // g_raceMgr @0x00554474
+#include "Textures.h"        // cMaterialProps
 #include "PoolConstants.h"   // g_one52f2d0, g_two52f8a4 (2.0f), g_fifth52f6e4 (0.2f), g_five530930 (5.0f)
 #include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaTime @0x005790d0 (the physics tick length)
 
@@ -301,6 +302,32 @@ void cLegoRacer::UpdateShield()
             ResetForcedTexture();
             ResetForcedMaterial();
         }
+    }
+}
+
+// cLegoRacer::InitialiseShield()  (OG 0x0044ad40, 0x140 bytes; PS2 0x0028bf30) -- load the shield's material and
+// texture, if this racer can carry one. The material is the one of cLegoMiniFig::InitialiseShield 0x004512a0 with a
+// yellow light colour.
+void cLegoRacer::InitialiseShield()
+{
+    if (CanHaveShield() == 1) {
+        cMaterialProps props;
+        props.props.m_colour0     = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+        props.props.m_colour10    = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+        props.props.m_colour20    = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+        props.props.m_lightColour = sColour(2.0f, 2.0f, 0.0f, 1.0f);
+        props.props.m_unknown40   = 0.0f;
+        props.props.m_unknown44   = 0.5f;
+        props.props.m_blendMode   = 1;
+        props.SetAnimName("MSHIELD");
+
+        m_shieldMaterial = gpRenderer->LoadMaterial(&props, 1);
+        m_shieldTexture = gpRenderer->LoadTexture("game data\\common\\textures\\shield\\shield.tga", 1, -1, 1, 1);
+        m_shieldTimeLeft = 0.0f;
+        m_shieldDuration = 0.0f;
+        m_shieldStrength = 1.0f;
+    } else {
+        m_shieldTexture = -1;
     }
 }
 

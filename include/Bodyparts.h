@@ -41,9 +41,16 @@ typedef char _chk_sBodypartHead[(sizeof(sBodypartHead) == 0x88) ? 1 : -1];
 // cObject's bodies/ICF stubs. The PC slot-0 ??_G is the folded cObject one (0x004534e0).
 struct cBodypartManager : cObject {
 public:
-    // +0x058..+0x457 the manager's own leading data: not read by any reconstructed body yet (InitialiseObject
-    // 0x0044cd00 fills it). [untouched; kept as a span]
-    char              _unk058[0x458 - 0x58];
+    // +0x058..+0x457 the eight text files InitialiseObject 0x0044cd00 opens, one part name on each line. Names [inferred]
+    // from the memory tag each file is read under.
+    sFileName         m_headFile;          // +0x058
+    sFileName         m_torsoFile;         // +0x0d8
+    sFileName         m_legFile;           // +0x158
+    sFileName         m_faceFile;          // +0x1d8
+    sFileName         m_alienHeadFile;     // +0x258
+    sFileName         m_alienTorsoFile;    // +0x2d8
+    sFileName         m_ramaHeadFile;      // +0x358
+    sFileName         m_ramaTorsoFile;     // +0x3d8
     // Each array pointer FOLLOWS its count -- the PS2 teardown loops `count-1 .. count-9` over exactly these
     // pairs (+0x458/+0x45c, +0x460/+0x464, +0x468/+0x46c, +0x470/+0x478). [names inferred]
     int               m_numHeads;      // +0x458

@@ -490,48 +490,40 @@ int cStartLights::Update()
 }
 
 // cStartLights::SetupLights() (PC 0x0040f0e0, PAL 0x002b3970).
-// Place each available light particle around the selected lap checkpoint. The local offsets
-// are transformed by that checkpoint's physics rotation matrix before adding its polygon centre.
+// Place the light particles round the selected lap checkpoint: three columns of two, higher up at the last track of
+// world 3, turned with the checkpoint and measured from the centre of its polygon.
 void cStartLights::SetupLights()
 {
-    cStartLightsManager *manager = m_manager;
-    int material = manager->m_texture;
-    float lateral = 0.3f;
-    float depth = -2.6f;
-    if (gpRaceData->m_mode == 3 && gpRaceData->m_track == 5) {
-        lateral = 2.4f;
-        depth = -1.3f;
-    }
-
-    cCheckPoint *checkpoint = manager->m_checkPoint;
+    Vector offset(0.0f, 0.3f, -2.6f);
+    int texture = m_manager->m_texture;
+    if (gpRaceData->m_world == 3 && gpRaceData->m_track == 5)
+        offset = Vector(0.0f, 2.4f, -1.3f);
+    cCheckPoint *checkpoint = m_manager->m_checkPoint;
     Vector centre = checkpoint->m_polygon.centre;
     Matrix rotation = *checkpoint->m_physics->GetRotationMat();
-    if (0 < m_numParticles) {
-      for (int i = 0; i < m_numParticles; ++i) {
-        float y = (i & 1) == 0 ? lateral + 0.6f : lateral - 0.6f;
-        float x = 0.0f;
-        if (i < 2) x = -2.0f;
-        if (i > 3) x += 2.0f;
-        Vector offset(x, y, depth);
-        offset *= rotation;
-        cParticle *particle = m_particles[i];
-        if (particle != 0) {
-            cTextureRect sprite(material, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
-            cBGRA black;            // four byte stores, then one dword copy (PC 0x0040f0e0; PS2 stores the bytes)
-            black.b = 0;
-            black.g = 0;
-            black.r = 0;
-            black.a = 0;
-            particle->m_tint = black;
-            particle->m_pos = centre;
-            particle->m_pos += offset;
-            particle->m_f38 = 1.2f;
-            particle->m_f3c = 1.2f;
-            particle->m_tex = sprite;
-            particle->m_mode = eTransparencyType(4);
-            particle->m_depthBias = -0.001f;
+
+    int i;
+    cParticle **slot;
+    for (i = 0, slot = m_particles; i < m_numParticles; i++, slot++) {
+        Vector position = offset;
+        if (i & 1)
+            position.y -= 0.6f;
+        else
+            position.y += 0.6f;
+        if (i < 2)
+            position.x -= 2.0f;
+        if (i > 3)
+            position.x += 2.0f;
+        position *= rotation;
+        position += centre;
+        if (*slot != 0) {
+            (*slot)->m_tint = cBGRA(0, 0, 0, 0);
+            (*slot)->m_pos = position;
+            (*slot)->SetSize(1.2f, 1.2f);
+            (*slot)->m_tex = cTextureRect(texture, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
+            (*slot)->m_mode = (eTransparencyType)4;
+            (*slot)->m_depthBias = -0.001f;
         }
-      }
     }
     m_state = 1;
 }
@@ -710,12 +702,10 @@ void cStartLightsManager::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
         m_texture = gpRenderer->LoadTexture("Game Data\\Common\\Effects\\Common\\Textures\\flare01.tga", 0, -1, 1, 1);
-        sInitPointLight init(sInitCObject(0, String24("Start Light Source"), String24(DAT_553888)));
-        init.ambient = sColour(0,0,0,0);
-        init.diffuse = sColour(0,0,0,0);
-        init.specular = sColour(0,0,0,0);
-        init.position = Vector(0,0,0);
-        init.range = sLightRange(30,0,1,0);
+        sInitPointLight init(sColour(0.0f, 0.0f, 0.0f, 0.0f), sColour(0.0f, 0.0f, 0.0f, 0.0f),
+                             sColour(0.0f, 0.0f, 0.0f, 0.0f), Vector(0.0f, 0.0f, 0.0f),
+                             sLightRange(30.0f, 0.0f, 1.0f, 0.0f),
+                             sInitCObject(0, String24("Start Light Source"), String24("")));
         m_lightObject = new cPointLight(&init);
         m_lightObject->InitialiseObject();
     }

@@ -368,12 +368,66 @@ void cModelResources::Reset()
     m_numTextures = 0;
 }
 
+// Absolute value of a float with its sign bit masked off. Name [inferred].
+static inline float ModelsAbs(float value)
+{
+    int bits = *(int *)&value & 0x7fffffff;
+    return *(float *)&bits;
+}
+
+// Two vectors equal within 0.0001. Name [inferred]; expanded in CopyWithOffset with a zero vector on the left, which is
+// why each component of the offset is negated first (0x004a933b).
+static inline int IsSameVector(const Vector &a, const Vector &b)
+{
+    return ModelsAbs(a.x - b.x) <= gRepeatWidthThreshold && ModelsAbs(a.y - b.y) <= gRepeatWidthThreshold &&
+           ModelsAbs(a.z - b.z) <= gRepeatWidthThreshold;
+}
+
+// cRenderGroup::CopyWithOffset(const cRenderGroup &, const Vector &)  (OG 0x004a9300, 0x276 bytes; PS2 0x0020c5b0) --
+// copy a group and give it vertex and index buffers of its own. With an offset the new vertices are moved by it; the
+// vertex buffer is made modifiable for that and then gets the setting of the first one.
+cRenderGroup &cRenderGroup::CopyWithOffset(const cRenderGroup &o, const Vector &off)
+{
+    fmemcpy(this, &o, sizeof(cRenderGroup));
+    if (fc != 0) {
+        if (IsSameVector(Vector(0.0f, 0.0f, 0.0f), off)) {
+            fc = gpRenderer->CreateVertexBuffer(fc->GetFlags(), fc->GetNumVertices(), fc->GetNumTextureCoords(),
+                                                fc->m_modifiable);
+            fc->AddVertices(*o.fc, 0);
+        } else {
+            fc = gpRenderer->CreateVertexBuffer(fc->GetFlags(), fc->GetNumVertices(), fc->GetNumTextureCoords(), 1);
+            fc->AddVertices(*o.fc, 0);
+            if (fc->Open(0, fc->GetNumVertices(), 0, 0) == 1) {
+                fc->SetVertex(0);
+                for (int i = 0; i < fc->GetNumVertices(); i++) {
+                    Vector *vertex = fc->GetVector();
+                    *vertex += off;
+                    fc->SetNextVertex();
+                }
+                fc->Close(1);
+            }
+            fc->SetModifiable(fc->m_modifiable);
+        }
+    }
+    if (f10 != 0) {
+        f10 = gpRenderer->CreatePrimitiveBuffer(o.f10->GetType(), o.f10->GetNumIndices());
+        if (f10->Open(0, o.f10->GetNumIndicesUsed(), 1) == 1) {
+            f10->AddIndices(o.f10->GetIndices(), o.f10->GetNumIndicesUsed());
+            f10->Close(1, 1);
+        }
+    }
+    if (f8 != 0)
+        f8 = 0;
+    gpRenderer->FinaliseRenderGroup(*this);
+    return *this;
+}
+
 // cRenderGroup::operator=(const cRenderGroup&) — OG 0x4a9580. Assignment is a zero-offset copy: build a
-// Vector3(0,0,0) on the stack and forward to CopyWithOffset(other, zero), returning its result.
+// Vector(0,0,0) on the stack and forward to CopyWithOffset(other, zero), returning its result.
 // PS2 twin __as__12cRenderGroupFRC12cRenderGroup 0x20cb10 (identical: zero Vector then call CopyWithOffset).
 cRenderGroup &cRenderGroup::operator=(const cRenderGroup &o)
 {
-    Vector3 zero(0.0f, 0.0f, 0.0f);
+    Vector zero(0.0f, 0.0f, 0.0f);
     return CopyWithOffset(o, zero);
 }
 

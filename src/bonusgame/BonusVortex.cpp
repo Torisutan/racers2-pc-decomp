@@ -13,6 +13,7 @@
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
 #include "PoolConstants.h"
+#include <math.h>
 
 const cBGRA cBonusVortex::VortexColourUndetermined(255, 160, 160, 70);         // 0x0056cb70  blue
 const cBGRA cBonusVortex::VortexColourEasy(160, 255, 160, 70);                 // 0x0056c310  green
@@ -136,6 +137,100 @@ int cBonusVortex::UpdateObject(float dt)
         p--;                       // `sub ecx,4` lands between the `dec` and the branch and eats flags.
     } while (i >= 0);
     return 0;
+}
+
+// cBonusVortex::Render()  (OG 0x00439bd0, 0x4cb bytes; PS2 0x00362760, slot 12) -- the vortex is a stack of six rings
+// that get wider and wobble, joined by five bands of quads; a short piece of a second band turns around each of the
+// first five rings.
+void cBonusVortex::Render()
+{
+    if (m_fbc == 0)
+        return;
+    if (m_renderObject != 0 && !IsVisible())
+        return;
+
+    Vector centre = m_centre;
+    static Vector rings[6][16];    // 0x0056c350
+    static Vector centres[6];      // 0x0056cb28
+    static Vector wisps[5][14];    // 0x0056c7d8
+    int i, j;
+
+    for (int level = 0; level < 6; level++) {
+        float height = (float)level;
+        float sway = (float)(level + 1) * 0.2f;
+        float angle = height * 0.6f + m_spinA;
+        centres[level].x = (float)cos(angle) * sway;
+        centres[level].z = (float)sin(angle) * sway;
+        centres[level].y = height * m_scale * 0.8f;
+        centres[level] += centre;
+    }
+
+    float size = m_scale;
+    for (i = 0; i < 6; i++) {
+        const Vector &middle = centres[i];
+        const float *bladeAngle = &m_bladeAngle[i];
+        float radius = size * 1.5f;
+        size *= 1.2f;
+        float angle = m_spinB;
+        float wobble = m_spinC;
+        Vector *point = rings[i];
+        for (j = 0; j < 16; j++, point++) {
+            point->x = (float)cos(angle) * radius + middle.x;
+            point->y = (float)cos(wobble) * radius * 0.1f + middle.y;
+            point->z = (float)sin(angle) * radius + middle.z;
+            angle += VortexPointAngle;
+            wobble += VortexPointAngle;
+        }
+        if (i != 5) {
+            point = wisps[i];
+            radius = radius * 1.1f + 0.2f;
+            angle = *bladeAngle;
+            wobble = m_spinC;
+            float height = radius * 0.2f;
+            float toRadians = PI * (1.0f / 180.0f);
+            float step = toRadians * 15.0f;
+            for (j = 0; j < 7; j++) {
+                point->x = (float)cos(angle) * radius * 1.1f + middle.x;
+                point->y = (float)cos(wobble) * radius * 0.1f + middle.y;
+                point->z = (float)sin(angle) * radius * 1.1f + middle.z;
+                point++;
+                *point = point[-1];
+                point->y += height;
+                point++;
+                angle += step;
+                wobble += step;
+            }
+        }
+    }
+
+    for (i = 0; i < 5; i++) {
+        sRenderQuad *quad = m_tornadoQuads[i];
+        for (j = 0; j < 16; j++, quad++) {
+            int next = j + 1;
+            if (next >= 16)
+                next = 0;
+            quad->v[0].pos = rings[i][j];
+            quad->v[2].pos = rings[i + 1][j];
+            quad->v[1].pos = rings[i][next];
+            quad->v[3].pos = rings[i + 1][next];
+            quad->m_material = texB[(m_frame + i) % 16];
+            cRenderer *renderer = gpRenderer;
+            renderer->device->DrawBatch(3, 0, quad, 0x64);
+        }
+    }
+
+    for (i = 0; i < 5; i++) {
+        Vector *point = wisps[i];
+        sRenderQuad *quad = m_wispQuads[i];
+        for (j = 0; j < 6; j++, quad++, point += 2) {
+            quad->v[0].pos = point[0];
+            quad->v[1].pos = point[2];
+            quad->v[2].pos = point[1];
+            quad->v[3].pos = point[3];
+            cRenderer *renderer = gpRenderer;
+            renderer->device->DrawBatch(3, 0, quad, 0x64);
+        }
+    }
 }
 
 // cBonusVortex::InitialiseObject()  (OG 0x00439680, 0x342; PS2 0x361d20) -- vtable slot 4. Loads the two

@@ -206,7 +206,13 @@ struct cLegoMiniFig : cObject {
     int        animRunLeft;             // +0x110
     int        animRunRight;            // +0x114
     int        animRunLoop;             // +0x118
-    int        _unk11c[7];              // +0x11c
+    // +0x11c..+0x12c the state of ModeOnFoot 0x00450720. Names [inferred].
+    int        footState;               // +0x11c  1 wait for the skeleton, 2 blend into the run, 3 run
+    float      footBlend;               // +0x120  0..1 while blending in
+    float      runBlend;                // +0x124  0 standing .. 1 running
+    float      runLean;                 // +0x128  -1 .. 1, follows the steering
+    float      runSpeed;                // +0x12c  speed of the run animations
+    int        _unk130[2];              // +0x130
     float      builderFade;             // +0x138 SetNextBuilderAnim fade timer
     float      builderFadeRate;         // +0x13c
     char      *pendingAnim;             // +0x140
@@ -288,6 +294,7 @@ void PickHead(int index);           // 0x0044f570  (PS2 PickHead 0x0028eb70; Get
     void ModeInitDriving();             // 0x0044f960 (PS2 ModeInitDriving__12cLegoMiniFigFv 0x0028f1d0)
     void InitialiseObject();            // 0x0044ec50 (PS2 0x0028de70), vtable slot 4
     void ModeDriving(float dt);         // 0x0044fac0 (PS2 0x0028f3a0)
+    void ModeOnFoot(float dt);          // 0x00450720 (PS2 0x00290540)
     void SetupLegodudeFootsteps();      // 0x00450e70 (PS2 0x00290f70)
     void ModeInitCarBuilder();          // 0x004503e0 (PS2 ModeInitCarBuilder__12cLegoMiniFigFv 0x002900f0)
     void ModeCarBuilder(float dt);      // 0x004504a0 (PS2 ModeCarBuilder__12cLegoMiniFigFf)

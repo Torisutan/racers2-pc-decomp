@@ -49,6 +49,7 @@ void operator delete(void *p);  // 0x004a41b0
 // 0x00554490 (the NPC-text manager) is gTheGameManager.m_npcTextMgr (+0x98).
 
 #include "EventList.h"   // cEventList god-object spine (this TU owns the runtime methods)
+#include "ScriptedEvents.h" // cScriptedEvent -- the collected events
 #include "SplineLinker.h"  // cSplineLinker (cObject base: m_objControl flag word)
 #include "LegoRacer.h"     // cLegoRacer m_playerSlot / m_camera / m_camOneShot / m_mobile
 #include "GenMobile.h"     // cGeneralMobile (cObject base) -- the racer's m_mobile
@@ -72,6 +73,44 @@ char  cEventList::m_Keyword[0x40];
 
 // Event objects in the collected-event array @+0x5b8: ShutDownObject fires vtable slot 2 (byte 8) then deletes each.
 struct cEvEventObj { virtual void e0(); virtual void e1(); virtual void Teardown(); };  // slot 2 (byte 8)
+
+// cEventList::InitialiseObject()  (OG 0x0047f0b0, 0x263 bytes; PS2 0x002d6890, vtable slot 4) -- once: the twelve
+// script actors and the two spline linkers, then the script itself (outside a story session only in
+// game mode 6). The text-box events are initialised after all the others, then the actors.
+void cEventList::InitialiseObject()
+{
+    if ((m_objControl & 0x800000) == 0) {
+        m_actors = new cScriptActor[12];
+
+        static sInitSplineLinker linkerInit(sInitCObject(10), String24(""), String24(""));
+        int i;
+        for (i = 0; i < 2; i++) {
+            m_linkers[i] = new cSplineLinker(&linkerInit);
+            m_linkers[i]->InitialiseObject();
+            unsigned int *f = &m_linkers[i]->m_objControl;
+            if ((*f & 4) != 4)
+                *f |= 4;
+        }
+
+        if (gpRaceData->m_storyActive != 0 || gTheGameManager.m_gameMode == 6)
+            Build();
+
+        for (i = 0; i < eventCount; i++) {
+            cScriptedEvent *ev = (cScriptedEvent *)events[i];
+            if (ev->m_type != 2)
+                ev->Initialise();
+        }
+        for (i = 0; i < eventCount; i++) {
+            cScriptedEvent *ev = (cScriptedEvent *)events[i];
+            if (ev->m_type == 2)
+                ev->Initialise();
+        }
+        cScriptActor *actor = m_actors;
+        for (i = 0; i < 12; i++, actor++)
+            actor->Initialise();
+    }
+    cObject::InitialiseObject();
+}
 
 // cEventList::ShutDownObject()  (OG 0x0047f330, 0xe4 bytes; PS2 0x2d6d10) -- tear the event list down: base teardown;
 // Shutdown each of the 12 cScriptActor records in the actor array (@+0x6c, stride 0x94, BACKWARD from 0x65c); for each

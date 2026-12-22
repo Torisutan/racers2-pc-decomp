@@ -127,6 +127,7 @@ struct cEventList : cObject {
     // Layout-neutral static declarations (same kind as GetEventList above -- no vptr, no members added).
     static void Destroy(struct sFileName &name);        // 0x0047f910 (Destroy__10cEventListFR9sFileName)
     static cEventList *Create(struct sFileName &name);  // 0x0047f820 (Create__10cEventListFR9sFileName)
+    void  InitialiseObject();                // 0x0047f0b0 (PS2 0x2d6890) actors, linkers, Build, event start-up
     void  ShutDownObject();                  // 0x0047f330 (PS2 0x2d6d10) teardown: base + actor/event/sound/linker frees
     cEventList(sFileName &name);             // 0x0047efa0 (PS2 0x2d66a0)
     virtual ~cEventList();                   // 0x0047f0a0, scalar deleting destructor 0x0047f080

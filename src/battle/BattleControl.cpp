@@ -16,6 +16,10 @@
 #include "PS2Network.h"   // gpNetworkManager @0x00549fbc (SetBroadcastingControlData, slot 33)
 #include "MessageBox.h"   // cMessageBox::End (the secondary manager's +0x8c box)
 #include "LegoCar.h"   // cLegoCar::chassisHp / f_2b0 (UpdateBattleInfo's score ratio)
+#include "GameLoopTimeController.h"   // GetLoopTimeController
+#include "InputManager.h"   // g_inputManager
+#include "NetworkControl.h"   // cNetworkControl
+#include "Point.h"
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
@@ -40,6 +44,159 @@ cBattleManager::~cBattleManager()
 {
 }
 #pragma auto_inline(on)
+
+const float BattleEndTime = 5.0f;         // 0x0052f430  [inferred]
+const float BattleIntroTime = 5.0f;       // 0x0052f438  [inferred]
+const float BattleGoMessageTime = 1.0f;   // 0x0052f43c  [inferred]
+
+// cBattleManager::UpdateObject(float)  (OG 0x004060b0, 0x63a bytes + jump table; PS2 0x002da940, vtable slot 6) -- the
+// phases of a battle: 0 set up, 1 countdown, 2 "go", 3 fight until all but one racer are out, 4 result, 5 the network
+// host waits for the others, 6 wait for a button, then the menu.
+int cBattleManager::UpdateObject(float dt)
+{
+    float time = m_stateTime + dt;
+    m_stateTime = time;
+
+    int i;
+    switch (m_state) {
+    case 0:
+        GetLoopTimeController().ResetTimer(0);
+        gTheGameManager.ReinitialiseObjectsAndManagers();
+        if (gpRaceData->m_mode == 2)
+            gpNetworkManager->SetBroadcastingControlData(1);
+        for (i = 0; i < gpRaceData->m_numRacers; i++) {
+            gTheGameManager.SetHumanInputRecorded(gpRaceData->m_racers[i], 1);
+            gpRaceData->m_racers[i]->FreezePlayer(1);
+            m_records[i].m_score = 100.0f;
+            m_records[i].m_frozen = 0;
+            m_records[i].m_place = 1;
+        }
+        m_loserScore = -1000.0f;
+        for (i = 0; i < gpRaceData->m_numRacers; i++) {
+            if (gpRaceData->m_racers[i]->m_racerControl == 1)
+                gTheGameManager.m_hudMgr->StartHUDOfMode7(gpRaceData->m_racers[i]);
+        }
+        cSoundInterface::GetSoundSystem(1)->MasterPauseSounds(0);
+        gTheGameManager.SetCamerasActive();
+        m_state = 1;
+        m_stateTime = 0.0f;
+        gTheGameManager.m_secondaryMgr->m_messageBox->Begin(0x153, sPoint(0.5f, 0.5f), 0.8f);
+        gTheGameManager.PlayMusic(1, 1);
+        GetLoopTimeController().ResetTimer(0);
+        break;
+
+    case 1:
+        UpdateBattleInfo();
+        if (m_stateTime >= BattleIntroTime) {
+            m_stateTime = 0.0f;
+            m_state = 2;
+            for (i = 0; i < gpRaceData->m_numRacers; i++) {
+                gpRaceData->m_racers[i]->FreezePlayer(0);
+                gTheGameManager.m_secondaryMgr->m_messageBox->Begin(0x154, sPoint(0.5f, 0.5f), 0.8f);
+            }
+            gTheGameManager.PlayMusic(1, 2);
+            g_inputManager->Reset(1);
+        }
+        break;
+
+    case 2:
+        if (time >= BattleGoMessageTime) {
+            m_stateTime = 0.0f;
+            m_state = 3;
+            gTheGameManager.m_secondaryMgr->m_messageBox->End();
+        }
+        // the fight is on already
+
+    case 3: {
+        int numOut = 0;
+        for (i = 0; i < gpRaceData->m_numRacers; i++) {
+            if (gpRaceData->m_racers[i]->m_cameraMode != 1) {
+                if (m_records[i].m_frozen == 0) {
+                    m_records[i].m_frozen = 1;
+                    m_records[i].m_score = m_loserScore;
+                    m_loserScore += 100.0f;
+                    gpRaceData->m_racers[i]->SetRacerControl(2);
+                    gTheGameManager.SetHumanInputRecorded(gpRaceData->m_racers[i], 0);
+                    cNetworkControl *network = gTheGameManager.m_networkControl;
+                    if ((network->m_serverState >= 7 && network->m_serverState < 10) ||
+                        (network->m_clientState >= 9 && network->m_clientState < 12))
+                        network->NetworkRacerFinished(gpRaceData->m_racers[i]->m_networkPlayerId);
+                }
+                numOut++;
+            }
+        }
+        UpdateBattleInfo();
+        if (numOut >= gpRaceData->m_numRacers - 1) {
+            m_state = 4;
+            m_stateTime = 0.0f;
+            g_inputManager->Reset(0);
+            for (i = 0; i < gpRaceData->m_numRacers; i++) {
+                if (m_records[i].m_frozen == 0) {
+                    gpRaceData->m_racers[i]->SetRacerControl(2);
+                    gTheGameManager.SetHumanInputRecorded(gpRaceData->m_racers[i], 0);
+                }
+            }
+            if (gpRaceData->m_mode != 2) {
+                float y = 0.25f;
+                if (m_records[0].m_frozen)
+                    y = 0.75f;
+                gTheGameManager.m_secondaryMgr->m_messageBox->Begin(0x210, sPoint(0.5f, y), 0.8f);
+            } else {
+                int me;
+                for (i = 0; i < gpRaceData->m_numRacers; i++) {
+                    if (gpRaceData->m_racers[i]->m_raceResult == 1)
+                        me = i;
+                }
+                gTheGameManager.m_networkControl->NetworkRacerFinished(gpRaceData->m_racers[me]->m_networkPlayerId);
+                if (m_records[me].m_frozen)
+                    gTheGameManager.m_secondaryMgr->m_messageBox->Begin(0x211, sPoint(0.5f, 0.5f), 0.8f);
+                else
+                    gTheGameManager.m_secondaryMgr->m_messageBox->Begin(0x210, sPoint(0.5f, 0.5f), 0.8f);
+                if (gTheGameManager.m_networkControl->m_netMode == 1)
+                    m_state = 5;
+            }
+        }
+        break;
+    }
+
+    case 5:
+        if (gTheGameManager.m_networkControl->CanEndRace()) {
+            m_stateTime = 0.0f;
+            m_state = 4;
+            g_inputManager->Reset(0);
+        }
+        break;
+
+    case 4:
+        if (time >= BattleEndTime) {
+            if (gpRaceData->m_mode == 2) {
+                if (gTheGameManager.m_networkControl->m_netMode == 2) {
+                    m_state = 7;
+                    m_stateTime = 0.0f;
+                } else {
+                    m_state = 6;
+                    m_stateTime = 0.0f;
+                }
+            } else {
+                m_state = 6;
+                m_stateTime = 0.0f;
+            }
+        }
+        break;
+
+    case 6:
+        if (CheckHumanRacersForButtonPress(-1)) {
+            gTheGameManager.m_secondaryMgr->m_messageBox->End();
+            gTheGameManager.m_hudMgr->ClearAllHUDs();
+            gTheGameManager.m_secondaryMgr->StartMenu(0x29);
+            m_state = 7;
+            for (i = 0; i < gpRaceData->m_numRacers; i++)
+                gpRaceData->m_racers[i]->FreezePlayer(1);
+        }
+        break;
+    }
+    return 1;
+}
 
 // cBattleManager::GetObjectSize()  (OG 0x00406070, 6 bytes) — sizeof cBattleManager (vtable slot). PS2 twin
 // cBattleManager::GetObjectSize @0x2db4f0. `mov eax,imm; ret` is opt/backend-invariant.

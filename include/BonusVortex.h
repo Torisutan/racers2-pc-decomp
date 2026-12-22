@@ -78,6 +78,7 @@ struct cBonusVortex : cGeneralStatic {
     virtual void InitialiseObject();                 // slot 4  = InitialiseObject 0x00439680 (FP floor)
     virtual int  UpdateObject(float dt);         // slot 6  = UpdateObject      0x00439a20 (FP floor)
     virtual void ShutDownObject();                 // slot 7  = ShutDownObject    0x004399d0
+    virtual void Render();                         // slot 12 = Render            0x00439bd0 (PS2 0x00362760)
     // 0x00439b50 -- called by InitialiseObject with ECX = this (a cBonusVortex) and one stack arg.
     // *** CONFLICT, NOT RESOLVED HERE: include/GoldenBrick.h:32 declares this SAME address as
     // `cGoldenBrick::FadeVisHelper(int)`. *** RESOLVED t322 -- THE FOLD HYPOTHESIS WAS RIGHT AND THE ORACLE

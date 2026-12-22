@@ -71,6 +71,8 @@ cLegoCar::cLegoCar(sInitLegoCar *init)
 // there (30.11.2026). Wheels are cLegoWheel, the brick manager is cCarBrickManager.
 #include "SoundEffect.h"
 #include "LegoWheel.h"
+#include "LoadWorld.h"         // g_classRegister
+#include "RaceData.h"
 #include "LegoNormalRacer.h"
 #include "RaceControl.h"
 #include "RenderObject.h"
@@ -258,6 +260,27 @@ const float g_boostDecayRate = 0.1f; // 0x00531580 (declared extern in LegoCar.h
 
 void cLegoCar::FXSmoke()
 {
+}
+
+// cLegoCar::CreateALegoCar(cLegoRacer*, char*, const Vector&)  (OG 0x00443360, 0x330 bytes; PS2 0x00284e40) -- have the
+// class register make a racer's car. The descriptors are built once and get the car's own values on every call.
+cLegoCar *cLegoCar::CreateALegoCar(cLegoRacer *racer, char *name, const Vector &pos)
+{
+    static sInitAtomPhysics atomInit(pos, Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.05f, 0.0f, 0);
+    static sInitMobilePhysics mobileInit(atomInit, 1000.0f, MatDiag(0.001f, 0.001f, 0.001f));
+    static sInitCar carInit(
+        sInitGeneralMobile(0, mobileInit, "game data\\objects\\bricks\\arctic\\Chassis\\arctic buggy chassis.MD2"),
+        10000.0f, 1.0f, 0.8f, 1.0f, 2000.0f);
+    static Vector carSize(2.4f, 2.4f, 0.7f);
+    static sInitLegoCar legoCarInit(carInit, racer, 0, &carSize);
+
+    sBrickCreationWrapper *bricks = &gpRaceData->m_players[racer->m_playerSlot].m_carData;
+    carInit.name = String24(name);
+    legoCarInit.name = String24(name);
+    carInit.m_f0 = 10000.0f;
+    legoCarInit.m_brickSource = bricks;
+    legoCarInit.m_racer = racer;
+    return (cLegoCar *)g_classRegister.ObjectFactory(String24("cLegoCar"), sizeof(legoCarInit), &legoCarInit, 1);
 }
 
 // PC 0x00443cd0, PAL 0x00285eb0. Dampen and align the chassis when it has fewer than four contacts.
