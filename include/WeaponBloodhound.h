@@ -27,6 +27,7 @@ struct cWeaponBloodhound : cLegoWeapon {
     static const cBGRA m_EngineColour;    // 0x005737b4
     // LR2.MAP: .rodata cWeaponBloodhound::m_LaunchTime (PS2 0x0038c038); PC .rdata.
     static const float m_LaunchTime;      // 0x0053356c
+    static const Vector m_FlareOffset;    // 0x005736f8  LR2.MAP
     // OWN DATA (03.12.2026, raw cleanup). Object size 0x4f0 (GetObjectSize). Offsets read off the PC bodies
     // (== PS2 twins); names [inferred]. The gaps are not touched by any reconstructed body yet.
     // Render 0x00482b00 reads one entry as x and the entry two further on as y (a quarter turn).

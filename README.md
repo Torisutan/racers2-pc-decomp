@@ -28,23 +28,23 @@ Byte-identical: **78.5 %** of game functions `########################......`
 | Stage | Functions | Code bytes |
 |---|---:|---:|
 | Byte-identical with the original | 5,662 (78.5 %) | 570,459 (54.0 %) |
-| Reimplemented, accepted near-match | 112 | 32,633 |
-| Written, not yet byte-identical | 195 | 187,151 |
-| Not yet written | 1,246 | 266,383 |
+| Reimplemented, accepted near-match | 113 | 32,949 |
+| Written, not yet byte-identical | 198 | 188,285 |
+| Not yet written | 1,242 | 264,933 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 16 / 0 / 19
-- PS2 functions paired with their PC counterpart: 3,431
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
 | Source file | Functions byte-identical | Bytes byte-identical |
 |---|---:|---:|
 | `src/actorfactory/ActorFactory.cpp` | 29/29 | 100.0 % |
-| `src/ai/AISystem.cpp` | 68/71 | 76.2 % |
+| `src/ai/AISystem.cpp` | 68/72 | 73.3 % |
 | `src/ai/BergAI.cpp` | 26/26 | 100.0 % |
 | `src/ai/CarAI.cpp` | 49/57 | 46.1 % |
 | `src/ai/MechAI.cpp` | 28/28 | 100.0 % |
@@ -129,7 +129,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/effects/FlameTrail.cpp` | 16/20 | 37.7 % |
 | `src/effects/FlareFX.cpp` | 9/11 | 50.7 % |
 | `src/effects/Skidmark.cpp` | 18/21 | 66.0 % |
-| `src/effects/Sparkles.cpp` | 7/7 | 100.0 % |
+| `src/effects/Sparkles.cpp` | 7/8 | 64.5 % |
 | `src/effects/Wind.cpp` | 3/4 | 20.4 % |
 | `src/engine/EngineLinking.cpp` | 3/3 | 100.0 % |
 | `src/engine/EnsureObjectsLinked.cpp` | 3/3 | 100.0 % |
@@ -236,7 +236,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 49/52 | 88.2 % |
 | `src/racer/LegoRacer.cpp` | 46/51 | 42.2 % |
-| `src/rain/Rain.cpp` | 12/12 | 100.0 % |
+| `src/rain/Rain.cpp` | 12/13 | 75.3 % |
 | `src/random/Random.cpp` | 6/6 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 6/6 | 100.0 % |
 | `src/render/AVIVideoFile.cpp` | 4/4 | 100.0 % |
@@ -305,7 +305,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/waterfalls/Waterfalls.cpp` | 21/24 | 51.8 % |
 | `src/waveforms/Waveforms.cpp` | 14/15 | 92.1 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
-| `src/weapons/WeaponBloodhound.cpp` | 37/37 | 100.0 % |
+| `src/weapons/WeaponBloodhound.cpp` | 37/38 | 88.8 % |
 | `src/weapons/WeaponCorkScrew.cpp` | 31/32 | 97.8 % |
 | `src/weapons/WeaponIcespikes.cpp` | 25/27 | 44.7 % |
 | `src/weapons/WeaponNemesis.cpp` | 19/20 | 26.0 % |

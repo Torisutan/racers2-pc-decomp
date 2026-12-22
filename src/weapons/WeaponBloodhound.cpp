@@ -30,7 +30,7 @@ static const float m_MinTrackTime = 2.0f;                               // 0x005
 static const float m_LaunchDeceleration = -(m_LaunchSpeed / cWeaponBloodhound::m_LaunchTime);   // 0x00573228
 static const float m_EngineSoundDelay = cWeaponBloodhound::m_LaunchTime - 1.0f;            // 0x00573790
 // cWeaponBloodhound::m_FlareOffset in LR2.MAP.
-static const Vector m_FlareOffset(0.0f, 0.3f, -2.2f);                  // 0x005736f8
+const Vector cWeaponBloodhound::m_FlareOffset(0.0f, 0.3f, -2.2f);                  // 0x005736f8
 const cBGRA cWeaponBloodhound::m_EngineColour = 0xfff88328;            // 0x005737b4  orange
 
 // The hound's spawn descriptor (LR2.MAP).
@@ -112,6 +112,50 @@ void cWeaponBloodhound::ActivateWeapon(cLegoRacer *racer)
     f188 = 1;
     CheckForTargettingChange(1);
     m_flareSlot = -1;
+}
+
+// cWeaponBloodhound::UseWeapon()  (OG 0x004821d0, 0x1a1 bytes; PS2 0x00322dd0, slot 23) -- launch: wake and show the
+// hound, start it where the racer is with the vehicle's velocity and heading, light the trail flare (dark at first) and
+// start the launch and engine sounds.
+void cWeaponBloodhound::UseWeapon()
+{
+    cLegoWeapon::UseWeapon();
+    state = 4;
+    unsigned int *pf = &m_objControl;
+    unsigned int f = *pf;
+    if ((f & 8) != 0) {
+        f &= ~8;
+        *pf = f;
+        if ((f & 8) == 0)
+            *pf = f | 0x2000000;
+    }
+    f = *pf;
+    if ((f & 2) != 0) {
+        f &= ~2;
+        *pf = f;
+    }
+    m_time = 0;
+    m_launchSpeed = 0;
+    m_enginePower = 0;
+    m_flicker = 0;
+    m_newBurst = 0;
+    cGeneralMobile *vehicle = m_target->m_mobile;
+    GetVel() = vehicle->GetVel();
+    vehicle->GetRotationMat()->GetColumn(1, m_launchDir);
+    m_speed = GetVel().GetLength();
+    SetOrientation(*vehicle->GetQuaternion());
+    mat = quat;
+    SetPosition(*m_target->GetPosition());
+    cEffectFlares *flares = (cEffectFlares *)gTheGameManager.m_effectsMgr->flares;
+    sInitFlare flare;
+    flare.f0c = (int)this;
+    flare.pos = m_FlareOffset;
+    m_flareSlot = flares->StartFlare(flare);
+    if (m_flareSlot != -1)
+        flares->SetBrightness(m_flareSlot, 0.0f);
+    m_soundA->StartSound();
+    m_trail->StartSound();
+    m_trail->SetVol(1.0f, 1.0f);
 }
 
 // cWeaponBloodhound::DeactivateWeapon()  (OG 0x00482380, 0x78; PS2 DeactivateWeapon__17cWeaponBloodhoundFv) --

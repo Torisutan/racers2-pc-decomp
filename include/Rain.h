@@ -46,6 +46,7 @@ struct cWorldRain : cEffectRenderer {
     virtual void Render();                      // 0x0046cad0
     virtual void RenderDirectly(void *pView);   // 0x0046cba0
     virtual void Shutdown();                    // 0x0046d2d0
+    void SetupRainDrops();                      // 0x0046d3c0
 
     // Field names are [inferred] from Initialise, Update, RenderDirectly and Shutdown.
     cCamera *camera;                     // +0x04

@@ -1,6 +1,7 @@
 // Sparkles.cpp — cEffectSparkles. PS2 twin Sparkles.cpp / cEffectSparkles. Backend base.
 
 #include "Sparkles.h"
+#include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaTime
 #include "MathsConstants.h"
 #include "StringConstants.h"
 
@@ -14,6 +15,35 @@ void cEffectSparkles::Initialise()
 {
     tex = gpRenderer->LoadTexture(g_star547a74, 0, -1, 1, 1);
     count = 0;
+}
+
+// cEffectSparkles::Update()  (OG 0x0047aa60, 0x13c bytes; PS2 0x002d9f00, vtable slot 1) -- age and move every sparkle:
+// a tenth of a second to fade in, four tenths to fade out. A finished one makes room for the last.
+int cEffectSparkles::Update()
+{
+    cParticle **slot = particles;
+    for (int i = 0; i < count; i++) {
+        cParticle *p = *slot;
+        float age = p->m_f4c + cAtomPhysics::PhysicsDeltaTime;
+        p->m_f4c = age;
+        if (age > 0.5f) {
+            count--;
+            *slot = particles[count];
+            gParticleManager.FreeParticle(p);
+        } else {
+            float fade;
+            if (age < 0.1f)
+                fade = age * 10.0f;
+            else
+                fade = (0.4f - (age - 0.1f)) * 2.5f;
+            cBGRA colour(0xfffae01e);
+            colour *= fade;
+            p->m_tint = colour;
+            slot++;
+            p->m_pos += p->m_vel;
+        }
+    }
+    return 1;
 }
 
 // cEffectSparkles::Render()  (OG 0x0047aba0, vtable slot 2; PS2 cEffectSparkles::Render) -- when any sparkle is

@@ -365,7 +365,7 @@ struct cKillBox : cObject {
     Vector  m_halfExtent;            // +0x70  |d| must be below each component (PointInBox)
     unsigned char m_layer;           // +0x7c
     Vector *m_corners;               // +0x80  editor-only corner buffer (UpdateObject draws, ShutDownObject frees)
-    void InitialiseObject();   // 0x004b5150 (PS2 0x002c2a20, slot 4) [declared-only]
+    void InitialiseObject();   // 0x004b5150 (PS2 0x002c2a20, slot 4)
     int GetObjectSize();       // 0x004b6f30 (PS2 cKillBox::GetObjectSize)      -- return 0x84
     void ShutDownObject();       // 0x004b52b0 (slot 7) base + (non-editor) RemoveBox + (editor) free the @+0x80 buffer
     // 0x004b5330 (slot 6; PS2 UpdateObject__8cKillBoxFf 0x002c2d00). EDITOR-ONLY, the exact twin of

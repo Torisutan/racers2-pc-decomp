@@ -2,6 +2,7 @@
 
 #include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
 #include "AISystem.h"
+#include <string.h>   // memcpy
 #include "PoolConstants.h"   // g_zero52f2f0, g_10000_535458
 #include "Maths.h"   // complete Vector -- TestPosition copies it by value (the OG's 12-byte temp)
 #include "VisualizationObjects.h"   // cRGBA + vizSetOutline/vizSetColour/vizAddSphere (cKillSphere::UpdateObject)
@@ -540,6 +541,38 @@ int cKillBox::UpdateObject(float dt)
         vizAddMesh(m_corners, pIndices, 8, 12);
     }
     return 0;
+}
+
+// cKillBox::InitialiseObject()  (OG 0x004b5150, 0x159 bytes; PS2 0x002c2a20, vtable slot 4) -- in the editor, build
+// the eight corners UpdateObject draws; in the game, put the object to sleep and hand it to the supervisor. PointInBox
+// works with half of the size.
+void cKillBox::InitialiseObject()
+{
+    if ((m_objControl & 0x800000) == 0) {
+        if (cApplication::GetApp()->IsEditor()) {
+            m_corners = (Vector *)cMemorySystem::GetMemorySys()->GetMemory(sizeof(pBaseVerts), "KillBox Vis Mesh vertices");
+            memcpy(m_corners, pBaseVerts, sizeof(pBaseVerts));
+            for (int i = 0; i < 8; i++) {
+                m_corners[i].x = (m_size.x / 2.0f) * m_corners[i].x;
+                m_corners[i].y = (m_size.y / 2.0f) * m_corners[i].y;
+                m_corners[i].z = (m_size.z / 2.0f) * m_corners[i].z;
+                m_corners[i] += m_centre;
+            }
+            unsigned int f = m_objControl;
+            if ((f & 4) != 0)
+                m_objControl = f & ~4;
+        }
+        if (cApplication::GetApp()->IsEditor() == 0) {
+            unsigned int f = m_objControl;
+            if ((f & 4) != 4)
+                m_objControl = (f & 0xfffffffb) | 4;
+            cKillSphereSupervisor *o = (cKillSphereSupervisor *)KS_GetcObject(String24("KillSphereSupervisor"), 0, 0);
+            o->AddBox(this);
+        }
+    }
+    cObject::InitialiseObject();
+    m_halfExtent = m_size;
+    m_halfExtent *= 0.5f;
 }
 
 // cKillBox::ShutDownObject()  (OG 0x004b52b0, 0x72 bytes; PS2 0x002c2c50, vtable slot 7) — twin of cKillSphere:

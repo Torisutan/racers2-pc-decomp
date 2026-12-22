@@ -12,6 +12,10 @@
 
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 #include "Camera.h"
+#include "Random.h"
+#include "TerrainOcclusion.h"   // cOcclusionDeterminer
+#include "ReverbArea.h"         // cReverbAreaManager::IsOutsideAllAreas
+#include "GameControl.h"        // gTheGameManager
 
 // PC 0x0046d2d0, PAL 0x002f3990. The two draw groups share a vertex buffer.
 void cWorldRain::Shutdown()
@@ -39,6 +43,24 @@ void cWorldRain::Shutdown()
     if (dropPositions) {
         cMemorySystem *memory = cMemorySystem::GetMemorySys();
         memory->FreeMemory(dropPositions);
+    }
+}
+
+// cWorldRain::SetupRainDrops()  (OG 0x0046d3c0, 0x174 bytes; PS2 0x002f3aa0) -- find out whether the camera is outside,
+// which sets the intensity, and scatter the drops up to 10 units around the origin along each axis.
+void cWorldRain::SetupRainDrops()
+{
+    if (cOcclusionDeterminer::pOcclusionDeter != 0)
+        outside = cOcclusionDeterminer::pOcclusionDeter->m_underground != 1;
+    if (outside == 1)
+        outside = ((cReverbAreaManager *)gTheGameManager.m_reverbAreaMgr)->IsOutsideAllAreas(camera);
+    intensity = outside == 0 ? 0.0f : 1.0f;
+    Vector *drop = dropPositions;
+    for (int i = 0; i < dropCount; i++) {
+        Vector spread((cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 20.0f, (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 20.0f, (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 20.0f);
+        *drop = origin;
+        *drop += spread;
+        drop++;
     }
 }
 
