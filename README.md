@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **65.2 %** of game code bytes `####################..........`  
+Byte-identical: **65.3 %** of game code bytes `####################..........`  
 Byte-identical: **83.2 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,001 (83.2 %) | 689,360 (65.2 %) |
+| Byte-identical with the original | 6,002 (83.2 %) | 690,140 (65.3 %) |
 | Reimplemented, accepted near-match | 70 | 52,307 |
-| Written, not yet byte-identical | 109 | 126,516 |
+| Written, not yet byte-identical | 108 | 125,736 |
 | Not yet written | 1,035 | 188,443 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -107,7 +107,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScMesh.cpp` | 11/11 | 100.0 % |
 | `src/collision/ScOBBox.cpp` | 11/14 | 41.1 % |
 | `src/collision/ScPhysics.cpp` | 3/3 | 100.0 % |
-| `src/collision/ScShape.cpp` | 10/12 | 48.7 % |
+| `src/collision/ScShape.cpp` | 11/12 | 68.8 % |
 | `src/collision/ScShell.cpp` | 14/16 | 79.7 % |
 | `src/collision/ScSphere.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |

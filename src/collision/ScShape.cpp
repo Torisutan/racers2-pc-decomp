@@ -16,7 +16,6 @@ static inline float ShapeAbs(float value)
 }
 
 // PC 0x004fa2b0, PAL 0x00263420.
-// Near match (89.7 %): 243 instructions as in retail; the terms of the three extent sums are evaluated in another order.
 int scShape::ShapeBoxRayIntersect(scOBox &box, cCollisionInfo &contact)
 {
     int hit = 0;
@@ -39,15 +38,10 @@ int scShape::ShapeBoxRayIntersect(scOBox &box, cCollisionInfo &contact)
     }
     if (m_tree || m_terrain) {
         if (m_tree) {
-            float extentX = ShapeAbs(axis.x) * box.m_halfExtent.x +
-                       ShapeAbs(box.m_axis[1].x) * box.m_halfExtent.y +
-                       ShapeAbs(box.m_axis[2].x) * box.m_halfExtent.z;
-            float extentY = ShapeAbs(axis.y) * box.m_halfExtent.x +
-                       ShapeAbs(box.m_axis[1].y) * box.m_halfExtent.y +
-                       ShapeAbs(box.m_axis[2].y) * box.m_halfExtent.z;
-            float extentZ = ShapeAbs(axis.z) * box.m_halfExtent.x +
-                       ShapeAbs(box.m_axis[1].z) * box.m_halfExtent.y +
-                       ShapeAbs(box.m_axis[2].z) * box.m_halfExtent.z;
+            const Vector &half = box.m_halfExtent;
+            float extentX = ShapeAbs(axis.x) * half.x + ShapeAbs(box.m_axis[1].x) * half.y + ShapeAbs(box.m_axis[2].x) * half.z;
+            float extentY = ShapeAbs(axis.y) * half.x + ShapeAbs(box.m_axis[1].y) * half.y + ShapeAbs(box.m_axis[2].y) * half.z;
+            float extentZ = ShapeAbs(axis.z) * half.x + ShapeAbs(box.m_axis[1].z) * half.y + ShapeAbs(box.m_axis[2].z) * half.z;
             Vector max = box.m_centre;
             Vector min = box.m_centre;
             min.x -= extentX;
