@@ -56,6 +56,7 @@ struct cRendererShadeMaterial {
 #include "PrimitiveBuffer.h"
 #include "Textures.h"   // cMaterialProps (the attested 0x58 record) for the 0x004be050 frame local
 #include "MathsConstants.h"   // TWO_PI: start-up code 0x004bd5e0 -> 0x0067a3cc
+#include "FMemclear.h"     // fmemclear (InitialiseGeneric; PS2 clears the texture hash the same way)
 #include <new>
 
 // cPrimitiveBuffer::AddIndicesFromFile(cFile&, int) (OG 0x004be020) -- read `count` 16-bit indices
@@ -207,12 +208,7 @@ int cRenderer::InitialiseGeneric()
 
     delayedFlag = 0;
     field_4dc = 0;
-    cTexture **clear = m_textureHash;
-    int count = 0x100;
-    do {
-        *clear = 0;
-        ++clear;
-    } while (--count);
+    fmemclear(m_textureHash, sizeof(m_textureHash));
 
     // cSimpleList header + its element storage.
     cSimpleList *lst = (cSimpleList *)operator new(sizeof(cSimpleList));

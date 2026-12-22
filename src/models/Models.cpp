@@ -1026,29 +1026,45 @@ void cModel::RenderShadowVolume(cRenderObject &object) const
 float cModel::MipScreenSize = 0.2f; // 0x00549bd8
 int cModel::NoMipping = 0;          // 0x0058a170
 
+static inline int SphereClipped(cCamera *camera, const Vector *position, float radius)
+{
+    return camera->m_cullingPlanes.IsSphereClipped(position, radius);
+}
+
+static inline int FirstTexture(cTextureBlends &blends)
+{
+    cTextureBlend *blend = blends.GetBlend(0);
+    if (blend != 0) {
+        int id = blend->m_state.m_texture;
+        if (id != -1)
+            return id;
+    }
+    return 0;
+}
+
 void cModel::Render(cRenderObject &obj)
 {
-    int clipped = gCurrentCamera->m_cullingPlanes.IsSphereClipped(&obj.m_position, m_radius);
+    int clipped = SphereClipped(gCurrentCamera, &obj.m_position, m_radius);
     obj.m_flags = (obj.m_flags & ~8) | ((clipped & 1) << 3);
     int zOrder;
     if (obj.m_bbox != 0)
         zOrder = gpRenderer->GetZOrder(obj.GetCentreOffset());
     else
-        zOrder = gpRenderer->GetZOrder(obj.m_depth);
+    {
+        float depth = obj.m_depth;
+        zOrder = gpRenderer->GetZOrder(depth);
+    }
     obj.m_owner->PreRenderFunc();
     int level = obj.m_shadowSignificance < MipScreenSize ? 1 : 0;
     if (NoMipping == 1 && m_radius > 25.0f) level = 0;
     if (level >= m_detailCount) level = m_detailCount - 1;
     cDetailLevel *detail = m_detailLevels + level;
-    // PC and PAL test the stored float bits, including negative zero.
-    union { float value; unsigned bits; } fade;
-    fade.value = obj.m_fadeAmount;
-    if (fade.bits != 0) {
+    int fade = (int &)obj.m_fadeAmount;
+    if (fade != 0) {
         if (m_fadeGroups != 0) detail = m_fadeGroups;
-        int count = detail->groupCount;
         cRenderGroup *group = detail->groups;
+        cRenderGroup *end = group + detail->groupCount;
         const Vector *offset = detail->groupData;
-        cRenderGroup *end = group + count;
         if (offset != 0) {
             for (; group < end; ++group, ++offset) {
                 Vector position;
@@ -1067,21 +1083,10 @@ void cModel::Render(cRenderObject &obj)
         cRenderGroup *end = group + detail->groupCount;
         for (; group < end; ++group) {
             cMaterial *material = gpRenderer->GetMaterial((short)group->f4);
-            cRenderCache *cache;
-            int key;
-            if (material->props.m_blendMode != 0) {
-                cache = (cRenderCache *)gpRenderer->device;
-                key = zOrder;
-            } else {
-                key = 0;
-                cTextureBlend *blend = group->m_textureBlends.GetBlend(0);
-                if (blend != 0) {
-                    int id = blend->m_state.m_texture;
-                    if (id != -1) key = id;
-                }
-                cache = gpRenderer->groupedCache;
-            }
-            cache->Add((eRenderType)0, &obj, group, key);
+            if (material->props.m_blendMode != 0)
+                ((cRenderCache *)gpRenderer->device)->Add((eRenderType)0, &obj, group, zOrder);
+            else
+                gpRenderer->groupedCache->Add((eRenderType)0, &obj, group, FirstTexture(group->m_textureBlends));
         }
     }
 }

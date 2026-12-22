@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **51.0 %** of game code bytes `###############...............`  
-Byte-identical: **77.1 %** of game functions `#######################.......`
+Byte-identical: **51.1 %** of game code bytes `###############...............`  
+Byte-identical: **77.2 %** of game functions `#######################.......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,565 (77.1 %) | 538,521 (51.0 %) |
+| Byte-identical with the original | 5,567 (77.2 %) | 539,696 (51.1 %) |
 | Reimplemented, accepted near-match | 116 | 32,078 |
-| Written, not yet byte-identical | 236 | 205,107 |
+| Written, not yet byte-identical | 234 | 203,932 |
 | Not yet written | 1,298 | 280,920 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 20 / 0 / 19
-- PS2 functions paired with their PC counterpart: 3,431
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -159,7 +159,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/genstatic/GenStatic.cpp` | 11/11 | 100.0 % |
 | `src/geyser/Geyser.cpp` | 18/18 | 100.0 % |
 | `src/hud/Hud.cpp` | 64/67 | 91.4 % |
-| `src/hud/HudMap.cpp` | 17/19 | 26.4 % |
+| `src/hud/HudMap.cpp` | 18/19 | 56.4 % |
 | `src/hud/HudPositions.cpp` | 11/11 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 18/18 | 100.0 % |
 | `src/laser/Laser.cpp` | 18/18 | 100.0 % |
@@ -292,7 +292,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/trigger/ScriptTriggerManager.cpp` | 16/16 | 100.0 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 16/17 | 52.1 % |
 | `src/uniqueblocks/UniqueModifier.cpp` | 13/14 | 89.1 % |
-| `src/unknown/tu_004e2850.cpp` | 27/32 | 15.9 % |
+| `src/unknown/tu_004e2850.cpp` | 28/32 | 19.1 % |
 | `src/video/PlayMovie.cpp` | 3/6 | 21.0 % |
 | `src/viz/VisualizationObjects.cpp` | 36/36 | 100.0 % |
 | `src/viz/VisualizationObjectsInternal.cpp` | 36/38 | 86.1 % |
