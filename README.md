@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **57.0 %** of game code bytes `#################.............`  
+Byte-identical: **57.2 %** of game code bytes `#################.............`  
 Byte-identical: **79.4 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,728 (79.4 %) | 602,681 (57.0 %) |
+| Byte-identical with the original | 5,730 (79.4 %) | 604,075 (57.2 %) |
 | Reimplemented, accepted near-match | 110 | 33,221 |
-| Written, not yet byte-identical | 163 | 171,555 |
+| Written, not yet byte-identical | 161 | 170,161 |
 | Not yet written | 1,214 | 249,169 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -61,7 +61,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/BonusGamesCommon.cpp` | 57/61 | 79.8 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
 | `src/bonusgame/BonusVortex.cpp` | 34/35 | 73.3 % |
-| `src/bonusgame/BonusgameAI.cpp` | 18/20 | 61.1 % |
+| `src/bonusgame/BonusgameAI.cpp` | 19/20 | 91.9 % |
 | `src/bonusgame/CCBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/LOMBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/SandyBonusGame.cpp` | 27/29 | 88.9 % |
@@ -137,7 +137,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/events/ScriptActor.cpp` | 25/25 | 100.0 % |
 | `src/events/ScriptedEventList.cpp` | 44/48 | 81.5 % |
 | `src/events2/ScriptedEvents.cpp` | 55/56 | 92.3 % |
-| `src/explosion/ExplosionEffects.cpp` | 27/36 | 40.9 % |
+| `src/explosion/ExplosionEffects.cpp` | 28/36 | 44.5 % |
 | `src/explosion/ExplosionManager.cpp` | 27/29 | 46.5 % |
 | `src/file/FileSupport.cpp` | 22/22 | 100.0 % |
 | `src/file/FileSupportGeneric.cpp` | 28/30 | 96.4 % |

@@ -1105,8 +1105,8 @@ void cExplosionSmokingDebris::SetupParticleTexture(cParticle *p)
         uv.m_uv[1].v = uv.m_uv[0].v - 0.5f;
 
         p->m_tex = uv;
-        p->m_f3c = p->m_f38 = 1.5f - (float)p->m_age * (1.0f / 60.0f);
-        return;
+        float t = (float)p->m_age * (1.0f / 60.0f);
+        p->m_f3c = p->m_f38 = 1.5f - t;
     } else {
         cTextureUV corners[2] = { cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f) };
         uv.m_handle = m_texHandle;

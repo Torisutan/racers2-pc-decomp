@@ -211,12 +211,7 @@ void cBonusAIObject::DecideWhereToGo(float dt)
 
     Matrix *m = m_mobile->GetRotationMat();
     Vector axis;
-    float ax = m->m[2];
-    axis.x = ax;
-    float ay = m->m[5];
-    axis.y = ay;
-    float az = m->m[8];
-    axis.z = az;
+    m->GetColumn(2, axis);
     axis.y = 0.0f;
     dir.y = 0.0f;
     if (dir.GetLengthSquared() < 0.001f)
@@ -226,7 +221,7 @@ void cBonusAIObject::DecideWhereToGo(float dt)
     axis.Normalise();
     dir.Normalise();
 
-    float angle = dir.y * axis.y + dir.x * axis.x + dir.z * axis.z;
+    float angle = dir.Dot(axis);
     if (angle > 1.0f)
         angle = 1.0f;
     else if (angle < -1.0f)
@@ -234,17 +229,12 @@ void cBonusAIObject::DecideWhereToGo(float dt)
     angle = (float)acos(angle) / (90.0f * (PI * (1.0f / 180.0f)));
 
     m = m_mobile->GetRotationMat();
-    float rx = m->m[0];
-    axis.x = rx;
-    float ry = m->m[3];
-    axis.y = ry;
-    float rz = m->m[6];
-    axis.z = rz;
+    m->GetColumn(0, axis);
     axis.y = 0.0f;
     if (axis.GetLengthSquared() < 0.001f)
         axis = Vector(1.0f, 0.0f, 0.0f);
     axis.Normalise();
-    if (dir.y * axis.y + dir.x * axis.x + dir.z * axis.z < 0.0f)
+    if (dir.Dot(axis) < 0.0f)
         angle = -angle;
 
     if (m_cutSceneDone == 1) {
@@ -252,20 +242,19 @@ void cBonusAIObject::DecideWhereToGo(float dt)
         axis -= *m_mobile->GetPosition();
         axis.y = 0.0f;
         Vector tangent = node->dir;
-        Vector up(0.0f, 1.0f, 0.0f);
         Vector lateral;
-        lateral.z = up.x * tangent.y - up.y * tangent.x;
-        lateral.x = up.y * tangent.z - up.z * tangent.y;
-        lateral.y = up.z * tangent.x - up.x * tangent.z;
+        lateral.CrossProduct(Vector(0.0f, 1.0f, 0.0f), tangent);
         lateral.Normalise();
-        float offset = lateral.y * axis.y + lateral.x * axis.x + lateral.z * axis.z;
+        float offset = lateral.Dot(axis);
         if (offset >= 0.0f) {
             offset /= node->leftWidth;
-            angle += offset - LineSteerDamping * offset;
+            float damping = LineSteerDamping;
+            angle += offset - damping * offset;
         } else {
             offset = -offset;
             offset /= node->rightWidth;
-            angle -= offset - LineSteerDamping * offset;
+            float damping = LineSteerDamping;
+            angle -= offset - damping * offset;
         }
         m_control.SetButton(2, 0);
         m_control.SetButton(1, 1);
