@@ -347,7 +347,7 @@ struct cPS2Renderer : cRenderer {
     int               formatCount;                 // +0x2395c [inferred]
     sTextureFormat    formatTable[64];             // +0x23960 .. 0x24360 [inferred]
     sViewportRec      viewports[16];              // +0x24360  (stride 0x1c, ends 0x24520)
-    char              _padv[0x24524 - 0x24520];   // +0x24520
+    int               defaultViewport;            // +0x24520 [inferred] the whole screen, created by Initialise
     int               curViewportIdx;             // +0x24524
     D3DMATERIAL8      currentMaterial;             // +0x24528 [inferred]
     DWord             vertexBufferUsage;           // +0x2456c, D3DUSAGE_WRITEONLY selector [inferred]
@@ -437,6 +437,7 @@ struct cPS2Renderer : cRenderer {
     unsigned char FindNearestColour(const cBGRA *palette, cBGRA colour); // 0x004db5c0 [inferred]
     unsigned int GetChannelBits(unsigned int mask);       // 0x004ad130 [inferred]
     int  ChooseDepthFormat();                             // 0x004aebb0 [inferred]
+    void DetectNVidia();                                  // 0x004acd00 [inferred] sets field_c7ec4 for some NVidia chips
     void PrepareBitmap(struct cTGABitmap &bitmap);        // 0x004d9b70
     void CopyBitmap(int convert, struct cTGABitmap &bitmap, sTextureFormat *format, D3DLOCKED_RECT &rect); // 0x004d8c90
     int  LockSurface(const RECT *area, IDirect3DSurface8 *surface, D3DLOCKED_RECT *rect); // 0x004aeac0

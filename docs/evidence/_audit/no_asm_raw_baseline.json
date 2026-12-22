@@ -9,11 +9,6 @@
   "src/partitioner/Unimplemented.cpp": {
    "ASM": 1
   },
-  "src/render/Rendering.cpp": {
-   "ASM": 3,
-   "OFFSET": 13,
-   "RAWCAST": 2
-  },
   "src/timing/Timing.cpp": {
    "ASM": 3
   }

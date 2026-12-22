@@ -59,7 +59,7 @@ struct sScreenSize {
     int h;              // +0x04
     int depth;          // +0x08  colour depth (cMenuManager::SaveMenuData compares it with sScreenRes::depth)
     int fullScreen;     // +0x0c  [inferred] CreateMainWindow (0x004b472c) passes it to the function that opens the window
-    char _pad10[0x14 - 0x10];
+    int m_unknown10;    // +0x10  cleared by cPS2Renderer::Initialise
     float aspect;       // +0x14  height / width, stored by cPS2Renderer::Initialise (0x004ac130)
     int ditherEnable;   // +0x18  -> SetRenderState(D3DRS_DITHERENABLE)
     // +0x1c..+0x34 are the other settings of the rendering options dialog 0x0049a820; names after its registry values.

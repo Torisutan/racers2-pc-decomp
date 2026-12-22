@@ -1527,169 +1527,10 @@ void cPS2Renderer::SetAmbientColour(const float *rgba)
     SetRenderState(D3DRS_AMBIENT, field_24598);
 }
 
-// ============================================================================================
-// cPS2Renderer::Initialise()  --  PC 0x004ac130 (0xbc5 = 3,013 code bytes, then 11 x 0x90 pad),
-// __thiscall(this), ret 0. Returns 1 on success, 0 at every failure exit.
-//
-// NAMING -- read before renaming anything here.
-//   * Oracle line LR2.MAP:14118:  `00224D00 000006BC .text cPS2Renderer::Initialise()`
-//     (compiland "PS2 Renderer Setup.cpp"), PS2 0x00224d00, 1,724 B. The PC body is 3,013 B; a
-//     PC/PS2 mass ratio of 1.75 is normal for this family and is NOT evidence against the pairing.
-//   * On PC this is cRenderer's OWN vtable slot 0 (vtable 0x00535554, slot 0 = 0x004ac130), and
-//     LR2.MAP contains NO `cPS2Renderer::Initialise'. The coordinator refused that spelling on
-//     2026-10-17 (it would mint a symbol the oracle does not contain), so the class prefix kept
-//     here is the PS2-only `cPS2Renderer'. `struct cPS2Renderer' below is an EMPTY derivation of
-//     this TU's cRenderer view -- identical layout, no new fields -- existing only so the method is
-//     spelled the way the oracle spells it. The PC class IS cRenderer; that fact belongs in notes.
-//   * The repo's descriptive PC alias for this slot is cPS2Renderer::InitialiseD3D8
-//     (src/render/Renderer.cpp: cRendererVtbl::Slot0_InitialiseD3D8). Also not oracle-named.
-//   * The DX8 half of this body has NO PS2 twin (it is the PC/DX8 backend), so every DX-shaped
-//     constant below is read off the PC bytes and is marked [inferred]; the PS2 twin only
-//     cross-attests the platform-neutral parts (the screen-settings block, the /flag overrides).
-// ============================================================================================
-
 #include "Application.h" // cApplication::GetApp(): GetGraphicsSettings/GetAppName/IsEditor/RenderingOptions
 #include "RenderGroup.h" // cRenderGroup + sRenderGroupRec (canonical spine header)
 #include "ScratchName.h" // DAT_553888 -- the shared staging name buffer
-
-// Raw-field accessors for the cRenderer fields this initialiser touches. Deliberately offset-based:
-// the TU-local `struct cRenderer' above is shared by every other golden in this file, so its layout
-// is NOT edited here (a layout edit would re-flow all of them).
-// CF4 yields `int', NOT DWord: a DWord view makes `(float)CF4(x)' compile to the UNSIGNED
-// conversion sequence (a 64-bit zero-extend + `fild qword'), which costs an extra 8-byte scratch
-// slot -- the frame grows to 0xf8 and every slot below moves. The OG uses `fild dword', so its
-// fields are read as SIGNED ints here. Pointer stores through CF4 are unaffected.
-#define CF4(off) (*(int            *)((char *)this + (off)))
-#define CF2(off) (*(unsigned short *)((char *)this + (off)))
-#define CF2S(off) (*(short            *)((char *)this + (off)))  // SIGNED read -- the queue head
-                                                   //   bounds test is cmp word,4 + a SIGNED jge
-                                                   //   and the index is movsx'ed from that word
-#define CF1(off) (*(unsigned char  *)((char *)this + (off)))
-
-// One slot of the pending-resource queue at this+0xc7f0c (stride 8). Written as a macro rather than a
-// local pointer so the address folds into ONE `lea eax,[ebx+edx*8+0xc7f0c]' -- which is what the OG
-// emits -- instead of costing a spill slot in the 0xf0-byte frame.
-#define QENTRY(ix) (*(sInitQueueEntry *)((char *)this + 0xc7f0c + (ix) * 8))
-
-// The block g_screenSize (0x0065307c) points at; 0x3c bytes. include/Camera.h models the CONSUMER
-// side (sScreenSize: w/h at +0/+4, ditherEnable at +0x18); this is the PRODUCER side that
-// Initialise() allocates and fills. Only the offsets this function touches carry a role name --
-// no oracle line names any field of this block, so the rest are offset-named.
-struct sScreenSettings {
-    int   width;            // +0x00
-    int   height;           // +0x04
-    int   bpp;              // +0x08  the PS2 twin stores the SAME offset -> cross-attested
-    int   notWindowed;      // +0x0c  = (modeFlag == 0)
-    int   f10;              // +0x10
-    float aspect;           // +0x14  = (float)height / (float)width -- FIDIV reads the FIELD back
-    int   f18;              // +0x18
-    int   f1c;              // +0x1c  == 1 -> probe the multisample types
-    int   f20;              // +0x20  == 1 -> this+0x2456c = 8
-    int   f24;              // +0x24
-    int   f28;              // +0x28  == 1 -> hardware vertex processing allowed
-    int   f2c;              // +0x2c
-    int   f30;              // +0x30  == 1 -> PresentationInterval 1 (else 0x80000000)
-    int   f34;              // +0x34  == 1 (with f30) -> BackBufferCount 2
-    int   deviceOrdinal;    // +0x38  copy of this+0x7b4
-};
-
-// The OG never caches the settings block in a LOCAL. After the initial store it re-reads the global
-// every time it needs the block: `mov reg,dword ptr [0x65307c]` at 0x004ac30c / 0x004ac341 /
-// 0x004ac36b / 0x004ac4ce / 0x004ac570 / 0x004ac6af / 0x004ac75b / 0x004ac77a / 0x004ac871 -- 9
-// reloads, and no stack slot in the 0xf0 frame ever holds the pointer. A local `scr` stays live
-// across calls, so MSVC6 homes it in a slot: that is the second extra live dword that keeps our
-// frame at sub esp,0f4h instead of the OG sub esp,0f0h.
-#define SCR (*(sScreenSettings *)g_screenSize)
-
-// Placeholder-virtual VIEW of cRenderer's own vtable, for the slots Initialise() calls on itself
-// (7, 8, 9, 17, 32, 44, 46, 53, 64, 69). A SEPARATE view from cRendererVtblView above so no existing
-// golden in this file can be perturbed by a signature change. Only the ten slots used here carry a
-// signature; the rest are padding so each lands on its real slot index. Slot roles are read off the
-// call sites only -- all [inferred].
-struct cRendererInitSlots {
-    virtual void v00() {}  virtual void v01() {}  virtual void v02() {}  virtual void v03() {}
-    virtual void v04() {}  virtual void v05() {}  virtual void v06() {}
-    virtual void v7_(int a);                        // slot 7  (byte 0x1c) [inferred] one-dword sink,
-                                                    //   fed the float->int conversion of 0.0f
-    virtual void v8_(int a);                        // slot 8  (byte 0x20) [inferred] fed 7, x4
-    virtual void v9_();                             // slot 9  (byte 0x24) [inferred] paired w/ slot 8
-    virtual void v10() {} virtual void v11() {} virtual void v12() {} virtual void v13() {}
-    virtual void v14() {} virtual void v15() {} virtual void v16() {}
-    virtual cVertexBuffer *v17_(unsigned flags, int vertices, int uvCount, int dynamic); // slot 17, PAL 0x223bf0
-    virtual void v18() {} virtual void v19() {} virtual void v20() {} virtual void v21() {}
-    virtual void v22() {} virtual void v23() {} virtual void v24() {} virtual void v25() {}
-    virtual void v26() {} virtual void v27() {} virtual void v28() {} virtual void v29() {}
-    virtual void v30() {} virtual void v31() {}
-    virtual void v32_(void *group);                 // slot 32 (byte 0x80) [inferred] takes a
-                                                    //   cRenderGroup by pointer
-    virtual void v33() {} virtual void v34() {} virtual void v35() {} virtual void v36() {}
-    virtual void v37() {} virtual void v38() {} virtual void v39() {} virtual void v40() {}
-    virtual void v41() {} virtual void v42() {} virtual void v43() {}
-    virtual int  v44_(int a, int b, int c, int d);  // slot 44 (byte 0xb0) [inferred] (0,0,w,h) ->
-                                                    //   a viewport index, -1 = failure
-    virtual void v45() {}
-    virtual void v46_(int a);                       // slot 46 (byte 0xb8) [inferred] fed that index
-    virtual void v47() {} virtual void v48() {} virtual void v49() {} virtual void v50() {}
-    virtual void v51() {} virtual void v52() {}
-    virtual void v53_(int a, void *b, int c, int d, int e, int *f, int g);
-                                                    // slot 53 (byte 0xd4) [inferred] (1,tex,4,4,1,
-                                                    //   &out,0) -- out param never read afterwards
-    virtual void v54() {} virtual void v55() {} virtual void v56() {} virtual void v57() {}
-    virtual void v58() {} virtual void v59() {} virtual void v60() {} virtual void v61() {}
-    virtual void v62() {} virtual void v63() {}
-    virtual cPS2PrimitiveBuffer *v64_(ePrimitiveType type, int numIndices); // slot 64, PAL 0x226850
-    virtual void v65() {} virtual void v66() {} virtual void v67() {} virtual void v68() {}
-    virtual void *v69_(void *a);                    // slot 69 (byte 0x114) [inferred] fed
-                                                    //   this+0x22cd8 (the texture just loaded)
-};
-
-// The object cRenderer slot 69 returns (only slot 9 is called on it). NOT attested.
-struct cInitTexObjView {
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void v4() {} virtual void v5() {} virtual void v6() {} virtual void v7() {}
-    virtual void v8() {}
-    virtual int  v9_(void *desc);                   // slot 9, called with &desc
-};
-// The 0x14-byte descriptor handed to the slot-69 object's slot 9 right after the texture load.
-// EVERY field here is [inferred]: no oracle line names this struct, nothing else in the image builds
-// one, and the two consumers (slot 53 / slot 9) are unnamed. The names are offsets on purpose --
-// there is no evidence for anything better.
-struct sInitTexDesc {
-    unsigned int   d00;      // +0x00  0
-    unsigned int   d04;      // +0x04  0, then the address of the 0x40-byte fill buffer
-    unsigned short w08;      // +0x08  0, then 4
-    unsigned short w0a;      // +0x0a  0, then 4
-    unsigned char  b0c;      // +0x0c  0, then 0x20
-    unsigned char  b0d;      // +0x0d  1
-    unsigned short w0e;      // +0x0e  a flag word -- see the uninitialised-read note below
-    unsigned int   d10;      // +0x10  -1 for the LoadTexture, then 1
-};
-
-// One slot of the 4-entry queue at this+0xc7f0c (stride 8), plus its head word at +0xc7f08 and the
-// bitmask at +0xc7f04. [inferred] -- nothing else in the image touches this block in this TU.
-struct sInitQueueEntry {
-    int            id;      // +0x00  0 on the first entry, 4 on the second
-    unsigned short w04;     // +0x04  -1 on both
-    unsigned char  b06;     // +0x06  0 on the first, 1 on the second
-    unsigned char  b07;     // +0x07  0 on both
-};
-
-// Declared-only bindings for the OG addresses this function calls with `ecx = this'. The bodies live
-// in other .objs, so every call below is a masked reloc. The member NAMES are the Ghidra
-// placeholders -- nothing is invented -- and each role comment is read off THIS call site only.
-struct cRendererInitThunks {
-    int  FUN_004ada60(int *w, int *h, int *bpp, int *hz);  // [inferred] select an adapter mode for the
-                                                           //   requested (w,h,bpp,hz) and write
-                                                           //   this+0x7f8 / +0x7fc / +0x804 / +0x800;
-                                                           //   1 = a mode was found. May clamp the
-                                                           //   request through the pointers.
-    void FUN_004aebb0();                                   // [inferred] pre-CreateDevice setup
-    void FUN_004acd00();                                   // [inferred] post-create setup
-    int  FUN_004d8840();                                   // [inferred] 0 = abort
-    void FUN_004acfb0();                                   // [inferred] gated on this+0xc7ed4 == 1
-    void FUN_004ec2c0(int a);                              // [inferred] called with 1
-};
-
+#include "TGAReader.h"   // cBitmap -- the white 4 x 4 texture
 
 extern void FPUSetLowPrecisionMode();                      // FUN_004e7b10. The name is
                                                            //   src/object/AppMainLoop.cpp's existing
@@ -1702,526 +1543,291 @@ extern void FUN_004b46c0(unsigned int a);                  // 0x004b46c0 [inferr
 int  CmdLine_HasArg(char *arg);                            // 0x004b4a60 (src/platform/CmdLine.cpp)
 int  CmdLine_GetArgInt(char *arg);                         // 0x004b4b30 (src/platform/CmdLine.cpp)
 
+// [inferred names] The last member of sScreenSize and two of its inlines. They stand here because one more member or
+// inline in Camera.h changes cLegoMechRacer::SetupFootsteps 0x00446790 or cLegoMiniFig::SetupLegodudeFootsteps 0x00450e70.
+struct sScreenSettings : sScreenSize {
+    int adapter;            // +0x38  the adapter asked for on the command line
+};
+typedef char _chk_sScreenSettings_size[(sizeof(sScreenSettings) == 0x3c) ? 1 : -1];   // PC and PS2 allocate 0x3c
 
-// The oracle-named holder. EMPTY base => the layout is exactly cRenderer's; see the NAMING block.
+// The ten stores follow the allocation in PC 0x004ac1da and on PS2.
+static inline sScreenSettings *CreateScreenSettings()
+{
+    sScreenSettings *settings = new sScreenSettings;
+    if (settings != 0) {
+        settings->m_unknown10 = 0;
+        settings->ditherEnable = 1;
+        settings->antiAliasing = 0;
+        settings->writeOnlyVBs = 1;
+        settings->largeVertexStorage = 1;
+        settings->hardwareTransformAndLighting = 1;
+        settings->nVidia = 0;
+        settings->vSync = 1;
+        settings->tripleBuffer = 0;
+        settings->adapter = 0;
+    }
+    return settings;
+}
 
+// Expanded three times in PC 0x004ac130 with one load of the pointer; PS2 repeats it too.
+static inline void SetScreenMode(sScreenSize *settings, int width, int height, int depth, int fullScreen)
+{
+    settings->w = width;
+    settings->h = height;
+    settings->depth = depth;
+    settings->fullScreen = fullScreen;
+    settings->aspect = (float)height / (float)settings->w;
+}
+
+// cPS2Renderer::Initialise() -- PC 0x004ac130, renderer vtable slot 0; PS2 0x00224d00 (LR2.MAP). The screen settings are
+// shared with the PS2 twin, the Direct3D 8 part is PC-only, so its member names are [inferred].
+// Not matched (82 %): retail leaves through one shared `return 0` block, this build repeats it; the stack slots of
+// width, height, bpp and hz differ.
 int cPS2Renderer::Initialise()
 {
-    // Locals in the OG's frame order. MSVC assigns frame slots top-down in declaration order, so
-    // this list IS the OG layout: 8 dwords (-4..-20), the 0x14-byte descriptor (-34), the 0x3c-byte
-    // render group (-70), MEMORYSTATUS (-90), D3DDISPLAYMODE (-a0), RECT (-b0) and the 0x40-byte
-    // fill buffer (-f0) -- 0xf0 bytes, exactly the OG's `sub esp,0f0h'.
-    int            bpp;         // [ebp-0x04]
-    int            width;       // [ebp-0x08]
-    int            hz;          // [ebp-0x0c]
-    int            height;      // [ebp-0x10]
-    int            outParam;    // [ebp-0x14] slot-53 out param; the OG never writes it first
-    int            modeFlag;    // [ebp-0x18] != 0 -> windowed (editor, or "/windowed")
-    int            intScratch;  // [ebp-0x1c] the FILD / FISTP operand
-    int            notWindowed; // [ebp-0x20]
-    sInitTexDesc   desc;        // [ebp-0x34]
-    char           rgRaw[0x3c]; // [ebp-0x70] a cRenderGroup -- deliberately NOT declared as one
-    MEMORYSTATUS   ms;          // [ebp-0x90]
-    D3DDISPLAYMODE dm;          // [ebp-0xa0]
-    RECT           rc;          // [ebp-0xb0]
-    char           fillBuf[0x40];  // [ebp-0xf0]
+    sAppGraphicsSettings settings = cApplication::GetApp()->GetGraphicsSettings();
+    int width = settings.width;
+    int height = settings.height;
+    int bpp = settings.bpp;
+    int hz = 60;
+    deviceOrdinal = -1;
 
-    cRendererInitThunks *th = (cRendererInitThunks *)this;
-    cRendererInitSlots  *vt = (cRendererInitSlots  *)this;
-    // The OG does NOT cache the cApplication pointer: it re-enters GetApp() at every use site.
-    // Measured: "call 0x0049a760" appears 6x in this body, at 0x004ac13e / 0x004ac1f2 / 0x004ac2e3 /
-    // 0x004ac35c / 0x004ac4b8 / 0x004ac5aa, each one immediately feeding a vtable dispatch. A cached
-    // local keeps the pointer live across calls, so MSVC6 homes it in a stack slot; that homed dword
-    // is the extra live object the OG does not have, and it is what pushed our frame from the OG's
-    // sub esp,0f0h to sub esp,0f4h (evidence packet s10(d): frame map + liveness windows).
-    const sAppGraphicsSettings &def = cApplication::GetApp()->GetGraphicsSettings();   // slot 32
-    int           dev;
-    int           n;
-    int           i;
-    sScreenSettings *scr;
-    D3DPRESENT_PARAMETERS *pp = (D3DPRESENT_PARAMETERS *)((char *)this + 0x7b8);
-    cRenderGroup *rg = (cRenderGroup *)rgRaw;
-    width  = def.width;                                        // 0x004ac1a4
-    height = def.height;
-    bpp    = def.bpp;
-    hz     = 60;
-    CF4(0x7b4) = -1;                                        // no device ordinal requested yet
+    MEMORYSTATUS memory;
+    fmemclear(&memory, sizeof(memory));
+    GlobalMemoryStatus(&memory);
+    field_81c = memory.dwTotalPhys;
 
-    // Total physical RAM. MEMORYSTATUS (not the EX form): dwTotalPhys is the DWORD at +8, which is
-    // the offset the OG reads, and sizeof is the 0x20 it zeroes.
-    // Total physical RAM -- the OG zeroes the 0x20-byte MEMORYSTATUS with the fill macro.
-    // The OG's fill is the game's own memset MACRO expansion -- the generic guarded form (size in edx,
-    // value broadcast, dst homed to a stack slot and reloaded, jecxz/jz-guarded rep stosd + rep stosb).
-    // /O2's memset INTRINSIC refuses to emit this for a constant size (it takes the constant-count fast
-    // path: `mov ecx,N/4 / rep stosd'), so the expansion is spelled the way src/dinput/DInput.cpp:337-362
-    // already spells the same macro -- that TU hit the identical floor and solved it with hand asm.
-    void *pMs = &ms;
-    __asm {
-        mov edx, 32
-        mov eax, 0
-        mov ecx, edx
-        mov edi, pMs
-        shr ecx, 2
-        jecxz f1d
-        rep stosd
-    f1d:
-        mov ecx, edx
-        and ecx, 3
-        jz  f1b
-        rep stosb
-    f1b:
-    }
+    g_screenSize = CreateScreenSettings();
+    strcpy(DAT_0067a4ac, cApplication::GetApp()->GetAppName());
 
-    GlobalMemoryStatus(&ms);                                // kernel32, via the IAT
-    CF4(0x81c) = ms.dwTotalPhys;
+    if (CmdLine_HasArg("/width"))
+        width = CmdLine_GetArgInt("/width");
+    if (CmdLine_HasArg("/height"))
+        height = CmdLine_GetArgInt("/height");
+    if (CmdLine_HasArg("/bpp"))
+        bpp = CmdLine_GetArgInt("/bpp");
+    if (CmdLine_HasArg("/hz"))
+        hz = CmdLine_GetArgInt("/hz");
+    if (CmdLine_HasArg("/device"))
+        deviceOrdinal = CmdLine_GetArgInt("/device");
+    if (CmdLine_HasArg("/wireframe"))
+        field_c626c = D3DFILL_WIREFRAME;
 
-    // The shared display-settings block. The PS2 twin performs the SAME ten stores into its
-    // gpScreenSettings, which is what makes these offsets (not the values) cross-attested.
-    scr = (sScreenSettings *)operator new(0x3c);            // 0x004ac1cc
-    if (scr != 0) {
-        scr->f10 = 0;  scr->f18 = 1;  scr->f1c = 0;  scr->f20 = 1;  scr->f24 = 1;
-        scr->f28 = 1;  scr->f2c = 0;  scr->f30 = 1;  scr->f34 = 0;  scr->deviceOrdinal = 0;
-        g_screenSize = (sScreenSize *)scr;
-    } else {
-        g_screenSize = 0;
-    }
+    int windowed;
+    if (cApplication::GetApp()->IsEditor())
+        windowed = 1;
+    else
+        windowed = CmdLine_HasArg("/windowed");
+    int fullScreen = windowed == 0;
+    SetScreenMode(g_screenSize, width, height, bpp, fullScreen);
+    ((sScreenSettings *)g_screenSize)->adapter = deviceOrdinal;
+    if (CmdLine_HasArg("/options"))
+        cApplication::GetApp()->RenderingOptions();
 
-    strcpy(DAT_0067a4ac, cApplication::GetApp()->GetAppName());   // 0x004ac1f2 the window title
+    vertexBufferUsage = g_screenSize->writeOnlyVBs == 1 ? D3DUSAGE_WRITEONLY : 0;
+    FUN_004b46c0(DAT_0067a4ec);
+    if (windowed == 0)
+        ShowCursor(FALSE);
+    FUN_004e7b30();
+    FPUSetLowPrecisionMode();
 
-    // Command-line overrides. The eight literals were read out of the retail image at 0x00549e38..
-    // 0x00549e80 (not guessed): /options /windowed /wireframe /device /hz /bpp /height /width.
-    if (CmdLine_HasArg("/width"))  width  = CmdLine_GetArgInt("/width");
-    if (CmdLine_HasArg("/height")) height = CmdLine_GetArgInt("/height");
-    if (CmdLine_HasArg("/bpp"))    bpp    = CmdLine_GetArgInt("/bpp");
-    if (CmdLine_HasArg("/hz"))     hz     = CmdLine_GetArgInt("/hz");
-    if (CmdLine_HasArg("/device")) CF4(0x7b4) = CmdLine_GetArgInt("/device");
-    if (CmdLine_HasArg("/wireframe")) CF4(0xc626c) = 2;     // the D3DRS 8 value FlushRenderStates uses
-
-    // modeFlag: the editor is ALWAYS windowed; otherwise "/windowed" decides. 0x004ac2e3
-    modeFlag = (cApplication::GetApp()->IsEditor() != 0) ? 1 : CmdLine_HasArg("/windowed");
-
-    SCR.width       = width;                               // 0x004ac309
-    SCR.bpp         = bpp;
-    SCR.height      = height;
-    notWindowed      = (modeFlag == 0);
-    SCR.notWindowed = notWindowed;
-    // The divisor is the FIELD, not the local -- the OG's FIDIV reads [scr+0] back after storing it.
-    SCR.aspect      = (float)height / (float)SCR.width;
-    SCR.deviceOrdinal = CF4(0x7b4);
-
-    if (CmdLine_HasArg("/options")) cApplication::GetApp()->RenderingOptions();   // 0x004ac350
-
-    vertexBufferUsage = (SCR.f20 == 1) ? D3DUSAGE_WRITEONLY : 0; // 0x004ac39b
-    FUN_004b46c0(DAT_0067a4ec);                             // 0x004ac3ab
-    if (modeFlag == 0) ShowCursor(0);                       // 0x004ac3b8
-    FUN_004e7b30();                                         // 0x004ac3bd
-    FPUSetLowPrecisionMode();                               // 0x004ac3c2
-
-    pD3D = Direct3DCreate8(0x78);                           // 0x004ac3cc  D3D_SDK_VERSION
-    // ONE shared failure exit. Measured: the OG body has exactly TWO `ret` (0x004ac6a3 and
-    // 0x004accf4) and EIGHT branches into a single early-exit block at 0x004ac69b (from
-    // 0x004ac3b7 / 0x004ac3c6 / 0x004ac3d5 / 0x004ac558 / 0x004ac811 / 0x004ac865 / 0x004ac8fb
-    // and 0x004ac934 -- the last two jump BACKWARD to it). Nine separate `return 0;` statements
-    // instead make MSVC6 /O2 emit nine copies of the `pop edi; pop esi; pop ebx; mov esp,ebp;
-    // pop ebp; ret` epilogue: 9x6 = 54 instructions against the OG's 6, which is the whole
-    // 929-vs-880 instruction surplus. Funnelling reproduces the OG shape (goto is already the
-    // idiom used by `created:` below).
-    if (pD3D == 0) goto fail;
-    if (EnumerateAdapters() == 0) goto fail;                 // 0x004ac3de
-
-    n = (int)CF4(0x38d4);                                   // 0x004ac3e9  adapter count
-    if (n < 1) goto fail;
-
-    // Pick the adapter: the first entry whose caps bit 0x10000 is set, wrapping to 0 when none is;
-    // a /device override wins when it is in range. The caps live at element +0x420 of a 1240-byte
-    // stride, i.e. the array at this+0xc84 IS the array at this+0x864 offset by +0x420 -- one array
-    // of 1240-byte render objects, scanned through its caps word.
-    for (i = 0; i < n; i++) {
-        if (*(unsigned int *)((char *)this + 0xc84 + (unsigned)i * 1240) & 0x10000) break;
-    }
-    if (i == n) i = 0;
-    dev = (int)CF4(0x7b4);
-    if (dev != -1 && dev < n) i = dev;
-    CF4(0x7b4) = i;
-    pCurObject = (sPCAdapterInfo *)((char *)this + 0x864 + (unsigned)i * 1240);   // 0x004ac443
-
-    if (modeFlag == 1) {
-        // ---- windowed: take the desktop mode, then the client rect of the focus window ----
-        pD3D->GetAdapterDisplayMode(0, &dm);                // 0x004ac451  slot 8
-        width  = (int)dm.Width;
-        height = (int)dm.Height;
-        bpp    = (int)GetFormatBitDepth(dm.Format);
-        hz     = (int)dm.RefreshRate;
-        th->FUN_004ada60(&width, &height, &bpp, &hz);      // 0x004ac48e  result discarded here
-        GetClientRect(DAT_0067a4a4, &rc);                   // 0x004ac4a5
-        CF4(0x7f8) = (int)rc.right;
-        CF4(0x7fc) = (int)rc.bottom;
-        if (cApplication::GetApp()->IsEditor() == 0) {                         // 0x004ac4c4
-            SCR.width       = rc.right;
-            SCR.height      = rc.bottom;
-            SCR.bpp         = bpp;
-            SCR.notWindowed = 0;
-            SCR.aspect      = (float)rc.bottom / (float)SCR.width;
-        }
-        pCurObject->adapter = 0;                            // 0x004ac509  windowed is always adapter 0
-    } else {
-        // ---- fullscreen: ask for the mode, then retry with hz free, then with 16bpp too ----
-        if (th->FUN_004ada60(&width, &height, &bpp, &hz) == 1) goto mode_chosen;   // 0x004ac515
-        hz = 0;
-        if (th->FUN_004ada60(&width, &height, &bpp, &hz) == 1) goto mode_chosen;   // 0x004ac537
-        bpp = 0x10;
-        if (th->FUN_004ada60(&width, &height, &bpp, &hz) != 1) goto fail;           // 0x004ac559
-    }
-
-mode_chosen:
-    // Behaviour flags: hardware+pure vertex processing when the object's caps word says so AND the
-    // settings block allows it, software otherwise; +4 (multithreaded) for the editor. 0x004ac55e
-    if (pCurObject->caps.DevCaps & 0x10000) {
-        if (SCR.f28 == 1) {
-            CF4(0x7f0) = 0x40;                              // D3DCREATE_HARDWARE_VERTEXPROCESSING
-            if (pCurObject->caps.DevCaps & 0x100000)
-                CF4(0x7f0) = 0x50;                          // | D3DCREATE_PUREDEVICE
-        } else {
-            CF4(0x7f0) = 0x20;                              // D3DCREATE_SOFTWARE_VERTEXPROCESSING
-        }
-    } else {
-        CF4(0x7f0) = 0x20;
-    }
-    if (cApplication::GetApp()->IsEditor()) CF4(0x7f0) |= 4;                   // D3DCREATE_MULTITHREADED
-
-    // Zero the D3DPRESENT_PARAMETERS embedded at this+0x7b8 (0x34 = the DX8.0 sizeof).
-    // The OG's fill is the game's own memset MACRO expansion -- the generic guarded form (size in edx,
-    // value broadcast, dst homed to a stack slot and reloaded, jecxz/jz-guarded rep stosd + rep stosb).
-    // /O2's memset INTRINSIC refuses to emit this for a constant size (it takes the constant-count fast
-    // path: `mov ecx,N/4 / rep stosd'), so the expansion is spelled the way src/dinput/DInput.cpp:337-362
-    // already spells the same macro -- that TU hit the identical floor and solved it with hand asm.
-    void *pPp;                                  // declared un-initialized so the `goto fail'
-                                                   //   funnel does not skip an initialization
-    pPp = pp;
-    __asm {
-        mov edx, 52
-        mov eax, 0
-        mov ecx, edx
-        mov edi, pPp
-        shr ecx, 2
-        jecxz f2d
-        rep stosd
-    f2d:
-        mov ecx, edx
-        and ecx, 3
-        jz  f2b
-        rep stosb
-    f2b:
-    }
-
-    pp->Windowed               = modeFlag;
-    pp->EnableAutoDepthStencil = 1;
-    pp->hDeviceWindow          = DAT_0067a4a4;
-    pp->SwapEffect             = D3DSWAPEFFECT_DISCARD;     // 1
-    pp->BackBufferFormat       = (D3DFORMAT)CF4(0x804);
-    pp->MultiSampleType        = (D3DMULTISAMPLE_TYPE)0;
-    pp->BackBufferWidth        = CF4(0x7f8);
-    pp->BackBufferHeight       = CF4(0x7fc);
-
-    th->FUN_004aebb0();                                     // 0x004ac625
-
-    if (modeFlag == 1) {
-        CF4(0x7f4) = 0;                                     // windowed flag for the rest of the engine
-        pp->BackBufferCount = 1;
-        g_hr = pD3D->CreateDevice(pCurObject->adapter, D3DDEVTYPE_HAL, DAT_0067a4a4,
-                                  CF4(0x7f0), pp, &pDevice);   // 0x004ac654  slot 15
-        if (g_hr == 0) goto created;
-fail:
-        // ONE shared failure exit, AT THE OG'S OWN POSITION. Measured: the OG body has exactly
-        // two ret (0x004ac6a3 and 0x004accf4); its return-0 block is at 0x004ac69b, immediately
-        // after this windowed-CreateDevice guard, reached HERE by fall-through and by EIGHT
-        // branches from 0x004ac3b7 / 3c6 / 3d5 / 558 / 811 / 865 / 8fb / 934. Nine inline
-        // return 0 statements make MSVC6 /O2 emit nine copies of the epilogue (54 insns vs 6).
-        // With the label at the END of the function instead, MSVC picks a different canonical
-        // block and tail-DUPLICATES one copy at this fall-through site: measured 888 insns and
-        // THREE ret (2 return-0 blocks) vs the OG 880 and TWO. Here the label is fall-through
-        // reachable ONLY from the failing guard above, so it cannot turn the success path into
-        // an early return 0 (the earlier mid-body attempt that deleted 3 of the 77 calls was in
-        // UNGUARDED straight-line code).
+    pD3D = Direct3DCreate8(D3D_SDK_VERSION);
+    if (pD3D == 0)
         return 0;
-    }
+    if (EnumerateAdapters() == 0)
+        return 0;
+    if (adapterCount < 1)
+        return 0;
 
-    // ---- fullscreen ----
-    CF4(0x7f4) = 1;                                         // 0x004ac663
-    if (SCR.f1c == 1) {                                    // 0x004ac671  multisampling wanted
-        // Three UNROLLED probes (2, 3, 4) -- not a loop: each success stores and leaves. 0x004ac68b
-        if (pD3D->CheckDeviceMultiSampleType(pCurObject->adapter, D3DDEVTYPE_HAL,
-                (D3DFORMAT)CF4(0x804), modeFlag, (D3DMULTISAMPLE_TYPE)2) == 0) {
-            pp->MultiSampleType = (D3DMULTISAMPLE_TYPE)2;
-        } else if (pD3D->CheckDeviceMultiSampleType(pCurObject->adapter, D3DDEVTYPE_HAL,
-                (D3DFORMAT)CF4(0x804), modeFlag, (D3DMULTISAMPLE_TYPE)3) == 0) {
-            pp->MultiSampleType = (D3DMULTISAMPLE_TYPE)3;
-        } else if (pD3D->CheckDeviceMultiSampleType(pCurObject->adapter, D3DDEVTYPE_HAL,
-                (D3DFORMAT)CF4(0x804), modeFlag, (D3DMULTISAMPLE_TYPE)4) == 0) {
-            pp->MultiSampleType = (D3DMULTISAMPLE_TYPE)4;
+    // The first adapter with hardware transform and lighting, unless the command line names one.
+    int adapter;
+    for (adapter = 0; adapter < adapterCount; adapter++)
+        if (adapterInfo[adapter].caps.DevCaps & D3DDEVCAPS_HWTRANSFORMANDLIGHT)
+            break;
+    if (adapter == adapterCount)
+        adapter = 0;
+    if (deviceOrdinal != -1 && deviceOrdinal < adapterCount)
+        adapter = deviceOrdinal;
+    deviceOrdinal = adapter;
+    pCurObject = &adapterInfo[adapter];
+
+    if (windowed == 1) {
+        D3DDISPLAYMODE mode;
+        pD3D->GetAdapterDisplayMode(0, &mode);
+        width = mode.Width;
+        height = mode.Height;
+        bpp = GetFormatBitDepth(mode.Format);
+        hz = mode.RefreshRate;
+        FindDisplayMode(&width, &height, &bpp, &hz);
+        RECT area;
+        GetClientRect(DAT_0067a4a4, &area);
+        displayMode.Width = area.right;
+        displayMode.Height = area.bottom;
+        if (cApplication::GetApp()->IsEditor() == 0)
+            SetScreenMode(g_screenSize, area.right, area.bottom, bpp, 0);
+        pCurObject->adapter = 0;
+    } else if (FindDisplayMode(&width, &height, &bpp, &hz) != 1) {
+        hz = 0;
+        if (FindDisplayMode(&width, &height, &bpp, &hz) != 1) {
+            bpp = 16;
+            if (FindDisplayMode(&width, &height, &bpp, &hz) != 1)
+                return 0;
         }
     }
-    pp->FullScreen_RefreshRateInHz = CF4(0x800);             // 0x004ac722
-    pp->FullScreen_PresentationInterval = (SCR.f30 == 1) ? 1u : 0x80000000u;   // 0x004ac728  D3DPRESENT_INTERVAL_*
-    pp->BackBufferCount = (SCR.f34 == 1 && SCR.f30 == 1) ? 2 : 1;  // 0x004ac745
 
-    g_hr = pD3D->CreateDevice(pCurObject->adapter, D3DDEVTYPE_HAL, DAT_0067a4a4,
-                              CF4(0x7f0), pp, &pDevice);    // 0x004ac768
-    if (g_hr == 0) goto created;
-
-    // ---- CreateDevice failed: fall back to 640x480x16 @ any refresh, once more ----  0x004ac776
-    width  = 640;
-    height = 480;
-    bpp    = 0x10;
-    hz     = 0;
-    if (th->FUN_004ada60(&width, &height, &bpp, &hz) != 1) goto fail;
-    pp->BackBufferHeight = CF4(0x7fc);
-    pp->BackBufferWidth  = CF4(0x7f8);
-    pp->BackBufferFormat = (D3DFORMAT)CF4(0x804);
-    g_hr = pD3D->CreateDevice(pCurObject->adapter, D3DDEVTYPE_HAL, DAT_0067a4a4,
-                              CF4(0x7f0), pp, &pDevice);    // 0x004ac7cc
-    if (g_hr != 0) goto fail;
-
-    // the settings block now reports what was ACTUALLY created
-    SCR.width       = CF4(0x7f8);                          // 0x004ac7e0
-    SCR.height      = CF4(0x7fc);
-    SCR.bpp         = bpp;                                 // the local, not the cached field
-    SCR.notWindowed = notWindowed;                         // the value saved back at 0x004ac32f
-    SCR.aspect      = (float)CF4(0x7fc) / (float)SCR.width;
-
-created:
-    CF4(0x814) = (int)pDevice->GetAvailableTextureMem();     // 0x004ac898  device slot 4
-    // Zero the four 0x14-stride records at this+0x73c (0x40 = 64 of the 4*0x14 = 80 block).
-    // The OG's fill is the game's own memset MACRO expansion -- the generic guarded form (size in edx,
-    // value broadcast, dst homed to a stack slot and reloaded, jecxz/jz-guarded rep stosd + rep stosb).
-    // /O2's memset INTRINSIC refuses to emit this for a constant size (it takes the constant-count fast
-    // path: `mov ecx,N/4 / rep stosd'), so the expansion is spelled the way src/dinput/DInput.cpp:337-362
-    // already spells the same macro -- that TU hit the identical floor and solved it with hand asm.
-    void *pRec;
-    pRec = (char *)this + 0x73c;
-    __asm {
-        mov edx, 64
-        mov eax, 0
-        mov ecx, edx
-        mov edi, pRec
-        shr ecx, 2
-        jecxz f3d
-        rep stosd
-    f3d:
-        mov ecx, edx
-        and ecx, 3
-        jz  f3b
-        rep stosb
-    f3b:
-    }
-
-    *(float *)((char *)this + 0x73c) = 1.0f;
-    *(float *)((char *)this + 0x750) = 1.0f;
-    *(float *)((char *)this + 0x764) = 1.0f;
-    *(float *)((char *)this + 0x778) = 1.0f;
-    th->FUN_004acd00();                                     // 0x004ac8d0
-    if (th->FUN_004d8840() == 0) goto fail;                  // 0x004ac8d8
-
-    i = vt->v44_(0, 0, (int)CF4(0x7f8), (int)CF4(0x7fc));   // 0x004ac8e7  make the default viewport
-    CF4(0x24520) = (unsigned int)i;
-    if (i == -1) goto fail;
-    vt->v46_(i);                                            // 0x004ac911  select it
-    FlushRenderStates();                                    // 0x004ac916  this TU, 0x004adba0
-
-    // FloatToInt(0.0f), then four identical byte writes and one dword read-back. The OG parks the
-    // float in the dead [ebp-20] slot; aliasing notWindowed to reproduce that (55.0) was a raw
-    // type-pun, the plain helper call measures 54.1.
-    intScratch = FloatToInt(0.0f);
-    {
-        unsigned char *packed = (unsigned char *)&modeFlag + 3;      // [ebp-15h] .. [ebp-18h]
-        packed[ 0] = (unsigned char)intScratch;
-        packed[-1] = (unsigned char)intScratch;
-        packed[-2] = (unsigned char)intScratch;
-        packed[-3] = (unsigned char)intScratch;
-        vt->v7_(*(int *)(packed - 3));                      // 0x004ac954  the dword at [ebp-18h]
-    }
-    renderSetupCache.Initialise(); // 0x004ac95a
-    FlushRenderStates();                                    // 0x004ac962
-    // 0x1f has NO name in the DX8 D3DRENDERSTATETYPE enum (the enum skips 31) -- literal on purpose.
-    pDevice->SetRenderState((D3DRENDERSTATETYPE)0x1f, 1);   // 0x004ac967  device slot 46
-    pDevice->SetRenderState((D3DRENDERSTATETYPE)0x1f, 0);   // 0x004ac97a
-    for (i = 4; i != 0; i--) {                              // 0x004ac988
-        vt->v8_(7);
-        vt->v9_();
-    }
-
-    // 0x004ac9bb. The flag word is modified from a FOUR-BYTE read of STACK GARBAGE: [ebp-26h] covers
-    // w0e AND the low half of d10, and d10 is only written at 0x004ac9f8 -- i.e. AFTER this read. The
-    // OG really does mask/or bits of uninitialised memory here; it is reproduced because the result
-    // is stored back into w0e, which the slot-9 consumer reads. (Only bits 8..15 of the garbage
-    // survive the first mask, so the value is stable for a given caller frame, not random per run.)
-    unsigned int flagBits;
-    flagBits = *(unsigned int *)&desc.w0e;
-    flagBits &= 0xff00;
-    desc.d00 = 0;
-    desc.d04 = 0;
-    desc.w08 = 0;
-    desc.w0a = 0;
-    desc.b0c = 0;
-    desc.b0d = 1;
-    flagBits |= 0x100;
-    flagBits &= ~0x200u;
-    flagBits |= 0x400;
-    *(unsigned short *)&desc.w0e = (unsigned short)flagBits;
-    desc.d10 = -1;
-    void *tex;
-    tex = (void *)LoadTexture(DAT_553888, 0, -1, 0, 1);   // 0x004c0b70 (cRenderer method)
-    CF4(0x22cd8) = (unsigned int)tex;                       // 0x004aca2a
-    vt->v53_(1, tex, 4, 4, 1, &outParam, 0);                // 0x004aca41
-
-    desc.w0e &= 0xfe00;                                     // 0x004aca46
-    desc.d04 = (unsigned int)fillBuf;                       // 0x004aca5b  the pixel data follows
-    desc.w08 = 4;
-    desc.w0a = 4;
-    desc.b0c = 0x20;
-    desc.d10 = 1;
-    // The 4x4 staging texture is opaque white.
-    fmemset(fillBuf, -1, 64);
-
-    cInitTexObjView *texObj;
-    texObj = (cInitTexObjView *)vt->v69_((void *)CF4(0x22cd8));  // 0x004aca85
-    texObj->v9_(&desc);                                     // 0x004aca91
-
-    cVertexBuffer *vb;
-    vb = vt->v17_(1, 12000, 0, 1);                     // 0x004aca9c
-    CF4(0xc7eec) = (unsigned int)vb;
-    vb->SetDirectAccess(1);                                // 0x004acaa9
-
-    cPS2PrimitiveBuffer *ib;
-    ib = vt->v64_(PRIMITIVE_TYPE_0, 18000);           // 0x004acab7
-    CF4(0xc7ef0) = (unsigned int)ib;
-    if (ib->Open(0, 18000, 1) == 1) {                       // 0x004acac6
-        unsigned short *w = ib->indexBase;                  // +0x10
-        for (i = 0; i < 3000; i++) {                        // 3000 quads, 6 indices each
-            *w++ = (unsigned short)(i * 4);
-            *w++ = (unsigned short)(i * 4 + 1);
-            *w++ = (unsigned short)(i * 4 + 2);
-            *w++ = (unsigned short)(i * 4 + 1);
-            *w++ = (unsigned short)(i * 4 + 3);
-            *w++ = (unsigned short)(i * 4 + 2);
+    if (pCurObject->caps.DevCaps & D3DDEVCAPS_HWTRANSFORMANDLIGHT) {
+        if (g_screenSize->hardwareTransformAndLighting == 1) {
+            field_7f0 = D3DCREATE_HARDWARE_VERTEXPROCESSING;
+            if (pCurObject->caps.DevCaps & D3DDEVCAPS_PUREDEVICE)
+                field_7f0 = D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_PUREDEVICE;
+        } else {
+            field_7f0 = D3DCREATE_SOFTWARE_VERTEXPROCESSING;
         }
-        ib->Close(1, 1);                                    // 0x004acb20
+    } else {
+        field_7f0 = D3DCREATE_SOFTWARE_VERTEXPROCESSING;
     }
+    if (cApplication::GetApp()->IsEditor())
+        field_7f0 |= D3DCREATE_MULTITHREADED;
 
-    cPS2PrimitiveBuffer *ib2;
-    ib2 = vt->v64_(PRIMITIVE_TYPE_0, 0xc00);          // 0x004acb2e
-    CF4(0xc7efc) = (unsigned int)ib2;
-    if (ib2->Open(0, 0xc00, 1) == 1) {
-        unsigned short *w2 = ib2->indexBase;
-        for (i = 0; i < 512; i++) {                         // 512 quads, same pattern
-            *w2++ = (unsigned short)(i * 4);
-            *w2++ = (unsigned short)(i * 4 + 1);
-            *w2++ = (unsigned short)(i * 4 + 2);
-            *w2++ = (unsigned short)(i * 4 + 1);
-            *w2++ = (unsigned short)(i * 4 + 3);
-            *w2++ = (unsigned short)(i * 4 + 2);
+    fmemclear(&presentParameters, sizeof(presentParameters));
+    presentParameters.Windowed = windowed;
+    presentParameters.EnableAutoDepthStencil = TRUE;
+    presentParameters.hDeviceWindow = DAT_0067a4a4;
+    presentParameters.SwapEffect = D3DSWAPEFFECT_DISCARD;
+    presentParameters.BackBufferFormat = displayMode.Format;
+    presentParameters.MultiSampleType = D3DMULTISAMPLE_NONE;
+    presentParameters.BackBufferWidth = displayMode.Width;
+    presentParameters.BackBufferHeight = displayMode.Height;
+    ChooseDepthFormat();
+
+    if (windowed == 1) {
+        field_7f4 = 0;
+        presentParameters.BackBufferCount = 1;
+        g_hr = pD3D->CreateDevice(pCurObject->adapter, D3DDEVTYPE_HAL, DAT_0067a4a4, field_7f0, &presentParameters, &pDevice);
+        if (g_hr != D3D_OK)
+            return 0;
+    } else {
+        field_7f4 = 1;
+        if (g_screenSize->antiAliasing == 1) {
+            if (pD3D->CheckDeviceMultiSampleType(pCurObject->adapter, D3DDEVTYPE_HAL, displayMode.Format, windowed, D3DMULTISAMPLE_2_SAMPLES) == D3D_OK)
+                presentParameters.MultiSampleType = D3DMULTISAMPLE_2_SAMPLES;
+            else if (pD3D->CheckDeviceMultiSampleType(pCurObject->adapter, D3DDEVTYPE_HAL, displayMode.Format, windowed, D3DMULTISAMPLE_3_SAMPLES) == D3D_OK)
+                presentParameters.MultiSampleType = D3DMULTISAMPLE_3_SAMPLES;
+            else if (pD3D->CheckDeviceMultiSampleType(pCurObject->adapter, D3DDEVTYPE_HAL, displayMode.Format, windowed, D3DMULTISAMPLE_4_SAMPLES) == D3D_OK)
+                presentParameters.MultiSampleType = D3DMULTISAMPLE_4_SAMPLES;
         }
-        ib2->Close(1, 1);
-    }
-    th->FUN_004ec2c0(1);                                    // 0x004acb9c
-
-    // ---- 0x004acb9e: the two-entry "pending resource" queue at this+0xc7f04 / +0xc7f08 / +0xc7f0c --
-    // [inferred] A 4-entry ring of sInitQueueEntry (stride 8) with a WORD head at +0xc7f08 and a dirty
-    // bitmask at +0xc7f04. No oracle line names any of it, and nothing else in THIS TU touches it, so
-    // every name here stays descriptive. Two entries are pushed (ids 0 and 4) and a marker byte at
-    // +0xc7f0b is set to 2.
-    // The OG's bounds test is a 16-BIT compare (`cmp cx,4' + a signed jge) whose index is then
-    // `movsx'ed from that same word -- so the head is read as a WORD and never widened. CF2 everywhere
-    // is what reproduces that; a DWord read would emit movzx+cmp and cost two skeleton slots.
-    CF4(0xc7f04) = 0;                                        // 0x004acba2  clear the bitmask
-    CF2(0xc7f08) = 0;                                        // 0x004acbae  rewind the head
-    CF1(0xc7f0b) = 2;                                        // 0x004acbb7  TODO value from the masked
-                                                             //   immediate in the OG dump
-    if (CF2S(0xc7f08) < 4) {                                 // 0x004acbb3  first push, id 0
-        int qIdx = CF2S(0xc7f08);
-        CF2(0xc7f08) = (unsigned short)(qIdx + 1);           // 0x004acbc3  head++ BEFORE the slot write
-        QENTRY(qIdx).id  = 0;
-        QENTRY(qIdx).w04 = (unsigned short)-1;
-        QENTRY(qIdx).b06 = 0;
-        QENTRY(qIdx).b07 = 0;
-        CF4(0xc7f04) |= 1;                                   // 0x004acbe5
-    }
-    if (CF2S(0xc7f08) < 4) {                                 // 0x004acbea  second push, id 4
-        int qIdx = CF2S(0xc7f08);
-        CF2(0xc7f08) = (unsigned short)(qIdx + 1);           // 0x004acc00
-        QENTRY(qIdx).id  = 4;
-        QENTRY(qIdx).w04 = (unsigned short)-1;
-        QENTRY(qIdx).b06 = 1;
-        QENTRY(qIdx).b07 = 0;
-        CF4(0xc7f04) |= 0x10;                                // 0x004acc08  the OG folds this to or al,16
+        presentParameters.FullScreen_RefreshRateInHz = displayMode.RefreshRate;
+        presentParameters.FullScreen_PresentationInterval = g_screenSize->vSync ? D3DPRESENT_INTERVAL_ONE : D3DPRESENT_INTERVAL_IMMEDIATE;
+        if (g_screenSize->tripleBuffer == 1 && g_screenSize->vSync == 1)
+            presentParameters.BackBufferCount = 2;
+        else
+            presentParameters.BackBufferCount = 1;
+        g_hr = pD3D->CreateDevice(pCurObject->adapter, D3DDEVTYPE_HAL, DAT_0067a4a4, field_7f0, &presentParameters, &pDevice);
+        if (g_hr != D3D_OK) {
+            // The mode did not work: fall back to 640 x 480 in 16 bits.
+            width = 640;
+            height = 480;
+            bpp = 16;
+            hz = 0;
+            if (FindDisplayMode(&width, &height, &bpp, &hz) != 1)
+                return 0;
+            presentParameters.BackBufferWidth = displayMode.Width;
+            presentParameters.BackBufferHeight = displayMode.Height;
+            presentParameters.BackBufferFormat = displayMode.Format;
+            g_hr = pD3D->CreateDevice(pCurObject->adapter, D3DDEVTYPE_HAL, DAT_0067a4a4, field_7f0, &presentParameters, &pDevice);
+            if (g_hr != D3D_OK)
+                return 0;
+            SetScreenMode(g_screenSize, displayMode.Width, displayMode.Height, bpp, fullScreen);
+        }
     }
 
-    // ---- 0x004acc0e: a cRenderGroup built on the stack and handed to cRenderer slot 32 -----------
-    // This block IS the INLINE BODY of cRenderGroup::cRenderGroup. include/RenderGroup.h:36-49 records
-    // why the ctor cannot be spelled here: the spine DECLARES it with no body, so `cRenderGroup rg;'
-    // compiles to a CALL the OG does not have (the OG inlines it -- that ctor is the out-of-line copy
-    // at 0x004a8e70). rgRaw is therefore 0x3c raw bytes and the field stores are written out. The
-    // destructor IS called (0x004accd0), which is what a real local would have done at the scope exit.
-    rg->f0 = 0;   rg->f2 = 0;   rg->f4 = 0;   rg->m_flags.m_all = 0;    // 0x004acc0e..0x004acc1d  four WORD stores
-    rg->f8 = 0;   rg->fc = 0;   rg->f10 = 0;                 // 0x004acc20..0x004acc2a  three DWORDs
-    rg->m_textureBlends.m_b6 = 0;                                             // 0x004acc2d
-    cTextureBlend *rec;
-    rec = rg->m_textureBlends.m_blends;                         // 0x004acc31  the loop walks a POINTER and
-    for (i = 0; i < 4; i++) {                                //   counts down -- 0x004acc36..0x004acc4c
-        rec->m_mapType = -1;                                    //   lea/mov ecx,4 + add eax,8 + dec/jnz,
-        rec->m_state.m_texture  = -1;                                    //   with the base register aimed at +6 so
-        rec->m_state.m_b6     = 0xf;                                   //   the two byte stores stay 3 bytes long.
-        rec->m_state.m_b7     = 3;
-        rec++;
-    }
-    rg->m_textureBlends.m_b7 = 1;                                             // 0x004acc52
-    rg->m_textureBlends.m_count = 1;                                             // 0x004acc59
-    rg->m_textureBlends.m_blends[0].m_mapType = 0;                                  // 0x004acc5c  slot 0 of the just-built
-    rg->m_textureBlends.m_blends[0].m_state.m_texture  = 0;                                  //   record set is then overwritten
-    rg->m_textureBlends.m_blends[0].m_state.m_b6     = 0;
-    rg->m_textureBlends.m_blends[0].m_state.m_b7     = 0;
-    rg->m_textureBlends.m_mapTypes = 1;                                             // 0x004acc70
-    vt->v32_(rg);                                            // 0x004acc75  call [edx+128], ecx = this
-    if (field_c7ed4 == 1) th->FUN_004acfb0();                // 0x004acc7b  [inferred] one-shot notify
-    rg->~cRenderGroup();                                      // 0x004accd0  direct thiscall (non-virtual)
+    field_814 = pDevice->GetAvailableTextureMem();
+    fmemclear(&transforms.storedWorld, sizeof(transforms.storedWorld));
+    transforms.storedWorld._11 = 1.0f;
+    transforms.storedWorld._22 = 1.0f;
+    transforms.storedWorld._33 = 1.0f;
+    transforms.storedWorld._44 = 1.0f;
+    DetectNVidia();
+    if (InitialiseTextureFormats() == 0)
+        return 0;
 
+    defaultViewport = CreateViewport(cRect(0, 0, displayMode.Width, displayMode.Height));
+    if (defaultViewport == -1)
+        return 0;
+    SetCurrentViewport(defaultViewport);
+    FlushRenderStates();
+    cRGBA black;
+    black.r = black.g = black.b = black.a = FloatToInt(0.0f);
+    SetBackgroundColour(black);
+    renderSetupCache.Initialise();
+    FlushRenderStates();
+    pDevice->LightEnable(31, TRUE);
+    pDevice->LightEnable(31, FALSE);
+    for (int i = 0; i < 4; i++) {
+        EraseBackSurface(7);
+        DisplayBackSurface();
+    }
+
+    // Texture 0 is a white 4 x 4 bitmap.
+    cBitmap bitmap;
+    int hasAlpha;
+    stageTexPool[0] = LoadTexture(DAT_553888, 0, -1, 0, 1);
+    CreateTexture(BITMAP_TYPE_1, stageTexPool[0], 4, 4, 1, hasAlpha, 0);
+    unsigned char pixels[4 * 4 * 4];
+    bitmap.m_numColours = 0;
+    bitmap.buf4 = pixels;
+    bitmap.m_width = 4;
+    bitmap.m_height = 4;
+    bitmap.bitsPerPixel = 32;
+    bitmap.m_unk10 = 1;
+    fmemset(pixels, -1, sizeof(pixels));
+    ((cPS2Texture *)GetTexture(stageTexPool[0]))->UploadBitmap((cTGABitmap &)bitmap);
+
+    field_c7eec = (cPS2VertexBuffer *)CreateVertexBuffer(1, 12000, 0, 1);
+    field_c7eec->SetDirectAccess(1);
+    field_c7ef0 = CreatePrimitiveBuffer(PRIMITIVE_TYPE_0, 3000 * 6);
+    if (field_c7ef0->Open(0, 3000 * 6, 1) == 1) {
+        unsigned short *index = field_c7ef0->indexBase;
+        for (int quad = 0; quad < 3000; quad++) {
+            *index++ = (unsigned short)((quad << 2) + 0);
+            *index++ = (unsigned short)((quad << 2) + 1);
+            *index++ = (unsigned short)((quad << 2) + 2);
+            *index++ = (unsigned short)((quad << 2) + 1);
+            *index++ = (unsigned short)((quad << 2) + 3);
+            *index++ = (unsigned short)((quad << 2) + 2);
+        }
+        field_c7ef0->Close(1, 1);
+    }
+    field_c7efc = CreatePrimitiveBuffer(PRIMITIVE_TYPE_0, 512 * 6);
+    if (field_c7efc->Open(0, 512 * 6, 1) == 1) {
+        unsigned short *index = field_c7efc->indexBase;
+        for (int quad = 0; quad < 512; quad++) {
+            *index++ = (unsigned short)((quad << 2) + 0);
+            *index++ = (unsigned short)((quad << 2) + 1);
+            *index++ = (unsigned short)((quad << 2) + 2);
+            *index++ = (unsigned short)((quad << 2) + 1);
+            *index++ = (unsigned short)((quad << 2) + 3);
+            *index++ = (unsigned short)((quad << 2) + 2);
+        }
+        field_c7efc->Close(1, 1);
+    }
+    FUN_004ec2c0(1);
+
+    field_c7f04.m_mapTypes = 0;
+    field_c7f04.m_count = 0;
+    field_c7f04.m_b7 = 2;
+    field_c7f04.AddBlend(0, -1, 0, 0);
+    field_c7f04.AddBlend(4, -1, 1, 0);
+
+    cRenderGroup group;
+    group.m_textureBlends.Clear();
+    group.m_textureBlends.AddBlend(0, 0, 0, 0);
+    CreateRenderSetup(group);
+    if (field_c7ed4 == 1)
+        CreateDynamicBuffers();
     return 1;
 }
 
-
-// ---- KNOWN RESIDUALS vs the OG (measured 2026-10-17, base backend, /nologo /c /O2 /Gd /Gy- /GF- /Zl) --
-// Body: 915 instructions ours vs 880 OG; exact-skeleton-line multiset overlap 54.2% of the OG. The
-// harness's LCS never re-aligns after instruction #2 (`sub esp,240' OG vs 244 ours), so the printed
-// skeleton similarity (32.9%) is a PHASE-SHIFT ARTIFACT, not a claim that two thirds of the body is
-// wrong -- control-flow similarity is 85.8% and, e.g., the first fill site matches 13 instructions
-// 1:1. Everything below is a toolchain floor, not a logic gap, and each is listed with its evidence.
-//
-//  1. STACK-SLOT LAYOUT (the dominant one). The OG's frame is 0xf0 and its slot order is exactly its
-//     declaration order (locals -4..-32, desc -52, cRenderGroup -112, MEMORYSTATUS -144,
-//     D3DDISPLAYMODE -160, RECT -176, fill buffer -240). Ours is 0xf8 and MSVC put `outParam' at -56
-//     instead of -20, which pushes the cRenderGroup/MEMORYSTATUS/RECT blocks down by 34/36/36. Tried
-//     and REJECTED by measurement: initialising outParam (=0 and =-1) to pin its slot, a hoisted
-//     `int *pOut = &outParam', reordering the declarations, and all five compile back-ends. MSVC 6
-//     hands out stack slots by liveness, not by declaration, and this function's live set is not the
-//     OG's (its modeFlag/notWindowed/intScratch live in REGISTERS -- its -24/-28/-32 are compiler
-//     temps: a memset-dest homing slot, the FILD/FISTP temp and the float-0.0 temp -- which is why the
-//     OG fits in 0xf0 with eight int slots and we do not). Reproducing it would need the OG's exact
-//     source shape for those three values, which the bytes do not determine. Per AGENTS.md this is the
-//     "pack does not help => deep allocation floor" class: base/sp5/rtm give identical output (32.9%),
-//     pack/pack5/sp5fe-pack are worse (14.2%, diverging at the prologue).
-//  2. The four fill sites are NOT residual: they are the game's own guarded memset-macro expansion and
-//     are reproduced 1:1 (see the asm blocks above; same spelling as src/dinput/DInput.cpp:337-362).
-//     The /O2 memset INTRINSIC cannot be talked into emitting this shape -- the constant-count fast
-//     path is what it always takes -- so this is a documented asm exception, not casual asm.
-//  3. The render-state flag chain at 0x004ac9bb: the OG keeps `and eax,0ff00h / or ah,1 / and ax,0fdffh
-//     / or ah,4'; /O2 folds a plain mask chain into `and ecx,0fd00h / or ch,5' (~3 instructions). Left
-//     as the source-level spelling because the folded form is what the source means.
-//  4. Unattested and therefore NOT claimed: the object types behind cRenderer vtable slots 17/64/69,
-//     every FUN_ callee, DAT_0067a4a4 / DAT_0067a4ac / DAT_0067a4ec, render state 0x1f (no DX8 enum
-//     name -- the enum skips 31), the semantics of the deliberate uninitialised 4-byte read of
-//     desc.w0e, and the immediates carried off the masked disassembly (this+0x7b4=-1, 0x7f0 = 0x20 /
-//     0x40 / 0x50, the 0x7c8 multisample probes 2/3/4, 0x7c4, 0x7f4, 0xc626c=2, 0xc7f0b=2, the caps
-//     mask 0x10000 and the queue-entry ids 0/4).
 
 // 0x004aec70. [inferred] PC device-capability query, no PAL twin.
 int cPS2Renderer::IsMultiTextureAvailable()
