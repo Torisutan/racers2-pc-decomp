@@ -693,3 +693,30 @@ int cWeaponSensor::PreventCollisionImpulse(cCollisionInfo *info)
     }
     return 1;
 }
+
+#include "GameControl.h"      // gTheGameManager
+#include "EffectsManager.h"   // cEffectsManager::explosion
+#include "Explosion.h"        // cExplosionManager
+
+// cWeaponSlizer::DeactivateWeapon()  (OG 0x0048bf10, 0x14e; PS2 0x002fbe80, slot 24) -- blow the slizer up unless it is
+// far from the racer who fired it, then put it and its sensor to sleep.
+// OPEN (80%): retail calls Vector::Dot 0x00431ef0 out of line for the distance, as cWorldSnow::RenderDirectly does; ours expands it.
+void cWeaponSlizer::DeactivateWeapon()
+{
+    const Vector &racer = *m_target->GetPosition();
+    Vector gap = *GetPosition();
+    gap -= racer;
+    if (gap.GetLengthSquared() < 1000.0f * 1000.0f) {
+        gTheGameManager.m_effectsMgr->explosion->InitiateFireball(pos, 1.0f);
+        gTheGameManager.m_effectsMgr->explosion->InitiateHotFragments(pos, 1.5f, 3.0f, 256, cBGRA(64, 64, 255, 0), 1.0f);
+        m_snd2cb4->StartSound();
+    }
+    m_control.SetSleepingRender(1);
+    m_control.SetFlag1(1);
+    m_sensor->m_control.SetFlag1(1);
+    cCollisionSystem::DisableCollisions(m_collObj);
+    cCollisionSystem::DisableCollisions(m_sensor->m_collObj);
+    cLegoWeapon::DeactivateWeapon();
+    FreeTrailParticles();
+    m_sndFly->StopSound();
+}

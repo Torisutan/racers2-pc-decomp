@@ -507,3 +507,36 @@ int cWeaponCorkScrew::PreparePhysics()
     }
     return 0;
 }
+
+#include "Random.h"       // cRandomWrapper
+#include "DustPuffs.h"    // cEffectDustPuffs
+
+// [inferred] A decision draw from 0 up to `scale`: UpdatePhysics 0x004857b0 returns 0 past the scaling while the draws are off.
+static inline float CriticalRand(cRandomWrapper *random, float scale)
+{
+    if (random->m_randomEnabled == 0)
+        return 0.0f;
+    return random->a0.GetScaledRand(scale);
+}
+
+// cWeaponCorkScrew::UpdatePhysics()  (OG 0x004857b0, 0x1c5; PS2 0x0031d9b0) -- while drilling, ease the velocity towards
+// the wanted one, move on, throw up some dust from below, and put the sensor one step ahead.
+int cWeaponCorkScrew::UpdatePhysics()
+{
+    if (m_phase == 3) {
+        float size = CriticalRand(cRandomWrapper::GetRandomWrapper(), 0.5f) + 0.5f;
+        Vector d = m_wantedVel;
+        d -= m_vel;
+        m_vel.AddScaled(DeltaTime * 10.0f, d);
+        pos.AddScaled(DeltaTime, m_vel);
+        m_linMomentum = m_vel;
+        Vector below = pos;
+        below.y -= 0.5f;
+        ((cEffectDustPuffs *)gTheGameManager.m_effectsMgr->dustPuffs)->MakeDustParticle(below, cBGRA(128, 128, 128, 128), 0.5f, size);
+        Vector ahead = pos;
+        ahead.AddScaled(DeltaTime, m_vel);
+        sub208->SetSensorPosition(ahead, m_up, m_vel);
+        return 1;
+    }
+    return 0;
+}

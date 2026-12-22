@@ -5,6 +5,9 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
+// Seconds a slick lies there, and seconds it takes to fade before that. Names [inferred].
+const float OilslickLifeTime = 20.0f;                                        // 0x00533910
+const float OilslickFadeTime = 10.0f;                                        // 0x00533914
 // Reach of the slick, squared. Names [inferred].
 const float OilslickRadius = 3.5f;                                           // 0x00533918
 static const float OilslickRadiusSquared = OilslickRadius * OilslickRadius;  // 0x005758d8
@@ -151,4 +154,91 @@ void cWeaponOilslick::UseWeapon()
     }
     if (DropASplat() == 0)
         DeactivateWeapon();
+}
+
+#include "RaceData.h"        // gpRaceData
+#include "LegoRacer.h"       // cLegoRacer::m_mobile / m_gripLoss
+#include "MobilePhysics.h"
+
+// cWeaponOilslick::UpdateObject(float)  (OG 0x00488bb0, 0x1ae; PS2 0x00361530, slot 6) -- let the slick fade over the last
+// part of its life, and take the grip from every other racer who drives through it.
+int cWeaponOilslick::UpdateObject(float dt)
+{
+    int active = cLegoWeapon::UpdateObject(dt);
+    if (state < 4)
+        return active;
+    switch (f188) {
+    case 2:
+        timer += dt;
+        if (timer > OilslickLifeTime - OilslickFadeTime) {
+            unsigned char v = FloatToInt((1.0f - (timer - OilslickFadeTime) * (1.0f / OilslickLifeTime)) * 255.0f);
+            cBGRA c;
+            c.a = v;
+            c.b = v;
+            c.g = v;
+            c.r = v;
+            m_decal.SetColour(c);
+            if (timer >= OilslickLifeTime)
+                DeactivateWeapon();
+        }
+        break;
+    default:
+        timer = 0.0f;
+        f188 = 2;
+        break;
+    }
+    int count = gpRaceData->m_numRacers;
+    for (int i = 0; i < count; i++) {
+        cLegoRacer *racer = gpRaceData->m_racers[i];
+        if (racer->m_cameraMode == 1 && racer != m_target) {
+            Vector gap = *racer->m_mobile->MobilePhysics()->GetPosition();
+            gap -= m_position;
+            if (gap.GetLengthSquared() <= OilslickRadiusSquared && racer->m_gripLoss < 1.0f)
+                racer->m_gripLoss = 1.0f;
+        }
+    }
+    return 1;
+}
+
+#include "Terrain2.h"          // cTerrain2::GetSupportPoint
+#include "LegoNormalRacer.h"   // cLegoNormalRacer::m_car
+#include "LegoCar.h"
+
+// cWeaponOilslick::DropASplat()  (OG 0x00488d90, 0x2c6; PS2 0x00361810) -- lay the slick flat on the ground under the
+// racer; 0 when there is no ground to lay it on.
+// OPEN (57%): retail builds the two cross products in another order and keeps the axis' y on the x87 stack.
+int cWeaponOilslick::DropASplat()
+{
+    Vector position = *m_target->GetPosition();
+    Vector support = position;
+    Vector normal;
+    if (m_target->m_i64 != 1 && m_target->m_i64 != 5)
+        return 0;
+    if ((((cLegoNormalRacer *)m_target)->m_car->flags_214 & 8) == 0)
+        return 0;
+    if (gpRaceData->m_terrain == 0)
+        return 0;
+    ((cTerrain2 *)gpRaceData->m_terrain)->GetSupportPoint(position, support, normal);
+    m_position = normal;
+    m_position *= 0.1f;
+    m_position += support;
+    m_normal = normal;
+    Vector axis(0.0f, 0.0f, 1.0f);
+    if (normal.y == 0.0f)
+        axis.Set(0.0f, 1.0f, 0.0f);
+    Vector side;
+    Vector ahead;
+    side.CrossProduct(axis, normal);
+    ahead.CrossProduct(normal, side);
+    ahead *= OilslickRadius;
+    side *= OilslickRadius;
+    m_decal.v[3].m_position = ahead;
+    ahead *= -1.0f;
+    m_decal.v[0].m_position = ahead;
+    m_decal.v[2].m_position = side;
+    side *= -1.0f;
+    m_decal.v[1].m_position = side;
+    for (int i = 0; i < 4; i++)
+        m_decal.v[i].m_position += m_position;
+    return 1;
 }

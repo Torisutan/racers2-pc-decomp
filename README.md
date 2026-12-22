@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **63.5 %** of game code bytes `###################...........`  
+Byte-identical: **63.6 %** of game code bytes `###################...........`  
 Byte-identical: **82.9 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,979 (82.9 %) | 671,463 (63.5 %) |
-| Reimplemented, accepted near-match | 54 | 36,497 |
+| Byte-identical with the original | 5,980 (82.9 %) | 671,916 (63.6 %) |
+| Reimplemented, accepted near-match | 55 | 36,927 |
 | Written, not yet byte-identical | 127 | 145,573 |
-| Not yet written | 1,055 | 203,093 |
+| Not yet written | 1,053 | 202,210 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -317,10 +317,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/waveforms/Waveforms.cpp` | 16/16 | 100.0 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 38/40 | 76.2 % |
-| `src/weapons/WeaponCorkScrew.cpp` | 43/43 | 100.0 % |
+| `src/weapons/WeaponCorkScrew.cpp` | 44/44 | 100.0 % |
 | `src/weapons/WeaponIcespikes.cpp` | 26/27 | 76.6 % |
 | `src/weapons/WeaponNemesis.cpp` | 32/32 | 100.0 % |
-| `src/weapons/WeaponOilslick.cpp` | 17/17 | 100.0 % |
+| `src/weapons/WeaponOilslick.cpp` | 17/18 | 61.5 % |
 | `src/weapons/WeaponPickups.cpp` | 22/22 | 100.0 % |
 | `src/weapons/WeaponShockwave.cpp` | 39/40 | 89.3 % |
 | `src/weapons/WeaponSlizer.cpp` | 65/68 | 79.3 % |

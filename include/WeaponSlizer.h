@@ -110,6 +110,7 @@ struct cWeaponSlizer : cLegoWeapon {
     void InitTrailParticles();  // 0x0048c910 (declared-only; seeds the trail particle array @+0x1e0)
     float GetLaunchRotation();  // 0x0048bee0
     void Launch();              // 0x0048bb00 (PS2 0x002fb9f0)
+    void DeactivateWeapon();    // 0x0048bf10 (PS2 0x002fbe80) slot 24
     void UseWeapon();           // 0x0048bae0 (PS2 0x2fb9d0) set weapon state @+0x184=5, zero +0x194/+0x19c/+0x198
     int  PreparePhysics();      // 0x0048c540 (PS2 PreparePhysics__13cWeaponSlizerFv 0x2fc730)
     // 0x0048c340, 0x1fa (PS2 0x2fc4b0), vtable 0x00533c34 slot 12 (+0x30) -- draw the 0x30 trail particles

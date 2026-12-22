@@ -47,12 +47,14 @@ struct sOilslickQuad : sRenderPolyHeader {
 struct cWeaponOilslick : cLegoWeapon {
     int         m_texture;      // +0x194  oilslick.tga handle (loaded once; unloaded by ShutDownObject)
     sOilslickQuad m_decal;      // +0x198  the slick quad: m_mode 5, m_material = m_texture, UVs (0,0)(1,0)(0,1)(1,1)
-    int         _unk208[6];     // +0x208..+0x21f  not touched by any reconstructed body (TODO)
+    Vector      m_position;     // +0x208  the middle of the slick, a little above the ground [inferred]
+    Vector      m_normal;       // +0x214  of the ground there [inferred]
 
     cWeaponOilslick(sInitLegoWeapon *init);   // 0x00488970 (PS2 __ct__15cWeaponOilslickFP15sInitLegoWeapon)
     void UseWeapon();               // 0x00488b20 (PS2 0x003613a0)
     int  DropASplat();              // 0x00488d90 [declared-only]
     void DeactivateWeapon();        // 0x00488b70
+    int  UpdateObject(float dt);    // 0x00488bb0 (PS2 0x00361530) slot 6
     int GetObjectSize();   // 0x004889e0 (PS2 cWeaponOilslick::GetObjectSize) -- return 0x220
     // 0x004889f0 (slot 4; PS2 InitialiseObject__15cWeaponOilslickFv 0x3610e0) -- load the slick texture the
     // first time through, chain cLegoWeapon::InitialiseObject, then fill the four decal-corner records
