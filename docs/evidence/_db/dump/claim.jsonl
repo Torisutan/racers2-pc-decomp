@@ -1,4 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["src/collision/ScTriangle.cpp", "doedel", "task:match-ScTriangle-1222124108-doedel", "2026-12-22T11:41:08", "2026-12-22T14:41:08"]
-["tools/fetch_repos.py", "doedel", null, "2026-12-22T11:33:19", "2026-12-22T14:03:19"]
-["tools/lr2.py", "doedel", null, "2026-12-22T11:39:58", "2026-12-22T14:09:58"]
