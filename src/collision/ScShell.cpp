@@ -508,11 +508,6 @@ struct sOBoxWriteView {
     sVec3Raw half;               // +0x30 raw[12..14]
 };
 
-// 0x004f50e0 scPhysics::scPhysics() (ledger ps2_name; PS2 0x002292e0; rowed DONE in
-// src/collision/ScPhysics.cpp, whose real `struct scPhysics` is file-local and so unusable here).
-// Reached as a plain thiscall view method: lea ecx,[frame slot] / call, which is the OG's shape.
-struct scPhysicsCtorView { void Ctor(); };
-
 // cCollisionShell::RayIntersect(const Vector&, const Vector&, cCollisionInfo&)  (OG 0x004d8190, 0x1a bytes).
 unsigned cCollisionShell::RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci)
 {
@@ -576,77 +571,40 @@ void cCollisionObject::GetOBox(scOBox &box) const
     (*(Vector *)&ob->rot[2][0]) *= m_physics.mat;
 }
 
-// The whole 0x48 frame of 0x004d81b0, tiled to the OG's MEASURED slots and declared in ONE local so
-// VC6's liveness pass cannot re-pack them (the sRayFrame precedent above; see its comment). Slot map
-// is from `sub esp,48h` + the three pushes, i.e. the steady esp the OG uses throughout (NOTE:
-// match_function_2.py prints these displacements in DECIMAL):
-//   [esp+12] F+0x00 arg1 transformed   [esp+24] F+0x0C arg2 transformed
-//   [esp+36] F+0x18 the record's Vector    [esp+48] F+0x24 ... its Matrix
-// F+0x24 + sizeof(Matrix) = 0x48 exactly, so the record ends on the frame and nothing else lives in it.
-// The position+rotation PAIR seen as ONE record, cast from the address of `position`. This adds NO
-// offset of its own (object +0x04 and +0x10 are already pinned by the view above). It exists because
-// the OG materializes that address ONCE (`lea edi,[ebx+4]` @0x004d81c1) and keeps it LIVE IN A
-// REGISTER ACROSS FOUR CALLS to its last use @0x004d82d3, deriving the MATRIX from that base as
-// `[edi+0ch]` (@0x004d81c8 and @0x004d82b2) while ONE later use of the same address is spelled from
-// `this` instead (`lea ecx,[ebx+10h]` @0x004d82c1) -- two bases for one address mean two different
-// source expressions. Whether the pair is a real embedded record is UNPROVEN; only the arithmetic is.
-struct sPosRotView {
-    Vector position;             // record +0x00 (object +0x04)
-    Matrix rotation;             // record +0x0c (object +0x10)
-};
+// [inferred] A point from the frame of `p` out to the world.
+static inline void Transform(Vector &v, const scPhysics &p)
+{
+    v *= p.mat;
+    v.x += p.pos.x;
+    v.y += p.pos.y;
+    v.z += p.pos.z;
+}
 
-struct sRay81b0Frame {
-    sVec3Raw a;                  // F+0x00 -- [esp+12], the copy of arg1
-    sVec3Raw b;                  // F+0x0C -- [esp+24], the copy of arg2
-    sVec3Raw recPos;             // F+0x18 -- [esp+36], the scPhysics record @+0x00
-    Matrix   recMat;             // F+0x24 -- [esp+48], the record's transpose @+0x0c
-};
-
-// cCollisionObject::RayIntersect(const Vector&, const Vector&, cCollisionInfo&)
-// (OG 0x004d81b0, 0x14b bytes; PS2 0x00229c90; __thiscall, ret 0Ch = three stack args).
-// TWO SEPARATE FULL EPILOGUES -- `pop edi/esi/ebx / add esp,48h / ret 0Ch` FIRST at 0x004d82af (its pops start 0x004d82a9) AND again
-// at 0x004d82f8 (its pops start 0x004d82e4), with the hit-path `jnz` at 0x004d82a7 jumping PAST the
-// first one. So the source has
-// two return statements; one shared epilogue cannot match. The miss epilogue carries NO
-// `xor eax,eax` -- the 0 the OG returns IS the shell call's own 0, left in eax.
-// WHY A RECORD POINTER AND NOT BARE MEMBER READS: the OG materializes the address of +0x04 ONCE
-// (`lea edi,[ebx+4]` @0x004d81c1) and keeps it LIVE IN A REGISTER ACROSS FOUR CALLS to its last use
-// @0x004d82d3, deriving the MATRIX from that base as `[edi+0ch]` (@0x004d81c8 and @0x004d82b2) while
-// ONE later use of the same address is spelled from `this` instead (`lea ecx,[ebx+10h]` @0x004d82c1).
-// Two bases for one address = two different source expressions, which is what this record pointer
-// plus the `rotation` member below reproduce. Six spellings were measured on 2026-10-22 (record
-// pointer, `Vector *pos` + `pos + 1`, the same non-const, a bound `const Vector &`, a 12-byte struct
-// copy, and the matrix taken through the `rotation` MEMBER): four land identically at ours=102 /
-// 46 matched, the member form at 101 / 44 and the struct copy at 107 / 41. All five toolchain
-// backends give byte-identical output for every one of them.
+// cCollisionObject::RayIntersect(const Vector&, const Vector&, cCollisionInfo&)  (OG 0x004d81b0, 0x14b; PS2 0x00229c90) --
+// take the ray into the shell's own frame, test it there, and bring the hit point and normal back out.
+// Residual: the OG adds the y and z of `start` the other way round (operand order only).
 unsigned cCollisionObject::RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci)
 {
-    sRay81b0Frame fr;
-    ((scPhysicsCtorView *)&fr.recPos)->Ctor();                 // 0x004f50e0
-    const scPhysics *pos = &m_physics;     // lea edi,[ebx+4] -- live to end
-    ((Matrix *)&fr.recMat)->Transpose(pos->mat);            // 0x004a5040, arg = [edi+0ch]
-    fr.recPos.x = pos->pos.x;                                      // three dword copies, 0x004d81d5/1e1/1e8
-    fr.recPos.y = pos->pos.y;
-    fr.recPos.z = pos->pos.z;
-    (*(Vector *)&fr.recPos) *= *(Matrix *)&fr.recMat;          // 0x004a4e00
-    fr.recPos.x = fr.recPos.x * -1.0f;                         // negate the transformed m_physics.pos.
-    fr.recPos.y = fr.recPos.y * -1.0f;                         //     LITERAL, not the banked extern:
-    fr.recPos.z = fr.recPos.z * -1.0f;                         //     see the pool note above.
-    fr.a = *(const sVec3Raw *)&a;
-    fr.b = *(const sVec3Raw *)&b;
-    (*(Vector *)&fr.a) *= *(Matrix *)&fr.recMat;
-    fr.a.x = fr.a.x + fr.recPos.x;                             // only arg1 is shifted into the
-    fr.a.y = fr.a.y + fr.recPos.y;                             //     record's space; arg2 is not
-    fr.a.z = fr.a.z + fr.recPos.z;
-    (*(Vector *)&fr.b) *= *(Matrix *)&fr.recMat;
-    if (m_shell->RayIntersect(*(Vector *)&fr.a, *(Vector *)&fr.b, ci) == 0)
-        return 0;                                              // epilogue one, ret at 0x004d82af
-    ci.hitPoint *= pos->mat;                                // lea [edi+0ch] 0x004d82b2, call 0x004d82b8
-    ci.hitPoint.x = ci.hitPoint.x + pos->pos.x;
-    ci.hitPoint.y = ci.hitPoint.y + pos->pos.y;
-    ci.hitPoint.z = ci.hitPoint.z + pos->pos.z;
-    ci.normal *= m_physics.mat;                           // 0x004d82c1 -- [ebx+10h], via `this`
-    ci.bodyA = m_atom;                      // the SAME member is LOADED TWICE
-    ci.bodyB = m_atom;                      //     (0x004d82e1, 0x004d82e8)
-    return 1;                                                  // epilogue two, ret at 0x004d82f8
+    scPhysics inverse;
+    const scPhysics &p = m_physics;
+    inverse.mat.Transpose(p.mat);
+    inverse.pos = p.pos;
+    inverse.pos *= inverse.mat;
+    inverse.pos.x *= -1.0f;
+    inverse.pos.y *= -1.0f;
+    inverse.pos.z *= -1.0f;
+    Vector start = a;
+    Vector dir = b;
+    start *= inverse.mat;
+    start.x += inverse.pos.x;
+    start.y += inverse.pos.y;
+    start.z += inverse.pos.z;
+    dir *= inverse.mat;
+    if (!m_shell->RayIntersect(start, dir, ci))
+        return 0;
+    Transform(ci.hitPoint, m_physics);
+    ci.normal *= m_physics.mat;
+    ci.bodyA = m_atom;
+    ci.bodyB = m_atom;
+    return 1;
 }

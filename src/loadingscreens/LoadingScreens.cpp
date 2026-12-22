@@ -13,6 +13,7 @@
 #include "ScreenFades.h"
 #include "MathsConstants.h"
 #include "Point.h"   // sPoint { float x, y; } -- the argument type of cOverlay::SetPosition / SetSize
+#include "Random.h"
 
 // Where the loading bar and the equaliser bricks sit and how big they are, as fractions of the screen.
 // LoadingTop moves them all up or down; its name is [inferred].
@@ -189,6 +190,47 @@ void cLoadingScreensManager::Update(int noElapsed)
 }
 
 // ---------------------------------------------------------------------------------------------------
+
+// [inferred] fabs on the bits of the float, as the OG does it (`and reg,7fffffffh`).
+static inline float BitAbs(float v)
+{
+    unsigned int bits = *(unsigned int *)&v & 0x7fffffff;
+    return *(float *)&bits;
+}
+
+// cLoadingScreensManager::UpdateBricks(float)  (OG 0x00433aa0, 0x1a9; PS2 0x0036def0) -- a brick that has reached its target
+// gets a new one 5 to 20 percent up or down (inwards at the ends) and a speed; the others move towards theirs.
+// Residual: operand order in the two random draws.
+void cLoadingScreensManager::UpdateBricks(float dt)
+{
+    for (int i = 0; i < 5; i++) {
+        if (m_brickPhase[i] == m_brickRand[i]) {
+            float step = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 0.15f + 0.05f;
+            float sign;
+            if (m_brickRand[i] > 0.99f)
+                sign = -1.0f;
+            else if (m_brickRand[i] >= 0.01f && (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandInt() & 0x1000000))
+                sign = -1.0f;
+            else
+                sign = 1.0f;
+            step *= sign;
+            m_brickRand[i] += step;
+            if (m_brickRand[i] > 1.0f) {
+                step += 1.0f - m_brickRand[i];
+                m_brickRand[i] = 1.0f;
+            } else if (m_brickRand[i] < 0.0f) {
+                step -= m_brickRand[i];
+                m_brickRand[i] = 0.0f;
+            }
+            m_brick3c[i] = step / (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 0.15f + 0.05f);
+        }
+        float move = m_brick3c[i] * dt;
+        if (BitAbs(m_brickRand[i] - m_brickPhase[i]) < BitAbs(move))
+            m_brickPhase[i] = m_brickRand[i];
+        else
+            m_brickPhase[i] += move;
+    }
+}
 
 // cLoadingScreensManager::SetOverlayPositions()  (OG 0x00433fc0, 0xa0; PS2
 // cLoadingScreensManager::SetOverlayPositions()) -- lay out the loading bar and its five bricks.

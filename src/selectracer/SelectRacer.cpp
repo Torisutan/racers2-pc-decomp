@@ -34,6 +34,41 @@ static const Vector MiniFigDirLight2Dir(-0.707f, 0.0f, -0.707f);     // 0x0056ba
 // the Return* callees confirm it is a cSecondaryManager. TODO reconcile the two slots.)
 // g_secondaryManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
+#include "Minifigs.h"
+#include "GameControl.h"
+
+// cMiniFigSelect::Begin(int,const sPoint&,float,int,int,int)  (OG 0x0042c510, 0x15f; PS2 0x0031ebc0) -- borrow a figure and a
+// camera, set the picture up below `position`, and put the arrows around it unless this is part of another item.
+// Residual: ebx and ebp are swapped.
+void cMiniFigSelect::Begin(int item, const sPoint &position, float scale, int isSubItem, int lit, int wrap)
+{
+    cMenuItem::Begin();
+    selection = item;
+    f14 = wrap;
+    m_isSubItem = isSubItem;
+    m_numMiniFigs = 0;
+    m_curr = 0;
+    m_miniFigSlot = gTheGameManager.m_secondaryMgr->GetMiniFig(m_miniFig);
+    m_cameraSlot = gTheGameManager.m_secondaryMgr->GetCamera3D(m_camera);
+    m_viewPortSize = MiniFigViewPortSize;
+    m_viewPortSize *= scale;
+    m_viewPortPos = position;
+    m_viewPortPos.y += m_viewPortSize.y * 0.5f;
+    if (lit)
+        SetUpLights();
+    SetUpViewPort(m_viewPortPos, m_viewPortSize);
+    m_miniFig->ChangeMiniFigMode(6);
+    m_miniFig->skeleton->SetPosition(MiniFigPos);
+    if (!m_isSubItem) {
+        FindMenuItemBounds();
+        sPoint centre = boundsMin;
+        centre += boundsMax;
+        centre *= 0.5f;
+        SetUpArrowOverlays(centre, centre.x - boundsMin.x, -1, 1.0f);
+    }
+    FindMenuItemBounds();
+}
+
 // cMiniFigSelect::AddMiniFig(const sCharacterInfo&)  (OG 0x0042c670, 0x39 bytes; PS2 0x0031edb0) — append
 // the character-info record to the selection array (element = this + count*0x10 + 0x4c), copying the four
 // dwords, then bump the count @+0xec. PC computes the slot from the current count, copies, then re-reads

@@ -28,9 +28,9 @@ Byte-identical: **79.5 %** of game functions `########################......`
 | Stage | Functions | Code bytes |
 |---|---:|---:|
 | Byte-identical with the original | 5,738 (79.5 %) | 606,700 (57.4 %) |
-| Reimplemented, accepted near-match | 111 | 33,582 |
-| Written, not yet byte-identical | 160 | 169,755 |
-| Not yet written | 1,206 | 246,589 |
+| Reimplemented, accepted near-match | 116 | 36,411 |
+| Written, not yet byte-identical | 158 | 168,033 |
+| Not yet written | 1,203 | 245,482 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -106,7 +106,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScOBBox.cpp` | 11/13 | 77.4 % |
 | `src/collision/ScPhysics.cpp` | 2/3 | 23.8 % |
 | `src/collision/ScShape.cpp` | 9/11 | 42.3 % |
-| `src/collision/ScShell.cpp` | 12/14 | 57.9 % |
+| `src/collision/ScShell.cpp` | 12/15 | 51.0 % |
 | `src/collision/ScSphere.cpp` | 4/5 | 61.2 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
 | `src/collision/ScTriangle.cpp` | 15/18 | 45.5 % |
@@ -175,7 +175,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/lighting/PS2Lighting.cpp` | 15/15 | 100.0 % |
 | `src/lightning/Lightning.cpp` | 14/16 | 65.6 % |
 | `src/list/IntrusiveList.cpp` | 9/10 | 67.6 % |
-| `src/loadingscreens/LoadingScreens.cpp` | 19/19 | 100.0 % |
+| `src/loadingscreens/LoadingScreens.cpp` | 19/20 | 70.2 % |
 | `src/loadworld/Layers.cpp` | 6/6 | 100.0 % |
 | `src/loadworld/LoadWorld.cpp` | 43/43 | 100.0 % |
 | `src/localisation/LocalisationStrings.cpp` | 9/10 | 84.0 % |
@@ -256,7 +256,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/secondariesbg/SecondariesBackground.cpp` | 10/10 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 8/8 | 100.0 % |
 | `src/selectcar/SelectCar.cpp` | 42/42 | 100.0 % |
-| `src/selectracer/SelectRacer.cpp` | 47/47 | 100.0 % |
+| `src/selectracer/SelectRacer.cpp` | 47/48 | 88.7 % |
 | `src/shadows/Shadows.cpp` | 7/11 | 14.2 % |
 | `src/shootingstars/ShootingStars.cpp` | 10/11 | 97.2 % |
 | `src/skeleton/Bone.cpp` | 4/4 | 100.0 % |
