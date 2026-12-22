@@ -711,54 +711,35 @@ void cCarAIObject::CheckpointTest(float dt)
 // quadrant 3 when moving left.
 void cCarAIObject::UpdateDesiredPathOffset()
 {
-    bool blocked = false;
+    int blocked = 0;
 
-    if (g_pt9_532068 < m_desiredPathOffset)
+    if (m_desiredPathOffset > g_pt9_532068)
         m_desiredPathOffset = g_pt9_532068;
     else if (m_desiredPathOffset < -g_pt9_532068)
         m_desiredPathOffset = -g_pt9_532068;
 
-    float want = m_desiredPathOffset;
-    float have = m_pathOffset;
-    if (g_pt05_52fae0 < want - have || want - have < g_negpt05_5321f8) {
-        cMobilePhysics *mobile = (cMobilePhysics *)m_mobile;
-        Matrix *m = mobile->GetRotationMat();
+    float diff = m_desiredPathOffset - m_pathOffset;
+    if (diff > 0.05f || diff < -0.05f) {
+        int left = m_desiredPathOffset < m_pathOffset;
+
         Vector right;
-        right.x = m->m[2];
-        right.y = m->m[5];
-        right.z = m->m[8];
-        m = mobile->GetRotationMat();
-        Vector fwd;
-        fwd.x = m->m[1];
-        fwd.y = m->m[4];
-        fwd.z = m->m[7];
-        int i = 0;
-        while (i < m_numTargets && !blocked) {
-            sAITargetSlot &target = m_targets[i];
-            if ((unsigned char)(target.c->m_owner->m_objControl >> 0xd) == 3 &&
-                target.m_distance < g_aiPerceptRangeSq56f7c8) {
-                Vector *op = target.c->GetPosition();
-                Vector at;
-                at.x = op->x;
-                at.y = op->y;
-                at.z = op->z;
-                Vector *mp = mobile->GetPosition();
-                at.x = at.x - mp->x;
-                at.y = at.y - mp->y;
-                at.z = at.z - mp->z;
-                int q = FindQuadrant(right, at, fwd);
-                if (have <= want) {
-                    if (q == 1)
-                        blocked = true;
-                } else if (q == 3) {
-                    blocked = true;
-                }
+        m_mobile->GetRotationMat()->GetColumn(2, right);
+        Vector up;
+        m_mobile->GetRotationMat()->GetColumn(1, up);
+
+        for (int i = 0; i < m_numTargets && !blocked; i++) {
+            if ((unsigned char)(m_targets[i].c->m_owner->m_objControl >> 13) == 3 &&
+                m_targets[i].m_distance < g_aiPerceptRangeSq56f7c8) {
+                Vector at = *m_targets[i].c->GetPosition();
+                at -= *m_mobile->GetPosition();
+                int quadrant = FindQuadrant(right, at, up);
+                if ((left && quadrant == 3) || (!left && quadrant == 1))
+                    blocked = 1;
             }
-            i++;
         }
     }
     if (!blocked)
-        m_pathOffset = m_pathOffset - (m_pathOffset - m_desiredPathOffset) * g_pt05_53205c;
+        m_pathOffset -= (m_pathOffset - m_desiredPathOffset) * g_pt05_53205c;
 }
 
 // cCarAIObject::DoCheckpointInteraction()  (OG 0x00458160, 0x1d9; PS2

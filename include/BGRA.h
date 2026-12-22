@@ -28,6 +28,9 @@ struct cBGRA {
     // in both binaries. Inline, so no LR2.MAP symbol; the form (ctor vs a hand copy) is [inferred].
     cBGRA(const cRGBA &c) { r = c.r; g = c.g; b = c.b; a = c.a; }
 
+    // [inferred] Whole-word compare: cExplosionBlastRing::Initiate 0x00471f40 tests both colours against a built cBGRA(0).
+    friend int operator==(const cBGRA &x, const cBGRA &y) { return *(const int *)&x == *(const int *)&y; }
+
     // Scale all four channels by a 0..1 factor. NAME ATTESTED: LR2.MAP __amu__5cBGRAFf (PS2 out-of-line copy
     // 0x00291d50): FloatToInt(f * 255), clamp to 0..255 as unsigned, then r, g, b, a each (ch * v) >> 8 --
     // that channel order is the PS2 body's and the PC inlined sites' (cStartLights::Update 0x0040edb0).

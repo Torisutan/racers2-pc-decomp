@@ -990,52 +990,38 @@ void cStringSelect::Begin(int a, const sPoint &pos, int *texts, int count, int b
 {
     cMenuItem::Begin();
     selection = a;
-    m_selected = b;
-    // `i` is declared HERE, between the +0x9c and +0x14 stores -- that is where the OG initialises it.
-    int i = 0;
     f14 = e;
+    m_selected = b;
     m_count = count;
-
-    if (count > 0) {
-        do {
-            m_textIds[i] = texts[i];
-            // UNEVIDENCED arm order (PS2 0x2aac70 tests == 0 first); the PC OG lays the -1 arm out of line.
-            if (values != 0)
-                m_values[i] = values[i];
-            else
-                m_values[i] = -1;
-            i++;
-        } while (i < m_count);
+    for (int i = 0; i < m_count; i++) {
+        m_textIds[i] = texts[i];
+        if (values != 0)
+            m_values[i] = values[i];
+        else
+            m_values[i] = -1;
     }
-
-    m_refWidth = d;
     m_scale = c;
+    m_refWidth = d;
 
     sTextStringProps props;
     props.font = font;
     props.layer = 9;
     m_text = gOverlayManager.GetTextString(props, -1);
-
     m_text->SetScale(m_scale);
     SetText(m_selected);
     m_text->SetPosition(pos, -1);
     FindMenuItemBounds();
 
-    float w = boundsMax.x;
-    sPoint p;
-    p.x = pos.x;
-    p.y = pos.y;
-    float lo = boundsMin.x;
+    float width = boundsMax.x - boundsMin.x;
+    sPoint p = pos;
     if (centred == 0) {
-        p.x = (w - lo) * 0.5f + p.x;
+        p.x += width * 0.5f;
         m_text->SetPosition(p, -1);
     }
     if (m_count > 1) {
-        sPoint q;
-        q.y = p.y;
-        q.x = p.x;
-        q.y = m_text->GetStringHeight() * 0.5f + q.y;
-        SetUpArrowOverlays(q, (w - lo) * 0.5f, -1, m_scale);
+        sPoint q = p;
+        q.y += m_text->GetStringHeight() * 0.5f;
+        SetUpArrowOverlays(q, width * 0.5f, -1, m_scale);
     }
     FindMenuItemBounds();
 }

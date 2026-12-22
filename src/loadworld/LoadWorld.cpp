@@ -413,20 +413,20 @@ int FileExists(const char *name);            // FUN_004a2300 (DONE)
 // File-scope char* globals: "Saved Games" sub-dir + the config file name. Dereferenced (compile to
 // `mov edi,[imm32]`), unlike the inline separator literal `mov edi,imm32`.
 
-// The 16-byte on-disk config record: magic + display triple.
-struct sConfigRecord { int magic; int width; int height; int bpp; };
+// The 16-byte on-disk config record. Name and constructor [inferred].
+struct sConfigRecord {
+    int                  magic;   // 0xc0f1c0f1
+    sAppGraphicsSettings settings;
+
+    sConfigRecord() : settings(0x280, 0x1e0, 0x20) {}
+};
 
 // cLegoRacer2Application::LoadConfigFile()  (OG FUN_0049b5d0, slot 0, 0x1a9 bytes, FPO/no frame).
 // Seed 640x480x16 defaults, build "<profile>\Games\LEGO Racers 2\<sep>Saved Games<sep><cfg>", and if that
 // file is exactly 16 bytes with the magic 0xc0f1c0f1, override width/height/bpp from it. EBX = this+4.
 void cLegoRacer2Application::LoadConfigFile()
 {
-    // The display triple lives at &m_graphicsSettings (this+4); the OG keeps that address in a callee-saved base
-    // (EBX) across every call and writes the triple through it -- model it as an sAppGraphicsSettings*.
-    sAppGraphicsSettings *gfx = &m_graphicsSettings;
-    gfx->width  = 0x280;
-    gfx->height = 0x1e0;
-    gfx->bpp    = 0x10;
+    m_graphicsSettings = sAppGraphicsSettings(0x280, 0x1e0, 0x10);
 
     cFileCat::GetFileCat()->SetMounted(1, 1);
 
@@ -439,18 +439,12 @@ void cLegoRacer2Application::LoadConfigFile()
 
     if (FileExists(dir.path)) {
         cFile f(dir.path, kFileRead, 0);
-        if (f.Size() == 0x10) {
+        if (f.Size() == sizeof(sConfigRecord)) {
             sConfigRecord rec;
-            rec.width  = 0x280;
-            rec.height = 0x1e0;
-            rec.bpp    = 0x20;
-            f.Read(&rec, 0x10, 1);
+            f.Read(&rec, sizeof(rec), 1);
             f.CloseFile();
-            if (rec.magic == (int)0xc0f1c0f1) {
-                gfx->width  = rec.width;
-                gfx->height = rec.height;
-                gfx->bpp    = rec.bpp;
-            }
+            if (rec.magic == (int)0xc0f1c0f1)
+                m_graphicsSettings = rec.settings;
         }
     }
 

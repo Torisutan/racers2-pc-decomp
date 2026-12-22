@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **48.0 %** of game code bytes `##############................`  
+Byte-identical: **48.2 %** of game code bytes `##############................`  
 Byte-identical: **76.3 %** of game functions `#######################.......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,503 (76.3 %) | 507,080 (48.0 %) |
+| Byte-identical with the original | 5,508 (76.3 %) | 509,339 (48.2 %) |
 | Reimplemented, accepted near-match | 115 | 31,524 |
-| Written, not yet byte-identical | 271 | 221,827 |
+| Written, not yet byte-identical | 266 | 219,568 |
 | Not yet written | 1,326 | 296,195 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -46,7 +46,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/actorfactory/ActorFactory.cpp` | 28/28 | 100.0 % |
 | `src/ai/AISystem.cpp` | 65/71 | 60.4 % |
 | `src/ai/BergAI.cpp` | 26/26 | 100.0 % |
-| `src/ai/CarAI.cpp` | 46/57 | 34.8 % |
+| `src/ai/CarAI.cpp` | 47/57 | 37.8 % |
 | `src/ai/MechAI.cpp` | 28/28 | 100.0 % |
 | `src/anim/AnimMaster.cpp` | 26/27 | 98.5 % |
 | `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |
@@ -71,7 +71,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 4/4 | 100.0 % |
 | `src/brick/LegoBricks.cpp` | 20/21 | 82.6 % |
-| `src/builder/BuilderCommon.cpp` | 78/82 | 71.4 % |
+| `src/builder/BuilderCommon.cpp` | 79/82 | 75.0 % |
 | `src/builder/CarDisplay.cpp` | 12/12 | 100.0 % |
 | `src/camera/Camera.cpp` | 42/44 | 79.5 % |
 | `src/camera/CinematicCamera.cpp` | 23/23 | 100.0 % |
@@ -137,7 +137,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/events/ScriptActor.cpp` | 25/25 | 100.0 % |
 | `src/events/ScriptedEventList.cpp` | 41/46 | 73.5 % |
 | `src/events2/ScriptedEvents.cpp` | 55/56 | 92.3 % |
-| `src/explosion/ExplosionEffects.cpp` | 25/35 | 29.1 % |
+| `src/explosion/ExplosionEffects.cpp` | 26/35 | 35.7 % |
 | `src/explosion/ExplosionManager.cpp` | 27/29 | 46.5 % |
 | `src/file/FileSupport.cpp` | 22/22 | 100.0 % |
 | `src/file/FileSupportGeneric.cpp` | 26/30 | 57.2 % |
@@ -177,7 +177,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/list/IntrusiveList.cpp` | 9/10 | 67.6 % |
 | `src/loadingscreens/LoadingScreens.cpp` | 19/19 | 100.0 % |
 | `src/loadworld/Layers.cpp` | 6/6 | 100.0 % |
-| `src/loadworld/LoadWorld.cpp` | 41/42 | 84.0 % |
+| `src/loadworld/LoadWorld.cpp` | 42/42 | 100.0 % |
 | `src/localisation/LocalisationStrings.cpp` | 9/10 | 84.0 % |
 | `src/magnatrack/MagnaTrack.cpp` | 17/17 | 100.0 % |
 | `src/main/main.cpp` | 9/9 | 100.0 % |
@@ -190,7 +190,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/menu/Menu.cpp` | 86/92 | 25.2 % |
 | `src/menu/MenuCtor.cpp` | 5/6 | 52.3 % |
 | `src/menu_box/MenuBox.cpp` | 55/56 | 97.3 % |
-| `src/menu_items/MenuItems.cpp` | 60/62 | 92.8 % |
+| `src/menu_items/MenuItems.cpp` | 61/62 | 98.9 % |
 | `src/messagebox/MessageBox.cpp` | 6/6 | 100.0 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 13/13 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 70/73 | 95.0 % |

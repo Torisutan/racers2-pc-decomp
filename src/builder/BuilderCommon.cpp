@@ -1277,46 +1277,40 @@ void cScrollingMenu::MoveDown(int step)
 #include "VertexBuffer.h"
 #include "Models.h"
 #include "RenderGroup.h"
+#include <float.h>
 
 void cScrollingMenu::FindModelParams(cModel *model, sMenuItemInternal *item)
 {
-    int      nList = model->m_detailLevels->groupCount;
-    float   minx = 3.4028234663852886e+38f, miny = 3.4028234663852886e+38f, minz = 3.4028234663852886e+38f;
-    float   maxx = -3.4028234663852886e+38f, maxy = -3.4028234663852886e+38f, maxz = -3.4028234663852886e+38f;
+    Vector lo(FLT_MAX, FLT_MAX, FLT_MAX);
+    Vector hi(-FLT_MAX, -FLT_MAX, -FLT_MAX);
 
-    if (nList > 0) {
-        for (int i = 0; nList > 0; nList--) {
-            cVertexBuffer *vb = model->m_detailLevels->groups[i].fc;
-            int n = vb->GetNumVertices();
-            vb->Open(0, n, 0, 0);
-            for (int j = 0; j < n; j++) {
-                vb->SetVertex(j);
-                Vector *v = vb->GetVector();
-                if (v->x > maxx) maxx = v->x;
-                if (v->x < minx) minx = v->x;
-                if (v->y > maxy) maxy = v->y;
-                if (v->y < miny) miny = v->y;
-                if (v->z > maxz) maxz = v->z;
-                if (v->z < minz) minz = v->z;
-            }
-            vb->Close(0);
-            i++;
+    int groups = model->m_detailLevels->groupCount;
+    for (int i = 0; i < groups; i++) {
+        cVertexBuffer *vb = model->m_detailLevels->groups[i].fc;
+        int count = vb->GetNumVertices();
+        vb->Open(0, count, 0, 0);
+        for (int j = 0; j < count; j++) {
+            vb->SetVertex(j);
+            const Vector *v = vb->GetVector();
+            if (v->x > hi.x) hi.x = v->x;
+            if (v->x < lo.x) lo.x = v->x;
+            if (v->y > hi.y) hi.y = v->y;
+            if (v->y < lo.y) lo.y = v->y;
+            if (v->z > hi.z) hi.z = v->z;
+            if (v->z < lo.z) lo.z = v->z;
         }
+        vb->Close(0);
     }
-    float sizey = maxy - miny;
-    if (sizey > g_pt24_5326e4)
-        item->scale = sizey * g_4pt166_5326e0;
+
+    float height = hi.y - lo.y;
+    if (height > 0.24f)
+        item->scale = height / 0.24f;
     else
         item->scale = 1.0f;
-    item->spinAngle.x = minx;
-    item->spinAngle.y = miny;
-    item->spinAngle.z = minz;
-    item->spinAngle.x = maxx + item->spinAngle.x;
-    item->spinAngle.y = maxy + item->spinAngle.y;
-    item->spinAngle.z = maxz + item->spinAngle.z;
-    item->spinAngle.x = gAnalogThreshLo * item->spinAngle.x;
-    item->spinAngle.y = gAnalogThreshLo * item->spinAngle.y;
-    item->spinAngle.z = gAnalogThreshLo * item->spinAngle.z;
+
+    item->spinAngle = lo;
+    item->spinAngle += hi;
+    item->spinAngle *= -0.5f;
 }
 
 // cScrollingMenu::FindCarDisplayOffset(sBrickCreationWrapper *, Vector &)  (OG 0x00463550, 0x61 bytes) -- what moves

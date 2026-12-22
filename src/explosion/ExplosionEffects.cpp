@@ -1004,76 +1004,42 @@ void cExplosionBlastRing::Initiate(const Vector &pos, float radius, float width,
     m_follow = follow;
     if (follow == 0)
         follow = &pos;
-    // WHOLE-STRUCT ASSIGNMENT, pinned from the OG: it leas a base (`lea ecx,[esi+2696]`) and stores the
-    // triple through [ecx+0]/[ecx+4]/[ecx+8] rather than three independent [esi+disp] stores.
     m_centre = *follow;
-    m_aa4 = 0;
-    // 31p: was `*(int *)... = flags` with an int parameter. Parameter 5 is a FLOAT (see the header),
-    // so the store keeps the bit pattern instead of converting. This fn is REIMPLEMENTED with no
-    // golden, so no byte evidence is disturbed; the change brings it into line with its own ps2_name.
-    m_aa8 = stored_aa8;
+
     m_maxRadius = radius;
     m_width = width;
-    m_cursor = 0;
     m_growth = radius / growth;
-    m_radius = width * g_tenth52f3c8;
-
-    // **34k PROBED THE DEAD-PARAMETER-SLOT LEVER HERE AND IT DOES NOT APPLY -- DO NOT RE-TRY IT.** The OG
-    // parks this float temp in `radius`'s slot ([ebp+0xc]) and the converted int in `width`'s ([ebp+0x10]),
-    // exactly the 34h/34i shape, but writing that in source changes NOTHING (56.7 both ways) and removing
-    // the named locals as well makes it WORSE (50.0). **The `sub esp,8` ours emits and the OG does not is
-    // NOT caused by these locals** -- it survives every combination -- so the frame difference has some
-    // other source. Find that first; the operand slots are a consequence, not the cause.
-    int step;
-    if (lifetime <= g_zero52f2f0) {
-        step = 0;
-    } else {
-        step = FloatToInt((cAtomPhysics::PhysicsDeltaMS / lifetime) * g_65536_5325a4);
-    }
-    m_cursorStep = step;
-    m_cursorWrap = a << 0x10;
+    m_radius = width * 0.1f;
+    m_aa8 = stored_aa8;
+    m_aa4 = 0;
+    m_cursor = 0;
+    m_cursorStep = lifetime > 0.0f ? FloatToInt(cAtomPhysics::PhysicsDeltaMS / lifetime * 65536.0f) : 0;
+    m_cursorWrap = a << 16;
     m_materials = b;
 
-    // **THE ZERO TEST IS A CONSTRUCTED OBJECT, NOT AN INTEGER 0 -- DECODED 34l, NOT YET REPRODUCED.**
-    // The OG builds a zero cBGRA on the stack (four byte stores of BL into [ebp+0xc..0xf] -- the
-    // `cBGRA(int)` ctor INLINED and constant-folded) and compares the dword against it, TWICE, once
-    // per operand: 0x00471ffc for c1 and 0x0047201c for c2, reusing the same dead parameter slot both
-    // times. That accounts for 8 of the ~16 instructions ours does not emit.
-    // **PROBED IN 34l WITH ONE SHARED `cBGRA z0(0);` TEMPORARY: 56.7 -> 49.6 (ours 119 -> 123 insns).
-    // The stores appear but in the wrong place and the whole tail cascades. DO NOT REPEAT THAT SPELLING.**
-    // The OG constructs the temporary TWICE, in two non-overlapping scopes that share one slot -- that is
-    // the shape to try next, and it has to be done WITHOUT adding named locals (see the frame note above).
-    if (*(int *)&c1 == 0 && *(int *)&c2 == 0) {
-        int pick = FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * g_four5303a4);
-        // TAIL DUPLICATION, pinned from the OG: each colour-preset arm ends with its OWN copy of the
-        // vtable call and returns, rather than falling through to one shared tail.
-        // SWITCH, pinned from the OG: the dispatch is `sub eax,ebx / jz / dec eax / jz / dec eax / jz`,
-        // MSVC's dense-switch lowering, NOT an if/else-if comparand chain.
-        switch (pick) {
+    if (c1 == cBGRA(0) && c2 == cBGRA(0)) {
+        switch (FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 4.0f)) {
         case 0:
-            *(int *)&m_colour1 = -0x10000;
-            *(int *)&m_colour2 = -0x100;
-            Update();
-            return;
+            m_colour1 = cBGRA(0xffff0000u);
+            m_colour2 = cBGRA(0xffffff00u);
+            break;
         case 1:
-            *(int *)&m_colour1 = -0xff0100;
-            *(int *)&m_colour2 = -0x100;
-            Update();
-            return;
+            m_colour1 = cBGRA(0xff00ff00u);
+            m_colour2 = cBGRA(0xffffff00u);
+            break;
         case 2:
-            *(int *)&m_colour1 = -0xffff01;
-            *(int *)&m_colour2 = -0xff01;
-            Update();
-            return;
+            m_colour1 = cBGRA(0xff0000ffu);
+            m_colour2 = cBGRA(0xffff00ffu);
+            break;
         default:
-            *(int *)&m_colour1 = -0xffff01;
-            *(int *)&m_colour2 = -0x100;
-            Update();
-            return;
+            m_colour1 = cBGRA(0xff0000ffu);
+            m_colour2 = cBGRA(0xffffff00u);
+            break;
         }
+    } else {
+        m_colour1 = c1;
+        m_colour2 = c2;
     }
-    *(int *)&m_colour1 = *(int *)&c1;
-    *(int *)&m_colour2 = *(int *)&c2;
     Update();
 }
 
