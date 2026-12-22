@@ -5,6 +5,7 @@
 // SetFont/GetScale/GetStringHeight/GetNumChars) matches cTextString's LR2.MAP inventory. Names derived from
 // LR2.MAP + behavior; class anchor is behavioral (no PC string), so [MEDIUM] on the class, HIGH per-method.
 
+#include "FloatToInt.h"
 #include "Fonts.h"   // cFont -- CANONICAL (oracle name, Fonts.cpp). Was duplicated here as a local
 #include "MathsConstants.h"
                     // `struct cFont { char pad[0x24]; }`; only +0x18/+0x20 are read, and always by raw
@@ -829,181 +830,117 @@ void cOverlayManager::UpdateTextStringLists(const cTextString *ts, int oldLayer,
 // 46/46 branch targets recomputed clean, 3/3 direct callees rowed. Do NOT trust the row's census mass 1728:
 // that is the entry-delta to 0x004b4690 and skips three sibling rows (0x004b43d0, 0x004b44e0, 0x004b4680).
 //
-// WHAT IT DOES: walk the inline widechar string at this+4 one code at a time, refresh a stack sOverlayProps
-// per character, ask the font (or the special-char manager) to fill the glyph + its advance, cull against the
-// clip rect, and hand the props to the renderer's slot +0xF4 -- writing the glyph code into the CALLER's
-// cTextureBlends at +0x0C. CR/LF/space move the two cursors instead of drawing.
-//
-// FIELD SEMANTICS: +0x208 font, +0x20c colour, +0x210/+0x214 the x/y origin, +0x218..+0x224 the four clip
-// floats, +0x230 the scale, +0x244 the special-char count and +0x23c its byte array are ATTESTED by this
-// TU's header comment. +0x234, +0x238, +0x248 and the four style bits consumed here (2, 3, 5, 6) are [inferred]
-// from WHAT EACH ONE GATES -- they are semantics TODO, not layout risk (every access is a raw offset).
+// WHAT IT DOES: draw the string one character at a time. Line feed, carriage return and space only move the cursor.
+// A character whose index is in specialIdx shows an icon from the special-character manager, every other one the
+// font's glyph. Style bits: 2 = digits of one width, 3 = use props.scale, 5 = per-character y jitter, 6 = pulse the
+// alpha. A character outside the clip window is skipped.
 void cTextString::Render(cTextureBlends &blends)
 {
-    // DECLARATION ORDER IS LOAD-BEARING. The OG allocates TWO locals BELOW the props block (an int at
-    // [ebp-0x90] and a float at [ebp-0x94]), which is what lands props itself at [ebp-0x8C]. Declaring
-    // props first raises it one dword and renumbers EVERY props-relative displacement, which is a
-    // cascade across the whole body. Measured: frame 0x94 (OG) vs 0x90 (props-first), skel 22.8 -> 31.2.
-    int mgr;                                   // [ebp-0x90] the special-char manager, kept in a slot
-    float wobbleF;                             // [ebp-0x94] the sine term, materialised as a FLOAT
-    sOverlayProps props;                       // [ebp-0x8c] ONE block: every callee receives &props
-    cFont *font;
-    float xcur, ycur;                          // the two text cursors
-    float scaleA, scaleB;                      // scale factors; both replaced by this+0x230 under style bit 3
-    float lineH, spaceW, digitW;               // the three font products
-    float advance;                             // the float& out-param SHARED by both callees
-    int colour;
-    int curSpecial, scCursor, nextSpecial;     // the special-char cursor, its array index, the next index
-    unsigned short *p;
-    int idx;
-    unsigned short ch;
-    int code;
-    // THE SHARED SLOT. The OG addresses [ebp-0x28] from TWO unrelated paths -- `fistp` in the bit-6 tail
-    // and `fiadd` in the bit-5 loop path -- so it is ONE storage location, which in C means ONE variable.
-    // Two separately-named locals get two slots and can never re-number back to the OG displacements.
-    // Measured hazard from evidence-004b3fd0-Render-pkt3.
-    int wobble;                                // [ebp-0x28] fistp target AND the bit-5 fiadd operand
-    unsigned char wobbleB;                     // [ebp-0x29] the low-byte copy (write-only in the OG)
+    sOverlayProps overlay;
+    cFont *font = props.font;
+    sPoint cursor = props.position;
+    float lineHeight = font->charHeight * font->scaleY;
+    float spaceWidth = font->spaceWidth * font->scaleX;
+    float digitWidth = (font->f24 + font->baseline) * font->scaleX;
+    cBGRA colour = props.colour;
+    unsigned short *p = text;
+    int index = 0;
+    int specialNumber = 0;
+    int nextSpecial = -1;
+    cSpecialCharManager *specialMgr = gOverlayManager.specialMgr;
+    float scaleX = 1.0f;
+    float scaleY = 1.0f;
 
-    // props+0x28 = -1 BEFORE the sub-object ctor at props+0x2c -- order is measurable, do not swap.
-    props.colour = 0xffffffff;
-
-    xcur = 1.0f;  ycur = 1.0f;                 // both start at 1.0f and are then re-anchored below
-    scaleA = 1.0f; scaleB = 1.0f;
-    props.corner[0].x = 0.0f; props.corner[0].y = 0.0f;
-    props.corner[1].x = 0.0f; props.corner[1].y = 0.0f;
-    props.clip[0].x = 0.0f; props.clip[0].y = 0.0f;
-    props.clip[1].x = 1.0f; props.clip[1].y = 1.0f;    // the pair MSVC leaves at 1.0 until the per-char refresh
-    props.angle = 0.0f; props.flags = 0.0f; props.cameraType = 0.0f;   // +0x40/+0x48/+0x4c
-    props.layer = 0;
-
-    font     = this->props.font;
-    colour   = *(int *)&this->props.colour;          // the 4-byte cBGRA moved as one dword
-    mgr      = (int)gOverlayManager.specialMgr;
-    xcur     = this->props.position.x;                     // x origin
-    ycur     = this->props.position.y;                     // y origin
-    p        = text;                           // the inline widechar string
-    idx      = 0;
-    scCursor = 0;
-    nextSpecial = -1;
-
-    // Three font products: line height, space advance, and the (ascent+descent)*cell term the digit path uses.
-    lineH   = font->charHeight * font->scaleY;
-    spaceW  = font->spaceWidth * font->scaleX;
-    digitW  = (font->baseline + font->f24) * font->scaleX;
-
-    // Style bit 3: BOTH scale locals become this+0x230. [inferred: the bit gates the substitution]
-    if ((this->props.styleFlags >> 3) & 1) {
-        scaleA = this->props.scale;
-        scaleB = this->props.scale;
-    }
-    // The unnamed global 0x00679b6c picks WHICH scale is doubled. scaling_active drives the rest of the body.
-    int scaling = 0;
-    if (this->props.scalingEnabled != 0) {
-        // Measured at 0x004b40d5: `cmp [00679b6c],0 / jz` sends the ZERO case to the scaleB doubling and
-        // the NON-ZERO case to the scaleA doubling. Which scale is picked is the global's only observed role.
-        if (gOverlayManager.field_24944 == 0) scaleB = scaleB + scaleB;
-        else                 scaleA = scaleA + scaleA;
+    int scaling = (props.styleFlags & 8) != 0;
+    if (scaling)
+        scaleX = scaleY = props.scale;
+    if (props.scalingEnabled) {
+        if (gOverlayManager.field_24944)
+            scaleY *= 2.0f;
+        else
+            scaleX *= 2.0f;
         scaling = 1;
     }
     if (scaling) {
-        lineH  *= scaleA;
-        spaceW *= scaleB;
-        digitW *= scaleB;
+        lineHeight *= scaleY;
+        spaceWidth *= scaleX;
+        digitWidth *= scaleX;
     }
-    // Special-char priming: the first pending index, or -1 when there are none.
-    curSpecial = 0;
-    if (specialCount != 0) curSpecial = specialIdx[0];
+    if (specialCount)
+        nextSpecial = specialIdx[0];
+    overlay.clip[0] = props.clip[0];
+    overlay.clip[1] = props.clip[1];
+    if (props.styleFlags & 0x40) // pulse the alpha
+        colour.a = (unsigned char)FloatToInt((float)sin(g_pi535c94 * animTime * 3.0f) * 95.0f + 160.0f);
+    overlay.i44 = 7;
 
-    // Clip rect staged ONCE, straight into props+0x10..+0x1c.
-    props.clip[0].x = this->props.clip[0].x; props.clip[0].y = this->props.clip[0].y;
-    props.clip[1].x = this->props.clip[1].x; props.clip[1].y = this->props.clip[1].y;
+    unsigned short ch;
+    for (; (ch = *p) != 0; p++, index++) {
+        int code = ch;
+        switch (code) {
+        case 10:
+            cursor.y += lineHeight;
+            break;
+        case 13:
+            cursor.x = props.position.x;
+            break;
+        case ' ':
+            cursor.x += spaceWidth;
+            break;
+        default: {
+            overlay.colour = colour;
+            overlay.corner[0].x = cursor.x;
+            overlay.corner[0].y = cursor.y;
+            if (props.styleFlags & 0x20) {
+                float jitter = (float)sin(animTime * props.charPeriod + (index << 2)) * 0.01f;
+                if (scaling)
+                    jitter *= scaleY;
+                overlay.corner[0].y += jitter;
+            }
 
-    // Style bit 6: a sine wobble, quantised to an int and then TRUNCATED TO A BYTE through two slots.
-    // [inferred] phase at +0x248. sin(PI * phase * 3.0) * 95.0 + 160.0.
-    if (this->props.styleFlags & 0x40) {
-        // The float goes through a NAMED local, not a temporary: the OG stores it to its own slot
-        // ([ebp-0x94], `fstp` then a fresh `fld`) before quantising. An expression temporary would be
-        // consumed on the FP stack and the two-instruction round trip would disappear.
-        wobbleF = g_pi535c94 * animTime * g_three52f440;
-        wobbleF = (float)sin(wobbleF) * g_95_0f535d04 + g_160_0f535d00;
-        wobble = (int)wobbleF;                 // fistp dword ptr [ebp-28h]
-        wobbleB = (unsigned char)wobble;       // the low-byte copy, never read back
-    }
-    props.i44 = 7;                 // props+0x44 = 7 -- stored as an INTEGER (mov dword,7);
-                                               // the "layer field 7" that src/menu_box/MenuBox.cpp documents
+            int special = 0;
+            float advance;
+            // The listed characters show an icon instead of a glyph.
+            if (index == nextSpecial) {
+                specialNumber++;
+                if (specialNumber < specialCount)
+                    nextSpecial = specialIdx[specialNumber];
+                else
+                    nextSpecial = -1;
+                if (specialMgr) {
+                    specialMgr->SetSpecialCharOverlayInfo(code - 0xd903, this, overlay, advance);
+                    special = 1;
+                }
+            }
+            if (!special && props.font->GetCharacter(ch, overlay, advance) != 1)
+                continue;
 
-    for (;; p++, idx++) {
-        ch = *p;
-        if (ch == 0) break;
-        code = (int)ch & 0xFFFF;
-        if (code == 0x0A) { ycur += lineH;  continue; }   // line feed advances Y
-        if (code == 0x0D) { xcur = this->props.position.x; continue; } // carriage return resets X
-        if (code == 0x20) { xcur += spaceW; continue; }   // space advances X
+            if (scaling) {
+                advance *= scaleX;
+                overlay.corner[1] -= overlay.corner[0];
+                overlay.corner[1].x *= scaleX;
+                overlay.corner[1].y *= scaleY;
+                overlay.corner[1] += overlay.corner[0];
+            }
 
-        props.colour = colour;        // props+0x28 = colour -- a RAW DWORD move, not a conversion
-        props.corner[0].x   = xcur;                  // props+0x00 = x
-        props.corner[0].y   = ycur;                  // props+0x04 = y
+            if ((props.styleFlags & 4) && ch >= '0' && ch <= '9') {
+                // Digits share one width: centre the glyph in it.
+                cursor.x += digitWidth;
+                float centre = (digitWidth - advance) * 0.5f;
+                overlay.corner[0].x += centre;
+                overlay.corner[1].x += centre;
+            } else {
+                cursor.x += advance;
+            }
 
-        // Style bit 5: a second trig path that jitters Y by a QUARTER-CELL INDEX -- note the addend is an
-        // INTEGER (the OG emits `fiadd dword ptr [ebp-28h]` against an `index*4`), which is why `wob` is int.
-        if ((unsigned char)this->props.styleFlags & 0x20) {
-            wobble = idx * 4;                  // the SAME [ebp-0x28] the bit-6 tail uses
-            float a = animTime * this->props.charPeriod + (float)wobble;
-            a = (float)sin(a) * g_pt01_52f3bc;
-            if (scaling) a *= scaleA;
-            props.corner[0].y = a + ycur;
+            if (overlay.corner[1].x < overlay.clip[0].x || overlay.corner[1].y < overlay.clip[0].y ||
+                overlay.corner[0].x > overlay.clip[1].x || overlay.corner[0].y > overlay.clip[1].y)
+                continue;
+            blends.m_blends[0].m_state.m_texture = (short)overlay.texture.m_handle;
+            gpRenderer->RenderOverlay(overlay, blends);
+            break;
         }
-
-        // Special character? `idx` is compared against the pending index, then the cursor advances.
-        if (idx == curSpecial) {
-            nextSpecial = scCursor + 1;
-            scCursor = nextSpecial;
-            if (nextSpecial >= specialCount) curSpecial = -1;
-            else { curSpecial = specialIdx[nextSpecial]; }
         }
-
-        if (mgr != 0) {
-            // The manager path bias-adjusts the code by -0xD903 (0x004b4254: add eax,0FFFF26FDh).
-            ((cSpecialCharManager *)mgr)->SetSpecialCharOverlayInfo(code - 0xD903, this, props, advance);
-        } else {
-            if (this->props.font->GetCharacter(ch, props, advance) != 1) continue;
-        }
-
-        if (scaling) {
-            // Re-anchor the props size pair against the scaled advance. The OG leaves the FP stack
-            // deliberately unbalanced here (a value is computed, stored, and then discarded).
-            advance *= scaleB;
-            // Store order read straight off 0x004b42a0..0x004b42cb: dy is written UNSCALED first, then
-            // re-read and multiplied by scaleA, while dx (multiplied by scaleB) is held on the FP stack
-            // across both -- the OG even discards a value with a second fstp st(0).
-            float dx = props.corner[1].x - props.corner[0].x;
-            props.corner[1].y = props.corner[1].y - props.corner[0].y;
-            dx = dx * scaleB;
-            props.corner[1].y = props.corner[1].y * scaleA;
-            props.corner[1].x = props.corner[0].x + dx;
-            props.corner[1].y = props.corner[1].y + props.corner[0].y;
-        }
-
-        // Style bit 2 plus a digit code: advance the line and halve the run-on.
-        if (((unsigned char)this->props.styleFlags & 4) && ch >= 0x30 && ch <= 0x39) {
-            xcur += digitW;
-            float d = (digitW - advance) * g_half52f408;
-            props.corner[0].x = props.corner[0].x + props.corner[0].x;
-            props.corner[1].x = props.corner[1].x + d;
-        } else {
-            xcur = advance + xcur;
-        }
-
-        // Four-way clip cull: any miss skips the draw for this character.
-        if (props.corner[1].x < props.clip[0].x) continue;
-        if (props.corner[1].y < props.clip[0].y) continue;
-        if (props.corner[0].x > props.clip[1].x) continue;
-        if (props.corner[0].y > props.clip[1].y) continue;
-
-        // THE DRAW. The glyph code the callee filled into props+0x2c goes into the CALLER's blend block.
-        *(unsigned short *)((char *)&blends + 0x0C) = *(unsigned short *)&props.texture.m_handle;
-        gpRenderer->RenderOverlay(props, blends);   // slot 61 (+0xF4)
     }
 }
 

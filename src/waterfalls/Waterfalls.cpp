@@ -689,21 +689,10 @@ void cSteamPoint::UpdatePosAndOri()
 // docs/evidence/Waterfalls.cpp/adjudicate-waterfalls-h-record-plus08-2026-10-20.md, and the header
 // was corrected 2026-10-20 under the build lock -- escalation E1 is CLOSED.
 // The whole-record swaps are `mov ecx,7` + `rep movsd`; Vector has no copy constructor of its own, so they stay that way.
-// WFREC indexes the member rather than going through a named pointer local -- the OG materialises
-// `lea edi,[ebx+000002DCh]` inline at each site and has no spare slot for a pointer.
-#define WFREC(k) (this->edges[k])
 
 // The model walk (attachA -> m_renderObject -> m_model -> m_detailLevels[i].groups[j]) uses the real
 // cModel / cDetailLevel / cRenderGroup types (07.12.2026); the former local views sWaterEdgeVertex /
 // sWaterEdgeBank / cWaterEdgeRegistryV were those types under invented names.
-
-// Squared distance between two records. EVERY term is a repeated subexpression on purpose: the OG
-// spills the three differences into the shared temp area at [ebp-18h..-10h] and keeps no dx/dy/dz
-// local, so MSVC6 must be allowed to CSE them the same way here.
-// NOTE the x,y,z term order matches the OG product order in pass D (dx^2, then dy^2, then dz^2).
-#define WFDIFF2(a, b) ((WFREC(a).m_pos.x - WFREC(b).m_pos.x) * (WFREC(a).m_pos.x - WFREC(b).m_pos.x) \
-                     + (WFREC(a).m_pos.y - WFREC(b).m_pos.y) * (WFREC(a).m_pos.y - WFREC(b).m_pos.y) \
-                     + (WFREC(a).m_pos.z - WFREC(b).m_pos.z) * (WFREC(a).m_pos.z - WFREC(b).m_pos.z))
 
 // This TU's absolute-value helper. The OG does NOT call fabs(): it type-puns the float in its own
 // stack slot and clears bit 31 (`mov ecx,[ebp-4]` / `and ecx,7FFFFFFFh` / `mov [ebp-4],ecx`), which
@@ -717,187 +706,150 @@ static inline float WFAbs(float f)
 extern "C" double sqrt(double x);   // CRT; intrinsic under /O2 -- a bare fsqrt, no call
 #pragma intrinsic(sqrt)
 
-void cWaterFall::FindWaterfallEdges(int edge)
+#define MIN(a, b)   (((a) < (b)) ? (a) : (b))   // [inferred], as in FlameTrail.cpp
+#define MAX(a, b)   (((a) > (b)) ? (a) : (b))
+
+// [inferred] Are two vectors the same but for rounding?
+inline int SameVector(const Vector &a, const Vector &b)
 {
-    // Declaration order follows the OG frame, shallow slot first; the OG frame is `sub esp,98h` =
-    // 152 = 7 x 4 (registry/i/j/source/vertexCount/bestDist/bestIndex) + 4 x 12 (maxBound/normal/
-    // minBound/base) + 36 (Matrix) + 28 (record) + 12 of expression temps at [ebp-18h..-10h].
-    // TODO(frame): `v` and `spread` are NOT in that tally -- the OG keeps the GetVertex result in
-    // EAX and the spawn-scale product in the dead [ebp-0Ch] slot. They are locals here because
-    // MSVC6 /O2 will not keep either in a register across their uses; see the residual note.
-    cModel            *registry;      // OG [ebp-4]  attachA's render-object model
-    int                i;             // OG [ebp-8]
-    int                j;             // OG [ebp-0Ch] -- ONE variable: the mark-loop byte offset, the
-                                      // dedupe index, the sort's outer counter AND the final product
-    Vector             maxBound;      // OG [ebp-24h..-1Ch]; overwritten in place with the half-extents
-    cVertexBuffer     *source;        // OG [ebp-28h]
-    int                vertexCount;   // OG [ebp-2Ch]
-    Vector             normal;        // OG [ebp-38h..-30h]
-    float              bestDist;      // OG [ebp-3Ch]
-    int                bestIndex;     // OG [ebp-40h]
-    Vector             minBound;      // OG [ebp-4Ch..-44h]
-    Vector             base;          // OG [ebp-58h..-50h]
-    Matrix             orientation;   // OG [ebp-7Ch..-59h]
-    sWaterfallEdge     swap;          // OG [ebp-98h..-7Dh]
-    Vector            *v;             // GetVertex result (never spilled by the OG)
-    float              spread;        // the spawn-scale product (OG reuses [ebp-0Ch])
+    return WFAbs(a.x - b.x) <= 0.0001f && WFAbs(a.y - b.y) <= 0.0001f && WFAbs(a.z - b.z) <= 0.0001f;
+}
 
-    (void)edge;                                    // never read -- see the header comment
-
-    // ---- resolve the attach target. A null registry handle means "nothing to do"; a handle whose
-    // +0x48 holder has no +0x08 object CLEARS the handle before returning (0x004ce7ca).
-    if (this->attachA == 0)
+void cWaterFall::FindWaterfallEdges(int)
+{
+    if (attachA == 0)
         return;
-    registry = this->attachA->m_renderObject->m_model;
-    if (registry == 0) {
-        this->attachA = 0;
+    cModel *model = attachA->m_renderObject->m_model;
+    if (model == 0) {
+        attachA = 0;
         return;
     }
 
-    // The two sort accumulators are initialised HERE in the OG (0x004ce7d8 and 0x004ce7fc), long
-    // before the sort that reads them -- MSVC emits an initializer at its statement position, so the
-    // original spelled them in this order. bestIndex = 0 is also "slot 0 wins if nothing beats it".
-    bestIndex = 0;
+    int i, j;
+    int best = 0;
+    cVertexBuffer *vertices = model->m_detailLevels->groups->fc;
+    Matrix orientation;
+    orientation = attachA->m_renderObject->m_orientation;
+    float bestDistance = 0.0f;
+    Vector position = attachA->m_renderObject->m_position;
+    Vector normal;
+    int numVertices = vertices->GetNumVertices();
+    recordCount = 0;
+    minYAccumulator = 2147483648.0f;
 
-    source      = registry->m_detailLevels->groups->fc;
-    orientation = this->attachA->m_renderObject->m_orientation;
+    for (i = 0; i < model->m_detailCount; i++) {
+        cDetailLevel &level = model->m_detailLevels[i];
+        for (j = 0; j < level.groupCount; j++)
+            level.groups[j].SetFlag5(1);
+    }
 
-    bestDist    = 0.0f;                            // 0.0 seeds the MAXIMISING pass below
-    base        = this->attachA->m_renderObject->m_position;
-    vertexCount = source->GetNumVertices();
-
-    this->recordCount     = 0;
-    this->minYAccumulator = 2147483648.0f;         // 0x4f000000 == 2^31, NOT FLT_MAX (packet 14.1)
-
-    // ---- mark every vertex of every sub-object: or 0x20 into byte +6 of each 0x3C-stride vertex.
-    // Deliberately no bank/vertex pointer locals: the OG re-reads [bank+8], [bank+0x10] and
-    // [registry+0x20] INSIDE the loops (0x004CE859/5C/64/73), which is what repeated member selects
-    // cost, while the 0x14 and 0x3C strides come out strength-reduced.
-    for (i = 0; i < registry->m_detailCount; i++)
-        for (j = 0; j < registry->m_detailLevels[i].groupCount; j++)
-            registry->m_detailLevels[i].groups[j].m_flags.m_flag5 = 1;
-
-    if (source->Open(0, 0, 1, 0) == 1) {
-        // ---- pass A: the lowest Y over all vertices (min-reduce on the MEMBER, read every time)
-        for (i = 0; i < vertexCount; i++) {
-            v = source->GetVector(i);
-            if (v->y < this->minYAccumulator)
-                this->minYAccumulator = v->y;
+    if (vertices->Open(0, 0, 1, 0) == 1) {
+        sWaterfallEdge *edge = edges; // retail keeps the address of the first record
+        // The lowest vertex.
+        for (i = 0; i < numVertices; i++) {
+            float y = vertices->GetVector(i)->y;
+            if (y < minYAccumulator)
+                minYAccumulator = y;
         }
 
-        // ---- pass B: keep up to 16 DISTINCT vertices that lie on that lowest plane
-        for (i = 0; i < vertexCount; i++) {
-            if (this->recordCount >= 16)
-                continue;
-            v = source->GetVector(i);   // NOTE the OG keeps the POINTER, not a copy
-            if (WFAbs(this->minYAccumulator - v->y) >= 0.05f)
-                continue;
-            for (j = 0; j < this->recordCount; j++) {
-                if (WFAbs(v->x - WFREC(j).m_pos.x) >  1e-4f) continue;
-                if (WFAbs(v->y - WFREC(j).m_pos.y) >  1e-4f) continue;
-                if (WFAbs(v->z - WFREC(j).m_pos.z) <= 1e-4f) break;   // coincides with record j
-            }
-            if (j != this->recordCount)
-                continue;                                       // a duplicate of a record already kept
-
-            WFREC(this->recordCount).m_pos.x = v->x;
-            WFREC(this->recordCount).m_pos.y = v->y;
-            WFREC(this->recordCount).m_pos.z = v->z;
-            normal = *source->GetNormal(i);
-            normal.y = 0.0f;                                    // flatten to XZ before unitising
-            if (normal.x * normal.x + normal.z * normal.z > 0.01f)
-                normal.Normalise();
-            else
-                normal = Vector(0.0f, 1.0f, 0.0f);
-            WFREC(this->recordCount).m_normal.x = normal.x;
-            WFREC(this->recordCount).m_normal.y = normal.y;
-            WFREC(this->recordCount).m_normal.z = normal.z;
-            this->recordCount++;
-        }
-
-        // ---- pass C: the record FARTHEST from the origin moves to slot 0 (bestDist seeds 0.0).
-        // The squared length is a repeated subexpression, NOT a local: the OG keeps it on the FPU
-        // stack (`fcomp st(1)` then `fstp [ebp-3Ch]`) and never reserves a slot for it.
-        for (i = 0; i < this->recordCount; i++) {
-            if (bestDist < WFREC(i).m_pos.x * WFREC(i).m_pos.x + WFREC(i).m_pos.z * WFREC(i).m_pos.z + WFREC(i).m_pos.y * WFREC(i).m_pos.y) {
-                bestDist  = WFREC(i).m_pos.x * WFREC(i).m_pos.x + WFREC(i).m_pos.z * WFREC(i).m_pos.z + WFREC(i).m_pos.y * WFREC(i).m_pos.y;
-                bestIndex = i;
-            }
-        }
-        swap    = WFREC(0);
-        WFREC(0) = WFREC(bestIndex);
-        WFREC(bestIndex) = swap;
-
-        // ---- pass D: chain order -- for each slot in turn, the record nearest its predecessor.
-        // The three differences live in the shared 12-byte temp area at [ebp-18h..-10h]; no dx/dy/dz
-        // locals (the OG frame has no room for them).
-        for (j = 1; j < this->recordCount; j++) {
-            bestDist  = 2147483648.0f;
-            bestIndex = 0;
-            for (i = j; i < this->recordCount; i++) {
-                if (bestDist > WFDIFF2(i - 1, i)) {
-                    bestDist  = WFDIFF2(i - 1, i);
-                    bestIndex = i;
+        // Keep up to 16 different vertices at that height.
+        for (i = 0; i < numVertices; i++) {
+            if (recordCount < 16) {
+                if (WFAbs(minYAccumulator - vertices->GetVector(i)->y) < 0.05f) {
+                    for (j = 0; j < recordCount; j++) {
+                        if (SameVector(*vertices->GetVector(i), edge[j].m_pos))
+                            break;
+                    }
+                    if (j == recordCount) {
+                        edge[recordCount].m_pos = *vertices->GetVector(i);
+                        normal = *vertices->GetNormal(i);
+                        normal.y = 0.0f;
+                        if (normal.GetLengthSquared() > 0.01f)
+                            normal.Normalise();
+                        else
+                            normal = Vector(0.0f, 1.0f, 0.0f);
+                        edge[recordCount].m_normal = normal;
+                        recordCount++;
+                    }
                 }
             }
-            swap            = WFREC(j);
-            WFREC(j)        = WFREC(bestIndex);
-            WFREC(bestIndex) = swap;
         }
 
-        // ---- pass E: rotate + offset every record, chain the distances, track the AABB
-        this->totalEdgeLength = 0.0f;
-        minBound = Vector(2147483648.0f, 2147483648.0f, 2147483648.0f);
-        maxBound = Vector(-2147483648.0f, -2147483648.0f, -2147483648.0f);
-        for (i = 0; i < this->recordCount; i++) {
-            Vector *pos = &WFREC(i).m_pos;      // in place, exactly like the OG (`mov ecx,edi`)
-            Vector *nrm = &WFREC(i).m_normal;
-            *pos *= orientation;                      // 0x004A4E00 Vector::operator*=(const Matrix&)
-            *nrm *= orientation;
-            pos->x = pos->x + base.x;
-            pos->y = pos->y + base.y;
-            pos->z = pos->z + base.z;
-            WFREC(i).dist = 0.0f;
-            if (i > 0) {
-                WFREC(i).dist = (float)sqrt(WFDIFF2(i, i - 1));
-                this->totalEdgeLength = this->totalEdgeLength + WFREC(i).dist;
+        // Start at the vertex farthest from the origin.
+        for (i = 0; i < recordCount; i++) {
+            float distance = edge[i].m_pos.GetLengthSquared();
+            if (bestDistance < distance) {
+                bestDistance = distance;
+                best = i;
             }
-            if (minBound.x > WFREC(i).m_pos.x) minBound.x = WFREC(i).m_pos.x;
-            if (minBound.y > WFREC(i).m_pos.y) minBound.y = WFREC(i).m_pos.y;
-            if (minBound.z > WFREC(i).m_pos.z) minBound.z = WFREC(i).m_pos.z;
-            if (maxBound.x < WFREC(i).m_pos.x) maxBound.x = WFREC(i).m_pos.x;
-            if (maxBound.y < WFREC(i).m_pos.y) maxBound.y = WFREC(i).m_pos.y;
-            if (maxBound.z < WFREC(i).m_pos.z) maxBound.z = WFREC(i).m_pos.z;
+        }
+        sWaterfallEdge swap = edge[0];
+        edge[0] = edge[best];
+        edge[best] = swap;
+
+        // Chain the others: each is followed by the nearest one left.
+        for (j = 0; j < recordCount - 1; j++) {
+            best = 0;
+            bestDistance = 2147483648.0f;
+            for (i = j + 1; i < recordCount; i++) {
+                Vector gap = edge[j].m_pos;
+                gap -= edge[i].m_pos;
+                float distance = gap.GetLengthSquared();
+                if (bestDistance > distance) {
+                    bestDistance = distance;
+                    best = i;
+                }
+            }
+            swap = edge[j + 1];
+            edge[j + 1] = edge[best];
+            edge[best] = swap;
         }
 
-        // ---- the padded bounding sphere. The half-extents are stored BACK INTO maxBound's slots.
-        this->totalEdgeLength = this->totalEdgeLength * 0.999f;      // 0x0053694C
-        maxBound.x = (maxBound.x - minBound.x) * 0.5f;
-        maxBound.y = (maxBound.y - minBound.y) * 0.5f;
-        maxBound.z = (maxBound.z - minBound.z) * 0.5f;
-        this->vecCC.x = minBound.x;
-        this->vecCC.y = minBound.y;
-        this->vecCC.z = minBound.z;
-        // term order x, z, y -- the same x/z/y order pass C uses
-        this->radius = (float)sqrt((maxBound.x + 2.0f) * (maxBound.x + 2.0f)
-                                 + (maxBound.z + 2.0f) * (maxBound.z + 2.0f)
-                                 + (maxBound.y + 4.0f) * (maxBound.y + 4.0f));
-        this->vecCC.x = this->vecCC.x + maxBound.x;
-        this->vecCC.y = this->vecCC.y + maxBound.y;
-        this->vecCC.z = this->vecCC.z + maxBound.z;
-        source->Close(0);
+        // Into the world, with the length of the chain and its bounds.
+        totalEdgeLength = 0.0f;
+        Vector low(2147483648.0f, 2147483648.0f, 2147483648.0f);
+        Vector high(-2147483648.0f, -2147483648.0f, -2147483648.0f);
+        for (i = 0; i < recordCount; i++) {
+            edge[i].m_pos *= orientation;
+            edge[i].m_normal *= orientation;
+            edge[i].m_pos += position;
+            edge[i].dist = 0.0f;
+            if (i > 0) {
+                Vector gap = edge[i].m_pos;
+                gap -= edge[i - 1].m_pos;
+                edge[i].dist = gap.GetLength();
+                totalEdgeLength += edge[i].dist;
+            }
+            if (low.x > edge[i].m_pos.x)
+                low.x = edge[i].m_pos.x;
+            if (low.y > edge[i].m_pos.y)
+                low.y = edge[i].m_pos.y;
+            if (low.z > edge[i].m_pos.z)
+                low.z = edge[i].m_pos.z;
+            if (high.x < edge[i].m_pos.x)
+                high.x = edge[i].m_pos.x;
+            if (high.y < edge[i].m_pos.y)
+                high.y = edge[i].m_pos.y;
+            if (high.z < edge[i].m_pos.z)
+                high.z = edge[i].m_pos.z;
+        }
+        totalEdgeLength *= 0.999f;
+
+        // The padded bounding sphere.
+        high -= low;
+        high *= 0.5f;
+        Vector extent = high;
+        extent += Vector(2.0f, 4.0f, 2.0f);
+        radius = extent.GetLength();
+        vecCC = low;
+        vecCC += high;
+        vertices->Close(0);
     }
 
-    // ---- the spawn-scale cascade. Both clamps re-read their field on every comparison, which is
-    // what a nested ternary over a member costs under MSVC6 -- the value is NOT stored back.
-    spread = ((this->totalEdgeLength >= 50.0f) ? 50.0f
-              : ((this->totalEdgeLength <= 10.0f) ? 10.0f : this->totalEdgeLength))
-           * ((m_init.f_ac >= 1.0f) ? 1.0f
-              : ((m_init.f_ac <= 0.0f) ? 0.0f : m_init.f_ac))
-           * 0.02f;
-    this->spawnCountA = (int)(spread * 32.0f) & ~1;   // forced EVEN
-    this->spawnCountB = (int)(spread * 32.0f);        // recomputed, NOT masked
-    this->spawnCountC = (int)(spread * 64.0f);
+    float amount = MAX(MIN(totalEdgeLength, 50.0f), 10.0f) * MAX(MIN(m_init.f_ac, 1.0f), 0.0f) / 50.0f;
+    spawnCountA = FloatToInt(amount * 32.0f) & ~1; // forced even
+    spawnCountB = FloatToInt(amount * 32.0f);
+    spawnCountC = FloatToInt(amount * 64.0f);
 }
 
 // cWaterFall::UpdateWaterSplashes()  (OG 0x004cf740, 0x1b5; PS2 UpdateWaterSplashes__10cWaterFallFv) -- age the
@@ -1035,12 +987,6 @@ void cWaterFall::UpdateModel()
 inline int FloatToFixed8(float f)
 {
     return FloatToInt(f * 256.0f);
-}
-
-// [inferred] Are two vectors the same but for rounding?
-inline int SameVector(const Vector &a, const Vector &b)
-{
-    return WFAbs(a.x - b.x) <= 0.0001f && WFAbs(a.y - b.y) <= 0.0001f && WFAbs(a.z - b.z) <= 0.0001f;
 }
 
 // [inferred] The same expansion stands at 0x004c8ced (cTerrain2::InitialiseObject) and 0x004d3088 (cOcclusionDeterminer's
