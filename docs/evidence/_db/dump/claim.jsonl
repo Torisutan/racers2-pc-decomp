@@ -1,7 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x4f3670", "claude-lead", null, "2026-12-22T22:53:27", "2026-12-23T01:23:27"]
-["0x4f3820", "claude-lead", null, "2026-12-22T22:53:31", "2026-12-23T01:23:31"]
-["0x4f3980", "claude-lead", null, "2026-12-22T22:53:34", "2026-12-23T01:23:34"]
-["0x4f3a30", "claude-lead", null, "2026-12-22T22:53:38", "2026-12-23T01:23:38"]
-["hdr:NetworkManager.h", "claude-lead", null, "2026-12-22T22:53:24", "2026-12-23T01:23:24"]
-["src/network/NetworkMessages.cpp", "claude-lead", null, "2026-12-22T22:53:21", "2026-12-23T01:23:21"]
