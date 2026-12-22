@@ -1,7 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:Random.h", "claude-lead", null, "2026-12-22T11:58:42", "2026-12-22T14:28:42"]
-["src/boulder/BoulderSpitter.cpp", "claude-lead", null, "2026-12-22T11:55:53", "2026-12-22T14:25:53"]
-["src/effects/CarSmoke.cpp", "claude-lead", null, "2026-12-22T11:55:57", "2026-12-22T14:25:57"]
-["src/effects/DustPuffs.cpp", "claude-lead", null, "2026-12-22T11:52:19", "2026-12-22T14:22:19"]
-["src/effects/Wind.cpp", "claude-lead", null, "2026-12-22T11:52:26", "2026-12-22T14:22:26"]
-["src/secondariesbg/SecondariesBackground.cpp", "claude-lead", null, "2026-12-22T11:52:22", "2026-12-22T14:22:22"]
