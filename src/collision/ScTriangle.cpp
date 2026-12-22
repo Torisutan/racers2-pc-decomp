@@ -472,3 +472,11 @@ int scTriangle::Intersect(const scOBox &box, scColl &coll) const
     }
     return 0;
 }
+
+// sTriBoxOverlapData::IsSeparated() const  (OG 0x0050d740, 0x25 bytes) -- do the two extents miss each other?
+int sTriBoxOverlapData::IsSeparated() const
+{
+    if (boxRadius < triMin || -boxRadius > triMax)
+        return 1;
+    return 0;
+}

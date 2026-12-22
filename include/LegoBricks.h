@@ -7,9 +7,14 @@
 #include "Maths.h"   // Vector - spine value type (ctors + implicit copy-assign)
 #include "Object.h"  // eObjType (spine type) - the 1-dword type tag passed by value to the base ctor
 #include "MobilePhysics.h"   // cAtomPhysics -- the ATTESTED secondary base of cGeneralStatic @+0x58
+#include "InitGeneralStatic.h"   // sInitGeneralStatic
 
-struct sInitGeneralStatic;   // opaque static-object spawn descriptor
-struct sInitLegoBrickObject; // opaque brick spawn descriptor (attested ctor param)
+
+// The brick spawn descriptor (type name from the cLegoBrickObject ctor). CreateALegoBrick 0x00403fd0 builds a
+// sInitGeneralStatic and copies all 0x37 dwords of it into this record, so it adds no field [inferred base].
+struct sInitLegoBrickObject : sInitGeneralStatic {
+    sInitLegoBrickObject(const sInitGeneralStatic &init) : sInitGeneralStatic(init) {}
+};
 
 // cGeneralStatic - the static-object base of cLegoBrickObject (PS2 InitialiseObject chains
 // cGeneralStatic::InitialiseObject, PC 0x004a3de0, which itself tail-chains cObject::InitialiseObject).

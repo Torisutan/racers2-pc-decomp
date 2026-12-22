@@ -76,6 +76,16 @@ cCollisionShell::cCollisionShell(const scOBox &box)
     ResetBoundingBox(box);
 }
 
+// cCollisionShell::ResetBoundingBox(const scOBox&)  (OG 0x004d7910, 0x2af bytes; PS2 0x00229410) -- make the box the
+// one box of the shape, and measure the shape again.
+void cCollisionShell::ResetBoundingBox(const scOBox &box)
+{
+    m_shape.m_numBoxes = 1;
+    *m_shape.m_boxes = box;
+    m_bound = scBoundingVolume(m_shape.GetPmin(), m_shape.GetPmax());
+}
+
+
 // cCollisionShell::~cCollisionShell()  (OG 0x004d7bc0, 0x15 bytes; PS2 0x229520, non-virtual RealDtor) —
 // destroy the embedded scChilds collection (@+0x38) then release the embedded scShape record (@+0x4). The
 // this-null-guard + op-delete of the shell itself live in the caller's scalar-deleting wrapper. == PS2.

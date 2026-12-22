@@ -87,6 +87,19 @@ typedef char scList16_size[(sizeof(scList16) == 0x18) ? 1 : -1];
 // before and 0x1c after -- proven with the toolchain (VC6 negative-array-size typedef assert, with
 // non-vacuity controls asserting 0x18 and 0x20 FAIL), not by hand arithmetic. MEMBER NAMES are
 // [inferred] from role; only the offsets, the types and the read/write directions are attested.
+// One candidate axis of the triangle/box overlap test (PS2 FastOverlap__10scTriangleCFRC6scOBoxP18sTriBoxOverlapData):
+// the triangle's extent along it, relative to the box centre, and the box's. 0x18 bytes: scTriangle::FastOverlap
+// 0x0050cdb0 steps `add esi,0x18`. Member and method names [inferred].
+struct sTriBoxOverlapData {
+    Vector axis;        // +0x00  not normalised for the nine edge axes
+    float  triMin;      // +0x0c
+    float  triMax;      // +0x10
+    float  boxRadius;   // +0x14
+
+    int IsSeparated() const;    // 0x0050d740
+};
+typedef char sTriBoxOverlapData_size[(sizeof(sTriBoxOverlapData) == 0x18) ? 1 : -1];
+
 struct scTriangle {
     // Both binaries walk these three pointers in the sphere overload.
     union {

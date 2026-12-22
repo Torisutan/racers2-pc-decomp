@@ -14,6 +14,20 @@
 #include "LegoBrickUtils.h"   // cLegoBrickUtils::DestroyALegoBrick
 #include "LegoBricks.h"       // cLegoBrickObject (virtual ShutDownObject slot 7, virtual dtor slot 0)
 #include "MathsConstants.h"
+#include "ScratchName.h"      // DAT_553888
+
+// cLegoBrickUtils::CreateALegoBrick()  (OG 0x00403fd0, 0x121 bytes; PS2 0x002c19e0) -- make one brick object at the
+// origin. The model file is only a stand-in: the brick gets its real model from ChangeBrickModel.
+cLegoBrickObject *cLegoBrickUtils::CreateALegoBrick()
+{
+    sInitLegoBrickObject init = sInitGeneralStatic(
+        sInitCObject(cObjectControl(1, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888)),
+        sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.5f, 0),
+        "game data\\Arctic\\Objects\\Models\\cwheel.md2");
+    cLegoBrickObject *brick = new cLegoBrickObject(init);
+    brick->InitialiseObject();
+    return brick;
+}
 
 // cLegoBrickUtils::DestroyALegoBrick(cLegoBrickObject*)  (OG 0x004042a0, 0x1a bytes; __cdecl) — shut the brick
 // down (vtable slot 7) then delete it (virtual dtor via `delete`, i.e. ??_G with 1). The unconditional ShutDownObject

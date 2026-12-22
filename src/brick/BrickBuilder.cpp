@@ -47,6 +47,11 @@
 #include <float.h>
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include "WheelData.h"          // WheelData[41] @0x00570e08
+#include "GameControl.h"        // gTheGameManager
+#include "Secondaries.h"        // cSecondaryManager::m_carBuilder
+#include "CarBuilderManager.h"  // GetChassisIndexFromChassisName 0x0046a200
+#include "LegoCar.h"            // gLegoWheelModelFileNames
 
 // The brick list of each world, its list of special bricks, and the list used in every world.
 static sFileName UniqueBrickNamesWorldSpecific[5] = {   // 0x00553140
@@ -63,7 +68,7 @@ static sFileName UniqueBrickNamesWorldSpecificSpecial[5] = {   // 0x005533c0
     sFileName("game data\\objects\\bricks\\UniqueBricksSpecialMars.txt"),
     sFileName("game data\\objects\\bricks\\UniqueBricksSpecialCarCraze.txt")
 };
-sDirectoryName UniqueBrickNamesGeneric("game data\\objects\\bricks\\UniqueBricksGeneric.txt");   // 0x005537e8
+sFileName UniqueBrickNamesGeneric("game data\\objects\\bricks\\UniqueBricksGeneric.txt");   // 0x005537e8
 
 // TODO(inc): the original file also pulled in these, at a point AFTER line 671
 // (grep hit at line 701), i.e. mid-file. Restore at the same point, not the top:
@@ -73,29 +78,44 @@ sDirectoryName UniqueBrickNamesGeneric("game data\\objects\\bricks\\UniqueBricks
 // sInitGeneralStatic. The exact headers used for the file object are NOT in the
 // surviving evidence -- do not guess them. See notes, "includes the draft needs".
 
-// ===========================================================================
-// ROW 0x004011b0  size 0x252  state REIMPLEMENTED
-//   ps2_name : cBrickManager::InitialiseObject()  [PS2 0x2bdad0]
-//   golden   : (none)
-//   no fragment body; vtable slot 4; size 0x252 is RE-CONFIRMED on the row (4 pops / add esp,0x1ec / bare c3)
-// ===========================================================================
-/* TODO(0x004011b0) -- no surviving body; golden target is NONE (row is a floored
- * REIMPLEMENTED, never blessed). Four surviving source lines, verbatim from grep
- * output, place the TAIL of this body at file lines 1055-1074 (the LAST statement is
- * the base init). Reproduce them as-is if the re-derived body agrees:
- *     1055:    cGeneralStatic *obj;
- *     1057:    obj = (cGeneralStatic *)mem;
- *     1058:    ((cGeneralStatic *)mem)->Construct(eObjType(9), (sInitGeneralStatic *)&init);
- *     1074:    cObject::InitialiseObject();   // cObject::InitialiseObject 0x004a2f10 -- the LAST call
- * Row-level facts that must survive: it calls 0x00401410 (eObjType by value, the
- * `push ecx; mov ecx,esp; push K; call 0x00401410` temp idiom) and it vcalls
- * cObject::InitialiseObject (slot 4) on each constructed brick object.
- * Frame: 4 pushes (ebx/ebp/esi/edi) balanced by 4 pops, then `add esp,0x1ec`, `c3`.
- */
-/* TODO(0x004011b0) -- no surviving body; golden target is NONE (no golden -- floored REIMPLEMENTED) */
+// cBrickManager::InitialiseObject()  (OG 0x004011b0, 0x252 bytes; PS2 0x002bdad0, vtable slot 4) -- read in the bricks
+// of every world in the mask, make the 36 bricks and the wheel objects (four for each wheel model, hidden), then the
+// collision grid. The wheel part is the one of cCarDisplay::Initialise 0x0046a2e0.
 void cBrickManager::InitialiseObject()
 {
-    /* TODO(0x004011b0) -- body lost. read 0x004011b0..0x00401401; the size is banked, the body is not */
+    uniqueBlocks = gTheGameManager.m_secondaryMgr->m_uniqueBlocks;
+    int i;
+    for (i = 0; i < 5; i++) {
+        if (worldMask & (1 << i))
+            uniqueBlocks->SetWorldMask(i, UniqueBrickNamesGeneric, UniqueBrickNamesWorldSpecific[i], sFileName(DAT_553888));
+    }
+
+    numActiveBricks = 0;
+    brickListCount = 0;
+    currentBrickIndex = -1;
+    currentBrick = 0;
+    fadingBrickIdx = -1;
+    field_19c = 0;
+    brickList = (cLegoBrickObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x90, "lego brick array in brickmanager");
+    field_1a4 = 0;
+    for (i = 0; i < 36; i++)
+        brickList[brickListCount++] = cLegoBrickUtils::CreateALegoBrick();
+
+    sInitGeneralStatic init(sInitCObject(0xe),
+                            sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f),
+                                             0.0f, 0.0f, 0),
+                            gLegoWheelModelFileNames[0]);
+    for (i = 0; i < 9; i++) {
+        init.modelFile = gLegoWheelModelFileNames[i];
+        for (int j = 0; j < 4; j++) {
+            wheelObjects[i][j] = new cGeneralStatic(9, &init);
+            wheelObjects[i][j]->InitialiseObject();
+            unsigned int &ctl = wheelObjects[i][j]->m_objControl;
+            ctl |= 0x400000;
+        }
+    }
+    InitialiseGrid();
+    cObject::InitialiseObject();
 }
 
 // ===========================================================================
@@ -125,7 +145,7 @@ eObjType::eObjType(int category)
 }
 
 // cBrickManager::ShutDownObject()  (OG 0x00401420, 0x6c bytes; PS2 0x002bdf40, vtable slot 7) -- run the cObject
-// base teardown and release the collision grid, then walk the 9x4 brickArray backwards, shutting each brick object
+// base teardown and release the collision grid, then walk the 9x4 wheelObjects backwards, shutting each brick object
 // down and deleting it; destroy the 36 owned bricks of brickList backwards and free the list.
 void cBrickManager::ShutDownObject()
 {
@@ -134,8 +154,8 @@ void cBrickManager::ShutDownObject()
     int i;
     for (i = 8; i >= 0; i--) {
         for (int j = 3; j >= 0; j--) {
-            brickArray[i * 4 + j]->ShutDownObject();
-            delete brickArray[i * 4 + j];
+            wheelObjects[i][j]->ShutDownObject();
+            delete wheelObjects[i][j];
         }
     }
     for (i = 35; i >= 0; i--)
@@ -260,10 +280,6 @@ int cBrickManager::ChangeBrickToNewUniqueBlock(int id, int rotation)
 //   golden   : (none)
 //   NEVER IMPLEMENTED -- absent from the compiled-obj label list, so it was declared-only in the lost file
 // ===========================================================================
-#include "WheelData.h"          // WheelData[41] @0x00570e08
-#include "GameControl.h"        // gTheGameManager
-#include "Secondaries.h"        // cSecondaryManager::m_carBuilder
-#include "CarBuilderManager.h"  // GetChassisIndexFromChassisName 0x0046a200
 // WRITTEN 2026-12-20 (fresh Tier-2 run from the OG slice + PS2 twin; the "declared-only" note above was about
 // the earlier reconstruction's obj, not the retail one, which holds this body between its two neighbours).
 // cBrickManager::ActivateANewBrick(int id, int rotation)  (OG 0x00401830, 0x343; PS2 0x002be4e0) -- take the
@@ -298,7 +314,7 @@ int cBrickManager::ActivateANewBrick(int id, int rotation)
             int j, k;
             for (j = 0; j < 9; j++) {
                 for (k = 0; k < 4; k++) {
-                    cLegoBrickObject *wheel = brickArray[j * 4 + k];
+                    cGeneralStatic *wheel = wheelObjects[j][k];
                     unsigned int *pf = &wheel->m_objControl;
                     unsigned int f = *pf;
                     if ((f & 8) != 8) {
@@ -358,7 +374,7 @@ int cBrickManager::ActivateANewBrick(int id, int rotation)
                     pos += gridPos;
                     pos += offset;
 
-                    cLegoBrickObject *wheel = brickArray[wheels->m_kind * 4 + k];
+                    cGeneralStatic *wheel = wheelObjects[wheels->m_kind][k];
                     wheel->SetPosition(pos);
                     if (k & 1)
                         wheel->SetOrientation(straight);
@@ -632,7 +648,7 @@ void cBrickManager::ClearBrickManager()
     // 9 x 4 grid: render-sleep every slot (the inlined cObjectControl::SetSleepingRender(1); PS2 nests 9/4)
     for (int i = 0; i < 9; i++) {
         for (int j = 0; j < 4; j++) {
-            cLegoBrickObject *brick = brickArray[i * 4 + j];
+            cGeneralStatic *brick = wheelObjects[i][j];
             unsigned int *pf = &brick->m_objControl;
             unsigned int f = *pf;
             if ((f & 8) != 8) {
@@ -1053,9 +1069,9 @@ static inline int GetChassisId(const sBrickCreationWrapper &car)
 void cBrickManager::StoreOutCarCreationData(int save)
 {
     Vector base = *escapeList[escapeCount - 1]->GetPosition();
-    m_creation.m_lead = escapeCount;
-    m_creation.m_f04 = 0x13;
-    sBrickCreationBrick *rec = m_creation.m_bricks;
+    m_creation[0].m_lead = escapeCount;
+    m_creation[0].m_f04 = 0x13;
+    sBrickCreationBrick *rec = m_creation[0].m_bricks;
     for (int i = 0; i < escapeCount; i++, rec++) {
         cLegoBrickObject *brick = escapeList[i];
         rec->pos = *brick->GetPosition();
@@ -1065,13 +1081,13 @@ void cBrickManager::StoreOutCarCreationData(int save)
     }
 
     int type;
-    sFileName name = *(sFileName *)uniqueBlocks->GetName(GetChassisId(m_creation), type);
-    m_creation.m_f08 = gTheGameManager.m_secondaryMgr->m_carBuilder->GetChassisIndexFromChassisName(name.name);
-    CalcCarBounds(&m_creation);
+    sFileName name = *(sFileName *)uniqueBlocks->GetName(GetChassisId(m_creation[0]), type);
+    m_creation[0].m_f08 = gTheGameManager.m_secondaryMgr->m_carBuilder->GetChassisIndexFromChassisName(name.name);
+    CalcCarBounds(m_creation);
 
     if (save != 0) {
         cFile file("Game Data\\Car Builder\\saved.ccd", kFileWrite, 0);   // 0x0053e1cc
-        file.Write(&m_creation, sizeof(m_creation));
+        file.Write(m_creation, sizeof(m_creation));
         file.CloseFile();
     }
 }

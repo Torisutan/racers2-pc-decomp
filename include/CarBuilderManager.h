@@ -90,7 +90,7 @@ public:
     int           m_subState;               // +0x0010 GetState's out-param
     int           m_i14;                    // +0x0014 zeroed by the ctor
     int           m_i18;                    // +0x0018
-    int           m_i1c;                    // +0x001c Initialise's second argument; m_mode is its bit
+    struct cFont *m_font;                   // +0x001c Initialise's font
     cBrickManager *m_brickMgr;              // +0x0020 the brick manager being built into
     cCarDisplay  *m_carDisplay;             // +0x0024
     int           m_numPreBuiltCars;        // +0x0028 LoadPreBuiltCars: per-world pre-built car ids...
@@ -121,6 +121,7 @@ public:
     void    GoBackToScrollingMenu();        // 0x00469630 (PS2 0x0026f9c0)
     void    DisableMenuItems();             // 0x004696e0 (PS2 0x0026fac0)
     void    Begin(int a, int b, int c);     // 0x00467ff0 (PS2 Begin__18cCarBuilderManagerFiii @0x26da20)
+    void    Initialise(struct cFont *font, int world);   // 0x00467ba0 (PS2 0x0026d3b0)
     void    LoadWheelModels();              // 0x00467de0 (PS2 LoadWheelModels__18cCarBuilderManagerFv @0x26d7c0)
     // 0x00467e50 -- the exact teardown complement of LoadWheelModels above: release the 14 stored wheel
     // models and free the table itself. **NAME IS OURS**: LR2.MAP has NO row here (the PS2 inlined this
@@ -134,6 +135,7 @@ public:
     // PC-ONLY outlined helper: clears the (+0x28 + +0x2c) car-list slots at +0x30 backward and zeroes both
     // counts. PS2 INLINES this as End's trailing loop, so there is no PS2 symbol — the name is [inferred].
     void    ClearPreBuiltCars();            // 0x00467f50
+    void    BuildScrollingMenu();           // 0x00468f40 (PS2 0x0026ef90)
     void    MakeTickMenuItem(int a, cScrollingMenu::sInitScrollingMenuItem &out);   // 0x00469450 (fill the tick-icon menu item)
     void    MakePreBuiltCarMenuItem(int a, int b, sBrickCreationWrapper *wrap, cScrollingMenu::sInitScrollingMenuItem &out);  // 0x004694b0
     void    MakeGarageCarMenuItem(int a, sBrickCreationWrapper *wrap, cScrollingMenu::sInitScrollingMenuItem &out);           // 0x00469530

@@ -28,12 +28,28 @@ struct cBrick;   // opaque
                          // (the former per-TU `cLegoBrickObject` was a second name for it).
 
 
+// The brick manager's spawn descriptor: the object record, then the four values cCarBuilderManager::Initialise
+// 0x00467ba0 stores at +0x34..+0x48 and the cBrickManager constructor reads back. Names [inferred].
+struct sInitBrickManager : sInitCObject {
+    int            worldMask;  // +0x34
+    Vector         gridPos;    // +0x38
+    sBCDGridVector dims;       // +0x44
+    sBCDGridVector originCell; // +0x48
+    sInitBrickManager(const sInitCObject &object, int worlds, const Vector &pos, const sBCDGridVector &size,
+                      const sBCDGridVector &centre)
+        : sInitCObject(object), worldMask(worlds), gridPos(pos), dims(size), originCell(centre) {}
+};
+
 // cBrickManager::sBrickBounds -- the integer AABB GetBrickBounds fills in. NESTED inside cBrickManager,
 // which is not a guess: the twin's mangling is
 // GetBrickBounds__13cBrickManagerFiiRC14sBCDGridVectorRQ213cBrickManager12sBrickBounds, and `Q2` is the
 // GNU-v2 nesting qualifier. Only the X and Z members are read by FlagCoveredBricks (hence
 // "BricksCoincideInXZ"); the Y pair is named by position and is [inferred].
 struct cBrickManager : cObject {
+    // Expanded at its only call site, cCarBuilderManager::Initialise (0x00467c57..0x00467d0c).
+    cBrickManager(sInitBrickManager &init)
+        : cObject(9, &init, 0), gridStepXZ(0.4f), gridStepY(0.16f), worldMask(init.worldMask), escapeReady(0),
+          gridPos(init.gridPos), originCell(init.originCell), dims(init.dims) {}
     virtual ~cBrickManager();
     struct sBrickBounds {
         int minX;   // +0x00
@@ -48,7 +64,7 @@ struct cBrickManager : cObject {
     // and dy by +0x5c before MoveThisBrick, so X and Z share a step and Y has its own. Names [inferred].
     float          gridStepXZ;         // +0x58
     float          gridStepY;          // +0x5c
-    int            field_60;           // +0x60  (unread by the bodies seen so far)
+    int            worldMask;          // +0x60  one bit per world whose bricks may be used (InitialiseObject) [inferred]
     // +0x64 -- the brick-LIST count that drives the brickList walk. NAMED 2026-08-01 from
     // FlagCoveredBricks, whose loop bound is `*(int *)(this + 100)`. DISTINCT from numActiveBricks at
     // +0x68 below; split out of the existing padding so nothing moves.
@@ -56,13 +72,14 @@ struct cBrickManager : cObject {
     int            numActiveBricks;    // +0x68  (# active bricks -> copied into escapeCount)
     cLegoBrickObject **brickList;     // +0x6c  (array of brick ptrs, indexed by currentBrickIndex)
     // +0x70 -- one grid coordinate per brick slot, walked in lockstep with brickList (the loop advances
-    // this by 4 and brickList by one pointer per iteration). 36 entries, matching brickArray[36] below.
+    // this by 4 and brickList by one pointer per iteration). 36 entries, matching the 36 bricks of brickList.
     sBCDGridVector brickGrid[(0x100 - 0x70) / 4];   // +0x70
     int            currentBrickIndex;  // +0x100
     // +0x104 -- the selected brick. Typed as the REAL brick class (every body reads cLegoBrickObject fields
     // through it: +0xb4 flags, +0xcc unique id, +0xd0 rotation; was the opaque `cBrick *` + casts).
     cLegoBrickObject *currentBrick;    // +0x104
-    cLegoBrickObject *brickArray[36]; // +0x108  (the 9x4 grid of active brick ptrs)
+    // +0x108 -- four wheel objects for each of the nine wheel models, as in cCarDisplay::m_wheels. Name [inferred].
+    cGeneralStatic *wheelObjects[9][4];
     int            fadingBrickIdx;     // +0x198  (index of the brick currently doing the fade effect; -1 = none)
     cLegoBrickObject *field_19c;       // +0x19c  the settled brick (SelectNextBrick stores the selection when its block type is 0); PositionCurrentBrickInBestPos skips the re-fade for it
     // +0x1a0 -- the cLegoUniqueBlocks database this manager builds against. NAMED 2026-08-01 from
@@ -72,7 +89,9 @@ struct cBrickManager : cObject {
     int            field_1a4;          // +0x1a4
     // +0x1a8 -- the creation wrapper StoreOutCarCreationData packs the build into (0x2f4 bytes, ends at +0x49c).
     // cCarBuilderManager::StoreBuildToSavedSlot copies it whole into gpGameData->m_savedCars. Name [inferred].
-    sCarCreationData m_creation;       // +0x1a8
+    // An array of one: Initialise 0x00467ba0 calls the vector constructor iterator for its bricks (0x00467ccf). VC6 only
+    // leaves that call standing inside another array's expanded iterator; a plain member's is expanded to nothing.
+    sCarCreationData m_creation[1];    // +0x1a8
     int            escapeReady;        // +0x49c (set to 1 once the escape list is built)
     int            escapeCount;        // +0x4a0
     cLegoBrickObject *escapeList[36];  // +0x4a4  (the built escape list; filled from currentBrick)

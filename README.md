@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **50.5 %** of game code bytes `###############...............`  
-Byte-identical: **76.9 %** of game functions `#######################.......`
+Byte-identical: **50.8 %** of game code bytes `###############...............`  
+Byte-identical: **77.1 %** of game functions `#######################.......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,551 (76.9 %) | 533,910 (50.5 %) |
+| Byte-identical with the original | 5,561 (77.1 %) | 536,256 (50.8 %) |
 | Reimplemented, accepted near-match | 116 | 32,078 |
-| Written, not yet byte-identical | 243 | 208,690 |
-| Not yet written | 1,305 | 281,948 |
+| Written, not yet byte-identical | 240 | 207,372 |
+| Not yet written | 1,298 | 280,920 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 20 / 0 / 19
-- PS2 functions paired with their PC counterpart: 3,432
+- PS2 functions paired with their PC counterpart: 3,431
 
 <details><summary>Per source file</summary>
 
@@ -66,10 +66,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/LOMBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/SandyBonusGame.cpp` | 27/29 | 88.9 % |
 | `src/boulder/BoulderSpitter.cpp` | 8/8 | 100.0 % |
-| `src/brick/BrickBuilder.cpp` | 42/49 | 60.6 % |
+| `src/brick/BrickBuilder.cpp` | 43/49 | 67.9 % |
 | `src/brick/BrickCollision.cpp` | 10/10 | 100.0 % |
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
-| `src/brick/LegoBrickUtils.cpp` | 4/4 | 100.0 % |
+| `src/brick/LegoBrickUtils.cpp` | 10/10 | 100.0 % |
 | `src/brick/LegoBricks.cpp` | 20/21 | 82.6 % |
 | `src/builder/BuilderCommon.cpp` | 80/82 | 79.2 % |
 | `src/builder/CarDisplay.cpp` | 12/12 | 100.0 % |
@@ -85,7 +85,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/LegoCarBricks.cpp` | 40/44 | 75.9 % |
 | `src/car/LegoWheel.cpp` | 27/29 | 50.2 % |
 | `src/car/Wheel.cpp` | 19/20 | 56.5 % |
-| `src/carbuilder/CarBuilderManager.cpp` | 78/80 | 70.6 % |
+| `src/carbuilder/CarBuilderManager.cpp` | 79/81 | 71.7 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 32/34 | 76.0 % |
 | `src/checkpoint/CheckPoint.cpp` | 28/34 | 45.7 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 25/25 | 100.0 % |
@@ -106,10 +106,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScOBBox.cpp` | 9/12 | 67.8 % |
 | `src/collision/ScPhysics.cpp` | 2/3 | 23.8 % |
 | `src/collision/ScShape.cpp` | 8/11 | 32.9 % |
-| `src/collision/ScShell.cpp` | 10/13 | 22.9 % |
+| `src/collision/ScShell.cpp` | 11/13 | 53.6 % |
 | `src/collision/ScSphere.cpp` | 4/5 | 61.2 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
-| `src/collision/ScTriangle.cpp` | 10/14 | 19.4 % |
+| `src/collision/ScTriangle.cpp` | 11/14 | 20.7 % |
 | `src/control/ControlGeneric.cpp` | 23/30 | 33.1 % |
 | `src/control/ControlInterface.cpp` | 8/8 | 100.0 % |
 | `src/control/SecondaryControls.cpp` | 9/11 | 35.5 % |

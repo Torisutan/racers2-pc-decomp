@@ -157,6 +157,7 @@ static sBuilderLightDesc CarBuilderDirLightInit[3] = {   // 0x005714e8  its thre
 #include "UniqueBlocks.h"   // cLegoUniqueBlocks::GetBrickScale/GetBrickOriIndex/GetBrickOffset
 #include "BuilderCommon.h"  // cScrollingMenu (the menu @+0x490) + sScrollingMenuItem
 #include "BrickBuilder.h"   // cBrickManager::DeselectCurrentBrick (the held brick @+0x20)
+#include "CarBuilderOverlays.h"   // CarBuilderProps, NumCarBuilderProps
 #include "NPCText.h"        // cNPCTextManager::StartNPCText (0x0045faf0)
 #include "GameData.h"       // gpGameData @0x0053e3bc — LoadPreBuiltCars reads the saved-car records
                             // + gpRaceData @0x0053e3c0 — SetUpMiniFig reads the saved appearance record
@@ -166,6 +167,27 @@ static sBuilderLightDesc CarBuilderDirLightInit[3] = {   // 0x005714e8  its thre
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 // placement new comes from include/CollisionSystem.h (included below); do not redefine it here.
 // 0x00554490: was `g_npcTextMgr` here, a second symbol on NPCText.h's g_npcTextMgr (included above).
+
+// cCarBuilderManager::Initialise(cFont*, int)  (OG 0x00467ba0, 0x1f8 bytes; PS2 0x0026d3b0) -- make the brick manager
+// and the car display, then build the screen graphics and the scrolling menu.
+void cCarBuilderManager::Initialise(cFont *font, int world)
+{
+    if (world == -1)
+        m_mode = -1;
+    else
+        m_mode = 1 << world;
+    m_font = font;
+    LoadWheelModels();
+
+    sInitBrickManager init(2, m_mode, CarBuilderCarPosition, CarBuilderGridSize, CarBuilderGridCentre);
+    m_brickMgr = new cBrickManager(init);
+    m_brickMgr->InitialiseObject();
+    m_carDisplay = new cCarDisplay(m_brickMgr->uniqueBlocks);
+    m_carDisplay->Initialise();
+    m_overlays.Build(CarBuilderProps, NumCarBuilderProps);
+    BuildScrollingMenu();
+    m_iconTexture = gpRenderer->LoadTexture("Game Data\\Frontend\\Ch Builder Bits\\blue_peg_tile.tga", 0, -1, 1, 1);
+}
 
 // cCarBuilderManager::LoadWheelModels()  (OG 0x00467de0, 0x66; PS2 LoadWheelModels__18cCarBuilderManagerFv
 // @0x26d7c0) -- allocate the 0x38-byte stored-wheel-model table (@+0x27e0) from the high heap, then walk the
@@ -495,7 +517,7 @@ void cCarBuilderManager::StoreBuildToSavedSlot(int slot)
     } else {
         rec += slot;
     }
-    *rec = m_brickMgr->m_creation;
+    *rec = m_brickMgr->m_creation[0];
 }
 
 // cCarBuilderManager::GetStoredWheelModel(int)  (OG 0x00467ea0, 0x10 bytes)

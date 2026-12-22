@@ -191,6 +191,34 @@ struct scBoundingVolume {
     float  radius;            // +0x00
     Vector min;               // +0x04
     Vector max;               // +0x10
+    // The box between two corners, and the radius of the sphere round the origin that holds it: expanded in
+    // cCollisionShell::ResetBoundingBox 0x004d7910 and in the terrain constructor 0x004d7be0.
+    scBoundingVolume(const Vector &low, const Vector &high)
+    {
+        max = high;
+        min = low;
+        Vector centre = high;
+        centre += min;
+        centre *= 0.5f;
+        Vector half = high;
+        half -= min;
+        half *= 0.5f;
+        float farthest = -1000000.0f;
+        Vector corners[8] = {
+            Vector(-1.0f, -1.0f, -1.0f), Vector(1.0f, -1.0f, -1.0f), Vector(-1.0f, 1.0f, -1.0f), Vector(1.0f, 1.0f, -1.0f),
+            Vector(-1.0f, -1.0f, 1.0f), Vector(1.0f, -1.0f, 1.0f), Vector(-1.0f, 1.0f, 1.0f), Vector(1.0f, 1.0f, 1.0f)
+        };
+        for (int i = 0; i < 8; i++) {
+            Vector corner = centre;
+            corner.x += half.x * corners[i].x;
+            corner.y += half.y * corners[i].y;
+            corner.z += half.z * corners[i].z;
+            float distance = corner.Dot(corner);
+            if (distance > farthest)
+                farthest = distance;
+        }
+        radius = (float)sqrt(farthest);
+    }
     scBoundingVolume() {
         radius = 0; max.z = 0; min.z = 0; max.y = 0; min.y = 0; max.x = 0; min.x = 0;
     }
