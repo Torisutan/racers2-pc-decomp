@@ -119,7 +119,7 @@ void cPS2Renderer::FlushRenderStates()
     cachedVShader  = 0;
     cachedStreamVB = 0;
 
-    if (pDevice != 0) {
+    if (pDevice) {
         SetRenderState(8, field_c626c);
         SetRenderState(9, 2);
         SetRenderState(0x2f, 0);
@@ -132,7 +132,7 @@ void cPS2Renderer::FlushRenderStates()
             SetRenderState(0x1a, 0);
         else
             SetRenderState(0x1a, g_screenSize->ditherEnable);
-        SetRenderState(0x16, field_80c != 0 ? 2 : 3);
+        SetRenderState(0x16, GetCullMode());
         SetRenderState(0x28, 0);
         SetRenderState(0x1d, 0);
         SetRenderState(0x10, 0);
@@ -162,14 +162,14 @@ void cPS2Renderer::FlushRenderStates()
         SetRenderState(0x97, 0);
         SetRenderState(0x98, 0);
         SetRenderState(0x8b, field_24598);
-        if (presentParameters.MultiSampleType != 0)
+        if (presentParameters.MultiSampleType)
             SetRenderState(0xa1, 1);
         SetTexCoordTransformStages(1);
         SetZBuffer(1);
         SetTransparency(0);
-        ResetTextureStages();
-        SetRenderPipeline(eRenderPipeline(0));
     }
+    ResetTextureStages();
+    SetRenderPipeline(eRenderPipeline(0));
 }
 
 // [inferred] Cotangent of a half view angle; both projection scales go through it.
@@ -205,7 +205,7 @@ void cPS2Renderer::SetProjectionMatrix(float scale, float fovX, float fovY, floa
         transforms.projection._44 = 1.0f;
     }
 
-    SetRenderState(D3DRS_CULLMODE, field_80c != 0 ? D3DCULL_CW : D3DCULL_CCW);
+    SetRenderState(D3DRS_CULLMODE, GetCullMode());
     transforms.projectedPixelScale = transforms.projection._11 * (400.0f * ((float)(unsigned int)g_screenSize->w / 640.0f));
     if (field_80c == 1)
         transforms.projection._11 *= -1.0f;
@@ -2353,7 +2353,7 @@ void cPS2Renderer::SetRenderPipeline(eRenderPipeline pipeline)
         FlushParticles();
         particleVB->Unlock();
         SetRenderState(D3DRS_LIGHTING, 1);
-        SetRenderState(D3DRS_CULLMODE, field_80c != 0 ? D3DCULL_CW : D3DCULL_CCW);
+        SetRenderState(D3DRS_CULLMODE, GetCullMode());
         break;
     case 7:
         SetRenderState(D3DRS_SPECULARENABLE, 0);
@@ -2363,7 +2363,7 @@ void cPS2Renderer::SetRenderPipeline(eRenderPipeline pipeline)
         PrepareMovieTexture(-1);
         break;
     case 8:
-        SetRenderState(D3DRS_CULLMODE, field_80c != 0 ? D3DCULL_CW : D3DCULL_CCW);
+        SetRenderState(D3DRS_CULLMODE, GetCullMode());
         SetRenderState(D3DRS_LIGHTING, 1);
         field_c7a24 = -1;
         break;
@@ -2372,7 +2372,7 @@ void cPS2Renderer::SetRenderPipeline(eRenderPipeline pipeline)
         SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
         break;
     case 10:
-        SetRenderState(D3DRS_CULLMODE, field_80c != 0 ? D3DCULL_CW : D3DCULL_CCW);
+        SetRenderState(D3DRS_CULLMODE, GetCullMode());
         SetZBuffer(1);
         break;
     case 11:
@@ -2390,7 +2390,7 @@ void cPS2Renderer::SetRenderPipeline(eRenderPipeline pipeline)
         SetRenderState(D3DRS_STENCILREF, ++stencilRef);
         break;
     case 13:
-        SetRenderState(D3DRS_CULLMODE, field_80c != 0 ? D3DCULL_CW : D3DCULL_CCW);
+        SetRenderState(D3DRS_CULLMODE, GetCullMode());
         SetRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
         break;
     }
@@ -2409,7 +2409,7 @@ void cPS2Renderer::RenderShadowVolume(int count)
     if (field_c7ec8 == 0)
         SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_DECR);
     g_particleDrawResult = pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, count, 0, count >> 1);
-    SetRenderState(D3DRS_CULLMODE, field_80c != 0 ? D3DCULL_CW : D3DCULL_CCW);
+    SetRenderState(D3DRS_CULLMODE, GetCullMode());
     if (field_c7ec8 == 0)
         SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_INCR);
 }

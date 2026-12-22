@@ -877,6 +877,8 @@ void cCarBuilderManager::DisableMenuItems()
 #include "PoolConstants.h"
 #include <math.h>
 
+#define MAX(a, b)   (((a) > (b)) ? (a) : (b))   // [inferred], as in FlameTrail.cpp
+
 // cCarBuilderManager::UpdateCameras(float)  (OG 0x00469c50, 0x36c; PS2
 // UpdateCameras__18cCarBuilderManagerFf 0x270450) -- body-confirmed. Reposition both builder cameras.
 //
@@ -894,73 +896,72 @@ void cCarBuilderManager::DisableMenuItems()
 // (car + look-offset); the orbit camera walks a 30-unit circle around ThreeDCameraCircleCentre using the
 // angle at +0x27b0, aimed at car + ThreeDCameraTargetOffset. Finally the orbit angle advances by
 // +0x27b4 * dt.
+// Not matched (97.8 %): same 224 instructions, a few near the end in another order.
 void cCarBuilderManager::UpdateCameras(float dt)
 {
-    float wide = g_one52f2d0;
-    float lift = g_zero52f2f0;
-    float deep = g_one52f2d0;
-
-    Vector look;
+    float xScale = 1.0f;
+    float zScale = 1.0f;
+    float height = 0.0f;
     Vector car;
-    if ((m_subState & 4) == 0) {
-        look = TopDownCameraLookOffsetDisplay;
-        car  = CarDisplayCarPosition;
-        sBrickCreationWrapper *disp = m_carDisplay->m_car;
-        if (disp != 0) {
-            wide = g_one52f2d0;
-            if (-1 < m_i30) {
-                int k;
-                if (m_i30 < m_numPreBuiltCars)
-                    k = FirstCarsPerWorld[m_world] + m_i30;
-                else
-                    k = 0x25;
-                if (g_thousandth530658 < CarDisplayInfo[k * 2])
-                    wide = g_one52f2d0 / CarDisplayInfo[k * 2];
-            }
-            float x = -disp->m_boundsMin.x;
-            if (x < disp->m_boundsMax.x)
-                x = disp->m_boundsMax.x;
-            deep = wide;
-            if (g_2p2_53298c < x)
-                deep = x * g_recip2p2_532988 * wide;
-            float z = disp->m_boundsMax.z - disp->m_boundsMin.z;
-            if (g_6_532984 < z)
-                wide = z * g_recip6_530f94 * wide;
-            lift = (disp->m_boundsMin.z + disp->m_boundsMax.z) * g_half52f408 + g_fifth52f6e4;
-            if (deep < g_one52f2d0)
-                deep = g_one52f2d0;
-            if (wide < g_one52f2d0)
-                wide = 1.0f;
-        }
-    } else {
-        car  = CarBuilderCarPosition;
+    Vector look;
+    if (m_subState & 4) {
+        car = CarBuilderCarPosition;
         look = TopDownCameraLookOffsetBuild;
-        wide = 1.2f;
+        zScale = 1.2f;
+    } else {
+        car = CarDisplayCarPosition;
+        look = TopDownCameraLookOffsetDisplay;
+        sBrickCreationWrapper *display = m_carDisplay->m_car;
+        if (display) {
+            if (m_i30 > -1) {
+                int index;
+                if (m_i30 >= m_numPreBuiltCars)
+                    index = 37;
+                else
+                    index = FirstCarsPerWorld[m_world] + m_i30;
+                float size = CarDisplayInfo[index * 2];
+                if (size > 0.001f)
+                    xScale *= 1.0f / size;
+            }
+            zScale = xScale;
+            float x = MAX(display->m_boundsMax.x, -display->m_boundsMin.x);
+            if (x > 2.2f) {
+                x *= 1.0f / 2.2f;
+                xScale *= x;
+            }
+            float depth = display->m_boundsMax.z - display->m_boundsMin.z;
+            if (depth > 6.0f) {
+                depth *= 1.0f / 6.0f;
+                zScale *= depth;
+            }
+            height = (display->m_boundsMin.z + display->m_boundsMax.z) * 0.5f + 0.2f;
+        }
     }
-
-    Vector at;
-    at.x = car.x + look.x;
-    at.y = car.y + look.y;
-    at.z = car.z + look.z + lift;
-    Vector eye;
-    eye.x = look.x + car.x + TopDownCameraOffset.x * deep;
-    eye.y = car.y + TopDownCameraOffset.y * deep + look.y;
-    eye.z = deep * TopDownCameraOffset.z + car.z + at.z;
+    if (xScale < 1.0f)
+        xScale = 1.0f;
+    if (zScale < 1.0f)
+        zScale = 1.0f;
+    Vector offset = TopDownCameraOffset;
+    offset *= xScale;
+    Vector eye = car;
+    eye += offset;
+    Vector lookAt = look;
+    lookAt.z += height;
+    eye += lookAt;
+    Vector at = car;
+    at += lookAt;
     m_cameras[0]->PointAtThereFromHere(eye, at, TopDownCameraUpDir);
 
-    float c = (float)cos(m_orbitAngle);
-    float s = (float)sin(m_orbitAngle);
-    Vector orbit;
-    orbit.x = car.x + (c * g_30_532924 + ThreeDCameraCircleCentre.x) * wide;
-    orbit.y = car.y + (ThreeDCameraCircleCentre.y + g_zero52f2f0) * wide;
-    orbit.z = car.z + (s * g_30_532924 + ThreeDCameraCircleCentre.z) * wide;
-    Vector target;
-    target.x = car.x + ThreeDCameraTargetOffset.x;
-    target.y = car.y + ThreeDCameraTargetOffset.y;
-    target.z = car.z + ThreeDCameraTargetOffset.z;
+    Vector circle((float)cos(m_orbitAngle) * 30.0f, 0.0f, (float)sin(m_orbitAngle) * 30.0f);
+    circle += ThreeDCameraCircleCentre;
+    circle *= zScale;
+    Vector orbit = car;
+    orbit += circle;
+    Vector target = car;
+    target += ThreeDCameraTargetOffset;
     m_cameras[1]->PointAtThereFromHere(orbit, target, ThreeDCameraUpDir);
 
-    m_orbitAngle = dt * m_orbitRate + m_orbitAngle;
+    m_orbitAngle += m_orbitRate * dt;
 }
 
 // cCarBuilderManager::~cCarBuilderManager()  (OG 0x00467b80, 0x1b bytes; PS2 0x0026d340)

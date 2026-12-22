@@ -451,6 +451,10 @@ struct cPS2Renderer : cRenderer {
     // [inferred] An inline read: DrawCommitGeometry 0x004e6063 has the device in a register before it works out the
     // arguments of CreateVertexBuffer, one of them a virtual call, and does not read the member again after it.
     IDirect3DDevice8 *GetDevice() const { return pDevice; }
+    // [inferred] Owner-approved 2026-12-22. Which side to cull; the same expression stands at seven places in
+    // Rendering.cpp, and only with it as an inline does FlushRenderStates 0x004adba0 run out of VC6's inline budget
+    // at the call where retail does.
+    DWord GetCullMode() const { return field_80c != 0 ? D3DCULL_CW : D3DCULL_CCW; }
     DWord GetStageFactorColour();                         // 0x004dff90
     DWord GetInverseStageFactorColour();                  // 0x004dffa0
     void SetRenderState(DWord state, DWord value);
