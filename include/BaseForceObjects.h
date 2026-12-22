@@ -54,6 +54,8 @@ struct cPassiveForceObject {
     virtual ~cPassiveForceObject() {}   // slot 0 (??_G PC 0x0044b3b0)
     cMaterialPoint pts[2];           // +0x04..+0x5b  (2 contact records, stride 0x2c)
     Vector         m_force;         // +0x5c..+0x67  world-space force sent to the contact bodies
+    // Name and TU from LR2.MAP (Base Force Objects.cpp, PS2 .rodata 0x003878f0). RespondToCollisions 0x004e6ad0 reads it.
+    static const float m_MaxContactNormalSpeed;   // 0x005368dc  0.3f
     cPassiveForceObject();           // 0x004cd7c0
     int ForceObjectIsSleeping();   // 0x004cd820 (PS2 0x212410) -- both contact bodies asleep?
     // Push this object's stored force (@+0x5c) into both contacted bodies as linear force + torque.
