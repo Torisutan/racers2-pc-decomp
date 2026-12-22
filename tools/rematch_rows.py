@@ -249,6 +249,7 @@ def body_is_clean(src, label, pc):
         s, e = VS.find_definition(text, label, None, pc)
     except SystemExit as ex:
         return None, f"definition not found: {ex}"
+    text = A.blank_approved(src, text)      # owner-approved asm blocks; offsets stay valid
     # the auditor's OWN patterns + comment stripping, so this check and the ratchet cannot drift apart
     hits = [f"{k}: {line.strip()[:100]}" for line in A.strip_comments(text[s:e]).split("\n")
             for k in A.line_kinds(line)]

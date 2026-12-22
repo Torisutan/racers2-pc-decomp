@@ -182,7 +182,7 @@ def main():
         if not os.path.exists(p):
             continue
         raw = open(p, encoding='utf-8', errors='replace').read()
-        text = A.strip_comments(raw)
+        text = A.blank_approved(src, A.strip_comments(raw))
         funcs = functions_of(text)
         lines = text.split('\n')
         raw_lines = raw.split('\n')

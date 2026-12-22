@@ -78,6 +78,29 @@ APPROVED_ASM = {
     'include/FMemclear.h': '17.12.2026 user OK: LR2.MAP fmemclear__FPvi multidef header inline (jecxz-guarded rep stosd/stosb, zero fill)',
 }
 
+# USER-APPROVED asm inside NAMED FUNCTIONS of a normal source file: {file: (text the block must contain, functions)}.
+# Only an __asm block with that text, in one of those functions, is skipped; everything else in the file is judged.
+APPROVED_ASM_FUNCS = {
+    # 22.12.2026 user OK ("do it, asm helper?"): the x86 cycle counter has no C++ form in VC6 (rdtsc-asm-timer)
+    'src/timing/Timing.cpp': ('rdtsc', ('ReadTSC', 'cMDTimer::StartTiming', 'cMDTimer::StopTiming')),
+}
+
+
+def blank_approved(rel, text):
+    """`text` of file `rel` with its approved __asm blocks blanked; length and line numbers stay the same."""
+    need, names = APPROVED_ASM_FUNCS.get(rel.replace('\\', '/'), (None, ()))
+    for name in names:
+        for m in re.finditer(r'^\w[^\n;{}()]*?(?<![\w:])' + re.escape(name) + r'\s*\([^;{}]*\)\s*\{', text, re.M):
+            depth, end = 1, m.end()
+            while end < len(text) and depth:
+                depth += {'{': 1, '}': -1}.get(text[end], 0)
+                end += 1
+            body = re.sub(r'__asm\s*\{[^{}]*\}',
+                          lambda b: re.sub(r'[^\n]', ' ', b.group(0)) if re.search(r'\b' + need + r'\b', b.group(0)) else b.group(0),
+                          text[m.end():end])
+            text = text[:m.end()] + body + text[end:]
+    return text
+
 
 def _is_addr(lit):
     # A power of two is a flag bit (m_objControl |= 0x400000) and a whole-MB value is a size
@@ -125,7 +148,7 @@ def scan(paths):
                 if rel in APPROVED_ASM:
                     continue
                 try:
-                    t = strip_comments(open(p, encoding='utf-8', errors='replace').read())
+                    t = blank_approved(rel, strip_comments(open(p, encoding='utf-8', errors='replace').read()))
                 except OSError:
                     continue
                 for i, line in enumerate(t.split('\n'), 1):

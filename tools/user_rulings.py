@@ -81,6 +81,21 @@ RULINGS = [
             "tools/user_rulings.py": ['"id": "scsphere-copy-asm"'],
         },
     },
+    {
+        "id": "rdtsc-asm-timer",
+        "date": "22.12.2026 (\"do it, asm helper?\")",
+        "ruling": "ReadTSC 0x004b2c00, cMDTimer::StartTiming 0x004b2b90 and cMDTimer::StopTiming 0x004b2bc0 keep their "
+                  "inline-asm bodies: they read the x86 cycle counter (rdtsc), which VC6 C++ cannot express, and all three "
+                  "are byte-identical with it. Each retail body has its own rdtsc block (StartTiming and StopTiming do not "
+                  "call ReadTSC), so there is no single shared helper. Sixth approved asm exception; it covers these three "
+                  "functions only, not the rest of Timing.cpp.",
+        "pins": {
+            "src/timing/Timing.cpp": ["__asm", "rdtsc", "unsigned __int64 ReadTSC()", "void cMDTimer::StartTiming()",
+                                      "unsigned __int64 cMDTimer::StopTiming()"],
+            "tools/audit_no_asm_raw.py": ["'src/timing/Timing.cpp': ('rdtsc',"],
+            "tools/user_rulings.py": ['"id": "rdtsc-asm-timer"'],
+        },
+    },
 ]
 
 
