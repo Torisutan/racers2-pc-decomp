@@ -9898,6 +9898,7 @@
 [4827168, "src/loadworld/LoadWorld.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T06:11:22", null]
 [4828688, "src/loadworld/LoadWorld.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/loadworld/LoadWorld.cpp:192 cLegoWorld", "2026-11-27T09:05:49", null]
 [4828688, "src/loadworld/LoadWorld.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T13:44:17", null]
+[4828800, "src/loadworld/LoadWorld.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-22T22:13:27", null]
 [4829472, "src/loadworld/LoadWorld.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/loadworld/LoadWorld.cpp:158 cLegoWorld::ShutDownObject", "2026-11-27T09:05:49", null]
 [4829472, "src/loadworld/LoadWorld.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T13:44:18", null]
 [4829584, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/loadworld/LoadWorld.cpp:71 ((sLayerInfo *)((char *)this + 0x32f4))[WI(0x32f0)].name = name;"]

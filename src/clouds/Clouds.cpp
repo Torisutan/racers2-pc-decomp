@@ -4,6 +4,8 @@
 #include "MathsConstants.h"
 #include "Renderer.h"
 #include "Camera.h"       // gCurrentCamera
+#include "Random.h"
+#include <math.h>
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -22,6 +24,70 @@ cClouds::cClouds(sInitClouds &init) : cObject(9, &init, 0), m_clouds(0), tex1e0(
     for (int i = 0; i < 3; i++) {
         m_init.m_layerClouds[i] = FloatToInt(m_init.m_layerClouds[i] * density);
         m_numClouds += m_init.m_layerClouds[i];
+    }
+}
+
+// [inferred] A draw between two limits. The PS2 evaluates both limits first and calls GetScaledRand(high - low).
+static inline float RandomBetween(float low, float high)
+{
+    return low + cRandomWrapper::GetRandomWrapper()->a1.GetScaledRand(high - low);
+}
+
+// cClouds::InitialiseObject()  (OG 0x0046aab0, 0x3aa; PS2 0x2f5470) -- load the two textures and scatter the clouds. All
+// layers drift roughly the same way: one direction for the world, plus up to 0.35 * PI for each layer.
+// NOT matched. Retail calls cRandqfloat::rand 0x0043bcb0 for the two directions and expands it for every cloud, so rand is a
+// header inline there (LR2.MAP: multidef) and the inline budget decides; Random.h only declares it.
+void cClouds::InitialiseObject()
+{
+    cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+    float windAngle = random->GetNonCriticalRandFloat(PI + PI);
+    float maxWidth = m_init.m_maxWidth;
+    float maxHeight = m_init.m_maxHeight;
+    float minWidth = m_init.m_maxWidth - m_init.m_maxWidth * 0.125f;
+    float minHeight = m_init.m_maxHeight - m_init.m_maxHeight * 0.125f;
+
+    cObject::InitialiseObject();
+    if (m_init.m_textures[0].name[0] != 0)
+        tex1e0 = gpRenderer->LoadTexture(m_init.m_textures[0].name, 0, -1, 1, 1);
+    if (m_init.m_textures[1].name[0] != 0)
+        tex1e4 = gpRenderer->LoadTexture(m_init.m_textures[1].name, 0, -1, 1, 1);
+
+    m_clouds = new cCloud[m_numClouds];
+    cCloud *cloud = m_clouds;
+    for (int i = 0; i < 3; i++) {
+        random = cRandomWrapper::GetRandomWrapper();
+        float angle = windAngle + random->GetNonCriticalRandFloat(PI * 0.35f);
+        float sine = (float)sin(angle);
+        float cosine = (float)cos(angle);
+        for (int j = 0; j < m_init.m_layerClouds[i]; j++) {
+            random = cRandomWrapper::GetRandomWrapper();
+            float speed = m_init.m_layerSpeed[i] + (random->GetNonCriticalRandFloat(m_init.m_layerSpeed[i] * 0.25f) - 0.125f);
+            Vector velocity(sine * speed, 0.0f, cosine * speed);
+            cloud->m_width = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(minWidth, maxWidth);
+            cloud->m_height = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(minHeight, maxHeight);
+            cloud->m_pos = Vector(RandomBetween(-m_init.m_halfWidth, m_init.m_halfWidth), m_init.m_layerHeight[i],
+                                  RandomBetween(-m_init.m_halfWidth, m_init.m_halfWidth));
+            cloud->m_vel = velocity;
+            cloud->m_layer = m_init.m_layerOpacity[i];
+            cloud->m_quad.m_mode = m_init.m_additive ? 6 : 2;
+            cPolygonVertex *vertex = cloud->m_quad.m_vertices;
+            cBGRA colour(0xffffffff);
+            vertex[0].m_colour = colour;
+            vertex[1].m_colour = colour;
+            vertex[2].m_colour = colour;
+            vertex[3].m_colour = colour;
+            cTextureRect rect(j & 1 ? tex1e0 : tex1e4);
+            cloud->m_quad.m_texture = rect.m_handle;
+            vertex[0].m_uv[0].u = rect.m_uv[0].u;
+            vertex[1].m_uv[0].u = rect.m_uv[1].u;
+            vertex[2].m_uv[0].u = rect.m_uv[0].u;
+            vertex[3].m_uv[0].u = rect.m_uv[1].u;
+            vertex[0].m_uv[0].v = rect.m_uv[0].v;
+            vertex[1].m_uv[0].v = rect.m_uv[0].v;
+            vertex[2].m_uv[0].v = rect.m_uv[1].v;
+            vertex[3].m_uv[0].v = rect.m_uv[1].v;
+            cloud++;
+        }
     }
 }
 

@@ -27,10 +27,10 @@ Byte-identical: **83.3 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,008 (83.3 %) | 688,586 (65.2 %) |
+| Byte-identical with the original | 6,009 (83.3 %) | 689,245 (65.2 %) |
 | Reimplemented, accepted near-match | 75 | 55,447 |
 | Written, not yet byte-identical | 111 | 133,021 |
-| Not yet written | 1,021 | 179,572 |
+| Not yet written | 1,020 | 178,913 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -179,7 +179,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/list/IntrusiveList.cpp` | 9/10 | 67.6 % |
 | `src/loadingscreens/LoadingScreens.cpp` | 21/21 | 100.0 % |
 | `src/loadworld/Layers.cpp` | 6/6 | 100.0 % |
-| `src/loadworld/LoadWorld.cpp` | 43/43 | 100.0 % |
+| `src/loadworld/LoadWorld.cpp` | 44/44 | 100.0 % |
 | `src/localisation/LocalisationStrings.cpp` | 10/10 | 100.0 % |
 | `src/magnatrack/MagnaTrack.cpp` | 17/17 | 100.0 % |
 | `src/main/main.cpp` | 10/10 | 100.0 % |

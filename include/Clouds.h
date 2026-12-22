@@ -19,7 +19,7 @@
 // reads every one of them except m_unk64.
 struct sInitClouds : sInitCObject {
     int       m_layerClouds[3];    // +0x034  clouds in each layer
-    float     m_layerSpeed[3];     // +0x040  speed along the wind, less up to a quarter
+    float     m_layerSpeed[3];     // +0x040  speed along the wind, plus up to a quarter
     float     m_layerHeight[3];    // +0x04c
     float     m_maxWidth;          // +0x058
     float     m_maxHeight;         // +0x05c
@@ -66,6 +66,7 @@ struct cClouds : cObject {
     // 0x0046af00 (slot 6; PS2 UpdateObject__7cCloudsFf 0x2f59f0) -- drift every cloud record by its velocity
     // and wrap x/z back into [-halfWidth, +halfWidth]. Always returns 0.
     int  UpdateObject(float dt);  // 0x0046af00
+    void InitialiseObject();      // 0x0046aab0 (PS2 0x2f5470)
     void ShutDownObject();        // 0x46aea0
     void Render();                // 0x0046afd0 (PS2 0x2f5ae0)
     virtual ~cClouds();           // 0x46aaa0 (+ compiler-generated ??_G 0x46aa80; vtable 0x005329ac)

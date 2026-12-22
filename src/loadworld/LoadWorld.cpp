@@ -492,7 +492,11 @@ void cLegoRacer2Application::SaveConfigFile()
     cFileCat::GetFileCat()->SetMounted(1, 0);
 }
 
+#include <stdio.h>          // sprintf
 #include <string.h>
+#include "FMemcpy.h"
+#include "InitCObject.h"    // cObjectControl, the control word of a world file record
+#include "Renderer.h"       // gpRenderer -- the detail level
 #pragma intrinsic(strcmp, memcpy)
 
 // cLayerManager::GetLayerMask [declared-only] -- the body moved to src/loadworld/Layers.cpp at t1263
@@ -500,6 +504,86 @@ void cLegoRacer2Application::SaveConfigFile()
 // `GetLayerMask__13cLayerManagerFRC8String24R10cLayerMask (func,global) found in Layers.cpp`, and a
 // (func,global) symbol is out-of-line in exactly ONE compiland. This TU keeps only the CALLS, which
 // resolve through the declaration in LoadWorld.h:17.
+
+// cLegoWorld::InitialiseObject()  (OG 0x0049ae80, 0x293 bytes; PS2 0x0026a450) -- load the world file in one go, keep
+// the object records this machine wants (no "cAIQuad", no detail objects at detail level 0 and 1) and create the
+// layer manager from its own record. The objects themselves are spawned later, layer by layer (LoadLayerMask).
+void cLegoWorld::InitialiseObject()
+{
+    if ((m_objControl & 0x800000) == 0) {
+        int listSize = cApplication::GetApp()->GetMaxcObjects() * sizeof(cObject *);
+        m_objects = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(listSize, "cObject Pointer List");
+        m_initOrder = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(listSize, "cObject Pointer sorted List");
+    }
+    cObject::InitialiseObject();
+
+    void *layerData = 0;
+    cFile file(m_fileName.name, (FileAccessType)0, 0);
+    int fileSize = file.Size();
+    static char LoadingMessage[256];   // 0x0057865c
+    sprintf(LoadingMessage, "Loading world %s", m_fileName.name);
+    char *buffer = (char *)cMemorySystem::GetMemorySys()->GetMemory(fileSize, LoadingMessage);
+    file.Read(buffer, fileSize, 1);
+
+    // First pass: flag24 marks the records to leave out. The file starts with two ints. Nothing reads the two sizes;
+    // retail computes them all the same.
+    char *data = buffer + 8;
+    int   keptSize = 0;
+    int   skippedSize = 0;
+    char *end = buffer + fileSize;
+    while (data < end) {
+        sWorldObjectHeader *header = (sWorldObjectHeader *)data;
+        data += sizeof(sWorldObjectHeader);
+        int size = *(int *)data;
+        data += sizeof(int);
+        cObjectControl *control = (cObjectControl *)data;
+        data += size;
+        int skip = 0;
+        if (strcmp(header->m_className.d, "cAIQuad") == 0)
+            skip = 1;
+        else if (control->flags26_27 != 0 && gpRenderer->m_detailLevel <= 1)
+            skip = 1;
+        if (skip == 1) {
+            control->flag24 = 1;
+        } else {
+            control->flag24 = 0;
+            keptSize += size + 0x24;
+        }
+    }
+
+    // Second pass: copy the others, packed, and remember where each one starts.
+    m_recordBuffer = (sWorldObjectRecord *)cMemorySystem::GetMemorySys()->GetMemoryHigh(fileSize, LoadingMessage);
+    char               *dest = (char *)m_recordBuffer;
+    sWorldObjectRecord *layerRecord;
+    int                 layerSize;
+    data = buffer + 8;
+    while (data < end) {
+        sWorldObjectHeader *header = (sWorldObjectHeader *)data;
+        data += sizeof(sWorldObjectHeader);
+        int size = *(int *)data;
+        data += sizeof(int);
+        sInitCObject *init = (sInitCObject *)data;
+        data += size;
+        if (((cObjectControl *)init)->flag24) {
+            skippedSize += size + 0x24;
+        } else {
+            int recordSize = size + 0x24;
+            fmemcpy(dest, header, recordSize);
+            m_records[m_numRecords] = (sWorldObjectRecord *)dest;
+            if (strcmp(init->name.d, "ceLayerManager") == 0) {
+                layerData = dest + 0x24;
+                layerRecord = (sWorldObjectRecord *)dest;
+                layerSize = size;
+            }
+            dest += recordSize;
+            m_numRecords++;
+        }
+    }
+    cMemorySystem::GetMemorySys()->FreeMemory(buffer);
+
+    m_layerManager = (cLayerManager *)g_classRegister.ObjectFactory(layerRecord->m_className, layerSize, layerData, 1);
+    m_layerManager->InitialiseObject();
+}
 
 // cLegoWorld::InitialiseGameObjects(float, float)  (OG 0x0049b340, 0x188; PS2
 // InitialiseGameObjects__10cLegoWorldFff @0x26ac90) -- run every world object's InitialiseObject while
