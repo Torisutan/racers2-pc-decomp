@@ -284,30 +284,34 @@ cLegoCar *cLegoCar::CreateALegoCar(cLegoRacer *racer, char *name, const Vector &
 }
 
 // PC 0x00443cd0, PAL 0x00285eb0. Dampen and align the chassis when it has fewer than four contacts.
+// Not matched (99.1 %): one instruction short; the up-axis dot product leaves the FPU stack in another order.
 void cLegoCar::SendThatCarToTheFudgeFactory()
 {
     if (racer->m_flags & 4)
         return;
 
-    Vector contactNormal(0.0f, 0.0f, 0.0f);
     int grounded = 0;
+    Vector contactNormal(0.0f, 0.0f, 0.0f);
     for (int i = 0; i < 4; ++i) {
         cLegoWheel *wheel = wheels[i];
         if (wheel->m_contactOwner) {
-            ++grounded;
             Vector normal = wheel->m_contactNormal;
             contactNormal += normal;
+            ++grounded;
         }
     }
     m_groundedWheels = grounded;
 
-    Matrix *rotation = MobilePhysics()->GetRotationMat();
-    Vector forward(rotation->m[2], rotation->m[5], rotation->m[8]);
+    Matrix *rotation = GetRotationMat();
+    Vector forward;
+    rotation->GetColumn(2, forward);
     Quaternion target(Vector(0.0f, 0.0f, 0.0f), 1.0f);
     Quaternion orientation = *MobilePhysics()->GetQuaternion();
+    int reversing = 0;
     Vector direction = forward;
-    Vector velocity;
-    velocity = m_vel;
+    Vector velocity = m_vel;
+    if (forward.Dot(velocity) < 0.0f)
+        reversing = 1;
     Vector up(0.0f, 1.0f, 0.0f);
 
     if (grounded == 4) {
@@ -320,17 +324,10 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
         return;
     }
 
-    m_angMomentum.x *= 0.8f;
-    m_angMomentum.y *= 0.8f;
-    m_angMomentum.z *= 0.8f;
-    m_angVel.x *= 0.8f;
-    m_angVel.y *= 0.8f;
-    m_angVel.z *= 0.8f;
-    m_accum108.x *= 0.8f;
-    m_accum108.y *= 0.8f;
-    m_accum108.z *= 0.8f;
+    m_angMomentum *= 0.8f;
+    m_angVel *= 0.8f;
+    m_accum108 *= 0.8f;
 
-    float blend;
     if (grounded < 2) {
         if (i_1dc == -1)
             return;
@@ -341,18 +338,14 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
             i_1dc = 0;
             i_1e0 = 0;
             m_airborneOrientation = orientation;
-            direction.x = velocity.x;
-            direction.z = velocity.z;
-            if (direction.x == 0.0f && direction.z == 0.0f) {
-                direction.x = forward.x;
-                direction.z = forward.z;
-            }
+            direction = m_vel;
             direction.y = 0.0f;
-            if (forward.x * velocity.x + forward.y * velocity.y + forward.z * velocity.z < 0.0f) {
-                direction.x *= -1.0f;
-                direction.y *= -1.0f;
-                direction.z *= -1.0f;
+            if (direction.x == 0.0f && direction.z == 0.0f) {
+                direction = forward;
+                direction.y = 0.0f;
             }
+            if (reversing)
+                direction *= -1.0f;
             m_airborneForward = direction;
         }
         if (racer->m_flags & 4) {
@@ -365,10 +358,12 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
                 up = normal;
         }
         target.CreateLineOfSightOri(direction, Vector(0.0f, 0.0f, 0.0f), up, 0);
-        float alignment = up.x * rotation->m[1] + up.y * rotation->m[4] + up.z * rotation->m[7];
+        Vector carUp;
+        rotation->GetColumn(1, carUp);
+        float alignment = carUp.Dot(up);
         if (alignment < 0.0f)
             alignment = 0.0f;
-        blend = (1.0f - alignment) * 0.08f;
+        orientation.LinearInterpolatation(target, orientation, (1.0f - alignment) * 0.08f);
     } else {
         if (i_1dc == 1) {
             ++i_1e0;
@@ -376,22 +371,15 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
             i_1dc = 1;
             i_1e0 = 0;
         }
-        float speed = forward.x * velocity.x + forward.y * velocity.y + forward.z * velocity.z;
-        if (!(speed >= 0.3f))
+        if (forward.Dot(m_vel) < 0.3f)
             return;
-        float length = (float)sqrt(contactNormal.y * contactNormal.y + contactNormal.z * contactNormal.z
-                                 + contactNormal.x * contactNormal.x);
-        if (!(length >= 0.01f))
+        float length = contactNormal.GetLength();
+        if (length < 0.01f)
             return;
-        float inverse = 1.0f / length;
-        contactNormal.x *= inverse;
-        contactNormal.y *= inverse;
-        contactNormal.z *= inverse;
+        contactNormal *= 1.0f / length;
         target.CreateLineOfSightOri(forward, Vector(0.0f, 0.0f, 0.0f), contactNormal, 0);
-        blend = 0.08f;
+        orientation.LinearInterpolatation(target, orientation, 0.08f);
     }
-
-    orientation.LinearInterpolatation(target, orientation, blend);
     MobilePhysics()->SetOrientation(orientation);
 }
 
