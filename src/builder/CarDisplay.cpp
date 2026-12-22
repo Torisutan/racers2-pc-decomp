@@ -17,6 +17,9 @@
 #include "InitGeneralStatic.h"   // sInitGeneralStatic (the wheel objects' spawn descriptor)
 #include "CarBuilderManager.h"
 #include "LegoCar.h"   // gLegoWheelModelFileNames (0x0056d998, Lego Car.cpp)
+#include "UniqueBlocks.h"   // cLegoUniqueBlocks (the brick models and the chassis' seat offset)
+#include "WheelData.h"      // WheelData (0x00570e08, Car Builder.cpp)
+#include "RaceData.h"       // sBrickCreationWrapper
 
 // cCarDisplay::Initialise()  (OG 0x0046a2e0, 0x1b1 bytes; PS2 Initialise__11cCarDisplayFv 0x003213b0) -- take the
 // 36-slot brick block from the high heap and fill it with fresh bricks, then build the 9 x 4 wheel grid: one
@@ -71,6 +74,113 @@ void cCarDisplay::ShutDown()
     mem->FreeMemory(m_bricks);
 }
 
+
+// cCarDisplay::BuildCar(sBrickCreationWrapper *, const Vector &, const Quaternion &, int)  (OG 0x0046a500, 0x37d bytes;
+// PS2 0x00321840) -- put the car together from the display's own bricks and wheels, turned by `rot`. `pos` is where the
+// middle of the car's underside goes when `centred` is set, otherwise where the chassis' seat offset is measured from.
+void cCarDisplay::BuildCar(sBrickCreationWrapper *car, const Vector &pos, const Quaternion &rot, int centred)
+{
+    Vector origin = pos;
+    if (centred) {
+        Vector centre = car->m_boundsMin;
+        centre.x += car->m_boundsMax.x;
+        centre.z += car->m_boundsMax.z;
+        centre.x *= 0.5f;
+        centre.z *= 0.5f;
+        origin.x -= centre.x;
+        origin.y -= car->m_boundsMin.y;
+        origin.z -= centre.z;
+    } else {
+        sBrickCreationBrick *chassis = &car->m_bricks[car->m_lead - 1];
+        Vector seat = m_blocks->m_blocks[chassis->uniqueId].rot[chassis->rotation].seatOffset;
+        origin += seat;
+    }
+
+    m_numBricks = car->m_lead;
+    sBrickCreationBrick *brick = car->m_bricks;
+    for (int i = 0; i < m_numBricks; i++, brick++) {
+        cLegoBrickObject *object = m_bricks[i];
+        cLegoUniqueBlocks *blocks = m_blocks;
+        object->ChangeBrickModel(brick->uniqueId, brick->rotation,
+                                 blocks->GetUniqueModel(brick->uniqueId, brick->rotation));
+        Vector position = brick->pos;
+        Matrix matrix;
+        matrix = rot;
+        position *= matrix;
+        position += origin;
+        object->SetPosition(position);
+        object->SetOrientation(rot);
+        object->Activate();
+    }
+
+    int chassisIndex = car->m_f08;
+    if (car->m_f04 < 3)
+        chassisIndex = 0;
+    sWheelData *wheels = &WheelData[chassisIndex];
+    for (int row = 0; row < 9; row++)
+        for (int j = 0; j < 4; j++)
+            m_wheels[row][j]->m_control.SetSleepingRender(1);
+
+    if (wheels->m_kind <= 8) {
+        Quaternion flipped(Vector(0.0f, 1.0f, 0.0f), 0.0f);
+        flipped *= rot;
+        for (int k = 0; k < 4; k++) {
+            Vector position;
+            if (wheels->m_kind >= 2 && wheels->m_kind <= 8) {
+                switch (k) {
+                case 0:
+                    position.x = wheels->m_offset.x + wheels->m_spread.x;
+                    position.z = wheels->m_offset.z + wheels->m_spread.z;
+                    break;
+                default:
+                    position.x = wheels->m_offset.x - wheels->m_spread.x;
+                    position.z = wheels->m_offset.z + wheels->m_spread.z;
+                    break;
+                case 2:
+                    position.x = wheels->m_offset.x + wheels->m_spread.x;
+                    position.z = wheels->m_offset.z - wheels->m_spread.z;
+                    break;
+                case 3:
+                    position.x = wheels->m_offset.x - wheels->m_spread.x;
+                    position.z = wheels->m_offset.z - wheels->m_spread.z;
+                    break;
+                }
+            } else {
+                switch (k) {
+                default:
+                    position.x = wheels->m_offset.x - wheels->m_spread.x;
+                    position.z = wheels->m_offset.z + wheels->m_spread.z;
+                    break;
+                case 1:
+                    position.x = wheels->m_offset.x + wheels->m_spread.x;
+                    position.z = wheels->m_offset.z + wheels->m_spread.z;
+                    break;
+                case 2:
+                    position.x = wheels->m_offset.x - wheels->m_spread.x;
+                    position.z = wheels->m_offset.z - wheels->m_spread.z;
+                    break;
+                case 3:
+                    position.x = wheels->m_offset.x + wheels->m_spread.x;
+                    position.z = wheels->m_offset.z - wheels->m_spread.z;
+                    break;
+                }
+            }
+            position.y = wheels->m_offset.y;
+            Matrix matrix;
+            matrix = rot;
+            position *= matrix;
+            position += origin;
+
+            cGeneralStatic *wheel = m_wheels[wheels->m_kind][k];
+            wheel->SetPosition(position);
+            if (k & 1)
+                wheel->SetOrientation(rot);
+            else
+                wheel->SetOrientation(flipped);
+            wheel->m_control.SetSleepingRender(0);
+        }
+    }
+}
 
 // cCarDisplay::DestroyCar()  (OG 0x0046a880, 0x5d bytes; PS2 DestroyCar__11cCarDisplayFv 0x00321e00) --
 // hide all 36 child display objects (+0x10..+0x9c) by setting their "inactive" flag bit, then deactivate

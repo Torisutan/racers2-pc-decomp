@@ -13,6 +13,11 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "StringConstants.h"
+#include "NPC.h"               // NPCInfo
+#include "RaceData.h"          // gpRaceData
+#include "OverlayTextures.h"
+#include "Menu.h"              // NiceRedColour
+#include <string.h>
 
 // Sizes of the parts of a text box: its corners, the speaker's head, the text and the arrow.
 static const sPoint TextBoxCornerSize(0.0225f, 0.0299f);    // 0x0056c028
@@ -193,7 +198,7 @@ cTextBox *cTextBoxManager::StartTextBox(unsigned short *wstr, const void *p1, co
     int i = 0;
     do {
         if ((*pool)->m_active == 0) {
-            m_boxes[i]->Begin(wstr, p1, p2, type, flags, a, b);
+            m_boxes[i]->Begin(wstr, *(const sPoint *)p1, *(const sPoint *)p2, type, flags, a, b);
             return m_boxes[i];
         }
         i++;
@@ -233,6 +238,145 @@ int cTextBox::CheckForButtonString(const unsigned short *text, unsigned short *&
         }
     }
     return 0;
+}
+
+// cTextBox::Begin(unsigned short *, const sPoint &, const sPoint &, int, eTextBoxJibberFlags, int, int)  (OG 0x00437dc0,
+// 0x77a bytes; PS2 0x0033f190) -- open the box: nine overlays for the frame, the speaker's face and name, the arrow, and the
+// text split into lines. A size without a height makes the box as high as its text. Speakers 61 and 62 are the two players.
+void cTextBox::Begin(unsigned short *text, const sPoint &position, const sPoint &size, int npc, int jibberFlags,
+                     int maxLines, int character)
+{
+    cOverlayTextureManager *textures = gTheGameManager.m_overlayTextureMgr;
+    sPoint boxSize = size;
+    m_active = 1;
+    m_npc = npc;
+    m_jibberOnce = 0;
+    m_npcType = jibberFlags;
+    m_character = character;
+    m_lineTime = 0.0f;
+    m_lineDuration = 0.0f;
+    m_position = position;
+    m_maxLines = maxLines;
+    m_nextLine = 0;
+    m_currentString = -1;
+    m_jibberIndex = -1;
+
+    sOverlayProps props;
+    props.corner[0] = sPoint(0.0f, 0.0f);
+    props.corner[1] = TextBoxCornerSize;
+    props.i44 = 7;
+    int i;
+    for (i = 0; i < 9; i++) {
+        props.texture = textures->m_tex[40 + i];
+        if (m_overlays[i] == 0)
+            m_overlays[i] = gOverlayManager.GetOverlay(props);
+        m_overlays[i]->SetLayer(5);
+    }
+    if (m_overlays[9] == 0)
+        m_overlays[9] = gOverlayManager.GetOverlay(props);
+    m_overlays[9]->SetLayer(6);
+    props.texture = textures->m_tex[49];
+    if (m_overlays[10] == 0)
+        m_overlays[10] = gOverlayManager.GetOverlay(props);
+    m_overlays[10]->SetLayer(6);
+
+    sTextStringProps textProps;
+    textProps.font = (cFont *)gTheGameManager.m_fontMgr->m_fonts[0];
+    textProps.layer = 6;
+    if (m_extraString == 0)
+        m_extraString = gOverlayManager.GetTextString(textProps, -1);
+    for (i = 0; i < 4; i++) {
+        if (m_strings[i] == 0)
+            m_strings[i] = gOverlayManager.GetTextString(textProps, -1);
+    }
+
+    float height = SplitUpText(text, boxSize);
+    height += TextBoxArrowSize.y + TextBoxArrowOffset.y;
+    float minHeight = TextBoxHeadOffset.y * 2.0f + TextBoxHeadSize.y;
+    if (height < minHeight)
+        height = minHeight;
+    if (boxSize.y <= 0.0f)
+        boxSize.y = height;
+
+    sPoint namePosition = m_position;
+    namePosition.x += TextBoxHeadSize.x + TextBoxHeadOffset.x;
+    namePosition += TextBoxTextOffset;
+    if (npc != 61 && npc != 62) {
+        m_extraString->SetText(NPCInfo[npc].field_00, 0, 0.0f);
+    } else {
+        unsigned char name[8];
+        strcpy((char *)name, npc == 61 ? "~~1UP" : "~~2UP");
+        m_extraString->SetText(name, 0, 0.0f);
+    }
+    m_extraString->SetPosition(namePosition, -1);
+    m_extraString->SetColour(NiceRedColour);
+
+    int face;
+    if (npc != 61 && npc != 62)
+        face = NPCInfo[npc].field_04;
+    else
+        face = textures->GetPlayerFaceIndex(&gpRaceData->m_players[npc - 61].m_character);
+    if (face == -1) {
+        m_overlays[9]->SetVisibility(0);
+    } else {
+        sPoint headSize = TextBoxHeadSize;
+        sPoint headPosition = position;
+        headPosition += TextBoxHeadOffset;
+        m_overlays[9]->SetTexture(gTheGameManager.m_overlayTextureMgr->m_tex[face]);
+        m_overlays[9]->SetPosition(headPosition);
+        m_overlays[9]->SetSize(headSize);
+    }
+
+    // The corners.
+    sPoint partPosition, partSize;
+    partPosition = position;
+    m_overlays[0]->SetPosition(partPosition);
+    partPosition.x += boxSize.x - TextBoxCornerSize.x;
+    m_overlays[1]->SetPosition(partPosition);
+    partPosition.y += boxSize.y - TextBoxCornerSize.y;
+    m_overlays[2]->SetPosition(partPosition);
+    partPosition.x = position.x;
+    m_overlays[3]->SetPosition(partPosition);
+
+    // The top and the bottom.
+    partSize.x = boxSize.x - (TextBoxCornerSize.x + TextBoxCornerSize.x);
+    partSize.y = TextBoxCornerSize.y;
+    partPosition = position;
+    partPosition.x += TextBoxCornerSize.x;
+    m_overlays[4]->SetPosition(partPosition);
+    m_overlays[4]->SetSize(partSize);
+    partPosition.y += boxSize.y - TextBoxCornerSize.y;
+    m_overlays[6]->SetPosition(partPosition);
+    m_overlays[6]->SetSize(partSize);
+
+    // The left and the right side.
+    partSize.x = TextBoxCornerSize.x;
+    partSize.y = boxSize.y - (TextBoxCornerSize.y + TextBoxCornerSize.y);
+    partPosition = position;
+    partPosition.y += TextBoxCornerSize.y;
+    m_overlays[7]->SetPosition(partPosition);
+    m_overlays[7]->SetSize(partSize);
+    partPosition.x += boxSize.x - TextBoxCornerSize.x;
+    m_overlays[5]->SetPosition(partPosition);
+    m_overlays[5]->SetSize(partSize);
+
+    // The middle.
+    partSize.x = boxSize.x - (TextBoxCornerSize.x + TextBoxCornerSize.x);
+    partSize.y = boxSize.y - (TextBoxCornerSize.y + TextBoxCornerSize.y);
+    partPosition = position;
+    partPosition += TextBoxCornerSize;
+    m_overlays[8]->SetPosition(partPosition);
+    m_overlays[8]->SetSize(partSize);
+
+    sPoint arrowPosition, arrowSize;
+    arrowPosition = position;
+    arrowSize = TextBoxArrowSize;
+    arrowPosition.x += (boxSize.x - TextBoxArrowSize.x) * 0.5f;
+    arrowPosition.x += TextBoxArrowOffset.x;
+    arrowPosition.y += boxSize.y - TextBoxArrowSize.y - TextBoxArrowOffset.y;
+    m_overlays[10]->SetPosition(arrowPosition);
+    m_overlays[10]->SetSize(arrowSize);
+    StartJibber();
 }
 
 // cTextBox::SplitUpText(unsigned short *, const sPoint &)  (OG 0x004385c0, 0x378; PS2

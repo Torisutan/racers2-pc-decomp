@@ -65,6 +65,8 @@ struct cRandomWrapper {
     // 0x305890) seeds BOTH with the network frame counter. Added 27.11.2026 (trailing, additive).
     unsigned int m_netSeed[2];   // +0x40, +0x44  [inferred name]
     int m_randomEnabled;         // +0x48 [inferred]: UseNemesis tests this before drawing from a0
+    // [inferred] A setter: LoadTrack 0x00409964 stores the first seed before it reads the second stream.
+    void SetNetSeed(int stream, unsigned int seed) { m_netSeed[stream] = seed; }
     static cRandomWrapper *GetRandomWrapper();   // 0x004b99b0
     // LR2.MAP `GetNonCriticalRandFloat__14cRandomWrapperFv (func,multidef)` (Rain.cpp copy PS2 0x2f3130): a
     // header inline. Steps the SECOND full stream (a1) and returns its bit-stuffed float minus 1.0, i.e. [0,1).

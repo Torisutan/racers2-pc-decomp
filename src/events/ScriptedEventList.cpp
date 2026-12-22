@@ -469,6 +469,7 @@ void cEventList::ExecutePendingEvents()
 //   clock >  limit — the list has over-run: fire EVERY remaining event at once, then DeActivate.
 // The skip poll is an edge detector: @+0x9d0 latches 1 while the button is released, so a press only
 // counts once; @+0xa3c records that the skip has been consumed.
+// Both arms of the skip poll test the buttons themselves; VC6 drops the second test but keeps the spill (0x0047f7b1).
 void cEventList::FlushPositionEvents()
 {
     if (m_clock <= m_endTime) {
@@ -482,10 +483,9 @@ void cEventList::FlushPositionEvents()
         if (m_skipEnabled != 0) {
             unsigned int buttons =
                 gTheGameManager.m_secondaryMgr->m_controls->ReadButtons() & 0x202;
-            if (buttons == 0) {
-                if (m_skipArmed == 0)
-                    m_skipArmed = 1;
-            } else if (m_skipArmed != 0) {
+            if (buttons == 0 && m_skipArmed == 0)
+                m_skipArmed = 1;
+            else if (buttons != 0 && m_skipArmed != 0) {
                 if (m_finish == 0)
                     m_finish = 1;
                 DeActivate();

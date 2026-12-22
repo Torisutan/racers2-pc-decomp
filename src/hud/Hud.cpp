@@ -785,9 +785,9 @@ void cHUD::UpdateBonusTimer()
 // with `mov ecx,10; cdq; idiv ecx` and then RECOMPUTES the quotient with the magic multiply 0x66666667,
 // because loading that constant clobbers the idiv result. Folding them into one divmod loses an
 // instruction group.
-// PS2 0x33aec0 shape (buffer, lap, count; aggregate-initialised digits[3]; counted for-loop with a break):
-// 96.7 (was 60.5). Residual is block placement only: the OG moves the i==0 arm (v = lap) out of line past
-// the ret (jz rel32 ... jmp back); VC6 here keeps it inline after the '/' arm, in both if/else orders.
+// PS2 0x33aec0 shape (buffer, lap, count; aggregate-initialised digits[3]; counted for-loop with a break).
+// The slash and the choice of the number are two separate tests of i: VC6 joins them, which leaves `v = lap` behind
+// the function's end (0x00430ac3).
 int cHUD::UpdateLap()
 {
     char *p = g_hudLapText;
@@ -801,12 +801,12 @@ int cHUD::UpdateLap()
     for (int i = 0; i < n; i++) {
         {
             int v;
-            if (i != 0) {
+            if (i != 0)
                 *p++ = '/';
-                v = RaceData()->m_numLaps;
-            } else {
+            if (i == 0)
                 v = lap;
-            }
+            else
+                v = RaceData()->m_numLaps;
 
             int digits[3] = { 0, 0, 0 };
 
@@ -1240,5 +1240,63 @@ void cHUD::UpdateRageGauge(float dt)
         m_overlays[3 + i]->SetVisibility(1);
         position.x += size.x;
         left -= 0.2f;
+    }
+}
+
+// How far from the camera the icon over a stealing racer stops growing and shrinking, how many times its size it has at the
+// near end, and how far above the racer it stands. Names [inferred].
+static const float StealIconNearDistance = 10.0f;    // 0x00530778
+static const float StealIconFarDistance = 200.0f;    // 0x0053077c
+static const float StealIconNearScale = 2.0f;        // 0x00530780
+static const float StealIconHeight = 0.1f;           // 0x00530784
+
+// cHUD::UpdateStealWeaponIcons()  (OG 0x004328d0, 0x205 bytes; PS2 0x0033d680) -- while this racer aims a stealth weapon,
+// the weapon each other racer holds is shown above him.
+void cHUD::UpdateStealWeaponIcons()
+{
+    int hide = 0;
+    cWeaponsManager *weapons = gTheGameManager.m_weaponsMgr;
+    cLegoWeapon *own = weapons->DoesRacerHaveAWeapon(ownerRacer);
+    if (own == 0)
+        hide = 1;
+    else {
+        if (own->m_kind != 7)
+            hide = 1;
+        if (own->state != 5 || own->f188 != 1)
+            hide = 1;
+    }
+
+    for (int i = 0; i < gpRaceData->m_numRacers; i++) {
+        cLegoRacer *racer = gpRaceData->m_racers[i];
+        if (racer != ownerRacer) {
+            int visible = 0;
+            cOverlay *overlay = m_overlays[26 + i];
+            if (!hide) {
+                cLegoWeapon *weapon = weapons->DoesRacerHaveAWeapon(racer);
+                if (weapon != 0 && weapon->state == 3) {
+                    cObject *object = racer->m_mobile;
+                    sPoint position;
+                    float distance;
+                    if (CalcScreenPosOfObject(object, position, distance) != 0) {
+                        float clamped = distance;
+                        if (distance < StealIconNearDistance)
+                            clamped = StealIconNearDistance;
+                        else if (distance > StealIconFarDistance)
+                            clamped = StealIconFarDistance;
+                        float scale = StealIconNearScale * StealIconNearDistance / clamped;
+                        position.y -= StealIconHeight * scale;
+                        overlay->SetPosition(position);
+                        cHUDManager *hudManager = manager;
+                        sPoint size = *(sPoint *)hudManager->hudPositions.GetHUDPosition(13);
+                        size *= scale;
+                        overlay->SetSize(size);
+                        overlay->props.texture = gTheGameManager.m_overlayTextureMgr->m_tex[7 + weapon->m_kind];
+                        overlay->SetAlpha(0x7f);
+                        visible = 1;
+                    }
+                }
+            }
+            overlay->SetVisibility(visible);
+        }
     }
 }

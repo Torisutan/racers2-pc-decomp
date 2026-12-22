@@ -132,8 +132,10 @@ struct cFoyerManager : cObject {
     cEventList *m_jumpScripts[5][5];  // +0xec  [world][jump type] script handles
     cEventList *m_activeScript;       // +0x150
     int         m_activeScriptId;     // +0x154
+    float       m_textTime;           // +0x158  seconds left of the text state 7 shows [name inferred] (0x0043a93d)
 
 public:
+    virtual int UpdateObject(float dt);        // 0x0043a480 (PS2 0x00294d90)
     void GoToWorld(int world);                 // 0x0043aac0
     void GoToRace(int race);                   // 0x0043aaf0
     void GoToBonus(int world, int bonus);      // 0x0043ab40

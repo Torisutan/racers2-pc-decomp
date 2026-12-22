@@ -20,6 +20,8 @@
 #include "MobilePhysics.h"
 #include "Object.h"
 #include "MathsConstants.h"
+#include "GenMobile.h"
+#include "GameLoopTimeController.h"
 
 // THE contact-force controller (PS2 .bss `ContactController` 0x3d0670, 0x665c, Object Motion.cpp). Defining it
 // here is what emits, in THIS .obj, its dynamic initializer (PC 0x004e66a0/0x004e66c0), the atexit
@@ -28,7 +30,73 @@
 // which is why those sit just before MoveAllObjects 0x004e67c0 on PC.
 cContactForceController ContactController;   // 0x0067dd40
 
-// Derived per-frame COLLIDABLE list (same builder).
+// cObjectList::MoveAllObjects(float)  (OG 0x004e67c0; PS2 MoveAllObjects__11cObjectListFf 0x217930) -- one physics step:
+// respond to the collisions, prepare every active object, then update them back to front. The objects at the end of the
+// list that answer 1 to slot 14 get four extra updates.
+void cObjectList::MoveAllObjects(float dt)
+{
+    if (m_field1 != 0)
+        return;
+
+    gTheReplayChecker.CheckAllMobiles(GetLoopTimeController().m_f4, 10);
+    cAtomPhysics::UniqueFrameID++;
+    float step = dt;
+    cMobilePhysics::DeltaTime = step;
+    PassPositionInfoToCollisionSystem();
+    {
+        cCollisionInfo *contacts;
+        int numContacts = RespondToCollisions(contacts);
+        ContactController.ClearAll();
+        ContactController.AddContacts(contacts, numContacts);
+    }
+
+    int i;
+    for (i = 0; i < (int)NumPhysicalObjects; i++) {
+        cObject *object = MainpPhysicalList[i];
+        if (object->m_control.IsSleeping())
+            continue;
+        cMobilePhysics *physics = (cMobilePhysics *)object->m_physics;
+        if (physics != 0 && physics->IsMobile(0)) {
+            if (physics->m_a1) {
+                physics->m_owner->m_control.SetFlag1(1);
+                physics->m_a1 = 0;
+            }
+            if (object->m_control.IsSleeping())
+                continue;
+            if (physics->m_a0) {
+                physics->m_owner->m_control.SetFlag1(0);
+                physics->m_a0 = 0;
+            }
+        }
+        object->PreparePhysics();
+    }
+
+    for (i = NumPhysicalObjects - 1; i >= 0; i--) {
+        cObject *object = MainpPhysicalList[i];
+        if (object->objSlot14() == 1)
+            break;
+        if (!object->m_control.IsSleeping())
+            object->UpdatePhysics();
+    }
+    int last = i;
+    for (int pass = 0; pass < 4; pass++) {
+        for (i = last; i >= 0; i--) {
+            cObject *object = MainpPhysicalList[i];
+            if (object->objSlot14() != 1)
+                break;
+            if (!object->m_control.IsSleeping())
+                object->UpdatePhysics();
+        }
+    }
+    for (; i >= 0; i--) {
+        cObject *object = MainpPhysicalList[i];
+        if (!object->m_control.IsSleeping())
+            object->UpdatePhysics();
+    }
+
+    gTheReplayChecker.CheckAllMobiles(GetLoopTimeController().m_f4, 20);
+}
+
 
 // cObjectList::StoreOldPQ()  (OG FUN_004e6a00, 42B; PS2 StoreOldPQ__11cObjectListFv 0x217d20) -- walk the
 // per-frame active list and snapshot each object's old position/quaternion via its physics body. Operates
@@ -63,32 +131,18 @@ void cObjectList::PassPositionInfoToCollisionSystem()
 // Physics body = cObject::m_physics (cAtomPhysics): slots 0 IsMobile(int), 1 GetPhysicsGroup(), 5 GetPosition(),
 // 6 GetRotationMat(); fields m_owner@+4, m_collObj@+8, flags@+0xc (views retired 2026-12-11).
 //
-// REIMPLEMENTED (NOT byte-DONE): logic-complete, CONTROL-FLOW 100%, but a REGISTER-ALLOC + INSTRUCTION-
-// SELECTION floor at reg-norm 73.6%, INVARIANT across all 5 backends (base/pack/pack5/sp5/rtm). The OG
-// build reads owner->flags as `mov eax,[esi+4]; add eax,8; mov eax,[eax]` (materialises owner+8, colours
-// the owner pointer to EAX); every VC6 backend folds to `mov ecx,[esi+4]; mov eax,[ecx+8]` (colours to
-// ECX) -- a one-instruction + whole-block register-colour cascade no source spelling fixes (tried
-// folded/two-step-ptr/char*-cast). LEVER banked: owner->flags is UNSIGNED -- `of>>3` must be a LOGICAL
-// shift (`shr`); a signed `int of` emitted `sar` (real logic diff, LOGIC 8->4). Arg order confirmed:
 // collObj->Update(*GetPosition() [Vector, slot5], *GetRotationMat() [Matrix, slot6], state) -- MSVC
 // right-to-left push reproduces the OG `push &state; call slot6; push; call slot5; push` exactly.
 void cObject::UpdateCollObjectPosition()
 {
     cAtomPhysics *phys = m_physics;
     int state;
-    if (phys->flags & 1) {
+    if (phys->flags & 1)
         state = -2;
-    } else {
-        if (phys->IsMobile(0) != 0) {
-            unsigned int of = phys->m_owner->m_objControl;   // UNSIGNED: `of>>3` must be `shr` not `sar`
-            if ((of & 2) | ((of >> 3) & 2)) {
-                state = -1;
-                goto haveState;
-            }
-        }
+    else if (phys->IsMobile(0) && phys->m_owner->m_control.IsSleeping())
+        state = -1;
+    else
         state = phys->GetPhysicsGroup();
-    }
-haveState:
     phys->m_collObj->Update(*phys->GetPosition(), *phys->GetRotationMat(), state);
 }
 

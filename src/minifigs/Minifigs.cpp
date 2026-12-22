@@ -1525,3 +1525,65 @@ sInitLegoMiniFig::sInitLegoMiniFig(cLegoRacer *racer, int i1, int i2, int i3, in
       racer(racer), f38(i1), head(i2), face(0), torso(i3), legs(i4), f4c(name)
 {
 }
+
+// cLegoMiniFig::UpdateObject(float)  (OG 0x0044f250, 0x1dc bytes; PS2 0x0028e740) -- vtable slot 6. The figure takes its
+// racer's fade, stealth and fade camera, shows the shield's forced material on head and body, then runs its mode.
+int cLegoMiniFig::UpdateObject(float dt)
+{
+    float fade = 0.0f;
+    int castShadow = 1;
+    int stealth = 1;
+    cCamera *fadeCamera = 0;
+    if (racer) {
+        if (!cEventList::m_bAnyScriptActive)
+            fade = racer->GetFadeAmount();
+        fadeCamera = racer->m_fadeCamera;
+        stealth = racer->m_i80;
+        if (racer->m_cameraMode == 1)
+            castShadow = 0;
+    }
+    skeleton->m_renderObject->m_model->m_shadowInfo->m_enabled = castShadow;
+    head->SetFadeAmount(fade);
+    skeleton->SetFadeAmount(fade);
+
+    cRenderObject *render = head->m_renderObject;
+    render->m_forcedMaterial = (short)forcedMat;
+    render->UpdateForcedMaterialFlag();
+    head->m_renderObject->SetForcedTexture((cTextureBlend &)forcedTex);
+    head->m_renderObject->m_flags |= 0x20;
+    skeleton->m_renderObject->SetForcedMaterial((short)forcedMat);
+    skeleton->m_renderObject->SetForcedTexture((cTextureBlend &)forcedTex);
+    skeleton->m_renderObject->m_flags |= 0x20;
+    UpdateShield();
+
+    if (stealth) {
+        head->m_stealth = 1;
+        skeleton->m_stealth = 1;
+    } else {
+        head->ShowInCameraOnly(fadeCamera);
+        skeleton->ShowInCameraOnly(fadeCamera);
+    }
+
+    switch (mode) {
+    case 1:
+        ModeDriving(dt);
+        break;
+    case 2:
+        ModeBuilder(dt);
+        break;
+    case 3:
+        ModeCarBuilder(dt);
+        break;
+    case 4:
+        ModeOnFoot(dt);
+        break;
+    case 6:
+        ModeStanding(dt);
+        break;
+    case 5:
+    default:
+        ModeNoAnimation(dt);
+        break;
+    }
+    return 1;
+}

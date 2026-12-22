@@ -48,6 +48,9 @@ struct cCheckPointObjectInfo {
     cLapTimer *m_timer;            // +0x40  owning lap timer (RegisterObject: cLapTimerManager::GetLapTimer)
     cCheckPointObjectInfo(cGeneralMobile *mobile = 0, int idx = 0);   // 0x004bca20 (PS2 0x2648f0)
     ~cCheckPointObjectInfo();      // 0x00479030 (ICF-folded empty stub)
+    // [inferred] name and inline form (body in CheckPoint.cpp): RegisterObject 0x004bc5f7 and ChangeRegisteredObject
+    // 0x004bc6cb hold the same store, test and position read; the first copies the stored pointer before it uses it.
+    inline void SetMobile(cGeneralMobile *mobile);
     Vector &GetCPDir();                         // 0x004bca80 (PS2 0x00265940)
     void IncrementLap(int lapLimit, int wrap);  // 0x004bcba0 (PS2 IncrementLap__21cCheckPointObjectInfoFii)
     void ResetInfo();                           // 0x004bcb10 (PS2 0x002659d0)

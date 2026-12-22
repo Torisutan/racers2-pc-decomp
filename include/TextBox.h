@@ -136,8 +136,9 @@ struct cTextBox : cObject {
     // OBJECT. It is the SAME object the byte-DONE EndJibber above models at +0x70, hence cSoundEffect * and NOT
     // a cTextBox: the value comes back from the slot-17 vcall above, never from the box pool.
     cSoundEffect *GetRandomJibber(int idx, int &io);
-    void  Begin(unsigned short *wstr, const void *p1, const void *p2,
-                int type, int flags, int a, int b);   // 0x00437dc0 (declared-only; opens this box)
+    // 0x00437dc0 (PS2 Begin__8cTextBoxFPUsRC6sPointRC6sPointi19eTextBoxJibberFlagsii); parameter names [inferred]
+    void  Begin(unsigned short *text, const sPoint &position, const sPoint &size, int npc, int jibberFlags,
+                int maxLines, int character);
     void  InitialiseObject();                         // 0x00437a30  base init + set the default char time @+0x18dc
     void  ShutDownObject();                           // 0x00437a50  free the text strings + overlays, then base shutdown
 };

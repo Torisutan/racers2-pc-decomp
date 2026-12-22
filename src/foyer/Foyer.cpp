@@ -31,15 +31,12 @@ extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *lay
 
 // cFoyerManager::DoScreenFade(eFoyerStateType)  (OG 0x0043ab70, 0x2a bytes)
 // Enter the fading state and kick the global screen fader.
-// FUNCTIONAL FLOOR (~67%): the OG passes gFadeTime with FLD/FSTP (loading the float first, before the
-// g_fadeHost->fader chain) and reserves the arg slot via `push ecx`; our build loads the fader chain
-// first and passes the float as a plain dword mov/push. Same call, x87-vs-integer arg-marshalling +
-// scheduling difference; not source-steerable here.
 void cFoyerManager::DoScreenFade(int state)
 {
     m_state = 3;
     m_stateParam = state;
-    gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(3, gFadeTime);
+    float fadeTime = gFadeTime;
+    gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(3, fadeTime);
 }
 
 // cFoyerManager::QuitFoyer()  (OG 0x0043aab0, 0x07 bytes) — tail-call a fade-to-quit.
@@ -221,21 +218,13 @@ void cFoyerManager::UnregisterStartPos(const cFoyerStartPos* sp)
 // cFoyerManager::Begin (OG 0x0043a3d0, 0x31 bytes)  TODO: PS2 name (EndFoyer/Begin?).
 // Reset m_state to idle, roll m_pending(+0xe8) into m_committed(+0xe4), then screen-fade with mode 2.
 // Called on a foyer-exit transition (from the state machine @0x4084a2, this = [gameObj+0x84]).
-// FUNCTIONAL FLOOR (~72%, same class as DoScreenFade above): the OG loads gFadeTime with FLD FIRST
-// and reserves the arg slot via `push ecx` before dereferencing the g_fadeHost->fader chain; our
-// build computes the fader `this` (mov ecx) first and marshals the float after. x87-vs-integer
-// arg-marshalling + this-pointer scheduling order; not source-steerable (a fader temp didn't move it).
 void cFoyerManager::Begin()
 {
     m_state = 0;
     m_committed = m_pending;
     m_pending = 0;
-    // MEASURED DEAD (tick 43v): naming the host (`cFadeHost *host = g_fadeHost;`) to force the OG's
-    // TWO-register split -- `mov eax,[0x5544a0]` (the short EAX-only moffs32 form) then
-    // `mov ecx,[eax+58h]`, where we chain both loads through ECX -- is INERT. 72.0%, 12 vs 13, same
-    // FIRST DIVERGENCE. VC6 folds the local away (the 43s corollary: naming a value it can prove
-    // changes nothing). Do not retry.
-    gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, gFadeTime);
+    float fadeTime = gFadeTime;
+    gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, fadeTime);
 }
 
 // cPositionalObj::GetObjectSize()  (OG 0x0040ed40; PS2 cPositionalObj::GetObjectSize) -- the object size.
@@ -271,6 +260,205 @@ void cFoyerManager::EndFoyer()
     gTheGameManager.m_hudMgr->ClearAllHUDs();
     gTheGameManager.DestroyFoyer();
     m_state = 9;
+}
+
+// cFoyerManager::UpdateObject(float)  (OG 0x0043a480; PS2 0x00294d90, engine slot 6) -- the foyer's state machine.
+#include "GameLoopTimeController.h"
+#include "SecondaryControls.h"
+#include "SoundInterface.h"
+int cFoyerManager::UpdateObject(float dt)
+{
+    int world;
+
+    switch (m_state) {
+    case 0: {
+        m_exitPoint = -1;
+        int exitPoint;
+        if (gpRaceData->m_storyActive != 0 && m_committed == 0)
+            exitPoint = gTheGameManager.m_storyMgr->m_current.m_foyerExitPoint;
+        else
+            exitPoint = 8;
+        const cFoyerStartPos *start = m_startPos[exitPoint];
+        m_racer->SetPosition(start->m_position, 1);
+        m_racer->SetOrientation(start->m_orientation, 1);
+        gTheGameManager.m_hudMgr->StartHUDOfMode7(m_racer);
+        SetTargetPos(1);
+        m_activeScript = 0;
+        cStoryManager *story = gTheGameManager.m_storyMgr;
+        m_activeScriptId = story->GetStartOfFoyerScript(gpRaceData->m_world);
+        if (m_activeScriptId != -1) {
+            if (m_activeScriptId == 12)
+                m_activeScript = cEventList::GetEventList("foyer_intro");
+            else if (m_activeScriptId == 13)
+                m_activeScript = cEventList::GetEventList("world_completed");
+            else
+                m_activeScript = cEventList::GetEventList(SandyStoryScriptNames[m_activeScriptId].d);
+            if (m_activeScript != 0) {
+                m_activeScript->Activate(m_racer, 1);
+                m_state = 2;
+                SetTargetPos(0);
+            } else {
+                m_activeScriptId = -1;
+            }
+        }
+        if (m_activeScript == 0)
+            m_state = 1;
+        cSoundInterface::GetSoundSystem(1)->MasterPauseSounds(0);
+        gTheGameManager.PlayMusic(2, 1);
+        g_inputManager->Reset(1);
+        SetBossGate();
+        if (gpRaceData->m_world == 0)
+            SetChallengePositions(gTheGameManager.m_storyMgr->m_current.m_scriptSel);
+        GetLoopTimeController().ResetTimer(0);
+        break;
+    }
+
+    case 1: {
+        int exitPoint = -1;
+        for (int i = 0; i < 13; i++) {
+            if (m_hotSpots[i] != 0 && m_hotSpots[i]->CheckObjectActivation(*m_racer->GetPosition())) {
+                exitPoint = m_hotSpots[i]->m_type;
+                break;
+            }
+        }
+        if (m_exitPoint != exitPoint) {
+            switch (exitPoint) {
+            case 0:
+            case 1:
+            case 2:
+            case 3:
+            case 4: {
+                cTrackLockData trackLock = gTheGameManager.m_storyMgr->m_current.m_trackLock;
+                if (trackLock.IsTrackUnlocked(gpRaceData->m_world, exitPoint + 1) || gpRaceData->m_storyActive == 0)
+                    GoToRace(exitPoint + 1);
+                break;
+            }
+            case 5:
+                break;
+            case 6:
+                break;
+            case 7:
+                break;
+            case 8: {
+                int script = gTheGameManager.m_storyMgr->GetJumpPointScript(0);
+                cEventList *list = m_jumpScripts[0][script - 7];
+                if (list != 0) {
+                    list->Activate(m_racer, 1);
+                    m_activeScriptId = script;
+                    m_activeScript = list;
+                    m_state = 2;
+                    SetTargetPos(0);
+                }
+                break;
+            }
+            default:
+                gTheGameManager.m_screenPrint->ClearString(0);
+                break;
+            }
+        }
+        m_exitPoint = exitPoint;
+        break;
+    }
+
+    case 2:
+        if (m_activeScript->IsRunning() == 0) {
+            cEventList *script = m_activeScript;
+            m_activeScript = 0;
+            switch (m_activeScriptId) {
+            case 3:
+            case 4:
+            case 5:
+                GoToRace(m_activeScriptId - 2);
+                break;
+            case 6:
+            case 7:
+            case 8:
+                if (script->m_finish == 2) {
+                    GoToWorld(m_exitPoint - 8);
+                } else if (script->m_finish == 3) {
+                    gTheGameManager.m_storyMgr->AtJumpPointNotTeleporting();
+                    m_state = 1;
+                } else {
+                    SetTargetPos(1);
+                    m_state = 1;
+                }
+                break;
+            case 9:
+            case 10:
+            case 11:
+                gTheGameManager.m_storyMgr->AtJumpPointNotTeleporting();
+                m_state = 1;
+                break;
+            default:
+                m_state = 1;
+                SetTargetPos(1);
+                if (gpRaceData->m_world == 0)
+                    SetChallengePositions(m_activeScriptId + 1);
+                break;
+            }
+            if (m_activeScript == 0)
+                m_activeScriptId = -1;
+        }
+        break;
+
+    case 3:
+        if (gTheGameManager.m_secondaryFxMgr->m_effect->m_state == 0) {
+            m_state = m_stateParam;
+            m_stateParam = 9;
+        }
+        break;
+
+    case 4:
+        EndFoyer();
+        gpRaceData->m_gameMode = 6;
+        gTheGameManager.m_secondaryMgr->SetRaceData();
+        world = gpRaceData->m_world;
+        gTheGameManager.m_gameMode = 2;
+        gTheGameManager.m_pendingWorld = world;
+        gTheGameManager.m_stateStarted = 0;
+        break;
+
+    case 5:
+        EndFoyer();
+        gTheGameManager.m_storyMgr->TeleportToWorld(m_targetWorld);
+        m_targetWorld = -1;
+        break;
+
+    case 6:
+        EndFoyer();
+        gpRaceData->m_gameMode = 4;
+        gTheGameManager.m_secondaryMgr->SetRaceData();
+        world = gpRaceData->m_world;
+        gTheGameManager.m_gameMode = 2;
+        gTheGameManager.m_pendingWorld = world;
+        gTheGameManager.m_stateStarted = 0;
+        break;
+
+    case 7: {
+        int skip = gTheGameManager.m_secondaryMgr->m_controls->ReadButtons() & 0x202;
+        m_textTime -= dt;
+        if (m_textTime < 0.0f || skip) {
+            gTheGameManager.m_npcTextMgr->RemoveNPCText();
+            FreezePlayers(0);
+            m_state = 1;
+        }
+        break;
+    }
+
+    case 8:
+        EndFoyer();
+        if (m_committed == 0 && m_pending == 0) {
+            gTheGameManager.m_gameMode = 2;
+            gTheGameManager.m_stateStarted = 0;
+        } else {
+            world = gpRaceData->m_world;
+            gTheGameManager.m_gameMode = 2;
+            gTheGameManager.m_stateStarted = 0;
+            gTheGameManager.m_pendingWorld = world;
+        }
+        break;
+    }
+    return 1;
 }
 
 // cEventList::Destroy(sFileName&)  (OG 0x0047f910) — STATIC on PS2 (the twin passes no `this`), so it is
@@ -532,24 +720,7 @@ void cFoyerManager::SetBossGate()
 // follow-up**, matching what src/brick/LegoBricks.cpp already records -- the bit-3 block has one, the
 // bit-2 block does not.
 
-// The polymorphic node embedded at a challenge CHARACTER's +0x58. TU-LOCAL VIEW with a UNIQUE NAME (the
-// dup ratchet): include/CheckPoint.h's cMobilePosSource is the same family at the same offset but pins
-// slot 5, and widening that header would re-gate its dependents for one call site here.
-struct cFoyerCharNode {
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
-    virtual void v4() {} virtual void v5() {} virtual void v6() {} virtual void v7() {}
-    virtual void SetPosition(const Vector *pos);        // slot 8 (+0x20)
-    virtual void SetOrientation(const Quaternion *rot); // slot 9 (+0x24)
-};
-
-// A challenge character (and Sparky's actor skeleton): a cObject with that node embedded at +0x58.
-// TU-LOCAL VIEW, unique name; the class itself is not identified (TODO).
-struct cFoyerChallengeChar : cObject {
-    cFoyerCharNode m_node;   // +0x58 (vptr-headed polymorphic sub-object)
-};
-
-// TU-LOCAL, INVENTED NAMES -- no oracle symbol for any of these tables (same status as the three
-// ScriptNames/WorldShort/WorldDir tables above). DECLARED, never defined.
+#include "Skeleton.h"   // cSkeleton, what GetActorSkeleton hands out; the challenge characters are placed the same way
 
 // Where a challenge character waits while its challenge is not offered.
 static Vector Hidden(0.0f, 0.0f, 0.0f);   // 0x0056cb80
@@ -559,19 +730,17 @@ void cFoyerManager::SetChallengePositions(int mode)
     const int *sel = AllStates[mode];
 
     for (int i = 0; i < 4; i++) {
-        cFoyerChallengeChar *character =
-            (cFoyerChallengeChar *)EnsureGetcObject(String24(Racers[i]), 1, 0);
+        cGeneralMobile *character = (cGeneralMobile *)EnsureGetcObject(String24(Racers[i]), 1, 0);
         cObject *trigger = EnsureGetcObject(String24(Triggers[i]), 1, 0);
 
         int s = sel[i * 2];
         if (s != 0) {
             String24 nm(Positions[i * 2 + s - 1]);
             cDirectionalObj *marker = (cDirectionalObj *)EnsureGetcObject(nm, 1, 0);
-            cFoyerCharNode *node = &character->m_node;
-            node->SetPosition(&marker->m_position);
-            node->SetOrientation(&marker->m_orientation);
+            character->SetPosition(marker->m_position);
+            character->SetOrientation(marker->m_orientation);
         } else {
-            character->m_node.SetPosition(&Hidden);
+            character->SetPosition(Hidden);
         }
 
         unsigned int want = (sel[i * 2 + 1] == 0);
@@ -583,10 +752,9 @@ void cFoyerManager::SetChallengePositions(int mode)
     if (mode == 1
         && gTheGameManager.m_storyMgr->m_current.m_trackLock.HasWorldBeenVisited(0)) {
         cEventList *events = cEventList::GetEventList("intro");
-        cFoyerChallengeChar *sparky = (cFoyerChallengeChar *)events->GetActorSkeleton(1);
+        cSkeleton *sparky = (cSkeleton *)events->GetActorSkeleton(1);
         cDirectionalObj *marker = (cDirectionalObj *)EnsureGetcObject(String24("intro2_sparkypos"), 1, 0);
-        cFoyerCharNode *node = &sparky->m_node;
-        node->SetPosition(&marker->m_position);
-        node->SetOrientation(&marker->m_orientation);
+        sparky->SetPosition(marker->m_position);
+        sparky->SetOrientation(marker->m_orientation);
     }
 }

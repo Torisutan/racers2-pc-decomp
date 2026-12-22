@@ -974,8 +974,8 @@ extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *lay
 void cGameManager::LoadTrack()
 {
     cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-    random->m_netSeed[0] = random->a0.m_state;
-    random->m_netSeed[1] = random->b0.m_state;
+    random->SetNetSeed(0, random->a0.m_state);
+    random->SetNetSeed(1, random->b0.m_state);
     random->m_randomEnabled = 0;
 
     if (m_gameMode == 4) {

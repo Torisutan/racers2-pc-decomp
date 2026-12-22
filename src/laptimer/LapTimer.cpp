@@ -107,10 +107,7 @@ cLapTimer *cLapTimerManager::GetLapTimer(int maxLaps, int maxBest)
         cLapTimer *timer = *slot;
         if (timer->m_control.editorSleepAll | timer->m_control.sleepUpdate) {
             RequestLapTimesMemStore(timer, maxLaps, maxBest);
-            timer->m_raceTime.whole = timer->m_raceTime.fraction = 0.0f;
-            timer->m_lapTime.whole = timer->m_lapTime.fraction = 0.0f;
-            timer->m_numBest = 0;
-            timer->m_numLaps = 0;
+            timer->ClearTimes();
             timer->m_control.SetSleepingUpdate(0);
             return timer;
         }

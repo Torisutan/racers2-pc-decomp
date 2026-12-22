@@ -293,6 +293,9 @@ void PickHead(int index);           // 0x0044f570  (PS2 PickHead 0x0028eb70; Get
     void PickExpression(int index);     // 0x0044f650
     void ModeInitDriving();             // 0x0044f960 (PS2 ModeInitDriving__12cLegoMiniFigFv 0x0028f1d0)
     void InitialiseObject();            // 0x0044ec50 (PS2 0x0028de70), vtable slot 4
+    int  UpdateObject(float dt);        // 0x0044f250 (PS2 0x0028e740), vtable slot 6
+    void ModeBuilder(float dt);         // 0x00450070 (PS2 0x0028fc10)
+    void ModeNoAnimation(float dt);     // 0x004ef550 [inferred] empty; shares its `ret 4` with other empty bodies (PS2 0x00290bd0)
     void ModeDriving(float dt);         // 0x0044fac0 (PS2 0x0028f3a0)
     void ModeOnFoot(float dt);          // 0x00450720 (PS2 0x00290540)
     void SetupLegodudeFootsteps();      // 0x00450e70 (PS2 0x00290f70)

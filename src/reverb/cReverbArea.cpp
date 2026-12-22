@@ -20,24 +20,6 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // They never belonged here: every other body in this TU sits at 0x0043d***, ~0xc4000 away.
 // This note is a HISTORICAL reference, not a claim on those addresses.
 
-// cLayerMask::cLayerMask(unsigned char)  (OG FUN_0043d260, 0x2f; PS2 __ct__10cLayerMaskFUc 0x3576c0) —
-// the "all layers" sentinel 0xfc fills the whole 256-bit set with 1s and skips FlipLayer; any other value
-// starts from an empty set (all 0s) and flips that one layer on.
-cLayerMask::cLayerMask(unsigned char n)
-{
-    unsigned int fill = 0;
-    if ((char)n == -4)
-        fill = 0xffffffff;
-    unsigned int *p = bits;
-    int i = 8;
-    do {
-        *p = fill;
-        p++;
-    } while (--i != 0);
-    if ((char)n != -4)
-        FlipLayer(n);
-}
-
 // (the cRegisterSpotLightLinker factory that used to sit here left with the ctor above — see the
 // t1295 departure note. The real cRegisterReverbArea::MakeGameObj (PS2 0x00357800) is the PC body
 // at 0x0043ced0, which allocates 0x8c and calls the cReverbArea ctor at 0x0043ce00 instead; it is

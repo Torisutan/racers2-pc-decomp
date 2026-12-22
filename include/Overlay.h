@@ -218,6 +218,9 @@ struct cOverlay {
     void GetSize(sPoint &out) const;                        // 0x004b2fb0
     void GetOverlayBounds(sPoint &mn, sPoint &mx) const;    // 0x004b2fd0
     void SetTexture(const cTextureUV &a, const cTextureUV &b, int page); // 0x004b3000
+    // [inferred] name and inline form: takes a whole record. Its share of VC6's inline budget is why cTextBox::Begin
+    // 0x00437dc0 calls the array helper of the record's corners (0x00437e72) instead of expanding it.
+    void SetTexture(const cTextureRect &rect) { props.texture = rect; }
     void SetTexturePage(int page);                          // 0x004b3030
     void SetColour(const cBGRA &c);                         // 0x004b3040
     void SetAlpha(unsigned char a);                         // 0x004b3050

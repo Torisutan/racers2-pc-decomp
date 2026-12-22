@@ -15,6 +15,7 @@
                           //         explicitly because a by-value member must not depend on that.
 #include "Partitioner.h"    // scPartitioner + g_pPartitioner — the spatial index the facade queries
 #include "PartitionerInfo.h" // scPartitionerInfo, embedded BY VALUE at cCollisionObject+0x3c
+#include "ScSphere.h"        // scSphere, embedded BY VALUE at cCollisionObject+0x70
 
 struct cCollisionObject;   // scShell.cpp — Disable/Enable/~/ctor declared-only below
 struct cCollisionShell;    // scShell.cpp — Read declared-only below
@@ -278,7 +279,7 @@ struct cCollisionObject {
     cAtomPhysics      *m_atom;         // +0x34  (ctor arg 2; children are Added against it)
     int                m_unk38;        // +0x38  ctor 0
     scPartitionerInfo  m_partInfo;     // +0x3c  (0x34)
-    int                m_unk70[5];     // +0x70  ctor 0 (roles unread by reconstructed code)
+    scSphere           m_sphere;       // +0x70  zeroed by the ctor through a base of its own (0x004d7ed3); name [inferred]
     cCollisionObject  *m_parent;       // +0x84  back-link set by scChilds::AddCollisionObjects
     unsigned int       m_childIndex : 31;  // +0x88  ordinal into the parent shell's scChilds (bitfield xor idiom)
     unsigned int       m_isRay : 1;        //        bit 31: SetupAsRay sets it; the ctor score is 0 when set [inferred]
@@ -286,6 +287,7 @@ struct cCollisionObject {
     int                m_numChildren;  // +0x90
     int                m_score;        // +0x94  100000000*(terrain) + 100000*(tree) + spheres + 8*boxes [name inferred]
 
+    void CalculateScore();                            // header inline below; name [inferred]
     cCollisionObject(cCollisionShell *shell, cAtomPhysics *atom); // OG 0x004d7eb0
     ~cCollisionObject();                              // OG 0x004d7fa0 [non-virtual]
     void Disable();                                   // OG 0x004d8110
@@ -334,6 +336,27 @@ struct scOBox {
     Vector m_axis[3];                                 // +0x0c  PAL ctor walks three Vectors; name [inferred]
     Vector m_halfExtent;                              // +0x30
     scOBox();                                         // OG 0x00505300 (PS2 0x0034e440): zero centre + half-extent
+
+    // Header inline, name [inferred]. The axis-aligned box between two corners: expanded in
+    // cCollisionObject::GetOBox 0x004d8330 and at the end of BuildBoundingBox 0x00506e60.
+    void SetCorners(const Vector &low, const Vector &high)
+    {
+        m_centre = high;
+        m_centre += low;
+        m_centre *= 0.5f;
+        m_halfExtent = high;
+        m_halfExtent -= low;
+        m_halfExtent *= 0.5f;
+        float *rotation = &m_axis[0].x;
+        for (unsigned int row = 0; row < 3; row++) {
+            for (unsigned int column = 0; column < 3; column++) {
+                if (row == column)
+                    rotation[row * 3 + column] = 1.0f;
+                else
+                    rotation[row * 3 + column] = 0.0f;
+            }
+        }
+    }
     void BuildBoundingBox(cCollisionObject **objs, int count, const Vector *mn,
                           const Vector *mx);          // OG 0x00506e60 (PS2 0x00350750) [declared-only]
     // PS2 renders these as GetPmin__6scOBoxCFv / GetPmax__6scOBoxCFv; both are called from inside
@@ -383,6 +406,25 @@ typedef char _chk_scShape[(sizeof(scShape) == 0x18) ? 1 : -1];
 typedef char _chk_scChilds[(sizeof(scChilds) == 0x14) ? 1 : -1];
 typedef char _chk_cCollisionShell[(sizeof(cCollisionShell) == 0x50) ? 1 : -1];
 typedef char _chk_cCollisionObject[(sizeof(cCollisionObject) == 0x98) ? 1 : -1];
+
+// How costly the shell is to test against. Header inline, name [inferred]: the ctor 0x004d7eb0 and SetupAsRay
+// 0x004d8460 both expand it, with the same second store of 0 for a ray.
+inline void cCollisionObject::CalculateScore()
+{
+    m_score = 0;
+    if (m_shell != 0) {
+        if (m_isRay) {
+            m_score = 0;
+        } else {
+            if (m_shell->m_shape.m_terrain != 0)
+                m_score = 100000000;
+            if (m_shell->m_shape.m_tree != 0)
+                m_score += 100000;
+            m_score += m_shell->m_shape.m_numSpheres;
+            m_score += m_shell->m_shape.m_numBoxes * 8;
+        }
+    }
+}
 
 struct Vector;             // math vector (3 floats) — declared-only, only its address is passed
 

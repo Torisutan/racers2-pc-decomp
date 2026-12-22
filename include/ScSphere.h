@@ -20,6 +20,11 @@ struct scSphere {
     float  radius;   // +0x0c
     float  radiusSquared; // +0x10 [inferred]
 
+    // Header inlines. The empty default ctor leaves scShape::Allocate's array loop without a body (0x004f94bf); the
+    // other one, signature [inferred], is expanded in the cCollisionObject ctor 0x004d7eb0.
+    scSphere() {}
+    scSphere(const Vector &middle, float size) : centre(middle), radius(size), radiusSquared(size * size) {}
+
     int Intersect(scSphere &other);  // PC 0x00509600, PAL 0x0022a350
     void Transform(scPhysics *physics); // PC 0x00509a40, PAL 0x0022a870
     int RayIntersect(const Vector &origin, const Vector &direction, struct cCollisionInfo &contact); // 0x00509760

@@ -507,6 +507,53 @@ int cCinematicOperator::UpdateShotObjectStatic(float dt)
     return TimeCondition(dt);
 }
 
+const float HeadingFollowRate = 2.0f;   // 0x00532554  [inferred]
+
+// cCinematicOperator::GetObjectBoundCameraPosition(Vector &, float)  (OG 0x0045d690, 0x283; PS2 0x0027b550)
+//   The object's position plus the shot's offset in a frame that follows the object's heading: the heading turns towards
+//   the forward axis (which is not taken while the object points steeply up), the offset moves from shotPos to shotDir.
+//   In a bonus game the frame's other two axes are the object's own, otherwise the frame stays upright.
+void cCinematicOperator::GetObjectBoundCameraPosition(Vector &out, float dt)
+{
+    out = *m_shot.object->GetPosition();
+    Matrix *rot = m_shot.object->GetRotationMat();
+    Vector forward;
+    rot->GetColumn(2, forward);
+    if (forward.y < 0.8f)
+        m_axisE8 = forward;
+    if (m_cut != 0) {
+        m_axisDC = forward;
+        m_axisE8 = forward;
+    }
+    m_axisDC.x += (m_axisE8.x - m_axisDC.x) * HeadingFollowRate * dt;
+    m_axisDC.y += (m_axisE8.y - m_axisDC.y) * HeadingFollowRate * dt;
+    m_axisDC.z += (m_axisE8.z - m_axisDC.z) * HeadingFollowRate * dt;
+    m_axisDC.Normalise();
+
+    shotPos.x += (shotDir.x - shotPos.x) * field_d8 * dt;
+    shotPos.y += (shotDir.y - shotPos.y) * field_d8 * dt;
+    shotPos.z += (shotDir.z - shotPos.z) * field_d8 * dt;
+
+    if (gTheGameManager.m_gameMode != 6) {
+        Vector right(m_axisDC.z, 0.0f, -m_axisDC.x);
+        Vector offset;
+        offset.SetScaled(m_axisDC, shotPos.z);
+        offset.AddScaled(shotPos.x, right);
+        offset.y = shotPos.y;
+        out += offset;
+    } else {
+        Vector right;
+        Vector up;
+        rot->GetColumn(0, right);
+        rot->GetColumn(1, up);
+        Vector offset;
+        offset.SetScaled(m_axisDC, shotPos.z);
+        offset.AddScaled(shotPos.y, up);
+        offset.AddScaled(shotPos.x, right);
+        out += offset;
+    }
+}
+
 // cCinematicOperator::DoFirstPersonView()  (OG 0x0045d920, 0x163 B, 96 instructions;
 // PS2 DoFirstPersonView__18cCinematicOperatorFv 0x0027b7f0 / 0x1c0 -- LR2.MAP:16216)
 //   Pull the target's world position, offset it along the bound object's rotation matrix by 3.0 * col2 and

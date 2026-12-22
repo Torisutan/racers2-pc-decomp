@@ -292,8 +292,9 @@ int cBrickManager::ChangeBrickToNewUniqueBlock(int id, int rotation)
 // Returns 0 only when every brick on the list is already active.
 int cBrickManager::ActivateANewBrick(int id, int rotation)
 {
-    for (int i = 0; i < brickListCount; i++) {
-        if (brickList[i]->m_stateFlags & 0x10)
+    cLegoBrickObject **brick = brickList;
+    for (int i = 0; i < brickListCount; i++, brick++) {
+        if ((*brick)->m_stateFlags & 0x10)
             continue;
 
         if (currentBrickIndex > -1)
@@ -308,7 +309,8 @@ int cBrickManager::ActivateANewBrick(int id, int rotation)
 
             int type;
             sFileName name = *(sFileName *)uniqueBlocks->GetName(id, type);
-            sWheelData *wheels = &WheelData[gTheGameManager.m_secondaryMgr->m_carBuilder->GetChassisIndexFromChassisName(name.name)];
+            cCarBuilderManager *carBuilder = gTheGameManager.m_secondaryMgr->m_carBuilder;
+            sWheelData *wheels = &WheelData[carBuilder->GetChassisIndexFromChassisName(name.name)];
             Vector offset = uniqueBlocks->m_blocks[id].rot[rotation].seatOffset;
 
             int j, k;
@@ -1494,11 +1496,9 @@ void cBrickManager::LoadInCarCreationData(const sFileName &name, sBrickCreationW
 void cBrickManager::GetGridPosFromWorldPos(const Vector& pos, sBCDGridVector& out)
 {
     Vector p = pos;
-    p.x = p.x - gridPos.x;
-    p.y = p.y - gridPos.y;
-    p.z = p.z - gridPos.z;
-    float invXZ = g_one52f2d0 / gridStepXZ;
-    float invY = g_one52f2d0 / gridStepY;
+    p -= gridPos;
+    float invXZ = 1.0f / gridStepXZ;
+    float invY = 1.0f / gridStepY;
     int cellX = FloatToInt(p.x * invXZ);
     int cellY = FloatToInt(p.y * invY);
     int cellZ = FloatToInt(p.z * invXZ);

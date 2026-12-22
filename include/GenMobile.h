@@ -118,6 +118,9 @@ struct cGeneralMobileReplayChecker {
     cGeneralMobileReplayChecker();              // 0x004bcdb0 (PS2 0x00303500)
     ~cGeneralMobileReplayChecker();             // empty; PC ICF-folds it into the 1-byte `ret` 0x00479030 (PS2 0x00303540)
     void SetMobileReplayCheckerMode(int mode); // PC 0x004ef550, PAL 0x00303590
+    // [inferred] name. PAL 0x003035a0, called twice by cObjectList::MoveAllObjects with the frame counter and 10 or 20.
+    // Empty on PC, folded into the two-argument stub 0x00489970.
+    void CheckAllMobiles(int frame, int stage); // 0x00489970
     char  _unk00[4];      // +0x00 untouched
     int   m_unk04;        // +0x04 [inferred] zeroed by the ctor; no other user survives
     char  _unk08[8];      // +0x08 untouched

@@ -32,6 +32,7 @@ struct sElapsedTime {
 
     sElapsedTime() : whole(0.0f), fraction(0.0f) {}
     float GetSeconds() const { return fraction + whole; }   // [inferred]
+    void Clear() { whole = fraction = 0.0f; }               // [inferred]
 
     void AddTime(float dt)
     {
@@ -68,6 +69,20 @@ struct cLapTimer : cObject {
     // fractional accumulators (+0x60 race, +0x68 lap) by dt and carry whole seconds into the
     // other float of each pair (+0x5c, +0x64). Returns 0 while the timer is held (+0x58 non-zero), 1 otherwise.
     virtual int UpdateObject(float dt);              // UpdateObject(float)
+    // [inferred] names and inline form. The same six stores stand in ResetTimers 0x004bc71d, ResetInfo 0x004bcb81 and
+    // GetLapTimer 0x004c1c23; ResetTimers reads m_held between them, IncrementLap makes the same "hold it" test.
+    void ClearTimes()
+    {
+        m_raceTime.Clear();
+        m_lapTime.Clear();
+        m_numBest = 0;
+        m_numLaps = 0;
+    }
+    void Hold()
+    {
+        if (m_held == 0)
+            m_held = 1;
+    }
     virtual ~cLapTimer();                        // 0x004c1920, deleting destructor 0x004c18c0 (slot 0)
 };
 

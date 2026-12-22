@@ -9,7 +9,23 @@
 struct cLayerMask {
     unsigned int bits[8];                     // +0x00  dword bitset: index (n>>5), bit (n&0x1f); size 0x20
     cLayerMask() {}                           // trivial default ctor (kept: LoadWorld default-constructs then memsets)
-    cLayerMask(unsigned char n);              // 0x0043d260 (PS2 0x3576c0, emitted into cReverbArea.cpp)
+    // PS2 __ct__10cLayerMaskFUc 0x3576c0. The mask with layer n on; 0xfc switches every layer on. A header inline: the
+    // copy 0x0043d260 stands behind its one caller 0x0043cf40, cCheckPoint's constructor 0x004bba9d and the AI
+    // system expand it.
+    cLayerMask(unsigned char n)
+    {
+        unsigned int fill = 0;
+        if ((char)n == -4)
+            fill = 0xffffffff;
+        unsigned int *p = bits;
+        int i = 8;
+        do {
+            *p = fill;
+            p++;
+        } while (--i != 0);
+        if ((char)n != -4)
+            FlipLayer(n);
+    }
     int  IsLayerOn(unsigned char n) const;    // 0x004a3a20 (PS2 0x217210) -- returns BOOL(int): callers compare
                                               // the full eax (e.g. ShutdownGameObjects `cmp eax,[f20]`), so a
                                               // `bool` return (al-only, `and eax,0xff`/`test al,al`) mis-codegens them.

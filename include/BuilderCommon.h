@@ -41,6 +41,8 @@ struct cFont;
 // --- cScrollingMenu::EndBuild globals (declared-only) ---
 // 0x00543e48 holds a POINTER to the icon-sheet path (the OG does `mov eax,[0x543e48]`, one deref).
 extern const char *g_scrollIconTexPath;   // 0x00543e48
+extern const char *g_arrowsInactiveTexPath;   // 0x00543e4c  [inferred], InitArrows
+extern const char *g_arrowsActiveTexPath;     // 0x00543e50  [inferred], InitArrows
 extern int   g_scrollIconProps;           // 0x005447f8  the sInitOverlayProps array Build() consumes
 #include "IntConstants.h"   // g_scrollIconPropsCount (canonical declaration, rule 9)
 

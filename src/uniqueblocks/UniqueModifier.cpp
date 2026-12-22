@@ -15,137 +15,47 @@
 #include "Renderer.h"
 #include "StringConstants.h"
 
-// cLegoUniqueBlocks::FindSeatPosition(block, seat, out, applyOffset)  (OG 0x00405cf0, 0x1db; PS2 0x2bd770)
-// — zero `out`; bail returning 0 if the block's +0x284 type flag is set. Otherwise walk the seat entry's
-// element list (head at +0xc, count at +8, elements at +0x10, stride 0x3c) and for the FIRST element whose
-// UniqueSeatPosTextureExists returns non-zero, lock its render group, sum every vertex position into `out`
-// while tracking the maximum Y, unlock, then scale X and Z by 1/count and write the tracked max into Y.
-// Finally, when applyOffset is set AND a group was found, add the per-seat offset at +0x2a4.
-//
-// SIZE 0x1db CONFIRMED: `ret 0x10` at 0x00405ec5, five `90` bytes, next function (UniqueSeatPosTextureExists)
-// at 0x00405ed0. **`ret 0x10` IS the argument count** — 16 bytes = four dwords, with `this` in ECX.
-//
-// FRAME 0x20 = EIGHT DWORDS, every byte accounted for (low to high): seatOff, blockOff, this, listCount,
-// vertexCount, then the three components of one reused Vector temp. **THREE ARGUMENT SLOTS ARE ALSO REUSED
-// AS LOCALS** — arg1's slot holds `found`, arg2's the loop index, arg3's the byte cursor and later `maxY`.
-// That is the same VC6 behaviour as tick 14q's `y`: once a parameter is dead its slot is fair game. Do not
-// try to steer it; write ordinary locals.
-//
-// THE PS2-vs-PC SLOT PUZZLE IN THE ROW IS A **NAMING** QUESTION, NOT A CODEGEN ONE. The PC vcall
-// displacements (0x04/0x4c/0x58/0x50/0x08) are literal bytes in the instruction and were read straight off
-// the PC listing, so the reconstruction never depended on pairing them against the PS2 vtable. The pairing
-// only decides what the slots are CALLED, which is why the names above are kept TU-local.
-//
-// PER-SITE OPERAND ORDER (Rule 5 — taken from the listing, not normalised): X and Y accumulate as
-// `out.c = out.c + p->c` (`fld [esi]; fadd [ecx]`), but **Z IS COMMUTED** — `fld [ecx+8]; fadd [esi+8]`,
-// i.e. `out.z = p->z + out.z`.
-//
-// THE MAX TEST IS `fcomp; fnstsw; test ah,0x41; jnz skip` — 0x41 is C3|C0, so the jump is taken when
-// ST0 < max OR ST0 == max, and the update happens only on strictly greater: `if (p->y > maxY)`. The store
-// itself is an INTEGER move (`mov eax,[ecx+4]; mov [slot],eax`), which is just VC6's float copy when the
-// value is not wanted on the FP stack.
-//
-// BUILD DIFFERENCE, PC WINS: the PS2 scales all three components by 1/count and then overwrites Y with the
-// tracked maximum; the PC seeds Y with -FLT_MAX and scales only X and Z. Same net result, different order —
-// so the PC listing drove this, not the twin.
+// cLegoUniqueBlocks::FindSeatPosition(int, int, Vector &, int)  (OG 0x00405cf0, 0x1db bytes; PS2 0x002bd770) -- where the
+// driver sits on a chassis block: the middle of the first group with the seat texture, at the height of its highest vertex.
+// Returns 0 when the block is no chassis or has no such group. `applyOffset` adds the rotation's own seat offset.
 int cLegoUniqueBlocks::FindSeatPosition(int block, int seat, Vector &out, int applyOffset)
 {
     out = Vector(0.0f, 0.0f, 0.0f);
-
-    // TICK 43r: the OG creates `xor edi,edi` at 0x00405d2a -- BEFORE the early return -- and keeps that
-    // zero live in a callee-saved register for the whole body, using it BOTH as the compare operand
-    // (`cmp eax,edi` @0x00405d50, `cmp edx,edi` @0x00405d83) AND to initialise the loop variables
-    // (`mov [esp+38h],edi`, `mov [esp+3ch],edi`). Declaring the zeroed locals ahead of the early return
-    // is what gives that constant a live range spanning it.
-    // AXIS CLOSED (tick 43t) -- BISECTION: moving ONLY `found` and moving ONLY `i` each give the
-    // IDENTICAL 33.8% skeleton / 31.8% reg-norm, the same as moving BOTH (43r). So the effect is NOT
-    // about which variable; **hoisting ANY declaration above the early return produces it, and it
-    // SATURATES at one.** The reg-norm gain and the skeleton loss are two faces of one block-placement
-    // change -- a trade, not a win. The whole declaration-placement axis is spent. Do not retry.
-    //
-    // MEASURED (tick 43r) -- MECHANISM CONFIRMED, SPELLING REJECTED: hoisting `found`/`i` above the
-    // early return moved REG-NORM 21.4% -> 31.8% (+10.4, the largest register movement this row has
-    // seen) but dropped skeleton 45.5% -> 33.8% and CONTROL_FLOW 9 -> 20. So the shared zero constant
-    // IS what EDI holds, but giving it a live range this way relocates the early-exit block. A
-    // spelling is needed that spans the zero WITHOUT moving the branch. Do not re-try this exact form.
-    // RAW-FREE 10.12.2026: the +0x284 / +0x1fc+0x8c / +0x2a4 offsets are m_blocks[block].type,
-    // .rot[seat].model and .rot[seat].seatOffset (sUniqueBlockData). Measured: the raw byte-offset
-    // spelling scored 45.5%, every typed spelling 33.9..40.7% (record reference best); the tick-14s
-    // "split base" notes below describe that retired raw form.
-    sUniqueBlockData &rec = m_blocks[block];
-    if (rec.type != 0)
+    sUniqueBlockData *data = &m_blocks[block];
+    if (data->type != 0)
         return 0;
 
-    int   found   = 0;
-    int   i       = 0;
-    float maxY;
-
-    // WRITTEN AS THE OG DECOMPOSES IT, NOT AS `+ 0x288`. The OG materialises an intermediate base
-    // `lea edx,[blockOff + this + 0x1fc]` and then indexes it `[seatOff + edx + 0x8c]`, so there is a
-    // sub-object at +0x1fc with the seat array's field at +0x8c (0x1fc + 0x8c = 0x288). This split form
-    // is what fixed our register PUSH ORDER to the OG's staggered one (tick 14s, 36.4% -> 45.2%).
-    //
-    // MEASURED INERT ON THE FRAME SLOT (tick 14t): hoisting `(char *)this + blockOff + 0x1fc` into a
-    // NAMED local `blockBase` -- the 14o lever -- scored 44.5%, slightly WORSE (REGISTER_ALLOC 16 -> 13
-    // but LOGIC 69 -> 73), and the frame stayed 0x1c. VC6 re-folds the address to one combined
-    // `this + blockOff + seatOff` base either way. Do not retry naming it.
-    cModel *model     = rec.rot[seat].model;
-    int     listCount = model->m_detailLevels->groupCount;
-
-    // MEASURED DEAD (tick 43s) -- AND IT REFUTES 43r's OWN EXPLANATION: feeding the shared zero from
-    // `found` at three sites (`listCount > found`, `byteIdx = found`, `n == found`) WITHOUT moving any
-    // declaration was COMPLETELY INERT -- 45.5%/21.4%/CF 97.3%, same diff composition, same object.
-    // VC6 constant-propagates `found` back to 0 everywhere, so a source-level variable cannot create
-    // the OG's register-held zero. **Therefore 43r's +10.4 reg-norm came from MOVING THE DECLARATIONS
-    // (a live-range/placement change), NOT from the shared zero.** Do not retry a zero-variable.
-    if (listCount > 0) {
-        do {
-            cRenderGroup *elem = &model->m_detailLevels->groups[i];
-            int   n    = UniqueSeatPosTextureExists(elem);
-            if (n == 0) {
-                i++;
-                continue;
+    int found = 0;
+    cModel *model = data->rot[seat].model;
+    int numGroups = model->m_detailLevels->groupCount;
+    for (int i = 0; i < numGroups; i++) {
+        cRenderGroup *group = &model->m_detailLevels->groups[i];
+        int numVertices = UniqueSeatPosTextureExists(group);
+        if (numVertices != 0) {
+            cVertexBuffer *vb = group->fc;
+            found = 1;
+            float top = -3.402823466e+38f;
+            vb->Open(0, numVertices, 0, 0);
+            vb->SetVertex(0);
+            for (int v = 0; v < numVertices; v++) {
+                Vector *vertex = vb->GetVector();
+                out += *vertex;
+                if (vertex->y > top)
+                    top = vertex->y;
+                vb->SetNextVertex();
             }
-            {
-                cVertexBuffer *grp = elem->fc;
-                found = 1;
-                maxY  = -3.402823466e+38f;
-                grp->Open(0, n, 0, 0);
-                grp->SetVertex(0);
-                int k = n;
-                if (k > 0) {
-                    do {
-                        Vector *p = grp->GetVector();
-                        out.x = out.x + p->x;
-                        out.y = out.y + p->y;
-                        out.z = p->z + out.z;   // COMMUTED — see the header comment
-                        if (p->y > maxY)
-                            maxY = p->y;
-                        grp->SetNextVertex();
-                    } while (--k);
-                }
-                grp->Close(0);
-                float inv = g_one52f2d0 / (float)n;
-                out.y = maxY;
-                out.x = inv * out.x;
-                out.z = inv * out.z;
-                break;
-            }
-        } while (i < listCount);
+            vb->Close(0);
+            float scale = 1.0f / numVertices;
+            out.x *= scale;
+            out.y = top;
+            out.z *= scale;
+            break;
+        }
     }
 
-    if (applyOffset != 0 && found != 0) {
-        // MEASURED INERT (tick 14s): grouping this as `(seatOff + blockOff)` to mirror the OG's
-        // `add eax,ecx; lea eax,[eax+this+0x2a4]` changed NOTHING (45.2% both ways) -- VC6 folds the
-        // three-term address either way. The remaining frame slot is not won here.
-        // TICK 43q: the OG fills the temp with INTEGER moves -- `mov ecx,[eax]` / `mov [esp+1ch],ecx`
-        // / `fld [esp+1ch]` / `fadd [esi]` -- which is a whole-STRUCT copy, not three float
-        // assignments. Assigning member-by-member as floats lets VC6 fold the temp away entirely
-        // (we emitted a bare `fld [eax+2ACh]`).
-        Vector off = rec.rot[seat].seatOffset;
-        out.x = off.x + out.x;
-        out.y = off.y + out.y;
-        out.z = off.z + out.z;
+    if (applyOffset && found) {
+        Vector offset = m_blocks[block].rot[seat].seatOffset;
+        out += offset;
     }
     return found;
 }

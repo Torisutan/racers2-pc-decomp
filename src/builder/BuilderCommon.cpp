@@ -1318,6 +1318,40 @@ void cScrollingMenu::FindCarDisplayOffset(sBrickCreationWrapper *car, Vector &of
     offset.y *= -0.5f;
 }
 
+// cScrollingMenu::InitArrows()  (OG 0x004635c0, 0x1da bytes; PS2 0x00276c30) -- load the two arrow pictures and put
+// one arrow on either side of the enlarged icon, hidden. Both arrows are in one 128 pixel wide picture.
+void cScrollingMenu::InitArrows()
+{
+    m_arrowPage[0] = gpRenderer->LoadTexture(g_arrowsInactiveTexPath, 0, -1, 1, 1);
+    m_arrowPage[1] = gpRenderer->LoadTexture(g_arrowsActiveTexPath, 0, -1, 1, 1);
+
+    sOverlayProps props;
+    props.clip[0] = sPoint(0.0f, 0.0f);
+    props.clip[1] = sPoint(1.0f, 1.0f);
+    props.corner[1] = props.corner[0] = sPoint(0.0f, 0.0f);
+    props.corner[1] += ARROW_SIZE;
+    props.flags = 1;
+    props.texture.m_handle = m_arrowPage[0];
+
+    for (int i = 0; i < 2; i++) {
+        float left = i == 0 ? 3.0f : 69.0f;
+        props.texture.m_uv[0] = cTextureUV(left / 128.0f, 17.0f / 128.0f);
+        props.texture.m_uv[1] = cTextureUV((left + 55.0f) / 128.0f, 111.0f / 128.0f);
+        m_arrows[i] = gOverlayManager.GetOverlay(props);
+        m_arrows[i]->SetLayer(14);
+        m_arrows[i]->SetVisibility(0);
+
+        sPoint pos;
+        float offset = ((gBuilderConst_5326a4 + ENLARGED_ICON_SIZE) * 0.5f + gBuilderConst_5326b0) * 0.5f;
+        if (i == 0)
+            pos.x = 0.5f - offset;
+        else
+            pos.x = offset + 0.5f;
+        pos.y = ICON_Y_POSITION + 0.002f;
+        m_arrows[i]->SetPosition(pos);
+    }
+}
+
 // cScrollingMenu::ShutDownArrows()  (OG 0x004637a0, 0x4f bytes)
 void cScrollingMenu::ShutDownArrows()
 {

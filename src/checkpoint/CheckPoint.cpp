@@ -87,23 +87,22 @@ void cCheckPointSupervisor::ShutDownObject()
         delete m_lapTimers;                         // virtual ??_G (slot 0), null-checked
 }
 
+inline void cCheckPointObjectInfo::SetMobile(cGeneralMobile *mobile)
+{
+    m_mobile = mobile;
+    if (mobile != 0)
+        m_lastPos = *m_mobile->GetPosition();
+}
+
 cCheckPointObjectInfo *cCheckPointSupervisor::RegisterObject(cGeneralMobile *obj, int flag)
 {
     int found = 1;
-    cCheckPointObjectInfo *rec = 0;
-    for (int i = 0; i < m_numObjects; i++) {
-        if (m_objects[i].m_mobile == obj) {
-            rec = &m_objects[i];
-            break;
-        }
-    }
+    cCheckPointObjectInfo *rec = GetObjectInfo(obj);
     if (rec == 0) {
         rec = &m_objects[m_numObjects];
         found = 0;
     }
-    rec->m_mobile = obj;
-    if (rec->m_mobile != 0)
-        rec->m_lastPos = *static_cast<cMobilePhysics *>(rec->m_mobile)->GetPosition();
+    rec->SetMobile(obj);
     rec->m_lastCheckPoint = 0;
     rec->m_lap = 0;
     rec->m_numLaps = m_numLaps;
@@ -143,11 +142,6 @@ void cCheckPointSupervisor::RegisterCheckPoint(cCheckPoint *cp)
     m_checkPoints[cp->m_id - 1] = cp;           // ids are 1-based
 }
 
-// FUNCTIONAL FLOOR (ResetTimers 80.6% / StartTimers 86.4%, behaviorally exact): the loop body matches
-// but the OG shrink-wraps a callee-saved register (pushes ebx only inside the count>0 block and caches a
-// field in it), while our build pushes it unconditionally at entry. Register-allocation/shrink-wrap
-// decision, not source-controllable (tried &&-combined and nested-if + flag-local forms).
-//
 // cCheckPointSupervisor::ResetCheckPointSystem()  (OG 0x004bc160, 0x55 bytes; PS2 0x00264c50) — reset every
 // registered racer's checkpoint-info record (the cCheckPointObjectInfo[] array @+0x140, stride 0x44, count
 // @+0x138) via ResetInfo(), then clear the current-index field @+0x360 and raise the "system reset" flag
@@ -168,14 +162,8 @@ void cCheckPointSupervisor::ResetTimers()
     for (int i = 0; i < m_numObjects; i++) {
         cLapTimer *info = m_objects[i].m_timer;
         if (info != 0) {
-            info->m_raceTime.fraction = 0;
-            info->m_raceTime.whole = 0;
-            info->m_lapTime.fraction = 0;
-            info->m_lapTime.whole = 0;
-            info->m_numBest = 0;
-            info->m_numLaps = 0;
-            if (info->m_held == 0)
-                info->m_held = 1;
+            info->ClearTimes();
+            info->Hold();
         }
     }
 }
@@ -194,31 +182,11 @@ void cCheckPointSupervisor::StartTimers()
 // cCheckPointSupervisor::ChangeRegisteredObject(cGeneralMobile*, cGeneralMobile*)  (OG 0x004bc690, 0x66 bytes)
 // Find `from` in the registered-object array (base @+0x140, stride 0x44, count @+0x138); replace its slot
 // with `to`, then refresh the cached position (element +4/+8/+0xc) from to->field58's slot-5 accessor.
-// REIMPLEMENTED FLOOR (73% skel / 10% reg-norm, INVARIANT): the same array-walk shrink-wrap floor as
-// ResetTimers/StartTimers — the OG parks `from` in EDI + count in ESI and compares memory-direct
-// (`cmp [edx],edi`) using only 2 callee-saved regs; our build caches the element in a 3rd (`push ebx;
-// mov ebx,[..]; cmp ebx,edi`). Whole-fn register COLORING, not source-controllable. Behaviorally exact; no golden.
 void cCheckPointSupervisor::ChangeRegisteredObject(cGeneralMobile *from, cGeneralMobile *to)
 {
-    int n = m_numObjects;   // read ONCE (the OG keeps it in esi)
-    int i = 0;
-    if (n <= 0)
-        return;
-    cCheckPointObjectInfo *p = m_objects;
-    do {
-        if (p->m_mobile == from)
-            goto found;
-        i++;
-        p++;
-    } while (i < n);
-    return;
-found:
-    cCheckPointObjectInfo *e = &m_objects[i];
-    if (e != 0) {
-        e->m_mobile = to;
-        if (to != 0)
-            e->m_lastPos = *static_cast<cMobilePhysics *>(to)->GetPosition();
-    }
+    cCheckPointObjectInfo *info = GetObjectInfo(from);
+    if (info != 0)
+        info->SetMobile(to);
 }
 
 // 0x004bbb00. PC vtable slot 20.
@@ -231,10 +199,10 @@ int cCheckPoint::GetObjectSize()
 void cCheckPoint::InitialiseObject()
 {
     cGeneralStatic::InitialiseObject();
-    m_objControl = (m_objControl & ~(0xffu << 13)) | (5u << 13);
+    m_control.SetFlags13_20(5);
     m_savedModel = m_renderObject->m_model;
     m_savedModel2 = m_savedModel;
-    cCollisionSystem::EnableCollisions(cAtomPhysics::m_collObj);
+    cCollisionSystem::EnableCollisions(GetCollisionObject());
 }
 
 // 0x004bbb50 (PAL 0x00264500). ShutDownObject, engine slot 7.
@@ -496,8 +464,7 @@ void cCheckPointObjectInfo::IncrementLap(int lapLimit, int wrap)
             m_lap = 1;
             return;
         }
-        if (m_timer->m_held == 0)
-            m_timer->m_held = 1;
+        m_timer->Hold();
     }
 }
 
@@ -541,12 +508,7 @@ void cCheckPointObjectInfo::ResetInfo()
 
     cLapTimer *timer = m_timer;
     if (timer != 0) {
-        timer->m_raceTime.fraction = 0;
-        timer->m_raceTime.whole = 0;
-        timer->m_lapTime.fraction = 0;
-        timer->m_lapTime.whole = 0;
-        timer->m_numBest = 0;
-        timer->m_numLaps = 0;
+        timer->ClearTimes();
     }
 }
 

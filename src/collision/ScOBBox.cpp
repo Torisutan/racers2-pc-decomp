@@ -337,38 +337,32 @@ void scOBox::GetBoundingSphere(scSphere &out) const
     out.radius = (float)sqrt(m_halfExtent.x * m_halfExtent.x + m_halfExtent.y * m_halfExtent.y + m_halfExtent.z * m_halfExtent.z);
 }
 
-// The component-wise accumulators BuildBoundingBox drives. They take the corner as THREE LOOSE FLOATS
-// because their feeders (scOBox::GetPmin/GetPmax) return a Vector BY VALUE, so the components arrive
-// already unpacked -- distinct from BoundingBox.cpp's AABB_ExpandMin/Max (0x004f9170/0x004f91b0), which
-// take a `const Vector *` and are separately byte-matched.
-//
-// [INFERRED names, PC-ONLY.] Both are __cdecl free helpers (terminator `c3`, receiver loaded from
-// [esp+4]) with no oracle symbol of their own -- the PS2 twin inlines these comparisons. The ROLE is
-// certain from the bodies; the NAMES are ours.
+// The component-wise accumulators of BuildBoundingBox, which hands them the corners by value (0x00506f09, 0x00506f31).
+// Free helpers, names [inferred]: the PS2 twin has the comparisons in place.
 
-// 0x00507120 -- pull `dst` down to the component-wise minimum against a loose (x,y,z).
-void OBoxExpandMin(Vector *dst, float x, float y, float z)
+// 0x00507120 -- pull `dst` down to the component-wise minimum.
+void OBoxExpandMin(Vector *dst, Vector v)
 {
-    if (x < dst->x)
-        dst->x = x;
-    if (y < dst->y)
-        dst->y = y;
-    if (z < dst->z)
-        dst->z = z;
+    if (v.x < dst->x)
+        dst->x = v.x;
+    if (v.y < dst->y)
+        dst->y = v.y;
+    if (v.z < dst->z)
+        dst->z = v.z;
 }
 
 // 0x00507170 -- push `dst` up to the component-wise maximum. Same shape as the minimum above; the only
 // difference in the OG is the status-word mask: `test ah,1` (C0 = "less") for the minimum versus
 // `test ah,0x41` (C0|C3 = "less or equal") plus an inverted branch here, which is exactly what `>`
 // compiles to. VERIFIED INDIVIDUALLY, not assumed from its twin.
-void OBoxExpandMax(Vector *dst, float x, float y, float z)
+void OBoxExpandMax(Vector *dst, Vector v)
 {
-    if (x > dst->x)
-        dst->x = x;
-    if (y > dst->y)
-        dst->y = y;
-    if (z > dst->z)
-        dst->z = z;
+    if (v.x > dst->x)
+        dst->x = v.x;
+    if (v.y > dst->y)
+        dst->y = v.y;
+    if (v.z > dst->z)
+        dst->z = v.z;
 }
 
 // scOBox::FindCollisionDepth(const Vector&, const Vector&) const  (OG 0x00506cf0, 0x16d bytes; PS2 0x00350600) -- how
@@ -406,6 +400,46 @@ float scOBox::FindCollisionDepth(const Vector &point, const Vector &normal) cons
     if (depth < 0.0f)
         return 0.0f;
     return depth;
+}
+
+// scOBox::BuildBoundingBox(cCollisionObject**, int, const Vector*, const Vector*)  (OG 0x00506e60, 0x2bf bytes; PS2
+// 0x00350750) -- the axis-aligned box around the objects, clipped to the two optional limits. With nothing to
+// enclose it is a cube of side 0.2.
+void scOBox::BuildBoundingBox(cCollisionObject **objs, int count, const Vector *mn, const Vector *mx)
+{
+    Vector low(1000000.0f, 1000000.0f, 1000000.0f);
+    Vector high(-1000000.0f, -1000000.0f, -1000000.0f);
+    for (int i = 0; i < count; i++) {
+        if (objs[i] != 0 && objs[i]->m_shell != 0) {
+            scOBox box;
+            objs[i]->GetOBox(box);
+            Vector boxHigh = box.GetPmax();
+            Vector boxLow = box.GetPmin();
+            OBoxExpandMin(&low, boxLow);
+            OBoxExpandMax(&high, boxHigh);
+        }
+    }
+    if (low.x > high.x || low.y > high.y || low.z > high.z) {
+        low = Vector(-0.1f, -0.1f, -0.1f);
+        high = Vector(0.1f, 0.1f, 0.1f);
+    }
+    if (mn != 0) {
+        if (low.x < mn->x)
+            low.x = mn->x;
+        if (low.y < mn->y)
+            low.y = mn->y;
+        if (low.z < mn->z)
+            low.z = mn->z;
+    }
+    if (mx != 0) {
+        if (high.x > mx->x)
+            high.x = mx->x;
+        if (high.y > mx->y)
+            high.y = mx->y;
+        if (high.z > mx->z)
+            high.z = mx->z;
+    }
+    SetCorners(low, high);
 }
 
 // [inferred] The PC inlines this into ComputeDepthAndNormal.

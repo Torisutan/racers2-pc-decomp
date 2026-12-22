@@ -126,7 +126,9 @@ struct scTriangle {
     // LR2.MAP FindMin__10scTriangleCFRC6Vector (scTriangle.cpp, address-less: PS2 inlined it into the box
     // Intersect, PC 0x0050c390 keeps it out of line) -- the corner with the smallest dot against `dir`.
     scVertex *FindMin(const Vector &dir) const;
-    int FastMinAxisOverlap(const scOBox &box, Vector &axis, float &depth, int &axisIndex) const; // 0x0050cba0, PAL0x0022c670 [declared-only]
+    int FastMinAxisOverlap(const scOBox &box, Vector &axis, float &depth, int &axisIndex) const; // 0x0050cba0, PAL0x0022c670
+    // Fills one record per candidate axis: the normal, the three box axes, the nine edge products. 0 when one separates.
+    int FastOverlap(const scOBox &box, sTriBoxOverlapData *data) const; // 0x0050cdb0, PAL0x0022c980
     int RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info) const;   // 0x0050bfd0
 };
 
@@ -203,12 +205,77 @@ struct scColl {
     }
     void RemoveSpuriousCollisions(cCollisionInfo *contacts, int &count); // 0x004f9cb0
 
-    int FindEdgeWithPoint(const scVertex *vertex) const; // 0x0050bbd0, PAL0x0022b260
-    int FindPoint(const scVertex *vertex) const; // 0x0050bc00, PAL0x0022b2b0
-    int FindEdge(const scVertex *v0, const scVertex *v1) const; // 0x0050bef0, PAL0x0022c440
-    int FindPlaneWithEdge(const scVertex *v0, const scVertex *v1) const; // 0x0050bea0, PAL0x0022c3d0
-    void ReleasePointContacts(const scVertex *v0, const scVertex *v1); // PC0x0050bf30 [inferred]
-    int FindPlaneWithPoint(const scVertex *vertex) const; // 0x0050ca30, PAL0x0022c490
+    // Header inlines, all of them: the out-of-line copies stand behind the first function that calls them, 0x0050bbd0,
+    // 0x0050bc00 and 0x0050bc30 behind AddSpherePlaneContact 0x0050ba00, 0x0050bea0, 0x0050bef0 and 0x0050bf30 behind
+    // AddSphereEdgeContact 0x0050bc70, 0x0050ca30, 0x0050ca70 and 0x0050cad0 behind scTriangle::Intersect 0x0050c410.
+    int FindEdgeWithPoint(const scVertex *vertex) const { // 0x0050bbd0, PAL0x0022b260
+        const scEdge *edge = edges;
+        for (int remaining = edgeCount; remaining > 0; --remaining, ++edge) {
+            if (edge->v0 == vertex || edge->v1 == vertex)
+                return edgeCount - remaining;
+        }
+        return -1;
+    }
+    int FindPoint(const scVertex *vertex) const { // 0x0050bc00, PAL0x0022b2b0
+        scVertex *const *point = points;
+        for (int remaining = pointCount; remaining > 0; --remaining, ++point) {
+            if (*point == vertex)
+                return pointCount - remaining;
+        }
+        return -1;
+    }
+    int FindEdge(const scVertex *v0, const scVertex *v1) const { // 0x0050bef0, PAL0x0022c440
+        int remaining = edgeCount;
+        const scEdge *edge = edges;
+        while (remaining > 0) {
+            if (edge->v0 == v0 && edge->v1 == v1)
+                return edgeCount - remaining;
+            --remaining;
+            ++edge;
+        }
+        return -1;
+    }
+    int FindPlaneWithEdge(const scVertex *v0, const scVertex *v1) const { // 0x0050bea0, PAL0x0022c3d0
+        scTriangle *const *plane = planes;
+        for (int remaining = planeCount; remaining > 0; --remaining, ++plane) {
+            const scVertex *const *vertex = (*plane)->vertices;
+            for (int i = 0; i < 3; ++i, ++vertex) {
+                if (*vertex == v0 || *vertex == v1)
+                    return planeCount - remaining;
+            }
+        }
+        return -1;
+    }
+    int FindPlaneWithPoint(const scVertex *vertex) const { // 0x0050ca30, PAL0x0022c490
+        scTriangle *const *plane = planes;
+        for (int remaining = planeCount; remaining > 0; --remaining, ++plane) {
+            const scTriangle &triangle = **plane;
+            if (triangle.v0 == vertex || triangle.v1 == vertex || triangle.v2 == vertex)
+                return planeCount - remaining;
+        }
+        return -1;
+    }
+    // Put a slot at the head of its free list. Names [inferred]; an edge keeps the old head in both links.
+    void ReleasePoint(int slot) { // always expanded: 0x0050ba3c, 0x0050bf5f, 0x0050cb0a
+        pointFreeLinks[slot] = pointFreeHead;
+        pointFreeHead = slot;
+        --pointCount;
+    }
+    void ReleaseEdge(int slot) { // 0x0050bc30
+        edges[slot].nextFree0 = edgeFreeHead;
+        edges[slot].nextFree1 = edgeFreeHead;
+        edgeFreeHead = slot;
+        --edgeCount;
+    }
+    // [inferred] name. An edge takes over the contacts of its two corners.
+    void ReleasePointContacts(const scVertex *v0, const scVertex *v1) { // 0x0050bf30
+        int slot = FindPoint(v0);
+        if (slot >= 0)
+            ReleasePoint(slot);
+        slot = FindPoint(v1);
+        if (slot >= 0)
+            ReleasePoint(slot);
+    }
     // Header inline (LR2.MAP AddPointCollision__6scColl multidef); PC 0x0050b910 is its out-of-line copy and
     // scTriangle::Intersect(scOBox) 0x0050c410 inlines it. PAL 0x0022b6a0.
     cCollisionInfo *AddPointCollision(const scVertex *vertex) {
@@ -229,8 +296,6 @@ struct scColl {
         points[slot] = const_cast<scVertex *>(vertex);
         return &pointRecords[slot];
     }
-    // [inferred] name; PC0x0050bc30, identical stores inline in PAL AddPlaneCollision.
-    void ReleaseEdge(int slot);
     cCollisionInfo *AddEdgeCollision(const scVertex *v0, const scVertex *v1,
                                      const scTriangle *triangle) { // PAL0x0022b380
         // Shape from PAL 0x0022b380 and PC 0x0050c6e3..0x0050c7d5: the no-triangle and triangle cases are
@@ -271,8 +336,25 @@ struct scColl {
         }
         return contact;
     }
-    int FindCoplanarPlane(const Vector &normal) const; // 0x0050ca70, PAL0x0022c4f0
-    void DeletePlaneLinks(const scTriangle *triangle); // 0x0050cad0, PAL0x0022c570
+    int FindCoplanarPlane(const Vector &normal) const { // 0x0050ca70, PAL0x0022c4f0
+        scTriangle *const *plane = planes;
+        for (int remaining = planeCount; remaining > 0; --remaining, ++plane) {
+            if ((*plane)->normal.Dot(normal) > 0.99f)
+                return planeCount - remaining;
+        }
+        return -1;
+    }
+    // A plane takes over the contacts of its corners and of the edges at them.
+    void DeletePlaneLinks(const scTriangle *triangle) { // 0x0050cad0, PAL0x0022c570
+        for (int i = 0; i < 3; ++i) {
+            int slot = FindPoint(triangle->vertices[i]);
+            if (slot >= 0)
+                ReleasePoint(slot);
+            slot = FindEdgeWithPoint(triangle->vertices[i]);
+            if (slot >= 0)
+                ReleaseEdge(slot);
+        }
+    }
     cCollisionInfo *AddPlaneCollision(const scTriangle *triangle) { // PAL0x0022b0b0
         if (planeCount >= 16)
             return 0;

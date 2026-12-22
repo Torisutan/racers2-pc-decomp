@@ -183,6 +183,7 @@ struct cHUD : cObject {
     // 0x00490130 via `e8 2cd60500` @0x00432aff) and vcalls the answer. ONE epilogue
     // (`5f 5e 5d 5b 83 c4 1c` + BARE `c3` @0x00432c26) and it writes no EAX: thiscall, no stack args,
     // void.
+    void  UpdateStealWeaponIcons();         // 0x004328d0 (PS2 0x0033d680)
     void  UpdateTarget();
     void  UpdateNetworkRaceResultsText();   // 0x004307a0 (PS2 0x33ac20)
     void  UpdateRageGauge(float dt);        // 0x00431f10 (PS2 0x33c920)
