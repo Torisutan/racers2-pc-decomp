@@ -16,6 +16,7 @@
 
 #include "TerrainOcclusion.h"
 #include "PoolConstants.h"   // g_1em5_52f2f8, g_one52f2d0 (RayOccluded)
+#include "Point.h"
 #include "Raytracing.h"   // RayTriangleIntersect 0x004f8470 (RayIntersectCell)
 #include "Terrain2.h"
 #include "File.h"
@@ -449,8 +450,8 @@ void cOcclusionDeterminer::SetupVisibleGridList(const Vector &viewer)
 {
     float vx = m_invCellX * viewer.x;
     float vz = m_invCellZ * viewer.z;
-    gpOccluder = this;
     gpTerrain = m_terrain;
+    gpOccluder = this;
     m_numVisibleGrids = 0;
     sOcclusionGridCell *cell = m_gridCells;
     for (int i = 0; i < m_numGridCells; i++, cell++) {
@@ -462,9 +463,10 @@ void cOcclusionDeterminer::SetupVisibleGridList(const Vector &viewer)
             gExitCluster = GetGridCluster(x, z);
             for (int corner = 0; corner < 4; corner++) {
                 gMaxGridHeight = -2147483648.0f;
-                float dx = (float)(x + (corner & 1)) - vx;
-                float dz = (float)(z + ((corner >> 1) & 1)) - vz;
-                Rasterise(vx, vz, dx, dz, m_width, m_depth, ExitGridCheck);
+                sPoint dir;   // a two-float aggregate: retail keeps both in adjacent slots and pushes them from there
+                dir.x = (float)(x + (corner & 1)) - vx;
+                dir.y = (float)(z + ((corner >> 1) & 1)) - vz;
+                Rasterise(vx, vz, dir.x, dir.y, m_width, m_depth, ExitGridCheck);
                 if (gMaxGridHeight > top)
                     break;
             }
