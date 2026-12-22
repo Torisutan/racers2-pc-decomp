@@ -915,7 +915,7 @@ void cBonusGameManager::UpdateMapHUDItems()
 
     GetMapDotPosition(pt, *racer->GetPosition());
     m = *racer->GetOrientation();
-    ((cOverlay *)hud110)->SetAngle((float)(atan2(m.m[2], -m.m[8]) - 3.141593f * g_half52f408));
+    ((cOverlay *)hud110)->SetAngle((float)(atan2(m.m[2], -m.m[8]) - 3.1415927f * g_half52f408));
     ((cOverlay *)hud110)->SetPosition(pt);
     ((cOverlay *)hud110)->SetVisibility(1);
 

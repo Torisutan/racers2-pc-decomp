@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **42.3 %** of game code bytes `#############.................`  
-Byte-identical: **73.1 %** of game functions `######################........`
+Byte-identical: **42.4 %** of game code bytes `#############.................`  
+Byte-identical: **73.2 %** of game functions `######################........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,274 (73.1 %) | 446,661 (42.3 %) |
+| Byte-identical with the original | 5,279 (73.2 %) | 448,092 (42.4 %) |
 | Reimplemented, accepted near-match | 111 | 29,811 |
-| Written, not yet byte-identical | 356 | 253,697 |
+| Written, not yet byte-identical | 351 | 252,266 |
 | Not yet written | 1,474 | 326,457 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -57,7 +57,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bodyparts/MinifigBodyparts.cpp` | 26/26 | 100.0 % |
 | `src/bonusgame/AdventurersBonusGame.cpp` | 14/14 | 100.0 % |
 | `src/bonusgame/ArcticBonusGame.cpp` | 16/17 | 53.1 % |
-| `src/bonusgame/BonusGamePickups.cpp` | 28/29 | 87.5 % |
+| `src/bonusgame/BonusGamePickups.cpp` | 29/29 | 100.0 % |
 | `src/bonusgame/BonusGamesCommon.cpp` | 51/57 | 63.4 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
 | `src/bonusgame/BonusVortex.cpp` | 30/31 | 56.0 % |
@@ -201,7 +201,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/npctext/NPCText.cpp` | 15/15 | 100.0 % |
 | `src/npctext/NPCTextCtor.cpp` | 3/3 | 100.0 % |
 | `src/object/AppMainLoop.cpp` | 1/2 | 2.3 % |
-| `src/object/ObjectControl.cpp` | 25/28 | 80.6 % |
+| `src/object/ObjectControl.cpp` | 26/28 | 91.3 % |
 | `src/object/ObjectRendering.cpp` | 5/8 | 18.8 % |
 | `src/object/TimeController.cpp` | 1/1 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 53/53 | 100.0 % |
@@ -263,12 +263,12 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/splines/Splines.cpp` | 25/27 | 48.2 % |
 | `src/splineskeleton/SplineSkeleton.cpp` | 12/13 | 81.6 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 9/9 | 100.0 % |
-| `src/story/StoryControl.cpp` | 62/68 | 79.0 % |
+| `src/story/StoryControl.cpp` | 63/68 | 84.4 % |
 | `src/sunshine/Sunshine.cpp` | 8/9 | 24.0 % |
 | `src/surface/SurfaceManager.cpp` | 9/9 | 100.0 % |
 | `src/terrain/TerrainCollision.cpp` | 6/10 | 15.4 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
-| `src/terrain/TerrainGeneric.cpp` | 26/37 | 39.6 % |
+| `src/terrain/TerrainGeneric.cpp` | 27/37 | 41.6 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 16/29 | 20.7 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 47/49 | 53.0 % |
@@ -286,7 +286,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/viz/VisualizationObjects.cpp` | 36/36 | 100.0 % |
 | `src/viz/VisualizationObjectsInternal.cpp` | 36/38 | 86.1 % |
 | `src/water/Water.cpp` | 15/16 | 90.0 % |
-| `src/watercourse/WaterCourses.cpp` | 11/14 | 44.3 % |
+| `src/watercourse/WaterCourses.cpp` | 12/14 | 51.0 % |
 | `src/waterfalls/Waterfalls.cpp` | 21/24 | 51.8 % |
 | `src/waveforms/Waveforms.cpp` | 14/15 | 92.1 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |

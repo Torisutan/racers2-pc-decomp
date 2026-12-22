@@ -492,9 +492,10 @@ void cEventList::ProcessFastForward(float &dt)
         if (held == 0) {
             m_ffState = 0;
         } else {
-            float t = dt + m_ffTimer;
+            float t = m_ffTimer;
+            t += dt;
             m_ffTimer = t;
-            if (t > g_pt25_5332dc) {
+            if (m_ffTimer > g_pt25_5332dc) {
                 m_ffState = 2;
                 m_ffTimer = 0.0f;
                 cTriggerManager::Instance()->SetFFEffectEnabled(1);
@@ -508,11 +509,12 @@ void cEventList::ProcessFastForward(float &dt)
             cTriggerManager::Instance()->SetFFEffectEnabled(0);
             SetSpeed(1.0f);
         } else {
-            float t = dt + m_ffTimer;
+            float t = m_ffTimer;
+            t += dt;
             m_ffTimer = t;
             float scale;
-            if (t < g_1pt25_5332e0) {
-                float u = t / g_1pt25_5332e0;
+            if (m_ffTimer < g_1pt25_5332e0) {
+                float u = m_ffTimer / g_1pt25_5332e0;
                 scale = u * (g_3_5332e4 - g_one52f2d0) + g_one52f2d0;
             }
             else

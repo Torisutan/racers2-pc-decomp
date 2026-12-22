@@ -59,43 +59,30 @@ void cWaterCourse::Render()
 void cWaterCourse::ShutDownObject()
 {
     if (records != 0) {
-        int n = m_init.count;
-        if (n >= 1) {
-            cWaterCourseGrid *rec = &records[n - 1];
-            do {
-                cVertexBuffer *buffer = rec->m_vertexBuffer;
-                if (buffer != 0)
-                    buffer->Delete();
-                if (rec->m_heights != 0) {
-                    cMemorySystem *ms = cMemorySystem::GetMemorySys();
-                    ms->FreeMemory(rec->m_heights);
-                    rec->m_heights = 0;
-                }
-                rec--;
-            } while (--n);
+        for (int i = m_init.count - 1; i >= 0; i--) {
+            if (records[i].m_vertexBuffer != 0)
+                records[i].m_vertexBuffer->Delete();
+            if (records[i].m_heights != 0) {
+                cMemorySystem *ms = cMemorySystem::GetMemorySys();
+                ms->FreeMemory(records[i].m_heights);
+                records[i].m_heights = 0;
+            }
         }
     }
     if (rg494 != 0) {
         rg494->fc = 0;
-        cRenderGroup *r = rg494;
-        if (r != 0) {
-            r->~cRenderGroup();
-            operator delete(r);
-        }
+        delete rg494;
         rg494 = 0;
     }
-    cRenderGroup *rg = rg490;
-    if (rg != 0) {
-        rg->~cRenderGroup();
-        operator delete(rg);
+    if (rg490 != 0) {
+        delete rg490;
         rg490 = 0;
     }
     gpRenderer->UnloadTexture(tex4ac, 1);
     gpRenderer->UnloadTexture(tex4a8, 1);
     gpRenderer->UnloadMaterial(mat4a4);
-    void *recArr = records;
-    if (recArr != 0) {
-        operator delete(recArr);
+    if (records != 0) {
+        delete[] records;
         records = 0;
     }
     cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)

@@ -279,11 +279,7 @@ extern void Fatal(const char *msg);   // FUN_004ab2a0
 // same capacity and invalidate the caches. `StaticBuff` marks the current buffer as engine-provided/static
 // (not freed on realloc); after the first realloc the list is heap-owned (StaticBuff = 0). Runs only when
 // there is a buffer to grow (StaticBuff set) or an explicit non-zero count was requested.
-// Statement shape from the PS2 twin 0x216630 (08.12.2026): one `StaticBuff || count` guard, and the copy as
-// two walking pointers (src = MainpObjectList, dst = new list) under an int index -- GCC kept exactly that.
-// The earlier (src - dst) byte-offset walk (84.3) was MSVC's strength-reduced OUTPUT written back as source.
-// Now 80.7: the OG reloads cObjectList::NumOfWorldObjects into ebp every iteration (ebp double-duty) and addresses the source
-// as [edx+eax]; ours keeps src in its own register. Flat over pack/base/sp5.
+// Byte-identical with an indexed copy; each free fetches the memory system before re-reading its list, as PS2 does.
 void cObjectList::ReallocList(int count)
 {
     if (cObjectList::StaticBuff != 0 || count != 0) {
@@ -292,18 +288,23 @@ void cObjectList::ReallocList(int count)
         int byteSize = count * 4;
         cObject **newList = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(byteSize, "Main Object List");
         cObject **src = cObjectList::MainpObjectList;
-        cObject **dst = newList;
         for (int i = 0; i < (int)cObjectList::NumOfWorldObjects; i++)
-            *dst++ = *src++;
-        if (cObjectList::StaticBuff == 0)
-            cMemorySystem::GetMemorySys()->FreeMemory(cObjectList::MainpObjectList);
+            newList[i] = src[i];
+        if (cObjectList::StaticBuff == 0) {
+            cMemorySystem *ms = cMemorySystem::GetMemorySys();
+            ms->FreeMemory(cObjectList::MainpObjectList);
+        }
         cObjectList::StaticBuff = 0;
         cObjectList::MainpObjectList = newList;
         cObjectList::MaxObjects = count;
-        if (cObjectList::MainpPhysicalList != 0)
-            cMemorySystem::GetMemorySys()->FreeMemory(cObjectList::MainpPhysicalList);
-        if (cObjectList::MainpCollidableList != 0)
-            cMemorySystem::GetMemorySys()->FreeMemory(cObjectList::MainpCollidableList);
+        if (cObjectList::MainpPhysicalList != 0) {
+            cMemorySystem *ms = cMemorySystem::GetMemorySys();
+            ms->FreeMemory(cObjectList::MainpPhysicalList);
+        }
+        if (cObjectList::MainpCollidableList != 0) {
+            cMemorySystem *ms = cMemorySystem::GetMemorySys();
+            ms->FreeMemory(cObjectList::MainpCollidableList);
+        }
         cObjectList::MainpPhysicalList  = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(byteSize, "Main physical List");
         cObjectList::MainpCollidableList = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(byteSize, "Main collidable List");
         cObjectList::PhysicalAndCollidablesValid = 0;

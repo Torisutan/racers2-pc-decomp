@@ -782,75 +782,51 @@ void sMapGrid::SetMipEdges(signed char *edges)
 {
     if (*(int *)edges == *(int *)edge)
         return;
+
+    signed char e;
     // Left column (edge 0)
-    char e = edges[0];
+    e = edges[0];
     if (e != edge[0]) {
         int off = srcOff0[0];
-        if (e != 0) off = srcOff1[0];
-        edge[0] = e;
-        int i = 0;
+        if (e != 0)
+            off = srcOff1[0];
         unsigned short *sp = (unsigned short *)(src + off * 2);
-        if (height > 0) {
-            do {
-                int idx = width * i;
-                unsigned short v = *sp;
-                i++;
-                sp++;
-                *(unsigned short *)(points + idx * 8) = v;
-            } while (i < height);
-        }
+        edge[0] = e;
+        for (int i = 0; i < height; i++, sp++)
+            ((sHMapPoint *)points)[width * i].height = *sp;
     }
     // Right column (edge 2)
     e = edges[2];
     if (e != edge[2]) {
         int off = srcOff0[2];
-        if (e != 0) off = srcOff1[2];
-        edge[2] = e;
-        int i = 0;
+        if (e != 0)
+            off = srcOff1[2];
         unsigned short *sp = (unsigned short *)(src + off * 2);
-        if (height > 0) {
-            do {
-                i++;
-                unsigned short v = *sp;
-                sp++;
-                *(unsigned short *)(points + width * i * 8 - 8) = v;
-            } while (i < height);
-        }
+        edge[2] = e;
+        for (int i = 0; i < height; i++, sp++)
+            ((sHMapPoint *)points)[(width * i + width - 1)].height = *sp;
     }
     // Top row (edge 1)
     e = edges[1];
     if (e != edge[1]) {
         int off = srcOff0[1];
-        if (e != 0) off = srcOff1[1];
-        edge[1] = e;
-        int i = 0;
+        if (e != 0)
+            off = srcOff1[1];
         unsigned short *sp = (unsigned short *)(src + off * 2);
-        if (width > 0) {
-            do {
-                unsigned short v = *sp;
-                sp++;
-                *(unsigned short *)(points + i * 8) = v;
-                i++;
-            } while (i < width);
-        }
+        edge[1] = e;
+        for (int i = 0; i < width; i++, sp++)
+            ((sHMapPoint *)points)[i].height = *sp;
     }
     // Bottom row (edge 3)
     e = edges[3];
     if (e != edge[3]) {
         int off = srcOff0[3];
-        if (e != 0) off = srcOff1[3];
-        edge[3] = e;
-        int j = 0;
+        if (e != 0)
+            off = srcOff1[3];
         unsigned short *sp = (unsigned short *)(src + off * 2);
-        if (width > 0) {
-            do {
-                unsigned short v = *sp;
-                int idx = (height - 1) * width + j;
-                j++;
-                sp++;
-                *(unsigned short *)(points + idx * 8) = v;
-            } while (j < width);
-        }
+        edge[3] = e;
+        for (int i = 0; i < width; i++, sp++)
+            ((sHMapPoint *)points)[((height - 1) * width + i)].height = *sp;
     }
 }
 

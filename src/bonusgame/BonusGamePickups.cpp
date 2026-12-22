@@ -381,7 +381,7 @@ float g_bpInvAirTime = 1.0f / g_bpAirTime;       // 0x005780d0, dynamic init 0x0
 
 void cBonusPickup::StateInAir(float dt)
 {
-    m_stateTimer = dt + m_stateTimer;
+    m_stateTimer += dt;
     if (m_stateTimer > g_bpAirTime) {
         SetState(0, 0, 0);
         ((sBPExplOwner *)((sBPGameMgrOwner *)&gTheGameManager)->GetOwnerA4())->GetExplMgr64()
@@ -393,23 +393,11 @@ void cBonusPickup::StateInAir(float dt)
 
     float t = m_stateTimer * g_bpInvAirTime;
 
-    // BYTE-NEUTRAL, PROBED t291 -- splitting these into declarations plus separate ASSIGNMENT statements
-    // measures identically (85.7%). The "a class assignment is opaque to copy-propagation" lever from
-    // the cWeaponPickup twin does NOT apply here. Do not re-probe.
     Vector pos = spawnPos;
     Vector vel = spawnVel;
-
-    vel.x = vel.x * t;
-    vel.y = vel.y * t;
-    vel.z = vel.z * t;
-
-    float lift = (float)sin(t * 3.141593f) * 3.0f + vel.y;
-
-    // Byte-neutral: `pos.x += vel.x` measures identically (probed t285). The explicit form matches the
-    // rest of this TU.
-    pos.x = pos.x + vel.x;
-    pos.y = pos.y + lift;
-    pos.z = pos.z + vel.z;
+    vel *= t;
+    vel.y += (float)sin(t * 3.1415927f) * 3.0f;
+    pos += vel;
 
     m_spawn->SetPosition(pos);
 }

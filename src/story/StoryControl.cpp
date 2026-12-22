@@ -722,8 +722,8 @@ int cStoryManager::IsBonusVortexActive(const cBonusVortex* v)
 {
     if (RaceData()->m_storyActive == 0)
         return -2;
-    cTrackLockData stackLock = m_current.m_trackLock;
     int bonusId = v->m_bonusId;
+    cTrackLockData stackLock = m_current.m_trackLock;
     int order = -1;
     int u0 = stackLock.IsBonusUnlocked(RaceData()->m_world, 0);
     int u1 = stackLock.IsBonusUnlocked(RaceData()->m_world, 1);
@@ -743,20 +743,21 @@ int cStoryManager::IsBonusVortexActive(const cBonusVortex* v)
                     : gTheGameManager.m_foyerMgr->m_committed;
         if (fld != 0) {
             active = 1;
-        } else if (active == 0) {
-            if (m_current.m_trackLock.IsBonusUnlocked(track, bonusId) != 0) {
-                active = 1;
-                viaBonus = 1;
-            }
+        } else if (!active && m_current.m_trackLock.IsBonusUnlocked(track, bonusId)) {
+            active = 1;
+            viaBonus = 1;
         }
     }
-    if (active == 0)
-        return -2;
-    if (order == -1)
-        return -1;
-    if (viaBonus)
-        return bonusId;
-    return order != bonusId;
+    int result = -2;
+    if (active) {
+        if (order == -1)
+            result = -1;
+        else if (viaBonus)
+            result = bonusId;
+        else
+            result = order != bonusId;
+    }
+    return result;
 }
 
 // cStoryManager::BonusVortexActivated(const cBonusVortex*)  (OG 0x004113e0, 0xb4 bytes)  PS2 0x34c950
