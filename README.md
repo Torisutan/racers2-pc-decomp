@@ -27,9 +27,9 @@ Byte-identical: **81.2 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,858 (81.2 %) | 649,651 (61.5 %) |
+| Byte-identical with the original | 5,859 (81.2 %) | 650,085 (61.5 %) |
 | Reimplemented, accepted near-match | 45 | 19,494 |
-| Written, not yet byte-identical | 141 | 165,085 |
+| Written, not yet byte-identical | 140 | 164,651 |
 | Not yet written | 1,171 | 222,396 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 7 / 0 / 16
-- PS2 functions paired with their PC counterpart: 3,431
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -107,7 +107,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScPhysics.cpp` | 3/3 | 100.0 % |
 | `src/collision/ScShape.cpp` | 10/12 | 48.7 % |
 | `src/collision/ScShell.cpp` | 13/16 | 50.9 % |
-| `src/collision/ScSphere.cpp` | 5/6 | 61.4 % |
+| `src/collision/ScSphere.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
 | `src/collision/ScTriangle.cpp` | 16/18 | 51.0 % |
 | `src/control/ControlGeneric.cpp` | 31/32 | 96.5 % |

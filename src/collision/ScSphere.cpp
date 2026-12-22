@@ -8,12 +8,14 @@
 int scSphere::RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &contact)
 {
     Vector offset = origin;
-    offset.x -= centre.x;
-    offset.y -= centre.y;
-    offset.z -= centre.z;
-    float a = direction.x * direction.x + direction.y * direction.y + direction.z * direction.z;
-    float b = 2.0f * (offset.z * direction.z + offset.x * direction.x + offset.y * direction.y);
-    float c = offset.z * offset.z + offset.x * offset.x + offset.y * offset.y - radiusSquared;
+    offset -= centre;
+    float a = direction.GetLengthSquared();
+    // The same quadratic as FindCollisionDepth below, summed in the same order.
+    float b = offset.z * direction.z;
+    b += offset.x * direction.x;
+    b += offset.y * direction.y;
+    b *= 2.0f;
+    float c = offset.GetLengthSquared() - radiusSquared;
     float discriminant = b * b - 4.0f * a * c;
     if (discriminant < 0.0f)
         return 0;
@@ -23,19 +25,12 @@ int scSphere::RayIntersect(const Vector &origin, const Vector &direction, cColli
             contact.triangleFeature = 0;
             contact.dist = distance;
             contact.hitPoint = origin;
-            contact.hitPoint.x += distance * direction.x;
-            contact.hitPoint.y += distance * direction.y;
-            contact.hitPoint.z += distance * direction.z;
-            Vector &normal = contact.normal;
-            normal = contact.hitPoint;
-            normal.x -= centre.x;
-            normal.y -= centre.y;
-            normal.z -= centre.z;
-            float inverseRadius = 1.0 / radius;
-            normal.x *= inverseRadius;
-            normal.y *= inverseRadius;
-            normal.z *= inverseRadius;
-            contact.normalCopy = normal;
+            contact.hitPoint.AddScaled(distance, direction);
+            contact.normal = contact.hitPoint;
+            contact.normal -= centre;
+            float size = radius;   // [inferred] the PC loads the radius before the 1.0f it divides
+            contact.normal *= 1.0f / size;
+            contact.normalCopy = contact.normal;
             return 1;
         }
     }
