@@ -118,15 +118,15 @@ int cMobilePhysics::StandardUpdatePhysics()
     if (m_immobile)
         return 0;
 
-    pos.AddScaled(m_vel, DeltaTime);
-    m_linMomentum.AddScaled(m_accumFC, DeltaTime);
-    m_angMomentum.AddScaled(m_accum108, DeltaTime);
+    pos.AddScaled(DeltaTime, m_vel);
+    m_linMomentum.AddScaled(DeltaTime, m_accumFC);
+    m_angMomentum.AddScaled(DeltaTime, m_accum108);
 
     Quaternion spin(m_angVel, 0.0f);
     spin *= quat;
     spin *= DeltaTime * 0.5f;
     float halfTimeSquared = DeltaTime * DeltaTime * 0.5f;
-    pos.AddScaled(m_accumFC, halfTimeSquared * m_invMass);
+    pos.AddScaled(halfTimeSquared * m_invMass, m_accumFC);
 
     Vector angular = m_accum108;
     angular *= m_matD8;

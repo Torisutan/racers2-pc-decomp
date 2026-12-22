@@ -104,7 +104,7 @@ int scSphere::Intersect(scSphere &other)
     contact.normalCopy = contact.normal;
     contact.dist = sumOfRadii - distance;
     contact.hitPoint = centre;
-    contact.hitPoint.AddScaled(contact.normalCopy, -radius);
+    contact.hitPoint.AddScaled(-radius, contact.normalCopy);
 
     scCollisionManager *manager = pCollisionManager;
     if (manager->numContacts < 255)

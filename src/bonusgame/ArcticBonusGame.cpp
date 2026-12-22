@@ -157,9 +157,6 @@ extern "C" void SetGravity4a6020(float magnitude);
 // **THE FRAME IS THE CHECKSUM AGAIN**: 0x18 = ONE String24 (24 bytes), whose first 12 bytes are reused by
 // the Vector in the disjoint loiter scope (`lea ecx,[esp+0x10]` after three pushes lands on the frame
 // base). Same one-temporary-two-scopes shape as t314.
-//
-// The asymmetric dx/dy/v.z spelling below is INHERITED FROM THE BASE TWIN, not re-derived: the OG stores
-// only the z difference back (`fst [esp+0xc]`, a dead store it keeps) while x and y stay on the FPU.
 int cArcticBonusGame::StateActive(float dt)
 {
     f64 = f64 - dt;
@@ -175,12 +172,10 @@ int cArcticBonusGame::StateActive(float dt)
     }
 
     if (f78 != 0) {
-        Vector v = m_markerPos;
-        Vector *p = racer->GetPosition();
-        float dx = v.x - p->x;
-        float dy = v.y - p->y;
-        v.z = v.z - p->z;
-        if (v.z * v.z + dy * dy + dx * dx < 500.0f) {
+        Vector gap = m_markerPos;
+        gap -= *racer->GetPosition();
+        float distance = gap.GetLengthSquared();
+        if (distance < 500.0f) {
             m_dropTimer = m_dropTimer - dt;
             if (m_dropTimer < g_zero52f2f0) {
                 m_dropTimer = g_pt5_5343d8;

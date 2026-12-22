@@ -255,130 +255,112 @@ float cTextBox::SplitUpText(unsigned short *text, const sPoint &size)
     if (text == 0)
         return 0.0f;
 
-    cFont *font  = (cFont *)gTheGameManager.m_fontMgr->m_fonts[0];
-    float  avail = ((size.x - (TextBoxTextOffset.x + TextBoxTextOffset.x)) - TextBoxHeadOffset.x) - TextBoxHeadSize.x;
-    float  lineH = font->charHeight * font->scaleY + g_tbLineGap;
-    float  spaceW = font->spaceWidth * font->scaleX;
+    float maxWidth = size.x - TextBoxTextOffset.x * 2.0f - TextBoxHeadOffset.x - TextBoxHeadSize.x;
+    cFont *font = (cFont *)gTheGameManager.m_fontMgr->m_fonts[0];
+    float lineHeight = font->charHeight * font->scaleY + g_tbLineGap;
+    float spaceWidth = font->spaceWidth * font->scaleX;
 
     int consumed, written;
     CopyOverText(text, g_tbCharBuffer, 0x100, consumed, written);
 
-    int wordCount = 0;
+    int numWords = 0;
     m_numLines = 0;
-    unsigned short *src    = text + consumed;
-    unsigned short *dst    = m_lines[0];
-    unsigned short *wp     = g_tbWord;
-    unsigned short *p      = g_tbCharBuffer;
-    float lineW  = 0.0f;
-    float wordW  = 0.0f;
-    float charW  = 0.0f;
+    unsigned short *next = text + consumed;
+    unsigned short *line = m_lines[0];
+    unsigned short *word = g_tbWord;
+    unsigned short *from = g_tbCharBuffer;
+    float lineWidth = 0.0f;
+    float wordWidth = 0.0f;
+    float charWidth = 0.0f;
     unsigned short *resume = 0;
-    // int, NOT bool: the OG stores and tests these as DWORDS (`mov dword ptr [esp+80],1` / `test ecx,ecx`),
-    // where bool gives byte stores and `test cl,cl`. Same lever as cStoryManager::ActivateCheat.
-    int inButton = 0, brk = 0, done = 0;
-
-    while (1) {
-        if (p[0] != 0x58 || p[1] != 0x58 || p[2] != 0x58 || inButton) {
-            if (*p == 0x7e && !inButton) {
-                unsigned short *out = 0;
-                int n = CheckForButtonString(p, out);
-                if (n != 0) {
-                    resume = p + n;
-                    inButton = 1;
-                    p = out;
-                    goto endIter;
+    int inserted = 0;    // reading a name or a button string instead of the text
+    int newLine = 0;
+    int done = 0;
+    while (!done) {
+        if (from[0] == 'X' && from[1] == 'X' && from[2] == 'X' && !inserted) {
+            resume = from + 3;
+            inserted = 1;
+            from = gpGameData->m_names[m_character].name;
+        } else {
+            if (*from == '~' && !inserted) {
+                unsigned short *button = 0;
+                int length = CheckForButtonString(from, button);
+                if (length != 0) {
+                    inserted = 1;
+                    resume = from + length;
+                    from = button;
+                    continue;
                 }
             }
-            unsigned short  c = *p;
-            unsigned short *q = p;
-            if (c == 0) {
-                if (inButton) {
-                    inButton = 0;
-                    p = resume;
-                    goto endIter;
+            if (*from == 0) {
+                if (inserted == 1) {
+                    from = resume;
+                    inserted = 0;
+                    continue;
                 }
-                brk = 1;
                 done = 1;
-            } else if (c == 0x5c && p[1] == 0x6e) {
-                brk = 1;
-                q = p + 2;
-            } else if (c == 10) {
-                q = p + 1;
+                newLine = 1;
+            } else if (*from == '\\' && from[1] == 'n') {
+                newLine = 1;
+                from += 2;
+            } else if (*from == '\n') {
+                from++;
             }
-            c = *q;
-            if (c == 0x20 || brk) {
-                if (0 < wordCount) {
-                    *dst = 0x20;
-                    dst++;
+
+            if (*from == ' ' || newLine == 1) {
+                if (numWords > 0)
+                    *line++ = ' ';
+                *word = 0;
+                unsigned short *copy = g_tbWord;
+                while (1) {
+                    if (*copy == 0)
+                        break;
+                    *line++ = *copy++;
                 }
-                *wp = 0;
-                for (wp = g_tbWord; *wp != 0; wp++) {
-                    *dst = *wp;
-                    dst++;
-                }
-                lineW = lineW + spaceW;
-                wp = g_tbWord;
-                wordCount++;
-                wordW = 0.0f;
+                lineWidth += spaceWidth;
+                word = g_tbWord;
+                numWords++;
+                wordWidth = 0.0f;
             } else {
-                if (c == 0x5f || c == 10)
-                    *q = 0x20;
-                int len = 1;
-                if (font->GetCharacterWidth(q, len, charW) != 0) {
-                    wordW = charW + wordW;
-                    lineW = charW + lineW;
-                    if (lineW > avail && wordW <= avail)
-                        brk = 1;
+                if (*from == '_' || *from == '\n')
+                    *from = ' ';
+                int length = 1;
+                if (font->GetCharacterWidth(from, length, charWidth)) {
+                    wordWidth += charWidth;
+                    lineWidth += charWidth;
+                    if (lineWidth > maxWidth && wordWidth <= maxWidth)
+                        newLine = 1;
                 }
-                int n = len;
-                if (0 < n) {
-                    do {
-                        *wp = *q;
-                        q++;
-                        wp++;
-                        n--;
-                    } while (n != 0);
-                }
-                q--;
+                for (int i = 0; i < length; i++)
+                    *word++ = *from++;
+                from--;
             }
-            if (brk) {
+
+            if (newLine == 1) {
                 if (m_numLines < 0x18) {
-                    *dst = 0;
-                    int line = m_numLines + 1;
-                    lineW = wordW;
-                    m_numLines = line;
-                    wordCount = 0;
-                    brk = 0;
-                    dst = m_lines[line];
+                    *line = 0;
+                    m_numLines++;
+                    line = m_lines[m_numLines];
+                    lineWidth = wordWidth;
+                    numWords = 0;
+                    newLine = 0;
                 } else {
                     done = 1;
                 }
             }
-            p = q + 1;
-            if ((int)(p - g_tbCharBuffer) >= written) {
-                if (done)
-                    break;
-                if (!inButton) {
-                    CopyOverText(src, g_tbCharBuffer, 0x100, consumed, written);
-                    p = g_tbCharBuffer;
-                    src = src + consumed;
-                }
-                continue;
+            from++;
+            if (from - g_tbCharBuffer >= written && !done && !inserted) {
+                CopyOverText(next, g_tbCharBuffer, 0x100, consumed, written);
+                from = g_tbCharBuffer;
+                next += consumed;
             }
-        } else {
-            resume = p + 3;
-            inButton = 1;
-            p = gpGameData->m_names[m_character].name;
         }
-    endIter:
-        if (done)
-            break;
     }
 
     int lines = m_numLines;
-    if (m_maxLines < lines)
+    if (lines > m_maxLines)
         lines = m_maxLines;
-    return (float)(lines + 1) * lineH + TextBoxTextOffset.y;
+    return (lines + 1) * lineHeight + TextBoxTextOffset.y;
 }
 
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)

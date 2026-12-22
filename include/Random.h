@@ -30,7 +30,6 @@ struct cRandqfloat {
     unsigned int m_mask;             // +0x0c  0x7fffff
     unsigned int m_state;            // +0x10
     cRandqfloat();                   // 0x004b9940 (Random.cpp)
-    ~cRandqfloat();
     float rand();                    // 0x0043bcb0
     // LR2.MAP GetScaledRand__11cRandqfloatFf (multidef => inline): PS2 0x26cb60 steps the LCG in place and
     // returns k * ([1,2) - 1).
@@ -50,7 +49,6 @@ struct cRandqUINT32 {
     unsigned int m_inc;              // +0x04
     unsigned int m_state;            // +0x08
     cRandqUINT32();                  // 0x004b9980 (Random.cpp)
-    ~cRandqUINT32();
     // [inferred] name; inlined in cWaterSheet::Drop 0x004f7690.
     unsigned int Rand()
     {

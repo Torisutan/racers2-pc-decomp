@@ -941,7 +941,10 @@ void cCarBuilderManager::GetDriverPos(Vector &pos)
         m_menu.GetCurrentSelection(item);
         if (item.type == 0xb && item.car != 0) {
             sBrickCreationBrick &chassis = item.car->m_bricks[item.car->m_lead - 1];
-            found = m_brickMgr->uniqueBlocks->FindSeatPosition(chassis.uniqueId, chassis.rotation, pos, 1);
+            cLegoUniqueBlocks *blocks = m_brickMgr->uniqueBlocks;
+            int block = chassis.uniqueId;
+            int rotation = chassis.rotation;
+            found = blocks->FindSeatPosition(block, rotation, pos, 1);
         } else {
             found = m_brickMgr->GetCurrentChassisSeatPos(pos, 1);
         }
@@ -952,7 +955,10 @@ void cCarBuilderManager::GetDriverPos(Vector &pos)
         sBrickCreationWrapper *car = m_cars[m_i30];
         if (car != 0) {
             sBrickCreationBrick &chassis = car->m_bricks[car->m_lead - 1];
-            found = m_brickMgr->uniqueBlocks->FindSeatPosition(chassis.uniqueId, chassis.rotation, pos, 1);
+            cLegoUniqueBlocks *blocks = m_brickMgr->uniqueBlocks;
+            int block = chassis.uniqueId;
+            int rotation = chassis.rotation;
+            found = blocks->FindSeatPosition(block, rotation, pos, 1);
             pos.x += CarDisplayCarPosition.x;
             pos.y += CarDisplayCarPosition.y;
             pos.z += CarDisplayCarPosition.z;

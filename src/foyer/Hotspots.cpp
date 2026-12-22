@@ -31,20 +31,12 @@ void cFoyerHotSpot::ShutDownObject()
 
 // cFoyerHotSpot::CheckObjectActivation(const Vector&) const  (OG FUN_0043c330, 0x0043c330, 0x69 bytes)
 // True when the query point lies inside the hotspot's radius (squared-distance test).
-// NEAR-MATCH FLOOR (98.6% skel / 100% CF, invariant base/sp5/rtm): behaviorally exact, off by ONE
-// instruction — the OG keeps the summed distance in a live x87 spill slot (`fst [esp+N]`, non-popping)
-// that our optimizer elides. LEVERS that got it here (banked): (1) copy the Vector& to a local first
-// (`Vector v = p;`) so the members marshal integer-through-stack like the OG, and (2) flip the compare
-// to `m_radiusSq > d2` so radiusSq is `fld`'d and the branch polarity (fcompp/jnz) matches. The lone
-// residual is an x87 spill the source can't force. No golden (sub-100%).
 int cFoyerHotSpot::CheckObjectActivation(const Vector &p) const
 {
-    Vector v = p;
-    float dx = v.x - m_position.x;
-    float dy = v.y - m_position.y;
-    float dz = v.z - m_position.z;
-    float d2 = dx * dx + dy * dy + dz * dz;
-    if (m_radiusSq > d2)
+    Vector gap = p;
+    gap -= m_position;
+    float distance = gap.GetLengthSquared();
+    if (m_radiusSq > distance)
         return 1;
     return 0;
 }

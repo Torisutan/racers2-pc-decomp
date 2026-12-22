@@ -91,7 +91,8 @@ struct Vector {
         z = s * v.z;
     }
     // [inferred] The accumulating twin: the integration steps of cMobilePhysics::StandardUpdatePhysics 0x004a67b0.
-    void AddScaled(const Vector &v, float s)
+    // The scale comes first: 0x004f888b pushes the vector, then the float, for the out-of-line copy 0x004f88c0.
+    void AddScaled(float s, const Vector &v)
     {
         x += s * v.x;
         y += s * v.y;

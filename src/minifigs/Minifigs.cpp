@@ -109,16 +109,13 @@ int cLegoMiniFig::GetObjectSize()
 }
 
 // The Pick* part setters (OG 0x0044f5d0/610/650/690). Each resolves a part from the global part
-// manager and swaps it in for the current part, storing the new one. All four are behaviorally exact
-// but FLOOR at 66.7% skeleton (100% control-flow): the part-swap target's pointer chain
-// (this-><group>->0x48->0x8) and the lookup args get a different whole-function register coloring than
-// the OG — invariant across all 5 backends and source variants (explicit `old` local, chain macro).
-// A register-allocation floor, not source-controllable.
+// manager and swaps it in for the current part, storing the new one.
 
 // cLegoMiniFig::PickTorso(int category, int index)  (OG 0x0044f5d0, 0x3c bytes) — torso part @+0x98.
 void cLegoMiniFig::PickTorso(int category, int index)
 {
-    int part = gTheGameManager.m_bodypartMgr->GetTorsoTextureID(category, index);
+    cBodypartManager *mgr = gTheGameManager.m_bodypartMgr;
+    int part = mgr->GetTorsoTextureID(category, index);
     ((cObject *)skeleton)->m_renderObject->m_model->ReplaceTexture(torsoTex, part);
     torsoTex = part;
 }
@@ -146,7 +143,8 @@ void cLegoMiniFig::PickFace(int index)
 // current head index @+0x90.
 void cLegoMiniFig::PickExpression(int index)
 {
-    int part = gTheGameManager.m_bodypartMgr->GetFaceTextureID(curFace, index);
+    cBodypartManager *mgr = gTheGameManager.m_bodypartMgr;
+    int part = mgr->GetFaceTextureID(curFace, index);
     ((cObject *)head)->m_renderObject->m_model->ReplaceTexture(faceTex, part);
     faceTex = part;
 }
@@ -532,24 +530,18 @@ void cLegoSkeleton::CollisionEffectCallBack(cCollisionInfo *info)
     if (cEventList::m_bAnyScriptActive)
         return;
 
-    Vector scratch;              // tail only; lowest in the frame
-    Vector a;
-    sPhysicalSurfaceProps p;     // inline ctor seeds {1.0f, 0, 0, colour 0, id 0, bits 0/1/0}
 
     // Override of cMobilePhysics slot 4: `this` is the +0x58 subobject, `[ebx-4]` is m_physics.
-    cAtomPhysics *first = info->bodyA;
+    cAtomPhysics *mine = info->bodyA;
     cAtomPhysics *other = info->bodyB;
-    cAtomPhysics *mine  = first;
+    sPhysicalSurfaceProps p;     // inline ctor seeds {1.0f, 0, 0, colour 0, id 0, bits 0/1/0}
     if (other == m_physics) {
-        mine  = other;
-        other = first;
+        mine = info->bodyB;
+        other = info->bodyA;
     }
 
-    a = info->hitPoint;
-    Vector *pos = mine->GetPosition();
-    a.x = a.x + pos->x;
-    a.y = a.y + pos->y;
-    a.z = a.z + pos->z;
+    Vector a = info->hitPoint;
+    a += *mine->GetPosition();
     other->GetSurfacePropsAtPos(p, a, 1.0f);
 
     const Vector *rel = &info->impulse;
@@ -569,12 +561,9 @@ void cLegoSkeleton::CollisionEffectCallBack(cCollisionInfo *info)
     if (!(info->hitPoint.y < g_negpt40000001_531c8c))
         return;
 
-    Vector *p2 = info->bodyA->GetPosition();
-    scratch = *p2;
-    scratch.x = scratch.x + info->hitPoint.x;
-    scratch.y = scratch.y + info->hitPoint.y;
-    scratch.z = scratch.z + info->hitPoint.z;
-    m_minifig->hitPos = scratch;
+    Vector hit = *info->bodyA->GetPosition();
+    hit += info->hitPoint;
+    m_minifig->hitPos = hit;
 }
 
 // [inferred] the 8 bytes SetForcedTexture copies as two dwords. Only TriggerShield builds one, and it

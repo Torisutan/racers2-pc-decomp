@@ -13,10 +13,11 @@ int Clip(float &x, float &y, float &dx, float &dy, float sizeX, float sizeY);   
 int ClipAxis(float position, float direction, float size, float &start, float &end);                     // 0x004f8c40
 
 struct Vector;
-// Ray (pos, dir) against triangle (a, b, c); on a hit returns non-zero with t, the hit point and the normal.
+// Ray (pos, dir) against triangle (a, b, c); on a hit returns non-zero with t, the normal and the hit point
+// (0x004f886f copies pos to the last argument and adds t * dir to it).
 // PS2 RayTriangleIntersect__FRC6VectorRC6VectorRC6VectorRC6VectorRC6VectorRfR6VectorR6Vector (0x002fee30);
 // caller RayIntersectCell 0x004d6050 (Terrain Oclusion.cpp). Return type and parameter names [inferred].
 int RayTriangleIntersect(const Vector &pos, const Vector &dir, const Vector &a, const Vector &b, const Vector &c,
-                         float &t, Vector &hit, Vector &normal);                                        // 0x004f8470
+                         float &t, Vector &normal, Vector &hit);                                        // 0x004f8470
 
 #endif // LR2_RAYTRACING_H

@@ -110,7 +110,7 @@ void cRenderSkin::ProcessBlendVertices()
                     add.y = m.m[3] * p->pos.x + m.m[4] * p->pos.y + m.m[5] * p->pos.z + t.y;
                     add.z = m.m[6] * p->pos.x + m.m[7] * p->pos.y + m.m[8] * p->pos.z + t.z;
                     w = p->weight * 0.00390625f;
-                    out.AddScaled(add, w);
+                    out.AddScaled(w, add);
                 }
             }
             v->out = out;

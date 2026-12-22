@@ -392,7 +392,7 @@ int cWeaponSlizer::PreparePhysics()
             m_sensorHit = info.normal;
             float dist = info.dist - SLIZER_HIT_STANDOFF;
             Vector v = *m_sensor->GetPosition();
-            v.AddScaled(m_sensor->m_facing, -dist);
+            v.AddScaled(-dist, m_sensor->m_facing);
             v -= pos;
             v.Normalise();
             m_v1c0.SetScaled(v, m_spring);

@@ -92,9 +92,9 @@ void scOBox::FindMin(const Vector &dir, Vector *out) const
     else
         s2 = 0.0f;
     *out = m_centre;
-    out->AddScaled(m_axis[0], s0);
-    out->AddScaled(m_axis[1], s1);
-    out->AddScaled(m_axis[2], s2);
+    out->AddScaled(s0, m_axis[0]);
+    out->AddScaled(s1, m_axis[1]);
+    out->AddScaled(s2, m_axis[2]);
 }
 
 // scOBox::FindMax(const Vector&, Vector*) const  (OG 0x005054d0, 0x15b; PS2 0x0034e490) -- the same along `dir`.
@@ -123,9 +123,9 @@ void scOBox::FindMax(const Vector &dir, Vector *out) const
     else
         s2 = 0.0f;
     *out = m_centre;
-    out->AddScaled(m_axis[0], s0);
-    out->AddScaled(m_axis[1], s1);
-    out->AddScaled(m_axis[2], s2);
+    out->AddScaled(s0, m_axis[0]);
+    out->AddScaled(s1, m_axis[1]);
+    out->AddScaled(s2, m_axis[2]);
 }
 
 // This TU's absolute-value helper. The OG does NOT call fabs(): it type-puns the float and clears bit

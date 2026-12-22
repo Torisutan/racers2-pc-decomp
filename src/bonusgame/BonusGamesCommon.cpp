@@ -678,26 +678,10 @@ int cBonusGameManager::StateActive(float dt)
     }
 
     if (f78 != 0) {
-        Vector v = m_markerPos;
-        Vector *p = racer->GetPosition();
-        // ASYMMETRIC ON PURPOSE, AND THE BYTES SAY SO: the OG stores ONLY the z difference back
-        // (`fst [esp+0xc]`, a NON-POPPING store it keeps) while x and y stay on the FPU stack.
-        //
-        // ⛔⛔ **CORRECTED t317 -- THIS SPELLING DOES *NOT* REPRODUCE THAT STORE.** The comment here used
-        // to claim "two temporaries and one member assignment is what reproduces it"; measured, this
-        // function's ONE AND ONLY divergence is that missing `fst`, and the 99.4% is exactly it. t317 also
-        // probed `float dz = v.z - p->z; v.z = dz;` (which explains the NON-POPPING store, since the value
-        // keeps a name after the lvalue dies) -- INERT, still one DELETE. **The mechanism is plain
-        // dead-local store elimination: VC6 drops any store to a local that nothing reads afterwards,
-        // however the value is spelled.** The fix must make the local ESCAPE or stay LIVE, which no
-        // spelling tried so far does. DO NOT re-probe the naming axis; it is 2-for-2 inert.
-        //
-        // ⭐ SHARED WITH cArcticBonusGame::StateActive 0x00495850 (t317), which sits at 99.6% on the SAME
-        // single instruction. One mechanism blocks two byte-matches -- solving it pays twice.
-        float dx = v.x - p->x;
-        float dy = v.y - p->y;
-        v.z = v.z - p->z;
-        if (v.z * v.z + dy * dy + dx * dx < 500.0f) {
+        Vector gap = m_markerPos;
+        gap -= *racer->GetPosition();
+        float distance = gap.GetLengthSquared();
+        if (distance < 500.0f) {
             m_dropTimer = m_dropTimer - dt;
             if (m_dropTimer < g_zero52f2f0) {
                 m_dropTimer = g_pt5_53456c;

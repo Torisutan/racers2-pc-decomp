@@ -233,18 +233,17 @@ int cKillSphereSupervisor::TestPosition(const Vector &pos)
     for (int i = 0; i < 0x40 && hit == 0; i++, slot++) {
         cKillSphere *s = *slot;
         if (s != 0) {
-            Vector v = pos;
-            float dx = v.x - s->m_centre.x;
-            float dy = v.y - s->m_centre.y;
-            float dz = v.z - s->m_centre.z;
-            if (dz * dz + dx * dx + dy * dy < s->m_radiusSq)
+            Vector gap = pos;
+            gap -= s->m_centre;
+            float distance = gap.GetLengthSquared();
+            if (distance < s->m_radiusSq)
                 hit = 1;
         }
     }
 
-    cKillBox **bslot = m_boxes;
-    for (int j = 0; j < 0x40 && hit == 0; j++, bslot++) {
-        if (*bslot != 0 && (*bslot)->PointInBox(pos) != 0)
+    for (int j = 0; j < 0x40 && hit == 0; j++) {
+        cKillBox *box = m_boxes[j];
+        if (box != 0 && box->PointInBox(pos) != 0)
             hit = 1;
     }
     return hit;

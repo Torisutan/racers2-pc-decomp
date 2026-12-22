@@ -8,7 +8,7 @@
    "RAWCAST": 1
   },
   "src/dinput/DInputFormat.cpp": {
-   "ASM": 10
+   "ASM": 6
   },
   "src/effects/FlameTrail.cpp": {
    "RAWCAST": 2

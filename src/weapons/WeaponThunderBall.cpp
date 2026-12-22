@@ -167,7 +167,6 @@ extern "C" double sqrt(double);
 // Returns 1 if anyone was hit.
 // Shape from PS2 0x302050: counted for-loop indexing m_racers[i] / m_hit[i], a single ret, the centre
 // copied into a local Vector. The hoisted `amount` local is UNEVIDENCED (PS2 converts in each arm).
-// NEAR-OK 99.5: the OG also stores d.z back to the local (one extra fst).
 int cWeaponThunderBall::RadiusCollisionCheck(int stage, int damage)
 {
     int ret = 0;
@@ -175,12 +174,9 @@ int cWeaponThunderBall::RadiusCollisionCheck(int stage, int damage)
     for (int i = 0; i < n; i++) {
         cLegoRacer *racer = gpRaceData->m_racers[i];
         if (racer != 0 && racer != m_target) {
-            Vector d = m_centre;
-            Vector *rp = racer->m_mobile->GetPosition();
-            d.x = d.x - rp->x;
-            d.y = d.y - rp->y;
-            d.z = d.z - rp->z;
-            if ((float)sqrt(d.x * d.x + d.y * d.y + d.z * d.z) <= m_radius && m_hit[i] == 0) {
+            Vector gap = m_centre;
+            gap -= *racer->m_mobile->GetPosition();
+            if (gap.GetLength() <= m_radius && m_hit[i] == 0) {
                 float amount = (float)damage;
                 m_hit[i] = 1;
                 if (stage < 3)

@@ -23,7 +23,6 @@ struct cTimer {
 // PS2 order (cMDTimer::__vt 0x0039a9b8); PC vtable 0x00535c74 (see Timing.cpp).
 struct cMDTimer : cTimer {
     cMDTimer();                        // FUN_004b29b0
-    ~cMDTimer() {}                     // empty (OG atexit thunk @0x4b29a0 is a bare ret)
     void StartTiming();                               // slot 0  0x004b2b90
     unsigned __int64 StopTiming();                    // slot 1  0x004b2bc0
     unsigned int GetTimeInMilliSeconds();             // slot 2  -> the timeGetTime import (see cpp)

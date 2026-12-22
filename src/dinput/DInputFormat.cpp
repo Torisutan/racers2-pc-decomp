@@ -11,6 +11,7 @@
 // The rounding is the dev inline FloatToInt (include/FloatToInt.h): round-to-nearest fld/fistp.
 #include "FloatToInt.h"
 #include "FMemset.h"   // fmemset -- the engine's fast fill
+#include "FMemclear.h" // fmemclear -- the zero-fill twin
 #include <dinput.h>   // DIEFFECT (the buffers are force-feedback effect parameter blocks)
 #include "MathsConstants.h"
 #include "PoolConstants.h"
@@ -22,12 +23,6 @@ char *BuildCurveFormat()
     return 0;
 }
 
-// ---- Button builder (OG FUN_004ecbe0, 0x004ecbe0, 400B; [inferred]) ----
-extern "C" DIEFFECT      *gBtnBuf;     // PTR @0x0054b114 (DIEFFECT + DICONDITION + direction block)
-extern "C" int            gBtnInit;    // DAT @0x0054b118 (once-init flag)
-extern "C" unsigned char  gBtnGuard;   // DAT @0x006e46ac (derived-pointer init bitmask)
-extern "C" int           *gBtnObj;     // DAT @0x006e4628 (object-format array)
-extern "C" int           *gBtnObj2;    // DAT @0x006e4698 (second object pointer)
 extern "C" char           gFmtSpec;    // DAT @0x0054b0fc (format-spec / GUID)
 extern "C" float          gAxisScale;  // DAT @0x0053165c (axis range scale const)
 extern "C" float          gClampHi;    // DAT @0x00536e6c
@@ -36,153 +31,82 @@ extern "C" float          gC533c9c;    // DAT @0x00533c9c
 extern "C" float          gC531678;    // DAT @0x00531678
 extern "C" float          gC5314b4;    // DAT @0x005314b4
 
-char *BuildButtonFormat(int kind, float range)
+// ---- Button builder (OG FUN_004ecbe0, 0x004ecbe0, 400B; [inferred]) ----
+// The effect, its condition and the direction lie one behind the other in one static block. `coefficient` is the strength
+// on both sides of the centre, 0 to 1.
+DIEFFECT *BuildButtonFormat(int axes, float coefficient)
 {
-    if ((gBtnGuard & 1) == 0) {
-        gBtnGuard |= 1;
-        gBtnObj = (int *)&gBtnBuf[1];
+    static BYTE memory[sizeof(DIEFFECT) + sizeof(DICONDITION) + 3 * sizeof(LONG)];
+    static DIEFFECT *effect = (DIEFFECT *)memory;
+    static int firstCall = 1;
+    static DICONDITION *condition = (DICONDITION *)(effect + 1);
+    static LONG *direction = (LONG *)(condition + 1);
+    if (firstCall != 0) {
+        firstCall = 0;
+        fmemclear(effect, sizeof(DIEFFECT));
+        effect->dwSize = sizeof(DIEFFECT);
+        effect->dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
+        effect->dwDuration = INFINITE;
+        effect->dwSamplePeriod = 0;
+        effect->dwGain = DI_FFNOMINALMAX;
+        effect->dwTriggerButton = DIEB_NOTRIGGER;
+        effect->dwTriggerRepeatInterval = 0;
+        effect->rglDirection = direction;
+        effect->rgdwAxes = (DWORD *)&gFmtSpec;
+        effect->cAxes = axes;
+        effect->lpEnvelope = 0;
+        effect->dwStartDelay = 0;
+        effect->lpvTypeSpecificParams = condition;
+        effect->cbTypeSpecificParams = sizeof(DICONDITION);
+        condition->lOffset = 0;
+        condition->lDeadBand = 0;
+        condition->lPositiveCoefficient = 0;
+        condition->lNegativeCoefficient = 0;
+        condition->dwPositiveSaturation = DI_FFNOMINALMAX;
+        condition->dwNegativeSaturation = DI_FFNOMINALMAX;
     }
-    if ((gBtnGuard & 2) == 0) {
-        gBtnGuard |= 2;
-        gBtnObj2 = gBtnObj + 6;
-    }
-    if (gBtnInit != 0) {
-        gBtnInit = 0;
-        // Hand-written generic inline-asm zero-fill (direct-0 variant, size 0x38), dst = the
-        // global buffer pointer loaded straight into edi (no homed local).
-        __asm {
-            mov edx, 0x38
-            mov eax, 0
-            mov ecx, edx
-            mov edi, gBtnBuf
-            shr ecx, 2
-            jecxz zd
-            rep stosd
-        zd:
-            mov ecx, edx
-            and ecx, 3
-            jz  zb
-            rep stosb
-        zb:
-        }
-        gBtnBuf->dwSize = sizeof(DIEFFECT);
-        gBtnBuf->dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
-        gBtnBuf->dwDuration = INFINITE;
-        gBtnBuf->dwSamplePeriod = 0;
-        gBtnBuf->dwGain = DI_FFNOMINALMAX;
-        gBtnBuf->dwTriggerButton = DIEB_NOTRIGGER;
-        gBtnBuf->dwTriggerRepeatInterval = 0;
-        gBtnBuf->rglDirection = (LONG *)gBtnObj2;
-        gBtnBuf->rgdwAxes = (DWORD *)&gFmtSpec;
-        gBtnBuf->cAxes = kind;
-        gBtnBuf->lpEnvelope = 0;
-        gBtnBuf->dwStartDelay = 0;
-        gBtnBuf->lpvTypeSpecificParams = gBtnObj;
-        gBtnBuf->cbTypeSpecificParams = sizeof(DICONDITION);
-        gBtnObj[0] = 0;
-        gBtnObj[5] = 0;
-        gBtnObj[1] = 0;
-        gBtnObj[2] = 0;
-        gBtnObj[3] = 10000;
-        gBtnObj[4] = 10000;
-    }
-    // range *= scale; obj[1] = obj[2] = round-to-nearest(range). The exact FST/FSTP/FLD/FISTP
-    // idiom: prod ([ebp-4]) keeps the product live for the 2nd round; the param slots (type=[ebp+8]
-    // float scratch, range=[ebp+0Ch] int result) are reused as the OG does.
-    float prod;
-    __asm {
-        fld   range
-        fmul  gAxisScale
-        fst   prod
-        fstp  kind
-        fld   kind
-        fistp range
-        mov   edx, gBtnObj
-        mov   eax, range
-        mov   ecx, prod
-        mov   dword ptr [edx+4], eax
-        mov   kind, ecx
-        fld   kind
-        fistp range
-    }
-    gBtnObj[2] = *(int *)&range;   // C store: lets the compiler schedule the epilogue pop mid-tail
-    return (char *)gBtnBuf;
+    condition->lPositiveCoefficient = FloatToInt(coefficient * 10000.0f);
+    condition->lNegativeCoefficient = FloatToInt(coefficient * 10000.0f);
+    return effect;
 }
 
 // ---- POV builder (OG FUN_004eca50, 0x004eca50, 400B; [inferred]) ----
-// Structural twin of BuildButtonFormat with its own descriptor globals.
-extern "C" DIEFFECT          *gPovBuf;     // PTR @0x0054b10c
-extern "C" int            gPovInit;    // DAT @0x0054b110
-extern "C" unsigned char  gPovGuard;   // DAT @0x006e46b4
-extern "C" int           *gPovObj;     // DAT @0x006e4630
-extern "C" int           *gPovObj2;    // DAT @0x006e47c8
-
-char *BuildPovFormat(int kind, float range)
+// The effect, its condition and the direction lie one behind the other in one static block. `coefficient` is the strength
+// on both sides of the centre, 0 to 1.
+DIEFFECT *BuildPovFormat(int axes, float coefficient)
 {
-    if ((gPovGuard & 1) == 0) {
-        gPovGuard |= 1;
-        gPovObj = (int *)&gPovBuf[1];
+    static BYTE memory[sizeof(DIEFFECT) + sizeof(DICONDITION) + 3 * sizeof(LONG)];
+    static DIEFFECT *effect = (DIEFFECT *)memory;
+    static int firstCall = 1;
+    static DICONDITION *condition = (DICONDITION *)(effect + 1);
+    static LONG *direction = (LONG *)(condition + 1);
+    if (firstCall != 0) {
+        firstCall = 0;
+        fmemclear(effect, sizeof(DIEFFECT));
+        effect->dwSize = sizeof(DIEFFECT);
+        effect->dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
+        effect->dwDuration = INFINITE;
+        effect->dwSamplePeriod = 0;
+        effect->dwGain = DI_FFNOMINALMAX;
+        effect->dwTriggerButton = DIEB_NOTRIGGER;
+        effect->dwTriggerRepeatInterval = 0;
+        effect->rglDirection = direction;
+        effect->rgdwAxes = (DWORD *)&gFmtSpec;
+        effect->cAxes = axes;
+        effect->lpEnvelope = 0;
+        effect->dwStartDelay = 0;
+        effect->lpvTypeSpecificParams = condition;
+        effect->cbTypeSpecificParams = sizeof(DICONDITION);
+        condition->lOffset = 0;
+        condition->lDeadBand = 0;
+        condition->lPositiveCoefficient = 0;
+        condition->lNegativeCoefficient = 0;
+        condition->dwPositiveSaturation = DI_FFNOMINALMAX;
+        condition->dwNegativeSaturation = DI_FFNOMINALMAX;
     }
-    if ((gPovGuard & 2) == 0) {
-        gPovGuard |= 2;
-        gPovObj2 = gPovObj + 6;
-    }
-    if (gPovInit != 0) {
-        gPovInit = 0;
-        __asm {
-            mov edx, 0x38
-            mov eax, 0
-            mov ecx, edx
-            mov edi, gPovBuf
-            shr ecx, 2
-            jecxz zd
-            rep stosd
-        zd:
-            mov ecx, edx
-            and ecx, 3
-            jz  zb
-            rep stosb
-        zb:
-        }
-        gPovBuf->dwSize = 0x38;
-        gPovBuf->dwFlags = 0x12;
-        gPovBuf->dwDuration = -1;
-        gPovBuf->dwSamplePeriod = 0;
-        gPovBuf->dwGain = 10000;
-        gPovBuf->dwTriggerButton = -1;
-        gPovBuf->dwTriggerRepeatInterval = 0;
-        gPovBuf->rglDirection = (LONG *)gPovObj2;
-        gPovBuf->rgdwAxes = (DWORD *)&gFmtSpec;
-        gPovBuf->cAxes = kind;
-        gPovBuf->lpEnvelope = 0;
-        gPovBuf->dwStartDelay = 0;
-        gPovBuf->lpvTypeSpecificParams = gPovObj;
-        gPovBuf->cbTypeSpecificParams = 0x18;
-        gPovObj[0] = 0;
-        gPovObj[5] = 0;
-        gPovObj[1] = 0;
-        gPovObj[2] = 0;
-        gPovObj[3] = 10000;
-        gPovObj[4] = 10000;
-    }
-    float prod;
-    __asm {
-        fld   range
-        fmul  gAxisScale
-        fst   prod
-        fstp  kind
-        fld   kind
-        fistp range
-        mov   edx, gPovObj
-        mov   eax, range
-        mov   ecx, prod
-        mov   dword ptr [edx+4], eax
-        mov   kind, ecx
-        fld   kind
-        fistp range
-    }
-    gPovObj[2] = *(int *)&range;
-    return (char *)gPovBuf;
+    condition->lPositiveCoefficient = FloatToInt(coefficient * 10000.0f);
+    condition->lNegativeCoefficient = FloatToInt(coefficient * 10000.0f);
+    return effect;
 }
 
 // ---- Scaled builder (OG FUN_004ed030, 0x004ed030, 531B; [inferred]) ----

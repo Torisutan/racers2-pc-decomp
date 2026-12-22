@@ -298,7 +298,7 @@ cCinematicCamera *cCinematicDirectorImp::FindCameraForShot(sCinematicShot *shot)
             continue;
         Vector ahead = position;
         if (target->IsMobile(0) != 0) {
-            ahead.AddScaled(((cMobilePhysics *)target)->m_vel, 1.5f);
+            ahead.AddScaled(1.5f, ((cMobilePhysics *)target)->m_vel);
             if (camera->CanFilmPosition(ahead) == 0)
                 continue;
         }

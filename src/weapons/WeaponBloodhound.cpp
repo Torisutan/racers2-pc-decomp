@@ -12,10 +12,21 @@
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
 #include "PoolConstants.h"
+#include "AISystem.h"
+#include "RaceControl.h"
+#include "Explosion.h"
+#include "Random.h"
 
 // Launch: the hound rises at m_LaunchSpeed and slows to a stop over m_LaunchTime. Names [inferred].
 const float cWeaponBloodhound::m_LaunchTime = 1.2f;                     // 0x0053356c
 static const float m_LaunchSpeed = 4.5f;                                // 0x00533570
+static const float m_FullPower = 1.0f;                                  // 0x00533574
+static const float m_HuntTime = 45.0f;                                  // 0x00533578
+static const float m_MaxSpeed = 90.0f;                                  // 0x0053357c
+static const float m_MinSpeed = 10.0f;                                  // 0x00533580
+static const float m_Acceleration = 15.0f;                              // 0x00533584
+static const float m_AttackRangeSquared = 2500.0f;                      // 0x00533588
+static const float m_MinTrackTime = 2.0f;                               // 0x0053358c
 static const float m_LaunchDeceleration = -(m_LaunchSpeed / cWeaponBloodhound::m_LaunchTime);   // 0x00573228
 static const float m_EngineSoundDelay = cWeaponBloodhound::m_LaunchTime - 1.0f;            // 0x00573790
 // cWeaponBloodhound::m_FlareOffset in LR2.MAP.
@@ -158,9 +169,9 @@ void cWeaponBloodhound::ShutDownObject()
     ((cRenderObject *)((void *)this->cObject::m_renderObject))->SetShadowable(0, 0, 1);
     cLegoWeapon::ShutDownObject();   // cLegoWeapon::ShutDownObject 0x00451be0 (PS2 0x002e7a40)
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    ss->SfxRemoveSound((cSoundEffect *)m_soundB);
+    ss->SfxRemoveSound(m_soundB);
     ss->SfxRemoveSound(m_trail);
-    ss->SfxRemoveSound((cSoundEffect *)m_soundA);
+    ss->SfxRemoveSound(m_soundA);
     int *p = &m_textures[2];
     int i = 3;
     do {
@@ -175,12 +186,6 @@ void cWeaponBloodhound::ShutDownObject()
 #include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 
-// **`Vector d = aim;` PLUS COMPOUND `-=` IS LOAD-BEARING — DO NOT REWRITE IT COMPONENT-WISE.** The OG
-// STRUCT-COPIES aim into a second stack Vector (`mov eax,[esp+8]`/`mov ecx,[esp+12]`/`mov edx,[esp+4]` ->
-// `[esp+20]`/`[esp+24]`/`[esp+16]`) and subtracts in place; that copy IS the second of the OG's two stack
-// Vectors (24 bytes of frame). Building `d` component-wise from `aim - field` keeps it in registers and
-// scores 76.8 against 90.1 for this form (measured 24s, base). A NAMED Vector for the DIFFERENCE does not
-// work — the copy must be OF `aim`.
 // cWeaponBloodhound::AttackTarget()  (OG 0x00483030, 0xd2; PS2 AttackTarget__17cWeaponBloodhoundFv
 // 0x3240a0) -- body-confirmed. With no target, report done (1). Otherwise aim 1.5 units above the
 // target's position, steer there via FlyTowardsPoint, and if the bloodhound is now within a squared
@@ -192,11 +197,10 @@ int cWeaponBloodhound::AttackTarget()
     Vector aim = *m_huntTarget->m_mobile->GetPosition();
     aim.y = aim.y + 1.5f;
     FlyTowardsPoint(aim, 1);
-    Vector d = aim;
-    d.x -= pos.x;
-    d.y -= pos.y;
-    d.z -= pos.z;
-    if (d.x * d.x + d.y * d.y + d.z * d.z < g_three52f440) {
+    Vector gap = aim;
+    gap -= pos;
+    float distance = gap.GetLengthSquared();
+    if (distance < 3.0f) {
         f188 = 5;
         m_huntTarget->ProcessMessage(LRMSG_HitByBloodhound, this);
     }
@@ -305,4 +309,85 @@ int cWeaponBloodhound::UpdatePhysics()
         }
     }
     return cGeneralMobile::UpdatePhysics();
+}
+
+// cWeaponBloodhound::UpdateObject(float)  (OG 0x00482400, 0x3bc bytes with its jump table; PS2 0x00323130) -- until it
+// is fired the hound only picks its target. Then: 1 leave the owner, 2 rise and light the engine, 3 follow the racing
+// line, 4 fly at the target, 5 blow up.
+int cWeaponBloodhound::UpdateObject(float dt)
+{
+    int active = cLegoWeapon::UpdateObject(dt);
+    if (state < 4) {
+        cLegoRacer *target = m_huntTarget;
+        CheckForTargettingChange(0);
+        if (active || m_huntTarget != target)
+            return 1;
+        return 0;
+    }
+
+    switch (f188) {
+    case 1: {
+        Vector start = *m_target->m_mobile->GetPosition();
+        Quaternion facing = *m_target->m_mobile->GetQuaternion();
+        start += m_launchDir;
+        SetPosition(start);
+        SetOrientation(facing);
+        mat = quat;
+        m_launchSpeed = m_LaunchSpeed;
+        cGeneralMobile *vehicle = m_target->m_mobile;
+        cAISupervisor *supervisor = (cAISupervisor *)gTheGameManager.m_raceMgr->m_aiSupervisor;
+        cAIObject *ai = (cAIObject *)supervisor->GetAIObject(vehicle);
+        m_section = ai->m_section;
+        m_sectionNode = ai->m_sectionNode;
+        f188 = 2;
+    }
+    case 2: {
+        if (m_time > m_EngineSoundDelay) {
+            m_enginePower += dt;
+            if (m_enginePower > m_FullPower)
+                m_enginePower = m_FullPower;
+        }
+        float volume = m_enginePower;
+        m_trail->SetVol(volume, volume);
+        if (m_launchSpeed <= 0.0f)
+            m_launchSpeed = 0.0f;
+        else
+            m_launchSpeed += m_LaunchDeceleration * dt;
+        SetOrientation(*m_target->m_mobile->GetQuaternion());
+        mat = quat;
+        m_time += dt;
+        if (m_time > m_LaunchTime) {
+            WakeWeaponCollision();
+            m_vel = Vector(0.0f, 0.0f, 0.0f);
+            m_launchSpeed = 0.0f;
+            m_time = 0.0f;
+            f188 = 3;
+        }
+        break;
+    }
+    case 3: {
+        int reached = TrackTarget();
+        if (m_time > m_MinTrackTime && reached)
+            f188 = 4;
+        m_time += dt;
+        if (m_time > m_HuntTime)
+            f188 = 5;
+        break;
+    }
+    case 4:
+        if (AttackTarget())
+            f188 = 5;
+        m_time += dt;
+        if (m_time > m_HuntTime)
+            f188 = 5;
+        break;
+    case 5:
+        gTheGameManager.m_effectsMgr->explosion->Initiate(pos, 1.5f, 3);
+        m_soundB->StartSound();
+        DeactivateWeapon();
+        break;
+    }
+    m_flicker = m_enginePower * (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.3f) + 0.7f);
+    m_newBurst = 1;
+    return 1;
 }

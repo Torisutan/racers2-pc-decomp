@@ -29,21 +29,28 @@ struct cWeaponBloodhound : cLegoWeapon {
     static const float m_LaunchTime;      // 0x0053356c
     // OWN DATA (03.12.2026, raw cleanup). Object size 0x4f0 (GetObjectSize). Offsets read off the PC bodies
     // (== PS2 twins); names [inferred]. The gaps are not touched by any reconstructed body yet.
-    char        _pad194[0x1d8 - 0x194];   // +0x194
+    // Render 0x00482b00 reads one entry as x and the entry two further on as y (a quarter turn).
+    float       m_burstCos[16];           // +0x194  two turns of a circle of radius 0.28, in eighths [inferred]
+    float       m_time;                   // +0x1d4  seconds in the current phase [inferred]
     // UpdatePhysics 0x004829a0 (PS2 twin): while launching, the missile's velocity is the owner's vehicle
     // velocity plus speed * direction. [inferred names]
     float       m_launchSpeed;            // +0x1d8
     Vector      m_launchDir;              // +0x1dc
     int         m_flareSlot;              // +0x1e8  cEffectFlares slot of the trail flare, -1 = none
-    char        _pad1ec[0x1f8 - 0x1ec];   // +0x1ec
+    float       m_enginePower;            // +0x1ec  0..1, fades the engine in: sound volume and burst [inferred]
+    float       m_flicker;                // +0x1f0  m_enginePower times a random 0.7..1 [inferred]
+    int         m_newBurst;               // +0x1f4  set by UpdateObject: Render picks new burst textures [inferred]
     sRenderTri  m_burst[8];               // +0x1f8  the engine burst triangles [inferred]
     int         m_textures[3];            // +0x4b8..+0x4c0 tracking textures (unloaded high index first)
-    char        _pad4c4[0x4cc - 0x4c4];   // +0x4c4
+    struct cAISection *m_section;         // +0x4c4  where the hound is on the racing line [inferred]
+    int         m_sectionNode;            // +0x4c8  [inferred]
     cLegoRacer *m_huntTarget;             // +0x4cc  the racer being hunted (0 = none)
-    char        _pad4d0[0x4e4 - 0x4d0];   // +0x4d0
-    int         m_soundA;                 // +0x4e4  sound handle
+    Vector      m_flyTarget;              // +0x4d0  the point FlyTowardsPoint last steered to [inferred]
+    float       m_speed;                  // +0x4dc  [inferred]
+    char        _pad4e0[0x4e4 - 0x4e0];   // +0x4e0
+    cSoundEffect *m_soundA;               // +0x4e4  "Launch"
     cSoundEffect *m_trail;                  // +0x4e8  trail effect/sound: Stop() on deactivate, StopSound'd
-    int         m_soundB;                 // +0x4ec  sound handle
+    cSoundEffect *m_soundB;               // +0x4ec  "Explode"
 
     // 0x00483460 (PS2 CollisionCallBack__17cWeaponBloodhoundFP14cCollisionInfoR16cPhysicsCollInfo). OVERRIDE
     // of the cMobilePhysics slot-15 virtual (secondary vtable 0x00533590 +0x3c): `this` = the +0x58
@@ -66,10 +73,14 @@ struct cWeaponBloodhound : cLegoWeapon {
     void  ShutDownObject();            // 0x00482100 (slot 7) un-shadow + base + stop 3 sounds + unload 3 textures
     void  DeactivateWeapon();          // 0x00482380 (PS2 DeactivateWeapon__17cWeaponBloodhoundFv)
     void  ActivateWeapon(cLegoRacer *racer);      // 0x00482180 (PS2 0x322d80) base activate + cache f190->f60 @+0xf4 + targetting change
+    void  UseWeapon();                 // 0x004821d0 (PS2 0x00322dd0, slot 23)
+    int   UpdateObject(float dt);      // 0x00482400 (PS2 0x00323130, slot 6)
+    void  Render();                    // 0x00482b00 (PS2 0x003238b0, slot 12)
+    int   TrackTarget();               // 0x00482de0 (PS2 0x00323d90)
     void  CheckForTargettingChange(int a);        // 0x004827c0 (declared-only; masked reloc)
     int   GetWeaponTarget(cLegoRacer *&racer);    // 0x004834c0 (PS2 0x003245f0, slot 25)
     int   AttackTarget();                         // 0x00483030 (PS2 0x3240a0)
-    void  FlyTowardsPoint(struct Vector &to, int mode);   // 0x00483110 [declared-only]
+    void  FlyTowardsPoint(struct Vector &to, int mode);   // 0x00483110 (PS2 0x003241b0)
     int   GetObjectSize();              // 0x004819d0 (PS2 cWeaponBloodhound::GetObjectSize) -- return 0x4f0
     float GetTotalWeaponEffectTime();   // 0x004819e0 (PS2 cWeaponBloodhound::GetTotalWeaponEffectTime) sum of 1 static float(s)
 };

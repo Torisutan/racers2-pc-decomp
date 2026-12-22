@@ -402,7 +402,7 @@ void cLegoTyreMarks::AddSkidding(const Vector &pos, const Vector &vel, const cBG
     Vector p = pos;
     cRGBA faded(colour);
     faded *= ratio;
-    p.AddScaled(vel, 0.1f);
+    p.AddScaled(0.1f, vel);
     cEffectSkidmarks *fx = gTheGameManager.m_effectsMgr->skidmarks;
     if (handle == -1)
         handle = fx->StartSkidmark(width, p, vel, cBGRA(faded));

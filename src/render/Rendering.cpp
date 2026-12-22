@@ -1107,6 +1107,157 @@ int MaskToCount(unsigned mask)
     return 0;
 }
 
+// 0x004ae660 [inferred name]. The channel masks of a D3D format, and from them how far each channel is shifted and how
+// many bits short of eight it is. Formats without colour channels get no masks at all; A8P8 and P8 are apart, because
+// retail's switch counts them as two entries (its search starts at 50..52, 0x004ae668).
+void sPixelFormat::Initialise(D3DFORMAT format)
+{
+    switch (format) {
+    case D3DFMT_R8G8B8:
+        redMask = 0xff0000;
+        greenMask = 0xff00;
+        blueMask = 0xff;
+        alphaMask = 0;
+        bitsPerPixel = 24;
+        break;
+    case D3DFMT_A8R8G8B8:
+        redMask = 0xff0000;
+        greenMask = 0xff00;
+        blueMask = 0xff;
+        alphaMask = 0xff000000;
+        bitsPerPixel = 32;
+        break;
+    case D3DFMT_X8R8G8B8:
+        redMask = 0xff0000;
+        greenMask = 0xff00;
+        blueMask = 0xff;
+        alphaMask = 0;
+        bitsPerPixel = 32;
+        break;
+    case D3DFMT_R5G6B5:
+        redMask = 0xf800;
+        greenMask = 0x7e0;
+        blueMask = 0x1f;
+        alphaMask = 0;
+        bitsPerPixel = 16;
+        break;
+    case D3DFMT_X1R5G5B5:
+        redMask = 0x7c00;
+        greenMask = 0x3e0;
+        blueMask = 0x1f;
+        alphaMask = 0;
+        bitsPerPixel = 16;
+        break;
+    case D3DFMT_A1R5G5B5:
+        redMask = 0x7c00;
+        greenMask = 0x3e0;
+        blueMask = 0x1f;
+        alphaMask = 0x8000;
+        bitsPerPixel = 16;
+        break;
+    case D3DFMT_A4R4G4B4:
+        redMask = 0xf00;
+        greenMask = 0xf0;
+        blueMask = 0xf;
+        alphaMask = 0xf000;
+        bitsPerPixel = 16;
+        break;
+    case D3DFMT_R3G3B2:
+        redMask = 0xe0;
+        greenMask = 0x1c;
+        blueMask = 3;
+        alphaMask = 0;
+        bitsPerPixel = 8;
+        break;
+    case D3DFMT_A8:
+        redMask = 0;
+        greenMask = 0;
+        blueMask = 0;
+        alphaMask = 0xff;
+        bitsPerPixel = 8;
+        break;
+    case D3DFMT_A8R3G3B2:
+        redMask = 0xe0;
+        greenMask = 0x1c;
+        blueMask = 3;
+        alphaMask = 0xff00;
+        bitsPerPixel = 16;
+        break;
+    case D3DFMT_X4R4G4B4:
+        redMask = 0xf00;
+        greenMask = 0xf0;
+        blueMask = 0xf;
+        alphaMask = 0;
+        bitsPerPixel = 16;
+        break;
+    case D3DFMT_UNKNOWN:
+    case D3DFMT_A8P8:
+        redMask = greenMask = blueMask = alphaMask = 0;
+        bitsPerPixel = 0;
+        break;
+    case D3DFMT_P8:
+    case D3DFMT_L8:
+    case D3DFMT_A8L8:
+    case D3DFMT_A4L4:
+    case D3DFMT_V8U8:
+    case D3DFMT_L6V5U5:
+    case D3DFMT_X8L8V8U8:
+    case D3DFMT_Q8W8V8U8:
+    case D3DFMT_V16U16:
+    case D3DFMT_W11V11U10:
+    case D3DFMT_UYVY:
+    case D3DFMT_YUY2:
+    case D3DFMT_DXT1:
+    case D3DFMT_DXT2:
+    case D3DFMT_DXT3:
+    case D3DFMT_DXT4:
+    case D3DFMT_DXT5:
+    case D3DFMT_D16_LOCKABLE:
+    case D3DFMT_D32:
+    case D3DFMT_D15S1:
+    case D3DFMT_D24S8:
+    case D3DFMT_D24X8:
+    case D3DFMT_D24X4S4:
+    case D3DFMT_D16:
+    case D3DFMT_VERTEXDATA:
+    case D3DFMT_INDEX16:
+    case D3DFMT_INDEX32:
+        redMask = greenMask = blueMask = alphaMask = 0;
+        bitsPerPixel = 0;
+        break;
+    }
+    int red = redMask;
+    int green = greenMask;
+    int blue = blueMask;
+    redShift = greenShift = blueShift = alphaShift = 0;
+    if (red != 0 && green != 0 && blue != 0) {
+        while (!(red & 1)) {
+            redShift++;
+            red >>= 1;
+        }
+        while (!(green & 1)) {
+            greenShift++;
+            green >>= 1;
+        }
+        while (!(blue & 1)) {
+            blueShift++;
+            blue >>= 1;
+        }
+    }
+    int alpha = alphaMask;
+    if (alpha != 0) {
+        while (!(alpha & 1)) {
+            alphaShift++;
+            alpha >>= 1;
+        }
+    }
+    redLoss = MaskToCount(redMask >> redShift);
+    greenLoss = MaskToCount(greenMask >> greenShift);
+    blueLoss = MaskToCount(blueMask >> blueShift);
+    alphaLoss = MaskToCount(alphaMask >> alphaShift);
+    bytesPerPixel = bitsPerPixel >> 3;
+}
+
 // cPS2Renderer::LockSurface  (OG 0x004aeac0, 0x27; PC-only, name [inferred])
 int cPS2Renderer::LockSurface(const RECT *area, IDirect3DSurface8 *surface, D3DLOCKED_RECT *rect)
 {
