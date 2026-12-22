@@ -98,19 +98,15 @@ Matrix &Matrix::TransposedDiagMatMul(const MatDiag &diag, const Matrix &rotation
 // PC 0x004a5500, PAL 0x002e44f0. Postmultiply by the local rotation.
 Quaternion &Quaternion::operator*=(const Quaternion &q)
 {
-    float oldW = w;
-    float oldZ = z;
-    float rightX = q.x;
-    float rightY = q.y;
-    float rightZ = q.z;
-    float rightW = q.w;
-    w = w * q.w - (x * q.x + y * q.y + z * q.z);
-    float crossX = y * q.z - z * q.y;
-    float crossY = z * q.x - x * q.z;
-    z = x * q.y - y * q.x;
-    x = crossX + x * rightW + rightX * oldW;
-    y = y * rightW + crossY + rightY * oldW;
-    z = z + oldZ * rightW + oldW * rightZ;
+    // Both platforms add q * w first, then *this * q.w, to the cross product.
+    Vector first = q;
+    first *= w;
+    Vector second = *this;
+    second *= q.w;
+    w = w * q.w - Dot(q);
+    CrossProduct(*this, q);
+    Vector::operator+=(first);
+    Vector::operator+=(second);
     return *this;
 }
 
@@ -207,15 +203,10 @@ void Quaternion::LinearInterpolatation(const Quaternion &from, const Quaternion 
 void Quaternion::CreateLineOfSightOri(const Vector &look, const Vector &eye, const Vector &up, int axis)
 {
     Vector direction = look;
-    direction.x -= eye.x;
-    direction.y -= eye.y;
-    direction.z -= eye.z;
-    float length = (float)sqrt(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+    direction -= eye;
+    float length = direction.GetLength();
     if (length != 0.0f) {
-        float factor = 1.0f / length;
-        direction.x *= factor;
-        direction.y *= factor;
-        direction.z *= factor;
+        direction *= 1.0f / length;
         Vector vertical = up;
         CreateDirectionOri(direction, vertical, axis);
     }
@@ -483,13 +474,20 @@ Matrix &Matrix::Invert(Matrix &src)
 }
 
 // Matrix::Determinant()  (OG 0x004a5250, 0x37; PS2 0x002e4010) -- cofactor expansion along the first row.
-// FLOOR 28.6: VC6 emits the m[1] term first whatever the source order (all 6 term orders and a named-cofactor
-// form compile identically); the OG starts with the m[0] term. Same instructions, different schedule.
+// Each cofactor goes through a left and a right product, as in Vector::CrossProduct (Maths.h).
 float Matrix::Determinant()
 {
-    return m[0] * (m[4] * m[8] - m[5] * m[7])
-         + m[1] * (m[5] * m[6] - m[3] * m[8])
-         + m[2] * (m[3] * m[7] - m[4] * m[6]);
+    float det = 0.0f;
+    float left = m[4] * m[8];
+    float right = m[5] * m[7];
+    det += (left - right) * m[0];
+    left = m[5] * m[6];
+    right = m[3] * m[8];
+    det += (left - right) * m[1];
+    left = m[3] * m[7];
+    right = m[4] * m[6];
+    det += (left - right) * m[2];
+    return det;
 }
 
 // Matrix::CreateReorientationMatrix(const Vector&, const Vector&)  (OG 0x004a5290, 0x2c; PS2 0x002e4070) --

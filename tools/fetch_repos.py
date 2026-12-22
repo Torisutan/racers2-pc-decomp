@@ -22,6 +22,7 @@ Applied changes journal themselves (journal.py) and are followed by `lr2db sync`
   python tools/fetch_repos.py --dry      fetch + show what would be applied (clones not moved)
 """
 import argparse, os, re, subprocess, sys  # noqa
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -201,6 +202,7 @@ def regen_goldens(missing):
     import og_reslice
     starts = set(M._va_index(M.og_disasm_cached())[4])
     con = sqlite3.connect(os.path.join(ROOT, "docs", "evidence", "_db", "lr2.sqlite"))
+    jobs = []                                       # (slot in out, pc, golden, how, match_function_2 args)
     for pc, size, state, src, golden in missing:
         lab = con.execute("SELECT json FROM fn_field WHERE key=(SELECT key FROM fn WHERE pc=?) AND field='obj_label'",
                           (pc,)).fetchone()
@@ -223,11 +225,17 @@ def regen_goldens(missing):
             with open(lst, "w", encoding="utf-8") as f:
                 f.write("\n".join(body) + "\n")
             og_lst, how = ["--og-lst", lst], " (resliced: sweep desync)"
-        rc, o = py(os.path.join(HERE, "match_function_2.py"), "--src", src, "--func", label, "--og-va", f"0x{pc:x}",
-                   "--og-size", f"0x{size:x}", *og_lst, "--match-file", golden, "--bless", "--brief")
-        out.append(f"0x{pc:08x} golden {'rebuilt' if rc == 0 and os.path.exists(os.path.join(ROOT, golden)) else 'FAILED'}"
-                   f"{how} -> {golden}")
+        jobs.append((len(out), pc, golden, how,
+                     [os.path.join(HERE, "match_function_2.py"), "--src", src, "--func", label, "--og-va", f"0x{pc:x}",
+                      "--og-size", f"0x{size:x}", *og_lst, "--match-file", golden, "--bless", "--brief"]))
+        out.append(None)
     con.close()
+    # A bless compiles nothing and writes only its own golden (atomically), so the runs are independent. One at a
+    # time took ~1.1 s each: a 1241-golden fetch blocked session start for over 20 minutes (22.12.2026).
+    with ThreadPoolExecutor(max_workers=min(6, os.cpu_count() or 1)) as ex:
+        for (slot, pc, golden, how, _), (rc, _o) in zip(jobs, ex.map(lambda j: py(*j[4]), jobs)):
+            ok = rc == 0 and os.path.exists(os.path.join(ROOT, golden))
+            out[slot] = f"0x{pc:08x} golden {'rebuilt' if ok else 'FAILED'}{how} -> {golden}"
     return out
 
 
@@ -488,6 +496,8 @@ def main():
                 if r["conflicts"]:
                     worst = max(worst, 2)
                 applied += [f"ledger:{t}+{r['applied']}"] if r["applied"] else []
+            if missing:                                                # the bless guard reads status.json: export the merged
+                py(os.path.join(HERE, "lr2db.py"), "sync")            # owners first, or a row moved to a new file is refused
             for m in regen_goldens(missing):
                 print("    " + m)
                 notes.append(m)
