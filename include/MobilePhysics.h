@@ -180,16 +180,11 @@ struct cAtomPhysics {
     // Init ctor, PS2-ATTESTED (PS2 0x3032e0, GenStatic.cpp, multidef = inline; expanded by
     // cCinematicEvent::MakePhysics 0x004806f0 and the cGeneralStatic ctor 0x004a3cd0). Statement order is
     // the PS2 body's: owner, collObj, bit 0, quat, pos, the three tails, bit 1, Normalise, mat.
+    // The members are initialised before the vptr store (0x004c8277, 0x004a3d61), so they are initialisers.
     cAtomPhysics(cObject *owner, const sInitAtomPhysics *init)
+        : m_owner(owner), m_collObj(0), m_immobile(0), quat(init->quat), pos(init->pos), f50(init->f50),
+          m_restitution(init->m_restitution), f58(init->f58)
     {
-        m_owner = owner;
-        m_collObj = 0;
-        m_immobile = 0;
-        quat = init->quat;
-        pos = init->pos;
-        f50 = init->f50;
-        m_restitution = init->m_restitution;
-        f58 = init->f58;
         m_flag1 = 0;
         quat.Normalise();
         mat = quat;

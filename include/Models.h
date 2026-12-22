@@ -76,6 +76,25 @@ struct cModel {
     static cModel *Read(const char *name, int a, int b, int c);   // 0x004a7d40
     static float MipScreenSize; // PC 0x00549bd8, PAL/MAP name
     static int NoMipping;      // PC 0x0058a170, PAL/MAP name
+    // [inferred names] cSkyBox::InitialiseObject 0x004e8fc0 looks the full-detail level (1) up at every use, with
+    // the null test of the returned level still in the code.
+    cDetailLevel *GetDetailLevel(int level) const
+    {
+        for (int i = 0; i < m_detailCount; i++)
+            if (m_detailLevels[i].f0 == level)
+                return &m_detailLevels[i];
+        return 0;
+    }
+    int GetNumRenderGroups(int level) const
+    {
+        cDetailLevel *detail = GetDetailLevel(level);
+        return detail ? detail->groupCount : 0;
+    }
+    cRenderGroup *GetRenderGroups(int level) const
+    {
+        cDetailLevel *detail = GetDetailLevel(level);
+        return detail ? detail->groups : 0;
+    }
     // [inferred name] Header inline: cRenderObject::Render 0x004a9bd0 hands the radius to SetupLights as
     // `fld [model+8]` / `fstp [esp]` -- a float RETURN value -- while its plain member reads move as dwords.
     float GetRadius() const { return m_radius; }

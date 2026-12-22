@@ -23,8 +23,9 @@ struct sStreamingMusicRing {
     int          m_readPosition;   // +0x04 [inferred] in m_samples; 0 = decode the next block first
     int          m_samplesRead;    // +0x08 [inferred]
     int          m_numSamples;     // +0x0c [inferred] in the decoded block
-    unsigned int m_unk10;
-    short       *m_samples;        // +0x14 [inferred]
+    unsigned char *m_block;        // +0x10 [inferred] the encoded block, at m_data
+    short       *m_samples;        // +0x14 [inferred] the decoded samples, behind the block
+    unsigned char m_data[1];       // +0x18 [inferred] both; OpenWaveFile allocates 0x1c + their size
 };
 
 // 0xb0 bytes. A worker thread refills the looping DirectSound buffer.
@@ -65,9 +66,9 @@ public:
     sStreamingMusicRing *m_ring;               // +0x54
     unsigned int         m_factSampleCount;    // +0x58
     unsigned int         m_dataOffset;         // +0x5c
-    unsigned int         m_extraFormatSize;    // +0x60
+    int                  m_extraFormatSize;    // +0x60  compared signed (0x004f1674)
     void                *m_extraFormat;        // +0x64
-    unsigned int         m_dataSize;           // +0x68
+    int                  m_dataSize;           // +0x68  divided signed (0x004f178a)
     IDirectSound8       *m_device;             // +0x6c
     IDirectSoundBuffer  *m_buffer;             // +0x70
     unsigned int         m_bufferSize;         // +0x74
@@ -81,9 +82,9 @@ public:
     volatile int         m_playing;            // +0x94  read by the worker
     volatile int         m_wasPlaying;         // +0x98
     int                  m_loop;               // +0x9c
-    unsigned int         m_blockHeaderSize;    // +0xa0
-    unsigned int         m_samplesPerBlockTwice; // +0xa4
-    unsigned int         m_numBlocks;          // +0xa8
+    int                  m_blockHeaderSize;    // +0xa0
+    int                  m_samplesPerBlockTwice; // +0xa4  compared signed (0x004f1da0)
+    int                  m_numBlocks;          // +0xa8
     int                  m_numSamples;         // +0xac  compared signed (0x004f1fc2)
 };
 
@@ -224,7 +225,9 @@ float GetSoundFrameTime();                                                      
 // The same copy and clear loops as fmemcpy and fmemclear, as ordinary functions. [inferred]
 void CopyBlock(void *dest, const void *source, int size);               // 0x00503390
 void ClearBlock(void *dest, int size);                                  // 0x005033c0
-int  DSParseWaveResource(const void *resource, WAVEFORMATEX **header, unsigned char **data, int *size, void *unused);   // 0x00502fc0
+int  DSParseWaveResource(const void *resource, WAVEFORMATEX **header, unsigned char **data, int *size, int *encoding);   // 0x00502fc0
+// Copies samples; encoding 8 flips the sign bit of each byte, 16 swaps the bytes of each word. [inferred]
+void DSCopyWaveData(void *dest, const unsigned char *source, int size, int encoding);   // 0x00502f40
 void ReportDirectSoundError(HRESULT result, const char *text);                   // 0x005032f0
 float VolumeToPower(float volume);                                               // 0x00503340 [inferred]
 

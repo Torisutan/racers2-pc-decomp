@@ -319,6 +319,7 @@ struct cNetworkManager {
     int EnumerateServiceProviders();                      // 0x004b19f0 [declared-only]
     cNetPlayerRecord* AllocatePlayer();                   // 0x004b17e0
     cNetPlayerRecord* FindPlayer(unsigned long dpnid);    // 0x004b1810
+    void RemovePlayer(unsigned long dpnid);               // 0x004b1850
     cNetSessionRecord* AllocateSession();                 // 0x004b1910
     void RemoveSession(cNetSessionRecord* session);       // 0x004b1960
     unsigned long GetPlayerDpnid(int gameId);             // 0x004b2670

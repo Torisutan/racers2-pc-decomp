@@ -65,4 +65,6 @@ struct cSoundInterface {
     static int GetReverbType();                            // 0x0043dcd0 (PS2 0x356fb0) — impl in cReverbArea.cpp
 };
 
+void ShutdownSoundSystem();   // 0x004af360 [inferred]: the engine's shutdown and the CRT's atexit both call it
+
 #endif // LR2_SOUNDINTERFACE_H

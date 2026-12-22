@@ -906,6 +906,33 @@ cNetPlayerRecord* cNetworkManager::FindPlayer(unsigned long dpnid)
     return 0;
 }
 
+// cNetworkManager::RemovePlayer(unsigned long) [inferred]  (OG 0x004b1850, 0xbb bytes) -- report the last frame received
+// from a player who is gone and close the gap in the table.
+void cNetworkManager::RemovePlayer(unsigned long dpnid)
+{
+    for (int i = 0; i < playerCount; i++) {
+        if (playerTable[i].dpnid == dpnid) {
+            cNetPlayerRecord* player = &playerTable[i];
+            if (player == m_stopPlayer) {
+                m_stopPlayer = 0;
+            }
+            if (deadPlayerCallback) {
+                unsigned int lastFrame = 0;
+                for (unsigned int j = 0x40; j-- > 0;) {
+                    if (player->receivedFrames[j] > lastFrame && player->receivedFrames[j] != -1) {
+                        lastFrame = player->receivedFrames[j];
+                    }
+                }
+                deadPlayerCallback(player->gameId, lastFrame);
+            }
+            for (int k = i; k < playerCount - 1; k++) {
+                playerTable[k] = playerTable[k + 1];
+            }
+            playerCount--;
+            return;
+        }
+    }
+}
 // cNetworkManager::AllocateSession() [inferred]  (OG 0x004b1910, 0x4a bytes) -- the next free session record.
 cNetSessionRecord* cNetworkManager::AllocateSession()
 {

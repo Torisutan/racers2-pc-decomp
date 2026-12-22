@@ -84,11 +84,12 @@ typedef char _chk_cMultiFrameTexture_size[(sizeof(cMultiFrameTexture) == 0x194) 
 // LR2.MAP names this 0x1c-byte input record. PC cRenderer::LoadMaterial's frame lays it out as seven
 // dwords; the meanings remain unattributed, so these field names are neutral.
 // The three middle words are colours: cTerrain2::CreateMip4Accels 0x004c9fa0 fills each from a byte-wise
-// cBGRA temporary (0 / 0x70707070 / 0), and no reader takes them as ints.
+// temporary (0 / 0x70707070 / 0), and no reader takes them as ints.
 #include "BGRA.h"
+// Channel order from cMaterialProps::Convert 0x004c11e0: byte 0 becomes sColour::r (0x004c1258..0x004c128b).
 struct cShadeProps {
     int   f00;
-    cBGRA f04, f08, f0c;
+    cRGBA f04, f08, f0c;
     float f10, f14, f18;
 };
 
@@ -124,6 +125,9 @@ struct cMaterial {
     void SetLightColour(const sColour &colour) {
         props.m_lightColour = colour;
     }
+    void GetDeviceMaterial(struct _D3DMATERIAL8 *material);  // 0x004fb7f0 [inferred]
+    void AddReference() { refcount++; }                    // [inferred]
+    void Animate(int mode) { if (animator) animator(this, mode); } // [inferred]
     void Allocate(const cMaterialProps &src, int maptype); // 0x004c0510
     int  IsMaterialTheSame(const cMaterialProps &other);   // 0x004c05e0
     int  SetUpdateCallback(cMaterialAnimator fn);         // 0x004c0670

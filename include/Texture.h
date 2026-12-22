@@ -1,6 +1,8 @@
 #ifndef LR2_TEXTURE_H
 #define LR2_TEXTURE_H
 
+#include "RenderEnums.h"   // eMapType
+
 struct IDirect3DTexture8;
 struct IDirect3DBaseTexture8;
 
@@ -33,6 +35,7 @@ struct cBaseTexture {
         };
     };
 
+    void SetHash(unsigned char hash) { m_hash = hash; }   // [inferred]
     cBaseTexture() { m_inUse = 0; m_delayedLoad = 0; m_bits2 = 0; m_hash = 0; }
     cBaseTexture(unsigned char bits);                   // [inferred] cMultiFrameTexture's base initializer
 
@@ -63,14 +66,16 @@ struct cTexture : cBaseTexture {
     // True when `name`/`hash`/`type` all match this in-use texture. __thiscall.
     int IsTextureTheSame(const char *name, unsigned int hash, int type);   // 0x004bffd0
     int LoadMIPFile(const char *name, struct cTGABitmap &bitmap);           // 0x004bfa60 (PS2 LoadMIPFile__8cTextureFPCcR10cTGABitmap)
+    int LoadNormalMapFile(const char *name, struct cTGABitmap &bitmap);    // 0x004bf920 [inferred], PC only
     int IsAnimated();                                  // 0x00403910  base: return 0 (vtable slot 4)
     int Initialise(const char *name) { return 1; }      // PAL 0x00210b20
     int Load();                                       // PC 0x004bfd70
     void Update() {}                                  // PAL 0x00210b30
     int UsesDefaultSkyBox();                          // PC 0x004abe80
-    // Populate this texture record: set in-use bit0 @+0x90 from `flag`, copy `name` @+8, clear the
-    // pending-load bit1, store map `type` @+0x8c, then pack the name hash into flags @+6 (bits 6..13).
-    void Initialise(char *name, short type, unsigned char flag);           // 0x004bfce0
+    void SetTextureInUse(char inUse) { m_texInUse = inUse; }               // [inferred]
+    void SetDefaultSkyBox(char isDefault) { m_defaultSkyBox = isDefault; } // [inferred]
+    // Fill this texture record. LR2.MAP: Initialise(const char*,eMapType,int).
+    void Initialise(const char *name, eMapType type, int inUse);           // 0x004bfce0
     void Remove();                                                         // 0x004c0050
 };
 
@@ -101,7 +106,7 @@ struct cPS2Texture : cTexture {
     virtual void UploadBitmap(struct cTGABitmap &bitmap);   // 0x004da540
     void SelectFormat(struct cTGABitmap &bitmap, int videoMemory); // 0x004db920 [inferred]
     void ReleaseTexture(int index);                         // 0x004dbfb0 [inferred], inline in PS2Renderer.h
-    int  UpdateVideoTexture();                              // 0x004da020 [inferred]
+    void UpdateVideoTexture();                             // 0x004da020 [inferred]
     // 0x004abe50 -- OUT OF LINE, as PS2 __ct__11cPS2TextureFv is (a real PS2 function, PS2 Textures.cpp).
     // Defined in src/render/Rendering.cpp, whose renderer ctor calls it once per array element.
     cPS2Texture();

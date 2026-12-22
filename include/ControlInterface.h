@@ -53,7 +53,9 @@ struct cControlInterface {
     int             field14;     // +0x14
     int             field18;     // +0x18  current physics tick for the reader
     int             field1c;     // +0x1c  input delay in cells for network reads
-    int             field20_28[3]; // +0x20..0x2b
+    float           field20;     // +0x20  frame scale: PollInputDevice reads it and the next one as floats
+    float           field24;     // +0x24  frame scale
+    int             field28;     // +0x28  axis mode
     cController    *controllers[12]; // +0x2c..0x5b
     // +0x5c/+0x60 [inferred names]: PollInputDevices 0x004b85a0 (PS2 0x21d940) stores g_inputManager->GetDevice(0, 1)
     // and GetDevice(0, 2) here each poll; PollInputDevice reads them as the key-1 / key-2 devices. Not controllers.
@@ -66,7 +68,8 @@ struct cControlInterface {
     cPhysicsTimeInfo m_pausedTime;
     int             field84;     // +0x84  timing: recorded start, seconds
     unsigned        field88;     // +0x88  timing: recorded start, microseconds (both builds compare it unsigned)
-    int             field8c_90[2]; // +0x8c..0x93
+    int             field8c;     // +0x8c
+    int             field90;     // +0x90
     int             field94;     // +0x94  timing: recorded start, ticks
     int             field98;     // +0x98
     cPhysicsTimeInfo m_stopWatchStart;   // +0x9c [inferred]
@@ -74,10 +77,19 @@ struct cControlInterface {
 
     // Slot names are PS2-attested via the derived cPS2ControlInterface::__vt (0x0039a6b8); the base's own
     // table (0x0039a6d8) is all pure. Lock returns the token Unlock takes back (Restart spins until non-zero).
-    virtual void InitialiseThread();                        // vtable slot 0
-    virtual void ShutdownThread();                          // vtable slot 1 (called before freeing controllers)
-    virtual unsigned int LockControlInterface();            // vtable slot 2 [return type inferred]
-    virtual void UnlockControlInterface(unsigned int lock); // vtable slot 3
+    virtual int  InitialiseThread() = 0;                    // vtable slot 0
+    virtual void ShutdownThread() = 0;                      // vtable slot 1 (called before freeing controllers)
+    virtual unsigned int LockControlInterface() = 0;        // vtable slot 2 [return type inferred]
+    virtual void UnlockControlInterface(unsigned int lock) = 0; // vtable slot 3
+
+    // PS2 __ct__17cControlInterfacev 0x00202530; inlined into the start-up code of ControlInterface on PC.
+    cControlInterface()
+        : field4(-1), field8(0), fieldC(0), count(0), field14(0), field18(0), field20(0.1f), field24(0.1f), field28(2),
+          field64(0), field68(0), field84(0), field88(0), field8c(0), field90(0), field94(0), field98(0)
+    {
+        for (int i = 0; i < 12; i++)
+            controllers[i] = 0;
+    }
 
     void Initialise(unsigned a, unsigned b);  // FUN_004b7c50 (PS2 0x21c980)
     int  Restart(int arg);                     // FUN_004b7c70 (PS2 0x21c9a0)
@@ -118,6 +130,22 @@ struct cControlInterface {
     void GetStopWatch(unsigned int &sec, unsigned int &usec);    // 0x004b9040 [inferred]: time since then
     int  GetInputDelay() { return field1c; }   // [inferred]
 };
+
+// The control interface of this machine (PS2 vtable 0x0039a6b8). On PC a multimedia timer polls the input devices behind a named mutex.
+struct cPS2ControlInterface : public cControlInterface {
+    virtual int  InitialiseThread();                        // 0x004b9500
+    virtual void ShutdownThread();                          // 0x004b9560
+    virtual unsigned int LockControlInterface();            // 0x004b94c0
+    virtual void UnlockControlInterface(unsigned int lock); // 0x004b94e0
+
+    unsigned int m_pollEvent;    // +0xcc [inferred] the timer event that polls (MMRESULT)
+    int          fieldD0_D4[2];  // +0xd0  not touched by any known body
+    void        *m_pollMutex;    // +0xd8 [inferred] the poll mutex (HANDLE)
+    int          fieldDC;        // +0xdc  not touched by any known body
+};
+typedef char cPS2ControlInterface_size[(sizeof(cPS2ControlInterface) == 0xe0) ? 1 : -1];   // the next object is 0x00679e28
+
+extern cPS2ControlInterface ControlInterface;   // 0x00679d48 [inferred name]
 
 // The singleton pointer (LR2.MAP: gpControlInterface, owner Control Interface.cpp; confirmed sibling). Declared
 // ONCE here (rule 9). TODO: the source still spells it g_controlInterface -- the attested name is gpControlInterface.

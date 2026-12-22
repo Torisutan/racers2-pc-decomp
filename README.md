@@ -22,20 +22,20 @@ matcher compares against.
 
 *Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **39.8 %** of game code bytes `############..................`  
-Byte-identical: **72.1 %** of game functions `######################........`
+Byte-identical: **41.2 %** of game code bytes `############..................`  
+Byte-identical: **72.7 %** of game functions `######################........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,203 (72.1 %) | 420,876 (39.8 %) |
-| Reimplemented, accepted near-match | 108 | 29,161 |
-| Written, not yet byte-identical | 398 | 265,621 |
-| Not yet written | 1,506 | 340,968 |
+| Byte-identical with the original | 5,243 (72.7 %) | 435,588 (41.2 %) |
+| Reimplemented, accepted near-match | 107 | 28,882 |
+| Written, not yet byte-identical | 387 | 260,405 |
+| Not yet written | 1,478 | 331,751 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
-- Last full byte-accuracy gate: PASS (2026-12-22)
+- Last full byte-accuracy gate: PASS (2026-12-21)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 19
 - PS2 functions paired with their PC counterpart: 3,434
 
@@ -95,7 +95,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/CollisionPhysics.cpp` | 5/8 | 23.8 % |
 | `src/collision/CollisionSFXHolder.cpp` | 13/13 | 100.0 % |
 | `src/collision/ScAABBtree.cpp` | 9/9 | 100.0 % |
-| `src/collision/ScAABBtreeAABBoxIntersection.cpp` | 4/5 | 69.9 % |
+| `src/collision/ScAABBtreeAABBoxIntersection.cpp` | 5/5 | 100.0 % |
 | `src/collision/ScAABBtreeRayIntersection.cpp` | 4/4 | 100.0 % |
 | `src/collision/ScHierarchy.cpp` | 7/8 | 60.9 % |
 | `src/collision/ScInterface.cpp` | 13/14 | 66.4 % |
@@ -109,6 +109,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
 | `src/collision/ScTriangle.cpp` | 10/13 | 19.7 % |
 | `src/control/ControlGeneric.cpp` | 23/30 | 33.1 % |
+| `src/control/ControlInterface.cpp` | 7/7 | 100.0 % |
 | `src/control/SecondaryControls.cpp` | 9/11 | 35.5 % |
 | `src/controllerconfig/ControllerConfig.cpp` | 28/29 | 99.9 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
@@ -128,7 +129,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/effects/Wind.cpp` | 3/4 | 20.4 % |
 | `src/engine/EngineLinking.cpp` | 3/3 | 100.0 % |
 | `src/engine/EnsureObjectsLinked.cpp` | 3/3 | 100.0 % |
-| `src/engine/InitEngine.cpp` | 3/3 | 100.0 % |
+| `src/engine/InitEngine.cpp` | 4/4 | 100.0 % |
 | `src/events/ScriptActor.cpp` | 24/25 | 79.1 % |
 | `src/events/ScriptedEventList.cpp` | 40/46 | 68.1 % |
 | `src/events2/ScriptedEvents.cpp` | 55/56 | 92.3 % |
@@ -151,7 +152,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/gamedata/CarLockData.cpp` | 39/40 | 95.7 % |
 | `src/gamedata/GameData.cpp` | 5/5 | 100.0 % |
 | `src/genmobile/GenMobile.cpp` | 22/22 | 100.0 % |
-| `src/genstatic/GenStatic.cpp` | 10/11 | 52.3 % |
+| `src/genstatic/GenStatic.cpp` | 11/11 | 100.0 % |
 | `src/geyser/Geyser.cpp` | 18/18 | 100.0 % |
 | `src/hud/Hud.cpp` | 63/67 | 87.2 % |
 | `src/hud/HudMap.cpp` | 17/19 | 26.4 % |
@@ -192,7 +193,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/motion/ObjectMotion.cpp` | 6/8 | 9.6 % |
 | `src/mousecontrol/MouseControl.cpp` | 16/16 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 21/22 | 93.6 % |
-| `src/network/Network.cpp` | 71/71 | 100.0 % |
+| `src/network/Network.cpp` | 72/72 | 100.0 % |
 | `src/network/NetworkControl.cpp` | 45/46 | 93.6 % |
 | `src/network/NetworkHelper.cpp` | 20/20 | 100.0 % |
 | `src/network/NetworkMenu.cpp` | 11/11 | 100.0 % |
@@ -217,7 +218,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/patches/Patches.cpp` | 9/9 | 100.0 % |
 | `src/pause/Pause.cpp` | 20/20 | 100.0 % |
 | `src/pause/PauseMode.cpp` | 18/18 | 100.0 % |
-| `src/physics/RigidPhysics.cpp` | 45/50 | 59.0 % |
+| `src/physics/RigidPhysics.cpp` | 46/50 | 65.1 % |
 | `src/pits/ThePits.cpp` | 19/19 | 100.0 % |
 | `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
 | `src/platform/PlatformSpecificAccelerator.cpp` | 5/5 | 100.0 % |
@@ -231,7 +232,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/random/Random.cpp` | 5/5 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 6/6 | 100.0 % |
 | `src/render/Renderer.cpp` | 17/24 | 39.1 % |
-| `src/render/Rendering.cpp` | 127/148 | 60.6 % |
+| `src/render/Rendering.cpp` | 138/159 | 67.0 % |
 | `src/render/VertexBuffers.cpp` | 27/30 | 78.1 % |
 | `src/renderobject/RenderObject.cpp` | 12/13 | 77.9 % |
 | `src/reverb/cReverbArea.cpp` | 40/42 | 89.5 % |
@@ -251,10 +252,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/skeleton/Skeleton.cpp` | 21/21 | 100.0 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 19/22 | 38.6 % |
 | `src/skinprocess/SkinProcess.cpp` | 4/6 | 33.3 % |
-| `src/skybox/Skybox.cpp` | 10/10 | 100.0 % |
+| `src/skybox/Skybox.cpp` | 11/11 | 100.0 % |
 | `src/snow/Snow.cpp` | 15/15 | 100.0 % |
 | `src/sound/CommentaryStream.cpp` | 12/12 | 100.0 % |
-| `src/sound/SoundEngine.cpp` | 130/141 | 72.0 % |
+| `src/sound/SoundEngine.cpp` | 136/142 | 86.9 % |
 | `src/sound/cSound.cpp` | 5/5 | 100.0 % |
 | `src/specialchars/SpecialChars.cpp` | 13/15 | 80.8 % |
 | `src/spinner/cSpinner.cpp` | 9/9 | 100.0 % |
@@ -267,12 +268,12 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/surface/SurfaceManager.cpp` | 9/9 | 100.0 % |
 | `src/terrain/TerrainCollision.cpp` | 6/10 | 15.4 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
-| `src/terrain/TerrainGeneric.cpp` | 23/37 | 24.2 % |
+| `src/terrain/TerrainGeneric.cpp` | 26/37 | 39.6 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 16/29 | 20.7 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 47/49 | 53.0 % |
-| `src/textures/Textures.cpp` | 33/35 | 67.9 % |
-| `src/tgareader/TGAReader.cpp` | 6/6 | 100.0 % |
+| `src/textures/Textures.cpp` | 39/40 | 86.9 % |
+| `src/tgareader/TGAReader.cpp` | 7/7 | 100.0 % |
 | `src/thruster/ThrusterMobile.cpp` | 11/12 | 48.4 % |
 | `src/timing/MultimediaTimer.cpp` | 14/14 | 100.0 % |
 | `src/timing/Timing.cpp` | 9/12 | 69.6 % |

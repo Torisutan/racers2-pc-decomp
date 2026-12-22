@@ -315,9 +315,9 @@ void cTerrain2::CreateMip4Accels(cFile *file)
     cMemorySystem::GetMemorySys()->FreeMemory(indices);
 
     cShadeProps shade;
-    shade.f04 = cBGRA(0, 0, 0, 0);
-    shade.f08 = cBGRA(0x70, 0x70, 0x70, 0x70);
-    shade.f0c = cBGRA(0, 0, 0, 0);
+    shade.f04 = cRGBA(0, 0, 0, 0);
+    shade.f08 = cRGBA(0x70, 0x70, 0x70, 0x70);
+    shade.f0c = cRGBA(0, 0, 0, 0);
     shade.f00 = 0;
     shade.f10 = 0;
     shade.f14 = 0;
@@ -945,6 +945,95 @@ void cTerrain2::WriteTerrainData()
     }
 }
 
+// cTerrain2::ReadTerrainData()  (OG 0x004cc300, 0x4a2; PS2 0x0030bc30) -- load what
+// WriteTerrainData saved, allocating the blocks on the way and turning the stored offsets back into pointers.
+void cTerrain2::ReadTerrainData()
+{
+    int points[4];
+    int i, j;
+    for (i = 0; i < 4; i++)
+        points[i] = 0;
+    sFileName name;
+    dataDir.GetFileName(name, "TerrData.tdf");
+    cFile file(name.name, kFileRead, 0);
+
+    int tag = 0;
+    file.Read(&tag, 4, 1);
+    file.Read(&m_numTextures, 4, 1);
+    file.Read(&m_dimX, 4, 1);
+    file.Read(&m_dimZ, 4, 1);
+    m_centerX = (float)(m_dimX >> 1);
+    m_centerZ = (float)(m_dimZ >> 1);
+    m_gridSpanX = (m_dimX - 1) / m_gridRows + 1;
+    m_gridSpanZ = (m_dimZ - 1) / m_gridCols + 1;
+    float heightScale;
+    file.Read(&heightScale, 4, 1);
+    m_unscaled = m_scale;
+    m_scale.y *= heightScale;
+    m_invScale.y = 1.0f / m_scale.y;
+    file.Read(&m_numGridBufsB, 4, 1);
+    file.Read(&m_maxMipLevels, 4, 1);
+    file.Read(&m_numGridBufsA, 4, 1);
+
+    int gridBytes = m_numGrids * sizeof(sGridInfo);
+    m_grids = new sGridInfo[m_numGrids];
+    int pointBytes = (m_dimX / m_gridRows + 1) * (m_dimZ / m_gridCols + 1) * m_numGrids * 8;
+    m_buf4ae4 = cMemorySystem::GetMemorySys()->GetMemoryHigh(pointBytes, "Mip0 sHMapPoint Data - loaded");
+    cMemorySystem *memory = cMemorySystem::GetMemorySys();
+    m_gridList = (sGridInfo **)memory->GetMemoryHigh(m_numGrids * 4, "Texture ordering for terrain - loaded");
+
+    int width = m_dimX / m_gridRows + 1;
+    int height = m_dimZ / m_gridCols + 1;
+    for (i = 1; i < m_numGridBufsB; i++) {
+        width = (width - 1) / 2 + 1;
+        height = (height - 1) / 2 + 1;
+        int levelBytes = width * height * m_numGrids * 8;
+        points[i] = (int)cMemorySystem::GetMemorySys()->GetMemoryHigh(levelBytes, "MipX sHMapPoint Data - loaded");
+    }
+    points[0] = (int)m_buf4ae4;
+    file.Read((void *)points[0], pointBytes, 1);
+    width = m_dimX / m_gridRows + 1;
+    height = m_dimZ / m_gridCols + 1;
+    for (i = 1; i < m_numGridBufsB; i++) {
+        width = (width - 1) / 2 + 1;
+        height = (height - 1) / 2 + 1;
+        int levelBytes = width * height * m_numGrids * 8;
+        file.Read((void *)points[i], levelBytes, 1);
+    }
+
+    int srcs[4];
+    for (i = 0; i < 4; i++)
+        srcs[i] = 0;
+    width = m_dimX / m_gridRows + 1;
+    height = m_dimZ / m_gridCols + 1;
+    for (i = 0; i < 4; i++) {
+        if (i + 1 >= m_maxMipLevels)
+            break;
+        int srcBytes = (width + height) * m_numGrids * 4;
+        srcs[i] = (int)cMemorySystem::GetMemorySys()->GetMemoryHigh(srcBytes, "Terrain Edge Mip Data - loaded");
+        file.Read((void *)srcs[i], srcBytes, 1);
+        width = (width - 1) / 2 + 1;
+        height = (height - 1) / 2 + 1;
+    }
+
+    file.Read(m_grids, gridBytes, 1);
+    for (i = 0; i < m_maxMipLevels; i++) {
+        int src = srcs[i];
+        int point = points[i];
+        sGridInfo *grid = m_grids;
+        for (j = 0; j < m_numGrids; j++, grid++) {
+            sMapGrid &mip = grid->mip[i];
+            mip.points += point;
+            mip.src += src;
+        }
+    }
+    file.Read(m_gridList, m_numGrids * 4, 1);
+    int base = (int)m_grids;
+    for (i = 0; i < m_numGrids; i++)
+        m_gridList[i] = (sGridInfo *)((int)m_gridList[i] + base);
+    CreateMip4Accels(&file);
+}
+
 // cTerrain2::DataFileExists() — OG FUN_004cc7b0 (60B).
 // Build "<dataDir>\TerrData.tdf" into a scratch buffer, then test whether the file exists.
 int cTerrain2::DataFileExists()
@@ -1079,9 +1168,9 @@ void cTerrain2::SetupMipDists()
     float maxDiag = 0.0f;
     float maxFlat = g_zero52f2f0;
     for (int i = 0; i < m_numGrids; i++) {
-        float ex = m_grids[i].corners[7].pos.x - m_grids[i].corners[0].pos.x;
-        float ey = m_grids[i].corners[7].pos.y - m_grids[i].corners[0].pos.y;
-        float ez = m_grids[i].corners[7].pos.z - m_grids[i].corners[0].pos.z;
+        float ex = m_grids[i].corners[7].x - m_grids[i].corners[0].x;
+        float ey = m_grids[i].corners[7].y - m_grids[i].corners[0].y;
+        float ez = m_grids[i].corners[7].z - m_grids[i].corners[0].z;
         float zz = ez * ez;
         float xx = ex * ex;
         float d = (float)sqrt(ey * ey + xx + zz);
@@ -1167,7 +1256,16 @@ void cTerrain2::ApplyOffsetHeights()
 // hollow height-map points from newholes.tga: with no image every point is solid; otherwise the image covers the
 // map at 2/4/8 points per pixel (stored as the shift +0x1d8), the first row and column stay solid, and a point is
 // hollow where its pixel's brightness times its alpha reaches one half. Statement shape is the PS2 twin's.
+#include <stdio.h>       // sprintf
 #include "TGAReader.h"   // cTGABitmap (header-inline ctor), LoadFile / GetPixelColor / ~cTGABitmap
+// [inferred helper] The caller reads the colour through the pointer GetPixelColor returns (0x004cbea3).
+static inline float GetOpaqueBrightness(const cBGRA &colour)
+{
+    float brightness = (colour.r + colour.g + colour.b) * (1.0f / 765.0f);
+    float alpha = colour.a * (1.0f / 255.0f);
+    return brightness * alpha;
+}
+
 void cTerrain2::GetTerrainHoles()
 {
     sFileName name;
@@ -1199,8 +1297,7 @@ void cTerrain2::GetTerrainHoles()
                     point.hollow = 0;
                     point.topFlag = 0;
                 } else {
-                    const cBGRA &colour = bitmap.GetPixelColor((x - 1) / scaleX, (z - 1) / scaleZ);
-                    if ((float)(colour.r + colour.g + colour.b) * (1.0f / 765.0f) * ((float)colour.a * (1.0f / 255.0f)) >= 0.5f) {
+                    if (GetOpaqueBrightness(bitmap.GetPixelColor((x - 1) / scaleX, (z - 1) / scaleZ)) >= 0.5f) {
                         point.hollow = 1;
                         point.topFlag = 1;
                     } else {
@@ -1209,6 +1306,39 @@ void cTerrain2::GetTerrainHoles()
                     }
                 }
             }
+        }
+    }
+}
+
+// cTerrain2::CreateLayerAlphaTempInf(unsigned char**)  (OG 0x004c9370, 0x238; PS2 0x00307cd0) -- the weight, 0..15, of
+// each texture layer at every height-map point: a layer's Alpha<n>.tga brightness covers the layers below it.
+void cTerrain2::CreateLayerAlphaTempInf(unsigned char **weights)
+{
+    cTGABitmap bitmaps[16];
+    int i;
+    for (i = 0; i < m_numTextures; i++) {
+        char fileName[128];
+        sprintf(fileName, "Alpha%i.tga", i + 1);
+        sFileName name;
+        dataDir.GetFileName(name, fileName);
+        bitmaps[i].LoadFile(name.name, 1);
+    }
+    for (int x = 0; x < m_dimX; x++) {
+        for (int z = 0; z < m_dimZ; z++) {
+            float alphas[16];
+            memset(alphas, 0, sizeof(alphas));
+            for (i = 0; i < m_numTextures; i++) {
+                int index = ((unsigned char *)bitmaps[i].GetBuffer())[m_dimX * z + x];
+                cBGRA *palette = (cBGRA *)bitmaps[i].buf0;
+                float alpha = (palette[index].r + palette[index].g + palette[index].b) * (1.0f / 3.0f);
+                alpha *= 1.0f / 255.0f;
+                alphas[i] = alpha;
+                float rest = 1.0f - alpha;
+                for (int j = 0; j < i; j++)
+                    alphas[j] *= rest;
+            }
+            for (i = 0; i < 16; i++)
+                weights[i][m_dimX * z + x] = (unsigned char)(int)(alphas[i] * 15.5f);
         }
     }
 }

@@ -21,27 +21,69 @@ struct cBitmap {
     short m_height;       // +0x0a  [inferred] read by GetTerrainHoles as the image height
     unsigned char bitsPerPixel;   // +0x0c  [inferred]
     char  colorMapType;   // +0x0d  TGA colormap-type byte (read+compared, result discarded, in ReleaseBitmap)
-    unsigned short m_bits0e : 8;  // +0x0e  ctor 0
-    unsigned short m_bit0e8 : 1;  //        ctor 1
+    unsigned short m_numColours : 9; // +0x0e  ctor 256; palette entries, masked with 0x1ff by SaveFile 0x004f5ad7 [inferred]
     unsigned short m_bit0e9 : 1;  //        ctor 0
     unsigned short m_bit0ea : 1;  //        ctor 1
     unsigned short m_bit0eb : 1;  //        read by cPS2Texture::SelectFormat 0x004db920
     int   m_unk10;                // +0x10  ctor -1
     cBitmap() : buf0(0), buf4(0), m_width(0), m_height(0), bitsPerPixel(0), colorMapType(1)
     {
-        m_bits0e = 0;
-        m_bit0e8 = 1;
+        m_numColours = 256;
         m_bit0e9 = 0;
         m_bit0ea = 1;
         m_unk10 = -1;
     }
+    // [inferred] The size of one mip level, and of all of them: SaveFile 0x004f5bb4, PrepareBitmap 0x004d9b8f and
+    // CreateMipMaps 0x004da7b9 carry the same loop, with the level narrowed to a short.
+    int GetWidth(short level) const { return m_width >> level; }
+    int GetHeight(short level) const { return m_height >> level; }
+    int GetSize() const
+    {
+        int levels = (unsigned char)colorMapType;
+        int texelSize = bitsPerPixel >> 3;
+        int size = 0;
+        for (int i = 0; i < levels; i++)
+            size += GetWidth(i) * GetHeight(i) * texelSize;
+        return size;
+    }
 };
+
+// Mip-map settings of an image, kept in its .BIF text file and behind the header of a .MIP file. The four
+// texts ReadBitmapInfo 0x004da9f0 looks up name the fields. [inferred] names.
+struct sBitmapInfo {
+    int m_magic;                  // +0x00  'AIF1'
+    int m_mipMaps;                // +0x04
+    int m_recommendCompression;   // +0x08
+    int m_allowCompression;       // +0x0c
+    int m_alphaChannel;           // +0x10
+    // Both users (SaveFile 0x004f5a2b, CreateMipMaps 0x004da60d) store the same five values.
+    sBitmapInfo() : m_magic('1FIA'), m_mipMaps(0), m_recommendCompression(0), m_allowCompression(1), m_alphaChannel(0) {}
+};
+
+// The 18-byte Targa file header. Names [inferred] from the file format.
+#pragma pack(push, 1)
+struct sTGAHeader {
+    unsigned char  idLength;             // +0x00
+    unsigned char  colourMapType;        // +0x01
+    unsigned char  imageType;            // +0x02
+    unsigned short colourMapStart;       // +0x03
+    unsigned short colourMapLength;      // +0x05
+    unsigned char  colourMapEntrySize;   // +0x07
+    unsigned short originX;              // +0x08
+    unsigned short originY;              // +0x0a
+    unsigned short width;                // +0x0c
+    unsigned short height;               // +0x0e
+    unsigned char  bitsPerPixel;         // +0x10
+    unsigned char  descriptor;           // +0x11
+};
+#pragma pack(pop)
 
 struct cTGABitmap : cBitmap {
     cTGABitmap() {}         // header inline (LR2.MAP __ct__10cTGABitmapFv, multidef)
 
     ~cTGABitmap();          // 0x004f5a00  (PS2 __dt__10cTGABitmapFv 0x211260, ReleaseBitmap inlined there)
     int  LoadFile(const char *name, int flags);   // 0x004f54a0  (PS2 LoadFile__10cTGABitmapFPCci)
+    int  SaveFile(const char *name);              // 0x004f5a10
     void ReleaseBitmap();   // 0x004f59c0  (PS2 ReleaseBitmap__10cTGABitmapFv 0x2111b0)
     // [inferred] name and inline form. The pixel buffer, chosen by colour-map type with both arms alike (as in
     // GetBitmapData): PS2 ReleaseBitmap 0x002111b0 repeats the choice at each use, the PC keeps one dead compare.

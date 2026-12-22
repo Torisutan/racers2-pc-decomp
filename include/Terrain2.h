@@ -71,10 +71,11 @@ struct sMapGrid {
 // One corner of a grid's box: CreateGridInfo (PS2 0x00308020) fills eight of these through GetVertexPos at a
 // 0x10 stride and never writes the last word; SetupGridInformation 0x004d3590 reads them back the same way.
 struct sGridCorner {
-    Vector pos;
-    float  _unk0c;
+    float x, y, z;
+    float _unk0c;
 };
 struct sGridInfo {
+    sGridInfo() {}
     char pad0[0xc];
     short originX, originZ;
     sGridCorner corners[8];       // +0x10..+0x8f; [0] is the low corner, [7] the high one [inferred]
@@ -162,6 +163,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     void  CreateMipEdges();                       // 0x004caeb0 (PS2 CreateMipEdges__9cTerrain2Fv 0x309d70)
     void  CalcSurfaceNormal(Vector &normal, int x, int z);   // 0x004c9260 (PS2 CalcSurfaceNormal__9cTerrain2FR6Vectorii 0x307b80)
     void  ShutDownObject();                       // 0x004c8fe0 (PS2 0x307840, vtable slot 7): free all terrain resources
+    void  CreateLayerAlphaTempInf(unsigned char **weights); // 0x004c9370 (PS2 0x00307cd0)
     void  ApplyOffsetHeights();                   // 0x004cbb80 (PAL 0x0030b150)
     void  GetTerrainHoles();                      // 0x004cbd10 (PS2 0x0030b370)
     void  eInitEditorData();                      // 0x004f6df0 (PS2 0x306460) [TerrainEditor.cpp slice]
@@ -180,6 +182,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     // Non-zero when the ground blocks the line from `from` to `to`; `t` is the fraction to test up to.
     int   RayOccluded(const Vector &from, const Vector &to, float &t, Vector &hit, Vector &normal); // 0x004d6160 (PS2 0x30ffd0)
     int   DataFileExists();                       // FUN_004cc7b0  (PS2 0x30C280)
+    void  ReadTerrainData();                      // 0x004cc300 (PS2 0x0030bc30)
     void  WriteTerrainData();                     // 0x004cbf30 (PS2 WriteTerrainData__9cTerrain2Fv 0x30b6d0)
     // 0x004ca880 (PS2 GetGridVertices__9cTerrain2FP19cSourceVertexBufferiiiRiRi 0x309640)
     void  GetGridVertices(struct cSourceVertexBuffer *vb, int mip, int x, int z, int &width, int &height);

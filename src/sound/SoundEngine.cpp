@@ -21,6 +21,7 @@ struct cSoundSystemBlock { cSoundInterface *Construct(void *arg); };   // FUN_00
 #include "MemorySystem.h"
 #include "Maths.h"              // Vector
 #include "DustPuffs.h"          // Fatal
+#include <mmreg.h>            // WAVE_FORMAT_ADPCM
 #include <dsound.h>
 #include <stdlib.h>
 #include <string.h>
@@ -50,6 +51,15 @@ cSoundInterface *cSoundInterface::GetSoundSystem(int quality)
         }
     }
     return g_soundSystem;
+}
+
+// OG 0x004af360
+void ShutdownSoundSystem()
+{
+    if (g_soundSystem) {
+        delete g_soundSystem;
+        g_soundSystem = 0;
+    }
 }
 
 void operator delete(void *p);   // 0x004a41b0
@@ -1029,6 +1039,107 @@ cStreamingMusic::~cStreamingMusic()
     }
 }
 
+// Reads the headers of an MS-ADPCM .wav file and sets up the block buffer and the DirectSound buffer. (OG 0x004f14e0)
+int cStreamingMusic::OpenWaveFile(const char *path, int loop, IDirectSound8 *device)
+{
+    const int FORMAT_SIZE = 0x34;   // the ADPCM format: m_format up to m_bufferFormat
+    int found = 0;                  // 1 = format, 2 = data
+    DWORD chunkId;
+    DWORD riffSize;
+    DWORD chunkSize;
+
+    m_file = CreateFile(path, GENERIC_READ, 0, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, 0);
+    if (m_file == INVALID_HANDLE_VALUE)
+        return 0;
+    m_filePosition = 0;
+    Read(&chunkId, sizeof(chunkId));
+    if (chunkId != mmioFOURCC('R', 'I', 'F', 'F'))
+        return 0;
+    Read(&riffSize, sizeof(riffSize));
+    Read(&chunkId, sizeof(chunkId));
+    if (chunkId != mmioFOURCC('W', 'A', 'V', 'E'))
+        return 0;
+
+    while (Read(&chunkId, sizeof(chunkId))) {
+        switch (chunkId) {
+        case mmioFOURCC('f', 'a', 'c', 't'):
+            Read(&chunkSize, sizeof(chunkSize));
+            if (chunkSize == sizeof(m_factSampleCount))
+                Read(&m_factSampleCount, chunkSize);
+            else
+                Skip(chunkSize);
+            break;
+        case mmioFOURCC('d', 'a', 't', 'a'):
+            Read(&m_dataSize, sizeof(m_dataSize));
+            if (m_format.wFormatTag == WAVE_FORMAT_ADPCM && m_dataSize % 2 != 0)
+                m_dataSize++;
+            m_dataOffset = m_filePosition;
+            found |= 2;
+            if (found != 3)
+                Skip(m_dataSize);
+            break;
+        case mmioFOURCC('f', 'm', 't', ' '):
+            Read(&chunkSize, sizeof(chunkSize));
+            if (chunkSize > sizeof(WAVEFORMAT)) {
+                ClearBlock(&m_format, FORMAT_SIZE);
+                if (chunkSize < FORMAT_SIZE) {
+                    Read(&m_format, chunkSize);
+                    m_extraFormatSize = 0;
+                } else {
+                    Read(&m_format, FORMAT_SIZE);
+                    m_extraFormatSize = chunkSize - FORMAT_SIZE;
+                }
+                if (m_extraFormatSize > 0) {
+                    m_extraFormat = GlobalAlloc(GMEM_FIXED, m_extraFormatSize);
+                    if (m_extraFormat == 0) {
+                        m_extraFormatSize = 0;
+                        Skip(m_extraFormatSize);
+                    } else {
+                        Read(m_extraFormat, m_extraFormatSize);
+                    }
+                }
+                if (m_format.wBitsPerSample != 4 || m_format.nChannels < 1 || m_format.nChannels > 2)
+                    return 0;
+                if (m_numCoefficients > 7)
+                    m_numCoefficients = 7;
+            } else if (chunkSize == sizeof(WAVEFORMAT)) {
+                Read(&m_format, sizeof(WAVEFORMAT));
+                m_extraFormatSize = 0;
+                m_format.wBitsPerSample = 0;
+                m_format.cbSize = 0;
+            } else {
+                Skip(chunkSize);
+            }
+            found |= 1;
+            break;
+        }
+        if (found == 3)
+            break;
+    }
+
+    m_samplesPerBlockTwice = m_samplesPerBlock * 2;
+    m_blockHeaderSize = m_format.nBlockAlign - m_samplesPerBlock;
+    int size = m_format.nBlockAlign + m_samplesPerBlockTwice * 2 + sizeof(sStreamingMusicRing);
+    m_ring = (sStreamingMusicRing *)GlobalAlloc(GMEM_FIXED, size);
+    if (m_ring == 0)
+        return 0;
+    ClearBlock(m_ring, size);
+    Rewind();
+    m_ring->m_block = m_ring->m_data;
+    m_ring->m_samples = (short *)&m_ring->m_data[m_format.nBlockAlign];
+    m_numBlocks = m_dataSize / m_format.nBlockAlign;
+    if (m_dataSize % m_format.nBlockAlign != 0)
+        m_numBlocks++;
+    m_numSamples = (m_dataSize - m_numBlocks * m_blockHeaderSize) * 2;
+    m_wasPlaying = 0;
+    m_playing = 0;
+    CreatePlaybackBuffer(device, 22050, 1);
+    m_loop = loop;
+    m_workerState = 0;
+    m_pendingChunks = 0;
+    return 1;
+}
+
 // OG 0x004f1800
 int cStreamingMusic::CloseWaveFile()
 {
@@ -1296,6 +1407,62 @@ void cSoundOutput3D::Release()
     }
 }
 
+// A static buffer with the samples of a .wav image. (OG 0x004efb20)
+IDirectSoundBuffer *cSoundOutput3D::CreateBuffer(const void *wave, unsigned int flags)
+{
+    void *block1 = 0;
+    int size1 = 0;
+    int written1 = 0;
+    void *block2 = 0;
+    int size2 = 0;
+    int written2 = 0;
+    WAVEFORMATEX *header = 0;
+    unsigned char *data = 0;
+    int size = 0;
+    int encoding = 0;
+
+    if (m_device == 0)
+        return 0;
+    if (!DSParseWaveResource(wave, &header, &data, &size, &encoding) || header == 0 || data == 0 || size <= 0)
+        return 0;
+
+    IDirectSoundBuffer *buffer;
+    DSBUFFERDESC desc;
+    memset(&desc, 0, sizeof(desc));
+    desc.dwSize = sizeof(desc);
+    desc.dwFlags = DSBCAPS_LOCDEFER | DSBCAPS_CTRL3D | DSBCAPS_CTRLFREQUENCY | DSBCAPS_CTRLVOLUME;
+    desc.dwBufferBytes = size;
+    desc.lpwfxFormat = header;
+    desc.guid3DAlgorithm = DS3DALG_NO_VIRTUALIZATION;
+    if (m_device->CreateSoundBuffer(&desc, &buffer, 0) != DS_OK)
+        return 0;
+    if (buffer->Lock(0, size, &block1, (DWORD *)&size1, &block2, (DWORD *)&size2, DSBLOCK_ENTIREBUFFER) != DS_OK) {
+        buffer->Release();
+        return 0;
+    }
+    if (size1 > size)
+        size1 = size;
+    if (block1 && size1 > 0) {
+        DSCopyWaveData(block1, data, size1, encoding);
+        size -= size1;
+        data += size1;
+        written1 = size1;
+    }
+    if (size2 > size)
+        size2 = size;
+    if (block2 && size2 > 0) {
+        DSCopyWaveData(block2, data, size2, encoding);
+        size -= size2;
+        data += size2;
+        written2 = size2;
+    }
+    if (buffer->Unlock(block1, written1, block2, written2) != DS_OK) {
+        buffer->Release();
+        return 0;
+    }
+    return buffer;
+}
+
 // OG 0x004efd30
 void cSoundOutput3D::ReleaseBuffer(IDirectSoundBuffer **buffer)
 {
@@ -1417,6 +1584,51 @@ cSoundOutputStereo::~cSoundOutputStereo()
     Release();
 }
 
+// Asks for 16-bit stereo at 22100 Hz; the primary buffer is only needed for that. (OG 0x004f0550)
+void cSoundOutputStereo::Initialise(HWND window)
+{
+    if (DirectSoundCreate8(0, &m_device, 0) != DS_OK) {
+        m_device = 0;
+        return;
+    }
+    if (m_device->SetCooperativeLevel(window, DSSCL_PRIORITY) != DS_OK) {
+        m_device->Release();
+        return;
+    }
+
+    DSBUFFERDESC desc;
+    memset(&desc, 0, sizeof(desc));
+    desc.dwSize = sizeof(desc);
+    desc.dwFlags = DSBCAPS_PRIMARYBUFFER;
+    desc.dwBufferBytes = 0;
+    desc.lpwfxFormat = 0;
+    if (m_device->CreateSoundBuffer(&desc, &m_primaryBuffer, 0) != DS_OK) {
+        m_device->Release();
+        return;
+    }
+
+    WAVEFORMATEX format;
+    memset(&format, 0, sizeof(format));
+    format.wFormatTag = WAVE_FORMAT_PCM;
+    format.nChannels = 2;
+    format.nSamplesPerSec = 22100;
+    format.wBitsPerSample = 16;
+    format.nBlockAlign = format.nChannels * format.wBitsPerSample / 8;
+    format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
+    format.cbSize = 0;
+    if (m_primaryBuffer->SetFormat(&format) != DS_OK) {
+        m_primaryBuffer->Release();
+        m_device->Release();
+        return;
+    }
+    if (m_primaryBuffer->Release() != 0) {
+        m_device->Release();
+        return;
+    }
+    m_primaryBuffer = 0;
+    m_status = 1;
+}
+
 // OG 0x004f0690
 void cSoundOutputStereo::Release()
 {
@@ -1428,6 +1640,61 @@ void cSoundOutputStereo::Release()
         m_device->Release();
         m_device = 0;
     }
+}
+
+// OG 0x004f0c50
+IDirectSoundBuffer *cSoundOutputStereo::CreateBuffer(const void *wave, unsigned int flags)
+{
+    void *block1 = 0;
+    int size1 = 0;
+    int written1 = 0;
+    void *block2 = 0;
+    int size2 = 0;
+    int written2 = 0;
+    WAVEFORMATEX *header = 0;
+    unsigned char *data = 0;
+    int size = 0;
+    int encoding = 0;
+
+    if (m_device == 0)
+        return 0;
+    if (!DSParseWaveResource(wave, &header, &data, &size, &encoding) || header == 0 || data == 0 || size <= 0)
+        return 0;
+
+    IDirectSoundBuffer *buffer;
+    DSBUFFERDESC desc;
+    memset(&desc, 0, sizeof(desc));
+    desc.dwSize = sizeof(desc);
+    desc.dwFlags = DSBCAPS_CTRLFREQUENCY | DSBCAPS_CTRLPAN | DSBCAPS_CTRLVOLUME;
+    desc.dwBufferBytes = size;
+    desc.lpwfxFormat = header;
+    if (m_device->CreateSoundBuffer(&desc, &buffer, 0) != DS_OK)
+        return 0;
+    if (buffer->Lock(0, size, &block1, (DWORD *)&size1, &block2, (DWORD *)&size2, DSBLOCK_ENTIREBUFFER) != DS_OK) {
+        buffer->Release();
+        return 0;
+    }
+    if (size1 > size)
+        size1 = size;
+    if (block1 && size1 > 0) {
+        DSCopyWaveData(block1, data, size1, encoding);
+        size -= size1;
+        data += size1;
+        written1 = size1;
+    }
+    if (size2 > size)
+        size2 = size;
+    if (block2 && size2 > 0) {
+        DSCopyWaveData(block2, data, size2, encoding);
+        size -= size2;
+        data += size2;
+        written2 = size2;
+    }
+    if (buffer->Unlock(block1, written1, block2, written2) != DS_OK) {
+        buffer->Release();
+        return 0;
+    }
+    return buffer;
 }
 
 // OG 0x004f06c0
@@ -1463,6 +1730,49 @@ cSoundOutputBasic::cSoundOutputBasic(HWND window)
 cSoundOutputBasic::~cSoundOutputBasic()
 {
     Release();
+}
+
+// The same in mono. (OG 0x004f0b10)
+void cSoundOutputBasic::Initialise(HWND window)
+{
+    if (DirectSoundCreate8(0, &m_device, 0) != DS_OK)
+        return;
+    if (m_device->SetCooperativeLevel(window, DSSCL_PRIORITY) != DS_OK) {
+        m_device->Release();
+        return;
+    }
+
+    DSBUFFERDESC desc;
+    memset(&desc, 0, sizeof(desc));
+    desc.dwSize = sizeof(desc);
+    desc.dwFlags = DSBCAPS_PRIMARYBUFFER;
+    desc.dwBufferBytes = 0;
+    desc.lpwfxFormat = 0;
+    if (m_device->CreateSoundBuffer(&desc, &m_primaryBuffer, 0) != DS_OK) {
+        m_device->Release();
+        return;
+    }
+
+    WAVEFORMATEX format;
+    memset(&format, 0, sizeof(format));
+    format.wFormatTag = WAVE_FORMAT_PCM;
+    format.nChannels = 1;
+    format.nSamplesPerSec = 22100;
+    format.wBitsPerSample = 16;
+    format.nBlockAlign = format.nChannels * format.wBitsPerSample / 8;
+    format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
+    format.cbSize = 0;
+    if (m_primaryBuffer->SetFormat(&format) != DS_OK) {
+        m_primaryBuffer->Release();
+        m_device->Release();
+        return;
+    }
+    if (m_primaryBuffer->Release() != 0) {
+        m_device->Release();
+        return;
+    }
+    m_primaryBuffer = 0;
+    m_status = 1;
 }
 
 // OG 0x004f0e30

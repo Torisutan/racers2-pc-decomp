@@ -108,9 +108,9 @@ void cCubicSpline::CreateFirstDerivative()
 void LoadArrowMaterial(short &material, short &texture)
 {
     cShadeProps shade;
-    shade.f04 = cBGRA(46, 46, 46, 46);
-    shade.f08 = cBGRA(255, 255, 255, 255);
-    shade.f0c = cBGRA(255, 255, 255, 255);
+    shade.f04 = cRGBA(46, 46, 46, 46);
+    shade.f08 = cRGBA(255, 255, 255, 255);
+    shade.f0c = cRGBA(255, 255, 255, 255);
     shade.f10 = 1.0f;
     shade.f14 = 0.2f;
     shade.f18 = 0.0f;

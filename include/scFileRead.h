@@ -43,14 +43,26 @@ struct scBranch {
     unsigned short m_node;     // +0x00  index into scAABBtree::m_nodes
     unsigned short m_scale;    // +0x02
     float          m_pos[3];   // +0x04  split position(s); Subdivide1D uses [0]
+
+    float &Pos(int axis) { return m_pos[axis]; }
+    float Pos(int axis) const { return m_pos[axis]; }
 };
 struct scStack {
     scBranch     m_entries[256];  // +0x0000
-    int          m_1000;          // +0x1000  (not touched by Subdivide1D)
+    scBranch    *m_front;         // +0x1000  oldest entry, the next one visited
     scBranch    *m_top;           // +0x1004  next free entry
-    int          m_1008;          // +0x1008  (not touched by Subdivide1D)
-    unsigned int m_count;         // +0x100c  pushes so far (ring index = m_count & 0xff)
+    int          m_popped;        // +0x1008  entries visited so far (ring index = m_popped & 0xff)
+    int          m_count;         // +0x100c  pushes so far (ring index = m_count & 0xff)
+    int          m_1010;          // +0x1010  only ever cleared
+
+    // Finish the top entry; returns the next free one. [inferred]  0x0050a890
+    scBranch *Push()
+    {
+        m_count++;
+        return m_top = &m_entries[m_count & 0xff];
+    }
 };
+typedef char scStack_size[(sizeof(scStack) == 0x1014) ? 1 : -1];
 
 struct scAABBtree {
     unsigned short *m_nodes;        // +0x00  [inferred element type: 2-byte stride]
@@ -102,6 +114,16 @@ struct scAABBtree {
     void Intersect(const Vector &origin, const Vector &direction, cCollisionInfo &info); // 0x0050b090 [declared-only]
     int RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info); // 0x0050ad20 (PS2 0x0036fbc0)
     void FindBranchScale(float scale, Vector &out) const; // 0x0050b380 (PS2 0x00370340)
+    // The children of a one-axis split that [min, max] can touch, as a bit mask (bit 2 always set). [inferred]
+    int GetChildMask1D(float pos, float min, float max) const
+    {
+        int mask = 7;
+        if (pos < min)
+            mask = 6;
+        else if (pos > max)
+            mask = 5;
+        return mask;
+    }
     // PS2 Subdivide1D__10scAABBtreeCFffPC8scBranchP7scStack 0x0036f7b0: push the children of a 1D-split branch that
     // overlap [lo, hi] onto the traversal stack.
     void Subdivide1D(float lo, float hi, const struct scBranch *branch, struct scStack *stack) const; // 0x0050abf0

@@ -173,7 +173,7 @@ struct cPS2Renderer : cRenderer {
     virtual void SetWorldMatrix(const Matrix *, const Vector *);   // emitted slot 12 -> PC 0x004de080 (MSVC reverses overload group)
     virtual void SetWorldMatrix(const Quaternion *, const Vector *);   // emitted slot 11 -> PC 0x004ddf30
     virtual int SetNoWorldMatrix();   // slot  13  -> PC 0x004de110
-    virtual int SetViewMatrix(const Matrix *, const Vector *);   // slot  14  -> PC 0x004de160
+    virtual void SetViewMatrix(const Matrix *, const Vector *);   // slot  14  -> PC 0x004de160
     virtual void SetupLights(const Vector *, float, int, cActiveLights &); // slot 15 -> PC 0x004bf150; PAL 0x223560
     virtual Vector *GetGlobalLightDirection();   // slot 16 -> PC 0x004abef0; PAL 0x002274a0
     virtual cVertexBuffer *CreateVertexBuffer(unsigned, int, int, int); // slot 17 -> PC 0x004e94b0
@@ -219,12 +219,12 @@ struct cPS2Renderer : cRenderer {
     virtual int RemoveTransparencyOverride();   // slot  52  -> PC 0x004df250
     virtual int CreateTexture(eBitmapType type, int texture, int width, int height, int mipLevels, int &hasAlpha, int noSystemCopy);   // slot  53  -> PC 0x004d9f20
     virtual int CreateMipMaps(const char *, const char *, struct cTGABitmap &);   // slot  54  -> PC 0x004da5e0
-    virtual int CreateNormalMap(int, int);   // slot  55  -> PC 0x004db650
+    virtual int CreateNormalMap(const char *, struct cTGABitmap &);   // slot  55  -> PC 0x004db650
     virtual int UploadTexture(int texture, struct cTGABitmap &bitmap, eMapType type, const char *name);   // slot  56  -> PC 0x004d9cb0
     virtual void RemoveTexture(int);   // slot  57  -> PC 0x004da1e0
     virtual int AreCubeTexturesAvailable();   // slot  58  -> PC 0x004aeb30
-    virtual int UploadCubeTexture(int, int, int, int);   // slot  59  -> PC 0x004d9dc0
-    virtual int SetRenderTarget(int);   // slot  60  -> PC 0x004dfd80
+    virtual int UploadCubeTexture(int, struct cTGABitmap &, const char *, int);   // slot  59  -> PC 0x004d9dc0
+    virtual void SetRenderTarget(struct cTexture *);   // slot  60  -> PC 0x004dfd80
     virtual int RenderOverlay(struct sOverlayProps &, struct cTextureBlends &);   // slot  61  -> PC 0x004df260
     virtual int RenderTerrain(struct cTerrain2 *terrain);   // slot  62  -> PC 0x004ea690
     virtual int GetTerrainGeometry(int, int, int, int, int, int);   // slot  63  -> PC 0x004eb9d0
@@ -234,7 +234,7 @@ struct cPS2Renderer : cRenderer {
     virtual int SetFogRange(int, int);   // slot  67  -> PC 0x004dc790
     virtual int GetAdditionalVertexFlags(int);   // slot  68  -> PC 0x004aeb50
     virtual struct cTexture *GetTexture(int);   // slot  69  -> PC 0x004ac040
-    virtual int CreateAVIVideoFile(int, int);   // slot  70  -> PC 0x004ea460
+    virtual struct cTexture *CreateAVIVideoFile(char *, int);   // slot  70  -> PC 0x004ea460
     virtual int SetupTextureRedirection(int, int);   // slot  71  -> PC 0x004db900
     virtual void SetTextureCoordModifier(cTextureBlend *, eTextureModifier); // slot 72 -> PC 0x004dfd10; PAL 0x227700
     virtual void SetRenderPipeline(eRenderPipeline);   // slot 73, PC 0x004e0560
@@ -243,7 +243,7 @@ struct cPS2Renderer : cRenderer {
     virtual void GetPerformanceStats(sGraphicsPerformance &); // slot 76, PC 0x004ac080
     virtual int GetMaxTextureSize();   // slot  77  -> PC 0x004ac0a0
     virtual void RenderLineList(Vector *, int);   // slot  78  -> PC 0x004e02d0
-    virtual int RenderTriangleList(int, int);   // slot  79  -> PC 0x004e03d0
+    virtual void RenderTriangleList(Vector *, int);   // slot  79  -> PC 0x004e03d0
     virtual int RenderPolygon(int);   // slot  80  -> PC 0x004e0db0
     virtual void SetupParticleRendering(int, eTransparencyType, float, float); // slot 81, PC 0x004df6b0
     virtual void RenderParticle(cParticle &);   // slot 82, PC 0x004df7d0
@@ -308,9 +308,8 @@ struct cPS2Renderer : cRenderer {
     int               field_7ec;                   // +0x7ec  capability query result (slot 97 getter)
     DWord             field_7f0;                   // +0x7f0  caps word; slot 102 tests bit 5 (inverted)
     int               field_7f4;                   // +0x7f4 [inferred] 1 = full-screen device (Initialise 0x004ac663 sets it); Shutdown re-shows the cursor
-    char              _pad1a3[0x804 - 0x7f8];     // +0x7f8
-    DWord             displayFormat;               // +0x804  cached adapter display D3DFORMAT
-    int               field_808;                   // +0x808  compared < 0x11 (fog-table select) in Flush
+    D3DDISPLAYMODE    displayMode;                 // +0x7f8  [inferred] chosen by FindDisplayMode 0x004ada60
+    int               field_808;                   // +0x808  its bits per pixel (0x004adb72); compared < 0x11 in Flush
     DWord             field_80c;                   // +0x80c  != 0 -> depth-bias mode in Flush; slot 95 setter
     DWord             field_810;                   // +0x810  slot 96 setter
     int               field_814;                   // +0x814  compared >= 0x1000000 (16 M) for hi-res
@@ -358,7 +357,7 @@ struct cPS2Renderer : cRenderer {
     DWord             field_c626c;                 // +0xc626c  value written to D3DRS 8 in Flush
     int               specularEnabled;             // +0xc6270 [inferred] BeginRendering sets it, 0x004dd0b0 applies it
     int               colorOverrideOn;             // +0xc6274  slot 48 sets 1, slot 49 clears
-    float             colorOverride[4];            // +0xc6278  slot 48: byte * g_colorScale per channel
+    D3DCOLORVALUE     colorOverride;               // +0xc6278  slot 48: byte * g_colorScale per channel
     int               blendOverrideOn;             // +0xc6288  slot 51 sets 1, slot 52 clears
     int               blendOverrideMode;           // +0xc628c  forced mode SetBlendMode uses when on
     sPCLight          lights[32];                  // +0xc6290
@@ -439,6 +438,10 @@ struct cPS2Renderer : cRenderer {
     void SetDepthWriteAlways();
     int  IsTextureFormatSupported(DWord fmt);
     int  EnumerateAdapters();                     // 0x004ad2c0 [inferred]
+    D3DFORMAT GetDisplayFormat() { return displayMode.Format; }  // [inferred]
+    int  FindDisplayMode(int *width, int *height, int *bitDepth, int *refreshRate); // 0x004ada60 [inferred]
+    void ApplyMaterial(int material);             // 0x004dd0b0 [inferred]
+    void ApplyMaterial(cRenderGroup &group);      // 0x004dcf30 [inferred]
     int  UsesHighResTextures();                   // slot 94 (hi-res eligibility predicate)
     void SetFogEnable(int enable);                // slot 65 (D3DRS_FOGENABLE via write-through cache)
     void SetState34Guarded(int mode);             // slot 34 (D3DRS 0x34, gated by mode==1 && field_24570==1)

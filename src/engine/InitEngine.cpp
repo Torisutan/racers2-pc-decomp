@@ -23,6 +23,9 @@
 #include "ControlInterface.h"   // cControlInterface spine (this TU calls Initialise)
 #include "GameControl.h"
 #include "MobilePhysics.h"
+#include "MemorySystem.h"       // cMemorySystem::SetEngineShutDown
+#include "ObjectList.h"         // ShutDownAllObjects
+#include "SoundInterface.h"     // ShutdownSoundSystem
 
 
 
@@ -36,4 +39,15 @@ int InitialiseEngine()
         return 0;
     g_controlInterface->Initialise(cAtomPhysics::PhysicsFPS, cApplication::GetApp()->GetInputPhysicsTicks());
     return 1;
+}
+
+// ShutdownEngine() [inferred]  (OG 0x004f6360, 0x37 bytes) -- the opposite, called by WinMain (0x004c302a) at the end.
+void ShutdownEngine()
+{
+    cMemorySystem::GetMemorySys()->SetEngineShutDown();
+    ShutDownAllObjects();
+    ShutdownSoundSystem();
+    g_controlInterface->Shutdown();
+    g_inputManager->ShutDown();
+    gpRenderer->ShutdownGeneric();
 }

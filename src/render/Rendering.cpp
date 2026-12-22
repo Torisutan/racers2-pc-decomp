@@ -263,7 +263,7 @@ int cPS2Renderer::EnumerateAdapters()
 // D3DRTYPE_TEXTURE, Usage 0). Returns the SUCCEEDED() idiom (neg;sbb;inc).
 int cPS2Renderer::IsTextureFormatSupported(DWord fmt)
 {
-    return pD3D->CheckDeviceFormat(pCurObject->adapter, D3DDEVTYPE_HAL, (D3DFORMAT)displayFormat, 0,
+    return pD3D->CheckDeviceFormat(pCurObject->adapter, D3DDEVTYPE_HAL, displayMode.Format, 0,
                                    D3DRTYPE_TEXTURE, (D3DFORMAT)fmt) == 0;
 }
 
@@ -1012,29 +1012,34 @@ void cPS2Renderer::CommitWorldMatrix()
     transforms.valid = 0;
 }
 
+// [inferred helpers] A D3D matrix from a game rotation (column vectors) and a translation.
+static inline float GetElement(const Matrix &matrix, int row, int column) { return matrix.m[row * 3 + column]; }
+static inline void SetTransformMatrix(D3DMATRIX *out, const Matrix &rotation, const Vector &position)
+{
+    out->_11 = GetElement(rotation, 0, 0);
+    out->_12 = GetElement(rotation, 1, 0);
+    out->_13 = GetElement(rotation, 2, 0);
+    out->_21 = GetElement(rotation, 0, 1);
+    out->_22 = GetElement(rotation, 1, 1);
+    out->_23 = GetElement(rotation, 2, 1);
+    out->_31 = GetElement(rotation, 0, 2);
+    out->_32 = GetElement(rotation, 1, 2);
+    out->_33 = GetElement(rotation, 2, 2);
+    out->_41 = position.x;
+    out->_42 = position.y;
+    out->_43 = position.z;
+    out->_34 = 0.0f;
+    out->_24 = 0.0f;
+    out->_14 = 0.0f;
+    out->_44 = 1.0f;
+}
+
 // cPS2Renderer::SetWorldMatrix(const Matrix*,const Vector*)  (0x004de080, emitted slot 12; PS2 0x226560).
-// Transpose the rotation into the active D3D world matrix, put the position in the fourth row, close the
-// matrix with 0/0/0/1, push it as D3DTS_WORLD and clear the pending flag. (PS2 also builds the inverse.)
+// (PS2 also builds the inverse.)
 void cPS2Renderer::SetWorldMatrix(const Matrix *rotation, const Vector *position)
 {
-    D3DMATRIX *world = &transforms.world;
-    world->_11 = rotation->m[0];
-    world->_12 = rotation->m[3];
-    world->_13 = rotation->m[6];
-    world->_21 = rotation->m[1];
-    world->_22 = rotation->m[4];
-    world->_23 = rotation->m[7];
-    world->_31 = rotation->m[2];
-    world->_32 = rotation->m[5];
-    world->_33 = rotation->m[8];
-    world->_41 = position->x;
-    world->_42 = position->y;
-    world->_43 = position->z;
-    world->_34 = 0.0f;
-    world->_24 = 0.0f;
-    world->_14 = 0.0f;
-    world->_44 = 1.0f;
-    pDevice->SetTransform(D3DTS_WORLD, world);
+    SetTransformMatrix(&transforms.world, *rotation, *position);
+    pDevice->SetTransform(D3DTS_WORLD, &transforms.world);
     transforms.valid = 0;
 }
 
@@ -1048,11 +1053,11 @@ void cPS2Renderer::SetWorldMatrix(const Matrix *rotation, const Vector *position
 // this+0xc6274.
 void cPS2Renderer::SetColorC6274(sFogColor color)
 {
-    colorOverride[0] = (float)color.b0 * g_colorScale;
+    colorOverride.r = (float)color.b0 * g_colorScale;
     colorOverrideOn = 1;                                       // OG schedules this into the ch0 fild gap
-    colorOverride[1] = (float)color.b1 * g_colorScale;
-    colorOverride[2] = (float)color.b2 * g_colorScale;
-    colorOverride[3] = (float)color.b3 * g_colorScale;
+    colorOverride.g = (float)color.b1 * g_colorScale;
+    colorOverride.b = (float)color.b2 * g_colorScale;
+    colorOverride.a = (float)color.b3 * g_colorScale;
 }
 
 // MaskToCount(mask)  (OG 0x004ae9d0, 0x46; [inferred])
@@ -2366,7 +2371,7 @@ int cPS2Renderer::InitialiseTextureFormats()
     int i;
     for (i = 0; i < 13; ++i) {
         D3DFORMAT format = formats[i];
-        if (pD3D->CheckDeviceFormat(pCurObject->adapter, D3DDEVTYPE_HAL, (D3DFORMAT)displayFormat, 0,
+        if (pD3D->CheckDeviceFormat(pCurObject->adapter, D3DDEVTYPE_HAL, displayMode.Format, 0,
                                     D3DRTYPE_TEXTURE, format) == D3D_OK)
             AddTextureFormat(format);
     }
@@ -2718,4 +2723,317 @@ DWord cPS2Renderer::GetStageFactorColour()
 DWord cPS2Renderer::GetInverseStageFactorColour()
 {
     return ~stageFactorColour & 0xffffff;
+}
+
+// ---- 0x004ada60..0x004e055c, more PC bodies ----
+#include "Textures.h"      // cMaterial
+#include "File.h"
+#include <d3dx8tex.h>
+
+D3DMATRIX gEnvMapFlip = {            // 0x0054add0
+    1.0f, 0.0f, 0.0f, 0.0f,
+    0.0f, -1.0f, 0.0f, 0.0f,
+    0.0f, 0.0f, 1.0f, 0.0f,
+    0.0f, 0.0f, 0.0f, 1.0f
+};
+IDirect3DSurface8 *gScreenTarget;    // 0x0067bd68
+D3DVIEWPORT8 *gScreenViewport;       // 0x0067bd6c
+
+// 0x004ada60 [inferred name]. The display mode of the wanted depth and refresh rate (0 = any) that comes
+// closest to the wanted size without passing it; the size found goes back to the caller.
+int cPS2Renderer::FindDisplayMode(int *width, int *height, int *bitDepth, int *refreshRate)
+{
+    D3DDISPLAYMODE best;
+    D3DDISPLAYMODE mode;
+    int count = pD3D->GetAdapterModeCount(pCurObject->adapter);
+    int smallest = 0x7fffffff;
+    for (int i = 0; i < count; i++) {
+        fmemclear(&mode, sizeof(mode));
+        pD3D->EnumAdapterModes(pCurObject->adapter, i, &mode);
+        if (*bitDepth == (int)GetFormatBitDepth(mode.Format) && (int)mode.Width <= *width && (int)mode.Height <= *height &&
+            (*refreshRate == 0 || (int)mode.RefreshRate == *refreshRate)) {
+            int difference = (*width - mode.Width) + (*height - mode.Height);
+            if (smallest > difference) {
+                smallest = difference;
+                best = mode;
+            }
+        }
+    }
+    if (smallest == 0x7fffffff)
+        return 0;
+    *width = best.Width;
+    *height = best.Height;
+    field_808 = *bitDepth;
+    displayMode = best;
+    return 1;
+}
+
+// 0x004d9160 [inferred name]. Create the video copy of a texture: a render target when there is no system
+// copy, else a texture in the video format of its type.
+int cPS2Renderer::CreateVideoTexture(cPS2Texture *texture)
+{
+    if (texture->m_d3dTextures[0] != 0 && texture->m_d3dTextures[1] == 0) {
+        HRESULT result;
+        if (texture->m_bit2 == 1) {
+            if (texture->m_bit3 == 1)
+                result = pDevice->CreateCubeTexture(texture->m_width, texture->m_mipLevels, D3DUSAGE_RENDERTARGET,
+                                                    GetDisplayFormat(), D3DPOOL_DEFAULT,
+                                                    (IDirect3DCubeTexture8 **)&texture->m_d3dTextures[1]);
+            else
+                result = pDevice->CreateTexture(texture->m_width, texture->m_height, texture->m_mipLevels,
+                                                D3DUSAGE_RENDERTARGET, GetDisplayFormat(), D3DPOOL_DEFAULT,
+                                                (IDirect3DTexture8 **)&texture->m_d3dTextures[1]);
+            if (result != D3D_OK)
+                return 0;
+        } else {
+            sTextureFormat *format;
+            if (texture->m_convertFormat == 1)
+                format = compressedFormats[texture->m_format];
+            else
+                format = textureFormats[texture->m_format];
+            if (texture->m_bit3 == 1)
+                result = pDevice->CreateCubeTexture(texture->m_width, texture->m_mipLevels, 0, format->format,
+                                                    D3DPOOL_DEFAULT, (IDirect3DCubeTexture8 **)&texture->m_d3dTextures[1]);
+            else
+                result = pDevice->CreateTexture(texture->m_width, texture->m_height, texture->m_mipLevels, 0,
+                                                format->format, D3DPOOL_DEFAULT, (IDirect3DTexture8 **)&texture->m_d3dTextures[1]);
+            if (result != D3D_OK)
+                return 0;
+        }
+    }
+    return 1;
+}
+
+// 0x004d9dc0 (slot 59). One face of a cube texture; the first face creates it, square.
+int cPS2Renderer::UploadCubeTexture(int texture, cTGABitmap &bitmap, const char *, int face)
+{
+    cPS2Texture *tex;
+    SetupTextureRedirection(texture, texture);
+    if (face == 0) {
+        tex = &resourcePool[texture];
+        if (InitialiseTexture(tex, bitmap.m_width, bitmap.m_height, (unsigned char)bitmap.colorMapType, 0,
+                              bitmap.bitsPerPixel, 1) == 0)
+            return 0;
+        if (tex->m_width > tex->m_height)
+            tex->m_height = tex->m_width;
+        if (tex->m_width < tex->m_height)
+            tex->m_width = tex->m_height;
+        tex->SelectFormat(bitmap, field_81c);
+        int compressed;
+        if (GetVideoRAMScheme() >= 5 || field_4d8 >= 6)
+            compressed = bitmap.m_bit0ea;
+        else
+            compressed = bitmap.m_bit0e9;
+        if (field_4d8 == 1 && GetVideoRAMScheme() <= 1)
+            compressed = 0;
+        if (CreateSystemTexture(tex, compressed) == 0) {
+            tex->Remove();
+            tex->m_inUse = 0;
+            return 0;
+        }
+        if (field_c7ed4 == 1)
+            CreateVideoTexture(tex);
+    } else {
+        tex = &resourcePool[texture];
+    }
+    PrepareBitmap(bitmap);
+    if (UploadMipLevels(tex, bitmap, face) == 0)
+        return 0;
+    tex->UpdateVideoTexture();
+    return 1;
+}
+
+// 0x004da020 [inferred name]. Bring the video copy up to date, through a temporary in its own format when
+// that differs from the system copy's.
+void cPS2Texture::UpdateVideoTexture()
+{
+    if (m_d3dTextures[1] == 0 || m_bit2)
+        return;
+    if (m_bit3 == 1) {
+        for (int i = 0; i < 6; i++)
+            ((IDirect3DCubeTexture8 *)m_d3dTextures[0])->AddDirtyRect(gCubeFaces[i], 0);
+    } else {
+        ((IDirect3DTexture8 *)m_d3dTextures[0])->AddDirtyRect(0);
+    }
+    if (m_convertFormat == 1) {
+        IDirect3DTexture8 *texture;
+        IDirect3DSurface8 *surface;
+        IDirect3DSurface8 *destination;
+        IDirect3DSurface8 *source;
+        D3DSURFACE_DESC desc;
+        HRESULT result;
+        ((IDirect3DTexture8 *)m_d3dTextures[1])->GetSurfaceLevel(0, &surface);
+        surface->GetDesc(&desc);
+        surface->Release();
+        if (m_bit3 == 1)
+            result = gMDRenderer.pDevice->CreateCubeTexture(m_width, m_mipLevels, 0, desc.Format, D3DPOOL_SYSTEMMEM,
+                                                            (IDirect3DCubeTexture8 **)&texture);
+        else
+            result = gMDRenderer.pDevice->CreateTexture(m_width, m_height, m_mipLevels, 0, desc.Format,
+                                                        D3DPOOL_SYSTEMMEM, &texture);
+        if (result == D3D_OK) {
+            for (int i = 0; i < m_mipLevels; i++) {
+                ((IDirect3DTexture8 *)m_d3dTextures[0])->GetSurfaceLevel(i, &source);
+                texture->GetSurfaceLevel(i, &destination);
+                D3DXLoadSurfaceFromSurface(destination, 0, 0, source, 0, 0, D3DX_FILTER_NONE, 0);
+                destination->Release();
+                source->Release();
+            }
+            gMDRenderer.pDevice->UpdateTexture(texture, m_d3dTextures[1]);
+            texture->Release();
+        }
+    } else {
+        gMDRenderer.pDevice->UpdateTexture(m_d3dTextures[0], m_d3dTextures[1]);
+    }
+}
+
+// 0x004da9f0 [inferred name]. Mip-map settings from "<name>.BIF", or from "ALL FILES.BIF" of its directory.
+int ReadBitmapInfo(const char *name, sBitmapInfo *info)
+{
+    int found = 0;
+    char fileName[260];
+    strcpy(fileName, name);
+    int i;
+    for (i = strlen(fileName); i >= 0; i--)
+        if (fileName[i] == '.')
+            break;
+    if (i > 0) {
+        strcpy(&fileName[i], ".BIF");
+        if (!FileExists(fileName)) {
+            for (i = strlen(fileName); i >= 0; i--)
+                if (fileName[i] == '\\')
+                    break;
+            strcpy(&fileName[i + 1], "ALL FILES.BIF");
+        }
+        if (FileExists(fileName) == 1) {
+            int opened;
+            cFile file(fileName, kFileRead, &opened);
+            if (opened == 1) {
+                int number;
+                int size = file.Size();
+                char *text = (char *)cMemorySystem::GetMemorySys()->GetMemory(size + 1, "Temporary bitmap info");
+                file.Read(text, size, 0);
+                text[size] = 0;
+                strupr(text);
+                if (FindNumberAfter(text, "MIP MAPS", &number) == 1)
+                    info->m_mipMaps = number;
+                if (FindNumberAfter(text, "RECOMMEND COMPRESSION", &number) == 1)
+                    info->m_recommendCompression = number;
+                if (FindNumberAfter(text, "ALLOW COMPRESSION", &number) == 1)
+                    info->m_allowCompression = number;
+                if (FindNumberAfter(text, "ALPHA CHANNEL", &number) == 1)
+                    info->m_alphaChannel = number;
+                cMemorySystem::GetMemorySys()->FreeMemory(text);
+                found = 1;
+            }
+        }
+    }
+    return found;
+}
+
+// 0x004dcf30 [inferred name]. Set the device up for a render group's material: its animator runs, a colour
+// override replaces the three lit colours, and specular lighting needs a specular power.
+void cPS2Renderer::ApplyMaterial(cRenderGroup &group)
+{
+    cMaterial *material = GetMaterial((short)group.f4);
+    if (xformDirty == 1) {
+        for (int i = 0; i < 9; i++)
+            xformSlots[i].active = 0;
+        xformDirty = 0;
+    }
+    material->Animate(0);
+    material->GetDeviceMaterial(&currentMaterial);
+    if (colorOverrideOn == 1) {
+        currentMaterial.Power = 0.0f;
+        currentMaterial.Ambient = colorOverride;
+        currentMaterial.Diffuse = colorOverride;
+        currentMaterial.Emissive = colorOverride;
+        SetRenderState(D3DRS_EMISSIVEMATERIALSOURCE, 0);
+        SetRenderState(D3DRS_COLORVERTEX, 0);
+    }
+    pDevice->SetMaterial(&currentMaterial);
+    SetRenderState(D3DRS_SPECULARENABLE, *(int *)&currentMaterial.Power == 0 ? 0 : specularEnabled);
+    SetTransparency(material->props.m_blendMode);
+}
+
+// 0x004dd0b0 [inferred name]. The same for a material by itself, without the colour override.
+void cPS2Renderer::ApplyMaterial(int index)
+{
+    cMaterial *material = GetMaterial(index);
+    material->GetDeviceMaterial(&currentMaterial);
+    pDevice->SetMaterial(&currentMaterial);
+    SetRenderState(D3DRS_SPECULARENABLE, *(int *)&currentMaterial.Power == 0 ? 0 : specularEnabled);
+    SetTransparency(material->props.m_blendMode);
+}
+
+// 0x004de160 (slot 14; PS2 0x00226710). The camera's inverse as the view matrix, and its rotation, turned a
+// quarter and mirrored, as the texture matrix of environment maps.
+void cPS2Renderer::SetViewMatrix(const Matrix *rotation, const Vector *position)
+{
+    Matrix inverse;
+    inverse.Transpose(*rotation);
+    Vector origin;
+    origin.x = -position->x;
+    origin.y = -position->y;
+    origin.z = -position->z;
+    origin *= inverse;
+    SetTransformMatrix(&transforms.view, inverse, origin);
+    pDevice->SetTransform(D3DTS_VIEW, &transforms.view);
+    D3DMATRIX *envMap = &transforms.envMapTransform;
+    origin = Vector(0.0f, 0.0f, 0.0f);
+    SetTransformMatrix(envMap, *rotation, origin);
+    D3DMATRIX turn;
+    CreateRotation(Vector(0.0f, PI * 0.5f, 0.0f), &turn);
+    MultiplyMatrix(*envMap, turn);
+    MultiplyMatrix(*envMap, gEnvMapFlip);
+}
+
+// 0x004dfd80 (slot 60). Draw into a texture; 0 goes back to the screen and its viewport.
+void cPS2Renderer::SetRenderTarget(cTexture *texture)
+{
+    IDirect3DSurface8 *depth;
+    pDevice->GetDepthStencilSurface(&depth);
+    if (texture == 0) {
+        pDevice->SetRenderTarget(gScreenTarget, depth);
+        pDevice->SetViewport(gScreenViewport);
+        ApplyViewport(gScreenViewport);
+        gScreenTarget = 0;
+        gScreenViewport = 0;
+    } else {
+        IDirect3DSurface8 *surface;
+        D3DVIEWPORT8 viewport;
+        if (gScreenTarget == 0)
+            pDevice->GetRenderTarget(&gScreenTarget);
+        if (gScreenViewport == 0)
+            gScreenViewport = &viewports[curViewportIdx].vp;
+        ((IDirect3DTexture8 *)((cPS2Texture *)texture)->m_d3dTextures[1])->GetSurfaceLevel(0, &surface);
+        pDevice->SetRenderTarget(surface, depth);
+        viewport.X = 0;
+        viewport.Y = 0;
+        viewport.Width = texture->m_width;
+        viewport.Height = texture->m_height;
+        viewport.MinZ = 0.0f;
+        viewport.MaxZ = 1.0f;
+        pDevice->SetViewport(&viewport);
+        ApplyViewport(&viewport);
+    }
+}
+
+// 0x004e03d0 (slot 79). Draw `count` vertices (position and normal) as plain white triangles.
+void cPS2Renderer::RenderTriangleList(Vector *vertices, int count)
+{
+    SetStreamSource(0, 0, D3DFVF_XYZ | D3DFVF_NORMAL);
+    PrepareMovieTexture(-1);
+    cMaterial *material = GetMaterial(0);
+    material->GetDeviceMaterial(&currentMaterial);
+    D3DCOLORVALUE black = { 0.0f, 0.0f, 0.0f, 0.0f };
+    D3DCOLORVALUE white = { 1.0f, 1.0f, 1.0f, 1.0f };
+    currentMaterial.Ambient = black;
+    currentMaterial.Diffuse = white;
+    currentMaterial.Emissive = black;
+    pDevice->SetMaterial(&currentMaterial);
+    SetRenderState(D3DRS_SPECULARENABLE, 0);
+    SetRenderState(D3DRS_COLORVERTEX, 0);
+    SetTransparency(0);
+    g_particleDrawResult = pDevice->DrawPrimitiveUP(D3DPT_TRIANGLELIST, count / 3, vertices, 2 * sizeof(Vector));
 }

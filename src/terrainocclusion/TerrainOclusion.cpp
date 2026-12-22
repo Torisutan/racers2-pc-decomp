@@ -109,18 +109,18 @@ void cOcclusionDeterminer::SetupGridInformation(cTerrain2 &terrain)
                 for (i = 0; i < m_gridsPerCell; i++) {
                     sGridInfo *grid = terrain.GetGridInfo(x * m_gridsPerCell + i, z * m_gridsPerCell + j);
                     for (k = 0; k < 8; k++) {
-                        if (info->m_center.x > grid->corners[k].pos.x)
-                            info->m_center.x = grid->corners[k].pos.x;
-                        if (info->m_center.y > grid->corners[k].pos.y)
-                            info->m_center.y = grid->corners[k].pos.y;
-                        if (info->m_center.z > grid->corners[k].pos.z)
-                            info->m_center.z = grid->corners[k].pos.z;
-                        if (info->m_halfExtent.x < grid->corners[k].pos.x)
-                            info->m_halfExtent.x = grid->corners[k].pos.x;
-                        if (info->m_halfExtent.y < grid->corners[k].pos.y)
-                            info->m_halfExtent.y = grid->corners[k].pos.y;
-                        if (info->m_halfExtent.z < grid->corners[k].pos.z)
-                            info->m_halfExtent.z = grid->corners[k].pos.z;
+                        if (info->m_center.x > grid->corners[k].x)
+                            info->m_center.x = grid->corners[k].x;
+                        if (info->m_center.y > grid->corners[k].y)
+                            info->m_center.y = grid->corners[k].y;
+                        if (info->m_center.z > grid->corners[k].z)
+                            info->m_center.z = grid->corners[k].z;
+                        if (info->m_halfExtent.x < grid->corners[k].x)
+                            info->m_halfExtent.x = grid->corners[k].x;
+                        if (info->m_halfExtent.y < grid->corners[k].y)
+                            info->m_halfExtent.y = grid->corners[k].y;
+                        if (info->m_halfExtent.z < grid->corners[k].z)
+                            info->m_halfExtent.z = grid->corners[k].z;
                     }
                 }
             }

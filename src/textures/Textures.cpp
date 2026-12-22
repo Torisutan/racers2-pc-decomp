@@ -9,7 +9,9 @@
 #include "TGAReader.h"       // cTGABitmap::LoadFile / ReleaseBitmap (LoadMIPFile)
 #include "FMemcpy.h"         // fmemcpy (owner-approved inline-asm copy)
 #include "MathsConstants.h"
+#include "File.h"            // cFile, FileExists
 #include <string.h>
+#include <stdlib.h>
 
 // LR2.MAP: MIPExtention (.rodata, Textures.cpp), spelled as attested.
 static const char MIPExtention[] = ".MIP";   // 0x005363c0
@@ -44,6 +46,27 @@ int cTexture::UsesDefaultSkyBox()
     return (m_texFlagsLo >> 1) & 1;
 }
 
+// cTexture::LoadNormalMapFile(const char*, cTGABitmap&) [inferred]  (OG 0x004bf920, 0x134 bytes; PC only)
+// Load "<name>_NM.MIP"; when it is missing, build "<name>_NM.TGA" from the source image and load that.
+int cTexture::LoadNormalMapFile(const char *name, cTGABitmap &bitmap)
+{
+    char mipName[136];
+    int len = strlen(name);
+    fmemcpy(mipName, name, len + 1);
+    char *extension = &mipName[len - 4];
+    strcpy(extension, "_NM");
+    strcat(extension, MIPExtention);
+    if (!bitmap.LoadFile(mipName, 0)) {
+        if (!bitmap.LoadFile(name, 0))
+            return 0;
+        strcpy(extension, "_NM.TGA");
+        gpRenderer->CreateNormalMap(mipName, bitmap);
+        bitmap.ReleaseBitmap();
+        return LoadMIPFile(mipName, bitmap);
+    }
+    return 1;
+}
+
 // cTexture::LoadMIPFile(const char*, cTGABitmap&)  (OG 0x004bfa60, 0xe4 bytes; PS2 twin)
 // PS2 shape: build "<name minus its 4-char extension>.MIP"; load it if present. Otherwise load the source
 // TGA, have the renderer build the MIP file from it, drop the bitmap and load the fresh MIP file.
@@ -64,21 +87,59 @@ int cTexture::LoadMIPFile(const char *name, cTGABitmap &bitmap)
     return 1;
 }
 
-// cTexture::Initialise(name, type, flag)  (OG 0x004bfce0, 0x8d bytes)
-// Fill a texture record: set the in-use bit (bit0 @+0x90) from `flag`, inline-strcpy `name` into the
-// @+8 buffer, clear the pending-delayed-load bit (bit1 @+0x90), store the map `type` @+0x8c (and clear
-// @+0x8e), then compute the name hash and pack it into flags @+6 (bits 6..13).
-void cTexture::Initialise(char *name, short type, unsigned char flag)
+// cTexture::Load()  (OG 0x004bfd70, 0x238 bytes; PS2 0x0020dff0)
+// Read the image file (six faces for a cube map, a normal map for a bump map) and upload it.
+int cTexture::Load()
 {
-    unsigned short *pf90 = &m_texFlags;
-    *pf90 = (short)(char)(flag & 1) | (*pf90 & 0xfffe);
+    static char *pSuffixes[6] = { "_RT.TGA", "_LF.TGA", "_DN.TGA", "_UP.TGA", "_BK.TGA", "_FR.TGA" };   // 0x0054a50c
+    m_delayedLoad = 0;
+    if (m_name[0]) {
+        int len = strlen(m_name);
+        cTGABitmap bitmap;
+        if (m_type == 9) {
+            int i;
+            for (i = len; i >= 0; i--)
+                if (m_name[i] == '\\')
+                    break;
+            SetDefaultSkyBox(strcmp(&m_name[i + 1], "DEFAULT SKY BOX.TGA") == 0);
+        }
+        if (m_type == 9 && gpRenderer->AreCubeTexturesAvailable() == 1) {
+            char mipName[132];
+            fmemcpy(mipName, m_name, len + 1);
+            for (int i = 0; i < 6; i++) {
+                strcpy(&mipName[len - 4], pSuffixes[i]);
+                if (LoadMIPFile(mipName, bitmap) != 1)
+                    return 0;
+                gpRenderer->UploadCubeTexture(field4, bitmap, mipName, i);
+                bitmap.ReleaseBitmap();
+            }
+        } else if (m_type == 3) {
+            if (LoadNormalMapFile(m_name, bitmap) == 1) {
+                gpRenderer->UploadTexture(field4, bitmap, (eMapType)m_type, m_name);
+                bitmap.ReleaseBitmap();
+            } else
+                return 0;
+        } else {
+            if (LoadMIPFile(m_name, bitmap) == 1) {
+                gpRenderer->UploadTexture(field4, bitmap, (eMapType)m_type, m_name);
+                bitmap.ReleaseBitmap();
+            } else
+                return 0;
+        }
+    }
+    return 1;
+}
+
+// cTexture::Initialise(const char*, eMapType, int)  (OG 0x004bfce0, 0x8d bytes; PS2 twin)
+// Fill a texture record: name, map type and name hash; not the default sky box until Load finds it is.
+void cTexture::Initialise(const char *name, eMapType type, int inUse)
+{
+    SetTextureInUse(inUse);
     strcpy(m_name, name);
-    *pf90 &= 0xfffd;
+    SetDefaultSkyBox(0);
     m_type = type;
     m_i8e = 0;
-    unsigned char hash = (unsigned char)cBaseTexture::ComputeHash(m_name);
-    unsigned short *pf6 = &flags6;
-    *pf6 = (unsigned short)((unsigned short)hash << 6) | (*pf6 & 0xc03f);
+    SetHash(cBaseTexture::ComputeHash(m_name));
 }
 
 // cTexture::IsAnimated()  (OG 0x00403910, 3B) — a plain texture is never animated (vtable slot 4).
@@ -149,6 +210,74 @@ int cMultiFrameTexture::Initialise(const char *name)
     strcpy(m_name, name);
     field4 = gpRenderer->LoadTexture(DAT_553888, 0, 0, 0, 0);
     return 1;
+}
+
+// cMultiFrameTexture::Load()  (OG 0x004c00c0, 0x2fe bytes; PS2 0x0020e6c0)
+// Read the .IFL list: one "<file>.TGA <frames>" line per frame, ';' starts a comment. The frame counts become
+// cumulative end times in milliseconds (the list is written for 30 frames per second).
+int cMultiFrameTexture::Load()
+{
+    char number[10];
+    cFile file(m_name, kFileRead, 0);
+    cMemorySystem *memory = cMemorySystem::GetMemorySys();
+    char *buffer = (char *)memory->GetMemory(file.Size(), "Temporary IFL file");
+    char *end = buffer + file.Size();
+    char *p = buffer;
+    char fileName[128];
+    char *filePart = fileName;
+    m_delayedLoad = 0;
+    m_time = 0;
+    m_numFrames = 0;
+    file.Read(buffer, file.Size(), 1);
+    file.CloseFile();
+    strcpy(fileName, m_name);
+    for (int i = strlen(m_name) - 1; i > 0; i--) {
+        if (fileName[i] == '\\') {
+            filePart = &fileName[i + 1];
+            break;
+        }
+    }
+    while (p < end) {
+        char *line = p;
+        while (*p >= ' ' && p < end)
+            p++;
+        char *lineEnd = p;
+        if (lineEnd > line && *line != ';') {
+            *lineEnd = 0;
+            strupr(line);
+            char *extension = strstr(line, ".TGA");
+            if (extension != 0) {
+                extension[4] = 0;
+                strcpy(filePart, line);
+                m_frames[m_numFrames] = gpRenderer->LoadTexture(fileName, 0, -1, 1, 1);
+                char *digit = number;
+                for (p = extension + 5; p < lineEnd; p++) {
+                    if (*p >= '0' && *p <= '9')
+                        *digit++ = *p;
+                    if (digit >= &number[9])
+                        break;
+                }
+                *digit = 0;
+                m_frameEnd[m_numFrames] = strlen(number) ? atoi(number) : 1;
+                m_numFrames++;
+            }
+        }
+        while (*p < ' ' && p < end)
+            p++;
+    }
+    cMemorySystem::GetMemorySys()->FreeMemory(buffer);
+    if (m_numFrames > 0) {
+        float frameTime = cAtomPhysics::PhysicsDeltaMS * (cAtomPhysics::PhysicsFPS * (1.0f / 30.0f));
+        gpRenderer->SetupTextureRedirection(field4, m_frames[0]);
+        int i;
+        for (i = 1; i < m_numFrames; i++)
+            m_frameEnd[i] += m_frameEnd[i - 1];
+        for (i = 0; i < m_numFrames; i++)
+            m_frameEnd[i] = FloatToInt(m_frameEnd[i] * frameTime);
+        m_period = m_frameEnd[m_numFrames - 1];
+        return 1;
+    }
+    return 0;
 }
 
 // cMultiFrameTexture::Remove()  (OG 0x004c0450, 0x4c bytes)
@@ -299,6 +428,75 @@ int cRenderer::AddTexture(cBaseTexture *tex, unsigned short maptype)
     return (short)tex->field4;
 }
 
+static inline void ConvertColour(sColour &out, const cRGBA &in)
+{
+    out.r = in.r * (1.0f / 255.0f);
+    out.g = in.g * (1.0f / 255.0f);
+    out.b = in.b * (1.0f / 255.0f);
+    out.a = in.a * (1.0f / 255.0f);
+}
+
+static inline int IsBlack(const sColour &colour)
+{
+    return colour.r == 0.0f && colour.g == 0.0f && colour.b == 0.0f && colour.a == 0.0f;
+}
+
+static inline void ScaleColour(sColour &colour, float scale)
+{
+    colour.r *= scale;
+    colour.g *= scale;
+    colour.b *= scale;
+}
+
+// cMaterialProps::Convert(cShadeProps)  (OG 0x004c11e0, 0x30c bytes; PS2 0x002102a0)
+// Turn the model file's shade record into material properties; colours keep the top four bits of a channel.
+void cMaterialProps::Convert(cShadeProps shade)
+{
+    shade.f04.r &= 0xf0;
+    shade.f04.g &= 0xf0;
+    shade.f04.b &= 0xf0;
+    shade.f08.r &= 0xf0;
+    shade.f08.g &= 0xf0;
+    shade.f08.b &= 0xf0;
+    shade.f08.a &= 0xf0;
+    shade.f0c.r &= 0xf0;
+    shade.f0c.g &= 0xf0;
+    shade.f0c.b &= 0xf0;
+    shade.f0c.a &= 0xf0;
+    props.m_colour0.r = shade.f04.r * (1.0f / 255.0f);
+    props.m_colour0.g = shade.f04.g * (1.0f / 255.0f);
+    props.m_colour0.b = shade.f04.b * (1.0f / 255.0f);
+    ConvertColour(props.m_colour10, shade.f08);
+    ConvertColour(props.m_colour20, shade.f0c);
+    props.m_unknown40 = shade.f14;
+    props.m_unknown44 = shade.f18;
+    props.m_blendMode = shade.f00;
+    props.m_colour0.a = props.m_colour10.a = props.m_colour20.a = 0.0f;
+    if (IsBlack(props.m_colour10)) {
+        props.m_lightColour.r = shade.f10;
+        props.m_lightColour.g = shade.f10;
+        props.m_lightColour.b = shade.f10;
+        props.m_lightColour.a = shade.f10;
+    } else {
+        props.m_lightColour = props.m_colour10;
+        props.m_lightColour.r *= shade.f10;
+        props.m_lightColour.g *= shade.f10;
+        props.m_lightColour.b *= shade.f10;
+        props.m_lightColour.a *= shade.f10;
+    }
+    props.m_colour0.a = 0.0f;
+    props.m_colour20.a = 0.0f;
+    ScaleColour(props.m_colour0, 3.0f);
+    ScaleColour(props.m_colour20, 0.75f);
+    props.m_unknown40 = shade.f14 * 192.0f;
+    if (IsBlack(props.m_colour20))
+        props.m_unknown40 = 0.0f;
+    if (shade.f18 == 0.0f && shade.f00 == 1)
+        props.m_blendMode = 0;
+    name[0] = 0;
+    field_54 = 0;
+}
+
 // cRenderer::SetDelayedTextureLoading(flag)  (OG 0x004c14f0) — store the flag; when turning delayed
 // loading OFF, flush every bound texture that has a pending delayed load (byte6 bit1) via its vtable
 // slot 1. Twin of PS2 SetDelayedTextureLoading @SLES 0x210920. bindCount/binds are re-read each
@@ -350,6 +548,52 @@ void cRenderer::SetDefaultEnvironmentMap(const cModelResources &res, int flag)
     }
     m_envMapFlag = flag;
     field_4dc = 1;
+}
+
+// cRenderer::LoadTexture(const char*, eMapType, int, int, int)  (OG 0x004c0b70, 0x348 bytes; PS2 0x0020f400)
+// Load (or share) a texture by file name; the extension selects a still image, an .IFL list or an .AVI movie.
+int cRenderer::LoadTexture(const char *name, int mapType, int c, int d, int e)
+{
+    char fileName[140];
+    int len = strlen(name);
+    int load = delayedFlag != 1;
+    fmemcpy(fileName, name, len + 1);
+    strupr(fileName);
+    char *extension = &fileName[len - 4];
+    if (extension < fileName)
+        extension = fileName;
+    if (*extension != 0 && strcmp(extension, ".TGA") != 0) {
+        if (strcmp(extension, ".IFL") == 0)
+            return AddTexture(CreateMultiFrameTexture(fileName, load), e);
+        if (strcmp(extension, ".AVI") == 0)
+            return AddTexture(CreateAVIVideoFile(fileName, load), e);
+        return -1;
+    } else if (DoesMapTypeUseAlphaChannel(mapType) == 1) {
+        if (c != -1) {
+            cTexture *tex = GetTexture(c);
+            tex->m_i8e = mapType;
+            return AddTexture(tex, e);
+        }
+        return -1;
+    } else {
+        if (UseHighResolutionTextures() == 1) {
+            int i;
+            for (i = strlen(fileName); i >= 0; i--)
+                if (fileName[i] == '\\')
+                    break;
+            i++;
+            strcpy(&fileName[i], "HighRes\\");
+            strcpy(&fileName[i + 8], &name[i]);
+            int highResLen = strlen(fileName);
+            strcpy(&fileName[highResLen - 4], MIPExtention);
+            if (!FileExists(fileName))
+                fmemcpy(fileName, name, len + 1);
+            else
+                strcpy(&fileName[highResLen - 4], ".tga");
+            strupr(fileName);
+        }
+        return AddTexture(CreateTGATexture(fileName, mapType, c, d, e, load), e);
+    }
 }
 
 // cRenderer::LoadTexture(int idx)  (OG 0x004c0ec0) — bump the refcount of the (idx, maptype=1)
@@ -440,6 +684,39 @@ void cMaterial::Allocate(const cMaterialProps &src, int mt)
     strcpy(name, src.name);
     animator = 0;
     maptype = mt;
+}
+
+// cRenderer::LoadMaterial(const cMaterialProps&, int)  (OG 0x004c0770, 0x194 bytes; PS2 0x0020ed60)
+// Share an equal material, else fill the first free record and attach its registered animator.
+int cRenderer::LoadMaterial(cMaterialProps *props, int flag)
+{
+    if (flag == 1) {
+        for (int i = 0; i < 0x7d; i++) {
+            if (materials[i].IsMaterialTheSame(*props)) {
+                materials[i].AddReference();
+                return i;
+            }
+        }
+    }
+    for (int i = 0; i < 0x7d; i++) {
+        if (!materials[i].inUse) {
+            materials[i].Allocate(*props, flag);
+            materials[i].AddReference();
+            if (props->name[0]) {
+                resourceList[resourceCount] = &materials[i];
+                resourceCount++;
+                for (int j = 0; j < animatorCount; j++) {
+                    if (strcmp((const char *)animators[j].name, materials[i].name) == 0) {
+                        materials[i].SetUpdateCallback(animators[j].animator);
+                        materials[i].Animate(2);
+                        break;
+                    }
+                }
+            }
+            return i;
+        }
+    }
+    return 0;
 }
 
 // [inferred helper name] PAL LoadMaterial 0x20ed60 returns the first unequal
