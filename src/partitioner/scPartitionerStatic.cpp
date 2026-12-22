@@ -10,12 +10,10 @@
 #include "CollisionSystem.h"
 #include "scDebugOutput.h"   // pDebug* pair globals (scDebug Output.cpp)
 #include "MathsConstants.h"
+#include "Raytracing.h"   // Rasterise 0x004f8da0
 
 extern void *operator new(unsigned int size);   // 0x004a4190
 int HighestSetBitIndex(int x);                  // 0x004f90e0, BoundingBox.cpp
-// Raytracing.cpp: walk the grid cells below the segment (x, z) + (dx, dz) and call `visit` for each until it returns 0.
-void Rasterise(float x, float z, float dx, float dz, float originX, float originZ, float sizeX, float sizeZ,
-               int cellsX, int cellsZ, int (*visit)(int, int));   // 0x004f8da0 [declared-only]
 
 
 // PC 0x00508a10, PAL 0x002cd2c0. Append contacts for one object pair.

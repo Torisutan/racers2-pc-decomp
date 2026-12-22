@@ -14,11 +14,6 @@
 // and three state slots @+0x4bc/+0x4c0/+0x4c4 zeroed on teardown.
 #include "Renderer.h"      // cRenderer::LoadTexture (0x4c0b70)
 #include "Application.h"   // GetApp (0x49a760)
-// 0x004a37f0 = PS2 cObject::GetcObject(const String24&, int, cLayerMask*) — a STATIC (cdecl, 3 stacked
-// args, `add esp,0xc`) registry lookup that resolves a named object. Kept under the original local name
-// so the existing InitialiseObject golden and the link spine are undisturbed.
-extern int EnsureGetcObject(void *nameField, int a, int b);   // 0x004a37f0
-
 #include "ScratchName.h"   // DAT_553888 -- the descriptor's default owner name
 // sInitWaterFall -- cWaterFall's spawn descriptor (LR2.MAP __ct__10cWaterFallFP14sInitWaterFall). The object keeps
 // a VERBATIM copy at +0x58 (the ctor's `mov ecx,0x1f / rep movsd`, 0x7c bytes), so the field offsets below are

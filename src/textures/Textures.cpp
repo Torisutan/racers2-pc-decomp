@@ -378,7 +378,7 @@ sTextureBind *cRenderer::GetTextureBind(void *tex)
 // cRenderer::GetTextureBind(int,int) (PS2 0x5c, this one) and cRenderer::GetTextureBind(cBaseTexture*)
 // (PS2 0x54, the 0x004c0b30 sibling above). `ret 8` = two stack args, and ecx is used as `this`
 // (`[ecx+0x90]` = bindCount, `[ecx+0x8c]` = binds), so it is __thiscall, not the __stdcall the
-// LoadTexture_i view below assumes -- see the note there.
+// LoadTexture(int) below relies on.
 //
 // SIZE 0x4f RE-DERIVED: `c2 08 00` at 0x004c0b2c, then no padding — GetTextureBind(cBaseTexture*) starts
 // immediately at 0x004c0b30.
@@ -596,23 +596,16 @@ int cRenderer::LoadTexture(const char *name, int mapType, int c, int d, int e)
     }
 }
 
-// cRenderer::LoadTexture(int idx)  (OG 0x004c0ec0) — bump the refcount of the (idx, maptype=1)
-// texture-bind handle, if the index is valid and a live bind exists. Twin of PS2 LoadTexture__9cRendererFi
-// @SLES 0x20faf0. Compiled __stdcall (no `this` used): resolves the handle via GetTextureBind_ii
-// (FUN_004c0ae0, __stdcall, the 2-key idx+maptype scan) — the OG pushes maptype=1 then idx and the
-// callee cleans its own args, so both are __stdcall. `refcount++` is a short -> INC word[eax+4].
-extern "C" {
-sTextureBind *__stdcall GetTextureBind_ii(int idx, int maptype);   // FUN_004c0ae0
-
-void __stdcall LoadTexture_i(int idx)
+// cRenderer::LoadTexture(int)  (OG 0x004c0ec0, 0x1c; PS2 LoadTexture__9cRendererFi 0x0020faf0) -- take another reference
+// to a texture that is already loaded. Nothing is returned on either platform.
+void cRenderer::LoadTexture(int idx)
 {
     if (idx != -1) {
-        sTextureBind *b = GetTextureBind_ii(idx, 1);
+        sTextureBind *b = GetTextureBind(idx, 1);
         if (b)
             b->refcount++;
     }
 }
-} // extern "C"
 
 // cRenderer::UnloadTexture(int, int)  (OG 0x004c0ee0, 0x16b; PS2 UnloadTexture__9cRendererFii)
 // PS2 shape: drop one reference of the (idx, maptype) bind. At zero a loaded texture leaves the animated

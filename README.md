@@ -27,16 +27,16 @@ Byte-identical: **79.4 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,727 (79.4 %) | 602,535 (57.0 %) |
+| Byte-identical with the original | 5,728 (79.4 %) | 602,681 (57.0 %) |
 | Reimplemented, accepted near-match | 110 | 33,221 |
-| Written, not yet byte-identical | 164 | 171,701 |
+| Written, not yet byte-identical | 163 | 171,555 |
 | Not yet written | 1,214 | 249,169 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 16 / 0 / 19
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 13 / 0 / 19
 - PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
@@ -145,7 +145,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/firework/FireWorks.cpp` | 19/20 | 31.9 % |
 | `src/flare/cFlare.cpp` | 10/12 | 53.9 % |
 | `src/font/Font.cpp` | 6/6 | 100.0 % |
-| `src/fonts/Fonts.cpp` | 5/6 | 75.0 % |
+| `src/fonts/Fonts.cpp` | 6/6 | 100.0 % |
 | `src/force/BaseForceObjects.cpp` | 11/11 | 100.0 % |
 | `src/force/ForceObjects.cpp` | 10/11 | 58.3 % |
 | `src/force/MaterialPoint.cpp` | 9/10 | 79.4 % |

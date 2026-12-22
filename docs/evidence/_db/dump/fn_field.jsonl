@@ -32388,6 +32388,7 @@
 ["0x004c3e30", "floor_class_source", "\"tri1 triage docs/evidence/_audit/floor-triage-118kb-tri1-2026-10-17.md (coordinator-applied)\""]
 ["0x004c3e30", "match", "\"REIMPLEMENTED, floor **96.6%** skeleton / 96.6% register-normalized / **100.0% control-flow**, OG 58 insns vs ours 58 -- exact count, scores converged. 72.1% -> 96.6% from ONE change: caching the manager singleton in a local. BACKEND-INVARIANT (base/sp5/pack/pack5/rtm all 96.6%). Residual is TWO instructions: an epilogue `pop ebx` transposed against the fstp/mov-eax-1 pair, and one `lea ecx,[eax*8+0]` whose displacement we emit as a relocation-class operand where the OG has a literal 0. Copying the sibling GetCharacter's `float (*)[7]` glyph-indexing idiom did not move either.\""]
 ["0x004c3e30", "notes", "\"int cFont::GetCharacterWidth(unsigned short *text, int &len, float &outWidth) -- advance width of the character at `text`, in the three cases the text renderer distinguishes: a literal space (space width +0x28 * font scale +0x14); a special-char ICON, asked only when the manager singleton exists, which also consumes the multi-character token through `len`; and otherwise the glyph's own width via the char->glyph byte table @+0x1c30 into the glyph records @+0x30 (stride 0x1c, advance at +0x0c) plus the inter-character gap (+0x2c), all scaled by +0x14. Always returns 1.\""]
+["0x004c3e30", "obj_label", "\"?GetCharacterWidth@cFont@@QAEHPAGAAHAAM@Z\""]
 ["0x004c3e30", "pc_addr", "\"0x004c3e30\""]
 ["0x004c3e30", "pc_size", "\"0x92\""]
 ["0x004c3e30", "ps2_addr", "\"0x00230c40\""]

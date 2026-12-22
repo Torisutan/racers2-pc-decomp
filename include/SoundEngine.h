@@ -19,7 +19,7 @@ struct sSoundVector : Vector {
     float GetLength() const;                                                                 // 0x004af2b0
 };
 
-class cObject;
+struct cObject;
 struct IDirectSound8;
 struct IDirectSoundBuffer;
 struct IDirectSound3DBuffer;

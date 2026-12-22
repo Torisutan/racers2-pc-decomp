@@ -19,38 +19,6 @@
 // Engine operator-new wrapper (tagged "Memory for New" heap alloc). OG FUN_004a4190.
 extern void *operator new(unsigned int size);
 
-// --- declared-only callees (call targets are masked in byte-matching) -------------
-
-// --- 0x004be050 cRenderer::LoadMaterial(const cShadeProps&,int) ---------------------------------
-// TU-LOCAL VIEW of the 0x1c-byte shade-property record this overload takes by const reference. There is
-// NO shared cShadeProps type in include/ yet: where it belongs (the Renderer.h spine vs a per-TU view)
-// is an ESCALATED SPINE DECISION, so this stays TU-local and the only other 0x1c view in the tree
-// (sAIShadeProps, src/ai/AISystem.cpp) keeps its own name. The names below are deliberately NEUTRAL fXX:
-// every dword is UNATTRIBUTED. What the image DOES attest is (i) the 0x1c size -- `mov ecx,7` +
-// `rep movsd` at 0x004be066 copies exactly seven dwords -- and (ii) that the argument is a POINTER to it
-// (callers push a pointer, e.g. 0x004c8564 `push edx`, and the callee reads [esi]).
-struct cShadePropsView {                           // 0x1c
-    int f00;                                       // +0x00
-    int f04, f08, f0c;                             // +0x04 .. +0x0c
-    float f10, f14, f18;                           // +0x10 .. +0x18
-};
-
-// cMaterialProps view carrying ONLY the method this body calls; the record itself is the attested
-// 0x58-byte cMaterialProps of include/Textures.h, not duplicated under this name.
-struct cMatPropsShadeConvert {
-    void Convert(cShadePropsView props);           // 0x004c11e0  __thiscall; the 0x1c argument is BY
-                                                   //   VALUE and the callee pops it (`ret 0x1c` at
-                                                   //   0x004c14e9, matsz1, re-read by kix1)
-};
-
-// cRenderer view: the cShadeProps overload ONLY. The cMaterialProps overload at 0x004c0770 is already on
-// the spine header; this one is not, and adding it there is a header edit this run does not make.
-struct cRendererShadeMaterial {
-    int LoadMaterial(const cShadePropsView &props, int flag);   // 0x004be050
-};
-
-// -----------------------------------------------------------------------------------
-
 #include "Renderer.h"   // cRenderer god-object spine
 #include "File.h"
 #include "PrimitiveBuffer.h"
@@ -113,32 +81,14 @@ void cPrimitiveBuffer::SetRectangleStripIndices(int width, int height)
     }
 }
 
-// cRenderer::LoadMaterial(const cShadeProps&,int)  (OG 0x004be050, 0x49 bytes code; PS2 0x002F6F30,
-// Renderer.cpp)  -- the cShadeProps overload.
-// The cShadeProps entry point is an adapter: it materialises a stack cMaterialProps, seeds three of its
-// fields to zero, asks cMaterialProps::Convert to fill the record from a BY-VALUE copy of the caller's
-// 0x1c props, and tail-returns the cMaterialProps overload at 0x004c0770, handing back the material
-// handle that overload returns in EAX (callers store it unmodified -- 0x0047a4ca, 0x004c856e -- or
-// truncate it to a word at 0x004d194b).
-//
-// STORE ORDER IS LOAD-BEARING: the OG writes +0x48, then +0x54, then +0x4c (0x004be06e / 0x004be072 /
-// 0x004be076). A source that zeroes name[0] before field_54 will not byte-match.
-//
-// The two seeded dwords keep PLACEHOLDER names: +0x48 and +0x54 are SEMANTICS-UNATTRIBUTED (matsz1 5d --
-// no OG reader of +0x54 has been found). +0x4c is the name buffer, so name[0] = 0 is an empty-name seed.
-// Do not "tidy" these names here.
-int cRendererShadeMaterial::LoadMaterial(const cShadePropsView &props, int flag)
+// cRenderer::LoadMaterial(const cShadeProps&,int)  (OG 0x004be050, 0x49 bytes; PS2 0x002f6f30) -- turn the shade
+// properties into a full material record and load that. The cMaterialProps constructor is expanded here: it stores
+// +0x48, +0x54 and +0x4c in that order (0x004be06e..0x004be076).
+int cRenderer::LoadMaterial(const cShadeProps &props, int flag)
 {
-    cMaterialProps mp;                                     // sub esp,0x58 -- the SOLE frame local, whose
-                                                           //   base IS the reservation start (E-0x58): one
-                                                           //   and the same slot is Convert's `this`
-                                                           //   (lea ecx,[esp+0x28] @0x004be06a) and the
-                                                           //   &props argument (lea ecx,[esp+0xc] @0x004be083)
-    mp.props.w[18] = 0;                                    // X+0x48  dword, semantics UNATTRIBUTED
-    mp.animator    = 0;                                    // X+0x54  dword, semantics UNATTRIBUTED
-    mp.name[0]     = 0;                                    // X+0x4c  byte: empty name
-    ((cMatPropsShadeConvert *)&mp)->Convert(props);        // 0x004c11e0  by-value 0x1c copy, callee pops it
-    return ((cRenderer *)this)->LoadMaterial(&mp, flag);   // 0x004c0770  the material handle is the result
+    cMaterialProps material;
+    material.Convert(props);
+    return LoadMaterial(&material, flag);
 }
 
 // [inferred] The tables of materials and textures.

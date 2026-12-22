@@ -251,7 +251,7 @@ void cObjectList::ValidatePhysicalAndCollidables()
     cObjectList::PhysicalAndCollidablesValid = 1;
 }
 
-extern void Fatal(const char *msg);   // FUN_004ab2a0
+#include "DebugHandling.h"   // Fatal 0x004ab2a0
 
 // App vtable view: canonical cApplication (IsEditor slot 5, GetMaxcObjects slot 25, AllowListRealloc slot 26).
 // (The slot-4 render-sub-object hand-off below is a separate C-style cast, not this struct.)

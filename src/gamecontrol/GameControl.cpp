@@ -711,11 +711,8 @@ extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f
 // The PC body is a Meyers singleton: guard bit 0 of 0x00578620, a one-time vptr store of 0x0053496c
 // into the object at 0x00578624, an atexit thunk at 0x0049a3d0 (a bare `ret` -- a trivial dtor), then
 // `mov eax,0x578624`. **PlayVideo's `const sFileName &` is what makes the 0x80-byte stack buffer an
-// sFileName rather than a raw char array.** Declared-only, .cpp-local, so no header moves (34x/34z/35f).
-struct cVideoInterface {
-    virtual void PlayVideo(const sFileName &name, int notFirst);   // slot 0 (vtable +0x00)
-    static cVideoInterface *GetVideoPlayer();                      // 0x0049a390
-};
+// sFileName rather than a raw char array.**
+#include "PlayMovie.h"
 
 // cGameManager::PlayBootVideos()  (OG 0x0040a440, 0xf5 bytes, BARE `ret` at 0x0040a534 then ELEVEN
 // `90`; PS2 PlayBootVideos__12cGameManagerFv @0x002BB950) -- play the three boot splash movies.

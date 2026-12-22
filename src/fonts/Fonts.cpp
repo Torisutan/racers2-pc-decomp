@@ -37,7 +37,10 @@ int cFont::GetCharacter(unsigned short ch, sOverlayProps &props, float &outWidth
 int cFont::GetCharacterWidth(unsigned short *text, int &len, float &outWidth)
 {
     if (*text == 0x20) {
-        outWidth = spaceWidth * scaleX;
+        // The local's name is [inferred]. Retail finishes this product as a value before storing it (same scheduling as
+        // the icon branch's call result); a direct store does not. cTextBox::SplitUpText keeps the same product in a local.
+        float width = spaceWidth * scaleX;
+        outWidth = width;
         return 1;
     }
     // The singleton is read ONCE into a local: the OG keeps it in ebx across both calls (`mov ecx,ebx`

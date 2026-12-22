@@ -4,6 +4,7 @@
 #include "Camera.h"   // gCurrentCamera @0x00679ef0 + cCamera::GetZOrder 0x004ba370
 #include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
 #include "Waterfalls.h"
+#include "ReverbArea.h"   // EnsureGetcObject 0x004a37f0 (the one shared declaration)
 #include <string.h>
 #include "Object.h"        // cObject::ShutDownObject (0x4a2fe0) — the base teardown both objects tail into
 #include "Renderer.h"      // cRenderer::UnloadTexture (0x4c0ee0)
@@ -66,11 +67,11 @@ void cWaterFall::InitialiseObject()
     p = particlesC;
     for (i = 0x40; i != 0; i--) *p++ = 0;
     if (m_init.attachNameA.d[0] != '\0')
-        attachA = (cObject *)EnsureGetcObject(&m_init.attachNameA, 1, 0);
+        attachA = EnsureGetcObject(m_init.attachNameA, 1, 0);
     else
         attachA = 0;
     if (m_init.attachNameB.d[0] != '\0')
-        attachB = (cWaterSheet *)EnsureGetcObject(&m_init.attachNameB, 1, 0);
+        attachB = (cWaterSheet *)EnsureGetcObject(m_init.attachNameB, 1, 0);
     else
         attachB = 0;
     FindWaterfallEdges(m_init.edgeCount);
@@ -94,13 +95,13 @@ int cWaterFall::UpdateObject(float dt)
     // the `jz` fall-through, matching the OG's branch layout.
     if (prevSource == 0 || m_isEditor != 0) {
         if (m_init.attachNameA.d[0] != '\0')
-            attachA = (cObject *)EnsureGetcObject(&m_init.attachNameA, 1, 0);
+            attachA = EnsureGetcObject(m_init.attachNameA, 1, 0);
         else
             attachA = 0;
     }
     if (attachB == 0 || m_isEditor != 0) {
         if (m_init.attachNameB.d[0] != '\0')
-            attachB = (cWaterSheet *)EnsureGetcObject(&m_init.attachNameB, 1, 0);
+            attachB = (cWaterSheet *)EnsureGetcObject(m_init.attachNameB, 1, 0);
         else
             attachB = 0;
     }
@@ -348,7 +349,7 @@ void cSteamPoint::InitialiseObject()
         *p = 0;
     String24 def(DAT_553888);
     if ((m_init.m_attachName == def) == 0)
-        m_attachPhysics = ((cObject *)EnsureGetcObject(&m_init.m_attachName, 1, 0))->m_physics;
+        m_attachPhysics = EnsureGetcObject(m_init.m_attachName, 1, 0)->m_physics;
 
     unsigned int *f = &m_objControl;
     int b = (m_init.m_enabled != 0);
