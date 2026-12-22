@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["src/car/LegoWheel.cpp", "doedel", null, "2026-12-22T16:15:43", "2026-12-22T18:45:43"]
+["src/characterbuilder/CharacterBuilder.cpp", "doedel", null, "2026-12-22T16:15:54", "2026-12-22T18:45:54"]
+["src/motion/ObjectMotion.cpp", "doedel", null, "2026-12-22T16:15:31", "2026-12-22T18:45:31"]
