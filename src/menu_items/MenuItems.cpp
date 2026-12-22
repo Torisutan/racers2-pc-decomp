@@ -1352,3 +1352,127 @@ int cYesNo::Update(int &result, const sEdgeControlData &ec)
     }
     return status;
 }
+
+// cDial::Begin(int, const sPoint &, float, int, float)  (OG 0x00419cb0, 0x2ee; PS2 0x002a8180) -- the caption, the four
+// pictures with the dot on top, and the arrows below them. Without a step the dial turns in 31 steps.
+void cDial::Begin(int item, const sPoint &position, float value, int soundFlags, float step)
+{
+    cMenuItem::Begin();
+    if (step <= 0.0f)
+        step = 1.0f / 31.0f;
+    selection = item;
+    m_value = value;
+    m_step = step;
+    m_soundFlags = soundFlags;
+    m_centre = position;
+    m_centre.y += DialOverlaySizes[0].y * 0.5f;
+
+    sTextStringProps textProps;
+    textProps.font = font;
+    textProps.layer = 9;
+    m_text = gOverlayManager.GetTextString(textProps, -1);
+    m_text->SetText(26, 1, 0.0f);
+    sPoint p = m_centre;
+    p += DialStringPosition;
+    m_text->SetPosition(p, -1);
+
+    sOverlayProps props;
+    props.layer = 9;
+    props.flags = 1;
+    cOverlayTextureManager *textures = gTheGameManager.m_overlayTextureMgr;
+    for (int i = 0; i < 4; i++) {
+        m_overlay[i] = gOverlayManager.GetOverlay(props);
+        sPoint q;
+        q = m_centre;
+        q += DialOverlayPositions[i];
+        m_overlay[i]->SetPosition(q);
+        m_overlay[i]->SetSize(DialOverlaySizes[i]);
+        m_overlay[i]->SetTexture(textures->GetTexture(0xa4 + i));
+        m_overlay[i]->SetVisibility(1);
+    }
+    m_overlay[1]->SetLayer(10);
+    SetDotPosition();
+
+    sPoint arrows = m_centre;
+    arrows.y += 0.145f;
+    SetUpArrowOverlays(arrows, m_text->GetStringWidth() * 0.5f, -1, 1.0f);
+    FindMenuItemBounds();
+}
+
+// cSlider::Update(int &, const sEdgeControlData &)  (OG 0x0041a810, 0x231; PS2 0x002a8c10) -- a click on the track goes to
+// the nearest notch, a click on the knob drags it until the button is let go, and the arrows go a notch at a time. The
+// knob then moves to the new value a little in every call.
+int cSlider::Update(int &result, const sEdgeControlData &ec)
+{
+    result = -1;
+    float value = f54;
+    cMouseControl *mouse = gTheGameManager.m_secondaryMgr->m_mouse;
+    if (mouse != 0 && mouse->m_active != 0) {
+        int over[4];
+        int overAny = 0;
+        for (int i = 0; i < 4; i++) {
+            if (mouse->IsCursorWithinOverlayBounds(overlay[i])) {
+                over[i] = 1;
+                overAny = 1;
+            } else {
+                over[i] = 0;
+            }
+        }
+        if (overAny != 0)
+            mouse->SetCursorActive(1);
+        if (f64 != 0) {
+            mouse->SetCursorActive(1);
+            float mouseValue = FindMouseSliderVal();
+            if (mouse->m_buttons & 1) {
+                value = mouseValue;
+            } else {
+                FindNearestNotchValue(mouseValue, value);
+                f64 = 0;
+            }
+        } else if (overAny != 0 && (mouse->m_buttonsPressed & 1)) {
+            float mouseValue = FindMouseSliderVal();
+            if (over[3] != 0) {
+                f64 = 1;
+                value = mouseValue;
+            } else {
+                FindNearestNotchValue(mouseValue, value);
+            }
+        }
+    }
+
+    if (f64 == 0) {
+        int delta = UpdateArrows(ec, 1);
+        if (delta != 0)
+            value += delta * f58;
+    }
+    if (value < 0.0f)
+        value = 0.0f;
+    else if (value > 1.0f)
+        value = 1.0f;
+
+    if (value != f54) {
+        f54 = value;
+        if (f64 == 0)
+            result = 3;
+        SetMessageText();
+    }
+    if (f5c != f54) {
+        if (f64 != 0) {
+            f5c = f54;
+            SetSliderPosition();
+        } else {
+            float gap = f54 - f5c;
+            if (fabs(gap) <= f60) {
+                f5c = f54;
+                SetSliderPosition();
+            } else if (f54 - f5c >= 0.0f) {
+                f5c += f60;
+                SetSliderPosition();
+            } else {
+                f5c -= f60;
+                SetSliderPosition();
+            }
+        }
+    }
+    return 0;
+}

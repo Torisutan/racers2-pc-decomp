@@ -4,6 +4,12 @@
 
 #include "MessageBox.h"
 #include "MathsConstants.h"
+#include "Font.h"               // cLegoFontManager
+#include "Localisation.h"
+#include "GameControl.h"        // gTheGameManager
+
+static const float MessageScale = 0.6f;        // 0x005303b8 [inferred name]
+static const float MessageLineHeight = 0.1f;   // 0x005303bc [inferred name]
 
 // cMessageBox::cMessageBox()  (OG 0x004239f0, 0xc; PS2 __ct__11cMessageBoxFv 0x00336420, 0x10) --
 // zero the two leading dwords.
@@ -128,4 +134,84 @@ void cMessageBox::GetBounds(sPoint &mn, sPoint &mx)
         }
         p++;
     } while (--i != 0);
+}
+
+// [inferred] The place to split a text: the space nearest to `split`, or `split` itself when there is none. The PS2
+// build has this loop inside Begin.
+static inline int FindSplit(const unsigned short *string, int split)
+{
+    for (int i = 0; i <= split; i++) {
+        if (string[split + i] == ' ') {
+            split += i;
+            return split;
+        }
+        if (string[split - i] == ' ') {
+            split -= i;
+            return split;
+        }
+    }
+    return split;
+}
+
+// cMessageBox::Begin(int, const sPoint &, float)  (OG 0x00423a30, 0x2ca; PS2 0x003364e0) -- show a text. One that is too
+// wide is split at the space nearest its middle, and both lines get the scale the wider one needs.
+void cMessageBox::Begin(int text, const sPoint &centre, float maxWidth)
+{
+    static unsigned short TextBuffer[300];   // 0x00561760 (PS2 0x0048b060)
+
+    int i;
+    for (i = 0; i < 2; i++) {
+        if (m_str[i] == 0) {
+            sTextStringProps props;
+            props.font = gTheGameManager.m_fontMgr->m_fonts[1];
+            props.layer = 11;
+            m_str[i] = gOverlayManager.GetTextString(props, -1);
+        }
+        m_str[i]->SetText(-1, 0, 0.0f);
+    }
+
+    unsigned short *string = 0;
+    gTheGameManager.m_localisationMgr->GetString(text, string);
+    if (string != 0) {
+        sPoint position = centre;
+        float scale = MessageScale;
+        m_str[0]->SetScale(scale);
+        m_str[0]->SetPosition(position, -1);
+        m_str[0]->SetText(string, 9, 0.0f);
+        if (m_str[0]->cachedWidth > maxWidth) {
+            int length = 0;
+            unsigned short *from = string;
+            while (*from++ != 0)
+                length++;
+            int split = FindSplit(string, length >> 1);
+            unsigned short *to = TextBuffer;
+            from = string;
+            for (i = 0; i <= split; i++)
+                *to++ = *from++;
+            *to++ = 0;
+            m_str[0]->SetScale(scale);
+            m_str[0]->SetText(TextBuffer, 9, 0.0f);
+            float width = m_str[0]->GetStringWidth();
+            if (width > maxWidth)
+                scale = maxWidth / width * scale;
+
+            unsigned short *second = to;
+            for (i = split + 1; i < length; i++)
+                *to++ = *from++;
+            *to = 0;
+            m_str[1]->SetScale(scale);
+            m_str[1]->SetText(second, 9, 0.0f);
+            width = m_str[1]->GetStringWidth();
+            if (width > maxWidth)
+                scale = maxWidth / width * scale;
+
+            m_str[0]->SetScale(scale);
+            m_str[0]->SetPosition(position, -1);
+            m_str[0]->SetText(TextBuffer, 9, 0.0f);
+            position.y += scale * MessageLineHeight;
+            m_str[1]->SetScale(scale);
+            m_str[1]->SetPosition(position, -1);
+            m_str[1]->SetText(second, 9, 0.0f);
+        }
+    }
 }

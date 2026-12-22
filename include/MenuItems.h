@@ -142,6 +142,7 @@ struct cSlider : cMenuItem {
     // PS2 FindMouseSliderVal__7cSliderFv 0x002A9130 (LR2.MAP:16712) agrees field for field.
     // Callers measured: 2 sites, 0x0041a8b5 and 0x0041a8f5, both inside cSlider::Update.
     float FindMouseSliderVal();
+    int  Update(int &result, const sEdgeControlData &ec);   // 0x0041a810 (PS2 0x002a8c10)
 };
 
 // cDial is RESERVED for the real cDial, which this tree does NOT implement yet. ATTESTED from the retail
@@ -167,6 +168,7 @@ struct cDial : cMenuItem {
     sPoint    m_centre;           // +0x58  dial centre (dot orbits it)
     cOverlay *m_overlay[4];       // +0x60..+0x6f  four overlays; [1] (+0x64) is the dot. sizeof == 0x70 (attested)
     cDial();                                                // 0x00419c80 (PS2 __ct__5cDialFv 0x002a80f0)
+    void Begin(int item, const sPoint &position, float value, int soundFlags, float step);   // 0x00419cb0 (PS2 0x002a8180)
     // Overrides, in retail vtable 0x00530220 slot order: 0 FindMenuItemBounds 0x0041a170, 1/2 inherited
     // (Initialise/ShutDown), 3 End, 4 Update 0x00419ff0, 5 SetClipWindow.
     void FindMenuItemBounds();                              // 0x0041a170 [declared-only]
