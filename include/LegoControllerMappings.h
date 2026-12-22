@@ -23,6 +23,8 @@ struct sLegoControllerMappings {
         int axis;        // +0x00  0 = none, else 1 + an AxisLookupTable entry
         int button;      // +0x04  joypad button or DirectInput key code
         sMapping() : axis(0), button(0) {}
+        // [inferred] cControllerConfig::Update 0x00415ae0 compares the button first, then the axis.
+        int operator==(const sMapping &other) const { return button == other.button && axis == other.axis; }
     };
     sMapping m_pair[2];       // +0x0c
     sMapping m_action[9];     // +0x1c  keyboard bindings

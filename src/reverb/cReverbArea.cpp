@@ -433,16 +433,14 @@ void *cReverbAreaManager::GetReverbArea(const Vector &pos)
         below = 0;
     }
 
-    // The `for` form is the right one and was MEASURED against the alternative: rewriting it as an
-    // explicit `if (count > 0) do { … } while (…)` -- which looks closer to the OG's `jle` guard plus
-    // bottom `jl` -- scores 67.9 / CF 70.0 against this form's 93.8 / CF 100.0. The limit is re-read
-    // inline on purpose; hoisting it into a local loses the OG's bottom-of-loop reload.
-    cReverbArea **p = m_areas;
-    for (int i = 0; i < m_numAreas; i++, p++) {
-        if ((*p)->Contains(pos, below) != 0)
-            return m_areas[i];
+    void *area = 0;
+    for (int i = 0; i < m_numAreas; i++) {
+        if (m_areas[i]->Contains(pos, below)) {
+            area = m_areas[i];
+            break;
+        }
     }
-    return 0;
+    return area;
 }
 
 // cReverbGateway::Contains (OG 0x0043d5d0). PAL GetReverbArea (0x00356e20) inlines both Contains methods.

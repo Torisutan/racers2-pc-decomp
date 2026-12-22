@@ -16,7 +16,7 @@
 //   0x00505ae0 0xaa0  }
 //   0x00506580 0x170  }
 //   0x005066f0 0x2f0  }
-//   0x005069e0 0x43   scOBox::GetBoundingSphere(scSphere&) const   [PARKED 93.3%, x87 st(i) floor]
+//   0x005069e0 0x43   scOBox::GetBoundingSphere(scSphere&) const 
 //   0x00506a30 0x159  scOBox::GetPmin() const   <- OBB->AABB extent projection, 9 fabs + 9 mul, x87-heavy
 //   0x00506b90 0x159  scOBox::GetPmax() const   <- twin of GetPmin
 //   0x00506cf0 0x170  scOBox::FindCollisionDepth(const Vector&,const Vector&) const  [ATTESTED 2026-08-08j]
@@ -325,16 +325,10 @@ scOBox::scOBox()
 // encloses the box: the box's centre, and a radius equal to the LENGTH OF THE HALF-EXTENT (the corner
 // distance). This is the function that proves +0x00/+0x30 are centre/halfExtent rather than min/max --
 // |max| would be a meaningless radius, |halfExtent| is exactly the circumradius.
-//
-// The magnitude is `Vector::GetLength()` INLINED: Maths.h records GetLength as PS2-attested
-// (0x00291fc0) but deliberately NOT declared, because the PC build inlines it everywhere. Written here
-// as the explicit sqrt, matching the byte-matched precedent in cHUD::UpdateSpeedo 0x00430f60.
 void scOBox::GetBoundingSphere(scSphere &out) const
 {
     out.centre = m_centre;
-    // Reading the three components into named locals first scored WORSE (86.7 vs 93.3) -- it makes MSVC
-    // re-load them (`fld [ecx+0x30]` appears an extra time). Direct member reads are the right shape.
-    out.radius = (float)sqrt(m_halfExtent.x * m_halfExtent.x + m_halfExtent.y * m_halfExtent.y + m_halfExtent.z * m_halfExtent.z);
+    out.radius = m_halfExtent.GetLength();
 }
 
 // The component-wise accumulators of BuildBoundingBox, which hands them the corners by value (0x00506f09, 0x00506f31).

@@ -156,6 +156,7 @@ struct cTextString {
     void  SetScale(float scale);                           // 0x004b3e50
     float GetScale() const;                                // 0x004b3ea0
     float GetStringHeight() const;                         // 0x004b3ec0
+    float GetStringWidth() const { return cachedWidth; }   // [inferred] header inline
     int   GetNumChars() const;                             // 0x004b3f10
     void  GetStringBounds(sPoint &mn, sPoint &mx) const;   // 0x004b3f30
     void  SetLayer(int layer);                             // 0x004b3e10

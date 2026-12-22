@@ -94,7 +94,7 @@ cHUD::cHUD(sInitHUD *init)
     : cObject(9, init, 0), m_mode(7), m_i5c(0), manager(init->manager),
       ownerRacer(0), trackedEntity(0), m_camera(0), m_arrow(0),
       m_unknown1a4(0), m_unknown1a8(0), m_unknown1b8(0), m_rage(0),
-      m_unknown1c8(0), m_unknown1cc(0), m_unknown1d0(-1), m_unknown1e4(0), m_sound(0)
+      WeaponTimer(0), WeaponCountDownTimer(0), WeaponMode(-1), WeaponTimerCount(0), m_sound(0)
 {
     for (int i = 0; i < 17; ++i)
         m_texts[i] = 0;
@@ -300,7 +300,7 @@ void cHUD::ShutDownObject()
 {
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
     if (m_sound != 0) {
-        ss->SfxRemoveSound((cSoundEffect *)m_sound);
+        ss->SfxRemoveSound(m_sound);
         m_sound = 0;
     }
     cOverlay **p1 = &m_overlays[58];
@@ -490,7 +490,7 @@ void cHUD::StartHUD(cLegoRacer *racer)
         m_bestLap = gpGameData->m_bestTimes.GetBestLapTime(RaceData()->m_world, RaceData()->m_track)->time;
         m_recordTimer = -1.0f;
     }
-    m_unknown1d0 = -1;
+    WeaponMode = -1;
     ClearFlag(m_objControl, 4);   // bit 2: update again
 }
 
@@ -1108,7 +1108,12 @@ void cHUD::UpdateTarget()
     overlay->SetVisibility(visible);
 }
 
-const float WeaponIconMinTime = 0.3f;   // 0x0053076c  [inferred]
+const float WeaponIconFirstInterval = 0.1f;   // 0x00530760  [inferred]
+const float WeaponIconLastInterval = 0.3f;    // 0x00530764  [inferred]
+const float WeaponIconSpinAlpha = 0.7f;       // 0x00530768  [inferred]
+const float WeaponIconMinTime = 0.3f;         // 0x0053076c  [inferred]
+const float WeaponIconFlashAlpha = 0.7f;      // 0x00530770  [inferred]
+const float WeaponIconFlashScale = 1.1f;      // 0x00530774  [inferred]
 
 // cHUD::GetWeaponIconTime(cLegoWeapon*)  (OG 0x00432260, 0x33) -- a sixth of the weapon's effect time,
 // which counts as WeaponIconMinTime at least.
@@ -1132,6 +1137,183 @@ float cHUD::GetWeaponIconFlashTime(cLegoWeapon *weapon)
     if (count < 1e-05f)
         return 0.0f;
     return ((time - count * flash) / count + flash) * 0.5f;
+}
+
+#include "Random.h"   // cRandomWrapper::GetRandomWrapper 0x004b99b0
+
+// cHUD::UpdateWeaponIcon(float)  (OG 0x00432310, 0x59b bytes + jump tables; PS2 0x0033ce00) -- draw the icon of the
+// racer's weapon with two overlays that fade into each other: a random run of icons while the weapon is drawn, the
+// weapon itself, blocks that vanish one after the other while it runs out, then the empty icon again.
+void cHUD::UpdateWeaponIcon(float dt)
+{
+    if (gpRaceData->m_gameMode == 5)
+        return;
+
+    cWeaponsManager *weapons = gTheGameManager.m_weaponsMgr;
+    cLegoWeapon *weapon = weapons->DoesRacerHaveAWeapon(ownerRacer);
+    int kind = 0;
+    int phase = -1;
+    if (weapon != 0) {
+        kind = weapon->m_kind;
+        switch (weapon->state) {
+        case 2: phase = 0; break;
+        case 3: phase = 1; break;
+        case 5: phase = 2; break;
+        case 4: phase = -1; break;
+        }
+    }
+
+    int icon = -1;
+    int oldIcon = -1;
+    float alpha;
+    float oldAlpha = 0.0f;
+    float scale = 1.0f;
+    float oldScale = 1.0f;
+    switch (WeaponMode) {
+    case 0: {
+        if (NumWeaponsCycled > 10) {
+            WeaponsCycleChangeTime += dt * 0.1f;
+            if (WeaponsCycleChangeTime > WeaponIconLastInterval)
+                WeaponsCycleChangeTime = WeaponIconLastInterval;
+        }
+        int stop = 0;
+        if (phase != 0) {
+            if (WeaponTimer > WeaponsCycleChangeTime) {
+                if (LastWeaponID != kind) {
+                    phase = 0;
+                    stop = 1;
+                }
+            } else
+                phase = 0;
+        }
+        if (phase == 0) {
+            if (WeaponTimer > WeaponsCycleChangeTime) {
+                WeaponTimer = 0.0f;
+                NumWeaponsCycled++;
+                oldIcon = LastWeaponID + 7;
+                oldAlpha = WeaponIconSpinAlpha;
+                if (stop) {
+                    LastWeaponID = kind;
+                } else {
+                    int choices = 7;
+                    if (LastWeaponID != 0)
+                        choices--;
+                    int next = ((int)((cRandomWrapper::GetRandomWrapper()->b1.Rand() >> 8) * choices) >> 24) + 1;
+                    if (next >= LastWeaponID && LastWeaponID != 0)
+                        next++;
+                    LastWeaponID = next;
+                }
+                icon = LastWeaponID + 7;
+                alpha = 0.0f;
+                if (m_sound != 0) {
+                    m_sound->StopSound();
+                    m_sound->StartSound();
+                }
+            } else {
+                float part = WeaponIconSpinAlpha / WeaponsCycleChangeTime * WeaponTimer;
+                alpha = part;
+                oldAlpha = WeaponIconSpinAlpha - part;
+                WeaponTimer += dt;
+            }
+        } else {
+            icon = kind + 7;
+            alpha = 1.0f;
+            WeaponMode = 1;
+            WeaponTimer = 0.0f;
+        }
+        break;
+    }
+    case 1:
+        if (phase != 1) {
+            WeaponMode = 2;
+            WeaponTimer = 0.0f;
+            WeaponTimerCount = 0;
+            WeaponCountDownTimer = 0.0f;
+            CountDownTime = GetWeaponIconTime(weapon);
+            PulseTime = GetWeaponIconFlashTime(weapon);
+            if (PulseTime > 0.0f)
+                InvPulseTime = 1.0f / PulseTime;
+        }
+        alpha = 1.0f;
+        break;
+    case 2: {
+        int flashed = 0;
+        if (PulseTime * 2.0f < WeaponTimer) {
+            WeaponTimer = 0.0f;
+            flashed = 1;
+            PulseCount++;
+            if (phase != 2) {
+                WeaponCountDownTimer = 0.0f;
+                CountDownTime = WeaponIconMinTime;
+                PulseTime = WeaponIconMinTime;
+                InvPulseTime = 1.0f / WeaponIconMinTime;
+            }
+        }
+        if (WeaponCountDownTimer <= 0.0f && WeaponTimerCount <= 6) {
+            icon = WeaponTimerCount == 6 ? 7 : WeaponTimerCount + 15;
+            oldIcon = WeaponTimerCount == 0 ? LastWeaponID + 7 : WeaponTimerCount + 14;
+            WeaponCountDownTimer = CountDownTime;
+            WeaponTimerCount++;
+            PulseCount = 0;
+        }
+        float part = InvPulseTime * WeaponTimer * 0.5f;
+        float size = part * 2.0f;
+        if (size > 1.0f)
+            size = 2.0f - size;
+        oldScale = scale = (WeaponIconFlashScale - 1.0f) * size + 1.0f;
+        if (PulseCount == 0) {
+            alpha = WeaponIconFlashAlpha * part;
+            oldAlpha = (1.0f - part) * WeaponIconFlashAlpha;
+        } else {
+            alpha = WeaponIconFlashAlpha;
+            oldAlpha = 0.0f;
+        }
+        WeaponCountDownTimer -= dt;
+        WeaponTimer += dt;
+        if (WeaponTimerCount > 6 && flashed) {
+            WeaponMode = 3;
+            WeaponTimer = 0.0f;
+            WeaponCountDownTimer = 0.0f;
+        }
+        break;
+    }
+    case 3:
+        if (WeaponTimer > 0.2f) {
+            WeaponMode = -1;
+            WeaponTimer = 0.0f;
+            alpha = 1.0f;
+        } else {
+            alpha = (1.0f - WeaponIconFlashAlpha) * (WeaponTimer * (1.0f / 0.2f)) + WeaponIconFlashAlpha;
+            WeaponTimer += dt;
+        }
+        break;
+    default:
+        icon = 7;
+        alpha = 1.0f;
+        if (phase != -1) {
+            WeaponMode = 0;
+            WeaponTimer = 100.0f;
+            LastWeaponID = 0;
+            NumWeaponsCycled = 0;
+            WeaponsCycleChangeTime = WeaponIconFirstInterval;
+        }
+        break;
+    }
+
+    if (icon != -1)
+        m_overlays[14]->props.texture = gTheGameManager.m_overlayTextureMgr->m_tex[icon];
+    if (oldIcon != -1)
+        m_overlays[15]->props.texture = gTheGameManager.m_overlayTextureMgr->m_tex[oldIcon];
+    m_overlays[14]->SetAlpha((unsigned char)(alpha * 255.0f));
+    m_overlays[15]->SetAlpha((unsigned char)(oldAlpha * 255.0f));
+
+    cHUDManager *hudManager = manager;
+    sPoint size = *(sPoint *)hudManager->hudPositions.GetHUDPosition(13);
+    sPoint oldSize = size;
+    size *= scale;
+    oldSize *= oldScale;
+    m_overlays[14]->SetSize(size);
+    m_overlays[15]->SetSize(oldSize);
 }
 
 #include "NetworkControl.h"   // cNetworkControl::FindPlayerName
@@ -1298,5 +1480,220 @@ void cHUD::UpdateStealWeaponIcons()
             }
             overlay->SetVisibility(visible);
         }
+    }
+}
+
+// cHUD::SetUpHUD()  (OG 0x0042f620, 0xa66; PS2 0x003394e0) -- lay out every widget for the current mode: mode 1 is
+// the race display, mode 4 the results shown to a racer who has finished.
+void cHUD::SetUpHUD()
+{
+    switch (m_mode) {
+    case 4:
+        if (manager->m_mapMode == 0 && gTheGameManager.m_gameMode == 4 && gTheGameManager.m_raceMgr->m_restartArg == 0) {
+            cFont *font = gTheGameManager.m_fontMgr->m_fonts[3];
+            int place = trackedEntity->m_i3c;
+            int title = -1;
+            int placeText = place + 0x2b;
+            if (place <= 3 && place != gpRaceData->m_numRacers) {
+                if (place == 1)
+                    title = 0x21;
+                else if (place == 2)
+                    title = 0x22;
+                else if (place == 3)
+                    title = 0x23;
+            } else
+                title = 0x24;
+
+            if (title != -1) {
+                m_texts[0]->SetFont(*font);
+                m_texts[0]->SetText(title, 1, 0.0f);
+                m_texts[0]->SetScale(manager->GetHUDPosition(0x32).x);
+                m_texts[0]->SetPosition(manager->GetHUDPosition(0x31), -1);
+                m_texts[0]->SetLayer(4);
+            }
+            if (placeText != -1) {
+                m_texts[1]->SetFont(*font);
+                m_texts[1]->SetText(placeText, 1, 0.0f);
+                m_texts[1]->SetPosition(manager->GetHUDPosition(0x33), -1);
+                m_texts[1]->SetLayer(4);
+            }
+
+            if (gpRaceData->m_mode != 2) {
+                m_texts[3]->SetFont(*font);
+                m_texts[3]->SetText(0x25, 1, 0.0f);
+                m_texts[3]->SetPosition(manager->GetHUDPosition(0x34), -1);
+                m_texts[3]->SetLayer(4);
+                m_texts[4]->SetFont(*font);
+                m_texts[4]->SetText(0x26, 1, 0.0f);
+                m_texts[4]->SetPosition(manager->GetHUDPosition(0x36), -1);
+                m_texts[4]->SetLayer(4);
+
+                float scale = 0.8f;
+                if (gpRaceData->m_mode != 1)
+                    scale = 1.0f;
+                cLapTimer *timer = trackedEntity->m_timer;
+                cTimerText time(timer->m_raceTime.GetSeconds(), ':');
+                m_texts[5]->SetFont(*font);
+                m_texts[5]->SetScale(scale);
+                m_texts[5]->SetText((unsigned char *)&time, 0xd, 0.0f);
+                m_texts[5]->SetPosition(manager->GetHUDPosition(0x35), -1);
+                m_texts[5]->SetLayer(4);
+
+                float *lapTimes = timer->m_lapTimes;
+                int numLaps = timer->m_numLaps;
+                if (numLaps > 9)
+                    numLaps = 9;
+                sPoint position = manager->GetHUDPosition(0x37);
+                float lineHeight = 0.055f;
+                if (gpRaceData->m_mode != 1)
+                    lineHeight = 0.04f;
+                for (int i = 0; i < numLaps; i++) {
+                    float lapTime = lapTimes[i];
+                    cTextString *text = m_texts[6 + i];
+                    time.ConvertTimeToText(lapTime);
+                    text->SetFont(*font);
+                    text->SetScale(scale);
+                    text->SetText((unsigned char *)&time, 0xd, 0.0f);
+                    text->SetPosition(position, -1);
+                    text->SetLayer(4);
+                    position.y += lineHeight;
+                }
+            } else
+                UpdateNetworkRaceResultsText();
+        }
+        break;
+
+    case 1: {
+        cFont *font = gTheGameManager.m_fontMgr->m_fonts[3];
+        m_texts[0]->SetFont(*font);
+        m_texts[0]->SetLayer(4);
+        m_texts[0]->SetText(0x20, 0, 0.0f);
+        m_texts[0]->SetPosition(manager->GetHUDPosition(0x27), -1);
+        m_texts[0]->SetScale(manager->GetHUDPosition(0x28).x);
+        UpdateSpeedo();
+
+        float scale = manager->GetHUDPosition(0x2c).x;
+        m_texts[1]->SetScale(scale);
+        m_texts[2]->SetScale(scale);
+        m_texts[3]->SetScale(scale);
+        SetUpCarUpgrades();
+
+        if (manager->m_mapMode != 1 && gpRaceData->m_gameMode != 5) {
+            for (int i = 0; i < 5; i++)
+                m_overlays[3 + i]->SetVisibility(1);
+            UpdateRageGauge(0.0f);
+        }
+
+        if (gpRaceData->m_storyActive != 0) {
+            m_overlays[9]->SetVisibility(1);
+            m_texts[16]->SetFont(*font);
+            m_texts[16]->SetLayer(4);
+            sPoint position = manager->GetHUDPosition(8);
+            position += manager->GetHUDPosition(0x2d);
+            m_texts[16]->SetPosition(position, -1);
+            m_texts[16]->SetScale(manager->GetHUDPosition(0x2e).x);
+            UpdateGoldenBrick();
+        }
+
+        if (manager->m_mapMode == 0 && gTheGameManager.m_gameMode == 4) {
+            m_texts[4]->SetFont(*font);
+            m_texts[5]->SetFont(*font);
+            m_texts[6]->SetFont(*font);
+            m_texts[7]->SetFont(*font);
+            m_texts[8]->SetFont(*font);
+            m_texts[9]->SetFont(*font);
+            m_texts[4]->SetLayer(4);
+            m_texts[5]->SetLayer(4);
+            m_texts[6]->SetLayer(4);
+            m_texts[7]->SetLayer(4);
+            m_texts[8]->SetLayer(4);
+            m_texts[9]->SetLayer(4);
+            m_texts[4]->SetText(0x1d, 0, 0.0f);
+            m_texts[6]->SetText(0x1e, 0, 0.0f);
+            m_texts[8]->SetText(0x1f, 0, 0.0f);
+            m_texts[4]->SetPosition(manager->GetHUDPosition(0x18), -1);
+            m_texts[5]->SetPosition(manager->GetHUDPosition(0x19), -1);
+            m_texts[6]->SetPosition(manager->GetHUDPosition(0x1a), -1);
+            m_texts[7]->SetPosition(manager->GetHUDPosition(0x1b), -1);
+            m_texts[8]->SetPosition(manager->GetHUDPosition(0x1c), -1);
+            m_texts[9]->SetPosition(manager->GetHUDPosition(0x1d), -1);
+            scale = manager->GetHUDPosition(0x1e).x;
+            m_texts[4]->SetScale(scale);
+            m_texts[5]->SetScale(scale);
+            m_texts[6]->SetScale(scale);
+            m_texts[7]->SetScale(scale);
+            m_texts[8]->SetScale(scale);
+            m_texts[9]->SetScale(scale);
+            UpdateRaceTimes();
+            SetRecordText();
+
+            // The lap counter stands two spaces to the right of its caption.
+            float lapScale = manager->GetHUDPosition(0x20).x;
+            sPoint lapPosition = m_texts[6]->props.position;
+            lapPosition.x += m_texts[6]->GetStringWidth();
+            lapPosition.x += 2.0f * (lapScale * (font->spaceWidth * font->scaleX));
+            m_texts[10]->SetFont(*font);
+            m_texts[10]->SetLayer(4);
+            m_texts[10]->SetPosition(lapPosition, -1);
+            m_texts[10]->SetScale(lapScale);
+            UpdateLap();
+
+            m_texts[11]->SetFont(*font);
+            m_texts[11]->SetLayer(4);
+            m_texts[11]->SetPosition(manager->GetHUDPosition(0x21), -1);
+            m_texts[11]->SetScale(manager->GetHUDPosition(0x22).x);
+            UpdateRacePosition();
+
+            m_overlays[17]->SetPosition(manager->GetHUDPosition(0xe));
+            m_overlays[17]->SetSize(manager->MapSize);
+            m_overlays[17]->SetVisibility(1);
+            UpdateMap();
+            for (int i = 0; i < gpRaceData->m_numRacers; i++)
+                m_overlays[18 + i]->SetAlpha(0);
+
+            if (gpRaceData->m_gameMode != 5) {
+                m_overlays[14]->SetVisibility(1);
+                m_overlays[14]->props.texture = gTheGameManager.m_overlayTextureMgr->m_tex[7];
+                m_overlays[14]->SetAlpha(0xff);
+                m_overlays[15]->SetVisibility(1);
+                m_overlays[15]->props.texture = gTheGameManager.m_overlayTextureMgr->m_tex[7];
+                m_overlays[15]->SetAlpha(0);
+            }
+        } else if (gTheGameManager.m_gameMode == 5) {
+            m_overlays[17]->SetPosition(manager->GetHUDPosition(0x3a));
+            m_overlays[17]->SetSize(manager->MapSize);
+            m_overlays[17]->SetVisibility(1);
+            UpdateMap();
+            for (int i = 0; i < gpRaceData->m_numRacers; i++) {
+                m_overlays[18 + i]->SetVisibility(1);
+                m_overlays[18 + i]->SetAlpha(0);
+            }
+
+            m_overlays[14]->SetVisibility(1);
+            m_overlays[14]->props.texture = gTheGameManager.m_overlayTextureMgr->m_tex[7];
+            m_overlays[14]->SetAlpha(0xff);
+            m_overlays[15]->SetVisibility(1);
+            m_overlays[15]->props.texture = gTheGameManager.m_overlayTextureMgr->m_tex[7];
+            m_overlays[15]->SetAlpha(0);
+
+            m_texts[11]->SetFont(*font);
+            m_texts[11]->SetLayer(4);
+            m_texts[11]->SetPosition(manager->GetHUDPosition(0x3c), -1);
+            m_texts[11]->SetScale(manager->GetHUDPosition(0x22).x);
+            UpdateRacePosition();
+        } else if (gTheGameManager.m_gameMode == 6) {
+            m_texts[4]->SetFont(*font);
+            m_texts[5]->SetFont(*font);
+            m_texts[4]->SetLayer(4);
+            m_texts[5]->SetLayer(4);
+            m_texts[4]->SetText(0x89, 0, 0.0f);
+            m_texts[4]->SetPosition(manager->GetHUDPosition(0x3f), -1);
+            m_texts[5]->SetPosition(manager->GetHUDPosition(0x3d), -1);
+            m_texts[4]->SetScale(manager->GetHUDPosition(0x40).x);
+            m_texts[5]->SetScale(manager->GetHUDPosition(0x3e).x);
+            UpdateBonusTimer();
+        }
+        break;
+    }
     }
 }

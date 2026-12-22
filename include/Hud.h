@@ -101,15 +101,22 @@ struct cHUD : cObject {
     float        m_rage;                     // +0x1bc the racer's rage level, copied by StartHUD [name inferred]
     float        m_bestLap;                  // +0x1c0 best lap this race (<0 = none yet)  (UpdateRecordLapDisplay)
     float        m_recordTimer;              // +0x1c4 "new record" banner countdown (<0 = banner down)
-    int          m_unknown1c8;              // [inferred] ctor clears
-    int          m_unknown1cc;              // [inferred] ctor clears
-    int          m_unknown1d0;              // [inferred] ctor sets -1
-    char         _pad1d4[0x1e4 - 0x1d4];
-    int          m_unknown1e4;              // [inferred] ctor clears
-    char         _pad1e8[0x1f4 - 0x1e8];
+    // The weapon icon, all read and written by UpdateWeaponIcon 0x00432310. Names from the class record in
+    // the PS2 (USA) executable's debug data.
+    float        WeaponTimer;               // +0x1c8 time in the current state / since the last icon
+    float        WeaponCountDownTimer;      // +0x1cc until the next block of the running-out display
+    int          WeaponMode;                // +0x1d0 -1 none, 0 drawing the icons, 1 held, 2 running out, 3 fading in again
+    int          LastWeaponID;              // +0x1d4 the icon shown, 0..6
+    int          NumWeaponsCycled;          // +0x1d8 icons shown so far while drawing
+    float        WeaponsCycleChangeTime;    // +0x1dc time each icon stays while drawing
+    float        CountDownTime;             // +0x1e0 GetWeaponIconTime
+    int          WeaponTimerCount;          // +0x1e4 blocks gone, 0..7
+    float        PulseTime;                 // +0x1e8 GetWeaponIconFlashTime
+    float        InvPulseTime;              // +0x1ec 1 / PulseTime
+    int          PulseCount;                // +0x1f0 flashes since the last block
     float        m_shownSpeed;               // +0x1f4 the speed the speedo displays (hysteresis)  (UpdateSpeedo)
     float        m_speedHold;                // +0x1f8 time the real speed has differed from m_shownSpeed
-    int          m_sound;                    // +0x1fc the HUD's looping sound handle (ShutDownObject stops it)
+    cSoundEffect *m_sound;                   // +0x1fc the HUD's looping sound (ShutDownObject stops it)
     float        m_screenScaleX;             // +0x200 projected x scale (CalcScreenPosOfObject) [name inferred]
     float        m_screenScaleY;             // +0x204 projected y scale (GetObjectSize = 0x208)
 
@@ -184,6 +191,7 @@ struct cHUD : cObject {
     // (`5f 5e 5d 5b 83 c4 1c` + BARE `c3` @0x00432c26) and it writes no EAX: thiscall, no stack args,
     // void.
     void  UpdateStealWeaponIcons();         // 0x004328d0 (PS2 0x0033d680)
+    void  UpdateWeaponIcon(float dt);       // 0x00432310 (PS2 0x33ce00)
     void  UpdateTarget();
     void  UpdateNetworkRaceResultsText();   // 0x004307a0 (PS2 0x33ac20)
     void  UpdateRageGauge(float dt);        // 0x00431f10 (PS2 0x33c920)
@@ -249,10 +257,11 @@ struct cHUDManager : cObject {
     float         m_mapRotA;               // +0x3d4 (dX*diag2 - dZ*diag1) / (dX^2 + dZ^2)
     float         m_mapRotB;               // +0x3d8 (dZ*diag2 + dX*diag1) / (dX^2 + dZ^2)
     sPoint        m_mapOrigin;             // +0x3dc corner1 position x, z
-    float         m_mapWidth;              // +0x3e4 HUD position (0x42 or 0xf).x, aspect-fitted; clamp max x
-    float         m_mapHeight;             // +0x3e8 .y, aspect-fitted; clamp max y
-    float         m_mapScaleX;             // +0x3ec m_mapWidth / diag2
-    float         m_mapScaleY;             // +0x3f0 m_mapHeight / diag1
+    sPoint        MapSize;                 // +0x3e4 HUD position 0x42 or 0xf, aspect-fitted; cHUD::SetUpHUD passes it to SetSize
+    float         m_mapScaleX;             // +0x3ec MapSize.x / diag2
+    float         m_mapScaleY;             // +0x3f0 MapSize.y / diag1
+    // [inferred] name. Every lookup made by cHUD::SetUpHUD loads the manager first and then adds 0x64 to it (0x0042f6cc).
+    const sPoint &GetHUDPosition(int type) { return *(const sPoint *)hudPositions.GetHUDPosition(type); }
     // 0x0042d5f0 (PS2 CalcMapPosition__11cHUDManagerFR6VectorR6sPoint) -- world position -> map point.
     void CalcMapPosition(Vector &world, struct sPoint &out);
 

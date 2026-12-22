@@ -55,12 +55,37 @@ struct scStack {
     int          m_count;         // +0x100c  pushes so far (ring index = m_count & 0xff)
     int          m_1010;          // +0x1010  only ever cleared
 
-    // Finish the top entry; returns the next free one. [inferred]  0x0050a890
-    scBranch *Push()
+    // Method names [inferred].
+    scBranch *Push()                           // 0x0050a890
     {
         m_count++;
         return m_top = &m_entries[m_count & 0xff];
     }
+    scBranch *Pop()                            // 0x0050a2e0
+    {
+        m_popped++;
+        return m_front = &m_entries[m_popped & 0xff];
+    }
+    // Empty the ring, then push the root branch.
+    void Start(float x, float y, float z)      // 0x0050a280
+    {
+        m_count = 0;
+        m_popped = 0;
+        m_1010 = 0;
+        m_top = m_entries;
+        m_front = m_entries;
+        scBranch *top = Top();
+        top->m_node = 0;
+        top->Pos(0) = x;
+        top->Pos(1) = y;
+        top->Pos(2) = z;
+        top->m_scale = 1;
+        Push();
+    }
+    scBranch *Front() { return m_front; }
+    scBranch *Top() { return m_top; }
+    int IsEmpty() const { return m_popped == m_count; }
+    int IsFull() const { return m_count + 8 - m_popped > 256; }  // no room for the eight children of a branch
 };
 typedef char scStack_size[(sizeof(scStack) == 0x1014) ? 1 : -1];
 
@@ -114,19 +139,40 @@ struct scAABBtree {
     void Intersect(const Vector &origin, const Vector &direction, cCollisionInfo &info); // 0x0050b090 [declared-only]
     int RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info); // 0x0050ad20 (PS2 0x0036fbc0)
     void FindBranchScale(float scale, Vector &out) const; // 0x0050b380 (PS2 0x00370340)
+    // Does the box reach into the tree's? [inferred] name; PS2 Intersect 0x0036ed80 tests its 0 or 1 result.
+    int Overlaps(const Vector &min, const Vector &max) const
+    {
+        if (min.x > m_max.x || m_min.x > max.x)
+            return 0;
+        if (min.y > m_max.y || m_min.y > max.y)
+            return 0;
+        if (min.z > m_max.z || m_min.z > max.z)
+            return 0;
+        return 1;
+    }
     // The children of a one-axis split that [min, max] can touch, as a bit mask (bit 2 always set). [inferred]
     int GetChildMask1D(float pos, float min, float max) const
     {
         int mask = 7;
         if (pos < min)
-            mask = 6;
+            mask &= 6;
         else if (pos > max)
-            mask = 5;
+            mask &= 5;
         return mask;
     }
     // PS2 Subdivide1D__10scAABBtreeCFffPC8scBranchP7scStack 0x0036f7b0: push the children of a 1D-split branch that
     // overlap [lo, hi] onto the traversal stack.
     void Subdivide1D(float lo, float hi, const struct scBranch *branch, struct scStack *stack) const; // 0x0050abf0
+    void Subdivide2D(float minX, float minY, float maxX, float maxY, const struct scBranch *branch, struct scStack *stack) const;
+    void Subdivide3D(float minX, float minY, float minZ, float maxX, float maxY, float maxZ, const struct scBranch *branch,
+                     struct scStack *stack) const;
+    // Walk a tree that is split along one, two or three axes and gather the triangles of the leaves the box touches.
+    int IsLeaf(int node) const { return m_nodes[node] == 0; }
+    int Intersect1D(float min, float max, float centre) const;
+    int Intersect2D(float minX, float minY, float maxX, float maxY, float centreX, float centreY) const; // 0x0050a470
+    int Intersect3D(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) const; // 0x0050a8b0
+    int GetChildMask2D(const float *pos, float minX, float maxX, float minY, float maxY) const;
+    int GetChildMask3D(const float *pos, float minX, float maxX, float minY, float maxY, float minZ, float maxZ) const; // 0x0050ab60
     static scList16 TriList; // 0x006fdfd8, PAL 0x00425c60 (scAABBtree.cpp)
 };
 // Members 2026-12-04 (raw cleanup): same layout as src/collision/ScTerrain.cpp's owner definition --

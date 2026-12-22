@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **55.1 %** of game code bytes `#################.............`  
-Byte-identical: **78.8 %** of game functions `########################......`
+Byte-identical: **56.0 %** of game code bytes `#################.............`  
+Byte-identical: **79.0 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,682 (78.8 %) | 582,138 (55.1 %) |
-| Reimplemented, accepted near-match | 113 | 32,949 |
-| Written, not yet byte-identical | 189 | 184,089 |
-| Not yet written | 1,231 | 257,450 |
+| Byte-identical with the original | 5,703 (79.0 %) | 592,094 (56.0 %) |
+| Reimplemented, accepted near-match | 107 | 32,344 |
+| Written, not yet byte-identical | 185 | 181,622 |
+| Not yet written | 1,220 | 250,566 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -73,7 +73,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/LegoBricks.cpp` | 20/21 | 82.6 % |
 | `src/builder/BuilderCommon.cpp` | 81/83 | 80.0 % |
 | `src/builder/CarDisplay.cpp` | 13/13 | 100.0 % |
-| `src/camera/Camera.cpp` | 42/44 | 79.5 % |
+| `src/camera/Camera.cpp` | 43/44 | 97.5 % |
 | `src/camera/CinematicCamera.cpp` | 23/23 | 100.0 % |
 | `src/camera/CinematicOperator.cpp` | 54/59 | 80.3 % |
 | `src/camera/CinematicSpline.cpp` | 7/7 | 100.0 % |
@@ -97,13 +97,13 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/CollisionPhysics.cpp` | 6/8 | 34.9 % |
 | `src/collision/CollisionSFXHolder.cpp` | 14/14 | 100.0 % |
 | `src/collision/ScAABBtree.cpp` | 9/9 | 100.0 % |
-| `src/collision/ScAABBtreeAABBoxIntersection.cpp` | 5/5 | 100.0 % |
+| `src/collision/ScAABBtreeAABBoxIntersection.cpp` | 13/13 | 100.0 % |
 | `src/collision/ScAABBtreeRayIntersection.cpp` | 4/4 | 100.0 % |
 | `src/collision/ScHierarchy.cpp` | 8/8 | 100.0 % |
-| `src/collision/ScInterface.cpp` | 13/14 | 66.4 % |
+| `src/collision/ScInterface.cpp` | 14/14 | 100.0 % |
 | `src/collision/ScInterfaceImplementation.cpp` | 17/17 | 100.0 % |
 | `src/collision/ScMesh.cpp` | 11/11 | 100.0 % |
-| `src/collision/ScOBBox.cpp` | 10/13 | 75.2 % |
+| `src/collision/ScOBBox.cpp` | 11/13 | 77.4 % |
 | `src/collision/ScPhysics.cpp` | 2/3 | 23.8 % |
 | `src/collision/ScShape.cpp` | 8/11 | 32.9 % |
 | `src/collision/ScShell.cpp` | 12/14 | 57.9 % |
@@ -113,7 +113,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/control/ControlGeneric.cpp` | 23/30 | 33.1 % |
 | `src/control/ControlInterface.cpp` | 8/8 | 100.0 % |
 | `src/control/SecondaryControls.cpp` | 9/11 | 35.5 % |
-| `src/controllerconfig/ControllerConfig.cpp` | 29/30 | 99.9 % |
+| `src/controllerconfig/ControllerConfig.cpp` | 30/31 | 99.9 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
 | `src/debug/DebugHandling.cpp` | 8/8 | 100.0 % |
 | `src/demo/DemoMode.cpp` | 19/19 | 100.0 % |
@@ -127,7 +127,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/effects/DustPuffs.cpp` | 14/14 | 100.0 % |
 | `src/effects/EffectsManager.cpp` | 9/9 | 100.0 % |
 | `src/effects/FlameTrail.cpp` | 19/21 | 67.4 % |
-| `src/effects/FlareFX.cpp` | 9/11 | 50.7 % |
+| `src/effects/FlareFX.cpp` | 10/11 | 66.5 % |
 | `src/effects/Skidmark.cpp` | 18/21 | 66.0 % |
 | `src/effects/Sparkles.cpp` | 7/8 | 64.5 % |
 | `src/effects/Wind.cpp` | 3/4 | 20.4 % |
@@ -158,8 +158,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/genmobile/GenMobile.cpp` | 22/22 | 100.0 % |
 | `src/genstatic/GenStatic.cpp` | 11/11 | 100.0 % |
 | `src/geyser/Geyser.cpp` | 18/18 | 100.0 % |
-| `src/hud/Hud.cpp` | 66/68 | 95.3 % |
-| `src/hud/HudMap.cpp` | 18/19 | 56.4 % |
+| `src/hud/Hud.cpp` | 68/70 | 96.9 % |
+| `src/hud/HudMap.cpp` | 19/19 | 100.0 % |
 | `src/hud/HudPositions.cpp` | 11/11 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 18/18 | 100.0 % |
 | `src/laser/Laser.cpp` | 19/19 | 100.0 % |
@@ -246,13 +246,13 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
 | `src/render/VertexBuffers.cpp` | 31/32 | 97.3 % |
 | `src/renderobject/RenderObject.cpp` | 13/14 | 77.9 % |
-| `src/reverb/cReverbArea.cpp` | 40/42 | 89.5 % |
+| `src/reverb/cReverbArea.cpp` | 41/42 | 94.9 % |
 | `src/scfileread/scFileRead.cpp` | 8/8 | 100.0 % |
 | `src/scfilewrite/scFileWrite.cpp` | 8/8 | 100.0 % |
 | `src/screenfades/ScreenFades.cpp` | 7/7 | 100.0 % |
 | `src/screenprint/ScreenPrint.cpp` | 10/10 | 100.0 % |
 | `src/sea/Sea.cpp` | 12/15 | 36.2 % |
-| `src/secondaries/Secondaries.cpp` | 63/74 | 45.5 % |
+| `src/secondaries/Secondaries.cpp` | 67/74 | 48.5 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 10/10 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 8/8 | 100.0 % |
 | `src/selectcar/SelectCar.cpp` | 42/42 | 100.0 % |

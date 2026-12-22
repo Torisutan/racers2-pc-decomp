@@ -78,6 +78,7 @@ struct cControllerConfig : cMenuItem {
     void Initialise(cFont *f);                              // 0x004157f0 (PS2 0x00329920)
     void Begin(int id, const sPoint &position, int a3, const sLegoControllerMappings &mappings,
                const sLegoControllerMappings *otherPlayer, int toggle);   // 0x00415930 (PS2 0x00329ab0)
+    int  Update(int &result, const sEdgeControlData &ec);  // 0x00415ae0 (PS2 0x00329dc0)
     void End();                                             // 0x00415a60 (PS2 0x00329cf0)
     void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x00416090 (PS2 0x0032a590)
     void FindMenuItemBounds();                              // 0x00416130 (PS2 0x0032a6a0)

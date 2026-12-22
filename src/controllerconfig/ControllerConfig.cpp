@@ -360,6 +360,247 @@ void cControllerConfig::End()
     cMenuItem::End();
 }
 
+#include "InputManager.h"
+#include "InputDevice.h"
+#include "EdgeControlData.h"
+#include "SecondaryControls.h"
+
+// cControllerConfig::Update(int&, const sEdgeControlData&)  (0x00415ae0, PS2 0x00329dc0) -- while an option waits for its
+// new button, take the first one pressed (or the first axis pushed far enough), swap it with the option that had it and
+// show both names; otherwise run the two selects, move the highlight and act on the chosen row. Returns 2 when the
+// player is done and 1 when he backs out.
+int cControllerConfig::Update(int &result, const sEdgeControlData &ec)
+{
+    result = -1;
+    if (m_i188 != 0) {
+        if (ec.buttons & 1)
+            return 0;
+        m_i188 = 0;
+    }
+
+    if (m_i178 > -1) {
+        int device = m_current.m_device;
+        int player;
+        int count;
+        sButtonString *table;
+        if (device == 1) {
+            player = 0;
+            count = 256;
+            table = KeyboardLookupTable;
+        } else {
+            player = m_current.m_player;
+            count = 16;
+            table = JoypadLookupTable;
+        }
+        if (table == 0) {
+            m_i178 = -1;
+            return 0;
+        }
+        cInputDevice *input = g_inputManager->GetDevice(player, device);
+        if (input == 0) {
+            m_i178 = -1;
+            return 0;
+        }
+
+        // Two buttons at once count as none.
+        int button = count;
+        int found = 0;
+        int i;
+        for (i = 0; i < count; i++) {
+            if (input->IsButtonPressed(i)) {
+                if (found)
+                    button = count;
+                else
+                    button = i;
+                found = 1;
+            }
+        }
+        int axis = 0;
+        if (button >= count) {
+            int axes = input->GetAxesNum();
+            for (i = 1; i < axes; i++) {
+                float value = input->GetAxisValue(i);
+                if (value < -0.5f) {
+                    axis = 2;
+                    button = i;
+                    break;
+                }
+                if (value > 0.5f) {
+                    axis = 1;
+                    button = i;
+                    break;
+                }
+            }
+        }
+
+        if (HasOtherPlayerAlreadyMappedThisButton(button, axis, device) == 0 && button < count
+            && button != gTheGameManager.m_secondaryMgr->m_controls->GetPauseButton(device)) {
+            int option = m_i178;
+            int first;
+            sLegoControllerMappings::sMapping *mappings;
+            if (device == 1) {
+                first = 0;
+                if (option < 2) {
+                    mappings = m_current.m_pair;
+                } else {
+                    mappings = m_current.m_action;
+                    option -= 2;
+                }
+            } else {
+                mappings = m_current.m_altAction;
+                first = 2;
+                option -= 2;
+            }
+
+            sLegoControllerMappings::sMapping *mapping = &mappings[option];
+            sLegoControllerMappings::sMapping newMapping;
+            newMapping.axis = axis;
+            newMapping.button = button;
+            sLegoControllerMappings::sMapping oldMapping = *mapping;
+            unsigned short *string = GetUnicodeStringFromMapping(device, newMapping);
+            if (string == 0 || string[0] == 0)
+                return 0;
+
+            for (i = first; i < 11; i++) {
+                if (i != m_i178) {
+                    sLegoControllerMappings::sMapping *others;
+                    int other = i;
+                    if (device == 1) {
+                        if (other < 2) {
+                            others = m_current.m_pair;
+                        } else {
+                            others = m_current.m_action;
+                            other -= 2;
+                        }
+                    } else {
+                        others = m_current.m_altAction;
+                        other -= 2;
+                    }
+                    if (others[other] == newMapping) {
+                        others[other] = oldMapping;
+                        string = GetUnicodeStringFromMapping(device, oldMapping);
+                        if (string != 0)
+                            m_buttonTexts[i]->SetText(string, 13, 0.0f);
+                        break;
+                    }
+                }
+            }
+            *mapping = newMapping;
+            string = GetUnicodeStringFromMapping(device, newMapping);
+            if (string != 0)
+                m_buttonTexts[m_i178]->SetText(string, 13, 0.0f);
+            m_i178 = -1;
+            result = 0;
+            return 0;
+        }
+        if (ec.buttonEdge != 0 || ec.analogEdge != 0)
+            result = 2;
+        return 0;
+    }
+
+    if (m_f148 == 0) {
+        m_option0->Update(result, ec);
+        if (result != -1) {
+            int selected = m_option0->m_selected;
+            int count = 0;
+            for (int i = 0; i < 3; i++) {
+                switch (i) {
+                case 0:
+                    if (m_mapping->m_device == 3 && m_mapping->m_player == 0)
+                        break;
+                    if (selected == count) {
+                        m_current.m_device = 3;
+                        m_current.m_player = 0;
+                    }
+                    count++;
+                    break;
+                case 1:
+                    if (m_mapping->m_device == 3 && m_mapping->m_player == 1)
+                        break;
+                    if (selected == count) {
+                        m_current.m_device = 3;
+                        m_current.m_player = 1;
+                    }
+                    count++;
+                    break;
+                case 2:
+                    if (selected == count) {
+                        m_current.m_device = 1;
+                        m_current.m_player = 0;
+                    }
+                    count++;
+                    break;
+                }
+            }
+            SetUpOptions();
+            return 0;
+        }
+    }
+    if (m_f148 == 1) {
+        m_option1->Update(result, ec);
+        if (result != -1)
+            m_current.m_enabled = m_option1->m_selected == 0;
+    }
+
+    int step = 0;
+    if (ec.analogEdge & 4)
+        step = -1;
+    else if (ec.analogEdge & 8)
+        step = 1;
+    int option = m_f148;
+    do {
+        option += step;
+        if (option < 0)
+            option = 14;
+        else if (option >= 15)
+            option = 0;
+    } while (m_optionTexts[option]->text[0] == 0);
+    if (option != m_f148) {
+        HighlightOption(m_f148, 0);
+        HighlightOption(option, 1);
+        m_f148 = option;
+        result = 3;
+    }
+
+    if (ec.buttonEdge & 1) {
+        switch (m_f148) {
+        case 0:
+        case 1:
+            break;
+        case 13:
+            gTheGameManager.SetDefaultControllerMappings(&m_current, m_current.m_device,
+                                                         m_current.m_device == 3 ? m_current.m_player : m_i108);
+            SetUpOptions();
+            result = 0;
+            break;
+        case 14:
+            result = 0;
+            return 2;
+        default:
+            if (m_f148 >= 2 && m_f148 <= 12) {
+                int device = m_current.m_device;
+                int player = 0;
+                if (device == 3)
+                    player = m_current.m_player;
+                if (g_inputManager->GetDevice(player, device) != 0) {
+                    m_i178 = m_f148 - 2;
+                    m_buttonTexts[m_i178]->SetText(-1, 0, 0.0f);
+                    m_i188 = 1;
+                    result = 0;
+                }
+            }
+            break;
+        }
+    }
+    if ((ec.buttonEdge & 0x202) && m_i178 == -1) {
+        result = 1;
+        return 1;
+    }
+    if (result == -1 && (ec.buttonEdge != 0 || ec.analogEdge != 0))
+        result = 2;
+    return 0;
+}
+
 // cControllerConfig::SetClipWindow(const sPoint &, const sPoint &)  (OG 0x00416090, 0x9a bytes; PS2 0x0032a590)
 void cControllerConfig::SetClipWindow(const sPoint &a, const sPoint &b)
 {

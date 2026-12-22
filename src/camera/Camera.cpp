@@ -24,6 +24,7 @@ void operator delete(void *p);                   // @0x004a41b0
 // The camera's viewport lives in the renderer (gpRenderer): CreateViewport (slot 44) at InitialiseObject,
 // SetViewport (45) from SetDimensions, DeleteViewport (47) from ~cCamera -- the PS2-attested cPS2Renderer
 // viewport API (the cCamSysMgr/cCamSysMgrAttach views were retired 2026-12-11).
+#include <math.h>
 #include "Renderer.h"   // cRenderer (SetViewMatrix slot 14, SetProjectionMatrix slot 10) + gpRenderer 0x00549dfc
 
 // cRenderObject::SetDistanceScalar(float,float) — STATIC on PS2 (the twin passes no `this`), so a free
@@ -64,6 +65,50 @@ void cCamera::Use()
             s = m_fov;
         SetDistanceScalar(s, 90.0f);   // OG: `push 0x42b40000` -- a constant, not the +0x1a8 field
     }
+}
+
+// cCamera::SetCameraActive()  (0x004ba3b0, PS2 0x00208280) -- make this the renderer's camera: work out the two view
+// angles from the field of view and the shape of the picture, then the view's side, near and far planes, first in the
+// camera's axes and from those in the world's.
+void cCamera::SetCameraActive()
+{
+    m_active = 1;
+    int height = m_viewRect.h;
+    int width = m_viewRect.w;
+    if (height >= width && _unk318 != 0) {
+        m_proj1d4 = PI * m_fov * (1.0f / 180.0f);
+        m_proj1d0 = atanf((float)width / height * tanf(m_proj1d4 * 0.5f)) * 2.0f;
+    } else {
+        m_proj1d0 = PI * m_fov * (1.0f / 180.0f);
+        m_proj1d4 = atanf((float)height / width * tanf(m_proj1d0 * 0.5f)) * 2.0f;
+    }
+    float halfAngleX = m_proj1d0 * 0.5f;
+    float halfAngleY = m_proj1d4 * 0.5f;
+    gpRenderer->SetCurrentViewport(m_viewport);
+
+    Matrix cameraAxes;
+    cameraAxes = m_eyeQuat;
+    int i;
+    if (m_projMode != 0) {
+        m_cameraPlanes.SetNormal(1, Vector(cosf(halfAngleX), 0.0f, sinf(halfAngleX)));
+        m_cameraPlanes.SetNormal(2, Vector(-cosf(halfAngleX), 0.0f, sinf(halfAngleX)));
+        m_cameraPlanes.SetNormal(3, Vector(0.0f, cosf(halfAngleY), sinf(halfAngleY)));
+        m_cameraPlanes.SetNormal(4, Vector(0.0f, -cosf(halfAngleY), sinf(halfAngleY)));
+        for (i = 1; i < 5; i++)
+            m_cameraPlanes.SetPoint(i, Vector(0.0f, 0.0f, 0.0f));
+    } else {
+        for (i = 1; i < 5; i++) {
+            m_cameraPlanes.SetNormal(i, Vector(0.0f, 0.0f, 1.0f));
+            m_cameraPlanes.SetPoint(i, Vector(0.0f, 0.0f, m_viewDist));
+        }
+    }
+    m_cameraPlanes.SetNormal(0, Vector(0.0f, 0.0f, 1.0f));
+    m_cameraPlanes.SetPoint(0, Vector(0.0f, 0.0f, m_viewDist));
+    m_cameraPlanes.SetNormal(5, Vector(0.0f, 0.0f, -1.0f));
+    m_cameraPlanes.SetPoint(5, Vector(0.0f, 0.0f, _unk1ac));
+
+    // The far plane is left out of the ones that cull.
+    m_cullingPlanes.Transform(m_cameraPlanes, 5, m_eyeQuat, m_eyePos);
 }
 
 #include "MobilePhysics.h"   // cMobilePhysics spine -- this TU owns the accessor bodies below

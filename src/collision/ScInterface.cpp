@@ -63,20 +63,13 @@ void cCollisionInfo::SwapObjects(Vector *offset, cAtomPhysics *a, cAtomPhysics *
         displacement = *offset;
     }
 
-    const float depth = dist;
-    hitPoint.x += depth * normalCopy.x;
-    hitPoint.y += depth * normalCopy.y;
-    hitPoint.z += depth * normalCopy.z;
-    normalCopy.x *= -1.0f;
-    normalCopy.y *= -1.0f;
-    normalCopy.z *= -1.0f;
-    normal.x *= -1.0f;
-    normal.y *= -1.0f;
-    normal.z *= -1.0f;
+    hitPoint.AddScaled(dist, normalCopy);
+    normalCopy *= -1.0f;
+    normal *= -1.0f;
+    hitPoint += displacement;
     cAtomPhysics *previous = bodyA;
     bodyA = bodyB;
     bodyB = previous;
-    hitPoint += displacement;
 }
 
 // cCollisionSystem::FixUpPointers(cCollisionShell*)  (OG 0x004b97f0, 0x16 bytes)

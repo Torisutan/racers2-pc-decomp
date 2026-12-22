@@ -92,6 +92,7 @@ struct cRandomWrapper {
     }
     // [inferred] overload: 0 up to `scale`; inlined in cWaterSheet::Drop 0x004f7690.
     float GetNonCriticalRandFloat(float scale) { return a1.GetScaledRand(scale); }
+    unsigned int GetNonCriticalRandInt() { return b1.Rand(); }   // [inferred] name
 };
 typedef char _chk_cRandomWrapper_size[(sizeof(cRandomWrapper) == 0x4c) ? 1 : -1];
 

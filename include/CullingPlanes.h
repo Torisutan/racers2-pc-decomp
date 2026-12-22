@@ -42,6 +42,28 @@ struct cCullingPlanes {
     cCullingPlanes() : m_normalEnd(&m_normal[6]), m_numPlanes(6) {}   // [inferred], inlined by cCamera's ctor
     int IsSphereInside(const Vector *pos, float radius);   // 0x004aa730
     int IsSphereClipped(const Vector *pos, float radius);  // PC 0x004a74b0, PAL 0x00209df0
+    // [inferred] cCamera::SetCameraActive 0x004ba63f..0x004ba6e9 finishes the stores of one vector before it reads the
+    // camera for the next.
+    void SetNormal(int i, const Vector &normal) { m_normal[i] = normal; }
+    void SetPoint(int i, const Vector &point) { m_point[i] = point; }
+    // [inferred], inlined by cCamera::SetCameraActive 0x004ba6f6: take the first planes over from `planes`, turned and
+    // moved from the camera's axes into the world's.
+    void Transform(const cCullingPlanes &planes, int numPlanes, const Quaternion &quat, const Vector &position)
+    {
+        m_normalEnd = &m_normal[numPlanes];
+        m_numPlanes = numPlanes;
+        Matrix axes;
+        axes = quat;
+        for (int i = 0; i < m_numPlanes; i++) {
+            Vector normal = planes.m_normal[i];
+            Vector point = planes.m_point[i];
+            normal *= axes;
+            point *= axes;
+            point += position;
+            m_normal[i] = normal;
+            m_point[i] = point;
+        }
+    }
     // PAL 0x00218b20, multidef. PC IsVisible inlines the IEEE sign-bit test,
     // including negative zero; the returned mask names the first rejecting plane.
     int IsPointInside(const Vector *pos, int &planeMask) {

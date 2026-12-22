@@ -162,17 +162,13 @@ void cHUDManager::CalcMapParameters()
     m_mapOrigin.x = c1.x;
     m_mapOrigin.y = c1.z;
 
-    // The two edge lengths. The OG's sqrt sequences end `fsqrt; fstp st(3); fstp st(0); fstp st(0)` and spill
-    // edge.z (`fst`) before squaring it -- the shape of an INLINED Vector::GetLength() on a fresh temporary
-    // each, i.e. the source most likely read `(c3 - c2).GetLength()`. Here GetLength is the out-of-line
-    // 0x004403a0 (LegoCarBricks / LegoWheel / Minifigs call it), and Maths.h has no binary operator-, so
-    // both are spelled out; the residue (that shuffle and the spill) is the accepted floor.
+    // The lengths of the map's two edges.
     Vector edge = c3;
     edge -= c2;
-    float width = (float)sqrt(edge.x * edge.x + edge.y * edge.y + edge.z * edge.z);
+    float width = edge.GetLength();
     Vector edge2 = c1;
     edge2 -= c2;
-    float height = (float)sqrt(edge2.x * edge2.x + edge2.y * edge2.y + edge2.z * edge2.z);
+    float height = edge2.GetLength();
 
     float dx = c3.x - c1.x;
     float dz = c3.z - c1.z;
@@ -184,27 +180,27 @@ void cHUDManager::CalcMapParameters()
     // One lookup + copy per branch, as the PS2 twin has it; VC6 merges the tails into one call.
     if (gTheGameManager.m_gameMode != 5) {
         sHUDPosition *box = hudPositions.GetHUDPosition(0x0f);
-        m_mapWidth = box->x;
-        m_mapHeight = box->y;
+        MapSize.x = box->x;
+        MapSize.y = box->y;
     } else {
         sHUDPosition *box = hudPositions.GetHUDPosition(0x42);
-        m_mapWidth = box->x;
-        m_mapHeight = box->y;
+        MapSize.x = box->x;
+        MapSize.y = box->y;
     }
 
-    float boxAspect = m_mapHeight / m_mapWidth;
+    float boxAspect = MapSize.y / MapSize.x;
     float squash = 0.75f;
     if (gpRaceData->m_viewportLayout == 1)
         squash *= 0.5f;
     else if (gpRaceData->m_viewportLayout == 2)
         squash *= 2.0f;
     if (squash * boxAspect < aspect)
-        m_mapWidth = squash * m_mapHeight / aspect;
+        MapSize.x = squash * MapSize.y / aspect;
     else
-        m_mapHeight = aspect * m_mapWidth / squash;
+        MapSize.y = aspect * MapSize.x / squash;
 
-    m_mapScaleX = m_mapWidth / width;
-    m_mapScaleY = m_mapHeight / height;
+    m_mapScaleX = MapSize.x / width;
+    m_mapScaleY = MapSize.y / height;
 }
 
 #include "PoolConstants.h"   // g_zero52f2f0 / g_half52f408 (the shared 0.0f / 0.5f pool slots)
@@ -222,12 +218,12 @@ void cHUDManager::CalcMapPosition(Vector &world, sPoint &out)
     out.y *= m_mapScaleY;
     if (out.x < 0.0f)
         out.x = 0.0f;
-    else if (out.x > m_mapWidth)
-        out.x = m_mapWidth;
+    else if (out.x > MapSize.x)
+        out.x = MapSize.x;
     if (out.y < 0.0f)
         out.y = 0.0f;
-    else if (out.y > m_mapHeight)
-        out.y = m_mapHeight;
-    out.x -= m_mapWidth * 0.5f;
-    out.y -= m_mapHeight * 0.5f;
+    else if (out.y > MapSize.y)
+        out.y = MapSize.y;
+    out.x -= MapSize.x * 0.5f;
+    out.y -= MapSize.y * 0.5f;
 }

@@ -23,8 +23,6 @@ static String24 SecSoundNames[10] = {   // 0x00561a40
     String24("SecSoundRotate"), String24("SecSoundNewBrick"), String24("SecSoundDelete"), String24("SecSoundCycle")
 };
 static const sPoint MemCardMessageBoxPos(0.5f, 0.5f);   // 0x00561b30
-// cRandStreamView — the Get* pool allocators pick a slot id by stepping its LCG (seed = mul*seed + add).
-struct cRandStreamView { char _pad[0x34]; int mul; int add; int seed; };   // +0x34/+0x38/+0x3c
 #include "Random.h"   // cRandomWrapper::GetRandomWrapper() @0x004b99b0 -- the canonical static getter
 #include "Minifigs.h"   // cLegoMiniFig spine (skeleton@+0x64, ChangeMiniFigMode)
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys/FreeMemory (DestroyLanguageStrings)
@@ -612,13 +610,8 @@ void cSecondaryManager::ReturnCamera3D(cCamera *&out, int slot)
 
 // cSecondaryManager::GetCamera3D(cCamera*&)  (OG 0x004290b0, 0x76 bytes; PS2 GetCamera3D__17cSecondary
 // ManagerFRP7cCamera 0x2a53d0) -- claim the first free 3D-camera slot (ids @+0x120, 3 of them; id -1 = free):
-// stamp it with a fresh handle from the short RNG stream b1 (@cRandomWrapper+0x34: mult@+0, inc@+4, state@+8;
-// LCG state = state*mult + inc), avoiding the -1 sentinel, hand the caller the slot's camera object (@+0x114),
-// and return the handle. Returns -1 when all 3 slots are busy. Objects @+0x114, ids @+0x120 (as ReturnCamera3D).
-// REIMPLEMENTED floor (97.4%, CF 100%, functionally exact): the SAME 1-insn LCG scheduling floor as the twins
-// GetAmbientLight/GetMiniFig -- the OG keeps the fresh LCG seed in ECX and does `cmp ecx,-1`, while VC6 stores
-// the seed then reloads the field for the compare. Forcing the cmp with a local seed instead perturbs the LCG
-// `+add` into a memory-operand add (as documented on GetMiniFig); the two 1-insn diffs cannot both be satisfied.
+// stamp it with a fresh id from the second integer random stream (never -1), hand the caller the slot's camera object
+// (@+0x114) and return the id. Returns -1 when all 3 slots are busy. Objects @+0x114, ids @+0x120 (as ReturnCamera3D).
 int cSecondaryManager::GetCamera3D(cCamera *&out)
 {
     int i;
@@ -627,19 +620,15 @@ int cSecondaryManager::GetCamera3D(cCamera *&out)
             break;
     if (i >= 3)
         return -1;
-    cRandStreamView *r = (cRandStreamView *)cRandomWrapper::GetRandomWrapper();
-    int *f = &r->mul;                       // f[0]=mul, f[1]=add, f[2]=seed (base rng+0x34)
-    f[2] = f[0] * f[2] + f[1];
-    m_camera3DIds[i] = f[2];
-    if (f[2] == -1)
+    m_camera3DIds[i] = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandInt();
+    if (m_camera3DIds[i] == -1)
         m_camera3DIds[i] = 0;
     out = m_cameras3D[i];
     return m_camera3DIds[i];
 }
 
 // cSecondaryManager::GetDirectionalLight(cDirectionalLight*&)  (OG 0x004292a0, 0x76 bytes; PS2 0x2a5680) --
-// exact twin of GetCamera3D with the directional-light slot arrays (ids @+0x148, objects @+0x13c). SAME 97.4%
-// LCG scheduling floor (see GetCamera3D). Functionally exact; not blessed.
+// twin of GetCamera3D with the directional-light slot arrays (ids @+0x148, objects @+0x13c).
 int cSecondaryManager::GetDirectionalLight(cDirectionalLight *&out)
 {
     int i;
@@ -648,11 +637,8 @@ int cSecondaryManager::GetDirectionalLight(cDirectionalLight *&out)
             break;
     if (i >= 3)
         return -1;
-    cRandStreamView *r = (cRandStreamView *)cRandomWrapper::GetRandomWrapper();
-    int *f = &r->mul;
-    f[2] = f[0] * f[2] + f[1];
-    m_dirLightIds[i] = f[2];
-    if (f[2] == -1)
+    m_dirLightIds[i] = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandInt();
+    if (m_dirLightIds[i] == -1)
         m_dirLightIds[i] = 0;
     out = m_dirLights[i];
     return m_dirLightIds[i];
@@ -748,42 +734,27 @@ int cSecondaryManager::CalculateCheckSum(const void *data, int len)
 }
 
 // cSecondaryManager::GetAmbientLight(cAmbientLight*&) — OG FUN_00429220. If the ambient-light slot (@+0x138) is
-// free (-1), claim a random id by stepping the shared LCG (seed = mul*seed + add), avoid the -1 sentinel, hand
-// back the ambient-light ptr (@+0x134) and return the id; else return -1 (already in use).
-// REIMPLEMENTED floor (95.8%, functionally exact, CF 100%): single-instruction schedule diff — OG keeps the LCG
-// result in ECX and does `cmp ecx,-1`; MSVC here reloads the freshly-stored seed (`cmp [reg+off],-1`). Every
-// source shape that fixes the cmp instead perturbs the LCG field-load order (traded 1-insn diff). Not blessed.
-// (Twin GetMiniFig 0x2A5500 has the identical floor -> deferred, not separately banked.)
+// free (-1), claim a random id, avoiding the -1 sentinel, hand back the ambient-light ptr (@+0x134) and return the id;
+// else return -1 (already in use).
 int cSecondaryManager::GetAmbientLight(cAmbientLight *&out)
 {
     if (m_ambientLightId != -1)
         return -1;
-    cRandStreamView *r = (cRandStreamView *)cRandomWrapper::GetRandomWrapper();
-    int *f = &r->mul;                       // f[0]=mul, f[1]=add, f[2]=seed (base rng+0x34)
-    f[2] = f[0] * f[2] + f[1];
-    m_ambientLightId = f[2];
-    if (f[2] == -1)
+    m_ambientLightId = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandInt();
+    if (m_ambientLightId == -1)
         m_ambientLightId = 0;
     out = m_ambientLight;
     return m_ambientLightId;
 }
 
 // cSecondaryManager::GetMiniFig(cLegoMiniFig*&)  (OG 0x00429180, 0x55 bytes; PS2 0x002a5500) — twin of
-// GetAmbientLight: if the minifig slot (@+0x130) is free (-1), claim a random id by stepping the shared LCG
-// (seed = mul*seed + add), avoid the -1 sentinel, hand back the minifig ptr (@+0x12c) and return the id; else
-// return -1. REIMPLEMENTED floor (95.8%, CF 100%, functionally exact): same 1-insn trade-off as the twin
-// GetAmbientLight -- OG keeps the LCG seed in ECX and does `cmp ecx,-1`, MSVC reloads the stored field. Forcing
-// the cmp with a local (`int id=...; cmp id`) instead perturbs the LCG `+add` into a memory-operand add (93.6%);
-// the two 1-insn diffs cannot both be satisfied. Not blessed.
+// GetAmbientLight for the minifig slot (id @+0x130, object @+0x12c).
 int cSecondaryManager::GetMiniFig(cLegoMiniFig *&out)
 {
     if (m_miniFigId != -1)
         return -1;
-    cRandStreamView *r = (cRandStreamView *)cRandomWrapper::GetRandomWrapper();
-    int *f = &r->mul;                       // f[0]=mul, f[1]=add, f[2]=seed
-    f[2] = f[0] * f[2] + f[1];
-    m_miniFigId = f[2];
-    if (f[2] == -1)
+    m_miniFigId = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandInt();
+    if (m_miniFigId == -1)
         m_miniFigId = 0;
     out = m_miniFig;
     return m_miniFigId;

@@ -9,6 +9,7 @@
 #include "MathsConstants.h"
 #include "PoolConstants.h"
 #include "StringConstants.h"
+#include "FloatToInt.h"
 
 // The three flare textures, homed in src/data/StringConstants.cpp. The case -> texture mapping was READ
 // off the OG switch at 0x004770d0 rather than derived from our source: `sub eax,0 / jz 0x0047712e` is
@@ -172,59 +173,29 @@ int cEffectFlares::StartFlare(sInitFlare &init)
 #include "Renderer.h"        // cRenderer spine + sRenderContext (device @+0x7c) + GetZOrder
 
 
-// The three .rdata constants the alpha computation reads. **They must be EXTERNS, not literals: the
-// OG computes `256.0f / (PI + PI)` AT RUNTIME (`fld` / `fadd st,st` / `fdivr`), which literals would
-// let MSVC constant-fold away -- the 28c block-constant-folding lever, measured here at +25.6.**
-
-// cEffectFlares::Render()  (OG 0x00476ff0, 0xde = 75 insns, no padding -- the row's size was flagged
-// UNVERIFIED by the 28i sweep and is CONFIRMED here by byte accounting).
-// Owner "cEffectFlares (FlareFX.cpp)", read from the row. NOTE the class is SPLIT across TUs --
-// cEffectFlares::StopFlare lives in src/flare/cFlare.cpp -- so this was audited by address.
-//
-// **BUILD VARIANT `/Oy- /QIfist`, the same pair 28t needed: `push ebp` / `mov ebp,esp` gives /Oy-,
-// and the bare `fistp` (no __ftol call) gives /QIfist. Both were chosen from the dump BEFORE the
-// first measurement.**
-//
-// SHAPES PINNED FROM --dump-og:
-//  (1) `this` AND THE WALKING POINTER LIVE IN STACK SLOTS ([ebp-8] and [ebp-4]) and are RELOADED at
-//      the bottom of every iteration, with the index in ebx -- offset and counter both live (28a/28d).
-//  (2) THE SLOT-24 RETURN IS DISCARDED (`fstp st(0)`), i.e. the call is an expression statement whose
-//      value is thrown away -- the 26x lever.
-//  (3) THE LIVE COUNT IS RE-READ: once for the entry guard, again after the slot-26 setup call, and
-//      again as the loop's bottom test.
-//  (4) TWO NESTED GUARDS: a null `particle` skips the whole body to the loop tail, while a null
-//      `parent` skips ONLY the PositionFlareAtParent call.
+// cEffectFlares::Render()  (OG 0x00476ff0, 0xde bytes; PS2 0x0032f640) -- draw every live flare, turned by the angle of
+// its place on the screen. The slots may have holes, so only live flares count.
 void cEffectFlares::Render()
 {
-    if (field1804 == 0)
-        return;
-
-    gpRenderer->CalculateMatrices();              // slot 26 (+0x68)
-
-    if (field1804 == 0)
-        return;
-
-    sFlareContainer *c = flares;
-    int i = 0;
-    do {
-        cParticle *p = c->particle;
-        if (p != 0) {
-            if (c->parent != 0)
-                PositionFlareAtParent(c);
-
-            Vector out;
-            gpRenderer->TransformAndProject(p->m_pos, out);   // slot 24 (+0x60)
-
-            float k = g_256_532f60 / (g_3pt14159274_532f54 + g_3pt14159274_532f54);
-            float t = (out.y + out.x) * g_3pt14159274_532f54 * g_half52f408 * k;
-            p->m_f40 = (int)t & 255;
-
-            int v = gpRenderer->GetZOrder(&p->m_pos);
-            gpRenderer->device->DrawBatch(2, 0, p, v);
+    if (field1804 != 0) {
+        sFlareContainer *flare = flares;
+        gpRenderer->CalculateMatrices();              // slot 26 (+0x68)
+        for (int i = 0; i != field1804; flare++) {
+            cParticle *particle = flare->particle;
+            if (particle != 0) {
+                if (flare->parent != 0)
+                    PositionFlareAtParent(flare);
+                const Vector &position = particle->m_pos;
+                Vector out;
+                gpRenderer->TransformAndProject(position, out);   // slot 24 (+0x60)
+                particle->m_f40 = FloatToInt(256.0f / (PI + PI) * (0.5f * (PI * (out.x + out.y)))) & 255;
+                int z = gpRenderer->GetZOrder(&position);
+                cRenderer *renderer = gpRenderer;
+                renderer->device->DrawBatch(2, 0, particle, z);
+                i++;
+            }
         }
-        i++;
-        c++;
-    } while (i != field1804);
+    }
 }
 
 // cEffectFlares::PositionFlareAtParent(sFlareContainer*)  (OG 0x00477440, 0x8f bytes; PS2

@@ -66,6 +66,85 @@ struct scList16 {
             ms->FreeMemory(nodes);
         }
     }
+    int IsEmpty() const { return count == 0; }
+    int IsFull() const { return count >= capacity; }
+    void Clear()
+    {
+        count = 0;
+        head.next = 0xffff;
+    }
+    // Take the next free node and link it behind `previous`. [inferred]
+    void InsertAfter(Node *previous, int value)
+    {
+        int next = previous->next;
+        previous->next = count;
+        nodes[count].next = next;
+        nodes[count].value = value;
+        count++;
+    }
+    // Insert a value in ascending order, searching from the cursor on and leaving the cursor in front of it.
+    // 0 if a unique list already has the value or the list is full. [inferred]  0x0050a710
+    int InsertSorted(int value, Node *&cursor)
+    {
+        if (IsEmpty()) {
+            if (IsFull())
+                return 0;
+            InsertAfter(&head, value);
+            return 1;
+        }
+        Node *node = &nodes[cursor->next];
+        int found;
+        while (node != sentinel && (found = node->value) < value) {
+            cursor = &nodes[cursor->next];
+            node = &nodes[node->next];
+        }
+        if (found == value && unique)
+            return 0;
+        if (IsFull())
+            return 0;
+        InsertAfter(cursor, value);
+        return 1;
+    }
+    // Link an ascending array in behind the cursor. [inferred]  0x0050a810
+    void InsertArrayAfter(const unsigned short *values, int num, Node *&cursor)
+    {
+        int next = cursor->next;
+        cursor->next = count;
+        cursor = &nodes[count];
+        const unsigned short *source = values;
+        for (; num > 1; num--) {
+            count++;
+            cursor->value = *source;
+            cursor->next = count;
+            cursor++;
+            source++;
+        }
+        cursor->value = *source;
+        cursor->next = next;
+        count++;
+    }
+    // PS2 InsertSortedArray__8scList16FPCUsi 0x0036f5d0.  0x0050a110
+    void InsertSortedArray(const unsigned short *values, int num)
+    {
+        if (count + num > capacity) {
+            num = capacity - count;
+            if (num <= 0)
+                return;
+        }
+        if (num == 0)
+            return;
+        if (IsEmpty()) {
+            Node *cursor = &head;
+            InsertArrayAfter(values, num, cursor);
+        } else {
+            Node *cursor = &head;
+            const unsigned short *source = values;
+            for (int i = 0; i < num; i++) {
+                InsertSorted(*source, cursor);
+                source++;
+            }
+        }
+    }
 };
 typedef char scList16_size[(sizeof(scList16) == 0x18) ? 1 : -1];
 
