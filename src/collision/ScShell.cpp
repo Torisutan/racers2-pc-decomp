@@ -196,273 +196,26 @@ void cCollisionObject::UpdateBox(int index, const Vector &v, const Quaternion &q
     shell->m_shape.m_spheres[index].centre = v;   // scSphere is 0x14 (include/ScSphere.h)
 }
 
-// =====================================================================================
-// SetupAsRay support views. Declared-only; every call reloc is masked; NO shared header is
-// touched, so no other TU has to be re-gated for this row.
-// =====================================================================================
-
-// The two Vector ops SetupAsRay calls out-of-line. NEITHER HAS AN ORACLE NAME: LR2.MAP carries no
-// Vector member that takes a float and no Vector subtract-assign, and the PS2 INLINES both, so the
-// names below are [inferred] and POSITIONAL. The shapes are read off the bodies themselves, both
-// 0x21 bytes with `ret 4`:
-//   0x0043d1d0  d9 44 24 04 | 8b c1 | (d8 08 / d9 18), (d8 48 04 / d9 58 04), (d8 48 08 / d9 58 08)
-//               == fld [esp+4]; mov eax,ecx; three fmul/fstp pairs  ->  this *= s
-//   0x0043d230  8b c1 | 8b 4c 24 04 | (d9 00 / d8 21 / d9 18), (+4), (+8)
-//               == mov eax,ecx; mov ecx,[esp+4]; three fld/fsub/fstp pairs  ->  this -= v
-// Both are __thiscall with `this` copied into EAX and ONE 4-byte stack argument, which is what the
-// call sites in 0x004d8460 push (a 0.5f immediate, and the address of a Vector) -- operands that
-// prove the ARGUMENT TYPES even though no oracle names the functions.
-struct sVecOpView {
-    float x, y, z;                                       // layout == Vector (Maths.h Vector{x,y,z})
-    void sScaleBy(float s);                              // 0x0043d1d0  [inferred] operator*=(float)
-    void sSubFrom(const sVecOpView &v);                  // 0x0043d230  [inferred] operator-=(Vector&)
-};
-
-// 0x00404100 -- Vector::Vector(float,float,float) (ledger ps2_name, PS2 0x00209a50). Its 0x19-byte
-// body is `mov edx,[esp+8]; mov eax,ecx; mov ecx,[esp+4]; mov [edx],ecx; mov ecx,[esp+0xc];
-// mov [eax+4],ecx; mov [eax+8],ecx; ret 0xc` -- three dword stores, no x87, callee cleans 0xc.
-// Maths.h:44 declares that ctor INLINE, so a source-level `Vector(a,b,c)` gives three MOVs and NO
-// call; the OG emits EIGHT calls here, so the construction goes through this view instead.
-struct sVecCtorView { void sVec3(float x, float y, float z); };         // 0x00404100
-
-// 0x00431ef0 -- the two-operand Vector dot: `mov eax,[esp+4]; fld [eax+8]; fmul [ecx+8];
-// fld [eax+4]; fmul [ecx+4]; faddp; fld [eax]; fmul [ecx]; faddp; ret 4` = z*z + y*y + x*x with
-// ECX = this and one pushed Vector&. NO NAME IS ATTESTABLE (the ledger row says PS2 inlines it and
-// leaves the owner UNATTRIBUTED), and it is NOT GetLengthSquared -- the caller hands it the SAME
-// address twice. Same idiom as src/car/LegoCar.cpp sVecDot.
-struct sVecDotView { float sDot(const sVecDotView &other) const; };    // 0x00431ef0  [inferred]
-
-// 0x004a5290 -- Matrix::CreateReorientationMatrix(const Vector&,const Vector&) (ledger ps2_name, PS2
-// 0x002e4070, maths.cpp): __thiscall, two Vector& args, `ret 8`, writes the 0x24-byte matrix into
-// `this`. NOT declared in Maths.h (which lists it only as attested-unreconstructed), so the call goes
-// through a Matrix-sized view. Same shape as src/viz/VisualizationObjects.cpp cVizOri24.
-struct sMatrixView {
-    float m[9];                                          // layout == Matrix (Maths.h float m[9])
-    void CreateReorientationMatrix(const Vector &from, const Vector &to);
-    // CODEGEN IDIOM, NOT AN ATTESTED Matrix MEMBER -- it exists only because VC6 lowers a
-    // float-RETURNING read of a float to fld/fstp, while a plain lvalue-to-lvalue float copy goes
-    // through two integer MOVs. MEASURED: ox->raw[3] = mtx.m[0] compiles to
-    // mov eax,[mtx]; mov [box+0Ch],eax; the same nine reads through sElem compile to the
-    // ld dword ptr [mtx+0] / fstp dword ptr [box+0Ch] pairs the OG actually has at 0x004d8480.
-    // The OG's real source shape for the transpose is UNATTESTED (TODO T5 -- closed only if a
-    // caller's codegen or LR2.MAP names the accessor the transpose really used).
-    float sElem(int i) const { return m[i]; }
-};
-
-// 0x004f9340 / 0x004f91f0 -- scShape::GetPmax() const / GetPmin() const, the embedded scShape record
-// at shell+0x04. Both return a Vector BY VALUE, i.e. hidden out-pointer pushed and EAX = that buffer.
-// T4 CLOSED 2026-10-21 by the PS2 twins: GetPmin__7scShapeCFv (0x00261860) ends
-// `*param_1 = fVar5; param_1[1] = fVar7; param_1[2] = fVar8;` -- exactly one 3-float Vector written
-// through the hidden buffer -- and GetPmax__7scShapeCFv (0x00261aa0) is its rowed sibling, called
-// here through include/scFileRead.h:19 for the same PC address.
-// DECLARED with an explicit out-pointer instead of Vector GetPmax() const. It is the SAME
-// convention, not a different one: a by-value struct return on this ABI is a hidden pointer pushed
-// as the last argument with EAX = that pointer (T4 CLOSED above), so an explicit out-pointer emits
-// byte-identical code -- lea reg,[buf] / push reg / call with EAX coming back the same address.
-// The explicit form is used because the implicit one makes VC6 mint an ANONYMOUS temporary whose
-// frame slot it then packs wherever its liveness pass likes: measured, Vector maxBuf = GetPmax()
-// put the buffer at F+0x50 and F+0x28 and pushed mtx to F+0x5C, against the OG's F+0xC8 / F+0xD4.
-struct sShapeBoundsView {
-    Vector *sGetPmax(Vector *out) const;                 // 0x004f9340  [inferred wrapper name]
-    Vector *sGetPmin(Vector *out) const;                 // 0x004f91f0  [inferred wrapper name]
-};
-
-// The 7-dword record the body builds and block-copies to shell+0x1c. PS2 CLASS NAME ATTESTED (the PS2
-// twin calls scBoundingVolume's ctor at 0x00228720; PC INLINES it). Layout = the order the OG's
-// `mov ecx,7 / rep movsd` emits: radius, then min.xyz, then max.xyz. Field NAMES are ours.
-// scBoundingVolume itself now lives in include/CollisionSystem.h (same layout). Its INLINE default ctor
-// zeroes the record, which the shell ctors need -- but SetupAsRay's frame must NOT run it (the OG builds
-// the record without a zeroing pass; PS2 uses the (min,max) ctor). So the frame tile is this ctor-less
-// twin. ⚠ Layout twin = raw; SetupAsRay stays FLOOR-RAW (it has other raw accesses too).
-struct sRayBound {
-    float  radius;                                       // +0x00
-    Vector min;                                          // +0x04
-    Vector max;                                          // +0x10
-};
-
-// The whole 0xE0 frame, tiled to the OG's MEASURED slot map, held in ONE local. VC6's frame
-// allocator does NOT follow declaration order -- measured on this very function, seven locals
-// declared in the OG's own order came out at F+0x00/0x0C/0x18/0x1C/0x28/0x44/0x68 (right) but the
-// same seven PLUS two more landed the originals at 0x00/0x0C/0x18/0x1C/0x34/0x5C/0x80 and shoved the
-// new ones to 0x28 and 0x50, because its liveness pass re-packs every slot it can. One struct local
-// is the only shape that pins the displacements: the struct IS the frame, so every access is
-// [esp + field-offset] -- which is exactly how the OG addresses all of them. The field offsets are
-// evidence (each tile is named by the instruction that touches it); the field NAMES are ours.
-struct sVec3Raw { float x, y, z; };      // layout == Vector. POD ON PURPOSE: Vector has a
-                                      //     user-declared default ctor and a union member
-                                      //     may not have one (C2620).
-struct sRayFrame {
-    union {                             // F+0x00 -- ONE slot carrying THREE successive
-        sVec3Raw scratch;               //     Vectors, exactly as the OG tiles it: the axis
-        sVec3Raw halfExtent;            //     {1,0,0} written at 0x004d8470, the halfExtent
-    } u;                                //     triple into the SAME three slots at
-                                    //     0x004d84a4 / 0x004d84ac / 0x004d84c1, and the
-                                    //     extent landing there again at 0x004d855e. The
-                                    //     union is what makes the halfExtent a DIFFERENT
-                                    //     object, which is what keeps VC6 from folding its
-                                    //     two zero stores away: re-assigning the same
-                                    //     object lets VC6 prove they are already zero and
-                                    //     delete both (measured: 211 instructions vs 221).
-
-    Vector centre;                      // F+0x0C written from max at 0x004d84f1, adds at 0x004d8518
-    float  best;                        // F+0x18 the MEMORY-RESIDENT running max (fcom/fstp target)
-    Vector point;                       // F+0x1C the loop's corner point, and both operands of the dot
-    sRayBound bound;                    // F+0x28 (0x1c) -- block-copied to shell+0x1c by `rep movsd`
-    Matrix mtx;                         // F+0x44 (0x24)  the reorientation matrix
-    Vector corners[8];                  // F+0x68 (0x60)  the eight sign triples
-    Vector maxBuf;                      // F+0xC8 GetPmax's return buffer -- see sShapeBoundsView
-    Vector minBuf;                      // F+0xD4 GetPmin's return buffer
-};
-
-extern "C" double sqrt(double);
-#pragma intrinsic(sqrt)      // /Oi: a bare `fsqrt`, no CRT call -- the body has ZERO libc calls
-
-// =====================================================================================
-// cCollisionObject::SetupAsRay(const Vector&, const Vector&, float)  (OG 0x004d8460, 0x37A bytes;
-// PS2 SetupAsRay__16cCollisionObjectFRC6VectorRC6Vectorf @0x0022a0b0, scShell.cpp)
-// =====================================================================================
-// Spin this object's shell OBB into a RAY: centre it on `origin`, rotate it so its X axis points along
-// `dir`, give it halfExtent (length, 0, 0); then take the shape's own axis-aligned box (GetPmin/GetPmax),
-// turn it into a centre+extent pair, and store the bounding-sphere record {radius, min, max} that the
-// partitioner keeps at shell+0x1c. The score field at this+0x94 is recomputed from the shell, and the
-// bit-31 "set up" flag at this+0x88 is set at the end.
-//
-// Evidence: docs/evidence/collision/evidence-004d8460-cCollisionObject-SetupAsRay-2026-10-21-
-// evcol204d8460.md. ONE caller (0x0048d69c, cWeaponSensor::InitialiseObject), not virtual, no IAT thunk
-// and ZERO disp32/pool reads in the whole extent -- every constant here is an immediate.
-//
-// FRAME is 0xE0 exactly and FULLY TILED: 12 + 12 + 4 + 12 + 28 + 36 + 96 + 12 + 12. The last two 12-byte
-// slots are the hidden return buffers of the GetPmax / GetPmin calls. `scratch` does TRIPLE duty -- it is
-// the Vector{1,0,0} axis, then the halfExtent source, then the extent -- because the OG reuses the ONE
-// slot at F+0x00 for all three; spelling those as three locals allocates three slots and shifts every
-// displacement from 0x004d8480 onward.
+// cCollisionObject::SetupAsRay(const Vector&, const Vector&, float)  (OG 0x004d8460, 0x37a bytes; PS2 0x0022a0b0)
+// Turn the shell's box into a ray: centred on `origin`, its x axis turned onto `dir`, `length` long and without
+// thickness. Then the score and the bounds are taken again, and an object that is registered is entered anew.
+// Open: identical with retail up to GetPmax 0x004d8586. From there retail has 46 to 90 less inline budget left when it
+// expands scBoundingVolume's constructor (tools/inline_plan.py), so it calls *= and -= where this build expands them.
 void cCollisionObject::SetupAsRay(const Vector &origin, const Vector &dir, float length)
 {
-    sRayFrame fr;                                   // the entire frame -- see sRayFrame above
-
-    scOBox *box = *(scOBox **)((char *)*(cCollisionShell **)this + 0x10);
-
-    fr.u.scratch.x = 1.0f;
-    fr.u.scratch.y = 0.0f;
-    fr.u.scratch.z = 0.0f;
-    ((sMatrixView *)&fr.mtx)->CreateReorientationMatrix(*(const Vector *)&fr.u.scratch, dir);
-
-    // THE TRANSPOSE. dest[j*3+i] = src[i*3+j], written in DEST order so that each element is one
-    // fld/fstp pair (see sMatrixView::sElem for why the reads go through a float-returning accessor).
-    // Matrix::Transpose (0x004a5040) is a DIFFERENT address -- calling it would add a tenth callee and
-    // change the frame.
-    box->m_axis[0].x = ((const sMatrixView *)&fr.mtx)->sElem(0);
-    box->m_axis[0].y = ((const sMatrixView *)&fr.mtx)->sElem(3);
-    box->m_axis[0].z = ((const sMatrixView *)&fr.mtx)->sElem(6);
-    box->m_axis[1].x = ((const sMatrixView *)&fr.mtx)->sElem(1);
-    box->m_axis[1].y = ((const sMatrixView *)&fr.mtx)->sElem(4);
-    box->m_axis[1].z = ((const sMatrixView *)&fr.mtx)->sElem(7);
-    box->m_axis[2].x = ((const sMatrixView *)&fr.mtx)->sElem(2);
-    box->m_axis[2].y = ((const sMatrixView *)&fr.mtx)->sElem(5);
-    box->m_axis[2].z = ((const sMatrixView *)&fr.mtx)->sElem(8);
-
-    // CODEGEN DEVICE (measured). VC6 DELETES both zero stores when the halfExtent is written as a
-    // plain member-wise assignment into the union: re-assigning the same object lets it prove the
-    // slots are already zero (211 instructions vs the OG's 221). Taking a POINTER to the union
-    // member defeats that proof and keeps the [esp+12],0 / [esp+16],0 stores -- the stores at
-    // 0x004d84a4 and 0x004d84ac -- while preserving the attested const signature of
-    // CreateReorientationMatrix. A volatile instead moves the two stores to the WRONG slots, and
-    // three other statement orders measured worse (197 / 204 / 202); Y,Z,X here is the best at 206.
-    sVec3Raw *he = &fr.u.halfExtent;
+    scOBox *box = m_shell->m_shape.m_boxes;
+    Matrix mat;
+    mat.CreateReorientationMatrix(Vector(1.0f, 0.0f, 0.0f), dir);
+    mat.GetColumn(0, box->m_axis[0]);
+    mat.GetColumn(1, box->m_axis[1]);
+    mat.GetColumn(2, box->m_axis[2]);
     box->m_centre = origin;
-    he->y = 0.0f;
-    he->z = 0.0f;
-    he->x = length;
-    box->m_halfExtent = *(const Vector *)he;
-
-    // The score ladder (this+0x94, an int). Offsets are evidence, NAMES are not: T2 stays open.
-    // CODEGEN DEVICE (measured): the last two steps must accumulate IN PLACE on the memory lvalue
-    // (*(int *)(this+0x94) += ...), not through an int score temp. The temp makes VC6 load
-    // shell+0x14 into ECX and this+0x94 into EDX; the OG has them the other way round
-    // (mov edx,[eax+20] then mov ecx,[ebx+148] at 0x004d8583). Flipping the OPERAND ORDER of the
-    // temp form does not change the allocation; the in-place form does (+2 instructions, measured).
-    // Both
-    // branches of the flag test end by storing the score, which is what lets the OG tail-merge them
-    // into the single `mov [ebx+00000094h],ecx` at 0x004d8574 that the bit-31 branch jumps INTO with
-    // ecx = 0.
-    // The shell is RE-READ from this+0x00 at every use and never cached in a local: the OG loads
-    // [ebx] at 0x004d8525, again at 0x004d8583 and again at 0x004d8794. Caching it in a local makes
-    // VC6 keep it live across the six calls in this function, which costs a fourth saved register --
-    // push ebp at 0x004d8583 against the OG's three pushes -- and shifts the whole body.
-    m_score = 0;
-    if (m_shell != 0) {
-        if (m_isRay) {
-            m_score = 0;
-        } else {
-            if (m_shell->m_shape.m_terrain != 0)
-                m_score = 100000000;
-            if (m_shell->m_shape.m_tree != 0)
-                m_score += 100000;
-            m_score += m_shell->m_shape.m_numSpheres;
-            m_score += m_shell->m_shape.m_numBoxes * 8;
-        }
-    }
-
-    // The shape's own axis-aligned bounds, straight into the two buffers at the end of the frame.
-    const Vector *pmax = ((sShapeBoundsView *)((char *)*(cCollisionShell **)this + 0x04))
-                            ->sGetPmax(&fr.maxBuf);                  // 0x004f9340
-    const Vector *pmin = ((sShapeBoundsView *)((char *)*(cCollisionShell **)this + 0x04))
-                            ->sGetPmin(&fr.minBuf);                  // 0x004f91f0
-    fr.bound.max = *pmax;
-    fr.bound.min = *pmin;
-    fr.centre = fr.bound.max;
-    fr.centre.x = fr.bound.min.x + fr.bound.max.x;
-    fr.centre.y = fr.bound.min.y + fr.bound.max.y;
-    fr.centre.z = fr.bound.min.z + fr.bound.max.z;
-
-    ((sVecOpView *)&fr.centre)->sScaleBy(0.5f);     // 0x004d8548
-
-    *(Vector *)&fr.u.scratch = fr.bound.max;   // F+0x00's third job: the extent
-    ((sVecOpView *)&fr.u.scratch)->sSubFrom(*(const sVecOpView *)&fr.bound.min);  // 0x004d8560
-    ((sVecOpView *)&fr.u.scratch)->sScaleBy(0.5f);        // 0x004d8572
-
-    // The eight sign triples, in the order the OG builds them -- the same 24 sign values the PS2 ctor
-    // reads out of its static array, in the same order. Each is one 0x00404100 call. The `best`
-    // initializer sits BEFORE them because the OG's `mov dword ptr [esp+36],0C9742400h` lands at
-    // 0x004d864f, inside the first ctor's three-push window (between its `lea ecx,[F+0x68]` and its
-    // `call`).
-    fr.best = -1000000.0f;
-    ((sVecCtorView *)&fr.corners[0])->sVec3(-1.0f, -1.0f, -1.0f);
-    ((sVecCtorView *)&fr.corners[1])->sVec3( 1.0f, -1.0f, -1.0f);
-    ((sVecCtorView *)&fr.corners[2])->sVec3(-1.0f,  1.0f, -1.0f);
-    ((sVecCtorView *)&fr.corners[3])->sVec3( 1.0f,  1.0f, -1.0f);
-    ((sVecCtorView *)&fr.corners[4])->sVec3(-1.0f, -1.0f,  1.0f);
-    ((sVecCtorView *)&fr.corners[5])->sVec3( 1.0f, -1.0f,  1.0f);
-    ((sVecCtorView *)&fr.corners[6])->sVec3(-1.0f,  1.0f,  1.0f);
-    ((sVecCtorView *)&fr.corners[7])->sVec3( 1.0f,  1.0f,  1.0f);
-
-    // The MAX of |point|^2 over the eight corners, where point = centre + extent * sign. Both operands
-    // of the dot are the SAME address (0x004d8741 pushes what 0x004d874a loads into ECX), and `best`
-    // never leaves memory while the dot result stays on the x87 stack.
-    // CODEGEN DEVICE (measured): the X product is hoisted into prod BEFORE the point copy. Inline
-    // in the assignment VC6 sinks ld [esp+12] / mul [esi-4] below the first store and emits the
-    // second &point before the push; hoisting reproduces the OG's order (0x004d8700 fld / 0x004d8704
-    // fmul / 0x004d8735 lea ecx,[esp+44] after the push). Four other spellings measured worse:
-    // all three products hoisted (90), per-component assignment from centre with no struct copy
-    // (197), no hoist at all (201), and reading centre instead of point (201).
-    for (int i = 0; i < 8; i++) {
-        float prod = fr.u.scratch.x * fr.corners[i].x;
-        fr.point = fr.centre;
-        fr.point.x = fr.point.x + prod;
-        fr.point.y = fr.point.y + fr.u.scratch.y * fr.corners[i].y;
-        fr.point.z = fr.point.z + fr.u.scratch.z * fr.corners[i].z;
-        float len2 = ((const sVecDotView *)&fr.point)->sDot(*(const sVecDotView *)&fr.point);
-        if (len2 > fr.best)
-            fr.best = len2;
-    }
-
-    fr.bound.radius = (float)sqrt(fr.best);         // written LAST, then the whole record moves
-    *(sRayBound *)((char *)*(cCollisionShell **)this + 0x1c) = fr.bound;
-
-    // PS2 inlines what PC keeps out-of-line: both of these are already byte-DONE in this file.
+    box->m_halfExtent = Vector(length, 0.0f, 0.0f);
+    CalculateScore();
+    m_shell->m_bound = scBoundingVolume(m_shell->m_shape.GetPmin(), m_shell->m_shape.GetPmax());
     if (m_partInfo.tag != -1) {
-        Disable();                                // 0x004d8110
-        Enable();                                 // 0x004d8150
+        Disable();
+        Enable();
     }
     m_isRay = 1;
 }

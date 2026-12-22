@@ -590,20 +590,6 @@ void cWeaponSensor::ResetSensorInfo()
     m_hit = 0;
 }
 
-// [inferred] names. The same z, y, x cross product as CrossProduct in CarAI.h, and a component-wise scaled add.
-static inline void SensorCross(Vector &out, const Vector &a, const Vector &b)
-{
-    float left = a.x * b.y;
-    float right = a.y * b.x;
-    out.z = left - right;
-    left = a.z * b.x;
-    right = a.x * b.z;
-    out.y = left - right;
-    left = a.y * b.z;
-    right = a.z * b.y;
-    out.x = left - right;
-}
-
 // cWeaponSensor::SetSensorPosition(const Vector&, const Vector&, const Vector&)  (OG 0x0048d8d0, PS2 0x002fd890)
 // -- face the sensor along `dir` with its sideways component (across `vel` and world up) removed, place it two
 // units ahead of `pos`, turn it from up onto that facing, and forget the last hit.
@@ -611,7 +597,7 @@ void cWeaponSensor::SetSensorPosition(const Vector &pos, const Vector &dir, cons
 {
     Vector up(0.0f, 1.0f, 0.0f);
     Vector side;
-    SensorCross(side, vel, up);
+    side.CrossProduct(vel, up);
     side.Normalise();
 
     float d = side.x * dir.x + side.y * dir.y + side.z * dir.z;
