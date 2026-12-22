@@ -85,7 +85,7 @@ struct cWaterSheet : cObject {
     // into the primitive block, then draw immediately or queue for the sorted pass.
     void  Render();
     void  Drop();                // 0x004f7690 (PS2 0x002c8200)
-    void  UpdateVertexBuffer();  // 0x004f7d10 (0x333) -- rebuild the vertex buffer for the current LOD [declared-only]
+    void  UpdateVertexBuffer();  // 0x004f7d10 (0x333) -- rebuild the vertex buffer for the current LOD
     // 0x004f81b0 (0x12) -- the sort key for this sheet, derived from the render device's depth
     // parameters: `(device->field1c - 1) << device->field14`. NON-VIRTUAL (absent from the class
     // vtable 0x005370f4, whose 20 slots are all accounted for) and it never touches `this`.

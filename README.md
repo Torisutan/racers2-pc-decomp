@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **65.3 %** of game code bytes `####################..........`  
+Byte-identical: **65.4 %** of game code bytes `####################..........`  
 Byte-identical: **83.3 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,010 (83.3 %) | 689,931 (65.3 %) |
+| Byte-identical with the original | 6,011 (83.3 %) | 690,856 (65.4 %) |
 | Reimplemented, accepted near-match | 75 | 55,447 |
-| Written, not yet byte-identical | 114 | 135,137 |
-| Not yet written | 1,016 | 176,111 |
+| Written, not yet byte-identical | 115 | 135,956 |
+| Not yet written | 1,014 | 174,367 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -311,7 +311,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/video/PlayMovie.cpp` | 4/5 | 21.5 % |
 | `src/viz/VisualizationObjects.cpp` | 36/36 | 100.0 % |
 | `src/viz/VisualizationObjectsInternal.cpp` | 36/38 | 86.1 % |
-| `src/water/Water.cpp` | 17/17 | 100.0 % |
+| `src/water/Water.cpp` | 17/18 | 84.3 % |
 | `src/watercourse/WaterCourses.cpp` | 15/16 | 65.4 % |
 | `src/waterfalls/Waterfalls.cpp` | 27/29 | 67.1 % |
 | `src/waveforms/Waveforms.cpp` | 16/16 | 100.0 % |
@@ -325,7 +325,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponShockwave.cpp` | 40/41 | 90.9 % |
 | `src/weapons/WeaponSlizer.cpp` | 65/70 | 70.0 % |
 | `src/weapons/WeaponStealth.cpp` | 30/30 | 100.0 % |
-| `src/weapons/WeaponThunderBall.cpp` | 19/20 | 48.8 % |
+| `src/weapons/WeaponThunderBall.cpp` | 20/21 | 62.2 % |
 | `src/weapons/WeaponsManager.cpp` | 39/39 | 100.0 % |
 | `src/world/World.cpp` | 3/3 | 100.0 % |
 

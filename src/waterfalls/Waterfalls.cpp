@@ -395,7 +395,7 @@ void cWaterFall::CreateWaterDrops()
 // new puff in every free slot, at a random place in the disc round the emitter, and age the others: fade in, hold, fade
 // out, grow, turn and rise. A puff that starts further out ages faster.
 // OPEN (98.6%): two scheduling spots. The distance store sits two instructions later than in retail, and the last
-// statement adds the height before the turn is masked. About 500 spellings tried.
+// statement adds the height before the turn is masked. About 440 spellings tried.
 int cSteamPoint::UpdateObject(float dt)
 {
     int moving;

@@ -9203,6 +9203,7 @@
 [4781840, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/weapons/WeaponThunderBall.cpp:218 int  n   = *(int *)(gpRaceData + 0x18);"]
 [4781840, "src/weapons/WeaponThunderBall.cpp", "base", null, null, 99.5, 100.0, "NEAR-OK", "accept_near", "2026-12-07T08:52:58", "NEAR-OK policy 27.11.2026: skel 99.5 regnorm 99.5 cf 100.0 changed 1/99 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 0, 'DELETE(og)': 1}"]
 [4781840, "src/weapons/WeaponThunderBall.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T07:23:46", null]
+[4782160, "src/weapons/WeaponThunderBall.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-22T22:47:38", null]
 [4783088, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/weapons/WeaponThunderBall.cpp:270 if (IsSphereInside(*(float *)((char *)this + 0x1a0), cam,"]
 [4783088, "src/weapons/WeaponThunderBall.cpp", "base", null, null, 74.0, null, "FLOOR-NEAR-REJECT", "opus-lead", "2026-12-07T08:50:27", "blocked on journal cullingplanes-inline-raw (IsSphereInside char* cam + raw offsets; 6-TU header change)."]
 [4783088, "src/weapons/WeaponThunderBall.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-21T23:01:32", null]

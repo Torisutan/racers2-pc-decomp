@@ -355,6 +355,82 @@ int cWaterSheet::UpdateObject(float dt)
     return 0;
 }
 
+#include <math.h>
+
+// cWaterSheet::UpdateVertexBuffer()  (OG 0x004f7d10, 0x333; PS2 UpdateVertexBuffer__11cWaterSheetFv 0x002c8d40) -- write the
+// grid for the current level of detail: position, normal from the height difference to the next column and row, the
+// material's colour with the reflection strength for that slope as alpha, and texture coordinates shifted by the normal.
+// OPEN (99.2%): one instruction, the column step, is scheduled earlier than in retail; about 450 spellings tried.
+void cWaterSheet::UpdateVertexBuffer()
+{
+    int step = 1 << m_lod;
+    float left = m_width * -0.5f;
+    int rowStep = m_init.m_columns << m_lod;
+    int columns = m_init.m_columns >> m_lod;
+    int rows = ((m_init.m_rows - 1) >> m_lod) + 1;
+    float columnScale = 1.0f / (float)(columns - 1);
+    float rowScale = 1.0f / (float)(rows - 1);
+    float stepX = columnScale * m_width;
+    float stepZ = rowScale * m_length;
+    float stepU = columnScale * m_init.m_uvScale[0];
+    float stepV = rowScale * m_init.m_uvScale[1];
+
+    if (m_vertexBuffer->Open(0, columns * rows, 1, 0) == 1) {
+        int vertexSize = m_vertexBuffer->GetVertexSize();
+        char *vertex = (char *)m_vertexBuffer->GetVector(0);
+        int normalOffset = m_vertexBuffer->GetNormalOffset();
+        int colourOffset = m_vertexBuffer->GetColourOffset();
+        int uvOffset = m_vertexBuffer->GetTextureCoordsOffset();
+        int vOffset = uvOffset + 4;
+        cBGRA colour;
+        colour.r = FloatToInt(__min(1.0f, m_init.m_materialProps.props.m_colour10.r) * 255.0f);
+        colour.g = FloatToInt(__min(1.0f, m_init.m_materialProps.props.m_colour10.g) * 255.0f);
+        colour.b = FloatToInt(__min(1.0f, m_init.m_materialProps.props.m_colour10.b) * 255.0f);
+
+        Vector position;
+        position.z = m_length * -0.5f;
+        float v = 0.0f;
+        int row = 0;
+        int nextRow = rowStep;
+        do {
+            position.x = left;
+            float u = 0.0f;
+            int column = step;
+            float height = m_cells[row].h;
+            do {
+                position.y = height;
+                height = m_cells[row + column].h;
+                Vector normal;
+                normal.x = position.y - height;
+                normal.z = position.y - m_cells[nextRow + column].h;
+                float scale = 1.0f / (float)sqrt(normal.x * normal.x + normal.z * normal.z + 1.0f);
+                normal.x *= scale;
+                normal.y = scale;
+                normal.z *= scale;
+                colour.a = m_reflectTable[FloatToInt(scale * 255.0f)];
+                *(Vector *)vertex = position;
+                *(Vector *)(vertex + normalOffset) = normal;
+                *(cBGRA *)(vertex + colourOffset) = colour;
+                float du = normal.x * -0.05f;
+                *(float *)(vertex + uvOffset) = du + u;
+                float dv = normal.z * -0.05f;
+                *(float *)(vertex + vOffset) = dv + v;
+                vertex += vertexSize;
+                position.x += stepX;
+                u += stepU;
+                column = (column + step) & _unk78;
+            } while (column != step);
+            position.z += stepZ;
+            v += stepV;
+            row = nextRow;
+            nextRow += rowStep;
+            if (nextRow >= m_numCells)
+                nextRow -= m_numCells;
+        } while (row != 0);
+        m_vertexBuffer->Close(1);
+    }
+}
+
 #include "Camera.h"   // gCurrentCamera (cCamera*, 0x00679ef0): m_cullingPlanes @+0x270, cMobilePhysics @+0x58
 
 // 0x004aa730 -- RESOLVED 2026-09-02 (tick 178). Tick 177 left this address-named because the oracle has

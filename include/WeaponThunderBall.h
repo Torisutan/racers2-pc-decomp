@@ -12,6 +12,8 @@ void operator delete(void *p);// 0x004a41b0
 #include "LegoWeapon.h"   // cLegoWeapon base -- ShutDownObject 0x00451be0 (was a local cTBWeaponBaseSD view)   // cLegoWeapon::ShutDownObject 0x00451be0
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 
+#include "Lighting.h"         // sColour
+#include "Textures.h"         // cMaterial
 #include "Maths.h"            // Vector (the aim position copied into +0x218)
 #include "GenMobile.h"        // cGeneralMobile spine -- the REAL base (dtor tail-jmp target 0x004bcea0)
 
@@ -54,11 +56,12 @@ struct cWeaponThunderBall : cLegoWeapon {
     int           m_i1b8;          // +0x1b8  zeroed on activate. TODO
     int           m_hit[8];        // +0x1bc  per-racer "already shocked this discharge" (gpRaceData order)
     cRenderGroup *m_renderGroup;   // +0x1dc  effect render group (ShutDownObject deletes it)
-    char          _pad1e0[0x1e4 - 0x1e0];   // +0x1e0
+    cMaterial    *m_materialData;  // +0x1e0  the record behind m_material, looked up by GenerateVertices [inferred]
     int           m_material;      // +0x1e4
     int           m_texture2;      // +0x1e8
     int           m_texture1;      // +0x1ec
-    char          _pad1f0[0x210 - 0x1f0];   // +0x1f0
+    sColour       m_ambient;       // +0x1f0  the material's first two colour groups at full brightness [inferred]
+    sColour       m_diffuse;       // +0x200
     cBGRA         m_colourA;       // +0x210  the blast ring's inner and
     cBGRA         m_colourB;       // +0x214  outer colour
     Vector        m_centre;        // +0x218  ball centre (snapshotted from the owner's mobile on fire)
@@ -84,7 +87,7 @@ struct cWeaponThunderBall : cLegoWeapon {
     int   GetObjectSize();              // 0x0048e510 (PS2 GetObjectSize; ICF fold w/ cKillSphereSupervisor) return 0x258
     float GetTotalWeaponEffectTime();   // 0x0048e520 (PS2 GetTotalWeaponEffectTime) m_ThunderBuildTime + m_ThunderFireTime
     int   UpdateObject(float dt);       // 0x0048f1d0 (PS2 0x00301890, slot 6)
-    void  GenerateVertices(float radius, int mode);   // 0x0048f850 (PS2 0x003022d0) [declared-only]
+    void  GenerateVertices(float radius, int mode);   // 0x0048f850 (PS2 0x00302210)
     int   RadiusCollisionCheck(int stage, int damage);   // 0x0048f710 (PS2 0x302050)
     void  RenderDirectly(void *ctx);    // 0x0048fc80 (PS2 0x003026f0)
     void  Render();                     // 0x0048fbf0 (PS2 Render__18cWeaponThunderBallFv 0x302670)

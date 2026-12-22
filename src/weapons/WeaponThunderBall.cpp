@@ -3,6 +3,9 @@
 #include "WeaponThunderBall.h"
 #include "LegoRacer.h"   // cLegoRacer::m_mobile (+0x1e8)
 #include "MathsConstants.h"
+#include "Random.h"
+#include "VertexBuffer.h"
+#include <math.h>
 #include "Camera.h"
 #include "ControlGeneric.h"
 #include "EffectsManager.h"
@@ -11,6 +14,13 @@
 
 const float cWeaponThunderBall::m_ThunderBuildTime = 4.5f;   // 0x00533e64
 const float cWeaponThunderBall::m_ThunderFireTime = 0.0f;    // 0x00533e68
+
+// The sphere's resolution. Values from the image; names [inferred].
+static const int SphereSlices = 16;            // 0x00533e6c
+static const int SphereStacks = 16;            // 0x00533e70
+static const int SphereVertices = (SphereSlices + 1) * (SphereStacks + 1);   // 0x00533e7c
+static const float SphereSliceU = 1.0f / (SphereSlices + 1);   // 0x00533e80
+static const float SphereStackV = 1.0f / (SphereStacks + 1);   // 0x00533e84
 
 // The sphere's step around (a sixteenth of a full turn) and down (a sixteenth of a half turn). Names [inferred].
 static float SphereSliceAngle = (PI + PI) * 0.0625f;   // 0x00576f20
@@ -146,6 +156,74 @@ void cWeaponThunderBall::UseWeapon()
 
 extern "C" double sqrt(double);
 #pragma intrinsic(sqrt)
+
+// cWeaponThunderBall::GenerateVertices(float, int)  (OG 0x0048f850, 0x39d; PS2 GenerateVertices__18cWeaponThunderBallFfi
+// 0x00302210) -- fade the material with the brightness, then write the sphere: mode 0 builds it, with normals and texture
+// coordinates; mode 1 moves the points in and out by up to a sixteenth of the radius, in a wave that jumps at random from
+// row to row; mode 2 puts them all on the radius.
+void cWeaponThunderBall::GenerateVertices(float radius, int mode)
+{
+    int stack;
+    int slice;
+    cVertexBuffer *vertices = m_renderGroup->fc;
+    m_materialData = gpRenderer->GetMaterial(m_material);
+    sColour colour = m_ambient;
+    colour *= m_brightness;
+    m_materialData->props.m_colour0 = colour;
+    colour = m_diffuse;
+    colour *= m_brightness;
+    m_materialData->props.m_colour10 = colour;
+    if (vertices->Open(0, SphereVertices, 1, 0) == 1) {
+        vertices->SetVertex(0);
+        if (mode == 0) {
+            float v = 0.0f;
+            for (stack = 0; stack <= SphereStacks; stack++) {
+                float ring = (float)sin(stack * SphereStackAngle) * radius;
+                float down = (float)stack;
+                float u = 0.0f;
+                for (slice = 0; slice <= SphereSlices; slice++) {
+                    float angle = slice * SphereSliceAngle;
+                    Vector position;
+                    position.x = (float)sin(angle) * ring;
+                    position.y = -(float)cos(down * SphereStackAngle) * radius;
+                    position.z = -((float)cos(angle) * ring);
+                    vertices->SetVector(position);
+                    position.Normalise();
+                    vertices->SetNormal(position);
+                    vertices->SetTextureCoord(0, cTextureUV(u, v));
+                    vertices->SetNextVertex();
+                    u += SphereSliceU;
+                }
+                v += SphereStackV;
+            }
+        } else {
+            float depth = radius * 0.0625f;
+            float depthStep = depth * 0.03125f;
+            int wave = m_i1b8;
+            for (stack = 0; stack <= SphereStacks; stack++) {
+                wave &= 15;
+                int last = stack == 16 ? m_i1b8 : wave;
+                int pole = stack == 0 || stack == 16;
+                for (slice = 0; slice <= SphereSlices; slice++) {
+                    int step = slice == 16 || pole ? last : wave;
+                    if (step >= 8)
+                        step = 16 - step;
+                    Vector position = *vertices->GetNormal();
+                    float scale = mode == 2 ? radius : radius - depth + step * depthStep;
+                    position *= scale;
+                    vertices->SetVector(position);
+                    vertices->SetNextVertex();
+                    wave = (wave + 1) & 15;
+                }
+                wave += cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandInt() & 7;
+            }
+            m_i1b8++;
+            if (m_i1b8 > 16)
+                m_i1b8 = 0;
+        }
+        vertices->Close(1);
+    }
+}
 
 // cWeaponThunderBall::RadiusCollisionCheck(int, int)  (OG 0x0048f710, 0x134; PS2
 // RadiusCollisionCheck__18cWeaponThunderBallFii 0x302050) -- body-confirmed.

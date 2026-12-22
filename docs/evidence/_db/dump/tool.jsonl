@@ -119,6 +119,7 @@
 ["init_shape_census.py", "What ARE the remaining unrowed dynamic initializers, by SHAPE?", "suspect", null, null, "reads status.json"]
 ["init_sinitcobject.py", "THE SELF-NAMING INITIALIZER: `sInitCObject{int, String24(\"\"), String24(NAME)}` + `mov ecx,RECV`.", "suspect", null, null, ""]
 ["init_size_tiling.py", "THE EXACT-SIZE TILING: what a body WRITES, measured to the byte, against the oracle. (t1145)", "suspect", null, null, ""]
+["inline_plan.py", "inline_plan.py - which calls VC6 expands inline in a function, and the budget that decided each one.", "validated", null, null, ""]
 ["journal.py", "journal.py - the project's machine-written work log + open-items list (replaces hand-written handoffs).", "suspect", null, null, ""]
 ["jumptable.py", "Inline switch jump tables: render them as checkable DATA lines instead of junk instructions.", "suspect", null, null, ""]
 ["keyword_mismatch.py", "Find types declared `struct` in one file and `class` in another.", "suspect", null, null, ""]
