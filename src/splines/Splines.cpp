@@ -81,8 +81,8 @@ cSpline::cSpline(sInitSpline *init)
     : cObject(7, init, 0), m_sections(0), m_closed(init->closed), m_numSections(init->numSections),
       m_tension(init->tension), m_model(0)
 {
-    m_unk70 = -1;
-    m_unk6c = -1;
+    m_cachedSteps = -1;
+    m_cachedSection = -1;
     m_sections = new cSplSection[m_numSections];
     m_cubic = new cCubicSpline(3, m_tension);
     for (int i = 0; i < m_numSections; i++)
@@ -106,8 +106,8 @@ void cSpline::InitialiseObject()
     for (int i = 0; i < m_numSections; i++)
         m_sections[i] = ((sInitSpline *)m_objInit)->sections[i];
     CalculateSplineLength();
-    m_unk70 = -1;
-    m_unk6c = -1;
+    m_cachedSteps = -1;
+    m_cachedSection = -1;
 }
 
 // PC 0x004d15e0, PAL 0x0021ad20.
@@ -716,4 +716,73 @@ void cSpline::GetNormal(Vector &out, int section, float t) const
     AddScaled(out, m_sections[section].b, w1);
     AddScaled(out, m_sections[next].b, w2);
     AddScaled(out, m_sections[afterNext].b, w3);
+}
+
+// The length of section `section` from `start` to `end` (0 to 1). (PC 0x004d1aa0, PAL 0x0021b1d0)
+float cSpline::CalculateCurveLength(int section, float end, float start, int cacheLength)
+{
+    if (end == 0.0f) {
+        if (cacheLength)
+            m_sections[section].m_length = 0.0f;
+        return 0.0f;
+    }
+    if (section != m_cachedSection)
+        m_cachedSteps = -1;
+    m_cachedSection = section;
+
+    Vector origin = m_sections[section].a;
+    int next = section + 1;
+    if (next >= m_numSections) {
+        if (m_closed)
+            next = 0;
+        else
+            next = m_numSections - 1;
+    }
+    if (next == section) {
+        if (cacheLength)
+            m_sections[section].m_length = 0.0f;
+        return 0.0f;
+    }
+    if (m_sections[section].m_straight) {
+        Vector line = m_sections[next].a;
+        line -= origin;
+        line *= end;
+        float length = line.GetLength();
+        if (cacheLength)
+            m_sections[section].m_length = length;
+        return length;
+    }
+
+    Vector last = origin;
+    float length = 0.0f;
+    const float numSteps = 16.0f;
+    static float Stepper = 1.0f / numSteps;
+    int inside = 1;
+    float t = start;
+    for (int i = 0; t < end; i++) {
+        t += Stepper;
+        if (t > end) {
+            t = end;
+            inside = 0;
+        }
+        if (i <= m_cachedSteps && inside) {
+            length += m_cachedLengths[i];
+            last = m_cachedPoints[i];
+        } else {
+            Vector point;
+            GetPoint(point, section, t);
+            Vector step(point.x - last.x, point.y - last.y, point.z - last.z);
+            float distance = step.GetLength();
+            length += distance;
+            last = point;
+            if (inside) {
+                m_cachedPoints[i] = point;
+                m_cachedLengths[i] = distance;
+                m_cachedSteps = i;
+            }
+        }
+    }
+    if (cacheLength)
+        m_sections[section].m_length = length;
+    return length;
 }

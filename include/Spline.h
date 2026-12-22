@@ -69,9 +69,11 @@ struct cSpline : cObject {
     float        m_tension;       // +0x64  handed to the cCubicSpline ctor (0x004d0c80)
     float        m_length;        // +0x68  cached total arc length (ReCalculateSplineLength publishes it;
                                   //        cSplineSkeleton / cCinematicSpline read it)
-    int          m_unk6c;         // +0x6c  the ctor sets -1 (TODO)
-    int          m_unk70;         // +0x70  the ctor sets -1 (TODO)
-    char         m_unk74[0x100];  // +0x74  not touched by the ctor (TODO)
+    int          m_cachedSection; // +0x6c  the section the cache below belongs to, -1 = none [inferred name]
+    int          m_cachedSteps;   // +0x70  the last step in the cache, -1 = none [inferred name]
+    // CalculateCurveLength 0x004d1aa0 walks a section in steps of 1/16 and keeps every point and distance. [inferred names]
+    Vector       m_cachedPoints[16];   // +0x74
+    float        m_cachedLengths[16];  // +0x134
     cCubicSpline *m_cubic;        // +0x174 the basis the ctor allocates [inferred name]
     class cModel *m_model;        // +0x178 the preview model MakeModel fills [inferred name]
 };
