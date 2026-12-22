@@ -44,7 +44,8 @@ struct sPhysicalSurfaceProps {
     unsigned short m_rest : 14;    //       bits 2..15, seeded 0
     // The seeding is an INLINE DEFAULT CTOR: written as plain assignments in the caller VC6 folds the three
     // bitfield stores into one immediate; through the ctor it keeps retail's read-modify-write.
-    sPhysicalSurfaceProps() : m_f00(1.0f), m_f04(0.0f), m_magnitude(0.0f), m_colour(0), m_surfaceId(0)
+    // The colour takes four zeros: cLegoWheel::UpdatePhysics 0x0044b534 pushes them for the call of 0x0044bda0.
+    sPhysicalSurfaceProps() : m_f00(1.0f), m_f04(0.0f), m_magnitude(0.0f), m_colour(0, 0, 0, 0), m_surfaceId(0)
     {
         m_bit0 = 0;
         m_bit1 = 1;

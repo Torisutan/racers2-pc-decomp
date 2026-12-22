@@ -164,7 +164,7 @@ int cLegoWheel::PreparePhysics()
 }
 
 // PC 0x0044b3d0, PAL 0x003528f0. Resolve the suspension load and tyre slip at the wheel's contact.
-// Not matched (60.3 %). Retail calls the four-channel cBGRA constructor (0x0044bda0) and, inside the first two
+// Not matched (59.4 %). Retail calls the four-channel cBGRA constructor (0x0044bda0) and, inside the first two
 // GetLength() calls, Vector::Dot (0x00431ef0); here VC6 has inline budget left and expands all three.
 int cLegoWheel::UpdatePhysics()
 {

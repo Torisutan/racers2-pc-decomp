@@ -213,15 +213,6 @@ void cCheckPoint::ShutDownObject()
 }
 
 // The PC plane and edge expressions are inline and add the x/y terms before z.
-static inline Vector Difference(const Vector &a, const Vector &b)
-{
-    Vector result = a;
-    result.x -= b.x;
-    result.y -= b.y;
-    result.z -= b.z;
-    return result;
-}
-
 static inline float Dot(const Vector &a, const Vector &b)
 {
     float sum = b.x * a.x + b.y * a.y;
@@ -229,48 +220,41 @@ static inline float Dot(const Vector &a, const Vector &b)
     return sum;
 }
 
-static inline Vector Cross(const Vector &a, const Vector &b)
+// [inferred] Retail calls Vector::operator-= and Vector::Dot out of line for this first test only, which VC6 does
+// when they sit inside another inline (its calls get a small share of the inline budget).
+static inline float DistanceSquared(const Vector &a, const Vector &b)
 {
-    return Vector(a.y * b.z - a.z * b.y,
-                  a.z * b.x - a.x * b.z,
-                  a.x * b.y - a.y * b.x);
+    Vector offset = a;
+    offset -= b;
+    return offset.Dot(offset);
 }
 
+// Not matched (97.1 %): operand order in the dot products and in the halfway point.
 // 0x004bbb70 (PAL 0x00264510). Also reports distance when the radius test misses.
 int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo *info, float, float &distanceSquared)
 {
     cGeneralMobile *mobile = info->m_mobile;
-    {
-        Vector offset;
-        offset = *mobile->m_physics->GetPosition();
-        offset -= m_polygon.centre;
-        const float distance = offset.Dot(offset);
-        distanceSquared = distance;
-        if (distance > m_radius * m_radius)
-            return 0;
-    }
+    const float distance = DistanceSquared(*mobile->m_physics->GetPosition(), m_polygon.centre);
+    distanceSquared = distance;
+    if (distance > m_radius * m_radius)
+        return 0;
 
-    const Vector previousPosition = info->m_lastPos;
-    const Vector current = *mobile->m_physics->GetPosition();
-    Vector point = m_polygon.centre;
-    point.x -= previousPosition.x;
-    point.y -= previousPosition.y;
-    point.z -= previousPosition.z;
+    Vector previousPosition;
+    previousPosition = info->m_lastPos;
+    Vector current;
+    current = *mobile->m_physics->GetPosition();
+    Vector point;
+    point = m_polygon.centre;
+    point -= previousPosition;
     const float from = Dot(point, m_polygon.normal);
     point = m_polygon.centre;
-    point.x -= current.x;
-    point.y -= current.y;
-    point.z -= current.z;
+    point -= current;
     const float to = Dot(point, m_polygon.normal);
     if (from == 0.0f) {
         if (to == 0.0f) {
             point = previousPosition;
-            point.x += current.x;
-            point.y += current.y;
-            point.z += current.z;
-            point.x *= 0.5f;
-            point.y *= 0.5f;
-            point.z *= 0.5f;
+            point += current;
+            point *= 0.5f;
         } else {
             point = previousPosition;
         }
@@ -279,26 +263,29 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo *info, float, flo
     } else {
         if (((from >= 0.0f || to <= 0.0f) && (from <= 0.0f || to >= 0.0f)))
             return 0;
-        const Vector travel = Difference(current, previousPosition);
+        Vector travel;
+        travel = current;
+        travel -= previousPosition;
         const float fraction = from / Dot(travel, m_polygon.normal);
-        point.x = previousPosition.x + travel.x * fraction;
-        point.y = previousPosition.y + travel.y * fraction;
-        point.z = previousPosition.z + travel.z * fraction;
+        point = previousPosition;
+        point.AddScaled(fraction, travel);
     }
 
     const int vertexCount = m_polygon.vertexCount;
-    if (vertexCount > 0) {
-        const Vector *previous = &m_polygon.vertices[vertexCount - 1];
-        const Vector *vertex = m_polygon.vertices;
-        int i = 0;
-        do {
-            const Vector a = Difference(*previous, point);
-            const Vector b = Difference(*vertex, point);
-            if (Dot(Cross(a, b), m_polygon.normal) < 0.0f)
-                return 0;
-            previous = vertex;
-            ++vertex;
-        } while (++i < vertexCount);
+    const Vector *vertex = m_polygon.vertices;
+    const Vector *previous = &vertex[vertexCount - 1];
+    for (int i = 0; i < vertexCount; ++i, ++vertex) {
+        Vector a;
+        a = *previous;
+        a -= point;
+        Vector b;
+        b = *vertex;
+        b -= point;
+        Vector normal;
+        normal.CrossProduct(a, b);
+        if (Dot(normal, m_polygon.normal) < 0.0f)
+            return 0;
+        previous = vertex;
     }
     return 1;
 }
