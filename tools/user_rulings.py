@@ -68,6 +68,19 @@ RULINGS = [
             "tools/user_rulings.py": ['"id": "fmemclear-asm-helper"'],
         },
     },
+    {
+        "id": "scsphere-copy-asm",
+        "date": "22.12.2026 (\"if evidence points, yes\")",
+        "ruling": "scSphere::operator= keeps its inline-asm body `mov ecx,5 / mov edi,this / mov esi,other / rep movsd`: "
+                  "scShape::Intersect(scShape*) 0x004f96a0 is byte-identical with it and 37% without. PS2 has a counted "
+                  "five-word loop at the same statement. Fifth approved asm exception; it covers this one operator only. "
+                  "An ebp frame alone is no evidence for asm in the other sc* rows: each needs its own proof and ruling.",
+        "pins": {
+            "include/ScSphereCopy.h": ["__asm", "mov   ecx, 5", "rep   movsd"],
+            "tools/audit_no_asm_raw.py": ["'include/ScSphereCopy.h':"],
+            "tools/user_rulings.py": ['"id": "scsphere-copy-asm"'],
+        },
+    },
 ]
 
 

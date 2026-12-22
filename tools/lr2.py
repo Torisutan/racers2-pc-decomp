@@ -22,6 +22,7 @@ WRITE (agents)
   release <target> --agent A
   ledger-set <addr> [--state S --src P --backend B --flags F --golden G --ps2-name N --owner O --match TEXT]  (DONE needs BYTE-OK)
   row-split <addr> --at A --name N --evidence E   split a row whose span swallows a separate function (retail-checked)
+  row-merge <addr> --absorb A --evidence E        join a row with the one starting at its end (undoes a wrong cut)
   row-add <addr> --size S --name N --evidence E   add an IDENTIFIED row for a body no row owns (retail-checked)
   row-resize <addr> --size S --evidence E         correct a wrong pc_size of a row that is not DONE (retail-checked)
   cpp-status <Name.cpp> open|complete|platform|vendored|inlined --note "..."
@@ -478,6 +479,38 @@ def cmd_row_split(a):
     print(f'SPLIT {h(pc)}: head size 0x{head:x}, new row {tkey} size 0x{tail:x} ({a.name}); run: python tools/lr2db.py sync')
 
 
+def cmd_row_merge(a):
+    """Undo a wrong cut: join a row and the row that starts exactly at its end into one (the reverse of row-split). Both
+    must be IDENTIFIED; the absorbed row may own no PS2 twin, source or golden. ledger_merge never applies upstream
+    deletions, so every collaborator runs the same command once."""
+    import check_staged_sizes as CSS
+    pc, at = addr(a.addr), addr(a.absorb)
+    if len(a.evidence.strip()) < 20:
+        raise SystemExit('REFUSED: give the evidence in --evidence (at least a sentence)')
+    con = rw()
+    got = [con.execute('SELECT key, size, state, ps2, src, golden FROM fn WHERE pc=?', (x,)).fetchall() for x in (pc, at)]
+    if [len(g) for g in got] != [1, 1]:
+        raise SystemExit(f'REFUSED: need exactly one row at {h(pc)} and one at {h(at)}')
+    (key, size, state, _, _, golden), (tkey, tsize, tstate, tps2, tsrc, tgold) = got[0][0], got[1][0]
+    if state != 'IDENTIFIED' or tstate != 'IDENTIFIED' or golden:
+        raise SystemExit(f'REFUSED: both rows must be IDENTIFIED without a golden (are {state}, {tstate})')
+    if tps2 or tsrc or tgold:
+        raise SystemExit(f'REFUSED: {h(at)} owns a PS2 twin, source or golden')
+    if pc + (size or 0) != at or not tsize:
+        raise SystemExit(f'REFUSED: {h(at)} does not start at the end of {h(pc)} ({h(pc + (size or 0))})')
+    end, oc = at + tsize, CSS.Oracle()
+    if oc.terminator(end)[0] in ('noterm', 'uncl') or oc.boundary(end)[0] == 'other':
+        raise SystemExit(f'REFUSED: no function end at {h(end)}')
+    new = end - pc
+    with con:
+        con.execute('DELETE FROM fn_field WHERE key=?', (tkey,))
+        con.execute('DELETE FROM fn WHERE key=?', (tkey,))
+        con.execute('UPDATE fn SET size=? WHERE key=?', (new, key))
+        con.execute('INSERT OR REPLACE INTO fn_field VALUES(?,?,?)', (key, 'pc_size', json.dumps(f'0x{new:x}')))
+        con.execute("INSERT OR REPLACE INTO db_info VALUES('db_dirty','1')")
+    print(f'MERGED {h(at)} into {h(pc)}: size 0x{size:x} -> 0x{new:x} ({a.evidence}); run: python tools/lr2db.py sync')
+
+
 def check_extent(con, pc, size):
     """Shared guards of row-add/row-resize, all on the retail image: decoding from pc must reach pc+size exactly on
     instruction boundaries, a terminator must end there, only alignment padding or a new row may follow, and the
@@ -612,6 +645,8 @@ def main():
     p = sp.add_parser('row-add'); p.add_argument('addr'); p.add_argument('--size', required=True)
     p.add_argument('--name', required=True); p.add_argument('--owner', default=''); p.add_argument('--evidence', required=True)
     p.set_defaults(f=cmd_row_add)
+    p = sp.add_parser('row-merge'); p.add_argument('addr'); p.add_argument('--absorb', required=True)
+    p.add_argument('--evidence', required=True); p.set_defaults(f=cmd_row_merge)
     p = sp.add_parser('row-resize'); p.add_argument('addr'); p.add_argument('--size', required=True)
     p.add_argument('--evidence', required=True); p.set_defaults(f=cmd_row_resize)
     p = sp.add_parser('cpp-status'); p.add_argument('cpp')
