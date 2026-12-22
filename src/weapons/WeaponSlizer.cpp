@@ -38,6 +38,8 @@ static const float SlizerSlowdownTime = SLIZER_FLIGHT_TIME * 0.8f;            //
 static const float SlizerSlowdownRate = 1.0f / SlizerSlowdownTime;            // 0x00576488
 static const float SlizerLaunchImpulse = SLIZER_TOP_SPEED * 30.0f;            // 0x00576210
 
+const float SLIZER_ARM_TIME = 1.0f;                                           // 0x00533be0 [inferred]
+
 // cWeaponSlizer::cWeaponSlizer(sInitWeaponSlizer*)  (OG 0x0048b850, 0x68 bytes; PS2 0x002fb550) -- the loop is the
 // compiler's construction of the 64 trail quads in m_segments.
 cWeaponSlizer::cWeaponSlizer(sInitWeaponSlizer *init) : cLegoWeapon(init)
@@ -719,4 +721,66 @@ void cWeaponSlizer::DeactivateWeapon()
     cLegoWeapon::DeactivateWeapon();
     FreeTrailParticles();
     m_sndFly->StopSound();
+}
+
+#include <math.h>   // sinf / cosf, expanded in place
+
+// [inferred] Same helper as in CheckPoint.cpp: the OG copies the first point out before it subtracts.
+static inline float DistanceSquared(const Vector &a, const Vector &b)
+{
+    Vector gap = a;
+    gap -= b;
+    float distance = gap.GetLengthSquared();
+    return distance;
+}
+
+// cWeaponSlizer::UpdateObject(float)  (OG 0x0048c060, 0x2d9; PS2 0x002fc0d0, slot 6) -- hold the disk until the fire button
+// is let go, or for SLIZER_ARM_TIME at most. In flight, spin it round the normal of the ground, which its up axis follows,
+// slow it down, and end it when its time is up or it is too far from the racer.
+int cWeaponSlizer::UpdateObject(float dt)
+{
+    int active = cLegoWeapon::UpdateObject(dt);
+    switch (state) {
+    case 5:
+        m_flightTime += dt;
+        if (!(m_target->GetControlData(0)->m_buttons[1] & 8) || m_flightTime > SLIZER_ARM_TIME)
+            Launch();
+        return 1;
+    case 4: {
+        m_spinTime += dt;
+        if (m_spinTime > SLIZER_SPIN_TIME)
+            m_spinTime -= SLIZER_SPIN_TIME;
+        m_spinAngle = m_spinTime * SlizerSpinRate * 2.0f * PI;
+
+        m_v1b0.x += (m_sensorHit.x - m_v1b0.x) * dt * 10.0f;
+        m_v1b0.y += (m_sensorHit.y - m_v1b0.y) * dt * 10.0f;
+        m_v1b0.z += (m_sensorHit.z - m_v1b0.z) * dt * 10.0f;
+        m_v1b0.Normalise();
+
+        Vector spin((float)sin(m_spinAngle), 0.0f, (float)cos(m_spinAngle));
+        Vector side;
+        side.CrossProduct(m_v1b0, spin);
+        side.Normalise();
+        Vector ahead;
+        ahead.CrossProduct(side, m_v1b0);
+        Matrix rotation;
+        rotation.SetColumn(0, side);
+        rotation.SetColumn(1, m_v1b0);
+        rotation.SetColumn(2, ahead);
+        Quaternion orientation;
+        orientation = rotation;
+        SetOrientation(orientation);
+        UpdateTrail(dt);
+
+        m_flightTime += dt;
+        if (m_flightTime > SLIZER_FLIGHT_TIME)
+            DeactivateWeapon();
+        if (DistanceSquared(*GetPosition(), *m_target->m_mobile->GetPosition()) > 1000.0f * 1000.0f)
+            DeactivateWeapon();
+        float time = m_flightTime < SlizerSlowdownTime ? m_flightTime : SlizerSlowdownTime;
+        m_spring = SLIZER_TOP_SPEED - time * SlizerSlowdownRate * SlizerSpeedDrop;
+        return 1;
+    }
+    }
+    return active;
 }

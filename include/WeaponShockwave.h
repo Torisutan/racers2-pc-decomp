@@ -134,6 +134,7 @@ struct cWeaponShockwave : cLegoWeapon {
     // 0x0048a2b0, 0x39 bytes. ORACLE-ATTESTED: DeactivateWeapon__16cWeaponShockwaveFv (PS2 0x002e5fc0).
     // Set the @+8 shutdown bit, run the cLegoWeapon base deactivate, then stop the particle sub-object @+0x194.
     void  DeactivateWeapon();           // 0x0048a2b0
+    int   UpdateObject(float dt);       // 0x0048a2f0 (PS2 0x002e6060) slot 6
     void  Render();                     // 0x0048a650 — draw the six ring segments, then the particle sub-effect
     // 0x0048ada0 (PS2 CalculateRingColour__16cWeaponShockwaveFf @0x2e6e10); result comes back in st(0).
     float CalculateRingColour(float radius);

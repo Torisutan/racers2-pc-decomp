@@ -577,3 +577,80 @@ int cShockwaveParticles::Update(float time, float totalTime)
     }
     return 1;
 }
+
+#include "GameControl.h"      // gTheGameManager
+#include "EffectsManager.h"   // cEffectsManager::camShaker / explosion
+#include "CameraShaker.h"     // cEffectCameraShaker::StartGlobalShake
+#include "Explosion.h"        // cExplosionManager
+
+// cWeaponShockwave::UpdateObject(float)  (OG 0x0048a2f0, 0x359; PS2 0x002e6060, slot 6) -- once fired: lay the rings out
+// round the racer (1), draw them in faster and faster while the particles gather (2), then blow, and shock the other cars
+// again and again until the fire time is over (3).
+int cWeaponShockwave::UpdateObject(float dt)
+{
+    int active = cLegoWeapon::UpdateObject(dt);
+    if (state >= 5) {
+    Vector place = m_target->m_mobile->m_renderObject->m_position;
+    int i;
+    switch (f188) {
+    case 3:
+        for (i = 0; i < 6; i++) {
+            m_ringPhase[i] += (i & 1) ? 1 : -1;
+            if (m_ringRadius[i] > 5.0f)
+                m_ringRadius[i] -= m_f6a0;
+        }
+        m_f6a0 *= 1.01f;
+        if (m_shockCount < 8) {
+            if (m_shockCount == 2)
+                m_sound[2]->StartSound();
+            m_f6a8 += dt;
+            if (m_f6a8 >= ShockInterval) {
+                ShockThemCars();
+                m_f6a8 -= ShockInterval;
+            }
+        }
+        m_f6a4 += dt;
+        if (m_f6a4 >= m_ShockFireTime)
+            DeactivateWeapon();
+        break;
+    case 2:
+        m_f6a4 += dt;
+        for (i = 0; i < 6; i++) {
+            m_ringPhase[i] += (i & 1) ? 1 : -1;
+            if (m_f6a4 < m_ShockBuildTime * 0.7f) {
+                m_ringRadius[i] -= m_f6a0;
+                if (m_ringRadius[i] < 5.0f)
+                    m_ringRadius[i] += 60.0f;
+            } else if (m_ringRadius[i] > 5.0f) {
+                m_ringRadius[i] -= m_f6a0;
+            }
+        }
+        m_f6a0 *= 1.01f;
+        m_particles.Update(m_f6a4, m_ShockBuildTime);
+        if (m_f6a4 >= m_ShockBuildTime) {
+            f188 = 3;
+            m_f6a4 = 0.0f;
+            gTheGameManager.m_effectsMgr->camShaker->StartGlobalShake(m_ShockFireTime, 10.0f, 0);
+            const Vector *axis = &m_target->m_mobile->m_renderObject->m_position;
+            gTheGameManager.m_effectsMgr->explosion->InitiateBlastRing(Vector(0.0f, 1.0f, 0.0f), 2.5f, 15.0f, 3.0f, 0.01f,
+                cBGRA(0xffffff00), cBGRA(0xffff4000), axis);
+            gTheGameManager.m_effectsMgr->explosion->InitiateScreenFlash(cBGRA(0xffffff00), &place, 2.0f, 500.0f);
+            m_particles.Shutdown();
+            m_sound[1]->StartSound();
+        }
+        break;
+    case 1:
+        for (i = 0; i < 6; i++) {
+            m_ringRadius[i] = i * 10.0f + 80.0f;
+            m_ringPhase[i] = 0;
+        }
+        m_f6a0 = 0.75f;
+        m_particles.Initialise(dt, m_ShockBuildTime);
+        m_particles.Update(0.0f, m_ShockBuildTime);
+        f188 = 2;
+        break;
+    }
+    return 1;
+    }
+    return active;
+}
