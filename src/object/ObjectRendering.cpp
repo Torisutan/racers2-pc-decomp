@@ -1,4 +1,6 @@
+#include "Object.h"
 #include "ObjectList.h"   // cObjectList spine; GetNumWorldCameras() @0x004ab1c0 / GetWorldCamera(int) @0x004ab220
+#include "MobilePhysics.h"
 #include "Camera.h"
 #include "RenderObject.h"
 #include "TerrainOcclusion.h"
@@ -136,6 +138,38 @@ int cObjectList::GetNumWorldCameras()
 // Slot 12 is named Render (2026-12-11); it was the placeholder objSlot12 until then.
 
 #include "Object.h"   // cObject + IsVisible() 0x004aa540 -- ObjectList.h only forward-declares it
+
+// cObjectList::MoveRenderObjectsToSubFrame(float)  (OG 0x004aa7b0, 0x12d; PS2 0x00218c30) -- place every render object
+// between its last two physics steps. An object that has just woken up is shown where it is now.
+void cObjectList::MoveRenderObjectsToSubFrame(float subFrame)
+{
+    int whole = 0;
+    if (subFrame == 0.0f)
+        whole = 1;
+    cObject **list = MainpPhysicalList;
+    for (unsigned int i = NumPhysicalObjects; i > 0; i--, list++) {
+        cObject *object = *list;
+        cAtomPhysics *physics = object->m_physics;
+        if (physics != 0 && !(object->m_control.sleepRender | object->m_control.editorSleepAll)) {
+            Vector oldPos;
+            Quaternion oldQuat;
+            physics->GetOldPQ(oldPos, oldQuat);
+            if (object->m_control.flag25) {
+                object->m_control.SetFlag25(0);
+                object->StoreSubFrameState(*physics->GetPosition(), *physics->GetQuaternion());
+                physics->StoreOldPQ();
+            } else if (whole) {
+                object->StoreSubFrameState(*physics->GetPosition(), *physics->GetQuaternion());
+            } else {
+                Vector pos;
+                pos.LinearInterpolation(oldPos, *physics->GetPosition(), subFrame);
+                Quaternion quat;
+                quat.LinearInterpolatation(oldQuat, *physics->GetQuaternion(), subFrame);
+                object->StoreSubFrameState(pos, quat);
+            }
+        }
+    }
+}
 
 // cObject::Render()  (OG 0x004aa790, 0x1d = 13 insns, no padding -- pc_size CONFIRMED by byte
 // accounting; vtable slot 12 = Render).

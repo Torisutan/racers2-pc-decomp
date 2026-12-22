@@ -174,6 +174,14 @@ struct cObject {
                 }
             }
 
+            // [inferred] name: the same setter for the wake request. cObjectList::MoveRenderObjectsToSubFrame 0x004aa7b0 tests
+            // the bit, then runs the setter, which tests it again (PS2 0x00218c30 shows both tests too).
+            void SetFlag25(int value)
+            {
+                if (flag25 != (unsigned int)value)
+                    flag25 = value;
+            }
+
             // [inferred] name: the same setter for bit 1, inlined after the two above in DeactivateWeapon.
             void SetFlag1(int value)
             {

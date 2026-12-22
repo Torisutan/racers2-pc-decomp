@@ -34,7 +34,7 @@ struct cSpinner : cObject {
     float      m_slidePos;          // +0x80  distance along sInitSpinner::slideDir
     Vector     m_slideOrigin;       // +0x84  where the parent stood at the start
     cSpinner(sInitSpinner &init);   // 0x004d73f0 (PS2 0x002fe5c0)
-    void InitialiseObject();        // 0x004d7510 (slot 4; PS2 0x002fe760) [declared-only]
+    void InitialiseObject();        // 0x004d7510 (slot 4; PS2 0x002fe760)
     int  UpdateObject(float dt);    // 0x004d7680 (slot 6; PS2 0x002feaa0)
     void ShutDownObject();          // 0x004ba270 (slot 7) tail-call the cObject base teardown
     // 0x004d7460 [declared-only; the definition lives in this TU's own gap, not yet reconstructed].

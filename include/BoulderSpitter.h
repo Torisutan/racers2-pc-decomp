@@ -35,6 +35,7 @@ struct cBoulderSpitter : cObject {
     // cRenderer tracks at +0x4d0, scale the spawn rate at +0xb4 by 5/n. Then the cObject base init and
     // zero the two timers at +0xb8/+0xbc.
     void InitialiseObject();
+    int  UpdateObject(float dt);  // 0x0046f840 (slot 6; PS2 0x0036c6a0)
     void ShutDownObject();       // 0x0046fa20 (slot 7): base teardown + delete cached model @+0xc0
 };
 typedef char cBoulderSpitter_size_0xc4[(sizeof(cBoulderSpitter) == 0xc4) ? 1 : -1];

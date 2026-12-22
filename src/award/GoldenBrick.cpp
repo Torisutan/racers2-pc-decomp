@@ -311,6 +311,33 @@ void cGoldenBrick::Render()
     }
 }
 
+// cGoldenBrick::RenderDirectly(void*)  (OG 0x0043bee0, 0x180; PS2 0x00352040) -- the sparkles, faded in and out along a sine.
+// The first live one sets the texture and size for all.
+void cGoldenBrick::RenderDirectly(void *ctx)
+{
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
+    cParticle **p = m_particles;
+    int i;
+    for (i = 0; i < m_numParticles; i++, p++) {
+        if (*p != 0) {
+            cParticle *particle = *p;
+            float a = particle->m_f38;
+            float b = particle->m_size;
+            gpRenderer->SetupParticleRendering(particle->m_tex.m_handle, particle->m_mode, a, b);
+            break;
+        }
+    }
+    for (; i < m_numParticles; i++, p++) {
+        if (*p != 0 && (*p)->m_age > 0) {
+            cBGRA tint = (*p)->m_colour;
+            tint *= SineLut(((*p)->m_age >> 16) & 0xff);
+            (*p)->m_tint = tint;
+            gpRenderer->RenderParticle(**p);
+        }
+    }
+    gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);
+}
+
 // cGoldenBrick::RenderShard(const Vector&,const Quaternion&,cModel*)  (OG 0x0043c060, 0x9b; PS2 0x003522d0) --
 // draw one piece of the brick through the shard render object.
 void cGoldenBrick::RenderShard(const Vector &pos, const Quaternion &orientation, cModel *model)

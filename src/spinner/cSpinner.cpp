@@ -99,6 +99,42 @@ static inline void Scale(Vector &out, float scale)
     out.z *= scale;
 }
 
+// cSpinner::InitialiseObject()  (OG 0x004d7510, 0x169; PS2 0x002fe760) -- hold the parent still, take the spin from the
+// spawn record and, when it also asks for a slide, move the parent to where the slide starts.
+// Residual: the OG loads the vtable for SetPosition later (instruction order only).
+void cSpinner::InitialiseObject()
+{
+    cObject::InitialiseObject();
+    if (m_objParent)
+        m_objParent->m_physics->SetImmobile(1);
+    m_spinValue = ((sInitSpinner *)m_objInit)->speed;
+    m_axis = ((sInitSpinner *)m_objInit)->axis;
+    CalculateRotationQuat();
+    if (((sInitSpinner *)m_objInit)->slideRange < 1e-6f || ((sInitSpinner *)m_objInit)->slideSpeed < 1e-6f || ((sInitSpinner *)m_objInit)->slideDir.x * ((sInitSpinner *)m_objInit)->slideDir.x + ((sInitSpinner *)m_objInit)->slideDir.y * ((sInitSpinner *)m_objInit)->slideDir.y + ((sInitSpinner *)m_objInit)->slideDir.z * ((sInitSpinner *)m_objInit)->slideDir.z < 1e-7f)
+        m_slideSign = 0;
+    else
+        m_slideSign = 1;
+    if (m_slideSign) {
+        m_slidePos = ((sInitSpinner *)m_objInit)->slideStart;
+        if (m_slidePos > ((sInitSpinner *)m_objInit)->slideRange)
+            m_slidePos = ((sInitSpinner *)m_objInit)->slideRange;
+        if (m_objParent) {
+            cAtomPhysics *physics = m_objParent->m_physics;
+            if (physics) {
+                Vector *position = physics->GetPosition();
+                m_slideOrigin = *position;
+                Vector start = *position;
+                const Vector &dir = ((sInitSpinner *)m_objInit)->slideDir;
+                float distance = m_slidePos;
+                start.x += dir.x * distance;
+                start.y += dir.y * distance;
+                start.z += dir.z * distance;
+                physics->SetPosition(start);
+            }
+        }
+    }
+}
+
 // cSpinner::UpdateObject(float)  (OG 0x004d7680, 0x1af bytes; PS2 0x002feaa0) -- turn the parent by this step's
 // rotation, slide it back and forth, and give a mobile parent the matching velocities.
 int cSpinner::UpdateObject(float dt)

@@ -60,6 +60,7 @@ struct cGoldenBrick : cGeneralStatic {
     void ShutDownObject();                  // 0x0043b8c0 (slot 7 teardown)
     int  UpdateObject(float dt);            // 0x0043b980 (PS2 0x00351890, slot 6)
     void Render();                          // 0x0043bce0 (PS2 0x00351d90, slot 12)
+    void RenderDirectly(void *ctx);         // 0x0043bee0 (PS2 0x00352040, slot 13)
     void RenderShard(const Vector &pos, const Quaternion &orientation, cModel *model);  // 0x0043c060 (PS2 0x003522d0)
     int  PreventCollisionImpulse(cCollisionInfo *info);   // 0x0043c100 (PS2 0x003523a0, secondary slot 13)
     void CalculateRotationQuat(Quaternion &quat, const Vector &axis, float angle);   // 0x0043c1a0 (PS2 0x003525d0)

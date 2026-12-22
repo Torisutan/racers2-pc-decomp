@@ -52,6 +52,7 @@ public:
     // ObjectList.h includer dir was re-gated.
     int   GetNumWorldCameras();                         // 0x004ab1c0
     void *GetWorldCamera(int i);                        // 0x004ab220
+    void MoveRenderObjectsToSubFrame(float subFrame);   // 0x004aa7b0 (PS2 0x00218c30; Object Rendering.cpp)
     void AddObjectToList(const cObject *obj);           // FUN_004a3290 (PS2 0x2167b0)
     void PrepareFrameObjects();                         // FUN_004a3580 [inferred, PC-factored] (AppMainLoop: EditorRefresh)
     void ReInitialiseAllObjects();                      // FUN_004a35f0 (PS2 0x216c20)

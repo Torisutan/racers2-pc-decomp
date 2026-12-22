@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **57.2 %** of game code bytes `#################.............`  
-Byte-identical: **79.4 %** of game functions `########################......`
+Byte-identical: **57.3 %** of game code bytes `#################.............`  
+Byte-identical: **79.5 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,732 (79.4 %) | 604,572 (57.2 %) |
-| Reimplemented, accepted near-match | 110 | 33,221 |
+| Byte-identical with the original | 5,734 (79.5 %) | 605,257 (57.3 %) |
+| Reimplemented, accepted near-match | 111 | 33,582 |
 | Written, not yet byte-identical | 160 | 169,755 |
-| Not yet written | 1,213 | 249,078 |
+| Not yet written | 1,210 | 248,032 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -52,7 +52,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |
 | `src/animhandler/AnimHandler.cpp` | 9/9 | 100.0 % |
 | `src/award/AwardDisplay.cpp` | 14/14 | 100.0 % |
-| `src/award/GoldenBrick.cpp` | 28/29 | 73.9 % |
+| `src/award/GoldenBrick.cpp` | 29/30 | 76.8 % |
 | `src/battle/BattleControl.cpp` | 23/24 | 92.2 % |
 | `src/bodyparts/MinifigBodyparts.cpp` | 27/27 | 100.0 % |
 | `src/bonusgame/AdventurersBonusGame.cpp` | 14/14 | 100.0 % |
@@ -209,7 +209,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/nvr/NVRsystem.cpp` | 8/8 | 100.0 % |
 | `src/object/AppMainLoop.cpp` | 2/2 | 100.0 % |
 | `src/object/ObjectControl.cpp` | 26/28 | 91.3 % |
-| `src/object/ObjectRendering.cpp` | 6/8 | 77.9 % |
+| `src/object/ObjectRendering.cpp` | 7/9 | 83.7 % |
 | `src/object/TimeController.cpp` | 1/1 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 56/56 | 100.0 % |
 | `src/overlaytextures/OverlayTextures.cpp` | 30/36 | 42.0 % |
@@ -271,7 +271,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/sound/StreamingSFX.cpp` | 12/12 | 100.0 % |
 | `src/sound/cSound.cpp` | 5/5 | 100.0 % |
 | `src/specialchars/SpecialChars.cpp` | 13/15 | 80.8 % |
-| `src/spinner/cSpinner.cpp` | 9/9 | 100.0 % |
+| `src/spinner/cSpinner.cpp` | 9/10 | 68.6 % |
 | `src/splinelinker/SplineLinker.cpp` | 13/13 | 100.0 % |
 | `src/splines/SplineDefaults.cpp` | 8/8 | 100.0 % |
 | `src/splines/Splines.cpp` | 26/28 | 51.9 % |

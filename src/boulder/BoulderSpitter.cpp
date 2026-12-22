@@ -1,10 +1,15 @@
 // Boulder Spitter.cpp — cBoulderSpitter object-registry factory. PS2 twin Boulder Spitter.cpp. Backend base.
 
 #include "BoulderSpitter.h"
+#include "GameControl.h"
+#include "EffectsManager.h"
+#include "Explosion.h"
+#include "Random.h"
+#include "MobilePhysics.h"
+#include <math.h>
 #include "MathsConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
-inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 // cBoulderSpitter::cBoulderSpitter(sInitBoulderSpitter &)  (PC 0x0046f740) -- the copy is built empty first.
 #pragma auto_inline(off)
@@ -55,6 +60,36 @@ void cBoulderSpitter::InitialiseObject()
     cObject::InitialiseObject();   // 0x004a2f10
     m_timer = 0;
     m_nextSpawn = 0;
+}
+
+// [inferred] The whole-number twin of cRandomWrapper::GetCriticalRandFloat: 0 while the race's random stream is off.
+static inline unsigned int CriticalRandInt(cRandomWrapper *random)
+{
+    if (random->m_randomEnabled == 0)
+        return 0;
+    return random->b0.Rand();
+}
+
+// cBoulderSpitter::UpdateObject(float)  (OG 0x0046f840, 0x1d8; PS2 0x0036c6a0) -- when the time is up, throw a boulder at a
+// random spot in the circle around the target and draw the time to the next one (one in four follows after half a second).
+// OPEN (90%): the OG loads the scale of each draw before it tests whether the stream is on.
+int cBoulderSpitter::UpdateObject(float dt)
+{
+    m_timer += cAtomPhysics::PhysicsDeltaMS;
+    if (m_timer >= m_nextSpawn && cRandomWrapper::GetRandomWrapper()->m_randomEnabled) {
+        m_timer -= m_nextSpawn;
+        if ((CriticalRandInt(cRandomWrapper::GetRandomWrapper()) & 3) == 0)
+            m_nextSpawn = 500.0f;
+        else
+            m_nextSpawn = ((m_init.m_spawnInterval) * cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() + m_init.m_spawnInterval * 0.5f) * 1000.0f;
+        float angle = (PI + PI) * cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat();
+        float radius = (m_init.m_unk50[0]) * cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat();
+        Vector pos = m_init.m_direction;
+        pos.x += radius * (float)sin(angle);
+        pos.z += radius * (float)cos(angle);
+        gTheGameManager.m_effectsMgr->explosion->InitiateVolanicBoulder(pos, m_init.m_unk50[1], m_init.m_unk50[2], m_model);
+    }
+    return 0;
 }
 
 // cBoulderSpitter::ShutDownObject()  (OG 0x0046fa20, 0x25 bytes; slot 7; PS2 0x0036c950) — run the cObject
