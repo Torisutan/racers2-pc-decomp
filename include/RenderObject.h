@@ -128,4 +128,33 @@ struct cBoundingBox {
 };
 typedef char _chk_bbox_size[(sizeof(cBoundingBox) == 0x74) ? 1 : -1];
 
+// A header inline: LR2.MAP lists it as multidef (Models.cpp, Render Object.cpp), and the PC cRenderObject::SetPosition
+// 0x004a9d90 and SetOrientation 0x004a9ff0 expand it.
+// PC 0x004a8ed0, PAL 0x0020be90: classify the horizontal proportions of all
+// eight corners. Both versions retain all six bounds, although only X/Z enter
+// the final ratio test. The integer-limit constants round identically to float.
+inline void cBoundingBox::CalculateCircular()
+{
+    m_unk60 = 1;
+    Vector low(2147483647.0f, 2147483647.0f, 2147483647.0f);
+    Vector high(-2147483647.0f, -2147483647.0f, -2147483647.0f);
+    for (int i = 0; i < 8; ++i) {
+        if (low.x > m_corners[i].x) low.x = m_corners[i].x;
+        if (low.y > m_corners[i].y) low.y = m_corners[i].y;
+        if (low.z > m_corners[i].z) low.z = m_corners[i].z;
+        if (high.x < m_corners[i].x) high.x = m_corners[i].x;
+        if (high.y < m_corners[i].y) high.y = m_corners[i].y;
+        if (high.z < m_corners[i].z) high.z = m_corners[i].z;
+    }
+    float width = high.x - low.x;
+    float depth = high.z - low.z;
+    if (width < depth) {
+        if (depth > 0.0f && width / depth > 0.5f)
+            m_unk60 = 0;
+    } else {
+        if (width > 0.0f && depth / width > 0.5f)
+            m_unk60 = 0;
+    }
+}
+
 #endif // LR2_RENDEROBJECT_H

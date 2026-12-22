@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **65.4 %** of game code bytes `####################..........`  
+Byte-identical: **65.1 %** of game code bytes `####################..........`  
 Byte-identical: **83.2 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,003 (83.2 %) | 690,568 (65.4 %) |
-| Reimplemented, accepted near-match | 70 | 52,307 |
-| Written, not yet byte-identical | 107 | 125,308 |
-| Not yet written | 1,035 | 188,443 |
+| Byte-identical with the original | 6,002 (83.2 %) | 688,225 (65.1 %) |
+| Reimplemented, accepted near-match | 73 | 54,115 |
+| Written, not yet byte-identical | 108 | 127,651 |
+| Not yet written | 1,032 | 186,635 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -168,7 +168,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/leaguetracks/LeagueTracks.cpp` | 13/13 | 100.0 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 33/33 | 100.0 % |
 | `src/legocheats/LegoCheats.cpp` | 13/13 | 100.0 % |
-| `src/legomechracer/LegoMechRacer.cpp` | 40/40 | 100.0 % |
+| `src/legomechracer/LegoMechRacer.cpp` | 39/40 | 54.7 % |
 | `src/legomessages/LegoObjectMessages.cpp` | 28/28 | 100.0 % |
 | `src/legonormalracer/LegoNormalRacer.cpp` | 34/34 | 100.0 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
@@ -250,7 +250,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/render/Rendering.cpp` | 140/148 | 82.3 % |
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
 | `src/render/VertexBuffers.cpp` | 32/32 | 100.0 % |
-| `src/renderobject/RenderObject.cpp` | 13/14 | 77.9 % |
+| `src/renderobject/RenderObject.cpp` | 13/16 | 34.5 % |
 | `src/reverb/cReverbArea.cpp` | 43/43 | 100.0 % |
 | `src/scfileread/scFileRead.cpp` | 8/8 | 100.0 % |
 | `src/scfilewrite/scFileWrite.cpp` | 8/8 | 100.0 % |
@@ -285,7 +285,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/spinner/cSpinner.cpp` | 9/10 | 68.6 % |
 | `src/splinelinker/SplineLinker.cpp` | 13/13 | 100.0 % |
 | `src/splines/SplineDefaults.cpp` | 8/8 | 100.0 % |
-| `src/splines/Splines.cpp` | 27/28 | 74.8 % |
+| `src/splines/Splines.cpp` | 27/29 | 68.9 % |
 | `src/splineskeleton/SplineSkeleton.cpp` | 13/13 | 100.0 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 9/9 | 100.0 % |
 | `src/story/StoryControl.cpp` | 68/68 | 100.0 % |

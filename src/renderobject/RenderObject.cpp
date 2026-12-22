@@ -257,3 +257,55 @@ void cRenderObject::ChangeDetailLevel(int level)
         cRenderObject::DefaultFadeFront = (float)(level * 300 - 2250);
     cRenderObject::DefaultFadeBack = cRenderObject::DefaultFadeFront + 50.0f;
 }
+
+// cRenderObject::SetPosition(const Vector &)  (OG 0x004a9d90, 0x25c; PS2 0x0020d530) -- set the place and move the world-space box with it.
+void cRenderObject::SetPosition(const Vector &pos)
+{
+    m_position = pos;
+    cBoundingBox *box = m_bbox;
+    if (box != 0) {
+        const cBoundingBox *modelBox = m_model->m_boundingBox;
+        Vector *corner = box->m_corners;
+        Matrix rotation;
+        rotation = m_orientation;
+        for (int i = 0; i < 8; i++) {
+            *corner = modelBox->m_corners[i];
+            *corner *= rotation;
+            *corner += m_position;
+            corner++;
+        }
+        box->m_centre = box->m_corners[6];
+        box->m_centre -= box->m_corners[1];
+        box->m_centre *= 0.5f;
+        box->m_centre += box->m_corners[1];
+        float radius = modelBox->m_unk70;
+        box->m_unk70 = radius;
+        box->CalculateCircular();
+    }
+}
+
+// cRenderObject::SetOrientation(const Quaternion &)  (OG 0x004a9ff0, 0x268; PS2 0x0020d6e0) -- set the turn and move the world-space box with it.
+void cRenderObject::SetOrientation(const Quaternion &rot)
+{
+    m_orientation = rot;
+    cBoundingBox *box = m_bbox;
+    if (box != 0) {
+        const cBoundingBox *modelBox = m_model->m_boundingBox;
+        Vector *corner = box->m_corners;
+        Matrix rotation;
+        rotation = m_orientation;
+        for (int i = 0; i < 8; i++) {
+            *corner = modelBox->m_corners[i];
+            *corner *= rotation;
+            *corner += m_position;
+            corner++;
+        }
+        box->m_centre = box->m_corners[6];
+        box->m_centre -= box->m_corners[1];
+        box->m_centre *= 0.5f;
+        box->m_centre += box->m_corners[1];
+        float radius = modelBox->m_unk70;
+        box->m_unk70 = radius;
+        box->CalculateCircular();
+    }
+}

@@ -667,3 +667,53 @@ void cSpline::AddVerticesForCrossSection(int &idx, const Vector &pos, const Vect
     m_model->DetailLevel(0).groups->fc->AddVertices(vb, idx);
     idx += 8;
 }
+
+// The normal at `t`, not of unit length: the same blend as GetPoint. (PC 0x004d1390, PAL 0x0021aa10)
+void cSpline::GetNormal(Vector &out, int section, float t) const
+{
+    int next = section + 1;
+    if (next >= m_numSections) {
+        if (m_closed)
+            next = 0;
+        else
+            next = m_numSections - 1;
+    }
+    if (m_sections[section].m_straight) {
+        out = m_sections[next].b;
+        Subtract(out, m_sections[section].b);
+        Scale(out, t);
+        out += m_sections[section].b;
+        return;
+    }
+
+    int previous;
+    if (section > 0)
+        previous = section - 1;
+    else if (m_closed)
+        previous = m_numSections - 1;
+    else
+        previous = 0;
+    int afterNext = next + 1;
+    if (afterNext >= m_numSections) {
+        if (m_closed)
+            afterNext = 0;
+        else
+            afterNext = m_numSections - 1;
+    }
+
+    float w0 = m_cubic->m_basis[0][0];
+    float w1 = m_cubic->m_basis[1][0];
+    float w2 = m_cubic->m_basis[2][0];
+    float w3 = m_cubic->m_basis[3][0];
+    float t2 = t * t;
+    float t3 = t2 * t;
+    w0 += m_cubic->m_basis[0][3] * t3 + m_cubic->m_basis[0][2] * t2 + m_cubic->m_basis[0][1] * t;
+    w1 += m_cubic->m_basis[1][3] * t3 + m_cubic->m_basis[1][2] * t2 + m_cubic->m_basis[1][1] * t;
+    w2 += m_cubic->m_basis[2][3] * t3 + m_cubic->m_basis[2][2] * t2 + m_cubic->m_basis[2][1] * t;
+    w3 += m_cubic->m_basis[3][3] * t3 + m_cubic->m_basis[3][2] * t2 + m_cubic->m_basis[3][1] * t;
+    out = m_sections[previous].b;
+    Scale(out, w0);
+    AddScaled(out, m_sections[section].b, w1);
+    AddScaled(out, m_sections[next].b, w2);
+    AddScaled(out, m_sections[afterNext].b, w3);
+}
