@@ -6,6 +6,7 @@
 #include "Maths.h"             // Vector (the query ctors take one by const reference)
 #include "FMemset.h"           // fmemset — the ctors clear the whole 0x34-byte record
 #include "MathsConstants.h"
+#include "CollisionSystem.h"   // cCollisionObject
 
 // scPartitionerInfo::Disable()  (OG 0x004fb690, 0x4a bytes) — unregister from the partitioner (static
 // via the grid, mobile via sweep-and-prune), clear the cached partition state @+0xc..+0x30, and mark
@@ -93,21 +94,15 @@ scPartitionerInfo::~scPartitionerInfo()
     Disable();
 }
 
-// scPartitionerInfo::CalculateBoundingSquare()  (OG 0x004fb6e0, 0x2f bytes) — recompute the X/Z extents from the
-// owner's centre +/- its radius. PC-only out-of-line helper; PS2 inlines this into both Enable and Update.
-// LOAD-BEARING OPERAND ORDER: the mins are spelled `centre - r` and the maxes `r + centre`. That
-// asymmetry is not cosmetic — the sphere-query ctor at 0x004fb610 independently compiles to the same
-// asymmetry, so both came from one source idiom. Reads x and z only, skipping y.
+// scPartitionerInfo::CalculateBoundingSquare()  (OG 0x004fb6e0, 0x2f bytes) -- the X/Z extents from the owner's
+// position and radius. PS2 inlines this into both Enable and Update. The radius comes through GetRadius(): retail
+// loads it before the position in all four sums.
 void scPartitionerInfo::CalculateBoundingSquare()
 {
-    // cCollisionObject is a declared-only view (no data members), so the owner's fields are reached by
-    // offset rather than by inventing members on a spine struct: its first word is the shape/shell
-    // pointer, whose +0x1c is the bounding radius; the owner's own +0x04/+0x0c are centre x and z.
-    const char *obj = (const char *)owner;
-    minX = *(const float *)(obj + 0x04) - *(const float *)(*(const char **)obj + 0x1c);
-    minZ = *(const float *)(obj + 0x0c) - *(const float *)(*(const char **)obj + 0x1c);
-    maxX = *(const float *)(*(const char **)obj + 0x1c) + *(const float *)(obj + 0x04);
-    maxZ = *(const float *)(*(const char **)obj + 0x1c) + *(const float *)(obj + 0x0c);
+    minX = owner->m_physics.pos.x - owner->GetRadius();
+    minZ = owner->m_physics.pos.z - owner->GetRadius();
+    maxX = owner->m_physics.pos.x + owner->GetRadius();
+    maxZ = owner->m_physics.pos.z + owner->GetRadius();
 }
 
 // scPartitionerInfo::Update()  (OG 0x004fb7a0, 0x2a bytes) — if registered, recompute bounds and hand the

@@ -596,7 +596,7 @@ void cStartLights::Render()
         return;
     if (!IsSphereInside(gCurrentCamera->m_cullingPlanes, &m_particles[0]->m_pos, 10.0f))
         return;
-    gpRenderer->device->DrawBatch(4, 0, this, key);
+    gpRenderer->AddSorted(4, 0, this, key);
 }
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)

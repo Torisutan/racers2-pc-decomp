@@ -38,37 +38,33 @@ extern "C" int Atoi_0051a19b(const char *s);          // FUN_0051a19b (string->i
 // FUN_004b4a80 -- read the value that follows `arg` on the command line into `out` (max outsize-1
 // chars + NUL). Skips one leading space, honours a single pair of double-quotes (so a quoted value may
 // contain spaces), and stops at the first unquoted space/quote or the end of the command line.
-// FUNCTIONAL FLOOR (~60% skel / 76% CF, REIMPLEMENTED): behaviourally exact, but the two interleaved
-// inline `strlen` intrinsics (repne scasb) + the quote/space parse loop create register pressure MSVC
-// allocates differently from this source shape (ebx/edx/ecx roles + strlen-result arithmetic order).
-// Not source-steerable without heavy contortion.
 int CmdLine_GetArgValue(char *arg, char *out, int outsize)
 {
     char *end = gWindowsInfo.commandLine + strlen(gWindowsInfo.commandLine);
     int i = 0;
-    char *hit = CmdLine_FindArg(gWindowsInfo.commandLine, arg);
-    if (hit == 0)
+    int quoted = 0;
+    char *p = CmdLine_FindArg(gWindowsInfo.commandLine, arg);
+    if (p == 0)
         return 0;
-    char *v = hit + strlen(arg);
-    if (v < end) {
-        if (*v == ' ')
-            v++;
-        bool quoted = (*v == '"');
-        if (quoted)
-            v++;
-        if (v < end) {
-            while (i < outsize - 1) {
-                char c = *v;
-                if (c == '"')
-                    quoted = !quoted;
-                if (!quoted && (c == ' ' || c == '"'))
-                    break;
-                out[i] = c;
-                i++;
-                v++;
-                if (end <= v)
-                    break;
-            }
+    p += strlen(arg);
+    if (p < end) {
+        if (*p == ' ')
+            p++;
+        if (*p == '"') {
+            p++;
+            quoted = 1;
+        }
+        while (p < end) {
+            if (i >= outsize - 1)
+                break;
+            char c = *p;
+            if (c == '"')
+                quoted = !quoted;
+            if (!quoted && (c == ' ' || c == '"'))
+                break;
+            out[i] = c;
+            i++;
+            p++;
         }
     }
     out[i] = 0;
@@ -76,22 +72,13 @@ int CmdLine_GetArgValue(char *arg, char *out, int outsize)
 }
 
 // FUN_004b4b30 -- read `arg`'s value and parse the first run of digits in it as an integer.
-// **TWO LOAD-BEARING SHAPES HERE — DO NOT "SIMPLIFY" EITHER (measured 24m, base):**
-//  1. The digit test MUST be written `>= 0x30 && <= 0x39`, not `> 0x2f && < 0x3a`. VC6 preserves the
-//     written constant, so the latter emits `cmp al,47`/`cmp al,58` against the OG's `cmp al,48`/`cmp al,57`.
-//     Costs 10.4 skeleton / 12.5 CF.
-//  2. The success path MUST be the `!= 0` if-body with `return 0;` as the tail, not an `== 0` early return.
-//     The OG branches `jz`; the early-return form emits `jnz`. Costs a further 12.5 skeleton / 25.0 CF.
-// Together: 51.7/CF 62.5 (both wrong) -> 74.6/CF 100.0 (both right).
-// Residual is the scan-pointer register: the OG parks it in esi (with the matching `push esi`), VC6 uses
-// ecx via `lea ecx,[esp]`. Not source-steerable.
 int CmdLine_GetArgInt(char *arg)
 {
     char buf[16];
+    unsigned char *p = (unsigned char *)buf;
     if (CmdLine_GetArgValue(arg, buf, 0x10) != 0) {
-        unsigned char *p = (unsigned char *)buf;
         do {
-            if (*p >= 0x30 && *p <= 0x39)
+            if (*p >= '0' && *p <= '9')
                 break;
             p++;
         } while (p < (unsigned char *)&buf[15]);

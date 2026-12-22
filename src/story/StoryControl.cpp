@@ -38,18 +38,20 @@ void cGoldenBrickAwards::Reset()
 }
 
 // cGoldenBrickAwards::HasGoldenBrickRace(int,int) const  (OG FUN_00410d70, 27B)  PS2 0x34c0b0
-// FUNCTIONAL FLOOR (~94%): the OG emits a redundant `movsx eax,al` between the `sar` and `and 1` (a
-// no-op sign-extend the vendored VC6 backends all optimize away). The bit result is identical.
+// The test of one bit with return 1 / return 0 is what gives retail's `movsx eax,al` before the mask.
 int cGoldenBrickAwards::HasGoldenBrickRace(int track, int slot) const
 {
-    return (m_race >> (slot - 1 + track * 4)) & 1;
+    if ((m_race >> (slot - 1 + track * 4)) & 1)
+        return 1;
+    return 0;
 }
 
 // cGoldenBrickAwards::HasGoldenBrickHidden(int,int) const  (OG FUN_00410dc0, 29B)  PS2 0x34c0d0
-// FUNCTIONAL FLOOR (~95%): same redundant single-bit `movsx eax,al` floor as HasGoldenBrickRace.
 int cGoldenBrickAwards::HasGoldenBrickHidden(int track, int slot) const
 {
-    return (char)(m_hidden >> (slot + track * 3)) & 1;
+    if ((m_hidden >> (slot + track * 3)) & 1)
+        return 1;
+    return 0;
 }
 
 // cGoldenBrickAwards::AwardGoldenBrickRace(int,int)  (OG FUN_00410d40, 41B)
@@ -154,10 +156,11 @@ int cCarUpgradeAwards::GetCarUpgradeFromWorld(int world) const
 }
 
 // cCarUpgradeAwards::HasCarUpgrade(int) const  (OG FUN_00410e70, 23B)  PS2 0x34c160
-// FUNCTIONAL FLOOR (~93%): redundant `movsx eax,al` between `sar` and `and 1` the backends elide.
 int cCarUpgradeAwards::HasCarUpgrade(int type) const
 {
-    return (m_bits >> (type * 5 + 4)) & 1;
+    if ((m_bits >> (type * 5 + 4)) & 1)
+        return 1;
+    return 0;
 }
 
 // cCarUpgradeAwards::HasCarUpgradeForWorld(int) const  (OG FUN_00410eb0, 35B)  PS2 0x34c190

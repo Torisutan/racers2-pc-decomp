@@ -24,12 +24,6 @@ char *BuildCurveFormat()
 }
 
 extern "C" char           gFmtSpec;    // DAT @0x0054b0fc (format-spec / GUID)
-extern "C" float          gAxisScale;  // DAT @0x0053165c (axis range scale const)
-extern "C" float          gClampHi;    // DAT @0x00536e6c
-extern "C" float          gScaleC;     // DAT @0x00532c1c
-extern "C" float          gC533c9c;    // DAT @0x00533c9c
-extern "C" float          gC531678;    // DAT @0x00531678
-extern "C" float          gC5314b4;    // DAT @0x005314b4
 
 // ---- Button builder (OG FUN_004ecbe0, 0x004ecbe0, 400B; [inferred]) ----
 // The effect, its condition and the direction lie one behind the other in one static block. `coefficient` is the strength
@@ -110,347 +104,201 @@ DIEFFECT *BuildPovFormat(int axes, float coefficient)
 }
 
 // ---- Scaled builder (OG FUN_004ed030, 0x004ed030, 531B; [inferred]) ----
-// Adds a two-sided FP clamp of p2 into [g_one52f2d0, gClampHi] whose result stays live on the x87
-// stack across the divide (FDIV ST0,ST1), then obj[3]=round((g_one52f2d0/clamped)*gScaleC*gAxisScale),
-// obj[0]=round(p3*gAxisScale). FP tail kept in one __asm block to reproduce the x87 stack usage.
-extern "C" DIEFFECT          *gScaledBuf;   // PTR @0x0054b124
-extern "C" int            gScaledInit;  // DAT @0x0054b128
-extern "C" unsigned char  gScaledGuard; // DAT @0x006e4569
-extern "C" int           *gScaledObj;   // DAT @0x006e4638
-extern "C" int           *gScaledObj2;  // DAT @0x006e462c
-
-char *BuildScaledFormat(int kind, float p2, float p3)
+// A periodic effect: `frequency` in Hz, held between 1 and 300, and `magnitude`, 0 to 1.
+DIEFFECT *BuildScaledFormat(int axes, float frequency, float magnitude)
 {
-    if ((gScaledGuard & 1) == 0) {
-        gScaledGuard |= 1;
-        gScaledObj = (int *)&gScaledBuf[1];
+    static BYTE memory[sizeof(DIEFFECT) + sizeof(DIPERIODIC) + 3 * sizeof(LONG)];
+    static DIEFFECT *effect = (DIEFFECT *)memory;
+    static int firstCall = 1;
+    static DIPERIODIC *periodic = (DIPERIODIC *)(effect + 1);
+    static LONG *direction = (LONG *)(periodic + 1);
+    if (firstCall != 0) {
+        firstCall = 0;
+        fmemclear(effect, sizeof(DIEFFECT));
+        effect->dwSize = sizeof(DIEFFECT);
+        effect->dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
+        effect->dwDuration = INFINITE;
+        effect->dwSamplePeriod = 0;
+        effect->dwGain = DI_FFNOMINALMAX;
+        effect->dwTriggerButton = DIEB_NOTRIGGER;
+        effect->dwTriggerRepeatInterval = 0;
+        effect->rglDirection = direction;
+        effect->rgdwAxes = (DWORD *)&gFmtSpec;
+        effect->cAxes = axes;
+        effect->lpEnvelope = 0;
+        effect->dwStartDelay = 0;
+        effect->lpvTypeSpecificParams = periodic;
+        effect->cbTypeSpecificParams = sizeof(DIPERIODIC);
+        direction[0] = direction[1] = direction[2] = 1;
+        fmemset(periodic, 0, sizeof(DIPERIODIC));
+        periodic->dwPeriod = 0;
+        periodic->dwMagnitude = 0;
+        periodic->lOffset = 0;
+        periodic->dwPhase = 0;
     }
-    if ((gScaledGuard & 2) == 0) {
-        gScaledGuard |= 2;
-        gScaledObj2 = gScaledObj + 4;
-    }
-    if (gScaledInit != 0) {
-        gScaledInit = 0;
-        __asm {
-            mov edx, 0x38
-            mov eax, 0
-            mov ecx, edx
-            mov edi, gScaledBuf
-            shr ecx, 2
-            jecxz zd
-            rep stosd
-        zd:
-            mov ecx, edx
-            and ecx, 3
-            jz  zb
-            rep stosb
-        zb:
-        }
-        gScaledBuf->dwSize = 0x38;
-        gScaledBuf->dwFlags = 0x12;
-        gScaledBuf->dwDuration = -1;
-        gScaledBuf->dwSamplePeriod = 0;
-        gScaledBuf->dwGain = 10000;
-        gScaledBuf->dwTriggerButton = -1;
-        gScaledBuf->dwTriggerRepeatInterval = 0;
-        gScaledBuf->rglDirection = (LONG *)gScaledObj2;
-        gScaledBuf->rgdwAxes = (DWORD *)&gFmtSpec;
-        gScaledBuf->cAxes = kind;
-        gScaledBuf->lpEnvelope = 0;
-        gScaledBuf->dwStartDelay = 0;
-        gScaledBuf->lpvTypeSpecificParams = gScaledObj;
-        gScaledBuf->cbTypeSpecificParams = 0x10;
-        gScaledObj2[2] = 1;
-        gScaledObj2[1] = 1;
-        gScaledObj2[0] = 1;
-        fmemset(gScaledObj, 0, 0x10);
-        gScaledObj[3] = 0;
-        gScaledObj[0] = 0;
-        gScaledObj[1] = 0;
-        gScaledObj[2] = 0;
-    }
-    // FP clamp: assign fVar1 in each branch (no upfront init) so p2 loads once and stays on the x87
-    // stack, compared with non-popping fcom. Inlined FloatToInt -> pure-C scheduling interleaves pop-esi.
-    float fVar1 = p2;
-    if (fVar1 > gClampHi)
-        fVar1 = gClampHi;
-    else if (fVar1 < g_one52f2d0)
-        fVar1 = g_one52f2d0;
-    p3 = p3 * gAxisScale;
-    gScaledObj[3] = FloatToInt((g_one52f2d0 / fVar1) * gScaleC * gAxisScale);
-    gScaledObj[0] = FloatToInt(p3);
-    return (char *)gScaledBuf;
+    if (frequency > 300.0f)
+        frequency = 300.0f;
+    else if (frequency < 1.0f)
+        frequency = 1.0f;
+    float period = (1.0f / frequency) * 1000.0f;
+    periodic->dwPeriod = FloatToInt(period * 10000.0f);
+    periodic->dwMagnitude = FloatToInt(magnitude * 10000.0f);
+    return effect;
 }
 
 // ---- Dual builder (OG FUN_004ed250, 0x004ed250, 717B; [inferred]) ----
-// NEAR-MATCH (documented floor) -- same x87 clamp floor class as BuildScaledFormat, but with 3 obj
-// arrays and 5 FP rounds. Reconstructed behaviorally-exact via FloatToInt.
-extern "C" DIEFFECT          *gDualBuf;     // PTR @0x0054b12c
-extern "C" int            gDualInit;    // DAT @0x0054b130
-extern "C" unsigned char  gDualGuard;   // DAT @0x006e45d8 (bits 1,2,4)
-extern "C" int           *gDualObj;     // DAT @0x006e47cc
-extern "C" int           *gDualObj2;    // DAT @0x006e4770
-extern "C" int           *gDualObj3;    // DAT @0x006e45dc
-
-char *BuildDualFormat(int kind, float p2, float p3, float p4)
+// The periodic effect above with an envelope; it lasts `seconds`, fades in over a fifth and out over a third of it.
+DIEFFECT *BuildDualFormat(int axes, float frequency, float magnitude, float seconds)
 {
-    if ((gDualGuard & 1) == 0) {
-        gDualGuard |= 1;
-        gDualObj = (int *)&gDualBuf[1];
+    static BYTE memory[sizeof(DIEFFECT) + sizeof(DIPERIODIC) + sizeof(DIENVELOPE) + 3 * sizeof(LONG)];
+    static DIEFFECT *effect = (DIEFFECT *)memory;
+    static int firstCall = 1;
+    static DIPERIODIC *periodic = (DIPERIODIC *)(effect + 1);
+    static DIENVELOPE *envelope = (DIENVELOPE *)(periodic + 1);
+    static LONG *direction = (LONG *)(envelope + 1);
+    if (firstCall != 0) {
+        firstCall = 0;
+        fmemclear(effect, sizeof(DIEFFECT));
+        effect->dwSize = sizeof(DIEFFECT);
+        effect->dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
+        effect->dwDuration = INFINITE;
+        effect->dwSamplePeriod = 0;
+        effect->dwGain = DI_FFNOMINALMAX;
+        effect->dwTriggerButton = DIEB_NOTRIGGER;
+        effect->dwTriggerRepeatInterval = 0;
+        effect->rglDirection = direction;
+        effect->rgdwAxes = (DWORD *)&gFmtSpec;
+        effect->cAxes = axes;
+        effect->dwStartDelay = 0;
+        effect->lpEnvelope = 0;
+        effect->lpvTypeSpecificParams = periodic;
+        effect->cbTypeSpecificParams = sizeof(DIPERIODIC);
+        direction[0] = direction[1] = direction[2] = 1;
+        fmemset(periodic, 0, sizeof(DIPERIODIC));
+        periodic->dwPeriod = 0;
+        periodic->dwMagnitude = 0;
+        periodic->lOffset = 0;
+        periodic->dwPhase = 0;
+        effect->lpEnvelope = envelope;
+        envelope->dwSize = sizeof(DIENVELOPE);
+        envelope->dwAttackLevel = 100;
+        envelope->dwAttackTime = 100000;
+        envelope->dwFadeTime = 300000;
+        envelope->dwFadeLevel = 100;
     }
-    if ((gDualGuard & 2) == 0) {
-        gDualGuard |= 2;
-        gDualObj2 = gDualObj + 4;
-    }
-    if ((gDualGuard & 4) == 0) {
-        gDualGuard |= 4;
-        gDualObj3 = gDualObj2 + 5;
-    }
-    if (gDualInit != 0) {
-        gDualInit = 0;
-        __asm {
-            mov edx, 0x38
-            mov eax, 0
-            mov ecx, edx
-            mov edi, gDualBuf
-            shr ecx, 2
-            jecxz zd
-            rep stosd
-        zd:
-            mov ecx, edx
-            and ecx, 3
-            jz  zb
-            rep stosb
-        zb:
-        }
-        gDualBuf->dwSize = 0x38;
-        gDualBuf->dwFlags = 0x12;
-        gDualBuf->dwDuration = -1;
-        gDualBuf->dwSamplePeriod = 0;
-        gDualBuf->dwGain = 10000;
-        gDualBuf->dwTriggerButton = -1;
-        gDualBuf->dwTriggerRepeatInterval = 0;
-        gDualBuf->rglDirection = (LONG *)gDualObj3;
-        gDualBuf->rgdwAxes = (DWORD *)&gFmtSpec;
-        gDualBuf->cAxes = kind;
-        gDualBuf->dwStartDelay = 0;
-        gDualBuf->lpEnvelope = 0;
-        gDualBuf->lpvTypeSpecificParams = gDualObj;
-        gDualBuf->cbTypeSpecificParams = 0x10;
-        gDualObj3[2] = 1;
-        gDualObj3[1] = 1;
-        gDualObj3[0] = 1;
-        fmemset(gDualObj, 0, 0x10);
-        gDualObj[3] = 0;
-        gDualObj[0] = 0;
-        gDualObj[1] = 0;
-        gDualObj[2] = 0;
-        gDualBuf->lpEnvelope = (LPDIENVELOPE)gDualObj2;
-        gDualObj2[0] = 0x14;
-        gDualObj2[1] = 100;
-        gDualObj2[2] = 100000;
-        gDualObj2[4] = 300000;
-        gDualObj2[3] = 100;
-    }
-    float fVar1 = p2;
-    if (fVar1 > gClampHi)
-        fVar1 = gClampHi;
-    else if (fVar1 < g_one52f2d0)
-        fVar1 = g_one52f2d0;
-    p3 = p3 * gAxisScale;
-    gDualObj[3] = FloatToInt((g_one52f2d0 / fVar1) * gScaleC * gAxisScale);
-    p4 = p4 * gC533c9c;
-    gDualObj[0] = FloatToInt(p3);
-    fVar1 = p4 * gC531678;
-    gDualBuf->dwDuration = FloatToInt(p4);
-    p4 = p4 * gC5314b4;
-    gDualObj2[2] = FloatToInt(fVar1);
-    gDualObj2[4] = FloatToInt(p4);
-    return (char *)gDualBuf;
+    if (frequency > 300.0f)
+        frequency = 300.0f;
+    else if (frequency < 1.0f)
+        frequency = 1.0f;
+    float period = (1.0f / frequency) * 1000.0f;
+    periodic->dwPeriod = FloatToInt(period * 10000.0f);
+    periodic->dwMagnitude = FloatToInt(magnitude * 10000.0f);
+    float duration = seconds * 1000000.0f;
+    effect->dwDuration = FloatToInt(duration);
+    envelope->dwAttackTime = FloatToInt(duration * 0.2f);
+    envelope->dwFadeTime = FloatToInt(duration * (1.0f / 3.0f));
+    return effect;
 }
 
 // ---- Axis builder (OG FUN_004ec820, 0x004ec820, 555B; [inferred]) ----
-// case0 default; clamps p2/p3 to +/-0.99 (popping fcomp -- NOT the fcom-keep floor) then either a
-// magnitude path (kind!=1: obj = round(sqrt(p2^2+p3^2)*scale), obj2 = rounded components) or a
-// single-axis path (kind==1). Reconstructed via FloatToInt + SqrtF.
-extern "C" DIEFFECT          *gAxisBuf;     // PTR @0x0054b104
-extern "C" int            gAxisInit;    // DAT @0x0054b108
-extern "C" unsigned char  gAxisGuard;   // DAT @0x006e4568
-extern "C" int           *gAxisObj;     // DAT @0x006e456c
-extern "C" int           *gAxisObj2;    // DAT @0x006e46a4
-extern "C" float          gC536e68;     // DAT @0x00536e68
-extern "C" float          gC5309d4;     // DAT @0x005309d4
-
-char *BuildAxisFormat(int kind, float p2, float p3)
+// A constant force in the direction (x, y), each part between -0.99 and 0.99.
+DIEFFECT *BuildAxisFormat(int axes, float x, float y)
 {
-    if ((gAxisGuard & 1) == 0) {
-        gAxisGuard |= 1;
-        gAxisObj = (int *)&gAxisBuf[1];
+    static BYTE memory[sizeof(DIEFFECT) + sizeof(DICONSTANTFORCE) + 3 * sizeof(LONG)];
+    static DIEFFECT *effect = (DIEFFECT *)memory;
+    static int firstCall = 1;
+    static DICONSTANTFORCE *force = (DICONSTANTFORCE *)(effect + 1);
+    static LONG *direction = (LONG *)(force + 1);
+    if (x < -0.99f)
+        x = -0.99f;
+    else if (y > 0.99f)   // sic: retail tests y here
+        x = 0.99f;
+    if (y < -0.99f)
+        y = -0.99f;
+    else if (y > 0.99f)
+        y = 0.99f;
+    if (firstCall != 0) {
+        firstCall = 0;
+        fmemclear(effect, sizeof(DIEFFECT));
+        effect->dwSize = sizeof(DIEFFECT);
+        effect->dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
+        effect->dwDuration = INFINITE;
+        effect->dwSamplePeriod = 0;
+        effect->dwGain = DI_FFNOMINALMAX;
+        effect->dwTriggerButton = DIEB_NOTRIGGER;
+        effect->dwTriggerRepeatInterval = 0;
+        effect->lpEnvelope = 0;
+        effect->dwStartDelay = 0;
+        effect->lpvTypeSpecificParams = force;
+        effect->cbTypeSpecificParams = sizeof(DICONSTANTFORCE);
+        effect->rgdwAxes = (DWORD *)&gFmtSpec;
+        effect->cAxes = 0;
+        effect->rglDirection = direction;
     }
-    if ((gAxisGuard & 2) == 0) {
-        gAxisGuard |= 2;
-        gAxisObj2 = gAxisObj + 1;
+    if (axes == 1) {
+        effect->cAxes = axes;
+        effect->rglDirection[0] = 0;
+        force->lMagnitude = FloatToInt(x * 10000.0f);
+    } else {
+        effect->cAxes = axes;
+        force->lMagnitude = FloatToInt((float)sqrt(x * x + y * y) * 10000.0f);
+        effect->rglDirection[0] = FloatToInt(x * 10000.0f);
+        effect->rglDirection[1] = FloatToInt(y * 10000.0f);
     }
-    if (p2 < gC536e68)
-        p2 = -0.99f;
-    else if (p3 > gC5309d4)
-        p2 = 0.99f;
-    if (p3 < gC536e68)
-        p3 = -0.99f;
-    else if (p3 > gC5309d4)
-        p3 = 0.99f;
-    if (gAxisInit != 0) {
-        gAxisInit = 0;
-        __asm {
-            mov edx, 0x38
-            mov eax, 0
-            mov ecx, edx
-            mov edi, gAxisBuf
-            shr ecx, 2
-            jecxz zd
-            rep stosd
-        zd:
-            mov ecx, edx
-            and ecx, 3
-            jz  zb
-            rep stosb
-        zb:
-        }
-        gAxisBuf->dwSize = 0x38;
-        gAxisBuf->dwFlags = 0x12;
-        gAxisBuf->dwDuration = -1;
-        gAxisBuf->dwSamplePeriod = 0;
-        gAxisBuf->dwGain = 10000;
-        gAxisBuf->dwTriggerButton = -1;
-        gAxisBuf->dwTriggerRepeatInterval = 0;
-        gAxisBuf->lpEnvelope = 0;
-        gAxisBuf->dwStartDelay = 0;
-        gAxisBuf->lpvTypeSpecificParams = gAxisObj;
-        gAxisBuf->cbTypeSpecificParams = 4;
-        gAxisBuf->rgdwAxes = (DWORD *)&gFmtSpec;
-        gAxisBuf->cAxes = 0;
-        gAxisBuf->rglDirection = (LONG *)gAxisObj2;
-    }
-    if (kind == 1) {
-        float t = p2 * gAxisScale;
-        gAxisBuf->cAxes = 1;
-        *gAxisBuf->rglDirection = 0;
-        *gAxisObj = FloatToInt(t);
-        return (char *)gAxisBuf;
-    }
-    gAxisBuf->cAxes = kind;
-    float fVar1 = p2 * gAxisScale;
-    float mag;
-    __asm {
-        fld  p2
-        fmul p2
-        fld  p3
-        fmul p3
-        faddp st(1), st(0)
-        fsqrt
-        fmul gAxisScale
-        fstp mag
-    }
-    *gAxisObj = FloatToInt(mag);
-    p3 = p3 * gAxisScale;
-    gAxisBuf->rglDirection[0] = FloatToInt(fVar1);
-    gAxisBuf->rglDirection[1] = FloatToInt(p3);
-    return (char *)gAxisBuf;
+    return effect;
 }
 
 // ---- Rel builder (OG FUN_004ecd70, 0x004ecd70, 704B; [inferred]) ----
-// Same clamp + magnitude/single-axis FP tail as BuildAxisFormat, with a 3rd obj array (obj3 at
-// buf+0x24) and its own header/obj2 defaults. Same commutative-FP + round-slot floor as axis.
-extern "C" DIEFFECT          *gRelBuf;      // PTR @0x0054b11c
-extern "C" int            gRelInit;     // DAT @0x0054b120
-extern "C" unsigned char  gRelGuard;    // DAT @0x006e469c (bits 1,2,4)
-extern "C" int           *gRelObj;      // DAT @0x006e4564
-extern "C" int           *gRelObj2;     // DAT @0x006e46a0
-extern "C" int           *gRelObj3;     // DAT @0x006e46b0
-
-char *BuildRelFormat(int kind, float p2, float p3)
+// The constant force above as a push of a tenth of a second with an envelope.
+DIEFFECT *BuildRelFormat(int axes, float x, float y)
 {
-    if ((gRelGuard & 1) == 0) {
-        gRelGuard |= 1;
-        gRelObj = (int *)&gRelBuf[1];
+    static BYTE memory[sizeof(DIEFFECT) + sizeof(DICONSTANTFORCE) + sizeof(DIENVELOPE) + 3 * sizeof(LONG)];
+    static DIEFFECT *effect = (DIEFFECT *)memory;
+    static int firstCall = 1;
+    static DICONSTANTFORCE *force = (DICONSTANTFORCE *)(effect + 1);
+    static DIENVELOPE *envelope = (DIENVELOPE *)(force + 1);
+    static LONG *direction = (LONG *)(envelope + 1);
+    if (x < -0.99f)
+        x = -0.99f;
+    else if (y > 0.99f)   // sic: retail tests y here
+        x = 0.99f;
+    if (y < -0.99f)
+        y = -0.99f;
+    else if (y > 0.99f)
+        y = 0.99f;
+    if (firstCall != 0) {
+        firstCall = 0;
+        fmemclear(effect, sizeof(DIEFFECT));
+        effect->dwSize = sizeof(DIEFFECT);
+        effect->dwFlags = DIEFF_CARTESIAN | DIEFF_OBJECTOFFSETS;
+        effect->dwDuration = 100000;
+        effect->dwSamplePeriod = 0;
+        effect->dwGain = DI_FFNOMINALMAX;
+        effect->dwTriggerButton = DIEB_NOTRIGGER;
+        effect->dwTriggerRepeatInterval = 0;
+        effect->lpEnvelope = 0;
+        effect->dwStartDelay = 0;
+        effect->lpvTypeSpecificParams = force;
+        effect->cbTypeSpecificParams = sizeof(DICONSTANTFORCE);
+        effect->rgdwAxes = (DWORD *)&gFmtSpec;
+        effect->cAxes = 0;
+        effect->rglDirection = direction;
+        fmemset(envelope, 0, sizeof(DIENVELOPE));
+        envelope->dwSize = sizeof(DIENVELOPE);
+        envelope->dwAttackLevel = 10000;
+        envelope->dwAttackTime = 100000;
+        envelope->dwFadeTime = 300000;
+        envelope->dwFadeLevel = 100;
     }
-    if ((gRelGuard & 2) == 0) {
-        gRelGuard |= 2;
-        gRelObj2 = gRelObj + 1;
+    if (axes == 1) {
+        effect->cAxes = axes;
+        effect->rglDirection[0] = 0;
+        force->lMagnitude = FloatToInt(x * 10000.0f);
+    } else {
+        effect->cAxes = axes;
+        force->lMagnitude = FloatToInt((float)sqrt(x * x + y * y) * 10000.0f);
+        effect->rglDirection[0] = FloatToInt(x * 10000.0f);
+        effect->rglDirection[1] = FloatToInt(y * 10000.0f);
     }
-    if ((gRelGuard & 4) == 0) {
-        gRelGuard |= 4;
-        gRelObj3 = gRelObj2 + 5;
-    }
-    if (p2 < gC536e68)
-        p2 = -0.99f;
-    else if (p3 > gC5309d4)
-        p2 = 0.99f;
-    if (p3 < gC536e68)
-        p3 = -0.99f;
-    else if (p3 > gC5309d4)
-        p3 = 0.99f;
-    if (gRelInit != 0) {
-        gRelInit = 0;
-        __asm {
-            mov edx, 0x38
-            mov eax, 0
-            mov ecx, edx
-            mov edi, gRelBuf
-            shr ecx, 2
-            jecxz zd
-            rep stosd
-        zd:
-            mov ecx, edx
-            and ecx, 3
-            jz  zb
-            rep stosb
-        zb:
-        }
-        gRelBuf->dwSize = 0x38;
-        gRelBuf->dwFlags = 0x12;
-        gRelBuf->dwDuration = 100000;
-        gRelBuf->dwSamplePeriod = 0;
-        gRelBuf->dwGain = 10000;
-        gRelBuf->dwTriggerButton = -1;
-        gRelBuf->dwTriggerRepeatInterval = 0;
-        gRelBuf->lpEnvelope = 0;
-        gRelBuf->dwStartDelay = 0;
-        gRelBuf->lpvTypeSpecificParams = gRelObj;
-        gRelBuf->cbTypeSpecificParams = 4;
-        gRelBuf->rgdwAxes = (DWORD *)&gFmtSpec;
-        gRelBuf->cAxes = 0;
-        gRelBuf->rglDirection = (LONG *)gRelObj3;
-        fmemset(gRelObj2, 0, 0x14);
-        gRelObj2[0] = 0x14;
-        gRelObj2[1] = 10000;
-        gRelObj2[2] = 100000;
-        gRelObj2[4] = 300000;
-        gRelObj2[3] = 100;
-    }
-    if (kind == 1) {
-        float t = p2 * gAxisScale;
-        gRelBuf->cAxes = 1;
-        *gRelBuf->rglDirection = 0;
-        *gRelObj = FloatToInt(t);
-        return (char *)gRelBuf;
-    }
-    gRelBuf->cAxes = kind;
-    float fVar1 = p2 * gAxisScale;
-    float mag;
-    __asm {
-        fld  p2
-        fmul p2
-        fld  p3
-        fmul p3
-        faddp st(1), st(0)
-        fsqrt
-        fmul gAxisScale
-        fstp mag
-    }
-    *gRelObj = FloatToInt(mag);
-    p3 = p3 * gAxisScale;
-    gRelBuf->rglDirection[0] = FloatToInt(fVar1);
-    gRelBuf->rglDirection[1] = FloatToInt(p3);
-    return (char *)gRelBuf;
+    return effect;
 }

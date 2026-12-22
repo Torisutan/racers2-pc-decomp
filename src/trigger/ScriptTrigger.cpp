@@ -231,15 +231,7 @@ void cScriptTrigger::Render()
         return;
 
     cObject *trig = (cObject *)m_onEnter->GetTriggerObject();
-    Vector *src = trig->m_physics->GetPosition();
-
-    Vector v;
-    // Order MEASURED: `v.y += c` must come AFTER the z copy in the source even though the OG's `fadd`
-    // schedules between the y store and the z load -- moving it up in the source drops 98.1% -> 73.6%
-    // and loses two instructions. VC6 hoists the `fld` and sinks the `fstp` on its own.
-    v.x = src->x;
-    v.y = src->y;
-    v.z = src->z;
+    Vector v = *trig->m_physics->GetPosition();
     v.y += g_three_53325c;
 
     cParticle *marker = cTriggerManager::Instance()->m_marker;

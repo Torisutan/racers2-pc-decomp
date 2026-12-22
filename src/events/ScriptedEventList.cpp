@@ -314,18 +314,13 @@ int cEventList::ProcessStateYesNo(float dt)
 // prompt state: pop the yes/no sub-menu at screen point (0.5, 0.65) with no auto-timeout (all four trailing
 // params = -1), set the state to 3, clear the four result/scratch slots (@+0xa2c..+0xa38), disable force-feedback
 // effects, clear the fast-forward gate (@+0xa10), reset playback speed to 1.0, and stop the NPC-text timer. Superset
-// of EnterSparkyMenuState (shared tail). sPoint stored as raw dword constants (integer MOV, matches OG). PS2 confirmed.
+// of EnterSparkyMenuState (shared tail). PS2 confirmed.
 void cEventList::EnterYesNoState()
 {
-    float pt[2];
-    pt[0] = 0.5f;
-    pt[1] = 0.65f;
-    gTheGameManager.m_secondaryMgr->StartYesNoSubMenu(pt, 0, -1, -1, -1, -1);
+    sPoint position(0.5f, 0.65f);
+    gTheGameManager.m_secondaryMgr->StartYesNoSubMenu(&position, 0, -1, -1, -1, -1);
     m_state = 3;
-    m_yesNo[3] = 0;
-    m_yesNo[2] = 0;
-    m_yesNo[1] = 0;
-    m_yesNo[0] = 0;
+    m_yesNo.Clear();
     cTriggerManager::Instance()->SetFFEffectEnabled(0);
     m_ffState = 0;
     SetSpeed(1.0f);

@@ -40,19 +40,10 @@ void cShootingStars::ShutDownObject()
     cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
-// cShootingStars::Render()  (OG 0x00479a90, 0x29 bytes) -- hand the star batch to the render context.
-//
-// SIZE RE-DERIVED before matching (the row carried a pc_size while ALSO saying the function end was not
-// determined): the body ends on `ret` at 0x00479ab8 with 0x00479ab9 onward as 0x90 padding = exactly 0x29.
-//
-// The idiom is already in the tree -- src/effects/FlameTrail.cpp does the same call with the same mask
-// expression. `dev` is a LOCAL because the OG loads gpRenderer->device ONCE and then uses it four times
-// (field1c, field14, the vtable, and the receiver), which is exactly when a local changes codegen.
-// This one passes mode 5 (FlameTrail passes 4) and does NOT subtract the trailing 1 that FlameTrail does.
+// cShootingStars::Render()  (OG 0x00479a90, 0x29 bytes) -- queue the stars with the last depth of the sorted cache.
 void cShootingStars::Render()
 {
-    cRenderCache *cache = (cRenderCache *)gpRenderer->device;
-    cache->Add((eRenderType)5, 0, this, (cache->tableSize - 1) << cache->field14);
+    gpRenderer->AddSorted(5, 0, this, (gpRenderer->device->field1c - 1) << gpRenderer->device->field14);
 }
 
 // gRegisterShootingStars' file-scope dynamic initializer  (OG 0x00479b50, 0x1a bytes; `ret` at 0x00479b69,

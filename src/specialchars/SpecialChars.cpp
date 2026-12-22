@@ -48,25 +48,18 @@ unsigned short* cSpecialCharManager::GetSpecialCharIconCode(int index)
 // Match `code` as a prefix of `text`. On full-code match, write the matched length and return 1;
 // on the first mismatched char return 0. Non-static member whose `this` is unused: the OG passes
 // `this` in ecx and cleans 3 stack args (ret 0xc) — modelling it static/__stdcall broke the callers.
-// FUNCTIONAL FLOOR (54%, behaviorally exact): MSVC6 spills `text` to a stack slot each iteration
-// while the OG keeps it in edx. Not source-steerable (all shapes + all backends spill); a
-// register-allocation floor. Keeping it a non-static member is what lets the callers byte-match.
 int cSpecialCharManager::CompareCodeWithString(unsigned short* code, unsigned short* text, int& len)
 {
     int n = 0;
-    for (;;) {
-        unsigned short c = *code;
-        if (c == 0)
-            break;
-        unsigned short t = *text;
-        ++code;
-        ++text;
-        if (c != t)
+    while (1) {
+        if (*code == 0) {
+            len = n;
+            return 1;
+        }
+        if (*code++ != *text++)
             return 0;
-        ++n;
+        n++;
     }
-    len = n;
-    return 1;
 }
 
 // cSpecialCharManager::IsCharASpecialCharIcon(unsigned short*, int&)  (OG 0x004c4f70, 0x50 bytes)
@@ -80,14 +73,11 @@ int cSpecialCharManager::IsCharASpecialCharIcon(unsigned short* text, int& len)
 }
 
 // cSpecialCharManager::GetSpecialCharIconIndex(unsigned short*, int&)  (OG 0x004c50b0, 0x47 bytes)
-// FUNCTIONAL FLOOR (92%, behaviorally exact): identical to IsCharASpecialCharIcon (which byte-matches)
-// but returns the index `i` instead of 1. That return-value coloring makes the OG hold text in ecx /
-// code in eax before the call args, where our build swaps them (text=eax, code=ecx). A one-instruction
-// register-allocation floor, not source-steerable.
 int cSpecialCharManager::GetSpecialCharIconIndex(unsigned short* text, int& len)
 {
     for (int i = 0; i < m_numIcons; i++) {
-        if (CompareCodeWithString(m_icons[i]->code, text, len))
+        unsigned short *code = m_icons[i]->code;
+        if (CompareCodeWithString(code, text, len))
             return i;
     }
     return -1;

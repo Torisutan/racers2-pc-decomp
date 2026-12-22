@@ -649,20 +649,12 @@ int cWeaponSlizer::UpdatePhysics()
     if (state == 4) {
         Vector d = m_v1c0;
         d -= m_vel;
-        Vector &vel = GetVel();
-        float k = DeltaTime * 10.0f;
-        vel.x += k * d.x;
-        vel.y += k * d.y;
-        vel.z += k * d.z;
-        pos.x += DeltaTime * vel.x;
-        pos.y += DeltaTime * vel.y;
-        pos.z += DeltaTime * vel.z;
-        m_linMomentum = vel;
+        m_vel.AddScaled(DeltaTime * 10.0f, d);
+        pos.AddScaled(DeltaTime, m_vel);
+        m_linMomentum = m_vel;
         Vector ahead = pos;
-        ahead.x += DeltaTime * vel.x;
-        ahead.y += DeltaTime * vel.y;
-        ahead.z += DeltaTime * vel.z;
-        m_sensor->SetSensorPosition(ahead, m_v1b0, vel);
+        ahead.AddScaled(DeltaTime, m_vel);
+        m_sensor->SetSensorPosition(ahead, m_v1b0, m_vel);
         return 1;
     }
     return 0;

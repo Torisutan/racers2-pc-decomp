@@ -198,20 +198,14 @@ void cForceEffect::ApplyG(float a, float b, float c)
 }
 
 // FUN_004ed7c0 -- stop the effect if it is armed; brief settle delay; report success.
-// FUNCTIONAL FLOOR (82.4%): the OG keeps the 2-iteration busy-wait (`mov eax,2; dec eax; jnz`) and
-// zeroes m_fieldE0 through a shared xor'd register, but our /O2 eliminates the empty loop and stores the
-// immediate directly. A dead-loop-elimination difference the source can't force without a volatile
-// (which would emit a memory loop, not the OG's register loop). Behaviourally exact.
+// The clear stands in a two-pass loop: retail loads the member, runs the loop, stores it once afterwards.
 int cForceEffect::Stop()
 {
     if (m_effect != 0 && m_dirty != 0) {
         g_lastHR = m_effect->Stop();
         m_dirty = 0;
-        int i = 2;
-        do {
-            i = i - 1;
-        } while (i != 0);
-        m_fieldE0 = 0;
+        for (int i = 0; i < 2; i++)
+            m_fieldE0 = 0;
         return g_lastHR == 0;
     }
     return 0;

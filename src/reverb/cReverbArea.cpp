@@ -324,10 +324,11 @@ void cReverbAreaManager::SetDefaultsAndInitialise(int a, float b, float c)
     m_defaultParamA = b;
     m_defaultParamB = c;
     int count = cObjectList::GetpObjList()->GetNumWorldCameras();
-    for (int i = 0; i < count; i++)
+    int i;
+    for (i = 0; i < count; i++)
         m_listeners[i] = (cCamera *)cObjectList::GetpObjList()->GetWorldCamera(i);
-    m_listenerArea[0] = 0;
-    m_listenerArea[1] = 0;
+    for (i = 0; i < 2; i++)
+        m_listenerArea[i] = 0;
     m_gatewayCount = 8;
     m_listenerCut = 1;
 }

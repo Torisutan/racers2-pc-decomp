@@ -8,6 +8,7 @@
 #include "MenuCtor.h"        // cMenuManager::GetMaxTrackNameWidth
 #include "Secondaries.h"
 #include "PoolConstants.h"
+#include "EdgeControlData.h"
 
 // cLeagueTracks::cLeagueTracks()  (OG 0x00416b20, 0x57 bytes; PS2 0x00334ec0)
 cLeagueTracks::cLeagueTracks()
@@ -251,10 +252,73 @@ void cLeagueTracks::End()
     cMenuItem::End();
 }
 
-static inline float LeagueTracksAbs(float value)
+// cLeagueTracks::Update(int &, const sEdgeControlData &)  (OG 0x00416df0; PS2 0x003352a0) -- pick a row with the pad or the
+// mouse. Returns 2 when a row was chosen; `result` is 0 then, 1 when the table was left, 3 when the row changed.
+int cLeagueTracks::Update(int &result, const sEdgeControlData &ec)
 {
-    int bits = *(int *)&value & 0x7fffffff;
-    return *(float *)&bits;
+    int status = 0;
+    int numRows;
+    result = -1;
+    int inUse = active;
+    if (stringsBuilt != 0) {
+        if (ec.buttonEdge == 0)
+            stringsBuilt = 0;
+        else
+            inUse = 0;
+    }
+
+    int row = selected;
+    if (inUse) {
+        numRows = gpRaceData->m_numLeagueRaces;
+        if (ec.analogEdge & 4)
+            row--;
+        else if (ec.analogEdge & 8)
+            row++;
+
+        int clicked = 0;
+        cMouseControl *mouse = gTheGameManager.m_secondaryMgr->m_mouse;
+        if (mouse != 0 && mouse->m_active != 0) {
+            if (mouse->m_buttonsPressed & 1)
+                clicked = 1;
+            GetMouseActiveOption(m_activeOption, mouse);
+            if (m_activeOption != -1)
+                mouse->SetCursorActive(1);
+            sPoint cursor;
+            mouse->GetCursorPosition(cursor);
+            if (!(m_cursor == cursor)) {
+                if (m_activeOption != -1)
+                    row = m_activeOption;
+                m_cursor = cursor;
+            }
+            if (clicked && m_activeOption != -1)
+                row = m_activeOption;
+        }
+
+        if (row < 0)
+            row = f14 ? numRows - 1 : 0;
+        else if (row >= numRows)
+            row = f14 ? 0 : numRows - 1;
+
+        if ((ec.buttonEdge & 1) || (clicked && m_activeOption == row)) {
+            SetControlsActive(0);
+            status = 2;
+            result = 0;
+        } else if (ec.buttonEdge & 0x202) {
+            SetControlsActive(0);
+            row = -1;
+            result = 1;
+        }
+    }
+
+    if (row != selected) {
+        selected = row;
+        if (row != -1)
+            result = 3;
+        SetTrackStrings();
+    } else if (active == 0) {
+        SetTrackStrings();
+    }
+    return status;
 }
 
 // cLeagueTracks::SetClipWindow(const sPoint &, const sPoint &)  (OG 0x00417300, 0x48 bytes; PS2 0x00335970)
@@ -293,8 +357,7 @@ void cLeagueTracks::FindMenuItemBounds()
 // cLeagueTracks::SetNewPosition(const sPoint &)  (OG 0x00417450, 0x100 bytes; PS2 0x00335b70) -- move the table.
 void cLeagueTracks::SetNewPosition(const sPoint &position)
 {
-    if (LeagueTracksAbs(pos.x - position.x) > gRepeatWidthThreshold ||
-        LeagueTracksAbs(pos.y - position.y) > gRepeatWidthThreshold) {
+    if (!(pos == position)) {
         pos = position;
         sPoint p1 = position;
         sPoint p2 = p1;

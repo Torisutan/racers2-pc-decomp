@@ -176,6 +176,116 @@ void cNPCTextManager::RemoveNPCText(int type)
         RemoveNPCText();
 }
 
+#include "Secondaries.h"         // m_carBuilder, m_charBuilder
+#include "CarBuilderManager.h"   // cCarBuilderManager::GetState
+#include "CharacterBuilder.h"    // cCharacterBuilderManager::m_mode
+#include "RaceData.h"            // gpRaceData
+
+// Where the car builder's box stands and how large it is. Names [inferred].
+const float CarBuilderTextX = 0.15f;        // 0x00532618
+const float CarBuilderTextY = 0.8275f;      // 0x0053261c
+const float CarBuilderTextWidth = 0.7f;     // 0x00532620
+const float CarBuilderTextHeight = 0.0f;    // 0x00532624
+
+// cNPCTextManager::StartNPCText(eNPCType, eNPCTextType, float, int)  (OG 0x0045faf0, 0x324; PS2 0x002775a0) -- let the
+// guide (type 0) say the text that belongs to a situation: 0 the menus, 1 a race, 2 the character builder, 3 the car
+// builder, 4 a bonus game.
+void cNPCTextManager::StartNPCText(eNPCType type, eNPCTextType textType, float dur, int arg5)
+{
+    sPoint position(0.0f, 0.0f);
+    sPoint size(0.0f, 0.0f);
+    int jibber = 0;
+    int id;
+
+    switch (type) {
+    case 0:
+        switch (textType) {
+        case 0:
+            id = 0x35;
+            position = sPoint(0.2f, 0.2f);
+            size = sPoint(0.6f, 0.0f);
+            break;
+
+        case 1: {
+            id = 0x34;
+            cHUDManager *hud = gTheGameManager.m_hudMgr;
+            position = hud->GetHUDPosition(10);
+            size = hud->GetHUDPosition(11);
+            break;
+        }
+
+        case 4: {
+            id = 0x8a;
+            cHUDManager *hud = gTheGameManager.m_hudMgr;
+            position = hud->GetHUDPosition(10);
+            size = hud->GetHUDPosition(11);
+            break;
+        }
+
+        case 2:
+            switch (gTheGameManager.m_secondaryMgr->m_charBuilder->m_mode) {
+            case 0: id = 0x36; break;
+            case 1: id = 0x37; break;
+            case 2: id = 0x38; break;
+            case 3: id = 0x39; break;
+            case 4: id = 0x3a; break;
+            case 5: id = 0x3b; break;
+            default: return;
+            }
+            position = sPoint(0.45f, 0.8f);
+            size = sPoint(0.5f, 0.0f);
+            jibber = 1;
+            break;
+
+        case 3: {
+            int state;
+            cCarBuilderManager *carBuilder = gTheGameManager.m_secondaryMgr->m_carBuilder;
+            switch (carBuilder->GetState(state)) {
+            case 0:
+                if (gpRaceData->m_storyActive) {
+                    switch (gpRaceData->m_world) {
+                    case 1: id = 0x214; break;
+                    case 2: id = 0x212; break;
+                    case 3: id = 0x213; break;
+                    case 4: id = 0x215; break;
+                    default: id = 0x3c; break;
+                    }
+                } else {
+                    id = 0x3c;
+                }
+                break;
+            case 1: id = (state & 0x10) ? 0x3e : 0x3d; break;
+            case 2: id = (state & 0x20) ? 0x40 : 0x3f; break;
+            case 3: id = (state & 0x80) ? 0x44 : 0x43; break;
+            case 4: id = (state & 0x400) ? 0x46 : 0x45; break;
+            case 5: id = (state & 0x800) ? 0x48 : 0x47; break;
+            case 6: id = (state & 0x800) ? 0x4a : 0x49; break;
+            case 7: id = (state & 4) ? 0x4b : 0x41; break;
+            case 10: id = (state & 4) ? 0x4c : 0x42; break;
+            case 8: id = 0x219; break;
+            case 9: id = 0x21a; break;
+            default: return;
+            }
+            position = sPoint(CarBuilderTextX, CarBuilderTextY);
+            size = sPoint(CarBuilderTextWidth, CarBuilderTextHeight);
+            jibber = 1;
+            break;
+        }
+
+        default:
+            return;
+        }
+
+        RemoveNPCText();
+        unsigned short *wstr = 0;
+        ((cLocStringsManager *)gTheGameManager.m_localisationMgr)->GetString(id, wstr);
+        npcType = type;
+        timer = dur;
+        text = renderer->StartTextBox(wstr, &position, &size, type, jibber, 2, arg5);
+        break;
+    }
+}
+
 // cNPCTextManager::StartNPCText(eNPCType type, const String24& str, float dur, int arg5)
 // (OG FUN_0045feb0, 0x0045feb0, 0x100/241 bytes)
 // Begin displaying an NPC subtitle: fetch its two tag/colour records, drop any current text, resolve

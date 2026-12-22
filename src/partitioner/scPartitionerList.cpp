@@ -203,15 +203,8 @@ scNodePtr *scNodeBuffer::Find(void *item, scNodePtr *list)
 // scListPtr::scListPtr(scNodeBuffer*, compare)  (OG 0x005075a0, 0x24 bytes) — store the comparator and
 // node buffer, install the vtable, and start empty. (Add/Update are the two virtual slots.)
 scListPtr::scListPtr(scNodeBuffer *buf, int (*cmp)(void *, void *))
+    : buffer(buf), compare(cmp)
 {
-    // FUNCTIONAL FLOOR (91.7%, 1 insn). **STATEMENT ORDER IS LOAD-BEARING HERE — DO NOT "TIDY" IT.**
-    // The OG stores buffer(+8) BEFORE compare(+0xc); writing `compare = cmp;` first drops this to 66.7%
-    // (measured 24d, a 25-point regression) because VC6 emits ctor member stores in STATEMENT order.
-    // Residual: MSVC emits the vptr store first while the OG defers it to just before Reset() — a
-    // vptr-scheduling choice, not source-controllable (an init-list emits in DECLARATION order and
-    // leaves the vptr store first regardless; Reset is non-virtual, so the vptr is not needed for it).
-    buffer = buf;
-    compare = cmp;
     Reset();
 }
 

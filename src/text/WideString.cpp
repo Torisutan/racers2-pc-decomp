@@ -40,10 +40,8 @@ int __stdcall mywcslen(unsigned short *s)
 unsigned short * __stdcall mywcscpy(unsigned short *dst, const unsigned short *src)
 {
     unsigned short *ret = dst;
-    while ((*dst = *src) != 0) {
-        dst++;
-        src++;
-    }
+    while ((*dst++ = *src++) != 0)
+        ;
     return ret;
 }
 

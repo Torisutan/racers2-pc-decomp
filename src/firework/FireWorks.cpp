@@ -615,11 +615,11 @@ void cFireWork::Initialise()
     static sFileName bang02File("Game Data\\sounds\\Firework\\bang02.vag");
 
     // Guard bits .20 .40 .80 of 0x00571ee1, then .01 .02 of 0x00571ee0.
-    static sInitSoundEffect launchInit(launchName, launchFile, "NON C OBJECT", 1);
-    static sInitSoundEffect squealInit(squealName, squealFile, "NON C OBJECT", 1);
-    static sInitSoundEffect explode1Init(explode1Name, bang04File, "NON C OBJECT", 1);
-    static sInitSoundEffect explode2Init(explode2Name, bang03File, "NON C OBJECT", 1);
-    static sInitSoundEffect crackleInit(crackleName, bang02File, "NON C OBJECT", 1);
+    static sInitSoundEffect launchInit(launchName, launchFile, String24("NON C OBJECT"), 1);
+    static sInitSoundEffect squealInit(squealName, squealFile, String24("NON C OBJECT"), 1);
+    static sInitSoundEffect explode1Init(explode1Name, bang04File, String24("NON C OBJECT"), 1);
+    static sInitSoundEffect explode2Init(explode2Name, bang03File, String24("NON C OBJECT"), 1);
+    static sInitSoundEffect crackleInit(crackleName, bang02File, String24("NON C OBJECT"), 1);
 
     // Five registrations, all AFTER all five descriptors are built -- the OG does not interleave them.
     sfx->SfxAddSound(&launchInit, this, 0);

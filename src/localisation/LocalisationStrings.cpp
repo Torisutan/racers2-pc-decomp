@@ -182,41 +182,29 @@ void cLocalisationStringsManager::LoadLocalisationFile(int idx, void *data, int 
 // Insertion-sort the loaded string keys into the order table: for each key (walking loadedData by
 // stride), binary-search its sorted insert position among the [0,i) already-placed entries (inline
 // strcmp), shift the tail up, and store {key, i}.
-// NEAR-MATCH 97.6% skel / 100% CF under sp5 (cracked 60.6% -> 97.6% on the 2026-07-02 floor pass).
-// Three source-shape keys: (1) bare head-controlled `while (pos < hi)` — the old `if(i>0) do..while`
-// PEELED the first bsearch iteration with pos=0 folded in; (2) strcmp arg order is
-// (table-key, search-key) — the s1 operand is the one the intrinsic walks in ESI (the old
-// (key, table) order was also a LATENT SORT-DIRECTION INVERSION vs the OG and vs GetString's
-// ascending lookup); (3) an EXPLICIT `if (pos >= hi) break;` at the body end makes the rotated
-// latch collapse to the OG's `jge EXIT; jmp HEAD` (without it c2 emits `jl HEAD; jmp EXIT`).
-// Sole residual = ONE ModRM byte: the `key += stride` field load is colored ESI (ours) vs EDX (OG);
-// invariant under temp-local/operand-swap/increment-clause/interleave shapes and across
-// sp5/base/rtm (pack drops to 96.5%). Documented 1-insn reg-coloring floor; no golden.
+// As in the PS2 twin a hit sets both ends of the search range to `mid`, which ends the loop, and both step
+// expressions stand in the for header.
 void cLocalisationStringsManager::SetUpOrderLookupTable()
 {
     char *key = (char *)loadedData;
-    for (int i = 0; i < stringCount; ++i) {
+    for (int i = 0; i < stringCount; i++, key += stride) {
         int pos = 0;
         int hi = i;
         while (pos < hi) {
             int mid = ((hi - pos) >> 1) + pos;
             int cmp = strcmp(((sLocOrderEntry *)orderTable)[mid].key, key);
             if (cmp == 0) {
+                hi = mid;
                 pos = mid;
-                break;
-            }
-            if (cmp < 0)
+            } else if (cmp < 0)
                 pos = mid + 1;
             else
                 hi = mid;
-            if (pos >= hi)
-                break;
         }
         for (int j = i - 1; j >= pos; --j)
             ((sLocOrderEntry *)orderTable)[j + 1] = ((sLocOrderEntry *)orderTable)[j];
         ((sLocOrderEntry *)orderTable)[pos].key = key;
         ((sLocOrderEntry *)orderTable)[pos].index = i;
-        key += stride;
     }
 }
 

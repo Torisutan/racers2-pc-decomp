@@ -150,10 +150,7 @@ void cCollisionObject::Update(const Vector &pos, const Matrix &mat, const int &g
     if (m_numChildren != 0) {
         int i = 0;
         while (i < m_numChildren) {
-            // The child pointer is re-derived from m_children at BOTH uses, not cached — the OG reloads
-            // the array base for each one.
-            const scPhysics *ph = m_shell->m_childs.GetPhysics(m_children[i]->m_childIndex);
-            m_children[i]->Update(*dst, *ph, group);
+            m_children[i]->Update(*dst, *m_shell->m_childs.GetPhysics(m_children[i]->m_childIndex), group);
             i++;
         }
     }

@@ -172,22 +172,6 @@ cRegisterSplineSkeleton RegisterSplineSkeleton;   // 0x0067bb00
 // of the skeleton sub-object's flags from its slot-0 vcall, seed +0x90 from the spline's +0x68 and
 // +0x98 = that * +0xb4 * 0.01f, mark +0xbc = 1, reset the anim params when the skeleton has an anim master
 // (+0x1e4), and zero the +0xa0 Vector. Body-confirmed vs PS2 0x2c61c0: same order, same fields, same guards.
-// REIMPLEMENTED FLOOR 99.2% (119 of 120 instructions identical, control flow 100%): a ONE-INSTRUCTION x87
-// SCHEDULE difference. The OG interleaves `mov [ebp+0xbc],1` between the two `fmul`s; MSVC here always sinks
-// that independent integer store into the slot right after the `fld` (filling the FPU load latency). Six
-// source shapes give the identical 99.2% -- store before / between / after the two float statements, the
-// product split into a named `scaled` temp, the second float read back from the just-stored +0x90 field
-// instead of the local, and a `volatile` store (which scores WORSE, 98.3%) -- and all five back-ends agree,
-// so this is not a back-end question. Same class as cSecondaryManager::GetAmbientLight's LCG-cmp floor.
-// Not blessed.
-// LEVERS that got it from 0% to 99.2% and are worth reusing:
-//   * the "empty name?" temporaries must be NAMED LOCALS in their own scopes -- writing the comparison
-//     against an unnamed `String24(...)` temporary makes MSVC use the ctor's RETURN value as the compare
-//     base (and peel the first field load above the ctor call), costing an extra frame slot; a named local
-//     gives the OG's `lea <tmp>; sub <tmp>,<field>` base-difference form and lets both temps share one slot.
-//   * the two `flags |= 0x20; return;` exits must be written OUT IN FULL at both sites (not a shared
-//     `goto`): duplicated in source, MSVC cross-jumps them into the OG's single tail plus a `jmp`; written
-//     as one `goto` target it instead DUPLICATES the tail at the second site.
 void cSplineSkeleton::InitialiseObject()
 {
     cObject::InitialiseObject();
@@ -197,36 +181,30 @@ void cSplineSkeleton::InitialiseObject()
     m_skeleton = 0;
     m_spline = 0;
     {
-        String24 t(DAT_553888);
-        if (!(m_splineName == t))
-            goto haveSpline;
+        String24 none(DAT_553888);
+        if (!(m_splineName == none)) {
+            m_spline = (cSpline *)EnsureGetcObject(m_splineName, 1, 0);
+        } else {
+            m_flags |= 0x20;
+            return;
+        }
     }
-    m_flags |= 0x20;
-    return;
-haveSpline:
-    m_spline = (cSpline *)EnsureGetcObject(m_splineName, 1, 0);
     {
-        String24 t(DAT_553888);
-        if (!(m_skeletonName == t))
-            goto haveSkeleton;
+        String24 none(DAT_553888);
+        if (!(m_skeletonName == none)) {
+            m_skeleton = (cSkeleton *)EnsureGetcObject(m_skeletonName, 1, 0);
+        } else {
+            m_flags |= 0x20;
+            return;
+        }
     }
-    m_flags |= 0x20;
-    return;
-haveSkeleton:
-    m_skeleton = (cSkeleton *)EnsureGetcObject(m_skeletonName, 1, 0);
-    {
-        cAtomPhysics *sub = m_skeleton->m_physics;
-        int on = 1;
-        if (sub->IsMobile(0) == 0)
-            on = 0;
-        sub->m_immobile = on;
-        m_splineLength = m_spline->m_length;
-        m_speed = m_splineLength * m_speedPercent * 0.01f;
-        m_animReset = 1;
-        if (m_skeleton->m_animMaster != 0)
-            ResetAnimParams();
-        m_a0 = Vector(0.0f, 0.0f, 0.0f);
-    }
+    m_skeleton->m_physics->SetImmobile(1);
+    m_splineLength = m_spline->GetLength();
+    m_speed = m_splineLength * m_speedPercent * 0.01f;
+    m_animReset = 1;
+    if (m_skeleton->m_animMaster != 0)
+        ResetAnimParams();
+    m_a0 = Vector(0.0f, 0.0f, 0.0f);
 }
 
 // cSplineSkeleton::UpdateObject(float)  (OG 0x004d65d0, 0x3f3; PS2 0x002c6590) -- move the skeleton along the spline

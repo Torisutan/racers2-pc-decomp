@@ -121,25 +121,10 @@ void cWeaponThunderBall::UseWeapon()
 {
     state = 5;
 
-    // Wake rendering: the inlined cObjectControl::SetSleepingRender(0) (LR2.MAP address-less inline; see
-    // cHUDManager::SetHUDArrowEnabled). The "re-test after clearing" is that helper's own wake check.
-    if (m_control.sleepRender != 0) {
-        m_control.sleepRender = 0;
-        if (m_control.sleepRender == 0)
-            m_objControl |= 0x2000000;
-    }
+    m_control.SetSleepingRender(0);
 
-    // Guard FIRST, then set up the walking pointer: the OG tests the racer count before the `lea`, so
-    // the pointer must not be live across the guard (otherwise it costs a callee-saved register).
-    int i = 0;
-    if (gpRaceData->m_numRacers > 0) {
-        int *slot = m_hit;
-        do {
-            *slot = 0;
-            i++;
-            slot++;
-        } while (i < gpRaceData->m_numRacers);
-    }
+    for (int i = 0; i < gpRaceData->m_numRacers; i++)
+        m_hit[i] = 0;
 
     m_i19c = 0;
     m_stage = 2;

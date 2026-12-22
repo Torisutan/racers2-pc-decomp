@@ -349,11 +349,6 @@ void cSandyBonusGame::StateDroppingOff(float dt)
 // cSandyBonusGame::PutThePassengerByTheStopSign 0x004991c0). Same 0x344-stride seat record at
 // gpRaceData+0x360.
 //
-// *** PER-COMPONENT ASSIGNMENT, NOT A WHOLESALE Vector COPY. *** This row's own recorded finding: the OG
-// emits `mov [v.x],edx` THEN `fld [v.x]` THEN `fadd`, and a `Vector v = *(const Vector *)seat` lets VC6
-// fuse the copy into the add and emit `fld [const] / fadd [seat]` instead. Writing the copy and the
-// adjustment as separate per-component statements forces the store to land first, exactly as here.
-//
 // CACHING IS PER SITE, AND THIS FUNCTION DIFFERS FROM ITS OWN SIBLING: GetQuaternion is called ONCE and
 // held in a register across the whole body (PutThePassengerByTheStopSign calls it THREE times), while
 // `this+0xe0` is RE-READ
@@ -376,16 +371,13 @@ void cSandyBonusGame::PutThePassengerInTheTaxi()
     m = *q;
     v *= m;
 
-    Vector *p = ((cLegoNormalRacer *)racer)->m_car->GetPosition();
-    v.x = v.x + p->x;
-    v.y = v.y + p->y;
-    v.z = v.z + p->z;
+    v += *((cLegoNormalRacer *)racer)->m_car->GetPosition();
 
     passenger->SetPosition(v);
     passenger->SetOrientation(*q);
     passenger->SetForwardDirFromQuat(*q);
     passenger->m_seed2e8.value = 0;
-    cCollisionSystem::DisableCollisions(passenger->m_collObj);
+    cCollisionSystem::DisableCollisions(passenger->GetCollisionObject());
 }
 
 #include "ScriptTriggerManager.h"   // cTriggerManager::Instance (0x0047e360) -- owns the shared marker @+0x7c
@@ -410,21 +402,14 @@ void cSandyBonusGame::PutThePassengerInTheTaxi()
 // SAME FAMILY AS cScriptTrigger::Render 0x0047ed20 (14d): identical marker object, identical
 // `*(Vector *)(marker + 0x10) = v`, identical GetZOrder + Submit(2, 0, marker, z) tail.
 //
-// *** BUT THE ADD IS COMMUTED, AND THAT IS THE ONE THING THE FAMILY DOES NOT TRANSFER. *** 14d's OG emits
-// `fld [v.y]; fadd [const]` (so its source is `v.y += c`); THIS OG emits `fld [const]; fadd [v.y]`, so the
-// constant is the LEFT operand and the source is `v.y = c + v.y;`. Read the operand order per site.
+// The constant is loaded first here because it is a named one of this file (see above).
 void cSandyBonusGame::Render()
 {
     if (field204 == -1)
         return;
 
-    Vector *src = m_pickups[field204]->m_physics->GetPosition();
-
-    Vector v;
-    v.x = src->x;
-    v.y = src->y;
-    v.z = src->z;
-    v.y = g_3_53477c + v.y;
+    Vector v = *m_pickups[field204]->m_physics->GetPosition();
+    v.y += g_3_53477c;
 
     cParticle *marker = cTriggerManager::Instance()->m_marker;
     marker->m_pos = v;

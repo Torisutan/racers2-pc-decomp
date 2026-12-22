@@ -304,8 +304,7 @@ void cBattleManager::EndBattle(int destroyTrack)
 // PASS 2 is a repeated selection: find the highest-scoring racer that has no place yet, award it the
 // next place (1, 2, 3, ...), and repeat until none is left unplaced.
 // Shape from PS2 0x2db0e0: two counted for-loops over m_records[i] (no walking pointer), an unrotated
-// while(true) around the selection pass, locals declared hi/best/found. NEAR-OK 98.6: the only residual
-// is one "mov edi,edx" scheduled a slot later (regalloc).
+// while(true) around the selection pass, locals declared hi/best/found, set in that order.
 void cBattleManager::UpdateBattleInfo()
 {
     for (int i = 0; i < gpRaceData->m_numRacers; i++) {
@@ -322,9 +321,9 @@ void cBattleManager::UpdateBattleInfo()
         int found = 0;
         for (int k = 0; k < gpRaceData->m_numRacers; k++) {
             if (m_records[k].m_place < 0 && hi < m_records[k].m_score) {
-                found = 1;
                 hi    = m_records[k].m_score;
                 best  = k;
+                found = 1;
             }
         }
         if (found == 0)

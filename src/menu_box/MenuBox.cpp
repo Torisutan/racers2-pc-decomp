@@ -500,7 +500,7 @@ int cMenuBox::GetNextMenuType(int &type, int &arg)
     cMenuManager *menu = (cMenuManager *)owner;
     int next = menu->m_nextMenu;
     if (next >= 1 && next <= 0x22) {
-        if (menu->m_activePlayers & 1)
+        if (menu->GetActivePlayer() == 0)
             type = 0;
         else
             type = 1;

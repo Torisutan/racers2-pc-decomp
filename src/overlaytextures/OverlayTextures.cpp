@@ -12,6 +12,8 @@
 #include "FileName.h"                    // sFileName (128-byte path buffer) — GetPlayerFaceFileName out-param
 #include <string.h>                     // strlen -- VC6 /Oi inlines it as the OG repne scasb (PS2 0x343e90 calls strlen)
 #include "PoolConstants.h"
+#include "Bodyparts.h"      // cBodypartManager
+#include "CharacterInfo.h"  // sCharacterInfo
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
 
 // cOverlayTextureManager::cOverlayTextureManager()  (OG 0x00434240, 0x60 bytes; PS2 0x00340d10) — m_loaded is cleared
@@ -30,40 +32,33 @@ cOverlayTextureManager::cOverlayTextureManager()
 // cOverlayTextureManager::RemoveCharacterFaceTextures(int world)  (OG 0x00435870, 196B; PS2 0x003425a0) —
 // if the character-face group is loaded (flag bit 2 @+0), clear it and free each present face texture: the
 // per-world face bitmask (GetWorldCharacterFaceMask) selects which of 13 face slots exist; for each set bit i
-// (12..0) a switch maps i to the record index (0x32 + i*4, but i==12 -> 0x61) and UnloadTexture(this[slot*5+1]).
-// Real oracle name (RemoveCharacterFaceTextures__22cOverlayTextureManagerFi). GetWorldCharacterFaceMask is
-// called reusing ecx=this (it never clobbers ecx before the call), matching the OG's absent thiscall reload.
+// (counted 13 down to 1, as on PS2) a switch maps it to the record index: 0x32 and up in steps of 4, the last one 0x61.
 void cOverlayTextureManager::RemoveCharacterFaceTextures(int world)
 {
     if (m_loaded & 4) {
         m_loaded &= ~4u;
-        unsigned mask = (unsigned)GetWorldCharacterFaceMask(world);
-        int n = 13;
-        do {
-            int i = n - 1;
-            if (mask & (1u << i)) {
-                // Cases are written high->low so MSVC lays the case blocks out in the OG's physical order
-                // (case 12 at the lowest address down to case 0).
+        int mask = GetWorldCharacterFaceMask(world);
+        for (int i = 13; i > 0; i--) {
+            if (mask & (1 << (i - 1))) {
                 int slot;
                 switch (i) {
-                case 12: slot = 0x61; break;
-                case 11: slot = 0x5e; break;
-                case 10: slot = 0x5a; break;
-                case 9:  slot = 0x56; break;
-                case 8:  slot = 0x52; break;
-                case 7:  slot = 0x4e; break;
-                case 6:  slot = 0x4a; break;
-                case 5:  slot = 0x46; break;
-                case 4:  slot = 0x42; break;
-                case 3:  slot = 0x3e; break;
-                case 2:  slot = 0x3a; break;
-                case 1:  slot = 0x36; break;
-                case 0:  slot = 0x32; break;
+                case 13: slot = 0x61; break;
+                case 12: slot = 0x5e; break;
+                case 11: slot = 0x5a; break;
+                case 10: slot = 0x56; break;
+                case 9:  slot = 0x52; break;
+                case 8:  slot = 0x4e; break;
+                case 7:  slot = 0x4a; break;
+                case 6:  slot = 0x46; break;
+                case 5:  slot = 0x42; break;
+                case 4:  slot = 0x3e; break;
+                case 3:  slot = 0x3a; break;
+                case 2:  slot = 0x36; break;
+                case 1:  slot = 0x32; break;
                 }
                 gpRenderer->UnloadTexture(m_tex[slot].m_handle, 1);
             }
-            n = i;
-        } while (n > 0);
+        }
     }
 }
 
@@ -97,23 +92,21 @@ void cOverlayTextureManager::LoadPlayerFaceTextures(const sCharacterInfo *info)
 }
 
 // cOverlayTextureManager::LoadPlayerFace(int idx)  (OG 0x00435a30, 264B; PS2 LoadPlayerFace__22...Fi) — load
-// one player-face texture into record `idx` and set its UV rect. The face atlas is 2x2: the low two bits of
-// idx pick the quadrant (b0 = (idx&1)<<7 = 0/0x80 as the X pixel origin; b1 = ((idx>>1)&1)<<7 = the Y origin),
-// and each coord is scaled by g_pt00390625_5309ec with the shared half-texel bias + V-flip (same UV math as Fn434d90).
-// Builds the filename via GetPlayerFaceFileName into a stack sFileName, then LoadTexture -> record+4.
-// Real oracle name. The byte-origin spill/reload + the arg-push/x87 interleave is a whole-fn scheduling floor.
+// one player-face texture into record `idx` and show the quarter that `idx` picks: bit 0 is the column, bit 1 the row of
+// the 2x2 picture. PS2 has it folded into LoadPlayerFaceTextures 0x003427c0.
 void cOverlayTextureManager::LoadPlayerFace(int idx)
 {
     sFileName fn;
     GetPlayerFaceFileName(fn, idx);
-    unsigned char b0 = (unsigned char)(((idx & 3) & 1) << 7);
-    unsigned char b1 = (unsigned char)((((idx & 3) >> 1) & 1) << 7);
-    sOverlayTexture *rec = &m_tex[idx];
-    rec->m_handle = gpRenderer->LoadTexture(fn.name, 0, -1, 1, 1);
-    rec->m_uv[0].u = ((float)b0 + g_pt49000001_52f404) * g_pt00390625_5309ec;
-    rec->m_uv[0].v = g_one52f2d0 - ((float)b1 + g_pt49000001_52f404) * g_pt00390625_5309ec;
-    rec->m_uv[1].u = ((float)(unsigned char)(b0 + 0x7f) - g_pt49000001_52f404) * g_pt00390625_5309ec;
-    rec->m_uv[1].v = g_one52f2d0 - ((float)(unsigned char)(b1 + 0x7f) - g_pt49000001_52f404) * g_pt00390625_5309ec;
+    int part = idx & 3;
+    unsigned char column = (unsigned char)(part & 1);
+    unsigned char row = (unsigned char)((part >> 1) & 1);
+    unsigned char left = (unsigned char)(column * 128);
+    unsigned char top = (unsigned char)(row * 128);
+    m_tex[idx].m_handle = gpRenderer->LoadTexture(fn.name, 0, -1, 1, 1);
+    unsigned char right = (unsigned char)(left + 127);
+    unsigned char bottom = (unsigned char)(top + 127);
+    Fn434d90(left, top, right, bottom, idx, 1.0f / 256.0f, 1.0f / 256.0f);
 }
 
 // cOverlayTextureManager::GetPlayerFaceFileName(sFileName&, int)  (OG 0x00435970, 0x27 bytes) — format the
@@ -632,19 +625,10 @@ void cOverlayTextureManager::RemoveMenuBoxTextures(int mode)
 // value as the OG's table[h] * 8 + 0x5c (MSVC folded the -1 into the constant).
 int cOverlayTextureManager::GetPlayerFaceIndex(const sCharacterInfo *info)
 {
-    // Interleaved exactly as the OG emits it: the arg load must NOT be hoisted above the first table
-    // store, which a `= { ... }` initializer followed by the computations does.
-    int remap[8];
-    remap[0] = 7;
-    int head = (*(const int *)info - ((cOTBodypartBases *)gTheGameManager.m_bodypartMgr)->headBase) + 8;
-    remap[1] = 6;
-    int face = (((const int *)info)[1] - ((cOTBodypartBases *)gTheGameManager.m_bodypartMgr)->faceBase) + 8;
-    remap[2] = 4;
-    remap[3] = 3;
-    remap[4] = 2;
-    remap[5] = 5;
-    remap[6] = 1;
-    remap[7] = 8;
+    int remap[8] = { 7, 6, 4, 3, 2, 5, 1, 8 };
+    const cBodypartManager *bodyparts = gTheGameManager.m_bodypartMgr;
+    int head = info->head - bodyparts->m_numHeads + 8;
+    int face = info->face - bodyparts->m_numFaceRows + 8;
 
     // `>= 8`, NOT `> 7`: the OG emits `cmp eax,8 / jl`; `> 7` emits `cmp eax,7 / jle`.
     if (head < 0 || head >= 8)

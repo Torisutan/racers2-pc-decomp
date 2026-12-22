@@ -180,6 +180,7 @@ void cLightningThread::UpdateBezier(int rebuild)
 #include "MobilePhysics.h"   // cAtomPhysics::PhysicsFPS
 #include "FloatToInt.h"
 #include "FMemcpy.h"
+#include "Textures.h"   // cMaterialProps
 
 // cLightningThread::Initialise(sInitLightning&, int, int)  (OG 0x004fc770, 0x427; PS2 0x00370640) -- build the bolt's
 // render group: four vertices and four triangles for each step along it, two strips that cross. Then shape it twice, so
@@ -293,6 +294,53 @@ void cLightningThread::UpdateVertexBuffer()
         }
         verticesUpdated = 1;
     }
+}
+
+// cLightning::InitialiseObject()  (OG 0x004fd730, 0x2f5; PS2 0x00371780, vtable slot 4) -- load the material and the two
+// textures, put a glowing particle at each end, build the threads and run the first tick. Ends that lie on top of each
+// other are moved apart by one unit.
+void cLightning::InitialiseObject()
+{
+    cMaterialProps props;
+    cObject::InitialiseObject();
+    visible = 1;
+
+    props.props.m_colour0 = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    props.props.m_colour10 = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    props.props.m_colour20 = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    props.props.m_lightColour = sColour(1.0f, 1.0f, 1.0f, 1.0f);
+    props.props.m_unknown40 = 0.0f;
+    props.props.m_unknown44 = 0.0f;
+    props.props.m_blendMode = 4;
+    material = gpRenderer->LoadMaterial(&props, 0);
+    texture = gpRenderer->LoadTexture("game data\\common\\textures\\lightning.tga", 0, -1, 1, 1);
+    particleTexture = gpRenderer->LoadTexture("game data\\common\\effects\\common\\textures\\flares\\big_flare.tga", 0, -1, 1, 1);
+
+    Vector span = descriptor.end;
+    span -= descriptor.start;
+    if (span.GetLengthSquared() < 0.001f) {
+        descriptor.end = descriptor.start;
+        descriptor.end += Vector(1.0f, 0.0f, 0.0f);
+    }
+
+    int i;
+    for (i = 0; i < 2; i++) {
+        particles[i] = gParticleManager.GetParticle();
+        if (particles[i] != 0) {
+            if (i == 0)
+                particles[i]->m_pos = descriptor.start;
+            else
+                particles[i]->m_pos = descriptor.end;
+            particles[i]->m_tex = cTextureRect(particleTexture, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
+            particles[i]->SetSize(descriptor.particleSize, descriptor.particleSize);
+            particles[i]->m_mode = TRANSPARENCY_ADDITIVE;
+            particles[i]->m_depthBias = -0.01f;
+        }
+    }
+
+    for (i = 0; i < descriptor.threadCount; i++)
+        threads[i].Initialise(descriptor, material, texture);
+    UpdateObject(0.0f);
 }
 
 // cLightning::UpdateObject(float)  (OG 0x004fda30, 0xe3; PS2 0x00371a90, vtable slot 6) -- tick every

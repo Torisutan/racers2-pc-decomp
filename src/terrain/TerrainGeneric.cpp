@@ -1063,14 +1063,14 @@ void cTerrain2::ShutDownObject()
 
         int i;
         for (i = 1; i < 0x100; i++)
-            m_mips[i].m_group.f10 = 0;
+            m_mips[i].m_group.SetPrimitiveBuffer(0);
         for (i = 0xff; i >= 0; i--) {
-            m_mips[i].m_group.fc->Delete();
-            m_mips[i].m_group.fc = 0;
+            m_mips[i].m_group.GetVertexBuffer()->Delete();
+            m_mips[i].m_group.SetVertexBuffer(0);
         }
         gpRenderer->UnloadMaterial(m_baseMaterial);
-        m_mips[0].m_group.f10->Delete();
-        m_mips[0].m_group.f10 = 0;
+        m_mips[0].m_group.GetPrimitiveBuffer()->Delete();
+        m_mips[0].m_group.SetPrimitiveBuffer(0);
 
         for (i = m_numGridBufsA - 1; i >= 0; i--) {
             sMapGrid &grid = m_grids->mip[i];
@@ -1111,10 +1111,7 @@ extern "C" double sqrt(double);
 #pragma intrinsic(sqrt)
 #include "PoolConstants.h"   // g_zero52f2f0, g_half52f408
 
-// NEAR-OK 98.3 (base/sp5/rtm): PS2 0x30a660 shape -- an indexed for-loop over m_grids[i] (replacing the old
-// float-cursor walk), ex*ex shared by both sums, -(maxDiag * 0.5f) at the tail. The `zz` local is
-// [unevidenced]: PS2 squares ez twice, VC6 needs it named to spill it like the OG. Residue: the OG spills
-// the ey difference after zz, VC6 right after computing it (1 move).
+// PS2 takes the length of the corner difference, clears its height and takes the length again.
 // cTerrain2::SetupMipDists()  (OG 0x004cb470, 0xbd; PS2 SetupMipDists__9cTerrain2Fv 0x30a660) --
 // body-confirmed. Walk the grid-info array (+0x1d0, stride 0x120) and find the largest grid
 // diagonal (3D) and the largest flat diagonal (XZ only); store them at +0x1f0 and +500, put minus
@@ -1126,15 +1123,14 @@ void cTerrain2::SetupMipDists()
     float maxDiag = 0.0f;
     float maxFlat = g_zero52f2f0;
     for (int i = 0; i < m_numGrids; i++) {
-        float ex = m_grids[i].corners[7].x - m_grids[i].corners[0].x;
-        float ey = m_grids[i].corners[7].y - m_grids[i].corners[0].y;
-        float ez = m_grids[i].corners[7].z - m_grids[i].corners[0].z;
-        float zz = ez * ez;
-        float xx = ex * ex;
-        float d = (float)sqrt(ey * ey + xx + zz);
+        Vector gap(m_grids[i].corners[7].x - m_grids[i].corners[0].x,
+                   m_grids[i].corners[7].y - m_grids[i].corners[0].y,
+                   m_grids[i].corners[7].z - m_grids[i].corners[0].z);
+        float d = gap.GetLength();
         if (maxDiag < d)
             maxDiag = d;
-        float f = (float)sqrt(xx + zz);
+        gap.y = 0.0f;
+        float f = gap.GetLength();
         if (maxFlat < f)
             maxFlat = f;
     }

@@ -158,22 +158,18 @@ int cCinematicOperator::TimeCondition(float dt)
 
 // cCinematicOperator::InitializeShot()  (OG 0x0045ca30, 0x7d bytes) -- set up a shot: run the per-type
 // initialiser, cache the bounding radii of the two subjects, and precompute the reciprocals the per-frame
-// update needs so it never divides. `half` is a NAMED LOCAL because the OG uses `fst` (not `fstp`) when
-// storing it -- it keeps the value on the x87 stack and immediately divides 1.0f by it.
+// update needs so it never divides. Statement order from PS2.
 void cCinematicOperator::InitializeShot()
 {
     (this->*g_initShotTable[m_shot.type])();
     m_targetSize = GetBoundingRadius(m_shot.target);
     m_objectDist = GetBoundingRadius(m_shot.object);
-    // NAMED LOCAL for the field: the OG emits `fld [esi+0x70]; fmul [0.5f]` -- field loaded FIRST.
-    float len  = m_shot.length;
-    float half = len * g_half52f408;
+    m_halfLength = m_shot.length * 0.5f;
+    m_invHalfLength = 1.0f / m_halfLength;
+    m_invLength = 1.0f / m_shot.length;
+    m_invEndTime = 1.0f / m_shot.endTime;
     m_timer = 0;
     m_cut = 1;
-    m_halfLength = half;
-    m_invHalfLength = g_one52f2d0 / half;
-    m_invLength = g_one52f2d0 / m_shot.length;
-    m_invEndTime = g_one52f2d0 / m_shot.endTime;
     InitializeCamTargetPosition();
 }
 
@@ -364,8 +360,7 @@ int cCinematicOperator::UpdateShotPathPath(float dt)
 {
     Vector from = *m_shot.cameraSpline->GetPoint(m_timer * m_invEndTime);
     Vector to   = *m_shot.targetSpline->GetPoint(m_timer * m_invEndTime);
-    Vector up(0.0f, 1.0f, 0.0f);
-    m_camera->PointAtThereFromHere(from, to, up);
+    m_camera->PointAtThereFromHere(from, to, Vector(0.0f, 1.0f, 0.0f));
     float fov = m_fov;
     m_camera->m_fov = fov;
     return TimeCondition(dt);
@@ -373,42 +368,32 @@ int cCinematicOperator::UpdateShotPathPath(float dt)
 
 // cCinematicOperator::UpdateShotFixedObject(float dt)  (OG 0x0045ce20, 0xa7; PS2 0x27A940)
 //   FIXED camera / OBJECT subject: aim from the cinematic camera's position at m_aimPoint, then feed the
-//   distance |aim - cameraPos| to SetZoom. The inlined length is the /Oi `sqrt` intrinsic; square order is
-//   dz, dy, dx. `up` is declared after the helper call (its stores follow the arg pushes) and is REUSED for
-//   the aim-point copy (the OG frame holds ONE Vector).
+//   distance |aim - cameraPos| to SetZoom. The up axis is a temporary; its slot is used again for the difference.
 int cCinematicOperator::UpdateShotFixedObject(float dt)
 {
     Vector *cam = &m_shot.camera->m_position;
     UpdateCamTargetPosition(dt);
-    Vector up(0.0f, 1.0f, 0.0f);
-    m_camera->PointAtThereFromHere(*cam, m_aimPoint, up);
+    m_camera->PointAtThereFromHere(*cam, m_aimPoint, Vector(0.0f, 1.0f, 0.0f));
 
-    up = m_aimPoint;
-    float dx = up.x - cam->x;
-    float dy = up.y - cam->y;
-    float dz = up.z - cam->z;
-    SetZoom((float)sqrt(dz * dz + dy * dy + dx * dx));
+    Vector dir = m_aimPoint;
+    dir -= *cam;
+    SetZoom(dir.GetLength());
     return TimeCondition(dt);
 }
 
 // cCinematicOperator::UpdateShotObjectObject(float dt)  (OG 0x0045d0a0, 0xb4; PS2 0x27AD30)
 //   BOTH endpoints move: the camera position comes from GetObjectBoundCameraPosition, then the same aim +
-//   SetZoom tail. dz is also written back to up.z: the OG `fst [up.z]` keeps it on the x87 stack for the
-//   square (owner ruling 21.12, item 12: a float assigned then reused).
+//   SetZoom tail as UpdateShotFixedObject.
 int cCinematicOperator::UpdateShotObjectObject(float dt)
 {
     UpdateCamTargetPosition(dt);
     Vector camPos;
     GetObjectBoundCameraPosition(camPos, dt);
-    Vector up(0.0f, 1.0f, 0.0f);
-    m_camera->PointAtThereFromHere(camPos, m_aimPoint, up);
+    m_camera->PointAtThereFromHere(camPos, m_aimPoint, Vector(0.0f, 1.0f, 0.0f));
 
-    up = m_aimPoint;
-    float dx = up.x - camPos.x;
-    float dy = up.y - camPos.y;
-    float dz = up.z - camPos.z;
-    up.z = dz;
-    SetZoom((float)sqrt(dz * dz + dy * dy + dx * dx));
+    Vector dir = m_aimPoint;
+    dir -= camPos;
+    SetZoom(dir.GetLength());
     return TimeCondition(dt);
 }
 
@@ -428,13 +413,9 @@ int cCinematicOperator::UpdateShotObjectPath(float dt)
     b.Normalise();
 
     // The camera stands m_objectDist from the object along that direction and looks at the spline point.
-    float s = m_objectDist;
-    a.x = a.x + s * b.x;
-    a.y = a.y + s * b.y;
-    a.z = a.z + s * b.z;
+    a.AddScaled(m_objectDist, b);
 
-    Vector up(0.0f, 1.0f, 0.0f);
-    m_camera->PointAtThereFromHere(a, pt, up);
+    m_camera->PointAtThereFromHere(a, pt, Vector(0.0f, 1.0f, 0.0f));
     float fov = m_fov;
     m_camera->m_fov = fov;
     return TimeCondition(dt);
@@ -475,8 +456,7 @@ int cCinematicOperator::UpdateShotPathObject(float dt)
 //   OBJECT camera, STATIC subject: one exit, two nested conditions and a state latch. m_shot.mode == 8
 //   means "already in first person". Otherwise compute the bound camera position; in
 //   viewport state 1, if the ray cast from it is blocked, extend the shot by 2 s, latch mode 8, flag a cut
-//   and switch to the first-person view. Else aim + SetZoom, with dz written back to up.z as in
-//   UpdateShotObjectObject.
+//   and switch to the first-person view. Else aim + SetZoom.
 int cCinematicOperator::UpdateShotObjectStatic(float dt)
 {
     if (m_shot.mode == 8) {
@@ -494,14 +474,10 @@ int cCinematicOperator::UpdateShotObjectStatic(float dt)
             m_cut = 1;
             DoFirstPersonView();
         } else {
-            Vector up(0.0f, 1.0f, 0.0f);
-            m_camera->PointAtThereFromHere(cam, m_aimPoint, up);
-            up = m_aimPoint;
-            float dx = up.x - cam.x;
-            float dy = up.y - cam.y;
-            float dz = up.z - cam.z;
-            up.z = dz;
-            SetZoom((float)sqrt(dz * dz + dy * dy + dx * dx));
+            m_camera->PointAtThereFromHere(cam, m_aimPoint, Vector(0.0f, 1.0f, 0.0f));
+            Vector dir = m_aimPoint;
+            dir -= cam;
+            SetZoom(dir.GetLength());
         }
     }
     return TimeCondition(dt);
@@ -623,29 +599,16 @@ void cCinematicOperator::UpdateCamTargetPosition(float dt)
     const Vector &position = *target->GetPosition();
     m_targetPos = position;
 
-    Vector &smoothed = m_smoothedTargetPos;
-    {
-        Vector delta = position;
-        delta.x -= smoothed.x;
-        delta.y -= smoothed.y;
-        delta.z -= smoothed.z;
-        const float rate = m_targetFollowRate;
-        delta.x *= rate;
-        delta.y *= rate;
-        delta.z *= rate;
-        smoothed.x += delta.x * dt;
-        smoothed.y += delta.y * dt;
-        smoothed.z += delta.z * dt;
-    }
+    Vector delta = position;
+    delta -= m_smoothedTargetPos;
+    delta *= m_targetFollowRate;
+    m_smoothedTargetPos.AddScaled(dt, delta);
 
     if (m_hasTargetOffset) {
         Vector offset = m_shot.targetOffset;
         offset *= *target->GetRotationMat();
-        Vector &aim = m_aimPoint;
-        aim = smoothed;
-        aim.x += offset.x;
-        aim.y += offset.y;
-        aim.z += offset.z;
+        m_aimPoint = m_smoothedTargetPos;
+        m_aimPoint += offset;
     } else {
         m_aimPoint = m_smoothedTargetPos;
     }

@@ -27,28 +27,14 @@ cWaterCourse::cWaterCourse(sInitWaterCourse &init)
     m_gridSize = (1 << (m_init.m_gridDetail + 2)) + 1;
 }
 
-// cWaterCourse::Render()  (OG 0x00501230, 0x3e = 30 insns, no padding -- pc_size CONFIRMED by byte
-// accounting; vtable slot 2). Owner "Water Courses.cpp", read from the row rather than assumed.
-//
-// A THIRD render variant, neither the GetZOrder template nor the IsVisible-gated one:
-//  (1) THE DEPTH KEY IS COMPUTED FROM THE DEVICE, not from GetZOrder:
-//      `(dev->field1c - 2) << dev->field14`. RenderContext.h already labels field14 "(shift count)",
-//      which is exactly the `shl ebx,cl` here -- the key is the back of the depth range.
-//  (2) THE SHORT ARM IS THE FALL-THROUGH. `jnz` skips to the batch code, so the OG lays the
-//      slot-13 deferral FIRST. Written `if (field == 0) { short } else { long }` (the 28l lever).
-//  (3) TWO DISTINCT EPILOGUES BY DESIGN: `push ebx / push edi` sit AFTER the branch -- a
-//      SHRINK-WRAPPED prologue -- so the short arm ends `pop esi / ret` while the batch arm ends
-//      `pop edi / pop ebx / pop esi / ret`. That falls out of putting all the register-hungry work
-//      in one arm; it is not something to force. (28m's checklist: read the `pop` counts first.)
-//  (4) gpRenderer and its device are each read ONCE here, so the device IS a named local -- the
-//      opposite of the plain template, where the named local exists to stop a hoist.
+// cWaterCourse::Render()  (OG 0x00501230, 0x3e, vtable slot 12) -- an unbatched water course is drawn at once,
+// a batched one is queued with the second to last depth of the sorted cache.
 void cWaterCourse::Render()
 {
     if (m_init.m_batched == 0) {
         RenderDirectly(0);
     } else {
-        sRenderContext *dev = gpRenderer->device;
-        dev->DrawBatch(5, 0, this, (dev->field1c - 2) << dev->field14);
+        gpRenderer->AddSorted(5, 0, this, (gpRenderer->device->field1c - 2) << gpRenderer->device->field14);
     }
 }
 

@@ -431,22 +431,21 @@ int cHUD::CalcScreenPosOfObject(cObject *obj, sPoint &pt, float &dist)
     if (obj->IsVisible() == 0 || obj->m_physics == 0)
         return 0;
     Vector rel = *obj->m_physics->GetPosition();
-    Vector *eye = m_camera->GetPosition();
-    rel.x -= eye->x;
-    rel.y -= eye->y;
-    rel.z -= eye->z;
+    rel -= *m_camera->GetPosition();
     Matrix inv;
     inv.Transpose(*m_camera->GetRotationMat());
     Vector v = rel;
     v *= inv;
-    if (fabs(v.z) < 0.0001)
+    if (fabs(v.z) < 0.001f)
         return 0;
     float invZ = 1.0f / v.z;
     if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x800)
         v.x *= -1.0f;
     pt.x = v.x * m_screenScaleX * invZ + 0.5f;
     pt.y = 0.5f - v.y * m_screenScaleY * invZ;
-    dist = rel.GetLength();   // header inline (Maths.h), expanded here; NEAR-OK: one y/z x87 load-order swap
+    float distance = rel.GetLengthSquared();
+    distance = (float)sqrt(distance);
+    dist = distance;
     return 1;
 }
 

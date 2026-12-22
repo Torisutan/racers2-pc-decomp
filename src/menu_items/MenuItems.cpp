@@ -881,16 +881,14 @@ void cSlider::SetMessageText()
 // and keep the one whose distance from the target is smallest. Returns that notch's INDEX and writes its
 // VALUE through the reference. The initial best distance is 1000.0f, larger than any distance the walk can
 // produce, so the first notch always wins the first comparison.
-// NEAR-OK 93.8 (21.12): the remaining diff is the OG parking est in the dead out argument slot (no frame
-// push). Local order besti/i/out/best is a lever without dev evidence (75.8 -> 93.8) [unevidenced].
 int cSlider::FindNearestNotchValue(float target, float &out)
 {
-    float v = g_zero52f2f0;
-    int besti = 0;
+    float v = 0.0f;
     int i = 0;
+    int besti = 0;
     out = 0.0f;
     float best = 1000.0f;
-    do {
+    while (v <= 1.001f) {
         float d = (float)fabs(v - target);
         if (d < best) {
             besti = i;
@@ -899,7 +897,7 @@ int cSlider::FindNearestNotchValue(float target, float &out)
         }
         v += f58;
         i++;
-    } while (v <= g_1pt00100005_530258);
+    }
     return besti;
 }
 
@@ -1308,12 +1306,6 @@ int cDial::Update(int &result, const sEdgeControlData &ec)
     return 0;
 }
 
-static inline float MenuItemAbs(float value)
-{
-    int bits = *(int *)&value & 0x7fffffff;
-    return *(float *)&bits;
-}
-
 // cYesNo::Update(int &, const sEdgeControlData &)  (OG 0x0041b550, 0x19c bytes; PS2 0x002aa120) -- answer with the
 // arrows or the mouse; returns 2 when the mouse has clicked on an answer.
 int cYesNo::Update(int &result, const sEdgeControlData &ec)
@@ -1334,8 +1326,7 @@ int cYesNo::Update(int &result, const sEdgeControlData &ec)
             mouse->SetCursorActive(1);
         sPoint cursor;
         mouse->GetCursorPosition(cursor);
-        if (MenuItemAbs(m_cursor.x - cursor.x) > gRepeatWidthThreshold ||
-            MenuItemAbs(m_cursor.y - cursor.y) > gRepeatWidthThreshold) {
+        if (!(m_cursor == cursor)) {
             if (m_activeOption != -1)
                 m_value = m_activeOption;
             m_cursor = cursor;

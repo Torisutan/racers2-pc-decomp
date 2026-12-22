@@ -40,6 +40,7 @@ typedef unsigned long DWord;
 #include "File.h"          // cFile::Read / SeekCurrent
 #include "MemorySystem.h"  // cMemorySystem::GetMemorySys()->GetMemoryHigh (shadow face/edge tables)
 #include <string.h>      // memcpy -- the two variable-length shadow-table copies the OG inlines
+#include "FMemcpy.h"     // fmemcpy -- sShadowInfo::operator=
 
 extern void *operator new(unsigned int size);   // engine op-new (0x004a4190)
 
@@ -171,8 +172,8 @@ sShadowInfo &sShadowInfo::operator=(const sShadowInfo &o)
         m_faces = m->GetMemoryHigh(m_numFaces * 0xc, "Shadow face info");
         m = cMemorySystem::GetMemorySys();
         m_edges = m->GetMemoryHigh(m_numEdges * 0x24, "Shadow edge info");
-        memcpy(m_edges, o.m_edges, m_numEdges * 0x24);
-        memcpy(m_faces, o.m_faces, m_numFaces * 0xc);
+        fmemcpy(m_edges, o.m_edges, m_numEdges * 0x24);
+        fmemcpy(m_faces, o.m_faces, m_numFaces * 0xc);
         m_allocMask = m_allocMask | (1 << m_refCount);
     }
     m_refCount = m_refCount + 1;

@@ -181,40 +181,11 @@ struct cSeaOcclusionView {
 
 // cSea::Render()  (OG 0x004fe440, 0x35 bytes; PS2 0x36a840, vtable slot 12) -- hand the sea's batch to the
 // render context, but only once the resource block @+0x248 exists.
-//
-// SIZE CONFIRMED: `ret` at 0x004fe474, 0x004fe475..0x004fe47f is `90` padding, next function 0x004fe480 --
-// exactly 0x35.
-//
-// FOURTH MEMBER OF THE DrawBatch FAMILY (FlameTrail mode 4 with a trailing -1; cShootingStars mode 5 -1;
-// cWeaponOilslick mode 3 with a literal 0x64). This one is mode 5 with **-3**, and the -3 is the honest
-// read: the sea batches TRIANGLES, and FlushVertexBatch right below writes its primitive count as
-// `indices - 3` from the same counter. The family gives the call shape and nothing else -- every immediate
-// here came off the listing and is corroborated by the PS2 twin.
-//
-// PARKED at 38.3% skeleton / 55.3% regnorm / 100% control flow, OG 25 insns vs ours 22. THE SAME FLOOR AS
-// cShootingStars::Render 0x00479a90 (39.0%), and a PREDICTION OF MINE FAILED HERE IN A USEFUL WAY.
-//
-// I expected this one to match BECAUSE `this` is used twice (the +0x248 guard reads it, DrawBatch takes it),
-// reasoning that two uses would justify the OG's `push esi / mov esi,ecx` where cShootingStars' single use
-// could not. Wrong. **Being used twice is not sufficient to force a callee-saved register -- the value must
-// be live ACROSS A CALL.** Here `this` is dead the moment it is pushed as an argument, so no call crosses its
-// live range and VC6 correctly parks it in EDX, a scratch register needing no save. The OG's compiler spent
-// ESI on it anyway.
-//
-// The signature is the documented genuine floor, not an ordering defect: the OG spends THREE callee-saved
-// registers (esi + ebx + edi, the latter two shrink-wrapped inside the `if`) against our two, hence 25 insns
-// vs 22. It also emits a redundant `mov edx,eax` to move the device out of EAX -- the same surplus-pressure
-// tell cShootingStars::Render has. Two source shapes measured (implicit `this`, and an explicit `char *t =
-// (char *)this` mirroring FlushVertexBatch below) fold to byte-identical output, and a five-backend sweep
-// (base/sp5/rtm/pack/pack5) is flat at 38.3%.
-//
-// `dev` is a LOCAL because the OG loads gpRenderer->device ONCE and then uses it four times (field1c,
-// field14, the vtable and the receiver) -- the documented condition for a local to change codegen.
+// The sort key is the third to last depth of the cache.
 void cSea::Render()
 {
     if (terrain) {
-        sRenderContext *dev = gpRenderer->device;
-        dev->DrawBatch(5, 0, this, (dev->field1c - 3) << dev->field14);
+        gpRenderer->AddSorted(5, 0, this, (gpRenderer->device->field1c - 3) << gpRenderer->device->field14);
     }
 }
 

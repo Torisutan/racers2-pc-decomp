@@ -270,53 +270,16 @@ int cWeaponPickup::UpdateObject(float dt)
 // The two calls RE-FETCH *(void **)(this + 0xc0) rather than sharing one pointer: the OG loads it twice
 // (0x004898f9 and 0x0048994c), so the source spells the whole view expression out twice.
 //
-// The +0xc8 sum is re-read from the member (the OG keeps it live in st(0) across the +0xc4 update, the
-// same way UpdateObject above keeps its own sum live); the +0xc4 sum is a real LOCAL because it is used
-// TWICE, for the cosine and the sine -- and VC6 spills it into the incoming argument's own stack slot.
-//
-// 0x0052f440 = 3.0f and 0x0052f6e4 = 0.2f, both read from .rdata.
-//
-// *** PARKED AT 92.5% skeleton / 100.0% control flow / 53 insns vs 53 -- NOT byte-matched. ***
-// THE ONE LEVER THAT MATTERED: `*(Vector *)&q = axis;`. Writing q.x/q.y/q.z member-wise from `axis` lets
-// VC6 copy-propagate the whole Vector away -- the frame shrinks to 0x1c and the score is 52.0%. A CLASS
-// ASSIGNMENT is opaque to that propagation, so the three-slot temp survives, the frame becomes 0x28 (the
-// OG's), and the score jumps to 92.5%. The OG proves the temp is real: it stores 0 to [esp+4] and then
-// immediately RELOADS it instead of folding to `xor ecx,ecx`.
-//
-// THE RESIDUAL IS FOUR INSTRUCTIONS OF PURE SCHEDULING, one pair swapped against another: the OG emits
-// `mov [esp+4],0` + `mov ecx,[esp+4]` (axis.x and its reload) BEFORE `mov [esp+24],eax` + `mov eax,
-// [esp+12]` (pos.z's store and axis.z's load); we emit them after. Nothing about the DATA differs.
-// FIVE source spellings were measured and ALL score exactly 92.5%: the Vector ctor form, member-wise
-// assignment, a const-reference binding, a bound temporary `*(Vector *)&q = Vector(0,cos,0)`, and a
-// zero-init ctor with y overwritten. `pos` scores identically as `Vector pos = *p;` or component-wise.
-// Backend sweep: base/sp5/rtm all 92.5%, pack/pack5 81.9% -- so it is NOT a register-allocation floor
-// and NOT a loop-rotation floor; it stayed solvable, the axis simply ran out. DO NOT re-try the five
-// spellings above.
-extern "C" double sin(double);
-extern "C" double cos(double);
-#pragma intrinsic(sin)
-#pragma intrinsic(cos)
-
+// PS2 calls sinf and cosf and builds the quaternion with its constructor.
 void cWeaponPickup::UpdateFloatingBrick(float dt)
 {
-    Vector *p = GetPosition();
-    Vector pos = *p;
+    Vector pos = *GetPosition();
 
-    m_bobPhase = dt + m_bobPhase;
-    float spin = dt + m_spin;
-    m_spin = spin;
+    m_bobPhase += dt;
+    m_spin += dt;
+    pos.y += sinf(m_bobPhase * 3.0f) * 0.2f;
 
-    pos.y = (float)sin(m_bobPhase * 3.0f) * 0.2f + pos.y;
-
-    Vector axis;
-    axis.x = 0.0f;
-    axis.y = (float)cos(spin);
-    axis.z = 0.0f;
-
-    Quaternion q;
-    *(Vector *)&q = axis;
-    q.w = (float)sin(spin);
-
+    Quaternion q(Vector(0.0f, cosf(m_spin), 0.0f), sinf(m_spin));
     m_spawn->SetPosition(pos);
     m_spawn->SetOrientation(q);
 }

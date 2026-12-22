@@ -172,17 +172,8 @@ float cWaveFormNoise::Evaluate(float t)
 // cWaveFormNoise::PhaseEvaluate(float)  (OG 0x0047b1c0, 0x4f; PS2 0x0035D5E0)
 // Sine envelope times a uniform draw from the SECOND full RNG stream (cRandomWrapper +0x14), inlined LCG:
 // state(+0x10) = state * mult(+0) + inc(+4); bits = (state & mask(+0xc)) | bias(+8) -> float in [1,2).
-// OPEN FLOOR (91.7% skeleton, control flow 100%, all backends identical): the OG loads the MULTIPLIER
-// through the unbiased wrapper pointer (mov ecx,[eax+0x14]; add eax,0x14; imul ecx,[eax+0x10]) where VC6
-// here loads the STATE first (mov ecx,[eax+0x24]; add eax,0x14; imul ecx,[eax]). Tried: operand order both
-// ways, unbiased-mult local (FlareFX idiom), unbiased-state local (ScriptActor idiom), base-indexed, inline
-// stream member, signed types -- the operand pick never moves. Note the OG's own Noise::Evaluate (0x0047b150)
-// shows the STATE-first form this source produces, so it is the same expression under different allocation.
 float cWaveFormNoise::PhaseEvaluate(float phase)
 {
     float v = (float)sin((phase + f14) * TWO_PI) * f08 + f04;
-    unsigned *s = (unsigned *)((char *)cRandomWrapper::GetRandomWrapper() + 0x14);
-    s[4] = s[4] * s[0] + s[1];
-    unsigned bits = (s[4] & s[3]) | s[2];
-    return (*(float *)&bits - g_one52f2d0) * v;
+    return v * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
 }
