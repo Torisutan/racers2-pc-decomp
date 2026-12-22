@@ -27,9 +27,9 @@ Byte-identical: **83.1 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,993 (83.1 %) | 683,489 (64.7 %) |
+| Byte-identical with the original | 5,994 (83.1 %) | 683,737 (64.7 %) |
 | Reimplemented, accepted near-match | 61 | 47,371 |
-| Written, not yet byte-identical | 122 | 134,712 |
+| Written, not yet byte-identical | 121 | 134,464 |
 | Not yet written | 1,039 | 191,054 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 7 / 0 / 14
-- PS2 functions paired with their PC counterpart: 3,431
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -267,7 +267,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/skeleton/Bone.cpp` | 4/4 | 100.0 % |
 | `src/skeleton/Skeleton.cpp` | 23/23 | 100.0 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 22/23 | 93.7 % |
-| `src/skinprocess/SkinProcess.cpp` | 4/6 | 33.3 % |
+| `src/skinprocess/SkinProcess.cpp` | 5/6 | 54.2 % |
 | `src/skybox/Skybox.cpp` | 11/11 | 100.0 % |
 | `src/snow/Snow.cpp` | 17/18 | 89.6 % |
 | `src/sound/CdMusic.cpp` | 15/15 | 100.0 % |

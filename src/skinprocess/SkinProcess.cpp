@@ -130,15 +130,15 @@ void cRenderSkin::UpdateModel()
         cVertexBuffer *buffer = renderGroup->fc;
         buffer->SetDirectAccess(1);
         if (buffer->Open(0, count, 1, 0) == 1) {
-            sBlendVertex *vertices = verts;
             short *lookup = skinGroup->lookup;
+            sBlendVertex *vertices = verts;
             buffer->SetVertex(0);
             unsigned char *dest = (unsigned char *)buffer->GetVector();
             int stride = buffer->GetVertexSize();
             for (int j = count; j > 0; j--) {
                 *(Vector *)dest = vertices[*lookup].out;
-                lookup++;
                 dest += stride;
+                lookup++;
             }
             buffer->Close(1);
         }

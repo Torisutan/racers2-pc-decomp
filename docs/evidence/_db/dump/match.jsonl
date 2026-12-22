@@ -12224,6 +12224,7 @@
 [5144720, "src/skinprocess/SkinProcess.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 90.9, null, "REQUEUE", "match_function_2", "2026-12-22T06:20:41", "Order of the y and z products of the first transform and the zero-trip exit of the influence loop differ"]
 [5145264, "src/skinprocess/SkinProcess.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, null, null, "FLOOR-NEAR-REJECT", "accept_near", "2026-12-05T00:25:00", "94 instructions and identical branches. Both platforms copy the blended position selected by each lookup index into the destination vertex buffer, advancing by its vertex stride. Two exchanged registers and one independent prologue move account for the differences."]
 [5145264, "src/skinprocess/SkinProcess.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 80.9, null, "REQUEUE", "match_function_2", "2026-12-22T11:11:17", "ebx/edi swapped (this vs skinGroup) throughout; 20 loop, order and cast shapes tried, instruction count equal"]
+[5145264, "src/skinprocess/SkinProcess.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-22T15:52:07", null]
 [5145520, "src/viz/VisualizationObjects.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T20:56:22", null]
 [5145520, "src/viz/VisualizationObjects.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T13:55:37", null]
 [5145536, "src/viz/VisualizationObjects.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T20:56:22", null]
