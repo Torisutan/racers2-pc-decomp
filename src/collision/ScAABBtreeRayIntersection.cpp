@@ -14,9 +14,7 @@ int scAABBtree::RayIntersect(const Vector &origin, const Vector &direction, cCol
 // Exchange two floats through their bits (the three xors in each axis of 0x0050ad60). Name [inferred].
 static inline void SwapFloats(float &a, float &b)
 {
-    *(int *)&a ^= *(int *)&b;
-    *(int *)&b ^= *(int *)&a;
-    *(int *)&a ^= *(int *)&b;
+    *(int *)&a ^= *(int *)&b ^= *(int *)&a ^= *(int *)&b;
 }
 
 // One axis of the slab test: cut [nearest, farthest] down to the part of the ray between `low` and `high`, 0 when

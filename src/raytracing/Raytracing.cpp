@@ -12,6 +12,76 @@ inline float Absolute(float value)
     return *(float *)&bits;
 }
 
+// Exchange two floats through their bits. Name [inferred]; retail has the three xors in 0x004f8470 and in 0x0050ad60.
+// One expression: at this size VC6 expands it even where the inline budget is spent, as retail does.
+inline void SwapFloats(float &a, float &b)
+{
+    *(int *)&a ^= *(int *)&b ^= *(int *)&a ^= *(int *)&b;
+}
+
+// PC 0x004f8470, PS2 0x002fee30 -- ray (pos, t * dir) against triangle (a, b, c). The plane's distance has to lie between
+// those of the ray's two ends, then the start of the ray between two corners for each edge, seen along the ray.
+// NOT matched yet: same calls and same inline expansions as retail; the x87 order of the dot products differs.
+int RayTriangleIntersect(const Vector &pos, const Vector &dir, const Vector &a, const Vector &b, const Vector &c,
+                         float &t, Vector &normal, Vector &hit)
+{
+    Vector ab = b;
+    ab.x -= a.x;
+    ab.y -= a.y;
+    ab.z -= a.z;
+    Vector bc = c;
+    bc.x -= b.x;
+    bc.y -= b.y;
+    bc.z -= b.z;
+    normal.CrossProduct(ab, bc);
+    float low = pos.Dot(normal);
+    float high = dir.Dot(normal) * t + low;
+    float plane = a.Dot(normal);
+    if (low > high)
+        SwapFloats(low, high);
+    if (plane >= low && plane <= high) {
+        // The first difference is done with: its slot holds the cross products from here on, as in retail.
+        ab.CrossProduct(dir, ab);
+        float value = pos.Dot(ab);
+        low = a.Dot(ab);
+        high = c.Dot(ab);
+        if (low > high)
+            SwapFloats(low, high);
+        if (value >= low && value <= high) {
+            ab.CrossProduct(dir, bc);
+            value = pos.Dot(ab);
+            low = b.Dot(ab);
+            high = a.Dot(ab);
+            if (low > high)
+                SwapFloats(low, high);
+            if (value >= low && value <= high) {
+                bc = a;
+                bc.x -= c.x;
+                bc.y -= c.y;
+                bc.z -= c.z;
+                ab.CrossProduct(dir, bc);
+                value = pos.Dot(ab);
+                low = c.Dot(ab);
+                high = b.Dot(ab);
+                if (low > high)
+                    SwapFloats(low, high);
+                if (value >= low && value <= high) {
+                    float distance = plane - pos.Dot(normal);
+                    float slope = dir.Dot(normal);
+                    if (Absolute(slope) >= 1.0e-5f) {
+                        float time = distance / slope;
+                        hit = pos;
+                        hit.AddScaled(time, dir);
+                        t = time / t;
+                        return 1;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
+
 // PC 0x004f88f0, PS2 0x002ff6c0 -- walk the cells along the line until the callback returns 0.
 int Rasterise(float x, float y, float dx, float dy, int cellsX, int cellsY, RasteriseCallback callback)
 {

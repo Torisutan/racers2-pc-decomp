@@ -38199,6 +38199,7 @@
 ["0x004f8470", "pc_size", "\"0x445\""]
 ["0x004f8470", "ps2_addr", "\"0x002fee30\""]
 ["0x004f88c0", "evidence", "\"ledger cycle F 2026-10-17 from pending-newrow-rows-2026-10-17.json (ledgerfix-ctri1-newrow_004f88c0): staged by ledgerfix-ctri1-newrow_004f88c0 :: new row in status.json[functions] (0x2d bytes of .text, no row anywhere) | verbatim row spec: \\\"ADD ROW: pc_addr 0x004f88c0, pc_size 0x2d, og_size 0x2d, state IDENTIFIED, src EMPTY, ps2_addr EMPTY, ps2_name \\\"[LOCAL PLACEHOLDER -- UNATTESTED, NOT a PS2 name: LR2.MAP has no symbol for this body] 15-instruction body, entry fld dword ptr [esp + 4], ret 8 terminator at 0x4f88ea, uses ECX (this-pointer) use [inferred]\\\", owner \\\"unattributed (0x4f8470 Raytracing.cpp / 0x4f88f0 Raytracing.cpp neighbourhood) [bracket, NOT an attestation]\\\".\\\" | no ps2_name: no ADDRESSED-block LR2.MAP symbol cited | entry text: \\\"NAME IS A REPO-LOCAL PLACEHOLDER: LR2.MAP cannot attest this body, so ps2_addr stays empty and no class or member name is claimed.\\\" | missing-row proof: no row: 0x4f88c0 is the target of 1 VERIFIED call site(s) 0x4f888b -- found at real instruction \""]
+["0x004f88c0", "obj_label", "\"?AddScaled@Vector@@QAEAAU1@MABU1@@Z\""]
 ["0x004f88c0", "pc_addr", "\"0x004f88c0\""]
 ["0x004f88c0", "pc_size", "\"0x2d\""]
 ["0x004f88c0", "ps2_addr", "\"\""]

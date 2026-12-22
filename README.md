@@ -27,10 +27,10 @@ Byte-identical: **83.3 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,007 (83.3 %) | 688,541 (65.2 %) |
+| Byte-identical with the original | 6,008 (83.3 %) | 688,586 (65.2 %) |
 | Reimplemented, accepted near-match | 75 | 55,447 |
-| Written, not yet byte-identical | 110 | 131,928 |
-| Not yet written | 1,023 | 180,710 |
+| Written, not yet byte-identical | 111 | 133,021 |
+| Not yet written | 1,021 | 179,572 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -242,7 +242,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/racer/LegoRacer.cpp` | 50/52 | 63.6 % |
 | `src/rain/Rain.cpp` | 12/13 | 75.3 % |
 | `src/random/Random.cpp` | 6/6 | 100.0 % |
-| `src/raytracing/Raytracing.cpp` | 6/6 | 100.0 % |
+| `src/raytracing/Raytracing.cpp` | 7/8 | 54.7 % |
 | `src/render/AVIVideoFile.cpp` | 4/4 | 100.0 % |
 | `src/render/DeviceMaterial.cpp` | 3/3 | 100.0 % |
 | `src/render/PCTextures.cpp` | 28/28 | 100.0 % |

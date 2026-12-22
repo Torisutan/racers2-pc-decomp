@@ -92,11 +92,13 @@ struct Vector {
     }
     // [inferred] The accumulating twin: the integration steps of cMobilePhysics::StandardUpdatePhysics 0x004a67b0.
     // The scale comes first: 0x004f888b pushes the vector, then the float, for the out-of-line copy 0x004f88c0.
-    void AddScaled(float s, const Vector &v)
+    // It returns the vector it updates: 0x004f88c0 keeps `this` in eax, like the operators.
+    Vector &AddScaled(float s, const Vector &v)
     {
         x += s * v.x;
         y += s * v.y;
         z += s * v.z;
+        return *this;
     }
 
     // Header inline (name [inferred]). PC 0x00431ef0 is its one out-of-line COMDAT copy, laid out after
