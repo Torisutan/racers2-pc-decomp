@@ -29,8 +29,8 @@ Byte-identical: **83.3 %** of game functions `#########################.....`
 |---|---:|---:|
 | Byte-identical with the original | 6,007 (83.3 %) | 688,541 (65.2 %) |
 | Reimplemented, accepted near-match | 75 | 55,447 |
-| Written, not yet byte-identical | 109 | 131,174 |
-| Not yet written | 1,024 | 181,464 |
+| Written, not yet byte-identical | 110 | 131,928 |
+| Not yet written | 1,023 | 180,710 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -251,7 +251,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
 | `src/render/VertexBuffers.cpp` | 33/33 | 100.0 % |
 | `src/renderobject/RenderObject.cpp` | 13/16 | 34.5 % |
-| `src/reverb/cReverbArea.cpp` | 43/43 | 100.0 % |
+| `src/reverb/cReverbArea.cpp` | 43/44 | 80.3 % |
 | `src/scfileread/scFileRead.cpp` | 8/8 | 100.0 % |
 | `src/scfilewrite/scFileWrite.cpp` | 8/8 | 100.0 % |
 | `src/screenfades/ScreenFades.cpp` | 7/7 | 100.0 % |

@@ -447,6 +447,62 @@ void *cReverbAreaManager::GetReverbArea(const Vector &pos)
     return area;
 }
 
+// cReverbGateway::IsCrossed (OG 0x0043d2d0, 0x2f2 bytes; PS2 0x00356260) -- does the step from `from` to `to` go
+// through the rectangle? `side` receives the signed distance `from` had to the plane: positive = entering.
+// NOT matched: with this text VC6 also expands the Dot inside GetLengthSquared, which retail calls (0x00431ef0). Retail
+// has at least one more inline call after it. With one added as a test, only the order of a few loads differs.
+int cReverbGateway::IsCrossed(const Vector &from, const Vector &delta, const Vector &to, float &side)
+{
+    if (m_mode == 1)
+        return 0;
+
+    Vector offset = from;
+    offset -= m_position;
+    if (offset.GetLengthSquared() > m_maxDistanceSquared)
+        return 0;
+
+    Vector fromOffset;
+    fromOffset = m_position;
+    fromOffset -= from;
+    float fromDistance = fromOffset.Dot(m_normal);
+    side = fromDistance;
+    Vector toOffset;
+    toOffset = m_position;
+    toOffset -= to;
+    float toDistance = toOffset.Dot(m_normal);
+    if (toDistance == 0.0f)
+        return 0;
+
+    Vector hit;
+    if (fromDistance == 0.0f) {
+        hit = from;
+        side = -toDistance;
+    } else if ((fromDistance < 0.0f && toDistance > 0.0f) || (fromDistance > 0.0f && toDistance < 0.0f)) {
+        float t = fromDistance / delta.Dot(m_normal);
+        hit = from;
+        hit.AddScaled(t, delta);
+    } else {
+        return 0;
+    }
+
+    // Inside the rectangle = on the same side of all four edges.
+    const Vector *previous = &m_corners[3];
+    for (int i = 0; i < 4; i++) {
+        Vector a;
+        a = *previous;
+        a -= hit;
+        Vector b;
+        b = m_corners[i];
+        b -= hit;
+        Vector cross;
+        cross.CrossProduct(a, b);
+        if (cross.Dot(m_normal) < 0.0f)
+            return 0;
+        previous = &m_corners[i];
+    }
+    return 1;
+}
+
 // cReverbGateway::Contains (OG 0x0043d5d0). PAL GetReverbArea (0x00356e20) inlines both Contains methods.
 int cReverbGateway::Contains(const Vector &pos)
 {
