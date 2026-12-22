@@ -9,7 +9,7 @@ validators accept it. Works for any harness (Claude, Codex, ...): enforcement is
   python tools/task.py next   --role match|raw|discover|sibling|verify --agent A [--tu src/x/X.cpp | "X.cpp"]
   python tools/task.py check  <id> [--label 0xPC=?Mangled@@...]              one line per row: PASS / divergence
   python tools/task.py check  <id> result.json                                discover/sibling/verify: submit's rules, dry
-  python tools/task.py more   <id> asm|ps2|header <Class>|owner <0xADDR>|callers <0xPC>|doc <topic>|ghidra <0xPC>
+  python tools/task.py more   <id> asm|ps2|inline [0xPC]|header <Class>|owner <0xADDR>|callers <0xPC>|doc <topic>|ghidra <0xPC>
   python tools/task.py submit <id> <result.json>                             validate + record + release
   python tools/task.py abandon <id>                                          give the task back (no record)
   python tools/task.py owner  <0xADDR>                                       how to spell a global (no task needed)
@@ -544,7 +544,7 @@ def render_card(t, hblock):
           '```json', json.dumps({'task': t['id'], 'rows': {('0x%08x' % r['pc']): {
               'status': 'done|floor|blocked|untried', 'label': '(optional obj label)', 'why': '(floor/blocked only)'}
               for r in t['rows'][:2]}, 'evidence': ['ps2 0x... <twin>'], 'note': '<= 3 lines'}, indent=1), '```',
-          'More context only if you need it: `task.py more %s asm|ps2|header <C>|owner <0x..>|callers <0x..>|'
+          'More context only if you need it: `task.py more %s asm|ps2|inline|header <C>|owner <0x..>|callers <0x..>|'
           'doc <topic>|ghidra <0x..>` (logged).' % t['id']]
     return L
 
@@ -565,6 +565,11 @@ def obj_labels(src):
 
 
 def label_candidates(name, labels):
+    op = re.match(r'^([A-Za-z_]\w*)::operator ?([^\s\w(]+|\(\))\s*\(', name or '')
+    if op:                                  # `C::operator *=(...)` is mangled ??XC@@ (22.12.2026: read as "no function")
+        from variant_search import OPERATORS
+        code = next((k for k, v in OPERATORS.items() if v == op.group(2)), None)
+        return [l for l in labels if code and l.startswith('??%s%s@@' % (code, op.group(1)))]
     m = re.match(r'^(?:([A-Za-z_]\w*)::)?(~?[A-Za-z_]\w*)\s*\(', name or '')
     if not m:
         return []
@@ -756,11 +761,19 @@ def cmd_more(a):
         c.close()
     elif what == 'doc':
         L = doc_section(arg)
+    elif what == 'inline':                  # VC6's inline budget in the task's rows (tools/inline_plan.py)
+        if not (t['tu'] or '').endswith('.cpp') or not os.path.exists(os.path.join(ROOT, t['tu'])):
+            say('more inline needs a source file to compile; this task has none yet')
+            return 1
+        L = []
+        for pc in [int(arg, 16)] if arg else [r['pc'] for r in t['rows']]:
+            rc, out = py(os.path.join(HERE, 'inline_plan.py'), '--pc', '0x%08x' % pc, '--src', t['tu'])
+            L += ['### 0x%08x' % pc] + out.strip().splitlines()
     elif what == 'ghidra':
         L = ['Ghidra MCP (if your harness has it): force_decompile(address=%s, program="SLES_504.43") for the PS2 twin,'
              ' disassemble_function(address=..., program="LEGO Racers 2.exe") for PC. Read only.' % arg]
     else:
-        L = ['unknown: asm|ps2|header <Class>|owner <0xADDR>|callers <0xPC>|doc <topic>|ghidra <0xPC>']
+        L = ['unknown: asm|ps2|inline [0xPC]|header <Class>|owner <0xADDR>|callers <0xPC>|doc <topic>|ghidra <0xPC>']
     L = capped(L, MORE_LINES * (3 if what in ('asm', 'ps2') else 1), what)
     t['more'].append({'what': what, 'arg': arg, 'lines': len(L)})
     save(t)

@@ -50,6 +50,8 @@ FREE_EXTRA = [
     # 2026-11-30: both compile (private build dirs), so FREE only. The resolver set guards every automated
     # promotion's label; the target check is the gate's stage 2 run standalone.
     ("variant_search_resolve", ["tools/variant_search.py", "--selftest-resolve"]),
+    # 2026-12-22: compiles a probe on sp5/base/rtm (private dirs) and holds the inline plan to the compiler listing.
+    ("inline_plan_selftest", ["tools/inline_plan.py", "--selftest"]),
     ("reloc_target_check_all", ["tools/reloc_target_check.py", "--all"]),
 ]
 

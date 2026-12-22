@@ -67,8 +67,15 @@ FAIL_SCORE = 1000
 
 # ------------------------------------------------------------------ locating the definition
 
+OPERATORS = {"4": "=", "8": "==", "9": "!=", "A": "[]", "D": "*", "G": "-", "H": "+", "K": "/", "R": "()",
+             "X": "*=", "Y": "+=", "Z": "-=", "_0": "/="}
+
+
 def demangle_simple(label: str):
-    """(class or None, name) of an MSVC label: ?F@C@@..., ?F@@..., ??0C@@ (ctor), ??1C@@ (dtor)."""
+    """(class or None, name) of an MSVC label: ?F@C@@..., ?F@@..., ??0C@@ (ctor), ??1C@@ (dtor), ??XC@@ (operator)."""
+    m = re.match(r"\?\?(_0|[489ADGHKRXYZ])(\w*)@@", label)
+    if m:
+        return m.group(2) or None, "operator" + OPERATORS[m.group(1)]
     m = re.match(r"\?\?([01])(\w+)@", label)
     if m:
         return m.group(2), (m.group(2) if m.group(1) == "0" else "~" + m.group(2))
@@ -555,7 +562,7 @@ def label_contradicted(cfg: dict, label: str) -> bool:
     try:
         s, _e = find_definition(text, label, None, pc)
     except SystemExit:
-        return True
+        return False        # no single definition in the .cpp (header inline): nothing to contradict
     block = own_block(text, s)
     # the annotation CLOSEST to the header owns the definition: `(OG 0x0041b840 ...` right above Helper_41b840
     # beats a detached `(OG 0x0041ba30)` further up the same comment block
