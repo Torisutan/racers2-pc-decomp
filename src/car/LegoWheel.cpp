@@ -1,3 +1,4 @@
+#include "LegoTerrain.h"
 // Lego Wheel.cpp - cLegoWheel. PS2 twin Lego Wheel.cpp / cLegoWheel. Backend base.
 
 #include "LegoWheel.h"
@@ -199,11 +200,11 @@ int cLegoWheel::UpdatePhysics()
     m_contactOwner = ground.m_body->m_owner;
 
     if (surface) {
-        cObject *terrain = gpRaceData->m_terrain;
+        cLegoTerrain *terrain = (cLegoTerrain *)gpRaceData->m_terrain;
         sPhysicalSurfaceProps props;
         if (terrain && m_contactOwner == terrain && (car->flags_214 & 1) == 0) {
             car->flags_214 |= 1;
-            terrain->m_physics->GetSurfacePropsAtPos(props, carPosition, 1.0f);
+            terrain->GetSurfacePropsAtPos(props, carPosition, 1.0f);
             if (props.m_surfaceId >= racer->m_surfaceFX.m_surfaceId)
                 racer->m_surfaceFX = props;
         }

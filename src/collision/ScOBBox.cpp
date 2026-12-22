@@ -147,125 +147,112 @@ static inline float OBoxFAbs(float f)
 // 15 candidate axes (our three, the other box's three, then the nine cross products, other-box axis
 // outer) the axis goes to `axes` and the projected overlap (radius sum less the projected distance)
 // to `overlaps`. The first negative overlap is a separating axis: stop and report no contact.
-// rXY = |our axis X . other axis Y|. The PS2 twin has no jal and LR2.MAP no Dot/Cross symbol, so the
-// dot is Vector::Dot (header inline, Maths.h) and the cross a TU-local inline [inferred name]. Evidence for their shape (VC6 SP5, 2026-12-20 sweep):
-// term/operand order inside the dot is canonicalised away (48 orders score identically); walking the
-// axes through `const Vector *A/B` is what spills &A[1],&A[2],&B[1],&B[2] like the OG (30.9 -> 41.3%);
-// the cross computes all three components BEFORE storing (OG: three fsubp, then the stores) -- a
-// Vector-returning cross adds a temp copy (41%), the locals-then-store form is 56.8%.
-// OPEN: regalloc (eax/edx roles swapped from insn #7) and the store order inside the cross (the OG
-// stores z, x, y; only a source written in that order reproduces it, which no evidence supports).
-static inline void OBoxCrossOut(Vector &out, const Vector &u, const Vector &v)
-{
-    float x = v.y * u.z - v.z * u.y;
-    float y = v.z * u.x - v.x * u.z;
-    float z = v.x * u.y - v.y * u.x;
-    out.x = x;
-    out.y = y;
-    out.z = z;
-}
-
+// rXY = |our axis X . other axis Y|. Not matched (80 %, 946 of 946 instructions): the two half extents and the axes are
+// named after the offset is taken, and the cross product is Vector::CrossProduct, which stores z, x, y as retail does.
+// Open: the order of the loads in the dot products, and which stack slots the rXY get.
 int scOBox::Overlap(const scOBox &box, Vector &offset, Vector *axes, float *overlaps) const
 {
-    const Vector *A = m_axis;
-    const Vector *B = box.m_axis;
     offset = box.m_centre;
     offset -= m_centre;
-    float r00 = OBoxFAbs(A[0].Dot(B[0]));
-    float r01 = OBoxFAbs(A[0].Dot(B[1]));
-    float r02 = OBoxFAbs(A[0].Dot(B[2]));
+    const Vector *A = m_axis;
+    const Vector &a = m_halfExtent;
+    const Vector &b = box.m_halfExtent;
+    const Vector *B = box.m_axis;
+    float r00 = OBoxFAbs(B[0].Dot(A[0]));
+    float r01 = OBoxFAbs(B[1].Dot(A[0]));
+    float r02 = OBoxFAbs(B[2].Dot(A[0]));
     *axes = A[0];
-    *overlaps = m_halfExtent.x + box.m_halfExtent.x * r00 + box.m_halfExtent.y * r01 + box.m_halfExtent.z * r02 - OBoxFAbs(offset.Dot(*axes));
+    *overlaps = a.x + b.x * r00 + b.y * r01 + b.z * r02 - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    float r10 = OBoxFAbs(A[1].Dot(B[0]));
-    float r11 = OBoxFAbs(A[1].Dot(B[1]));
-    float r12 = OBoxFAbs(A[1].Dot(B[2]));
+    float r10 = OBoxFAbs(B[0].Dot(A[1]));
+    float r11 = OBoxFAbs(B[1].Dot(A[1]));
+    float r12 = OBoxFAbs(B[2].Dot(A[1]));
     *axes = A[1];
-    *overlaps = m_halfExtent.y + box.m_halfExtent.x * r10 + box.m_halfExtent.y * r11 + box.m_halfExtent.z * r12 - OBoxFAbs(offset.Dot(*axes));
+    *overlaps = a.y + b.x * r10 + b.y * r11 + b.z * r12 - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    float r20 = OBoxFAbs(A[2].Dot(B[0]));
-    float r21 = OBoxFAbs(A[2].Dot(B[1]));
-    float r22 = OBoxFAbs(A[2].Dot(B[2]));
+    float r20 = OBoxFAbs(B[0].Dot(A[2]));
+    float r21 = OBoxFAbs(B[1].Dot(A[2]));
+    float r22 = OBoxFAbs(B[2].Dot(A[2]));
     *axes = A[2];
-    *overlaps = m_halfExtent.z + box.m_halfExtent.x * r20 + box.m_halfExtent.y * r21 + box.m_halfExtent.z * r22 - OBoxFAbs(offset.Dot(*axes));
+    *overlaps = a.z + b.x * r20 + b.y * r21 + b.z * r22 - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
     *axes = B[0];
-    *overlaps = m_halfExtent.x * r00 + m_halfExtent.y * r10 + m_halfExtent.z * r20 + box.m_halfExtent.x - OBoxFAbs(offset.Dot(*axes));
+    *overlaps = a.x * r00 + a.y * r10 + a.z * r20 + b.x - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
     *axes = B[1];
-    *overlaps = m_halfExtent.x * r01 + m_halfExtent.y * r11 + m_halfExtent.z * r21 + box.m_halfExtent.y - OBoxFAbs(offset.Dot(*axes));
+    *overlaps = a.x * r01 + a.y * r11 + a.z * r21 + b.y - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
     *axes = B[2];
-    *overlaps = m_halfExtent.x * r02 + m_halfExtent.y * r12 + m_halfExtent.z * r22 + box.m_halfExtent.z - OBoxFAbs(offset.Dot(*axes));
+    *overlaps = a.x * r02 + a.y * r12 + a.z * r22 + b.z - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    OBoxCrossOut(*axes, A[0], B[0]);
-    *overlaps = m_halfExtent.y * r20 + m_halfExtent.z * r10 + box.m_halfExtent.y * r02 + box.m_halfExtent.z * r01 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(A[0], B[0]);
+    *overlaps = a.y * r20 + a.z * r10 + b.y * r02 + b.z * r01 - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    OBoxCrossOut(*axes, A[1], B[0]);
-    *overlaps = m_halfExtent.z * r00 + m_halfExtent.x * r20 + box.m_halfExtent.y * r12 + box.m_halfExtent.z * r11 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(A[1], B[0]);
+    *overlaps = a.z * r00 + a.x * r20 + b.y * r12 + b.z * r11 - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    OBoxCrossOut(*axes, A[2], B[0]);
-    *overlaps = m_halfExtent.x * r10 + m_halfExtent.y * r00 + box.m_halfExtent.y * r22 + box.m_halfExtent.z * r21 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(A[2], B[0]);
+    *overlaps = a.x * r10 + a.y * r00 + b.y * r22 + b.z * r21 - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    OBoxCrossOut(*axes, A[0], B[1]);
-    *overlaps = m_halfExtent.y * r21 + m_halfExtent.z * r11 + box.m_halfExtent.z * r00 + box.m_halfExtent.x * r02 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(A[0], B[1]);
+    *overlaps = a.y * r21 + a.z * r11 + b.z * r00 + b.x * r02 - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    OBoxCrossOut(*axes, A[1], B[1]);
-    *overlaps = m_halfExtent.z * r01 + m_halfExtent.x * r21 + box.m_halfExtent.z * r10 + box.m_halfExtent.x * r12 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(A[1], B[1]);
+    *overlaps = a.z * r01 + a.x * r21 + b.z * r10 + b.x * r12 - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    OBoxCrossOut(*axes, A[2], B[1]);
-    *overlaps = m_halfExtent.x * r11 + m_halfExtent.y * r01 + box.m_halfExtent.z * r20 + box.m_halfExtent.x * r22 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(A[2], B[1]);
+    *overlaps = a.x * r11 + a.y * r01 + b.z * r20 + b.x * r22 - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    OBoxCrossOut(*axes, A[0], B[2]);
-    *overlaps = m_halfExtent.y * r22 + m_halfExtent.z * r12 + box.m_halfExtent.x * r01 + box.m_halfExtent.y * r00 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(A[0], B[2]);
+    *overlaps = a.y * r22 + a.z * r12 + b.x * r01 + b.y * r00 - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    OBoxCrossOut(*axes, A[1], B[2]);
-    *overlaps = m_halfExtent.z * r02 + m_halfExtent.x * r22 + box.m_halfExtent.x * r11 + box.m_halfExtent.y * r10 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(A[1], B[2]);
+    *overlaps = a.z * r02 + a.x * r22 + b.x * r11 + b.y * r10 - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    OBoxCrossOut(*axes, A[2], B[2]);
-    *overlaps = m_halfExtent.x * r12 + m_halfExtent.y * r02 + box.m_halfExtent.x * r21 + box.m_halfExtent.y * r20 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(A[2], B[2]);
+    *overlaps = a.x * r12 + a.y * r02 + b.x * r21 + b.y * r20 - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     return 1;
