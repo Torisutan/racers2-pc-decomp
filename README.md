@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **42.2 %** of game code bytes `#############.................`  
-Byte-identical: **73.0 %** of game functions `######################........`
+Byte-identical: **42.3 %** of game code bytes `#############.................`  
+Byte-identical: **73.1 %** of game functions `######################........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,270 (73.0 %) | 445,611 (42.2 %) |
-| Reimplemented, accepted near-match | 109 | 29,291 |
-| Written, not yet byte-identical | 362 | 255,267 |
+| Byte-identical with the original | 5,274 (73.1 %) | 446,661 (42.3 %) |
+| Reimplemented, accepted near-match | 111 | 29,811 |
+| Written, not yet byte-identical | 356 | 253,697 |
 | Not yet written | 1,474 | 326,457 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -46,7 +46,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/actorfactory/ActorFactory.cpp` | 28/28 | 100.0 % |
 | `src/ai/AISystem.cpp` | 62/71 | 48.6 % |
 | `src/ai/BergAI.cpp` | 26/26 | 100.0 % |
-| `src/ai/CarAI.cpp` | 43/57 | 25.6 % |
+| `src/ai/CarAI.cpp` | 44/57 | 27.3 % |
 | `src/ai/MechAI.cpp` | 28/28 | 100.0 % |
 | `src/anim/AnimMaster.cpp` | 26/27 | 98.5 % |
 | `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |
@@ -82,7 +82,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/LegoCar.cpp` | 59/78 | 24.5 % |
 | `src/car/LegoCarBricks.cpp` | 40/44 | 75.9 % |
 | `src/car/LegoWheel.cpp` | 25/29 | 30.9 % |
-| `src/car/Wheel.cpp` | 17/20 | 31.5 % |
+| `src/car/Wheel.cpp` | 18/20 | 38.4 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 78/80 | 70.6 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 30/33 | 65.3 % |
 | `src/checkpoint/CheckPoint.cpp` | 27/34 | 36.3 % |
@@ -148,7 +148,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/foyer/Foyer.cpp` | 39/42 | 82.3 % |
 | `src/foyer/FoyerCtor.cpp` | 6/7 | 40.8 % |
 | `src/foyer/Hotspots.cpp` | 7/8 | 66.6 % |
-| `src/gamecontrol/GameControl.cpp` | 55/59 | 73.9 % |
+| `src/gamecontrol/GameControl.cpp` | 56/59 | 76.5 % |
 | `src/gamedata/CarLockData.cpp` | 39/40 | 95.7 % |
 | `src/gamedata/GameData.cpp` | 5/5 | 100.0 % |
 | `src/genmobile/GenMobile.cpp` | 22/22 | 100.0 % |
@@ -205,7 +205,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/object/ObjectRendering.cpp` | 5/8 | 18.8 % |
 | `src/object/TimeController.cpp` | 1/1 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 53/53 | 100.0 % |
-| `src/overlaytextures/OverlayTextures.cpp` | 25/36 | 20.5 % |
+| `src/overlaytextures/OverlayTextures.cpp` | 26/36 | 22.4 % |
 | `src/parser/AsciiParser.cpp` | 7/8 | 65.9 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 13/13 | 100.0 % |
 | `src/parser/ScriptParsing.cpp` | 34/34 | 100.0 % |

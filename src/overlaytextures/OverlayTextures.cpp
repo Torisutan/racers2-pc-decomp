@@ -251,30 +251,26 @@ void cOverlayTextureManager::LoadTextBoxTextures()
 // (flag bit 0x40 @+0), load the 16 secondary-menu background tiles: 4 colours {Blue,Red,Yellow,Orange} x 4
 // numbered variants each, into the record table @+0x1238 (stride 0x14, default UV quad {0,1,1,0}). The OG
 // sprintf's the path once per colour with a literal '1' then patches the digit char in place for variants 2-4.
-// Real oracle name (LoadSecondaryBackGroundTextures__22cOverlayTextureManagerFv). PS2 0x343e90 shape: strlen
-// (VC6 /Oi -> the OG repne scasb), an inner record pointer copied from the outer one with BOTH advanced per
-// texture. 90.9 (was 64.0). Residual: the OG hoists 1.0f into EBP and pushes a literal 0 for LoadTexture's
-// eMapType argument; ours hoists 0 (param 2 is still declared int, see Renderer.h).
+// Real oracle name (LoadSecondaryBackGroundTextures__22cOverlayTextureManagerFv).
+// Byte-identical with one record index running over both loops.
 void cOverlayTextureManager::LoadSecondaryBackGroundTextures()
 {
     if ((m_loaded & 0x40) == 0) {
         m_loaded |= 0x40;
         sFileName fn;
         const char *colors[4] = { "Blue", "Red", "Yellow", "Orange" };
-        sOverlayTexture *rec = &m_tex[0xe9];
+        int tex = 0xe9;
         for (int ci = 0; ci < 4; ci++) {
             sprintf(fn.name, "Game Data\\Frontend\\Background\\%s\\Back%s1.tga", "PC", colors[ci]);
             int len = strlen(fn.name);
-            sOverlayTexture *r = rec;
             for (int n = 0; n < 4; n++) {
                 fn.name[len - 5] = (char)('1' + n);
-                r->m_handle  = gpRenderer->LoadTexture(fn.name, 0, -1, 1, 1);
-                r->m_uv[0].u = 0.0f;
-                r->m_uv[0].v = 1.0f;
-                r->m_uv[1].u = 1.0f;
-                r->m_uv[1].v = 0.0f;
-                r++;
-                rec++;
+                m_tex[tex].m_handle  = gpRenderer->LoadTexture(fn.name, 0, -1, 1, 1);
+                m_tex[tex].m_uv[0].u = 0.0f;
+                m_tex[tex].m_uv[0].v = 1.0f;
+                m_tex[tex].m_uv[1].u = 1.0f;
+                m_tex[tex].m_uv[1].v = 0.0f;
+                tex++;
             }
         }
     }

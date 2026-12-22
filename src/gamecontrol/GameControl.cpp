@@ -678,33 +678,32 @@ void cGameManager::CreateCameras()
 // dword stores through that register / `call` is MSVC building the 16-byte argument in place, and
 // cCamera::SetDimensions(cRect) taking it by value is what pins the field order to {x, y, w, h}.
 //
-// **THE SCREEN SIZE IS RE-READ FOR THE SHARED TAIL.** The OG reloads g_screenSize at 0x004094e7 rather
-// than keeping the split arm's w/h live, so the tail reads the global again rather than reusing locals.
+// Both split cases end with their own m_cameras[2] call, as in PS2 0x2ba1b0; VC6 merges the two tails.
 void cGameManager::ResetCameraViewports()
 {
-    cCamera **p = m_cameras;
     switch (RaceData()->m_viewportLayout) {
     case 0:
-        p[0]->SetDimensions(cRect(0, 0, g_screenSize->w, g_screenSize->h));
+        m_cameras[0]->SetDimensions(cRect(0, 0, g_screenSize->w, g_screenSize->h));
         return;
     case 1: {
         int w = g_screenSize->w;
         int h = (unsigned int)g_screenSize->h >> 1;
-        p[0]->SetDimensions(cRect(0, 0, w, h));
-        p[1]->SetDimensions(cRect(0, h, w, h));
+        m_cameras[0]->SetDimensions(cRect(0, 0, w, h));
+        m_cameras[1]->SetDimensions(cRect(0, h, w, h));
+        m_cameras[2]->SetDimensions(cRect(0, 0, g_screenSize->w, g_screenSize->h));
         break;
     }
     case 2: {
         int w = (unsigned int)g_screenSize->w >> 1;
         int h = g_screenSize->h;
-        p[0]->SetDimensions(cRect(0, 0, w, h));
-        p[1]->SetDimensions(cRect(w, 0, w, h));
+        m_cameras[0]->SetDimensions(cRect(0, 0, w, h));
+        m_cameras[1]->SetDimensions(cRect(w, 0, w, h));
+        m_cameras[2]->SetDimensions(cRect(0, 0, g_screenSize->w, g_screenSize->h));
         break;
     }
     default:
         return;
     }
-    p[2]->SetDimensions(cRect(0, 0, g_screenSize->w, g_screenSize->h));
 }
 
 // ---------------------------------------------------------------------------------------------

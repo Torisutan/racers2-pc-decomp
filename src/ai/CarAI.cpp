@@ -512,6 +512,19 @@ void cCarAIObject::UseBloodhound(int use)
     m_weaponTimerBits = DAT_005320b4;
 }
 
+// [inferred] name and inline form: the a0-stream sibling of the MAP-attested cRandomWrapper::GetNonCriticalRandFloat
+// (Random.h). PS2 0x280350 shows the same inlined draw, 0 when the stream is disabled.
+static inline float GetCriticalRandFloat(cRandomWrapper *random)
+{
+    if (random->m_randomEnabled == 0)
+        return 0.0f;
+    cRandqfloat &r = random->a0;
+    r.m_state = r.m_mult * r.m_state + r.m_inc;
+    union { unsigned int bits; float value; } result;
+    result.bits = (r.m_mask & r.m_state) | r.m_biasBits;
+    return result.value - 1.0f;
+}
+
 // cCarAIObject::UseNemesis(int)  (OG 0x004590b0, 0xa2 bytes; PS2 0x280aa0 UseNemesis__12cCarAIObjectFi)
 // Arm the nemesis weapon when the AI holds one (+0x308): set bit 3 of the flag byte @+0x5d, then schedule
 // the release time into +0x2e4. With `fire` clear that is a flat 0.1f; otherwise it is
@@ -562,18 +575,10 @@ void cCarAIObject::UseNemesis(int fire)
 // constant rather than writing literals.
 void cCarAIObject::DoRageUsage()
 {
-    cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(
-        ((cLegoCar *)m_mobile)->racer);
+    cLegoRacer *racer = ((cLegoCar *)m_mobile)->racer;
+    cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(racer);
     if (w != 0 && w->m_kind == 4 && m_control.m_driving.useWeapon != 0) {
-        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-        float value = 0.0f;
-        if (random->m_randomEnabled != 0) {
-            unsigned int state = random->a0.m_mult * random->a0.m_state + random->a0.m_inc;
-            random->a0.m_state = state;
-            union { unsigned int bits; float value; } result;
-            result.bits = (random->a0.m_mask & state) | random->a0.m_biasBits;
-            value = result.value - 1.0f;
-        }
+        float value = GetCriticalRandFloat(cRandomWrapper::GetRandomWrapper());
         if (value < 0.2f)
             m_control.m_driving.useWeapon = 0;
     }
@@ -583,9 +588,11 @@ void cCarAIObject::DoRageUsage()
     } else {
         float ahead = g_one532084 * m_targetDist;
         float margin = g_one532084 * 0.5f;
-        if (ahead + margin < m_aheadDist &&
-            ((cLegoCar *)m_mobile)->racer->m_rage > m_skill * 0.5f)
-            m_i2bc = 1;
+        if (ahead + margin < m_aheadDist) {
+            float rage = ((cLegoCar *)m_mobile)->racer->m_rage;
+            if (rage > m_skill * 0.5f)
+                m_i2bc = 1;
+        }
     }
     if (m_i2bc != 0) {
         m_control.m_driving.flag4 = 1;

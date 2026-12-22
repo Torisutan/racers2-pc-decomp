@@ -424,9 +424,7 @@ int cCinematicOperator::UpdateShotObjectPath(float dt)
 
     // b starts as the spline point and becomes the DIRECTION, then the camera position.
     Vector b = pt;
-    b.x = b.x - a.x;
-    b.y = b.y - a.y;
-    b.z = b.z - a.z;
+    b -= a;
     b.Normalise();
 
     // The camera stands m_objectDist from the object along that direction and looks at the spline point.

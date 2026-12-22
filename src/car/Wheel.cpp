@@ -241,30 +241,22 @@ void cWheel::GetWheelDirection(Quaternion &direction, int relative)
     if (car)
         steer = car->GetSteerAngle(m_steerScale);
 
-    Quaternion q;
     if (relative != 0) {
         if (m_i238 & 0x50)
             steer += PI;
         steer *= 0.5f;
-        q.x = 0.0f;
-        q.z = 0.0f;
-        q.y = (float)sin(steer);
-        q.w = (float)cos(steer);
-        direction = q;
+        Vector axis(0.0f, (float)sin(steer), 0.0f);
+        direction = Quaternion(axis, (float)cos(steer));
         return;
     }
 
     steer *= 0.5f;
     float s = (float)sin(steer);
     Matrix *rotation = car->MobilePhysics()->GetRotationMat();
-    q.x = rotation->m[1];
-    q.y = rotation->m[4];
-    q.z = rotation->m[7];
-    q.x *= s;
-    q.y *= s;
-    q.z *= s;
-    q.w = (float)cos(steer);
-    direction = q;
+    Vector axis;
+    rotation->GetColumn(1, axis);
+    axis *= s;
+    direction = Quaternion(axis, (float)cos(steer));
 }
 
 // PC 0x004cd3e0, PAL 0x002229c0. Advance the spring travel, steer, and wheel spin.
