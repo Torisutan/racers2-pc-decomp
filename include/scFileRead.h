@@ -46,6 +46,19 @@ struct scBranch {
 
     float &Pos(int axis) { return m_pos[axis]; }
     float Pos(int axis) const { return m_pos[axis]; }
+
+    // [inferred, inlining evidence only] Name, arguments and form are a guess. Retail expands scStack::Start in
+    // Intersect2D 0x0050a470, Intersect3D 0x0050a8b0 and the ray Intersect 0x0050b090 but calls Push inside it, so
+    // Start spends inline budget on something before Push. Node and scale as arguments would make it too big for the
+    // ray version (79 units, 77 left), where retail expands it. Owner OK 22.12.2026; replace it if better evidence turns up.
+    void Set(float x, float y, float z)
+    {
+        m_node = 0;
+        Pos(0) = x;
+        Pos(1) = y;
+        Pos(2) = z;
+        m_scale = 1;
+    }
 };
 struct scStack {
     scBranch     m_entries[256];  // +0x0000
@@ -75,11 +88,7 @@ struct scStack {
         m_top = m_entries;
         m_front = m_entries;
         scBranch *top = Top();
-        top->m_node = 0;
-        top->Pos(0) = x;
-        top->Pos(1) = y;
-        top->Pos(2) = z;
-        top->m_scale = 1;
+        top->Set(x, y, z);
         Push();
     }
     scBranch *Front() { return m_front; }

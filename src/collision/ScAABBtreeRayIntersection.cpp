@@ -57,7 +57,7 @@ int RayCubeIntersect(const Vector &origin, const Vector &direction, float &dista
 
 // scAABBtree::Intersect(const Vector&, const Vector&, cCollisionInfo&)  (OG 0x0050b090, 0x2e6 bytes; PS2 0x00370030) --
 // gather the triangles of every branch the ray passes, up to the distance in `info`, into TriList.
-// NOT matched yet: retail calls Push in Start and expands the second InsertSortedArray, ours does the reverse.
+// NOT matched yet: retail expands the second InsertSortedArray, ours calls it.
 void scAABBtree::Intersect(const Vector &origin, const Vector &direction, cCollisionInfo &info)
 {
     static scStack StackSpace; // 0x006fe000
