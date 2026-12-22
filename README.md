@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **65.2 %** of game code bytes `####################..........`  
+Byte-identical: **65.3 %** of game code bytes `####################..........`  
 Byte-identical: **83.3 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,009 (83.3 %) | 689,245 (65.2 %) |
+| Byte-identical with the original | 6,010 (83.3 %) | 689,931 (65.3 %) |
 | Reimplemented, accepted near-match | 75 | 55,447 |
-| Written, not yet byte-identical | 112 | 133,763 |
-| Not yet written | 1,019 | 178,171 |
+| Written, not yet byte-identical | 113 | 134,803 |
+| Not yet written | 1,017 | 176,445 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -79,7 +79,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/camera/CinematicOperator.cpp` | 59/59 | 100.0 % |
 | `src/camera/CinematicSpline.cpp` | 7/7 | 100.0 % |
 | `src/camerashaker/CameraShaker.cpp` | 12/12 | 100.0 % |
-| `src/car/Car.cpp` | 15/15 | 100.0 % |
+| `src/car/Car.cpp` | 16/16 | 100.0 % |
 | `src/car/CarBuilderMenu.cpp` | 4/4 | 100.0 % |
 | `src/car/CarBuilderOverlays.cpp` | 4/4 | 100.0 % |
 | `src/car/LegoCar.cpp` | 83/88 | 74.1 % |
@@ -313,7 +313,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/viz/VisualizationObjectsInternal.cpp` | 36/38 | 86.1 % |
 | `src/water/Water.cpp` | 17/17 | 100.0 % |
 | `src/watercourse/WaterCourses.cpp` | 15/16 | 65.4 % |
-| `src/waterfalls/Waterfalls.cpp` | 27/28 | 75.5 % |
+| `src/waterfalls/Waterfalls.cpp` | 27/29 | 67.1 % |
 | `src/waveforms/Waveforms.cpp` | 16/16 | 100.0 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 39/41 | 78.6 % |

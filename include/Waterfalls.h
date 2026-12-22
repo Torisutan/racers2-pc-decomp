@@ -169,7 +169,7 @@ struct sInitSteamPoint : sInitCObject {
     float      m_rise;           // +0x64
     float      m_density;        // +0x68  16 particles per unit
     float      m_emitSpeed;      // +0x6c  cSteamPoint::m_emitSpeed
-    float      m_f70;            // +0x70  meaning unknown
+    float      m_f70;            // +0x70  turn speed of a puff, radians per second (UpdateObject)
     float      m_opacity;        // +0x74
     String24   m_attachName;     // +0x78  cSteamPoint::m_attachName
     Vector     m_attachOffset;   // +0x90
@@ -213,6 +213,7 @@ struct cSteamPoint : cObject {
     // syncs on the flags word @+8 driven by whether +0xf4 is set.
     void InitialiseObject();              // 0x004d02e0
     void ShutDownObject();                // 0x004d0400 (PS2 0x328a00)
+    int  UpdateObject(float dt);          // 0x004d0480 (PS2 0x00328aa0)
     void Render();                        // 0x004d0890 (vtable slot 12; PS2 Render__11cSteamPointFv)
     void RenderDirectly(void *ctx);       // 0x004d0940 (PS2 0x00329230)
     void AttachToObject(cMobilePhysics *physics, Vector &offset);   // 0x004d09d0

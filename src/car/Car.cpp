@@ -154,6 +154,71 @@ void cCar::InitialiseObject()
     m_i1b4 = 0;
 }
 
+// cCar::UpdateObject(float)  (OG 0x004c7d20, 0x2ae; PS2 UpdateObject__4cCarFf 0x00220d30, slot 6) -- while a motion
+// kill is running the car is held still. Otherwise read the controller (lock bit 0 keeps it centred) and move the
+// steering, drive (bit 1 locks it) and brake (bit 2 holds it on) values towards the input. Returns 1 when steering or
+// drive changed. The drive input is summed in two statements, accelerate first, as on the PS2.
+int cCar::UpdateObject(float dt)
+{
+    int changed = 0;
+
+    if (m_killMotionTime > 0.0f)
+        m_killMotionTime -= dt;
+    else
+        m_killMotionTime = 0.0f;
+
+    if (m_killMotionTime > 0.0f) {
+        float oldSteer = m_f190;
+        float oldDrive = m_f18c;
+        ZeroKineticEnergy();
+        if (oldSteer != 0.0f || oldDrive != 0.0f)
+            changed = 1;
+        return changed;
+    }
+
+    cControlData control;
+    if ((m_motionLock & 1) == 0)
+        g_controlInterface->ReadController(this, &control, 0, 0);
+
+    float steer = control.GetAxis(0);
+    float oldSteer = m_f190;
+    m_f190 += steer * m_cfg19c;
+    if (steer == 0.0f)
+        m_f190 *= 0.5f;
+    if (m_f190 > m_steeringScale)
+        m_f190 = m_steeringScale;
+    if (m_f190 < -m_steeringScale)
+        m_f190 = -m_steeringScale;
+
+    float oldDrive = m_f18c;
+    if ((m_motionLock & 2) == 2) {
+        m_f18c = 0.0f;
+    } else {
+        float drive = control.m_driving.accelerate * -0.1f;
+        drive += control.m_driving.reverse * 0.1f;
+        m_f18c += m_driveScale * m_driveLimit * drive;
+        if (drive == 0.0f)
+            m_f18c *= 0.75f;
+        if (m_f18c > m_driveLimit)
+            m_f18c = m_driveLimit;
+        if (m_f18c < -m_driveLimit)
+            m_f18c = -m_driveLimit;
+    }
+
+    if ((m_motionLock & 4) == 4)
+        m_f194 = m_brakeScale;
+    else
+        m_f194 = control.m_driving.brake * m_brakeScale;
+    if (m_f194 != 0.0f)
+        m_f18c = 0.0f;
+
+    if (m_f18c != oldDrive)
+        changed = 1;
+    if (m_f190 != oldSteer)
+        changed = 1;
+    return changed;
+}
+
 // cCar::RequestKillMotion(float)  (OG 0x004c7ca0, 0xd bytes; PS2 RequestKillMotion__4cCarFf) -- record the
 // time at which the car's motion should be killed. The whole body is one store to +0x1b0.
 // DISCOVERED 2026-08-07 by walking cCar's primary vtable 0x005366d0 slot by slot: slot 21 held this

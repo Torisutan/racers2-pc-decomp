@@ -282,6 +282,12 @@ static inline float NonCriticalRand(cRandomWrapper *random)
     return random->a1.rand();
 }
 
+// [inferred] 0 up to `scale`: cSteamPoint::UpdateObject 0x004d0480 stores the scale between GetRandomWrapper and rand.
+static inline float NonCriticalRand(cRandomWrapper *random, float scale)
+{
+    return scale * random->a1.rand();
+}
+
 // cWaterFall::CreateWaterSplashes()  (OG 0x004cf2b0, 0x486; PS2 0x00326ca0) -- fill the free slots of both splash banks,
 // spread evenly along the edge: the mist in pairs, of which the second drifts sideways, then the turning spray.
 void cWaterFall::CreateWaterSplashes()
@@ -383,6 +389,90 @@ void cWaterFall::CreateWaterDrops()
             }
         }
     }
+}
+
+// cSteamPoint::UpdateObject(float)  (OG 0x004d0480, 0x410; PS2 UpdateObject__11cSteamPointFf 0x00328aa0, slot 6) -- start a
+// new puff in every free slot, at a random place in the disc round the emitter, and age the others: fade in, hold, fade
+// out, grow, turn and rise. A puff that starts further out ages faster.
+// OPEN (98.6%): two scheduling spots. The distance store sits two instructions later than in retail, and the last
+// statement adds the height before the turn is masked. About 500 spellings tried.
+int cSteamPoint::UpdateObject(float dt)
+{
+    int moving;
+    if (m_init.m_emitSpeed == 0.0f)
+        moving = 0;
+    else
+        moving = 1;
+    if (m_attachPhysics != 0)
+        UpdatePosAndOri();
+
+    cParticle **slot;
+    int i;
+    for (i = 0, slot = m_particles; i < m_numParticles; i++, slot++) {
+        if (*slot == 0) {
+            *slot = gParticleManager.GetParticle();
+            if (*slot != 0) {
+                cParticle *p = *slot;
+                Vector pos = m_init.m_pos;
+                cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+                float angle = NonCriticalRand(random, PI + PI);
+                random = cRandomWrapper::GetRandomWrapper();
+                float distance = NonCriticalRand(random, m_init.m_size);
+                p->m_tex = cTextureRect(m_texture, cTextureUV(0.0f, 0.0f), cTextureUV(1.0f, 1.0f));
+                pos.x += (float)sin(angle) * distance;
+                pos.z += (float)cos(angle) * distance;
+                p->m_pos = pos;
+                p->m_vel = m_emitVel;
+                p->SetTint(0);
+                float rate = 1000.0f / cAtomPhysics::PhysicsDeltaMS * 0.001f;
+                random = cRandomWrapper::GetRandomWrapper();
+                float extra = random->GetNonCriticalRandFloat(rate);
+                p->m_f4c = 0.0f;
+                p->m_fade = extra * 0.25f + rate;
+                random = cRandomWrapper::GetRandomWrapper();
+                p->m_f54 = random->GetNonCriticalRandFloat(m_riseSpeed * 0.5f) + m_riseSpeed * 0.75f;
+                distance = distance / m_init.m_size * 0.5f;
+                distance += 0.5f;
+                p->m_fade *= distance;
+            }
+        }
+        cParticle *p = *slot;
+        if (p != 0) {
+            p->m_f4c += p->m_fade;
+            float size = p->m_f4c * m_init.m_spreadRate + m_init.m_spread;
+            int age = FloatToInt(p->m_f4c * 256.0f);
+            cBGRA colour;
+            if (age < m_fadeInEnd) {
+                colour = m_colour;
+                unsigned int scale = (m_fadeInRate * age) >> 16;
+                colour.r = (unsigned char)((colour.r * scale) >> 8);
+                colour.g = (unsigned char)((colour.g * scale) >> 8);
+                colour.b = (unsigned char)((colour.b * scale) >> 8);
+                colour.a = (unsigned char)((colour.a * scale) >> 8);
+            } else if (age < m_fadeOutStart) {
+                colour = m_fadedColour;
+            } else if (age < m_lifeEnd) {
+                colour = m_colour;
+                unsigned int scale = ((m_lifeEnd - age) * m_fadeOutRate) >> 16;
+                colour.r = (unsigned char)((colour.r * scale) >> 8);
+                colour.g = (unsigned char)((colour.g * scale) >> 8);
+                colour.b = (unsigned char)((colour.b * scale) >> 8);
+                colour.a = (unsigned char)((colour.a * scale) >> 8);
+            }
+            if ((*(unsigned int *)&size & 0x80000000) == 0 && age < m_lifeEnd) {
+                if (moving == 1)
+                    p->m_pos += p->m_vel;
+                p->m_tint = colour;
+                p->SetSize(size, size);
+                p->m_f40 = FloatToInt(256.0f / (PI + PI) * (p->m_f4c * m_init.m_f70)) & 0xff;
+                p->m_pos.y += p->m_f54;
+            } else {
+                gParticleManager.FreeParticle(p);
+                *slot = 0;
+            }
+        }
+    }
+    return 0;
 }
 
 // cWaterFall::UpdateWaterDrops()  (OG 0x004cfb80, 0x75; PS2 UpdateWaterDrops__10cWaterFallFv
