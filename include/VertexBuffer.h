@@ -39,6 +39,7 @@ struct sPCVertexStorage {
     void Release();               // PC 0x4ea2f0 [inferred]
     void ReleaseHardwareBuffer(); // PC 0x4ea340 [inferred]
 
+    ~sPCVertexStorage() { Release(); }   // called for the renderer's array at 0x004ab4f9
     sPCVertexStorage() { buffer = 0; localCopy = 0; allocated = 0; lockState = 0; }
 };
 typedef char PCVertexStorageSizeCheck[(sizeof(sPCVertexStorage) == 0x24) ? 1 : -1];
@@ -102,6 +103,16 @@ struct cSourceVertexBuffer {
     void SetVertex(int i) { m_currentVertex = m_data + i * size10; }
     void SetNextVertex() { m_currentVertex += size10; }
     void SetVector(const Vector &v) { *(Vector *)(m_currentVertex + offset00) = v; }
+    // cPS2VertexBuffer::AddVertices(cSourceVertexBuffer &, int) 0x004e9960 expands these; the names are the
+    // cVertexBuffer interface's, which the other AddVertices 0x004e9b20 calls in the same places.
+    int GetFlags() { return flags18; }
+    int GetVertexSize() { return size10; }
+    int GetNumVertices() { return field1a; }
+    int GetNumTextureCoords() { return count14; }
+    Vector *GetVector() { return (Vector *)(m_currentVertex + offset00); }
+    Vector *GetNormal() { return (Vector *)(m_currentVertex + offset04); }
+    cBGRA *GetColour() { return (cBGRA *)(m_currentVertex + offset08); }
+    cTextureUV *GetTextureCoord(int t) { return (cTextureUV *)(m_currentVertex + offset0c) + t; }
     void SetTextureCoord(int i, int t, const cTextureUV &uv) { ((cTextureUV *)(m_data + i * size10 + offset0c))[t] = uv; }
     void Setup(unsigned int flags, int vertices, int uvCount, int align); // PC 0x4b5f10
 };

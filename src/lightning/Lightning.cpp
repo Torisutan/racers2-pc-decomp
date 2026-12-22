@@ -13,6 +13,12 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 extern void  operator delete(void *p);                         // 0x004a41b0
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 
+// 0x004fd630. The threads' point arrays construct themselves; the descriptor starts from its defaults.
+cLightning::cLightning(sInitLightning *init) : cObject(9, init, 0)
+{
+    descriptor = *init;
+}
+
 // 0x004fd580. PAL RenderDirectly inlines cLightningThread::Render.
 // 08.12.2026: BYTE-IDENTICAL, but NOT PROMOTED. The cull loop below is a HAND EXPANSION of the header inline
 // cCullingPlanes::IsSphereInside(const Vector*, float) (LR2.MAP: multidef in Lightning.cpp and 7 other
@@ -169,6 +175,88 @@ void cLightningThread::UpdateBezier(int rebuild)
 }
 // ---------------------------------------------------------------------------------------------
 #include "VertexBuffer.h"   // cVertexBuffer: Open/Close (1/2), GetVertexSize (11), GetVertexOffset (14), GetVectorOffset (15)
+#include "PrimitiveBuffer.h"
+#include "MemorySystem.h"
+#include "MobilePhysics.h"   // cAtomPhysics::PhysicsFPS
+#include "FloatToInt.h"
+#include "FMemcpy.h"
+
+// cLightningThread::Initialise(sInitLightning&, int, int)  (OG 0x004fc770, 0x427; PS2 0x00370640) -- build the bolt's
+// render group: four vertices and four triangles for each step along it, two strips that cross. Then shape it twice, so
+// that there is a curve to start from and one to move to.
+void cLightningThread::Initialise(sInitLightning &initData, int material, int texture)
+{
+    int i;
+    init = &initData;
+    cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+    float turn = PI * 2.0f;
+    phase = random->a1.GetScaledRand(turn);
+    phaseSpeed = PI * (1.0f / 60.0f);
+    phaseStep = (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f + 1.0f) * PI / init->pointCount;
+
+    renderGroup = new cRenderGroup;
+    vertexCount = init->pointCount * 4;
+    triangleCount = init->pointCount * 4 - 4;
+    int numIndices = triangleCount * 3;
+    renderGroup->SetMaterial(material);
+    renderGroup->SetNumPrimitives(triangleCount);
+    renderGroup->SetNumVertices(vertexCount);
+    renderGroup->SetVertexBuffer((cVertexBuffer *)gpRenderer->CreateVertexBuffer(9, vertexCount, 1, 1));
+    renderGroup->SetPrimitiveBuffer((cPrimitiveBuffer *)gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_0, numIndices));
+    renderGroup->SetFlag5(1);
+    renderGroup->m_textureBlends.Clear();
+    renderGroup->m_textureBlends.AddBlend(0, texture, 0, 3);
+
+    cPrimitiveBuffer *buffer = renderGroup->f10;
+    if (buffer->Open(0, 0, 1) == 1) {
+        unsigned short *indices = (unsigned short *)cMemorySystem::GetMemorySys()->GetMemory(numIndices * 2, "Temp indices");
+        unsigned short *p = indices;
+        for (i = 0; i < triangleCount >> 2; i++) {
+            short base = i * 4;
+            *p++ = base;
+            *p++ = base + 1;
+            *p++ = base + 5;
+            *p++ = base;
+            *p++ = base + 5;
+            *p++ = base + 4;
+            *p++ = base + 3;
+            *p++ = base + 2;
+            *p++ = base + 6;
+            *p++ = base + 3;
+            *p++ = base + 6;
+            *p++ = base + 7;
+        }
+        fmemcpy(buffer->nextIndex, indices, numIndices * 2);
+        buffer->nextIndex += numIndices;
+        cMemorySystem::GetMemorySys()->FreeMemory(indices);
+        buffer->Close(1, 1);
+    }
+
+    cVertexBuffer *vertices = renderGroup->fc;
+    if (vertices->Open(0, 0, 1, 0) == 1) {
+        vertices->SetVertex(0);
+        for (i = 0; i < vertexCount >> 2; i++) {
+            vertices->SetTextureCoord(0, cTextureUV(0.0f, 0.0f));
+            vertices->SetNextVertex();
+            vertices->SetTextureCoord(0, cTextureUV(1.0f, 0.0f));
+            vertices->SetNextVertex();
+            vertices->SetTextureCoord(0, cTextureUV(0.0f, 1.0f));
+            vertices->SetNextVertex();
+            vertices->SetTextureCoord(0, cTextureUV(1.0f, 1.0f));
+            vertices->SetNextVertex();
+        }
+        vertices->Close(1);
+    }
+    gpRenderer->FinaliseRenderGroup(*renderGroup);
+
+    verticesUpdated = 0;
+    interpolationFrames = FloatToInt(cAtomPhysics::PhysicsFPS * init->interpolationTime);
+    curveIndex = 0;
+    for (i = 0; i < 2; i++) {
+        framesLeft = 0;
+        UpdateBezier(1);
+    }
+}
 
 // cLightningThread::UpdateVertexBuffer()  (OG 0x004fd400, 0x17c; PS2 0x00371570) -- once per change: scale both side
 // offsets to the thread's width and write four vertices per point, one each side of it along both offsets.

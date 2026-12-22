@@ -37,7 +37,9 @@ struct cBaseTexture {
 
     void SetHash(unsigned char hash) { m_hash = hash; }   // [inferred]
     cBaseTexture() { m_inUse = 0; m_delayedLoad = 0; m_bits2 = 0; m_hash = 0; }
-    cBaseTexture(unsigned char bits);                   // [inferred] cMultiFrameTexture's base initializer
+    // For the textures that change by themselves. Copy 0x004be2f0, called by InitialiseGeneric 0x004be0a0; expanded in the
+    // renderer's constructor (0x004abc67).
+    cBaseTexture(int bits) { m_inUse = 0; m_delayedLoad = 0; m_bits2 = bits; m_hash = 0; }
 
     static int ComputeHash(const char *name);          // 0x004bffb0  sum of name bytes & 0xff
 };
@@ -73,6 +75,7 @@ struct cTexture : cBaseTexture {
     void Update() {}                                  // PAL 0x00210b30
     int UsesDefaultSkyBox();                          // PC 0x004abe80
     void SetTextureInUse(char inUse) { m_texInUse = inUse; }               // [inferred]
+    void SetMipLevels(int levels) { m_mipLevels = levels; }                // [inferred]
     void SetDefaultSkyBox(char isDefault) { m_defaultSkyBox = isDefault; } // [inferred]
     // Fill this texture record. LR2.MAP: Initialise(const char*,eMapType,int).
     void Initialise(const char *name, eMapType type, int inUse);           // 0x004bfce0
@@ -105,6 +108,7 @@ struct cPS2Texture : cTexture {
     virtual void Unlock(int mode);                          // 0x004da500
     virtual void UploadBitmap(struct cTGABitmap &bitmap);   // 0x004da540
     void SelectFormat(struct cTGABitmap &bitmap, int videoMemory); // 0x004db920 [inferred]
+    void HalveSize();                                       // 0x004d9610 [inferred]
     void ReleaseTexture(int index);                         // 0x004dbfb0 [inferred], inline in PS2Renderer.h
     void UpdateVideoTexture();                             // 0x004da020 [inferred]
     // 0x004abe50 -- OUT OF LINE, as PS2 __ct__11cPS2TextureFv is (a real PS2 function, PS2 Textures.cpp).
@@ -112,5 +116,21 @@ struct cPS2Texture : cTexture {
     cPS2Texture();
 };
 typedef char _chk_cPS2Texture_size[(sizeof(cPS2Texture) == 0xa0) ? 1 : -1];
+
+// cAVIVideoFile -- a texture that plays a video file, given out by cPS2Renderer::CreateAVIVideoFile. Name [inferred].
+// Its PC table 0x005356f0 still has the pure entry in slot 0, although CreateAVIVideoFile calls an Initialise of the
+// class directly: that one takes the plain char * of the renderer function, so it does not override.
+struct cAVIVideoFile : cBaseTexture {
+    char           m_name[0x80];                       // +0x08
+    char           m_pad88[0x124 - 0x88];              // +0x88  not read by any PC function
+
+    cAVIVideoFile() : cBaseTexture(2) {}
+    int Initialise(char *name);                        // shares the code of cMultiFrameTexture::Initialise 0x004c0070
+    int Load();                                        // slot 1  returns 1
+    void Update();                                     // slot 2  empty
+    void Remove();                                     // slot 3  0x004ea440
+    int IsAnimated();                                  // slot 4  returns 1
+};
+typedef char _chk_cAVIVideoFile_size[(sizeof(cAVIVideoFile) == 0x124) ? 1 : -1];
 
 #endif // LR2_TEXTURE_H

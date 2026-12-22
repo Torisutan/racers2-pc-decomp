@@ -1184,7 +1184,8 @@ void cCarShellManager::SetBricks(cLegoCarBrick **bricks, int count)
     for (int i = 0; i < count; i++) {
         Matrix ori;
         ori = *(const Quaternion *)bricks[i]->GetInitOrientation();
-        pCollisionSystem->UpdatePosition(bricks[i]->m_collObj, *bricks[i]->GetInitPosition(), ori, 1);
+        cLegoCarBrick *brick = bricks[i];
+        pCollisionSystem->UpdatePosition(brick->m_collObj, *brick->GetInitPosition(), ori, 1);
         m_objects[i] = bricks[i]->m_collObj;
     }
 }

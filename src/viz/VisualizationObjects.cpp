@@ -100,9 +100,9 @@ void vizAddMesh(const Vector &pos, const Matrix &ori, const Vector &scale, int m
         cVertexBuffer *vertices = mesh->fc;
         cPrimitiveBuffer *indices = mesh->f10;
         if (vizOutline)
-            mesh->f6 |= 0x6;
+            mesh->m_flags.m_all |= 0x6;
         else
-            mesh->f6 &= ~0x6;
+            mesh->m_flags.m_all &= ~0x6;
         vizVertexPack.SetBuffer(vertices);
         vizTrianglePack.SetBuffer(indices);
         int nVerts = mesh->f2;

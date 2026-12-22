@@ -49,7 +49,7 @@ void cLegoBrickObject::Render()
             cRenderGroup *g = d->groups;
             if (n > 0) {
                 do {
-                    *(unsigned char *)&g->f6 |= 6;
+                    *(unsigned char *)&g->m_flags |= 6;
                     g++;
                 } while (--n);
             }
@@ -72,7 +72,7 @@ void cLegoBrickObject::Render()
             cRenderGroup *g = d->groups;
             if (n > 0) {
                 do {
-                    g->f6 &= 0xfff9;
+                    g->m_flags.m_all &= 0xfff9;
                     g++;
                 } while (--n);
             }

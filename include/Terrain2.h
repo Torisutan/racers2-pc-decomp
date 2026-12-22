@@ -11,9 +11,29 @@ struct cFile;
 #include "Maths.h"      // Vector (GetVertexPos out param; GetPmin/GetPmax return by value)
 
 // The cTerrain2 init block, on the tree's sInitX : sInitCObject chain (cf. sInitGeneralStatic, sInitHUD).
-// Its own fields are not modelled yet (TODO); it is only ever passed by reference here.
+// Fields from the cTerrain2 ctor 0x004c81e0, which copies them one after the other. Names [inferred].
 #include "InitCObject.h"
+struct sTerrainUnknown49f8 {      // copied as one block of four words (0x004c841a)
+    int unknown[4];
+};
+struct sTerrainUnknown4a5c {      // copied as one block of seven words (0x004c844c)
+    int   used;                   // +0x00  the ctor makes it "value is not zero"
+    int   unknown04[5];
+    float value;                  // +0x18
+    sTerrainUnknown4a5c() : used(0) {}
+};
 struct sInitTerrain2 : sInitCObject {
+    sInitAtomPhysics    atomPhysics;            // +0x34
+    sDirectoryName      dataDir;                // +0x5c
+    int                 _unkdc;
+    Vector              scale;                  // +0xe0
+    int                 gridRows, gridCols;     // +0xec
+    sTerrainUnknown49f8 unknown49f8;            // +0xf4
+    sTerrainUnknown4a5c unknown4a5c;            // +0x104
+    unsigned int        useTemporaryName : 1;   // +0x120 bit 0
+    unsigned int        _bit1 : 1;
+    unsigned int        useTemporaryHoles : 1;  // bit 2
+    int                 surfaceIds[16];         // +0x124
     sInitTerrain2(int ctl, const String24 &name, const String24 &owner) : sInitCObject(ctl, name, owner) {}
 };
 
@@ -82,7 +102,8 @@ struct sGridInfo {
     sMapGrid mip[4];              // +0x90 mip levels 0..3 (level n+1 built from level n by CreateMipLevels)
     char pad110[0x118 - 0x110];
     signed char terrainLayers[4]; // +0x118 indices into cTerrain2's surface map, -1 terminates
-    char pad11c[2];
+    signed char mipLevel;         // +0x11c mip level the renderer draws the grid at, -1 = not drawn (0x004ea589) [inferred]
+    char pad11d;
     unsigned char flag11e : 1;    // +0x11e bit 0 [unread here]
     unsigned char kind : 7;       // +0x11e bits 1-7: 7 = never occluded (InvisibleGridCheck 0x004d4ec0) [name inferred]
     char pad11f;
@@ -131,7 +152,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     float          m_mipMaxDiag;                  // +0x1f0 largest 3D grid diagonal (SetupMipDists)
     float          m_mipMaxFlat;                  // +0x1f4 largest XZ grid diagonal (SetupMipDists)
     sTerrMip4Accel m_mips[0x100];                 // +0x1f8 .. +0x49f8 16x16 blocks (CreateMip4Accels)
-    char           _unk49f8[0x4a08 - 0x49f8];
+    sTerrainUnknown49f8 m_unknown49f8;
     struct cRenderGroup *m_renderGroup;           // +0x4a08 (ShutDownObject: ~cRenderGroup + delete)
     int            m_groupMaterial;               // +0x4a0c UnloadMaterial (last)
     int            m_baseMaterial;                // +0x4a10 UnloadMaterial (first)
@@ -140,7 +161,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     int            m_textures[0x10];              // +0x4a18 .. +0x4a57 (m_numTextures used)
     int            m_debrisTexture;               // +0x4a58 texture id the explosion manager re-skins its default
                                                   //         debris model with (-1 = none); ShutDownObject unloads it [inferred]
-    char           _unk4a5c[0x4a78 - 0x4a5c];
+    sTerrainUnknown4a5c m_unknown4a5c;
     sHMapPoint    *m_heightMap;                   // +0x4a78  one point per heightmap sample
     sGridInfo    **m_gridList;                    // +0x4a7c m_numGrids pointers into m_grids (WriteTerrainData stores
                                                   //         them relative to m_grids) [inferred name]; heap block
@@ -149,7 +170,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     short         *m_heightOffsets;               // +0x4a88  signed ModData.hmd samples
     unsigned short *m_preOffsetHeights;           // +0x4a8c  heights before applying ModData.hmd
     int            m_surfaceIds[16];              // +0x4a90 per-layer SurfaceManager indices
-    char           _unk4ad0[8];
+    int            m_unknown4ad0, m_unknown4ad4;  // ctor 0
     int            m_editDirty;                   // +0x4ad8
     int            m_useTemporaryName;            // +0x4adc  use the temporary ModData.hmd filename
     int            m_useTemporaryHoles;           // +0x4ae0 use the temporary newholes.tga filename (GetTerrainHoles) [inferred name]
@@ -157,7 +178,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     int            m_numGridBufsA;                // +0x4ae8 per-grid heap buffers @grid+0x98 (stride 0x20 walk)
     int            m_numGridBufsB;                // +0x4aec per-grid heap buffers @grid+0x90
 
-    cTerrain2(sInitTerrain2 &init);               // 0x004c81e0 [declared-only ctor; masked reloc]
+    cTerrain2(sInitTerrain2 &init);               // 0x004c81e0
     void  InitialiseObject();                     // 0x004c84c0 (PS2 0x306b70, vtable slot 4) [declared-only]
     void  CreateMipLevels();                      // 0x004ca6a0 (PS2 CreateMipLevels__9cTerrain2Fv 0x3093a0)
     void  CreateMipEdges();                       // 0x004caeb0 (PS2 CreateMipEdges__9cTerrain2Fv 0x309d70)
@@ -165,6 +186,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     void  ShutDownObject();                       // 0x004c8fe0 (PS2 0x307840, vtable slot 7): free all terrain resources
     void  CreateLayerAlphaTempInf(unsigned char **weights); // 0x004c9370 (PS2 0x00307cd0)
     void  ApplyOffsetHeights();                   // 0x004cbb80 (PAL 0x0030b150)
+    void  FillGridPixels(struct cTGABitmap &bitmap, int grid, int value);   // 0x004cbaa0 [inferred]
     void  GetTerrainHoles();                      // 0x004cbd10 (PS2 0x0030b370)
     void  eInitEditorData();                      // 0x004f6df0 (PS2 0x306460) [TerrainEditor.cpp slice]
     void  eWriteDataToDisk(int mode);             // 0x004f6eb0 (PS2 0x306590) [TerrainEditor.cpp slice]

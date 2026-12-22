@@ -1483,33 +1483,10 @@ cPS2PrimitiveBuffer::cPS2PrimitiveBuffer()
     m_unknown6 = 0;
 }
 
-// 0x004ab560; PS2 0x20a800. The common buffer owns the CPU index range only
-// when CreatePrimitiveBuffer allocated it for this object.
-void cPrimitiveBuffer::Delete()
-{
-    if (m_ownsData == 1 && indexBase != 0) {
-        cMemorySystem *memory = cMemorySystem::GetMemorySys();
-        memory->FreeMemory(indexBase);
-        indexBase = 0;
-    }
-}
-
 // 0x004ab850; PS2 0x227400 returns null for the platform stub.
 void *cPS2PrimitiveBuffer::GetHardwareBuffer()
 {
     return m_d3dBuffer;
-}
-
-// 0x004ab860; PS2 0x226ca0 is platform-specific. Release the shared storage,
-// the D3D index buffer, then clear the allocation flag.
-void cPS2PrimitiveBuffer::Delete()
-{
-    if (m_allocation != 0) {
-        m_allocation->Release();
-        m_allocation = 0;
-    }
-    ReleaseHardwareBuffer();
-    m_allocated = 0;
 }
 
 // 0x004ab890; PS2 0x227410 is a stub returning 1.
@@ -1568,6 +1545,10 @@ cPS2Texture::cPS2Texture()
     m_d3dTextures[0] = 0;
     m_d3dTextures[1] = 0;
 }
+
+// The renderer itself. Its start-up code is 0x004ab440, which calls the constructor 0x004ab9e0 through 0x004ab450 and
+// registers the call of the destructor 0x004ab470 (0x004ab460).
+cPS2Renderer gMDRenderer;   // 0x0058b140
 
 // The render/resource-manager singleton pointer @0x00549dfc. NAME IS ORACLE-ATTESTED: LR2.MAP
 // carries `gpRenderer` in .sdata owned by PS2 Rendering.cpp -- this TU is its PC twin, so the ONE
@@ -2226,7 +2207,7 @@ created:
     // compiles to a CALL the OG does not have (the OG inlines it -- that ctor is the out-of-line copy
     // at 0x004a8e70). rgRaw is therefore 0x3c raw bytes and the field stores are written out. The
     // destructor IS called (0x004accd0), which is what a real local would have done at the scope exit.
-    rg->f0 = 0;   rg->f2 = 0;   rg->f4 = 0;   rg->f6 = 0;    // 0x004acc0e..0x004acc1d  four WORD stores
+    rg->f0 = 0;   rg->f2 = 0;   rg->f4 = 0;   rg->m_flags.m_all = 0;    // 0x004acc0e..0x004acc1d  four WORD stores
     rg->f8 = 0;   rg->fc = 0;   rg->f10 = 0;                 // 0x004acc20..0x004acc2a  three DWORDs
     rg->m_textureBlends.m_b6 = 0;                                             // 0x004acc2d
     cTextureBlend *rec;
@@ -2491,6 +2472,37 @@ void cPS2Renderer::RenderShadowVolume(int count)
         SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_INCR);
 }
 
+// cPS2Renderer::RenderShadow()  (0x004e00d0, slot 85; PS2 0x227790 is a void stub). Darken the pixels the shadow volumes
+// have marked in the stencil buffer: one rectangle over the whole viewport.
+void cPS2Renderer::RenderShadow()
+{
+    if (field_24570 != 1)
+        return;
+    sScreenVertex vertices[4];
+    for (int i = 0; i < 4; i++) {
+        vertices[i].z = (1.0f - transforms.nearClipDistance * 10.0f) * transforms.projection._33;
+        vertices[i].rhw = 10.0f;
+        vertices[i].diffuse = cBGRA(255, 255, 255, 48);
+        vertices[i].specular = cBGRA(0, 0, 0, 0);
+        vertices[i].uv.u = 0.0f;
+        vertices[i].uv.v = 0.0f;
+    }
+    vertices[0].x = vertices[2].x = viewportMin.x;
+    vertices[1].x = vertices[3].x = viewportSize.x + viewportMin.x;
+    vertices[0].y = vertices[1].y = viewportMin.y;
+    vertices[2].y = vertices[3].y = viewportSize.y + viewportMin.y;
+    SetZBuffer(0);
+    if (field_c7ec8 == 0) {
+        SetRenderState(D3DRS_STENCILREF, 1);
+        SetRenderState(D3DRS_STENCILFUNC, D3DCMP_LESSEQUAL);
+        SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
+    }
+    SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    SetStreamSource(0, sizeof(sScreenVertex), D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1);
+    g_particleDrawResult = pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(sScreenVertex));
+    SetZBuffer(1);
+}
+
 // cPS2Renderer::Shutdown()  (0x004ad060, slot 1; PS2 0x227450 is a void stub). Release every live vertex
 // and index buffer, the 16 viewports, the D3D device and factory, restore the FPU and cursor, free the
 // display-settings block.
@@ -2727,13 +2739,13 @@ void cPS2Texture::UploadBitmap(cTGABitmap &bitmap)
 {
     IDirect3DSurface8 *surface;
     D3DLOCKED_RECT rect;
-    int convert = 0;
+    int level = 0;
     sTextureFormat *format = gMDRenderer.textureFormats[m_format];
     ((IDirect3DTexture8 *)m_d3dTextures[0])->GetSurfaceLevel(0, &surface);
     if (m_bit5 == 1)
-        convert = 1;
+        level = 1;
     if (gMDRenderer.LockSurface(0, surface, &rect) == 1) {
-        gMDRenderer.CopyBitmap(convert, bitmap, format, rect);
+        gMDRenderer.CopyBitmap(level, bitmap, format, rect);
         gMDRenderer.UnlockSurface(surface);
     }
     surface->Release();
@@ -2896,6 +2908,67 @@ static inline D3DCUBEMAP_FACES GetCubeFace(int face)
     case 5: return D3DCUBEMAP_FACE_NEGATIVE_Z;
     }
     return D3DCUBEMAP_FACE_POSITIVE_X;
+}
+
+// 0x004d9610 [inferred name]. Drop the largest level of the system copy: a new texture of half the size takes over the
+// levels that are left. Done once per texture.
+void cPS2Texture::HalveSize()
+{
+    if (m_bit5 == 1 || m_mipLevels < 2)
+        return;
+    m_width >>= 1;
+    m_height >>= 1;
+    SetMipLevels(m_mipLevels - 1);
+    m_bit5 = 1;
+    IDirect3DSurface8 *surfaces[2];     // the old level and the new one
+    D3DLOCKED_RECT rects[2];
+    int i, j, y;
+    if (m_bit3 == 1) {
+        IDirect3DCubeTexture8 *oldCube = (IDirect3DCubeTexture8 *)m_d3dTextures[0];
+        gMDRenderer.CreateSystemTexture(this, m_convertFormat);
+        if (oldCube != 0) {
+            for (i = 0; i < 6; i++) {
+                D3DCUBEMAP_FACES cubeFace = GetCubeFace(i);
+                for (j = 0; j < m_mipLevels; j++) {
+                    oldCube->GetCubeMapSurface(cubeFace, j + 1, &surfaces[0]);
+                    ((IDirect3DCubeTexture8 *)m_d3dTextures[0])->GetCubeMapSurface(cubeFace, j, &surfaces[1]);
+                    if (gMDRenderer.LockSurface(0, surfaces[0], &rects[0]) == 1) {
+                        if (gMDRenderer.LockSurface(0, surfaces[1], &rects[1]) == 1) {
+                            for (y = (m_height >> j) - 1; y >= 0; y--)
+                                fmemcpy((char *)rects[1].pBits + rects[1].Pitch * y,
+                                        (char *)rects[0].pBits + rects[0].Pitch * y, rects[0].Pitch);
+                            gMDRenderer.UnlockSurface(surfaces[1]);
+                        }
+                        gMDRenderer.UnlockSurface(surfaces[0]);
+                    }
+                    surfaces[1]->Release();
+                    surfaces[0]->Release();
+                }
+            }
+            oldCube->Release();
+        }
+    } else {
+        IDirect3DTexture8 *oldTexture = (IDirect3DTexture8 *)m_d3dTextures[0];
+        gMDRenderer.CreateSystemTexture(this, m_convertFormat);
+        if (oldTexture != 0) {
+            for (i = 0; i < m_mipLevels; i++) {
+                oldTexture->GetSurfaceLevel(i + 1, &surfaces[0]);
+                ((IDirect3DTexture8 *)m_d3dTextures[0])->GetSurfaceLevel(i, &surfaces[1]);
+                if (gMDRenderer.LockSurface(0, surfaces[0], &rects[0]) == 1) {
+                    if (gMDRenderer.LockSurface(0, surfaces[1], &rects[1]) == 1) {
+                        for (y = (m_height >> i) - 1; y >= 0; y--)
+                            fmemcpy((char *)rects[1].pBits + rects[1].Pitch * y,
+                                    (char *)rects[0].pBits + rects[0].Pitch * y, rects[0].Pitch);
+                        gMDRenderer.UnlockSurface(surfaces[1]);
+                    }
+                    gMDRenderer.UnlockSurface(surfaces[0]);
+                }
+                surfaces[1]->Release();
+                surfaces[0]->Release();
+            }
+            oldTexture->Release();
+        }
+    }
 }
 
 // 0x004dc510 (slot 98).

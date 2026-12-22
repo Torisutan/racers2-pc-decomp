@@ -56,8 +56,8 @@ struct cRendererShadeMaterial {
 #include "PrimitiveBuffer.h"
 #include "Textures.h"   // cMaterialProps (the attested 0x58 record) for the 0x004be050 frame local
 #include "MathsConstants.h"   // TWO_PI: start-up code 0x004bd5e0 -> 0x0067a3cc
-#include "FMemclear.h"     // fmemclear (InitialiseGeneric; PS2 clears the texture hash the same way)
 #include <new>
+#include "FMemclear.h"
 
 // cPrimitiveBuffer::AddIndicesFromFile(cFile&, int) (OG 0x004be020) -- read `count` 16-bit indices
 // behind the ones already in the buffer.
@@ -135,10 +135,18 @@ int cRendererShadeMaterial::LoadMaterial(const cShadePropsView &props, int flag)
                                                            //   (lea ecx,[esp+0x28] @0x004be06a) and the
                                                            //   &props argument (lea ecx,[esp+0xc] @0x004be083)
     mp.props.w[18] = 0;                                    // X+0x48  dword, semantics UNATTRIBUTED
-    mp.field_54    = 0;                                    // X+0x54  dword, semantics UNATTRIBUTED
+    mp.animator    = 0;                                    // X+0x54  dword, semantics UNATTRIBUTED
     mp.name[0]     = 0;                                    // X+0x4c  byte: empty name
     ((cMatPropsShadeConvert *)&mp)->Convert(props);        // 0x004c11e0  by-value 0x1c copy, callee pops it
     return ((cRenderer *)this)->LoadMaterial(&mp, flag);   // 0x004c0770  the material handle is the result
+}
+
+// [inferred] The tables of materials and textures.
+inline void cRenderer::InitialiseTextures()
+{
+    materials = new cMaterial[125];
+    binds = new sTextureBind[832];
+    multiFrameTextures = new cMultiFrameTexture[32];
 }
 
 int cRenderer::InitialiseGeneric()
@@ -146,63 +154,20 @@ int cRenderer::InitialiseGeneric()
     m_detailLevel = 8;
     field_4d4 = 8;
     field_4d8 = 3;
+    InitialiseTextures();
 
-    // Material array: the material ctor initializes its props, name and animator;
-    // InitialiseGeneric clears the remaining state in each 0x5c-byte record.
-    cMaterial *mat = (cMaterial *)operator new(sizeof(cMaterial) * 0x7d);
-    cMaterial *matBase;
-    if (mat) {
-        cMaterial *p = mat;
-        int n = 0x7d;
-        do {
-            new (p) cMaterial;
-            p->inUse = 0;
-            p->refcount = 0;
-            ++p;
-        } while (--n);
-        matBase = mat;
-    } else {
-        matBase = 0;
-    }
-    materials = matBase;
-
-    // Pass array: 0x340 elements of 8 bytes, all zeroed.
-    sTextureBind *pass = (sTextureBind *)operator new(sizeof(sTextureBind) * 0x340);
-    sTextureBind *passBase;
-    if (pass) {
-        sTextureBind *p = pass;
-        int n = 0x340;
-        do {
-            p->tex = 0;
-            p->refcount = 0;
-            ++p;
-        } while (--n);
-        passBase = pass;
-    } else {
-        passBase = 0;
-    }
-    binds = passBase;
-
-    // Animated texture table: construct each record through its real class constructor.
-    multiFrameTextures = new cMultiFrameTexture[0x20];
-
-    // Animator lists through the tagged engine heap.
-    releaseList = (sTextureBind **)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x80,  (char *)"Animated textures");
-    resourceList = (cMaterial **)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x80, (char *)"Animated materials");
-    animators = (sMatAnimEntry *)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x180, (char *)"Material animators");
+    releaseList = (sTextureBind **)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x80, "Animated textures");
+    resourceList = (cMaterial **)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x80, "Animated materials");
+    animators = (sMatAnimEntry *)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x180, "Material animators");
     animatorCount = 0;
     resourceCount = 0;
     releaseCount = 0;
     bindCount = 0;
 
-    // Three embedded render-group caches. c1 is kept live (reused for its &cache store);
-    // c2/c3 are computed inline at both the call and the store so the this-lea schedules
-    // into the arg-push sequence exactly as the OG does.
-    cRenderCache *c1 = &sortedRenderCache;
-    c1->Initialise(0x800, 3000, 2, 0);
+    sortedRenderCache.Initialise(0x800, 3000, 2, 0);
     groupedRenderCache.Initialise(0x321, 0x200, 0, 1);
     shadowRenderCache.Initialise(2, 0x100, 0, 0);
-    device = (sRenderContext *)c1;
+    device = (sRenderContext *)&sortedRenderCache;
     groupedCache = &groupedRenderCache;
     shadowCache = &shadowRenderCache;
 
@@ -210,41 +175,15 @@ int cRenderer::InitialiseGeneric()
     field_4dc = 0;
     fmemclear(m_textureHash, sizeof(m_textureHash));
 
-    // cSimpleList header + its element storage.
-    cSimpleList *lst = (cSimpleList *)operator new(sizeof(cSimpleList));
-    if (lst) {
-        lst->data = 0;
-        lst->stride = 4;
-        lst->count = 0;
-        lst->capacity = 0;
-    }
-    terrainShadowList = lst;
-    lst->capacity = 0x10;
-    cMemorySystem *ms = cMemorySystem::GetMemorySys();
-    lst->data = (char *)ms->GetMemoryHigh(lst->stride * lst->capacity, (char *)"Elements in a cSimpleList");
+    cSimpleList *list = new cSimpleList(4);
+    terrainShadowList = list;
+    list->capacity = 16;
+    cMemorySystem *memory = cMemorySystem::GetMemorySys();
+    list->data = (char *)memory->GetMemoryHigh(list->stride * list->capacity, "Elements in a cSimpleList");
 
     m_shadowRefCount = 0;
     m_shadowGroup = 0;
     return Initialise();
-}
-
-
-// cMaterial::cMaterial()  (OG FUN_004be320, PS2 cMaterial::cMaterial() @0x2f7480, 14 bytes).
-// Zero the blend mode, animator callback and first name byte; InitialiseGeneric
-// clears inUse and refcount after constructing each array element.
-cMaterial::cMaterial()
-{
-    props.m_blendMode = 0;
-    animator = 0;
-    name[0] = 0;
-}
-
-// Base subobject initializer used by cMultiFrameTexture's array constructor (PC 0x004be2f0).
-// The high two flag bits survive construction; the in-use, delayed-load, kind and hash bits reset.
-cBaseTexture::cBaseTexture(unsigned char bits)
-{
-    unsigned short flags = flags6;
-    flags6 = (unsigned short)(((bits & 0xf) << 2) | (flags & 0xc000));
 }
 
 // The 4-byte BGRA cRenderer::ConvertHSVToBGR returns BY VALUE. It needs its own view rather than the
@@ -411,7 +350,7 @@ void cRenderer::InitialiseProjectedShadows()
         m_shadowGroup = new cRenderGroup;
         m_shadowGroup->SetVertexBuffer(CreateVertexBuffer(0xd, 0x400, 1, 1));
         m_shadowGroup->SetPrimitiveBuffer(CreatePrimitiveBuffer(PRIMITIVE_TYPE_0, 0x1686));
-        m_shadowGroup->m_flag6 = 1;
+        m_shadowGroup->SetFlag6(1);
         m_shadowGroup->SetMaterial(m_shadowMaterial);
         m_shadowGroup->m_textureBlends.Clear();
         m_shadowGroup->m_textureBlends.AddBlend(0, m_shadowTexture, 0, 0);
@@ -461,8 +400,7 @@ void cRenderer::ShutdownProjectedShadows()
 #include "Particles.h"   // cParticleManager -- these are its methods by SPELLING; the oracle
                          // calls the class cRenderCache. See the note above.
 
-// 0x004bd5f0; MAP Initialise__12cRenderCacheFiiii, inlined into PAL
-// InitialiseGeneric. Existing ASM zeroing fixture remains unaccepted.
+// 0x004bd5f0; MAP Initialise__12cRenderCacheFiiii, inlined into PAL InitialiseGeneric.
 void cRenderCache::Initialise(int a, int b, int c, int d)
 {
     capacity = b;                                 // +0x18
@@ -471,51 +409,13 @@ void cRenderCache::Initialise(int a, int b, int c, int d)
     field10 = d;                                       // +0x10
     pool = new cRenderLink[b];                     // +0x0c : b records of 16 bytes
 
-    // Split GetMemorySys() into a local so the size arg is evaluated AFTER the call (re-reads
-    // tableSize from the field), matching the OG's call-object-then-args order.
+    // The memory system in a local of its own: the size is worked out after the call (tableSize is read again).
     cMemorySystem *ms1 = cMemorySystem::GetMemorySys();
-    orderTable  = (cRenderLink **)ms1->GetMemoryHigh(tableSize * 4 + 4, (char *)"Render group cache order table");
+    orderTable = (cRenderLink **)ms1->GetMemoryHigh(tableSize * 4 + 4, "Render group cache order table");
     cMemorySystem *ms2 = cMemorySystem::GetMemorySys();
-    lookupTable = (cRenderLink **)ms2->GetMemoryHigh(tableSize * 4 + 4, (char *)"Render group cache lookup table");
-
-    // Zero the order table (inline __asm memset, DIRECT eax=0 variant; forces the EBP frame).
-    int   sz1 = tableSize * 4 + 4;
-    void *o1  = orderTable;
-    __asm {
-        mov edx, sz1
-        mov eax, 0
-        mov ecx, edx
-        mov edi, o1
-        shr ecx, 2
-        jecxz oa
-        rep stosd
-    oa:
-        mov ecx, edx
-        and ecx, 3
-        jz  ob
-        rep stosb
-    ob:
-    }
-
-    // Zero the lookup table.
-    int   sz2 = tableSize * 4 + 4;
-    void *l1  = lookupTable;
-    __asm {
-        mov edx, sz2
-        mov eax, 0
-        mov ecx, edx
-        mov edi, l1
-        shr ecx, 2
-        jecxz la
-        rep stosd
-    la:
-        mov ecx, edx
-        and ecx, 3
-        jz  lb
-        rep stosb
-    lb:
-    }
-
+    lookupTable = (cRenderLink **)ms2->GetMemoryHigh(tableSize * 4 + 4, "Render group cache lookup table");
+    fmemclear(orderTable, tableSize * 4 + 4);
+    fmemclear(lookupTable, tableSize * 4 + 4);
     count = 1;                                   // +0x20
     Clear();
 }
@@ -531,29 +431,11 @@ void cRenderCache::Shutdown()
     ::operator delete(pool);
 }
 
-// 0x004bd710; PAL 0x2f6120. Existing ASM fixture remains FLOOR-NEEDS-ASM.
-// Ordinary memset and both PAL pointer/index loops were measured; none reproduces
-// the guarded PC stos block. No byte-DONE claim is made for this body.
+// 0x004bd710; PAL 0x2f6120.
 void cRenderCache::Clear()
 {
     if (count > 0) {
-        int byteCount = tableSize << 2;   // top 2 flag bits shift out -> low 30 bits * 4
-        void *p = lookupTable;            // homed at the clear block ([ebp-4])
-        __asm {
-            mov edx, byteCount
-            mov eax, 0
-            mov ecx, edx
-            mov edi, p
-            shr ecx, 2
-            jecxz rs1
-            rep stosd
-        rs1:
-            mov ecx, edx
-            and ecx, 3
-            jz rs2
-            rep stosb
-        rs2:
-        }
+        fmemclear(lookupTable, tableSize * 4);
         count = 0;
         groupCount = 0;
         *orderTable = 0;

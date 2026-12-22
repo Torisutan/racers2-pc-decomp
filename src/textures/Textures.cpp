@@ -494,7 +494,7 @@ void cMaterialProps::Convert(cShadeProps shade)
     if (shade.f18 == 0.0f && shade.f00 == 1)
         props.m_blendMode = 0;
     name[0] = 0;
-    field_54 = 0;
+    animator = 0;
 }
 
 // cRenderer::SetDelayedTextureLoading(flag)  (OG 0x004c14f0) — store the flag; when turning delayed

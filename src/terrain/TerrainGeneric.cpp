@@ -155,6 +155,29 @@ inline cRegisterTerrain2::cRegisterTerrain2()
 
 cRegisterTerrain2 gRegisterTerrain2;    // 0x0067b670
 
+// cTerrain2::cTerrain2(sInitTerrain2*)  (OG 0x004c81e0, 0x2d7; PS2 __ct__9cTerrain2FP13sInitTerrain2 0x00306630).
+cTerrain2::cTerrain2(sInitTerrain2 &init)
+    : cObject(9, &init, this), cAtomPhysics(this, &init.atomPhysics), m_minHeight(-1), m_maxHeight(-1), m_holeMipShift(-1),
+      m_renderGroup(0), m_groupMaterial(-1), m_baseMaterial(-1), m_mipTexture(-1), m_debrisTexture(-1), m_collShell(0),
+      m_occlusion(0), m_heightOffsets(0), m_preOffsetHeights(0), m_unknown4ad0(0), m_unknown4ad4(0), m_editDirty(0)
+{
+    cAtomPhysics::SetPosition(init.atomPhysics.pos);
+    cAtomPhysics::SetOrientation(init.atomPhysics.quat);
+    m_scale = init.scale;
+    m_invScale = Vector(1.0f / m_scale.x, 1.0f / m_scale.y, 1.0f / m_scale.z);
+    m_gridRows = init.gridRows;
+    m_gridCols = init.gridCols;
+    m_numGrids = m_gridRows * m_gridCols;
+    m_unknown49f8 = init.unknown49f8;
+    dataDir = init.dataDir;
+    m_unknown4a5c = init.unknown4a5c;
+    m_unknown4a5c.used = m_unknown4a5c.value != 0.0f;
+    m_useTemporaryName = init.useTemporaryName;
+    m_useTemporaryHoles = init.useTemporaryHoles;
+    for (int i = 0; i < 16; i++)
+        m_surfaceIds[i] = init.surfaceIds[i];
+}
+
 // cTerrain2::~cTerrain2()  (OG 0x004c9210, 0x48 bytes) — MI dtor. Install cTerrain2's vtables (primary
 // 0x00536794 @+0, derived secondary 0x00536744 @+0x58), destroy the embedded sTerrMip4Accel[256] array
 // @+0x1f8 (stride 0x48; ~cRenderGroup 0x004a7cc0 on each record's group at +8) in REVERSE, then RESTORE
@@ -1204,12 +1227,29 @@ void cTerrain2::ApplyOffsetHeights()
     }
 }
 
+#include "TGAReader.h"   // cTGABitmap (header-inline ctor), LoadFile / GetPixelColor / ~cTGABitmap
+
+// PC 0x004cbaa0, called from CreateGridInfo 0x004c9b9f. Fill a grid's part of an 8-bit picture of the terrain with one value.
+// Name [inferred]; the comparison of the level count at 0x004cbaeb is cBitmap::GetPixels.
+void cTerrain2::FillGridPixels(cTGABitmap &bitmap, int grid, int value)
+{
+    int width = (bitmap.m_width - 1) / m_gridRows;
+    int height = (bitmap.m_height - 1) / m_gridCols;
+    int row = grid % m_gridRows;
+    int column = grid / m_gridRows;
+    char *pixels = (char *)bitmap.GetPixels() + bitmap.m_width * row * height + column * width;
+    for (int i = 0; i < height; i++) {
+        for (int j = 0; j < width; j++)
+            pixels[j] = value;
+        pixels += bitmap.m_width;
+    }
+}
+
 // cTerrain2::GetTerrainHoles()  (OG 0x004cbd10, 0x212; PS2 GetTerrainHoles__9cTerrain2Fv 0x0030b370) -- mark the
 // hollow height-map points from newholes.tga: with no image every point is solid; otherwise the image covers the
 // map at 2/4/8 points per pixel (stored as the shift +0x1d8), the first row and column stay solid, and a point is
 // hollow where its pixel's brightness times its alpha reaches one half. Statement shape is the PS2 twin's.
 #include <stdio.h>       // sprintf
-#include "TGAReader.h"   // cTGABitmap (header-inline ctor), LoadFile / GetPixelColor / ~cTGABitmap
 // [inferred helper] The caller reads the colour through the pointer GetPixelColor returns (0x004cbea3).
 static inline float GetOpaqueBrightness(const cBGRA &colour)
 {

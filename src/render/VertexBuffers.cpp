@@ -61,7 +61,7 @@ void cPS2Renderer::FinaliseRenderGroup(cRenderGroup &group)
     if (group.m_textureBlends.m_mapTypes & 8)
         CreateBumpMapDirections(group);
     if (group.fc->GetFlags() & 4)
-        group.m_flag9 = 1;
+        group.m_flags.m_flag9 = 1;
     CreateRenderSetup(group);
 }
 
@@ -247,13 +247,14 @@ void cPS2VertexBuffer::Close(int write)
                     char *source = GetVertexOffset(m_openFirst);
                     fmemcpy(destination, source, bytes);
                 } else {
-                    char *source = GetVertexOffset(m_openFirst);
-                    int sourceStride = GetVertexSize();
-                    int destinationStride = m_storage->vertexSize;
+                    char *from = GetVertexOffset(m_openFirst);
+                    char *to = destination;
+                    int fromStride = GetVertexSize();
+                    int toStride = m_storage->vertexSize;
                     for (int i = 0; i < m_openCount; ++i) {
-                        fmemcpy(destination, source, sourceStride);
-                        source += sourceStride;
-                        destination += destinationStride;
+                        fmemcpy(to, from, fromStride);
+                        from += fromStride;
+                        to += toStride;
                     }
                 }
                 m_storage->Unlock();
@@ -261,6 +262,77 @@ void cPS2VertexBuffer::Close(int write)
             ++m_revision;
         }
         m_openMode = 0;
+    }
+}
+
+// 0x004e9960 (slot 4). Append a source buffer's vertices from `first` on: in one piece when both have the same
+// layout, else the parts both have, vertex by vertex.
+void cPS2VertexBuffer::AddVertices(cSourceVertexBuffer &source, int first)
+{
+    if (Open(first, source.GetNumVertices(), 1, 0) == 1) {
+        if (source.GetFlags() == GetFlags() && source.GetNumTextureCoords() == GetNumTextureCoords()) {
+            int bytes = source.GetVertexSize() * source.GetNumVertices();
+            char *from = source.m_data;
+            char *to = GetVertexOffset(first);
+            fmemcpy(to, from, bytes);
+        } else {
+            int uvCount = source.GetNumTextureCoords();
+            int flags = source.GetFlags() & GetFlags();
+            if (uvCount > GetNumTextureCoords())
+                uvCount = GetNumTextureCoords();
+            SetVertex(first);
+            source.SetVertex(0);
+            for (int i = source.GetNumVertices(); i > 0; i--) {
+                if (flags & 1)
+                    SetVector(*source.GetVector());
+                if (flags & 2)
+                    SetNormal(*source.GetNormal());
+                if (flags & 0x14)
+                    SetColour(*source.GetColour());
+                if (flags & 8) {
+                    for (int t = 0; t < uvCount; t++)
+                        SetTextureCoord(t, *source.GetTextureCoord(t));
+                }
+                SetNextVertex();
+                source.SetNextVertex();
+            }
+        }
+        Close(1);
+    }
+}
+
+// 0x004e9b20 (slot 3). The same from another vertex buffer.
+void cPS2VertexBuffer::AddVertices(cVertexBuffer &source, int first)
+{
+    if (Open(first, source.GetNumVertices(), 1, 0) == 1) {
+        if (source.GetFlags() == GetFlags() && source.GetNumTextureCoords() == GetNumTextureCoords()) {
+            int bytes = source.GetNumVertices() * source.GetVertexSize();
+            char *from = source.GetVertexOffset(0);
+            char *to = GetVertexOffset(first);
+            fmemcpy(to, from, bytes);
+        } else {
+            int uvCount = source.GetNumTextureCoords();
+            int flags = source.GetFlags() & GetFlags();
+            if (uvCount > GetNumTextureCoords())
+                uvCount = GetNumTextureCoords();
+            SetVertex(first);
+            source.SetVertex(0);
+            for (int i = source.GetNumVertices(); i > 0; i--) {
+                if (flags & 1)
+                    SetVector(*source.GetVector());
+                if (flags & 2)
+                    SetNormal(*source.GetNormal());
+                if (flags & 0x14)
+                    SetColour(*source.GetColour());
+                if (flags & 8) {
+                    for (int t = 0; t < uvCount; t++)
+                        SetTextureCoord(t, *source.GetTextureCoord(t));
+                }
+                SetNextVertex();
+                source.SetNextVertex();
+            }
+        }
+        Close(1);
     }
 }
 
@@ -279,8 +351,9 @@ int cPS2Renderer::TryAllocateVertexBuffer(unsigned flags, int vertices, int uvCo
 {
     unsigned fvf = gMDRenderer.GetVertexFVF(flags, uvCount);
     int bytes = gMDRenderer.GetFVFVertexSize(fvf) * vertices;
-    sPCVertexStorage *storage = vertexStorage;
-    for (int i = 0; i < 128; ++i, ++storage) {
+    sPCVertexStorage *storage;
+    int i;
+    for (i = 0, storage = vertexStorage; i < 128; i++, storage++) {
         if (storage->allocated != 0 && storage->freeBytes >= bytes &&
             dynamic == storage->dynamic && fvf == storage->fvf) {
             buffer->AttachStorage(storage, flags, vertices, uvCount, dynamic);

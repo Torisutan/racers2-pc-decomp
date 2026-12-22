@@ -22,21 +22,21 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **51.8 %** of game code bytes `################..............`  
-Byte-identical: **77.6 %** of game functions `#######################.......`
+Byte-identical: **52.6 %** of game code bytes `################..............`  
+Byte-identical: **78.1 %** of game functions `#######################.......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,597 (77.6 %) | 547,679 (51.8 %) |
+| Byte-identical with the original | 5,633 (78.1 %) | 555,701 (52.6 %) |
 | Reimplemented, accepted near-match | 111 | 31,180 |
-| Written, not yet byte-identical | 223 | 198,882 |
-| Not yet written | 1,284 | 278,885 |
+| Written, not yet byte-identical | 211 | 195,967 |
+| Not yet written | 1,260 | 273,778 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 16 / 0 / 19
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 13 / 0 / 19
 - PS2 functions paired with their PC counterpart: 3,431
 
 <details><summary>Per source file</summary>
@@ -81,7 +81,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/Car.cpp` | 15/15 | 100.0 % |
 | `src/car/CarBuilderMenu.cpp` | 4/4 | 100.0 % |
 | `src/car/CarBuilderOverlays.cpp` | 4/4 | 100.0 % |
-| `src/car/LegoCar.cpp` | 68/78 | 34.9 % |
+| `src/car/LegoCar.cpp` | 69/78 | 35.6 % |
 | `src/car/LegoCarBricks.cpp` | 40/44 | 75.9 % |
 | `src/car/LegoWheel.cpp` | 27/29 | 50.2 % |
 | `src/car/Wheel.cpp` | 19/20 | 56.5 % |
@@ -172,8 +172,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
 | `src/legoterrain/LegoTerrain.cpp` | 14/14 | 100.0 % |
 | `src/lighting/Lighting.cpp` | 26/26 | 100.0 % |
-| `src/lighting/PS2Lighting.cpp` | 12/13 | 91.2 % |
-| `src/lightning/Lightning.cpp` | 12/14 | 52.2 % |
+| `src/lighting/PS2Lighting.cpp` | 15/15 | 100.0 % |
+| `src/lightning/Lightning.cpp` | 14/16 | 65.6 % |
 | `src/list/IntrusiveList.cpp` | 9/10 | 67.6 % |
 | `src/loadingscreens/LoadingScreens.cpp` | 19/19 | 100.0 % |
 | `src/loadworld/Layers.cpp` | 6/6 | 100.0 % |
@@ -229,6 +229,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/pits/ThePits.cpp` | 19/19 | 100.0 % |
 | `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
 | `src/platform/PlatformSpecificAccelerator.cpp` | 5/5 | 100.0 % |
+| `src/platform/Screenshot.cpp` | 5/5 | 100.0 % |
 | `src/platform/WindowUtil.cpp` | 16/17 | 91.0 % |
 | `src/postrace/PostRace.cpp` | 7/7 | 100.0 % |
 | `src/race/RaceControl.cpp` | 33/35 | 42.0 % |
@@ -238,10 +239,12 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/rain/Rain.cpp` | 12/12 | 100.0 % |
 | `src/random/Random.cpp` | 6/6 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 6/6 | 100.0 % |
+| `src/render/AVIVideoFile.cpp` | 4/4 | 100.0 % |
 | `src/render/DeviceMaterial.cpp` | 3/3 | 100.0 % |
-| `src/render/Renderer.cpp` | 17/24 | 39.1 % |
-| `src/render/Rendering.cpp` | 148/164 | 72.9 % |
-| `src/render/VertexBuffers.cpp` | 27/30 | 78.1 % |
+| `src/render/Renderer.cpp` | 22/24 | 86.3 % |
+| `src/render/Rendering.cpp` | 154/168 | 74.6 % |
+| `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
+| `src/render/VertexBuffers.cpp` | 31/32 | 97.3 % |
 | `src/renderobject/RenderObject.cpp` | 13/14 | 77.9 % |
 | `src/reverb/cReverbArea.cpp` | 40/42 | 89.5 % |
 | `src/scfileread/scFileRead.cpp` | 8/8 | 100.0 % |
@@ -279,7 +282,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/surface/SurfaceManager.cpp` | 9/9 | 100.0 % |
 | `src/terrain/TerrainCollision.cpp` | 7/10 | 31.2 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
-| `src/terrain/TerrainGeneric.cpp` | 28/37 | 44.4 % |
+| `src/terrain/TerrainGeneric.cpp` | 30/38 | 49.8 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 20/29 | 33.0 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 48/49 | 67.9 % |

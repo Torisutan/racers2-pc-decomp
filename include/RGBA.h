@@ -14,6 +14,7 @@ struct cRGBA {
     cRGBA() {}
     cRGBA(unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha)
         : r(red), g(green), b(blue), a(alpha) {}
+    cRGBA(unsigned int packed) { *this = *(cRGBA *)&packed; }   // [inferred] as in cBGRA: 0x004ec2ee stores one dword
     cRGBA(const cBGRA &c);   // inline in BGRA.h
     cRGBA &operator*=(float f);   // inline in BGRA.h
 };

@@ -9,13 +9,13 @@
 #include "Maths.h"   // Vector
 #include "TextureBlends.h"
 
-// PAL 0x20bdf0 and PC 0x4a8e70 initialise the scalar header followed by
-// the texture-blend member. Header-inline: Models.cpp emits an addressable
-// constructor for its new[] expression; other callers can inline it.
-struct cRenderGroup {
-    unsigned short  f0, f2, f4;   // +0 triangle count, +2 vertex count
+// The draw flags. A struct of its own with a constructor [name and member names inferred]: in all nine places that build a
+// render group with the array helper for its texture blends (0x0046b716, 0x00475e22, 0x0047a548, 0x0048e5b1, 0x004be74a,
+// 0x004be90f, 0x004c82be, 0x004fc82c, 0x00500671) VC6 stores the three counts before it pushes the element count, and it
+// does that only when the fourth word is cleared by a nested constructor. PC 0x4dd477 passes the word by value.
+struct sRenderGroupFlags {
     union {
-        unsigned short f6;      // +6 draw flags
+        unsigned short m_all;
         struct {
             unsigned short m_flags0_2 : 3;
             unsigned short m_noZTest : 1; // bit 3: cGreenHudArrowThing::SetZTesting (PC 0x433400, PS2 0x33e6b0) stores !enabled [inferred name]
@@ -28,12 +28,22 @@ struct cRenderGroup {
             unsigned short m_flags10_15 : 6;
         }; // PC 0x479334/33e and PAL 0x36cc50 assign bits 5/6 individually.
     };
+    sRenderGroupFlags() : m_all(0) {}
+};
+typedef char _chk_sRenderGroupFlags_size[(sizeof(sRenderGroupFlags) == 2) ? 1 : -1];
+
+// PAL 0x20bdf0 and PC 0x4a8e70 initialise the scalar header followed by
+// the texture-blend member. Header-inline: Models.cpp emits an addressable
+// constructor for its new[] expression; other callers can inline it.
+struct cRenderGroup {
+    unsigned short  f0, f2, f4;   // +0 triangle count, +2 vertex count
+    sRenderGroupFlags m_flags;   // +6 draw flags
     int             f8;              // +0x08
     struct cVertexBuffer *fc;       // +0x0c, vertex buffer
     struct cPrimitiveBuffer *f10;    // +0x10, index buffer, consumed by vizReset and vizAddMesh
     cTextureBlends m_textureBlends;   // +0x14..+0x3b [member name inferred]
 
-    cRenderGroup() : f0(0), f2(0), f4(0), f6(0), f8(0), fc(0), f10(0) {}
+    cRenderGroup() : f0(0), f2(0), f4(0), f8(0), fc(0), f10(0) {}
 
     // [inferred names] int setters: cWaterSheet::InitialiseObject 0x004f71f0 loads the whole int and stores its low
     // word, where a direct assignment loads the word.
@@ -42,6 +52,8 @@ struct cRenderGroup {
     void SetMaterial(int material) { f4 = (unsigned short)material; }
     void SetVertexBuffer(cVertexBuffer *buffer) { fc = buffer; }
     void SetPrimitiveBuffer(cPrimitiveBuffer *buffer) { f10 = buffer; }
+    void SetFlag5(int on) { m_flags.m_flag5 = on; }
+    void SetFlag6(int on) { m_flags.m_flag6 = on; }
 
     // NON-VIRTUAL, and deliberately so: this struct has no vtable, so `((cRenderGroup *)rg)->~cRenderGroup()`
     // compiles to a DIRECT thiscall to 0x4a7cc0. Eleven TUs used to reach it through a locally invented

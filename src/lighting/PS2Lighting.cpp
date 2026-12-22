@@ -23,7 +23,7 @@
 
 #include "PS2Renderer.h"  // gMDRenderer (0x0058b140): pDevice @+0x7b0, the sPCLight pool @+0xc6290
 #include "Lighting.h"
-#include <string.h>
+#include "FMemclear.h"
 #include "MathsConstants.h"
 #include "PoolConstants.h"
 
@@ -67,12 +67,10 @@ void cPS2Renderer::CommitLight(int id, const Vector *pos, const Vector *dir, flo
 
 // [inferred] PC-only D3D helper: clear a D3DLIGHT8 record, then map cLight's ambient, diffuse and
 // specular colors into the three D3D color fields. Ghidra's PC body clears 0x1a dwords and copies three
-// dwords to each destination color. No PS2 twin exists. On SP5, ordinary memset is the best of three
-// measured C++ clear forms (27/37 instructions, 15.6% skeleton, 50% control flow); aggregate assignment
-// emits 33/37 and value initialization emits 31/37. Keep the equivalent source raw-free at this floor.
+// dwords to each destination color. No PS2 twin exists.
 void LightBind4beef0(D3DLIGHT8 *light, const cLight *src)
 {
-    memset(light, 0, sizeof(D3DLIGHT8));
+    fmemclear(light, sizeof(D3DLIGHT8));
     light->Ambient.r  = src->m_ambient.r;     // +0x24 <- +0x00
     light->Ambient.g  = src->m_ambient.g;
     light->Ambient.b  = src->m_ambient.b;
@@ -86,37 +84,52 @@ void LightBind4beef0(D3DLIGHT8 *light, const cLight *src)
 
 // PC-only renderer light-pool operations. PS2 cLight::CreateLight/DeleteLight use the distinct
 // SetResourcePreAlloc/SetResourceRelease path; the PC scans its embedded D3D light records.
+// OG 0x004bf0a0
 int cPS2Renderer::AllocateLight()
 {
-    int i = 0;
-    sPCLight *light = lights;
-    do {
-        if (light->flagBits.inUse == 0)
-            break;
-        ++i;
-        ++light;
-    } while (i < 32);
-    if (i == 32)
-        return 0;
-
-    lightPoolTail = i + 1;
-    light->flags = 1;
-    gMDRenderer.pDevice->LightEnable(light->slot, 1);
-    light->flags |= 8;
-    light->flags |= 2;
-    return light->slot;
+    int i;
+    sPCLight *light;
+    for (i = 0, light = lights; i < 32; i++, light++) {
+        if (!light->flagBits.inUse) {
+            lightPoolTail = i + 1;
+            light->flags = 1;
+            light->EnableDevice(1);
+            light->flagBits.switchedOn = 1;
+            return light->slot;
+        }
+    }
+    return 0;
 }
 
+// OG 0x004bf0f0
 void cPS2Renderer::ReleaseLight(int id)
 {
     sPCLight *light = &lights[id];
-    if ((light->flags & 8) != 0) {
-        gMDRenderer.pDevice->LightEnable(light->slot, 0);
-        light->flags &= ~8;
-    }
+    light->EnableDevice(0);
     light->flags = 0;
     if (id == lightPoolTail - 1)
-        --lightPoolTail;
+        lightPoolTail--;
+}
+
+// OG 0x004bf6e0: gives a new device all lights again. Name [inferred].
+void cPS2Renderer::RestoreLights()
+{
+    pDevice->LightEnable(31, 1);
+    pDevice->LightEnable(31, 0);
+
+    sPCLight *light = lights;
+    for (int i = 0; i < lightPoolTail; i++, light++) {
+        if (light->flagBits.inUse == 1) {
+            pDevice->SetLight(light->slot, &light->light);
+            if (light->flagBits.switchedOn) {
+                light->flagBits.unknown2 = 1;
+                light->EnableDevice(1);
+            }
+            pDevice->LightEnable(light->slot, light->flagBits.switchedOn);
+        } else {
+            pDevice->LightEnable(light->slot, 0);
+        }
+    }
 }
 
 // cPS2Renderer::GetD3DLight(int, D3DLIGHT8**)  (OG 0x004bf7a0, 0x20) -- hand back a pointer 8 bytes into the
@@ -311,19 +324,13 @@ void cLight::DeleteLight()
 void cLight::SwitchLight(unsigned int on)
 {
     if (on == 1) {
-        sPCLight *r = gMDRenderer.LookupLight(m_lightIndex);
-        if ((r->flags & 8) == 0) {
-            gMDRenderer.pDevice->LightEnable(r->slot, 1);
-            r->flags |= 8;
-        }
-        r->flags |= 2;
+        sPCLight *light = gMDRenderer.LookupLight(m_lightIndex);
+        light->EnableDevice(1);
+        light->flagBits.switchedOn = 1;
     } else {
-        sPCLight *r = gMDRenderer.LookupLight(m_lightIndex);
-        if ((r->flags & 8) != 0) {
-            gMDRenderer.pDevice->LightEnable(r->slot, 0);
-            r->flags &= ~8;
-        }
-        r->flags &= ~2;
+        sPCLight *light = gMDRenderer.LookupLight(m_lightIndex);
+        light->EnableDevice(0);
+        light->flagBits.switchedOn = 0;
     }
     m_on = on;
 }

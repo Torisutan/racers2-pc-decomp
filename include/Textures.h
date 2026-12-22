@@ -48,11 +48,7 @@ struct cMultiFrameTexture : cBaseTexture {
     int            m_numFrames;                        // +0x188
     unsigned int   m_time;                             // +0x18c  playback position (ms)
     unsigned int   m_period;                           // +0x190  loop period (ms)
-    cMultiFrameTexture() : cBaseTexture(1) {
-        m_numFrames = 0;
-        m_time = 0;
-        m_period = 0;
-    }
+    cMultiFrameTexture() : cBaseTexture(1), m_numFrames(0), m_time(0), m_period(0) {}
     int IsAnimated();                                  // 0x00403920  override: return 1 (slot 4)
     void SetAnimationFrame(int frame);                 // 0x004c04a0  override of cBaseTexture's (int) stub
     void Update();                                     // 0x004c03c0
@@ -96,14 +92,10 @@ struct cShadeProps {
 struct cMaterialProps {
     cMatPropBlock props;                               // +0x00  (0x4c)
     char          name[8];                             // +0x4c
-    int           field_54;                            // +0x54  SEMANTICS UNATTRIBUTED: never read in the
-                                                       //        OG; cMaterial::Allocate writes
-                                                       //        [dst+0x54]=0 (0x004c05cc) rather than
-                                                       //        copying src+0x54, so it is NOT proven
-                                                       //        to be cMaterial::animator. Size is
-                                                       //        attested; the meaning is NOT.
-    // PC 0x479100 / PAL 0x36cc50 inline this before the base InitialiseObject call.
-    cMaterialProps() { props.m_blendMode = 0; field_54 = 0; name[0] = 0; }
+    cMaterialAnimator animator;                        // +0x54  (0 = none); only a cMaterial's is ever used
+    // PC 0x479100 / PAL 0x36cc50 inline this before the base InitialiseObject call. Copy 0x004be320, which the
+    // constructor of cMaterial calls (0x004be0e9).
+    cMaterialProps() { props.m_blendMode = 0; animator = 0; name[0] = 0; }
     void Convert(cShadeProps props);                     // PC 0x004c11e0; LR2.MAP: Convert(cShadeProps)
     void SetAnimName(char *name);                          // 0x004c04e0  strcpy name -> this+0x4c [inferred]
 };
@@ -111,15 +103,13 @@ struct cMaterialProps {
 // cMaterial — a renderer material record; 0x5c-byte stride in cRenderer's material array (the
 // GetMaterial index scale). props@+0x00 (0x4c), name@+0x4c, animator fn-ptr@+0x54 (0 = none),
 // in-use@+0x58, maptype@+0x59, refcount(short)@+0x5a.
-struct cMaterial {
-    cMatPropBlock props;                               // +0x00  material props (0x4c)
-    char          name[8];                             // +0x4c  name buffer
-    cMaterialAnimator animator;                        // +0x54
+// Derived from the properties: `new cMaterial[125]` (0x004be0e6) calls their constructor and then clears the two members.
+struct cMaterial : cMaterialProps {
     unsigned char inUse;                               // +0x58
     unsigned char maptype;                             // +0x59
     short         refcount;                            // +0x5a  -> sizeof 0x5c
 
-    cMaterial();
+    cMaterial() : inUse(0), refcount(0) {}
 
     // [inferred] Begin/SetLightColour use the material's fourth RGBA group.
     void SetLightColour(const sColour &colour) {
@@ -139,6 +129,7 @@ struct sTextureBind {
     cBaseTexture *tex;                                 // +0x00
     short         refcount;                            // +0x04
     short         maptype;                             // +0x06
+    sTextureBind() : tex(0), refcount(0) {}            // expanded in InitialiseGeneric 0x004be0a0
 };
 
 // cRenderer — the render device / resource owner (Textures.cpp view: material array + texture-bind

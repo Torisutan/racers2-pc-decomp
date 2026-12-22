@@ -661,7 +661,7 @@ void cWaterFall::FindWaterfallEdges(int edge)
     // cost, while the 0x14 and 0x3C strides come out strength-reduced.
     for (i = 0; i < registry->m_detailCount; i++)
         for (j = 0; j < registry->m_detailLevels[i].groupCount; j++)
-            registry->m_detailLevels[i].groups[j].m_flag5 = 1;
+            registry->m_detailLevels[i].groups[j].m_flags.m_flag5 = 1;
 
     if (source->Open(0, 0, 1, 0) == 1) {
         // ---- pass A: the lowest Y over all vertices (min-reduce on the MEMBER, read every time)

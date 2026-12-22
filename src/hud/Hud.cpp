@@ -531,7 +531,7 @@ void cGreenHudArrowThing::SetZTesting(int enabled)
         cDetailLevel *dl = &model->m_detailLevels[i];
         cRenderGroup *g = dl->groups;
         for (int n = dl->groupCount; n > 0; n--) {
-            g->m_noZTest = enabled == 0;
+            g->m_flags.m_noZTest = enabled == 0;
             g->SetMaterial(m_material);
             g++;
         }

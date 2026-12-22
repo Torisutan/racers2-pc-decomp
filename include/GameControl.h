@@ -6,7 +6,7 @@
 
 #include "RaceData.h"   // sRaceData (embedded @+0x80ec) + gpRaceData
 struct sDirectoryName;   // FileName.h (GetLR2DirectoryPath takes one by reference)
-extern void SetScreenshotDirectory(const sDirectoryName &directory);   // 0x004bb1f0 [declared-only, inferred name]
+#include "Screenshot.h"   // SetScreenshotDirectory
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 
 // Game Control.cpp — cGameManager (the central game/world/session manager). PS2 oracle:

@@ -2,6 +2,7 @@
 #define LR2_PRIMITIVEBUFFER_H
 
 #include "FMemcpy.h"
+#include "MemorySystem.h"
 #include "RenderEnums.h"
 
 struct cFile;
@@ -24,7 +25,16 @@ struct sPCBufferAllocation {
 // 0x0053551c / 0x00535538 keep this seven-slot interface order. The PC ABI
 // places the vptr first; the PS2 ABI places it after the common base fields.
 struct cPrimitiveBuffer {
-    virtual void Delete();
+    // 0x004ab560; PS2 0x20a800. The common buffer owns the CPU index range only when CreatePrimitiveBuffer allocated it
+    // for this object.
+    virtual void Delete()
+    {
+        if (m_ownsData == 1 && indexBase != 0) {
+            cMemorySystem *memory = cMemorySystem::GetMemorySys();
+            memory->FreeMemory(indexBase);
+            indexBase = 0;
+        }
+    }
     virtual int Open(int first, int count, int write) = 0;
     virtual void Close(int write, int finalise) = 0;
     virtual void SetModifiable(int) = 0;
@@ -39,6 +49,7 @@ struct cPrimitiveBuffer {
     unsigned short *nextIndex;            // +0x14
 
     cPrimitiveBuffer() { m_ownsData = 0; }
+    ~cPrimitiveBuffer() { Delete(); }                    // both expanded in the renderer's destructor, 0x004ab491..0x004ab4d8
 
     void StackTriangles(unsigned short *tris, int numTris, int baseVertex,
                         int strideBytes, int reverseWinding); // 0x00502a90
@@ -61,7 +72,17 @@ struct cPrimitiveBuffer {
 // Field roles are from PC Open/Close/Delete/SetDirectAccess bodies and the
 // renderer's 0x30-byte array stride.
 struct cPS2PrimitiveBuffer : cPrimitiveBuffer {
-    virtual void Delete();
+    // 0x004ab860; PS2 0x226ca0 is platform-specific. Release the shared storage, the D3D index buffer, then clear the
+    // allocation flag.
+    virtual void Delete()
+    {
+        if (m_allocation != 0) {
+            m_allocation->Release();
+            m_allocation = 0;
+        }
+        ReleaseHardwareBuffer();
+        m_allocated = 0;
+    }
     virtual int Open(int first, int count, int write);
     virtual void Close(int write, int finalise);
     virtual void SetModifiable(int);
@@ -70,6 +91,7 @@ struct cPS2PrimitiveBuffer : cPrimitiveBuffer {
     virtual void *GetHardwareBuffer();
 
     cPS2PrimitiveBuffer();
+    ~cPS2PrimitiveBuffer() { Delete(); }
     int IsFree() const { return !m_allocated; } // [inferred inline query], as sPCVertexStorage::IsFree
     int CreateHardwareBuffer();         // PC 0x004e9ef0 [inferred]
     void ReleaseHardwareBuffer();       // PC 0x004e9f20 [inferred]

@@ -1124,7 +1124,7 @@ void cModel::RenderDirectly(cRenderObject &object) const
         cRenderGroup *end = group + detail->groupCount;
         if (group < end) {
             do {
-                group->m_flag8 = clipped == 0;
+                group->m_flags.m_flag8 = clipped == 0;
                 if ((object.m_flags & 0x10) == 0) {
                     gpRenderer->ProcessAndRenderGeometry(*group);
                 } else {
@@ -1187,7 +1187,7 @@ void cModel::RenderDirectly(cRenderObject &object) const
         cRenderGroup *group = detail->groups;
         cRenderGroup *end = group + detail->groupCount;
         for (; group < end; ++group) {
-            group->m_flag8 = clipped == 0;
+            group->m_flags.m_flag8 = clipped == 0;
             cMaterial *material = gpRenderer->GetMaterial((short)group->f4);
             int oldBlendMode = material->props.m_blendMode;
             unsigned int oldAlphaBits = (unsigned int)material->props.w[17];

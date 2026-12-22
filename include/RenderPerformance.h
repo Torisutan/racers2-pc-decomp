@@ -26,6 +26,7 @@ struct sRenderPerformanceSnapshot {
 struct cPCPerformanceCounters {
     sRenderPerformanceSnapshot current;
     sRenderPerformanceSnapshot previous;
+    ~cPCPerformanceCounters();         // empty: 0x004ab54c calls the folded 0x00479030
     void Read(sGraphicsPerformance &); // 0x4dd240, PC's statistics implementation
 };
 

@@ -38,6 +38,8 @@ struct sPCLight {
     unsigned short slot;    // +0x02  device light index LightEnable gets (zero-extended)
     float          range;   // +0x04  CommitLight's range (point range / 2^31 for directional) [inferred]
     D3DLIGHT8      light;   // +0x08  handed to IDirect3DDevice8::SetLight (0x68 bytes)
+
+    void EnableDevice(int on);   // 0x004bf680  header inline, body below gMDRenderer [inferred]
 };
 
 #include "Texture.h"
@@ -155,6 +157,15 @@ struct sParticleVertex {
     float u, v;
 };
 
+// [inferred] The same vertex for drawings of a few rectangles in screen space, with colours of the game's own type. Both
+// functions that have one on the stack (RenderShadow 0x004e00ec, RenderOverlay 0x004df26c) build it with this constructor.
+struct sScreenVertex {
+    float x, y, z, rhw;
+    cBGRA diffuse, specular;
+    cTextureUV uv;
+    sScreenVertex() : z(0.0f), diffuse(0), specular(0) {}
+};
+
 // [inferred] What 0x004dd460 needs to bind a vertex buffer, filled by 0x004dd8d0.
 struct sStreamInfo {
     IDirect3DVertexBuffer8 *buffer;
@@ -164,6 +175,7 @@ struct sStreamInfo {
 };
 
 struct cPS2Renderer : cRenderer {
+    cPS2Renderer();              // PC 0x004ab9e0
     virtual int Initialise();   // slot   0  -> PC 0x004ac130
     virtual void Shutdown();   // slot   1  -> PC 0x004ad060 (PC: OG `ret` leaves eax unset)
     virtual int SetLoadingState(int);   // slot   2  -> PC 0x004dbab0
@@ -237,7 +249,7 @@ struct cPS2Renderer : cRenderer {
     virtual int SetFogRange(int, int);   // slot  67  -> PC 0x004dc790
     virtual int GetAdditionalVertexFlags(int);   // slot  68  -> PC 0x004aeb50
     virtual struct cTexture *GetTexture(int);   // slot  69  -> PC 0x004ac040
-    virtual struct cTexture *CreateAVIVideoFile(char *, int);   // slot  70  -> PC 0x004ea460
+    virtual struct cAVIVideoFile *CreateAVIVideoFile(char *, int);   // slot  70  -> PC 0x004ea460
     virtual int SetupTextureRedirection(int, int);   // slot  71  -> PC 0x004db900
     virtual void SetTextureCoordModifier(cTextureBlend *, eTextureModifier); // slot 72 -> PC 0x004dfd10; PAL 0x227700
     virtual void SetRenderPipeline(eRenderPipeline);   // slot 73, PC 0x004e0560
@@ -252,7 +264,7 @@ struct cPS2Renderer : cRenderer {
     virtual void RenderParticle(cParticle &);   // slot 82, PC 0x004df7d0
     virtual void RenderParticleSetup(cParticle &);   // slot  83  -> PC 0x004df6e0
     virtual void RenderShadowVolume(int);   // slot  84  -> PC 0x004dffb0
-    virtual int RenderShadow();   // slot  85  -> PC 0x004e00d0
+    virtual void RenderShadow();   // slot  85  -> PC 0x004e00d0
     virtual int GetShadowBuffer();   // slot  86  -> PC 0x004ac0d0
     virtual int InitialisePlatformSpecificGeometry(int, int, int, int, int, int);   // slot  87  -> PC 0x004ac0e0
     virtual int DeletePlatformSpecificGeometry(int);   // slot  88  -> PC 0x00403930
@@ -364,7 +376,7 @@ struct cPS2Renderer : cRenderer {
     int               blendOverrideOn;             // +0xc6288  slot 51 sets 1, slot 52 clears
     int               blendOverrideMode;           // +0xc628c  forced mode SetBlendMode uses when on
     sPCLight          lights[32];                  // +0xc6290
-    int               lightPoolTail;               // +0xc7090 [inferred, role unknown]
+    int               lightPoolTail;               // +0xc7090  one past the highest light in use [inferred]
     Vector            globalLightDirection;         // +0xc7094  slot 16 returns this three-float vector
     int               xformDirty;                  // +0xc70a0  slot 90 sets 1
     sXformSlot        xformSlots[10];              // +0xc70a4  stride 0x44; 10 fill exactly to 0xc734c
@@ -376,7 +388,8 @@ struct cPS2Renderer : cRenderer {
     int               field_c7a24;                // +0xc7a24 [role unknown] SetRenderPipeline(8) resets it to -1
     char              _pad3a[0xc7a2c - 0xc7a28];  // +0xc7a28
     uXformWord        field_c7a2c;                 // +0xc7a2c  slot 74 reads it as float, slot 75 stores a DWord
-    char              _pad3b[0xc7ec4 - 0xc7a30];  // +0xc7a30
+    cAVIVideoFile     videoFiles[4];               // +0xc7a30  [inferred] name, see Texture.h
+    int               field_c7ec0;                // +0xc7ec0  cleared by the constructor
     int               field_c7ec4;                // +0xc7ec4, render-setup cache mode
     int               field_c7ec8;                // +0xc7ec8 [role unknown] non-zero: slot 84 leaves D3DRS_STENCILPASS alone
     int               field_c7ecc;                // +0xc7ecc  SetLoadingState: 1 in states 0 and 1, 0 in state 2
@@ -393,6 +406,7 @@ struct cPS2Renderer : cRenderer {
     IDirect3DVertexBuffer8 *particleVB;              // +0xc7ef8
     cPS2PrimitiveBuffer *field_c7efc;              // +0xc7efc  Initialise: 512-quad index list; SetRenderPipeline(5) binds it
     BYTE             *particleData;                // +0xc7f00 Lock output
+    cTextureBlends    field_c7f04;                 // +0xc7f04 .. 0xc7f2c, the end of the object (0x0065306c follows it)
 
 
 
@@ -552,5 +566,22 @@ typedef char _chk_ps2r_lights[(offsetof(cPS2Renderer, lights) == 0xc6290) ? 1 : 
 typedef char _chk_pclight[(sizeof(sPCLight) == 0x70) ? 1 : -1];
 
 extern cPS2Renderer gMDRenderer;   // 0x0058b140 (PS2 0x003a7740)
+
+// Turns the Direct3D light on or off when that is a change. Out of line in SetupLights (0x004bf19c), expanded in
+// SwitchLight (0x004bed4e), ReleaseLight (0x004bf10d) and RestoreLights (0x004bf748).
+inline void sPCLight::EnableDevice(int on)
+{
+    if (on) {
+        if (!flagBits.deviceEnabled) {
+            gMDRenderer.pDevice->LightEnable(slot, 1);
+            flagBits.deviceEnabled = 1;
+        }
+    } else {
+        if (flagBits.deviceEnabled) {
+            gMDRenderer.pDevice->LightEnable(slot, 0);
+            flagBits.deviceEnabled = 0;
+        }
+    }
+}
 
 #endif // LR2_PS2RENDERER_H

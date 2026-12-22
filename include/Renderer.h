@@ -45,6 +45,9 @@ struct cSimpleList {
     int   stride;          // +0x04
     int   count;           // +0x08
     int   capacity;        // +0x0c [inferred from allocation size]
+
+    // [inferred] Expanded in InitialiseGeneric (0x004be297).
+    cSimpleList(int elementSize) : data(0), stride(elementSize), count(0), capacity(0) {}
 };
 typedef char _chk_cSimpleList_size[(sizeof(cSimpleList) == 0x10) ? 1 : -1];
 struct cBaseTexture;
@@ -141,7 +144,7 @@ struct cRenderer {
     virtual int SetFogRange(int, int) = 0;   // slot  67  -> PC 0x004dc790 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual int GetAdditionalVertexFlags(int) = 0;   // slot  68  -> PC 0x004aeb50 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
     virtual struct cTexture *GetTexture(int) = 0;   // slot  69 (returns the texture record: SetDefaultEnvironmentMap strlen()s its name at +8)  -> PC 0x004ac040 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
-    virtual struct cTexture *CreateAVIVideoFile(char *, int) = 0;   // slot  70  -> PC 0x004ea460 [naming: PS2 cPS2Renderer override; argument types from the PS2 signature]
+    virtual struct cAVIVideoFile *CreateAVIVideoFile(char *, int) = 0;   // slot  70  -> PC 0x004ea460 [naming: PS2 cPS2Renderer override; argument types from the PS2 signature]
     virtual int SetupTextureRedirection(int, int) = 0;   // slot  71  -> PC 0x004db900 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual void SetTextureCoordModifier(cTextureBlend *, eTextureModifier) = 0; // slot 72 -> PC 0x004dfd10; PAL 0x227700
     virtual void SetRenderPipeline(eRenderPipeline) = 0;   // slot 73, PC 0x004e0560
@@ -156,7 +159,7 @@ struct cRenderer {
     virtual void RenderParticle(cParticle &) = 0;   // slot 82, PC 0x004df7d0
     virtual void RenderParticleSetup(cParticle &) = 0;   // slot 83, PC 0x004df6e0; PAL 0x002ca180
     virtual void RenderShadowVolume(int) = 0;   // slot  84  -> PC 0x004dffb0 (LR2.MAP signature; PS2 0x227780 void stub)
-    virtual int RenderShadow() = 0;   // slot  85  -> PC 0x004e00d0
+    virtual void RenderShadow() = 0;   // slot  85  -> PC 0x004e00d0
     virtual int GetShadowBuffer() = 0;   // slot  86  -> PC 0x004ac0d0
     virtual int InitialisePlatformSpecificGeometry(int, int, int, int, int, int) = 0;   // slot  87  -> PC 0x004ac0e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (6) is measured]
     virtual int DeletePlatformSpecificGeometry(int) = 0;   // slot  88  -> PC 0x00403930 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
@@ -265,6 +268,7 @@ struct cMultiFrameTexture *CreateMultiFrameTexture(const char *name, int flush);
 
     // --- Renderer.cpp / Shadows.cpp ---
     int   InitialiseGeneric();                           // 0x004be0a0 (PS2 0x2f6f80)
+    void  InitialiseTextures();                          // [inferred] inline in Renderer.cpp, expanded in InitialiseGeneric
     void  ShutdownGeneric();                             // 0x004be330 [inferred] unloads every texture and material
     // NAME RECOVERED 2026-08-01 from cModel::ProduceShadowInfo's twin, which calls it as
     // InitialiseProjectedShadows__9cRendererFv -- `Fv` (this only, void), and the PC function is likewise

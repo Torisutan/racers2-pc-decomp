@@ -171,8 +171,8 @@ void cShootingStars::InitialiseObject()
         blend.m_state.m_b7 = 0;
         newBlends.m_mapTypes |= 1;
     }
-    renderGroup->m_flag5 = 1;
-    renderGroup->m_flag6 = 1;
+    renderGroup->m_flags.m_flag5 = 1;
+    renderGroup->m_flags.m_flag6 = 1;
     cPrimitiveBuffer *buffer = renderGroup->f10;
     if (buffer->Open(0, count * 6, 1) == 1) {
         unsigned short *indices = (unsigned short *)cMemorySystem::GetMemorySys()->GetMemory(
