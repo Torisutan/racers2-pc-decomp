@@ -5,6 +5,9 @@
 #include "MathsConstants.h"
 #include "Point.h"
 #include "MouseControl.h"   // canonical cMouseControl cursor hit-tests (0x4241a0 / 0x424220)
+#include "InputManager.h"       // cInputManager::GetDevice
+#include "InputDevice.h"
+#include "ControllerConfig.h"   // cControllerConfig::GetUnicodeStringFromMapping
 
 // The letter grid, and the three keys in the row below it.
 static const sPoint AlphabetGridGap(0.06f, 0.06f);                      // 0x005619e8
@@ -465,4 +468,125 @@ int cNameEntry::Update(int &result, const sEdgeControlData &ec)
         }
     }
     return m_nameValid != 0 ? 2 : 0;
+}
+
+// [inferred] The first key held down, -1 if there is none.
+static inline int GetPressedKey(cInputDevice *keyboard)
+{
+    for (int key = 0; key < 256; key++) {
+        if (keyboard->IsButtonPressed(key))
+            return key;
+    }
+    return -1;
+}
+
+// [inferred] The column of a digit on the number pad, 10 for the space bar and -1 for any other key.
+static inline int NumberKeyColumn(int key)
+{
+    int column = -1;
+    switch (key) {
+    case 57: column = 10; break;
+    case 71: column = 7; break;
+    case 72: column = 8; break;
+    case 73: column = 9; break;
+    case 75: column = 4; break;
+    case 76: column = 5; break;
+    case 77: column = 6; break;
+    case 79: column = 1; break;
+    case 80: column = 2; break;
+    case 81: column = 3; break;
+    case 82: column = 0; break;
+    }
+    return column;
+}
+
+// [inferred] The step from a small Latin-1 letter to its capital, 0 for anything else.
+static inline int CapitalOffset(unsigned short letter)
+{
+    int offset = 0;
+    if (letter <= 255) {
+        unsigned char c = (unsigned char)letter;
+        if ((c >= 'a' && c <= 'z') || (c >= 0xe0 && c <= 0xff))
+            offset = 'A' - 'a';
+    }
+    return offset;
+}
+
+// [inferred] Where a letter is in the grid, -1 and -1 if it is not there.
+static inline void FindLetter(const unsigned short (*chars)[10], int lastRow, unsigned short letter, int &row, int &col)
+{
+    for (int i = 0; i <= lastRow; i++) {
+        for (int j = 0; j < 10; j++) {
+            if (chars[i][j] == letter) {
+                row = i;
+                col = j;
+                return;
+            }
+        }
+    }
+    row = -1;
+    col = -1;
+}
+
+// cNameEntry::CheckForKeyboardTyping(int&, int&, int&)  (OG 0x004251e0, 0x22e; empty on the PS2, 0x00320cb0) -- a new key on the
+// keyboard takes the last character off (backspace), adds a digit or a space, or adds the letter it carries if the grid has it.
+void cNameEntry::CheckForKeyboardTyping(int &result, int &row, int &col)
+{
+    cInputDevice *keyboard = g_inputManager->GetDevice(0, 1);
+    if (keyboard == 0)
+        return;
+    int key = GetPressedKey(keyboard);
+    if (key < 0) {
+        m_1f8 = -1;
+        return;
+    }
+    if (key == m_1f8)
+        return;
+    m_1f8 = key;
+    if (key == 14) {
+        if (m_player > 0) {
+            result = 0;
+            RemoveNameChar();
+            if (m_player == 0) {
+                row = 5;
+                col = 1;
+            } else {
+                row = 5;
+                col = 2;
+            }
+        } else {
+            result = 2;
+        }
+        return;
+    }
+
+    int charRow = -1;
+    int charCol = NumberKeyColumn(key);
+    if (charCol != -1) {
+        if (charCol == 10) {
+            charRow = 5;
+            charCol = 0;
+        } else {
+            charRow = m_lastRow;
+        }
+    } else {
+        sLegoControllerMappings::sMapping mapping;
+        mapping.button = key;
+        unsigned short *name = cControllerConfig::GetUnicodeStringFromMapping(1, mapping);
+        if (name != 0 && name[0] != 0 && name[1] == 0) {
+            unsigned short letter = name[0];
+            letter += CapitalOffset(letter);
+            FindLetter(m_chars, m_lastRow, letter, charRow, charCol);
+        }
+    }
+    if (charRow >= 0 && charCol >= 0) {
+        if (m_player < 8) {
+            result = 0;
+            AddNameChar(charRow, charCol);
+            row = 5;
+            col = 2;
+        } else {
+            result = 2;
+        }
+    }
 }

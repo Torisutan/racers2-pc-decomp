@@ -1,1 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:Clouds.h", "claude-lead", null, "2026-12-22T16:27:40", "2026-12-22T18:57:40"]
+["src/clouds/Clouds.cpp", "claude-lead", null, "2026-12-22T16:27:37", "2026-12-22T18:57:37"]
+["src/nameentry/NameEntry.cpp", "claude-lead", null, "2026-12-22T16:28:13", "2026-12-22T18:58:13"]
+["src/network/NetworkControl.cpp", "claude-lead", null, "2026-12-22T16:28:09", "2026-12-22T18:58:09"]

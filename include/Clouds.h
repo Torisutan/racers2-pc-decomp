@@ -67,6 +67,7 @@ struct cClouds : cObject {
     // and wrap x/z back into [-halfWidth, +halfWidth]. Always returns 0.
     int  UpdateObject(float dt);  // 0x0046af00
     void ShutDownObject();        // 0x46aea0
+    void Render();                // 0x0046afd0 (PS2 0x2f5ae0)
     virtual ~cClouds();           // 0x46aaa0 (+ compiler-generated ??_G 0x46aa80; vtable 0x005329ac)
 };
 typedef char cClouds_halfWidth_at_0xb8[((unsigned)&((cClouds *)0)->m_init.m_halfWidth == 0xb8) ? 1 : -1];

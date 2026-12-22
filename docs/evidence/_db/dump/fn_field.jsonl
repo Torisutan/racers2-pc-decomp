@@ -24735,6 +24735,7 @@
 ["0x004943b0", "pc_size", "\"0x6b\""]
 ["0x004943b0", "ps2_addr", "\"0x00304dc0\""]
 ["0x00494420", "evidence", "\"NEW ROW AT t685, CLASS RESOLVED BY AN ALL-RIVALS QUERY. include/NetworkControl.h declares this address, but THE HEADER FILE NAME DOES NOT DETERMINE THE CLASS -- querying LR2.MAP for the METHOD NAME across every class shows it is defined by EXACTLY ONE, cNetworkControl, at 0x00304E50 size 0x404 in Network Control.cpp, with the full name occurring EXACTLY ONCE in the map. ARITY CONFIRMED FROM THE PC TERMINATOR: c3 = a bare ret, i.e. 0 stack dword(s), matching the signature. Ratio 0.562. EXTENT MEASURED WITH THE FIXED WALKER (t682), with a post-fix row re-measured in the same run as a control.\""]
+["0x00494420", "match", "\"NEAR-OK policy 27.11.2026: skel 98.9 regnorm 98.9 cf 100.0 changed 2/183 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 2, 'INSERT(ours)': 0, 'DELETE(og)': 0}\""]
 ["0x00494420", "og_size", "\"0x242\""]
 ["0x00494420", "pc_addr", "\"0x00494420\""]
 ["0x00494420", "pc_size", "\"0x242\""]

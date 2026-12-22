@@ -28,16 +28,16 @@ Byte-identical: **83.1 %** of game functions `#########################.....`
 | Stage | Functions | Code bytes |
 |---|---:|---:|
 | Byte-identical with the original | 5,995 (83.1 %) | 684,459 (64.8 %) |
-| Reimplemented, accepted near-match | 64 | 49,775 |
+| Reimplemented, accepted near-match | 65 | 50,353 |
 | Written, not yet byte-identical | 118 | 132,060 |
-| Not yet written | 1,038 | 190,332 |
+| Not yet written | 1,037 | 189,754 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 7 / 0 / 14
-- PS2 functions paired with their PC counterpart: 3,431
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -202,7 +202,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/mousecontrol/MouseControl.cpp` | 16/16 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 22/23 | 96.1 % |
 | `src/network/Network.cpp` | 45/45 | 100.0 % |
-| `src/network/NetworkControl.cpp` | 46/46 | 100.0 % |
+| `src/network/NetworkControl.cpp` | 46/47 | 90.7 % |
 | `src/network/NetworkHelper.cpp` | 20/20 | 100.0 % |
 | `src/network/NetworkMenu.cpp` | 12/12 | 100.0 % |
 | `src/network/NetworkMessages.cpp` | 35/35 | 100.0 % |

@@ -1,6 +1,7 @@
 // Network Control.cpp — cNetworkControl clean (non-I/O) methods (PC reconstruction).
 // PS2 oracle: Network Control.cpp. See include/NetworkControl.h. Backend: base.
 
+#include "Timing.h"   // gpTimer
 #include "Random.h"   // cRandomWrapper::GetRandomWrapper() @0x004b99b0 -- the canonical static getter
 #include "NetworkControl.h"
 #include "FMemset.h"   // fmemset -- the engine's fast fill
@@ -747,4 +748,75 @@ void cNetworkControl::RequestMinifig(unsigned int player)
     msg[0] = 0x29;
     msg[1] = 4;
     gpNetworkManager->TransmitMessage((unsigned char *)msg, sizeof(msg), 2, player, player);
+}
+
+// [inferred] The message that starts a race (type 0x16): the settings, the grid order, the league tables, the input delay
+// in samples and the server's time.
+struct sStartRaceMessage {
+    int          m_type;          // +0x00
+    int          m_gameMode;      // +0x04
+    int          m_raceSetting27f4; // +0x08
+    int          m_raceSetting27f8; // +0x0c
+    int          m_laps;          // +0x10
+    int          m_numPlayers;    // +0x14
+    int          m_ids[8];        // +0x18
+    int          m_numEntries;    // +0x38
+    int          m_entryA[10];    // +0x3c
+    int          m_entryB[10];    // +0x64
+    int          m_entryC[10];    // +0x8c
+    int          m_inputDelay;    // +0xb4
+    unsigned int m_time;          // +0xb8
+};
+typedef char _chk_sStartRaceMessage[(sizeof(sStartRaceMessage) == 0xbc) ? 1 : -1];
+
+// cNetworkControl::ServerStartingRace()  (OG 0x00494420, 0x242; PS2 0x00304e50) -- shuffle the players into a grid, work out
+// the input delay from the slowest connection and send the race to everybody.
+void cNetworkControl::ServerStartingRace()
+{
+    int ids[8];
+    int numPlayers;
+    gpNetworkManager->GetActiveGameIDs(ids, numPlayers);
+
+    int i;
+    int shuffles = FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 10.0f);
+    for (i = 0; i < shuffles; i++) {
+        for (int j = 0; j < numPlayers - 1; j++) {
+            if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() > 0.5f) {
+                int id = ids[j + 1];
+                ids[j + 1] = ids[j];
+                ids[j] = id;
+            }
+        }
+    }
+
+    unsigned int time = gpTimer()->GetTimeInMilliSeconds();
+    float slowest = 0.0f;
+    for (i = 0; i < numPlayers; i++) {
+        int player = FindPlayer(ids[i]);
+        if (m_players[player].m_timer > slowest)
+            slowest = m_players[player].m_timer;
+    }
+
+    sStartRaceMessage msg;
+    int delay = g_controlInterface->fieldC * 1000 / g_controlInterface->field8 - 5;
+    msg.m_type = 0x16;
+    msg.m_inputDelay = FloatToInt(slowest / delay) + 5;
+    msg.m_gameMode = m_gameMode;
+    msg.m_raceSetting27f8 = m_raceSetting27f8;
+    msg.m_raceSetting27f4 = m_raceSetting27f4;
+    msg.m_laps = m_laps;
+    msg.m_numPlayers = numPlayers;
+    if (m_gameMode == 2) {
+        msg.m_numEntries = m_numEntries;
+        for (i = 0; i < m_numEntries; i++) {
+            msg.m_entryA[i] = m_entryA[i];
+            msg.m_entryB[i] = m_entryB[i];
+            msg.m_entryC[i] = m_entryC[i];
+        }
+        msg.m_laps = m_entryC[0];
+    }
+    for (i = 0; i < numPlayers; i++)
+        msg.m_ids[i] = ids[i];
+    msg.m_time = time;
+    gpNetworkManager->TransmitMessage((unsigned char *)&msg, sizeof(msg), 0xb, ids[0], *m_tracker.GetTracker());
 }

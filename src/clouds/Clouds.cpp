@@ -3,6 +3,7 @@
 #include "Clouds.h"
 #include "MathsConstants.h"
 #include "Renderer.h"
+#include "Camera.h"       // gCurrentCamera
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -124,3 +125,60 @@ inline cRegisterClouds::cRegisterClouds()
 }
 
 cRegisterClouds gRegisterClouds;     // 0x00571640
+
+// [inferred] The largest cloud size: retail loads both values for the compare and reads the larger one again.
+static inline float Width(const sInitClouds &init) { return init.m_maxWidth; }
+static inline float Height(const sInitClouds &init) { return init.m_maxHeight; }
+// cClouds::Render()  (OG 0x0046afd0, 0x2bd; PS2 0x002f5ae0) -- queue every cloud near enough to the camera. Clouds fade out
+// towards the edge of the area and just above the camera, and their corners bend down with the distance.
+void cClouds::Render()
+{
+    float radius = m_init.m_halfWidth - (Width(m_init) > Height(m_init) ? Width(m_init) : Height(m_init));
+    float radiusSquared = radius * radius;
+    float curve = -(1.0f / (radius * 15.0f));
+
+    Quaternion rotation(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+    Vector position(0.0f, 0.0f, 0.0f);
+    gpRenderer->SetWorldMatrix(&rotation, &position);
+
+    cCloud *cloud = m_clouds;
+    for (int i = 0; i < m_numClouds; i++, cloud++) {
+        Vector gap;
+        gap.x = cloud->m_pos.x - gCurrentCamera->GetPosition()->x;
+        gap.z = cloud->m_pos.z - gCurrentCamera->GetPosition()->z;
+        float distanceSquared = gap.x * gap.x + gap.z * gap.z;
+        if (distanceSquared < radiusSquared) {
+            float opacity = (1.0f - distanceSquared * (1.0f / radiusSquared)) * 350.0f;
+            float above = cloud->m_pos.y - gCurrentCamera->GetPosition()->y > 0.0f ? cloud->m_pos.y - gCurrentCamera->GetPosition()->y : 0.0f;
+            if (above < 100.0f) {
+                above *= 0.02f;
+                above *= 175.0f;
+                if (opacity > above)
+                    opacity = above;
+            }
+            if (opacity > 255.0f)
+                opacity = 255.0f;
+            opacity *= cloud->m_layer;
+            if (opacity > 0.0f) {
+                unsigned int level = FloatToInt(opacity);
+                cBGRA colour((((level << 8) | level) << 8) | level);
+                cPolygonVertex *vertex = cloud->m_quad.m_vertices;
+                vertex[0].m_colour = colour;
+                vertex[1].m_colour = colour;
+                vertex[2].m_colour = colour;
+                vertex[3].m_colour = colour;
+                vertex[2].m_position.x = vertex[0].m_position.x = cloud->m_pos.x - cloud->m_width;
+                vertex[3].m_position.x = vertex[1].m_position.x = cloud->m_pos.x + cloud->m_width;
+                vertex[1].m_position.z = vertex[0].m_position.z = cloud->m_pos.z - cloud->m_height;
+                vertex[3].m_position.z = vertex[2].m_position.z = cloud->m_pos.z + cloud->m_height;
+                for (int j = 0; j < 4; j++) {
+                    float x = vertex[j].m_position.x - gCurrentCamera->GetPosition()->x;
+                    float z = vertex[j].m_position.z - gCurrentCamera->GetPosition()->z;
+                    vertex[j].m_position.y = cloud->m_pos.y + x * x * curve + z * z * curve;
+                }
+                int z = gpRenderer->GetZOrder(&cloud->m_pos);
+                gpRenderer->AddSorted(3, 0, &cloud->m_quad, z);
+            }
+        }
+    }
+}
