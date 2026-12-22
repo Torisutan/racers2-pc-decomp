@@ -17,7 +17,8 @@ struct sRenderGroupFlags {
     union {
         unsigned short m_all;
         struct {
-            unsigned short m_flags0_2 : 3;
+            unsigned short m_flag0 : 1; // cEffectSkidmarks::Initialise sets it alone (PC 0x47a5e6, PS2 0x2faba0)
+            unsigned short m_flags1_2 : 2;
             unsigned short m_noZTest : 1; // bit 3: cGreenHudArrowThing::SetZTesting (PC 0x433400, PS2 0x33e6b0) stores !enabled [inferred name]
             unsigned short m_flag4 : 1;
             unsigned short m_flag5 : 1;

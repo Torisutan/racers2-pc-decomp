@@ -483,3 +483,61 @@ void cEffectFlameTrails::UpdateFlamePoint(Vector &dir, sFlameTrail *tr)
         pt->m_side = Vector(0.0f, 0.0f, 0.0f);
     }
 }
+
+#include "Textures.h"          // cMaterialProps
+#include "Lighting.h"          // sColour
+#include "PrimitiveBuffer.h"
+
+// cEffectFlameTrails::Initialise()  (OG 0x00475ce0, 0x2f8; PS2 0x00359f90, slot 0) -- the additive material, the eight flame
+// textures and the render group: sixteen rows of three vertices, four triangles between neighbouring rows.
+void cEffectFlameTrails::Initialise()
+{
+    cMaterialProps props;
+    char name[] = "game data\\common\\textures\\rageflame_01.tga";
+    props.props.m_colour0     = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    props.props.m_colour10    = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    props.props.m_colour20    = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    props.props.m_lightColour = sColour(1.0f, 1.0f, 1.0f, 1.0f);
+    props.props.m_unknown40   = 0.0f;
+    props.props.m_unknown44   = 0.0f;
+    props.props.m_blendMode   = 4;
+    material = gpRenderer->LoadMaterial(&props, 0);
+    for (int i = 0; i < 8; i++) {
+        name[37] = i + '1';
+        textures[i] = gpRenderer->LoadTexture(name, 0, -1, 1, 1);
+    }
+
+    primitive = new cRenderGroup;
+    primitive->SetNumVertices(16 * 3);
+    primitive->SetNumPrimitives(15 * 4);
+    primitive->SetMaterial(material);
+    primitive->SetFlag5(1);
+    primitive->SetFlag6(1);
+    primitive->m_textureBlends.Clear();
+    primitive->m_textureBlends.AddBlend(0, textures[0], 0, 3);
+    primitive->SetVertexBuffer(gpRenderer->CreateVertexBuffer(13, 16 * 3, 1, 1));
+    primitive->SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_0, 15 * 4 * 3));
+
+    if (primitive->GetPrimitiveBuffer()->Open(0, 0, 1) == 1) {
+        int vertex = 0;
+        unsigned short *index = primitive->GetPrimitiveBuffer()->indexBase;
+        for (int row = 0; row < 15; row++) {
+            *index++ = vertex;
+            *index++ = vertex + 2;
+            *index++ = vertex + 5;
+            *index++ = vertex;
+            *index++ = vertex + 5;
+            *index++ = vertex + 3;
+            *index++ = vertex;
+            *index++ = vertex + 1;
+            *index++ = vertex + 4;
+            *index++ = vertex;
+            *index++ = vertex + 4;
+            *index++ = vertex + 3;
+            vertex += 3;
+        }
+        primitive->GetPrimitiveBuffer()->Close(1, 1);
+    }
+    gpRenderer->FinaliseRenderGroup(*primitive);
+    Reset();
+}

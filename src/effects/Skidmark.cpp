@@ -411,3 +411,70 @@ void cWheelTrack::Open(float t, const Vector &a, const Vector &b, const cBGRA &c
     m_inUse = 1;
     m_quadIndex = owner->GetNewQuadIndex();
 }
+
+#include "PrimitiveBuffer.h"
+
+// [inferred] The two small helpers: VC6 builds the texture blends with the array helper here, which its inline budget gives
+// only if two more calls than the written-out form are expanded. The PS2 build shows just their effect.
+static inline void SetFlag0(cRenderGroup *group) { group->m_flags.m_flag0 = 1; }
+static inline unsigned short *GetIndices(cPrimitiveBuffer *buffer) { return buffer->indexBase; }
+
+// cEffectSkidmarks::Initialise()  (OG 0x0047a3f0, 0x2d1; PS2 0x002faba0, slot 0) -- the wheel tracks, the material and
+// texture of this kind of trail, and the render group with two triangles for every quad of the ring.
+void cEffectSkidmarks::Initialise()
+{
+    if (IsInitialised())
+        FatalError("Skidmark Effects already initialised.");
+    m_tracks = new cWheelTrack[quadCapacity];
+    writeIndex = 0;
+    quadCount = 0;
+
+    cShadeProps shade;
+    shade.f04 = cRGBA(0, 0, 0, 0);
+    shade.f08 = cRGBA(0, 0, 0, 0);
+    shade.f0c = cRGBA(0, 0, 0, 0);
+    shade.f10 = 0.0f;
+    shade.f18 = 1.0f;
+    shade.f00 = 6;
+    shade.f14 = 0.0f;
+    m_material = gpRenderer->LoadMaterial(shade, 0);
+    switch (type) {
+    case 0:
+        m_texture = gpRenderer->LoadTexture("Game Data\\Common\\Effects\\Common\\Textures\\Roadmarks\\Skidmark1.tga", 0, -1, 1, 1);
+        break;
+    case 1:
+        m_texture = gpRenderer->LoadTexture("Game Data\\Common\\Textures\\CorkScrew_Furrow_01.tga", 0, -1, 1, 1);
+        m_texture2 = gpRenderer->LoadTexture("Game Data\\Common\\Textures\\CorkScrew_Furrow_02.tga", 0, -1, 1, 1);
+        break;
+    case 2:
+        m_texture = gpRenderer->LoadTexture("Game Data\\Common\\Textures\\Ice_Cracks\\IceCracks.tga", 0, -1, 1, 1);
+        break;
+    }
+
+    m_renderGroup = new cRenderGroup;
+    int numVertices = m_ringQuads * 4;
+    int numIndices = m_ringQuads * 6;
+    m_renderGroup->SetVertexBuffer(gpRenderer->CreateVertexBuffer(13, numVertices, 1, 1));
+    m_renderGroup->SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_0, numIndices));
+    m_renderGroup->SetMaterial(m_material);
+    m_renderGroup->SetFlag6(1);
+    SetFlag0(m_renderGroup);
+    m_renderGroup->m_textureBlends.Clear();
+    m_renderGroup->m_textureBlends.AddBlend(0, m_texture, 0, 3);
+
+    short corners[6] = { 0, 1, 2, 2, 1, 3 };
+    cPrimitiveBuffer *buffer = m_renderGroup->GetPrimitiveBuffer();
+    if (buffer->Open(0, 0, 1) == 1) {
+        unsigned short *index = GetIndices(buffer);
+        for (int quad = 0; quad < m_ringQuads; quad++) {
+            for (int i = 0; i < 6; i++) {
+                *index = quad * 4;
+                *index += corners[i];
+                index++;
+            }
+        }
+        buffer->Close(1, 1);
+    }
+    Reset();
+    gpRenderer->FinaliseRenderGroup(*m_renderGroup);
+}

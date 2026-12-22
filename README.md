@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **64.1 %** of game code bytes `###################...........`  
+Byte-identical: **64.2 %** of game code bytes `###################...........`  
 Byte-identical: **83.0 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,989 (83.0 %) | 676,844 (64.1 %) |
+| Byte-identical with the original | 5,991 (83.0 %) | 678,325 (64.2 %) |
 | Reimplemented, accepted near-match | 55 | 37,576 |
 | Written, not yet byte-identical | 127 | 145,573 |
-| Not yet written | 1,044 | 196,633 |
+| Not yet written | 1,042 | 195,152 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 7 / 0 / 14
-- PS2 functions paired with their PC counterpart: 3,431
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -128,9 +128,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/effects/CarSmoke.cpp` | 9/9 | 100.0 % |
 | `src/effects/DustPuffs.cpp` | 14/14 | 100.0 % |
 | `src/effects/EffectsManager.cpp` | 9/9 | 100.0 % |
-| `src/effects/FlameTrail.cpp` | 21/21 | 100.0 % |
+| `src/effects/FlameTrail.cpp` | 22/22 | 100.0 % |
 | `src/effects/FlareFX.cpp` | 10/11 | 66.5 % |
-| `src/effects/Skidmark.cpp` | 19/22 | 62.3 % |
+| `src/effects/Skidmark.cpp` | 20/23 | 70.2 % |
 | `src/effects/Sparkles.cpp` | 7/8 | 64.5 % |
 | `src/effects/Wind.cpp` | 3/4 | 20.4 % |
 | `src/engine/EngineLinking.cpp` | 3/3 | 100.0 % |
