@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **65.1 %** of game code bytes `####################..........`  
+Byte-identical: **65.2 %** of game code bytes `####################..........`  
 Byte-identical: **83.2 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,003 (83.2 %) | 687,741 (65.1 %) |
+| Byte-identical with the original | 6,004 (83.2 %) | 688,503 (65.2 %) |
 | Reimplemented, accepted near-match | 73 | 54,115 |
-| Written, not yet byte-identical | 108 | 128,353 |
-| Not yet written | 1,031 | 186,417 |
+| Written, not yet byte-identical | 109 | 128,721 |
+| Not yet written | 1,029 | 185,287 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -105,7 +105,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScInterface.cpp` | 14/14 | 100.0 % |
 | `src/collision/ScInterfaceImplementation.cpp` | 17/17 | 100.0 % |
 | `src/collision/ScMesh.cpp` | 11/11 | 100.0 % |
-| `src/collision/ScOBBox.cpp` | 11/14 | 41.1 % |
+| `src/collision/ScOBBox.cpp` | 11/15 | 38.6 % |
 | `src/collision/ScPhysics.cpp` | 3/3 | 100.0 % |
 | `src/collision/ScShape.cpp` | 11/12 | 68.8 % |
 | `src/collision/ScShell.cpp` | 13/16 | 50.9 % |
@@ -312,7 +312,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/viz/VisualizationObjects.cpp` | 36/36 | 100.0 % |
 | `src/viz/VisualizationObjectsInternal.cpp` | 36/38 | 86.1 % |
 | `src/water/Water.cpp` | 17/17 | 100.0 % |
-| `src/watercourse/WaterCourses.cpp` | 14/15 | 60.0 % |
+| `src/watercourse/WaterCourses.cpp` | 15/16 | 65.4 % |
 | `src/waterfalls/Waterfalls.cpp` | 27/28 | 75.5 % |
 | `src/waveforms/Waveforms.cpp` | 16/16 | 100.0 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |

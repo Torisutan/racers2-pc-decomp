@@ -337,3 +337,41 @@ void cWaterCourseGrid::UpdateUVCoords(int wave, int grid, int frame, float scale
         f38 = 1;
     }
 }
+
+// cWaterCourse::GetCurveNormal(float, Vector*)  (OG 0x00501580, 0x2fa bytes; PS2 0x00346ef0) -- the two banks of the
+// course at t: half the width to either side of the centre line, level with it. At both ends the direction comes
+// from the one neighbour there is.
+void cWaterCourse::GetCurveNormal(float t, Vector *edges)
+{
+    Vector points[3];   // on the curve, and a little before and after
+    Vector direction;
+    float width;
+    float unused;
+    if (t < 0.0f)
+        t = 0.0f;
+    else if (t > 1.0f)
+        t = 1.0f;
+    if (t < 0.01f) {
+        GetBezierPoint(m_init, points[0], width, t);
+        GetBezierPoint(m_init, points[1], unused, t + 0.01f);
+        direction = Vector(points[1].x - points[0].x, points[1].y - points[0].y, points[1].z - points[0].z);
+    } else if (t > 0.99f) {
+        GetBezierPoint(m_init, points[0], width, t);
+        GetBezierPoint(m_init, points[1], unused, t - 0.01f);
+        direction = Vector(points[0].x - points[1].x, points[0].y - points[1].y, points[0].z - points[1].z);
+    } else {
+        GetBezierPoint(m_init, points[0], width, t);
+        GetBezierPoint(m_init, points[1], unused, t - 0.01f);
+        GetBezierPoint(m_init, points[2], unused, t + 0.01f);
+        direction = Vector(points[0].x - points[1].x, points[0].y - points[1].y, points[0].z - points[1].z);
+        direction += Vector(points[2].x - points[0].x, points[2].y - points[0].y, points[2].z - points[0].z);
+    }
+    direction.Normalise();
+    direction = Vector(direction.z, 0.0f, -direction.x);
+    direction *= (float)(width * 0.5f);
+    edges[1] = points[0];
+    edges[0] = points[0];
+    edges[0] -= direction;
+    edges[1] += direction;
+    edges[0].y = edges[1].y = points[0].y;
+}

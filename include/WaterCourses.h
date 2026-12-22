@@ -85,6 +85,7 @@ struct cWaterCourse : cObject {
     cWaterCourse(sInitWaterCourse &init);   // 0x005004e0
     void ShutDownObject();        // 0x00500d40
     void GetBezierPoint(sInitWaterCourse &init, Vector &pos, float &width, float t);   // 0x00501460 (PS2 0x00346d80)
+    void GetCurveNormal(float t, Vector *edges);      // 0x00501580 (PS2 0x00346ef0; `edges` [inferred])
     int  UpdateObject(float dt);  // 0x00500e60 (slot 6; PS2 0x3464d0) scroll every grid record's UV pair
     void RenderDirectly(void *ctx);   // 0x00501270 (slot 13; PS2 0x00346b60)
     void Render();                // 0x00501230 (slot 2) submit the water batch, or defer via cObject slot 13
