@@ -59,7 +59,8 @@ struct cFont {
     void DuplicateFont(int mode, cFont &src);                            // 0x004c3ed0
 
     // Inline constructors, so LR2.MAP has no symbol for them: cLegoFontManager::LoadFonts null-tests the new block
-    // and calls Load / DuplicateFont on it, on both platforms.
+    // and calls Load / DuplicateFont on it, on both platforms; `new cFont` in cTimeBar::cTimeBar 0x004e7528 only
+    // calls Load.
     cFont(int slot, char *name, unsigned char *data, int a, int b) { Load(slot, name, data, a, b); }
     cFont(int mode, cFont &src) { DuplicateFont(mode, src); }
 

@@ -394,11 +394,38 @@ def adopt_upstream_raw_baseline(repo, dry):
     return out
 
 
+PENDING = os.path.join(CONFLICTS, "pending.json")
+
+
+def file_id(path):
+    import hashlib
+    return hashlib.sha256(norm(open(path, "rb").read())).hexdigest() if os.path.exists(path) else "absent"
+
+
+def pending_conflicts(new, resolved=(), dry=False, root=None, store=None):
+    """Conflicts that nobody has resolved yet: {"tag/path": id of the local file when the conflict was found}.
+    A conflict used to be reported by ONE fetch only; the next publish then overwrote the upstream version
+    (include/Fonts.h, 22.12.2026). It now blocks every fetch until the local file is edited (the merge) or named with
+    --resolved (the local version is already right)."""
+    import json
+    root, store = root or ROOT, store or PENDING
+    old = json.load(open(store, encoding="utf-8")) if os.path.exists(store) else {}
+    keep = {k: v for k, v in old.items() if k not in resolved and file_id(os.path.join(root, k.split("/", 1)[1])) == v}
+    for k in new:
+        keep[k] = file_id(os.path.join(root, k.split("/", 1)[1]))
+    if keep != old and not dry:
+        os.makedirs(os.path.dirname(store), exist_ok=True)
+        json.dump(keep, open(store, "w", encoding="utf-8"), indent=1, sort_keys=True)
+    return keep
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--regen-goldens", action="store_true",
                     help="only: rebuild every DONE row's missing golden from this machine's exe (collaborator setup)")
+    ap.add_argument("--resolved", action="append", default=[], metavar="TAG/PATH",
+                    help="the local file already holds both sides of this pending conflict")
     a = ap.parse_args()
     if a.regen_goldens:
         import sqlite3
@@ -413,6 +440,7 @@ def main():
         return 1 if any("FAILED" in r or "NOT rebuilt" in r for r in res) else 0
     import coord
     worst, applied, notes, need_sync = 0, [], [], False
+    conflicts = []
     for tag, repo, prefixes in REPOS:
         try:
             if tag == "ai":
@@ -438,6 +466,7 @@ def main():
             print(f"    merged    {p}  (union of both sides' lines)")
         for p in rep["regen"]:
             print(f"    regen     {p}  (generated locally, upstream copy ignored)")
+        conflicts += [f"{tag}/{p}" for p in rep["conflict"]]
         for p in rep["conflict"]:
             print(f"    CONFLICT  {p}  (upstream copy: scratch/fetch_conflicts/{tag}/{p})")
         for p in rep.get("ruling", []):
@@ -487,6 +516,10 @@ def main():
         import journal
         journal.add("log", f"fetch_repos: applied {len(applied)} upstream change(s): " + ", ".join(applied[:12])
                     + (" ..." if len(applied) > 12 else ""), by="fetch_repos")
+    for k in sorted(set(pending_conflicts(conflicts, a.resolved, a.dry)) - set(conflicts)):
+        print(f"    CONFLICT  {k} still unresolved: merge scratch/fetch_conflicts/{k} into the local file, "
+              f"or run fetch_repos.py --resolved {k} if it already holds both sides")
+        worst = max(worst, 2)
     print("FETCH: " + ("CONFLICT/BLOCKED - resolve before working" if worst else "OK"))
     return worst
 
