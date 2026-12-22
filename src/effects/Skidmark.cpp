@@ -24,45 +24,12 @@ int cEffectSkidmarks::Update()
     return 1;
 }
 
-// cEffectSkidmarks::Render()  (OG 0x0047a8e0, 0x32 bytes; vtable slot 2 -- ALREADY NAMED by this header's own
-// vtable map at 0x00533100, re-confirmed from .rdata and the PS2 order; PS2 `Render__16cEffectSkidmarksFv`
-// 0x2fb3e0, 0x50) -- when the render group at +0x1c holds anything, dispatch the effect batch through the
-// render context (cRenderer+0x7c) vtable slot 0.
-//
-// SAME FAMILY as cEffectSparkles::Render / cFireWork::Render / cGeyserObject::Render, but the FOURTH
-// DrawBatch argument is neither 0 (Sparkles) nor a GetZOrder call (FireWork, Geyser): it is computed from
-// the render context itself as `(field1c - 1) << field14`. The context is read ONCE into a local -- it is
-// used for the shift operands AND as the call receiver, which is the "global read >1x = a LOCAL" lever.
-//
-// **THE GUARD DEREFERENCES A POINTER**: +0x1c is not a count, it is a POINTER whose FIRST field is an
-// `unsigned short` count -- `mov eax,[esi+0x1c]` then `cmp word ptr [eax],0`. The `jbe` (not `jle`) is what
-// makes the count UNSIGNED. **THE +0x1c FIELD IS STILL UNNAMED** -- it sits inside `pad1c` and is reached
-// by a base cast here rather than invented into the struct; the class already owns a cRenderGroup-shaped
-// relationship (see sSkidQuad::SetQuad(cRenderGroup*) in the oracle) but that is NOT attested for THIS
-// slot, so no name is claimed.
-//
-// EXTENT: THREE bytes of 0x90 leading filler (Update ends 0x0047a8dd, entry is 0x0047a8e0); ends `c3` at
-// +0x31. **THIS FUNCTION SHARES ITS HOLE WITH RenderDirectly at 0x0047a920** -- see the 39u hazard note.
-//
-// **NOT BYTE-MATCHED: REGISTER-ALLOCATION FLOOR (39v). 46.8% skeleton, 100% CONTROL FLOW, 22 insns vs 25.**
-// The logic is right and the shape is right; only the register assignment differs. The OG parks `this` in
-// callee-saved ESI from the first instruction (`push esi` / `mov esi,ecx`) and keeps a SECOND copy of the
-// render context in EDX for the call receiver -- three instructions ours does not emit, because ours keeps
-// `this` in volatile EDX and uses EAX directly.
-// **THREE SOURCE SPELLINGS WERE MEASURED AND ALL THREE COMPILE TO THE IDENTICAL 22 INSTRUCTIONS**: (1) the
-// nested 4th-argument expression below, (2) a named `int v` for the shift result, (3) fully nested with no
-// local at all. VC6 normalises all three, so this is NOT the "named local vs nested" lever that
-// cGeyserObject::Render turns on. **ALL FIVE BACKENDS (base/sp5/pack/pack5/rtm) give the same 46.8%** --
-// by the standing triage rule, pack failing to help means a DEEP REGISTER-ALLOCATION floor, not a
-// loop-rotation or source-shape one. Row is REIMPLEMENTED with NO golden. Do not re-chase it with another
-// argument spelling; the next thing to try is a different EXPRESSION for the guard or a differently-typed
-// +0x1c member, which changes what is live across the branch.
+// cEffectSkidmarks::Render()  (OG 0x0047a8e0, 0x32 bytes) -- queue the marks as one batch, behind everything else that is
+// sorted. The same statement as in cShootingStars::Render 0x00479a90.
 void cEffectSkidmarks::Render()
 {
-    if (m_renderGroup->f0 > 0) {
-        sRenderContext *d = gpRenderer->device;
-        d->DrawBatch(4, 0, this, (d->field1c - 1) << d->field14);
-    }
+    if (m_renderGroup->f0 > 0)
+        gpRenderer->AddSorted(4, 0, this, (gpRenderer->device->field1c - 1) << gpRenderer->device->field14);
 }
 
 // cEffectSkidmarks::RenderDirectly(void *)  (OG 0x0047a920, 0x6f bytes; vtable slot 3, and the header's

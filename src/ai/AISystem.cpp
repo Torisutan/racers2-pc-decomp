@@ -683,193 +683,93 @@ void sAIRecord4::Fn4b5fd0(unsigned int a, int b, int c, int d)
 //     MaterialIndex__7cAIQuad / BitMapNum__7cAIQuad). Both are 16-BIT: the OG stores AX from the loader
 //     and reads them back with movsx.
 //
-// THE SHADE PROPS: the 0x1c-byte record handed to cRenderer::LoadMaterial 0x004be050 (NOT the
-// 0x004c0770 cMaterialProps overload in Renderer.h) is a zero dword, a three-dword vector whose bits are
-// all ones, then 0.8 / 0.2 / 0.0 (0x3f4ccccd / 0x3e4ccccd / 0). The PS2 twin builds the same seven dwords
-// in the same order. HOW MSVC MATERIALISES the all-ones triple -- mov al,0ffh then four byte stores into
-// a scratch dword, read back, three times over -- is toolchain output; the SOURCE reason for an
-// all-ones vector is NOT proven, so it stays a TODO rather than being named as a colour or a sentinel.
-//
-// STATUS 2026-10-17 (queue impl-004b5a60-cAIQuad_MakeModel): SEMANTICS COMPLETE, NOT BLESSED. The body
-// below compiles and is decoded instruction-by-instruction out of the PE, but it is NOT a byte-match yet
-// and has NO golden: 380 OG instructions vs 321 ours, and the skeleton score (11.1 pct, measured IDENTICALLY
-// on backend base AND backend sp5 with the rows pinned flags) is dominated by ONE cascade -- the frame here
-// is 0x54/0x58 where the OG frames 0x6c, so every ebp-relative displacement differs. The control-flow spine
-// is already 90.6 pct. Three leads for the next run: (1) the OG keeps props, vb and tri in DISJOINT frame
-// slots (0x1c each, no reuse) where this spelling lets MSVC overlap them; (2) the OG materialises the
-// all-ones shade-prop triple as mov al,0ffh plus four byte stores into a scratch dword, three times over --
-// an idiom this spelling does not reproduce, and its SOURCE reason is still TODO; (3) the OG inlines the
-// 0x18-byte index copy as rep movsd/rep movsb, which needs the memcpy intrinsic. UNFINISHED WORK, not a
-// measured floor.
-// EVERY gpRenderer READ BELOW IS KEPT AS THE OG HAS IT (four separate loads of 0x00549dfc). Do not hoist.
-// The 1 that the OG holds in EDI from the detail-level write through the Fn44/Setup argument list, and
-// zeroes at 0x004b5dd8, is written here as the literal 1 the source must have had.
+// Every value is written through the model again, as on PS2 (which reloads all three pointers each time).
+// Not matched (95.0 %): the zero extension of the vertex count before CreateVertexBuffer, and retail keeps the 1
+// it compares Open with in a register.
 // -------------------------------------------------------------------------------------------------
-
-#include "ArrayConstruct.h"   // ArrayConstruct 0x00401020 -- the array-new element ctor iterator
-#include "FMemcpy.h"         // fmemcpy -- the 0x18-byte index copy the OG inlines as rep movsd/movsb
-
-extern void *operator new[](unsigned int size);   // engine array op-new (aliases 0x004a4190)
-// g_10000_535458 (0x00535458 = 10000.0f, bits 0x461c4000) is declared in PoolConstants.h.
-// The value+address spelling is this projects pool-constant convention; the ROLE is oracle-attested -- the
-// PS2 twin stores MAX_RADIUS__6cModel into cModel+0x08 from this very slot.
-
-// TU-LOCAL DECLARED-ONLY VIEWS. cDetailLevel and cRenderGroup are owned by src/models/Models.cpp, which
-// defines them FILE-LOCALLY, so they cannot be included here; these are the same two shapes restated
-// under AI-local names so the dup-type ratchet stays clean. Only the ctor/dtor matter -- every field
-// access below is a raw byte offset -- but the destructor on cAIRenderGroup is load-bearing: it is what
-// makes new[] lay down the 4-byte cookie the OG writes at block+0.
-// 0x004a8ec0, the ledger-attested cDetailLevel::cDetailLevel, seen as a free __thiscall function so
-// its address can be handed to the array iterator (VC6 cannot take the address of a ctor). The
-// name is a TU-local VIEW of that attested address, not a new claim.
-void cDetailLevelCtor(void *self);                  // 0x004a8ec0
-struct cAIRenderGroup {  cAIRenderGroup(); ~cAIRenderGroup(); };       // ctor 0x004a8e70
-
-// The 0x1c-byte shade-property record the 0x004be050 overload takes by const&.
-struct sAIShadeProps {
-    int   f00;                 // +0x00  zero
-    int   f04, f08, f0c;       // +0x04  the three all-ones dwords (source reason TODO, see above)
-    float f10, f14, f18;       // +0x10  0.8f, 0.2f, 0.0f
-};
-struct cRendererShadeMat {             // cRenderer view: the 0x004be050 overload ONLY
-    int LoadMaterial(const sAIShadeProps &props, int flag);        // 0x004be050
-};
-
-
 #include "Models.h"
 #include "RenderGroup.h"
 #include "VertexBuffer.h"
 #include "PrimitiveBuffer.h"
-#include "TextureBlends.h"
-// The OG re-navigates cModel -> detail[0] -> groups[0] before almost every access, and MSVC6 really does
-// re-emit those three loads: a store through a pointer invalidates its cached memory values. Writing the
-// chain out per statement (instead of caching it in locals) is what reproduces that instruction count, so
-// the three macros below are load-bearing, not style. Offsets read from the image: cModel+0x0c is the
-// detail array, cDetailLevel+0x10 is the group array.
+#include "TextureUV.h"
+#include "Textures.h"
+
+// [inferred] One render group of a model. cRenderGroup is not complete in Models.h.
+static inline cRenderGroup &RenderGroup(cModel *model, int level, int index)
+{
+    return model->m_detailLevels[level].groups[index];
+}
+
+// [inferred] These three belong in RenderGroup.h, Models.h and TextureBlends.h, but new inlines there change the code of
+// cLegoMiniFig::SetupLegodudeFootsteps 0x00450e70 or cLegoMechRacer::SetupFootsteps 0x00446790.
+static inline unsigned short NumPrimitives(const cRenderGroup &group)
+{
+    return group.f0;
+}
+
+static inline void SetRadius(cModel *model, float radius) // retail passes the radius through the FPU (0x004b5d8c)
+{
+    model->m_radius = radius;
+}
+
+// cTextureBlends::AddBlend with the stage written by 0x004b5fd0, which retail calls here.
+static inline void AddBlend(cTextureBlends &blends, int mapType, int texture, int b6, int b7)
+{
+    if (blends.m_count < 4) {
+        ((sAIRecord4 *)&blends.m_blends[blends.m_count++])->Fn4b5fd0(mapType, texture, b6, b7);
+        blends.m_mapTypes |= 1 << mapType;
+    }
+}
+
 void cAIQuad::MakeModel()
 {
-    sAIShadeProps props;
-    props.f00 = 0;
-    props.f04 = -1;
-    props.f08 = -1;
-    props.f0c = -1;
+    cShadeProps props;
+    props.f04 = cRGBA(255, 255, 255, 255);
+    props.f08 = cRGBA(255, 255, 255, 255);
+    props.f0c = cRGBA(255, 255, 255, 255);
     props.f10 = 0.8f;
     props.f14 = 0.2f;
     props.f18 = 0.0f;
-    g_AIQuadMaterial = (short)((cRendererShadeMat *)gpRenderer)->LoadMaterial(props, 1);
-    g_AIQuadTexture = (short)gpRenderer->LoadTexture(
-        "Game Data\\Editor Only\\Common\\Textures\\AI.tga", 0, -1, 1, 1);   // literal at 0x0054a20c
+    props.f00 = 0;
+    g_AIQuadMaterial = gpRenderer->LoadMaterial(props, 1);
+    g_AIQuadTexture = gpRenderer->LoadTexture("Game Data\\Editor Only\\Common\\Textures\\AI.tga", 0, -1, 1, 1);
 
-    // TYPED 10.12.2026 (was the AIQ_MODEL/AIQ_DETAIL/AIQ_RG byte-offset macros): the chain
-    // m_model->m_detailLevels->groups is re-walked per statement exactly as those macros did.
-    m_model->m_magic = 0x314c444d;                      // "MDL1" (bytes 4d 44 4c 31)
-    m_model->m_detailCount = 1;                         // one detail level
+    m_model->m_magic = 0x314c444d; // "MDL1"
+    m_model->AllocateDetailLevels(1);
+    m_model->m_detailLevels[0].groupCount = 1;
+    m_model->m_detailLevels[0].groups = new cRenderGroup[1];
+    RenderGroup(m_model, 0, 0).f4 = g_AIQuadMaterial;
+    RenderGroup(m_model, 0, 0).m_textureBlends.Clear();
+    AddBlend(RenderGroup(m_model, 0, 0).m_textureBlends, 0, g_AIQuadTexture, 0, 0);
+    RenderGroup(m_model, 0, 0).SetNumPrimitives(4);
+    RenderGroup(m_model, 0, 0).SetNumVertices(4);
+    RenderGroup(m_model, 0, 0).fc = gpRenderer->CreateVertexBuffer(0xb, RenderGroup(m_model, 0, 0).f2, 1, 0);
 
-    // The engine array-new for ONE cDetailLevel: 0x14 bytes with NO cookie, so the element type has a
-    // trivial destructor and the ctor runs through the array iterator 0x00401020. Written out rather than
-    // spelled new T[1] because VC6 routes the cookie-carrying form through its ??_H helper, which the OG
-    // build plainly did not use (see the group allocation below for the cookie).
-    cDetailLevel *detBlock = (cDetailLevel *)::operator new(sizeof(cDetailLevel));
-    if (detBlock != 0)
-        ArrayConstruct(detBlock, sizeof(cDetailLevel), 1, (void (*)())cDetailLevelCtor);
-    m_model->m_detailLevels = detBlock;
-    detBlock->f0 = 1;                                   // cDetailLevel+0x00 -- field meaning TODO
-    m_model->m_detailLevels->groupCount = 1;
+    // Position, normal and one texture coordinate for each corner.
+    cSourceVertexBuffer vertices(0xb, 4, 1, 4);
+    Vector up(0.0f, 1.0f, 0.0f);
+    vertices.SetVector(0, m_corners[0]);
+    vertices.SetNormal(0, up);
+    vertices.SetTextureCoord(0, 0, cTextureUV(0.0f, 0.0f));
+    vertices.SetVector(1, m_corners[1]);
+    vertices.SetNormal(1, up);
+    vertices.SetTextureCoord(1, 0, cTextureUV(1.0f, 0.0f));
+    vertices.SetVector(2, m_corners[2]);
+    vertices.SetNormal(2, up);
+    vertices.SetTextureCoord(2, 0, cTextureUV(1.0f, 1.0f));
+    vertices.SetVector(3, m_corners[3]);
+    vertices.SetNormal(3, up);
+    vertices.SetTextureCoord(3, 0, cTextureUV(0.0f, 1.0f));
+    RenderGroup(m_model, 0, 0).fc->AddVertices(vertices, 0);
 
-    // ONE cRenderGroup, allocated as 0x40 = 0x3c object + 4-byte element-count, with the count written at
-    // block+0 and the object constructed at block+4 -- the new[] cookie that src/models/Models.cpp
-    // documents for this element type. Constructed through the out-of-line ctor 0x004a8e70 (the
-    // cAIRenderGroup declaration; cRenderGroup's header ctor is inline).
-    int *grpBlock = (int *)::operator new(sizeof(int) + sizeof(cRenderGroup));
-    cRenderGroup *groups;
-    if (grpBlock != 0) {
-        *grpBlock = 1;
-        groups = (cRenderGroup *)(grpBlock + 1);
-        new ((void *)groups) cAIRenderGroup();
-    } else {
-        groups = 0;
+    SetRadius(m_model, g_10000_535458);
+    RenderGroup(m_model, 0, 0).f10 = gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)0, NumPrimitives(RenderGroup(m_model, 0, 0)) * 3);
+    if (RenderGroup(m_model, 0, 0).f10->Open(0, NumPrimitives(RenderGroup(m_model, 0, 0)) * 3, 1) == 1) {
+        // Two triangles, each wound both ways.
+        unsigned short indices[12] = { 0, 1, 2,  0, 2, 1,  0, 2, 3,  0, 3, 2 };
+        RenderGroup(m_model, 0, 0).f10->AddIndices(indices, 12);
+        RenderGroup(m_model, 0, 0).f10->Close(1, 1);
     }
-    m_model->m_detailLevels->groups = groups;
-
-    m_model->m_detailLevels->groups->f4 = g_AIQuadMaterial;
-    m_model->m_detailLevels->groups->m_textureBlends.m_mapTypes = 0;
-    m_model->m_detailLevels->groups->m_textureBlends.m_count = 0;
-    m_model->m_detailLevels->groups->m_textureBlends.m_b7 = 1;
-    if (m_model->m_detailLevels->groups->m_textureBlends.m_count < 4) {   // the max-FOUR texture-stage array
-        int stage = m_model->m_detailLevels->groups->m_textureBlends.m_count;
-        m_model->m_detailLevels->groups->m_textureBlends.m_count = (short)(stage + 1);
-        ((sAIRecord4 *)&m_model->m_detailLevels->groups->m_textureBlends.m_blends[stage])
-            ->Fn4b5fd0(0, (int)g_AIQuadTexture, 0, 0);
-        m_model->m_detailLevels->groups->m_textureBlends.m_mapTypes |= 1;
-    }
-    m_model->m_detailLevels->groups->f0 = 4;            // ePrimitiveType
-    m_model->m_detailLevels->groups->f2 = 4;            // vertex count
-    m_model->m_detailLevels->groups->fc = (cVertexBuffer *)gpRenderer->CreateVertexBuffer(
-        0xb, m_model->m_detailLevels->groups->f2, 1, 0);
-
-    cSourceVertexBuffer vb;
-    vb.Setup(0xb, 4, 1, 4);
-
-    cMemorySystem *ms = cMemorySystem::GetMemorySys();
-    char *buf = (char *)ms->GetMemoryHigh((unsigned int)vb.field1a * (unsigned int)vb.size10,
-                                          (char *)"cSourceVertexBuffer");   // literal at 0x0054a1f8
-    short have = 1;
-
-    Vector up(0.0f, 1.0f, 0.0f);                       // every corner is lit from straight above
-    float uv[2];
-    int stride = vb.size10;
-
-    uv[0] = 0.0f;
-    uv[1] = 0.0f;
-    *(Vector *)(buf + vb.offset00)                = m_corners[0];
-    *(Vector *)(buf + vb.offset04)                = up;
-    *(float *)(buf + vb.offset0c)                 = uv[0];
-    *(float *)(buf + vb.offset0c + 4)             = uv[1];
-
-    uv[0] = 1.0f;
-    uv[1] = 0.0f;
-    *(Vector *)(buf + stride + vb.offset00)       = m_corners[1];
-    *(Vector *)(buf + stride + vb.offset04)       = up;
-    *(float *)(buf + stride + vb.offset0c)        = uv[0];
-    *(float *)(buf + stride + vb.offset0c + 4)    = uv[1];
-
-    uv[0] = 1.0f;
-    uv[1] = 1.0f;
-    *(Vector *)(buf + stride * 2 + vb.offset00)   = m_corners[2];
-    *(Vector *)(buf + stride * 2 + vb.offset04)   = up;
-    *(float *)(buf + stride * 2 + vb.offset0c)    = uv[0];
-    *(float *)(buf + stride * 2 + vb.offset0c + 4) = uv[1];
-
-    uv[0] = 0.0f;
-    uv[1] = 1.0f;
-    *(Vector *)(buf + stride * 3 + vb.offset00)   = m_corners[3];
-    *(Vector *)(buf + stride * 3 + vb.offset04)   = up;
-    *(float *)(buf + stride * 3 + vb.offset0c)    = uv[0];
-    *(float *)(buf + stride * 3 + vb.offset0c + 4) = uv[1];
-
-    m_model->m_detailLevels->groups->fc->AddVertices(vb, 0);
-
-    m_model->m_radius = g_10000_535458;   // 10000.0f; PS2 attests the role as cModel::MAX_RADIUS
-
-    m_model->m_detailLevels->groups->f10 = (cPrimitiveBuffer *)gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)0, (int)m_model->m_detailLevels->groups->f0 * 3);
-
-    cPrimitiveBuffer *ib = m_model->m_detailLevels->groups->f10;
-    if (ib->Open(0, (int)m_model->m_detailLevels->groups->f0 * 3, 1) == 1) {
-        unsigned short tri[12];                        // four triangles, each winding both ways
-        tri[0] = 0;  tri[1] = 1;  tri[2] = 2;
-        tri[3] = 0;  tri[4] = 2;  tri[5] = 1;
-        tri[6] = 0;  tri[7] = 2;  tri[8] = 3;
-        tri[9] = 0;  tri[10] = 3; tri[11] = 2;
-        int   len = 0x18;
-        char *src = (char *)tri;
-        char *dst = (char *)ib->nextIndex;             // the buffer write cursor
-        fmemcpy(dst, src, len);
-        ib->nextIndex += 12;
-        ib->Close(1, 1);
-    }
-
-    if (have != 0 && buf != 0)
-        cMemorySystem::GetMemorySys()->FreeMemory(buf);
 }
 
 
