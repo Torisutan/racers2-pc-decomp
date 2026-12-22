@@ -19060,7 +19060,7 @@
 ["0x0046f7d0", "ps2_addr", "\"0x0036c600\""]
 ["0x0046f7d0", "sig_verified", "\"2026-08-06 RET-imm tail check OK (terminator matches recorded signature AND lands exactly at pc_addr+pc_size-1)\""]
 ["0x0046f840", "evidence", "\"vtable 0x00532bcc slot6. ANCHORED 2026-08-06 by VTABLE-SLOT READ from a base established in this sweep's destructor pass. Slot offsets inside a known vtable: InitialiseObject +0x10 (slot 4), UpdateObject +0x18 (slot 6). PS2 twin 0x36c6a0 (680B). Same TU as its byte-DONE ShutDownObject 0x0046fa20.\""]
-["0x0046f840", "match", "\"NOT ATTEMPTED. Newly anchored.\""]
+["0x0046f840", "match", "\"NEAR-OK policy 27.11.2026: skel 98.5 regnorm 98.5 cf 100.0 changed 2/134 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 2, 'INSERT(ours)': 0, 'DELETE(og)': 0}\""]
 ["0x0046f840", "notes", "\"**pc_size 0x1d8 IS POPULATED, but its PROVENANCE IS UNRECORDED (this row has no pc_size_note) -- treat the size as UNVERIFIED, NOT confirmed: 28g showed a populated pc_size can still be wrong, and correcting one was worth 9.5 points. This field previously asserted 'pc_size OMITTED -- function end not determined', which CONTRADICTED the row's own pc_size. Cleared by the 28i sweep.** Anchored by vtable slot.\""]
 ["0x0046f840", "pc_addr", "\"0x0046f840\""]
 ["0x0046f840", "pc_size", "\"0x1d8\""]

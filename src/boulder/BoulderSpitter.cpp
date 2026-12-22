@@ -70,20 +70,34 @@ static inline unsigned int CriticalRandInt(cRandomWrapper *random)
     return random->b0.Rand();
 }
 
+// [inferred] 0 up to `scale`, 0 while the stream is off. PS2 UpdateObject 0x36c6a0 loads the scale before it tests the
+// switch, at all three draws. Kept here: as a cRandomWrapper member it changes the code of an unrelated Minifigs.cpp row.
+static inline float CriticalRandFloat(cRandomWrapper *random, float scale)
+{
+    if (random->m_randomEnabled == 0)
+        return 0.0f;
+    return random->a0.GetScaledRand(scale);
+}
+
 // cBoulderSpitter::UpdateObject(float)  (OG 0x0046f840, 0x1d8; PS2 0x0036c6a0) -- when the time is up, throw a boulder at a
 // random spot in the circle around the target and draw the time to the next one (one in four follows after half a second).
-// OPEN (90%): the OG loads the scale of each draw before it tests whether the stream is on.
+// Residual: the operand order of one multiplication in a random draw.
 int cBoulderSpitter::UpdateObject(float dt)
 {
     m_timer += cAtomPhysics::PhysicsDeltaMS;
     if (m_timer >= m_nextSpawn && cRandomWrapper::GetRandomWrapper()->m_randomEnabled) {
         m_timer -= m_nextSpawn;
-        if ((CriticalRandInt(cRandomWrapper::GetRandomWrapper()) & 3) == 0)
+        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+        if ((CriticalRandInt(random) & 3) == 0) {
             m_nextSpawn = 500.0f;
-        else
-            m_nextSpawn = ((m_init.m_spawnInterval) * cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() + m_init.m_spawnInterval * 0.5f) * 1000.0f;
-        float angle = (PI + PI) * cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat();
-        float radius = (m_init.m_unk50[0]) * cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat();
+        } else {
+            random = cRandomWrapper::GetRandomWrapper();
+            m_nextSpawn = (CriticalRandFloat(random, m_init.m_spawnInterval) + m_init.m_spawnInterval * 0.5f) * 1000.0f;
+        }
+        random = cRandomWrapper::GetRandomWrapper();
+        float angle = CriticalRandFloat(random, PI + PI);
+        random = cRandomWrapper::GetRandomWrapper();
+        float radius = CriticalRandFloat(random, m_init.m_unk50[0]);
         Vector pos = m_init.m_direction;
         pos.x += radius * (float)sin(angle);
         pos.z += radius * (float)cos(angle);

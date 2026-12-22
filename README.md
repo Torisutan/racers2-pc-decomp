@@ -28,16 +28,16 @@ Byte-identical: **79.7 %** of game functions `########################......`
 | Stage | Functions | Code bytes |
 |---|---:|---:|
 | Byte-identical with the original | 5,747 (79.7 %) | 608,394 (57.6 %) |
-| Reimplemented, accepted near-match | 118 | 37,084 |
+| Reimplemented, accepted near-match | 119 | 37,556 |
 | Written, not yet byte-identical | 149 | 166,417 |
-| Not yet written | 1,201 | 244,731 |
+| Not yet written | 1,200 | 244,259 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 16 / 0 / 19
-- PS2 functions paired with their PC counterpart: 3,431
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -65,7 +65,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/CCBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/LOMBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/SandyBonusGame.cpp` | 27/29 | 88.9 % |
-| `src/boulder/BoulderSpitter.cpp` | 8/8 | 100.0 % |
+| `src/boulder/BoulderSpitter.cpp` | 8/9 | 43.7 % |
 | `src/brick/BrickBuilder.cpp` | 45/50 | 78.5 % |
 | `src/brick/BrickCollision.cpp` | 10/10 | 100.0 % |
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |

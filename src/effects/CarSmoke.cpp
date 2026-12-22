@@ -65,7 +65,7 @@ int cEffectCarSmoke::Update()
 // cEffectCarSmoke::StartSmokeParticle(Vector&,float,unsigned int)  (OG 0x00470430, 0x1f9; PS2 0x002d05f0) -- one puff of
 // random size, already fading. A life of 0 means the default: up to six of three seconds. Returns 0 when no slot or
 // particle is free.
-// Residual: register choice, and the OG passes the random stream as `lea ecx,[eax+14h]`.
+// Residual: register choice around the wind lookup.
 int cEffectCarSmoke::StartSmokeParticle(Vector &pos, float life, unsigned int colour)
 {
     if (count == 256)
@@ -75,7 +75,8 @@ int cEffectCarSmoke::StartSmokeParticle(Vector &pos, float life, unsigned int co
         return 0;
     particles[count] = p;
     count++;
-    float size = cRandomWrapper::GetRandomWrapper()->a1.rand() * 0.5f;
+    cRandqfloat &stream = cRandomWrapper::GetRandomWrapper()->a1;
+    float size = stream.rand() * 0.5f;
     size += 0.5f;
     p->m_tint = colour;
     p->m_colour = colour;
@@ -95,7 +96,8 @@ int cEffectCarSmoke::StartSmokeParticle(Vector &pos, float life, unsigned int co
     } else {
         p->m_fade = life;
         life *= 0.5f;
-        float extra = life * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+        float extra = random->GetNonCriticalRandFloat(life);
         p->m_f4c = extra + life;
     }
     p->m_frame = 2;

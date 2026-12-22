@@ -22,7 +22,7 @@ cEffectWind::cEffectWind()
 
 // cEffectWind::Update()  (OG 0x0047b260, 0x194; PS2 0x002cfd20) -- remember the last wind; draw a new change when the timer
 // runs out (half as strong upwards), otherwise add a tenth of the change to the wind.
-// OPEN (85%): the OG multiplies the last draw by a gustBias it already holds on the x87 stack.
+// OPEN (89%): the OG copies depth onto itself after the second draw, and finishes x and z in another order.
 void cEffectWind::Update()
 {
     m_lastWind = m_wind;
@@ -30,13 +30,14 @@ void cEffectWind::Update()
     if (m_time <= 0.0f) {
         float height = gustScale * 0.01f;
         height *= cAtomPhysics::PhysicsDeltaTime;
-        float width = height * 2.0f;
         float depth = height * 2.0f;
+        float width = height * 2.0f;
         float x = width * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f - width;
         float y = height * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f - height;
         float z = depth * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f - depth;
         m_change = Vector(x, y, z);
-        m_time = gustBias * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() + 0.3f;
+        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+        m_time = random->GetNonCriticalRandFloat(gustBias) + 0.3f;
     } else {
         m_wind.x += m_change.x * 0.1f;
         m_wind.y += m_change.y * 0.1f;
