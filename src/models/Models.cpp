@@ -948,6 +948,11 @@ cModel::~cModel()
         ::operator delete(m_boundingBox);
 }
 
+inline void cModel::AllocateRenderGroups(int level)
+{
+    DetailLevel(level).groups = new cRenderGroup[DetailLevel(level).groupCount];
+}
+
 // PC 0x004a9070 / PAL 0x0020c0d0: copy the flat model header, then
 // replace its owned bounding box, detail groups, shadow descriptor and shell.
 cModel &cModel::operator=(const cModel &other)
@@ -958,25 +963,22 @@ cModel &cModel::operator=(const cModel &other)
         fmemcpy(m_boundingBox, other.m_boundingBox, sizeof(cBoundingBox));
     }
     m_resources.Reset();
-    int count = m_detailCount;
-    m_detailLevels = new cDetailLevel[count];
-    for (int i = 0; i < count; ++i)
-        m_detailLevels[i].f0 = i + 1;
+    AllocateDetailLevels(m_detailCount);
     for (int level = 0; level < m_detailCount; ++level) {
-        m_detailLevels[level].groupCount = other.m_detailLevels[level].groupCount;
-        m_detailLevels[level].groups = new cRenderGroup[m_detailLevels[level].groupCount];
-        cRenderGroup *dst = m_detailLevels[level].groups;
-        cRenderGroup *src = other.m_detailLevels[level].groups;
-        for (int group = 0; group < m_detailLevels[level].groupCount; ++group)
+        DetailLevel(level).groupCount = other.DetailLevel(level).groupCount;
+        AllocateRenderGroups(level);
+        cRenderGroup *src = other.DetailLevel(level).groups;
+        cRenderGroup *dst = DetailLevel(level).groups;
+        for (int group = 0; group < DetailLevel(level).groupCount; ++group)
             *dst++ = *src++;
     }
     if (m_shadowInfo) {
         m_shadowInfo = new sShadowInfo;
         *m_shadowInfo = *other.m_shadowInfo;
     }
-    if (m_collShell && m_collSize) {
-        m_collShell = (cCollisionShell *)cMemorySystem::GetMemorySys()->GetMemoryHigh(
-            m_collSize, "New Collision Data");
+    if (m_collShell && m_collSize > 0) {
+        cMemorySystem *ms = cMemorySystem::GetMemorySys();
+        m_collShell = (cCollisionShell *)ms->GetMemoryHigh(m_collSize, "New Collision Data");
         fmemcpy(m_collShell, other.m_collShell, m_collSize);
         cCollisionSystem::FixUpPointers(m_collShell);
     } else {

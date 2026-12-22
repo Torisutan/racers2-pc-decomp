@@ -139,73 +139,30 @@ void cWeaponNemesis::DeactivateWeapon()
     cLegoWeapon::DeactivateWeapon();   // cLegoWeapon::DeactivateWeapon 0x00481500
     m_sounds[1]->StopSound();               // vtable slot 14 (+0x38)
 }
-// ---------------------------------------------------------------------------
-// TU-local views for cWeaponNemesis::InitialiseObject (OG 0x00486c60).  These stay in the .cpp
-// on purpose: the record and group layouts are measured from ONE body (evidence packet
-// docs/evidence/Weapon Nemesis.cpp/evidence-00486c60-InitialiseObject-2026-10-20-agent486c60.md
-// sections 6/7/T4/T5) and NEITHER oracle names either type, so they must not enter include/.
-// ---------------------------------------------------------------------------
 
-// A 4-byte colour. The body builds both of its colours BYTE-wise (never a dword immediate) and
-// then reads the whole thing back as one dword, so it is a byte struct read through an int.
-struct cNemesisColour { unsigned char r, g, b, a; };
-
-// (The four sound handles @+0x4598..+0x45a4 are cSoundEffect*, include/WeaponNemesis.h.)
-
-// FLOOR (measured 2026-10-20, not blessed). Best run backend=base: 627/627 instructions,
-// skeleton 87.9 % / regnorm 87.9 % / control-flow 100.0 %, 101 changed lines, ours 2407 B vs OG
-// 2415 B, so the BYTE LAYER is reachable but RELOC-FIELD VERIFY refuses (no trustworthy offset
-// map) -> no BYTE-OK. Three residual classes, each measured on 5 backends (base/sp5/rtm 87.9 %,
-// pack/pack5 85.0 %), i.e. a toolchain floor and not a source-shape bug:
-//   (1) REGISTER ALLOCATION -- the group ctor's two "=1" stores. The OG holds 1 in ECX and 0 in
-//       EAX (mov [g],ecx = 89 0D, 6 B); VC6 gives ours EAX for both (A3, 5 B). 2 stores x 4 blocks
-//       = the whole 8-byte length deficit. Re-spelling the stores (named temp, chained assign,
-//       reversed order) does not move VC6's choice.
-//   (2) SCHEDULING -- VC6 hoists `push "Empty"` above the group's constant stores; the OG emits it
-//       after them.
-//   (3) EMISSION ORDER -- VC6 emits the two texture-name template copies in frame-slot order
-//       (61-byte whisp01 first); the OG emits the 60-byte test01 first and the whisp01 copy at its
-//       point of use. Declaration order does not change it, and splitting the buffers into nested
-//       scopes fixes the order but destroys the frame (sub esp drops 164 -> 104).
-// Also a harness rendering artifact, NOT a real divergence: the exe prints a negative disp32 as
-// `[ebp+FFFFFF5Ch]`, whose hex starts with a letter, so norm_insn's _disp32_sign_fix output
-// `[ebp-a4h]` is not matched by NUM and masks to `[ebp-#]`; ours prints `[ebp-164]`. Two `lea`
-// sites. The bytes are identical, so the byte layer would fold them IF the lengths matched.
-//
-// The (int)0.0f below is the dev inline FloatToInt (include/FloatToInt.h; LR2.MAP lists a FloatToInt__Ff
-// copy for Weapon Nemesis.cpp): a plain C (int) cast emits a __ftol CALL instead.
-// cWeaponNemesis::InitialiseObject()  (OG 0x00486c60, 0x96f bytes, 627 instructions;
-// PS2 cWeaponNemesis::InitialiseObject() 0x002de080 / LR2.MAP:17439 "Weapon Nemesis.cpp").
-// Sole entry: .rdata vtable 0x00533898 slot 4 (the pointer dword itself is at 0x005338a8, which an
-// image-wide 4-byte-aligned dword scan shows is the ONLY file-backed dword in the image equal to
-// 0x00486c60 -- there is no direct call site anywhere in .text).
+// cWeaponNemesis::InitialiseObject()  (OG 0x00486c60, 0x96f bytes; PS2 0x002de080) -- the first time only: load the
+// pictures of the tornado and its whisps and the four sounds. Every time: hide the weapon and set up both quad banks.
 void cWeaponNemesis::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
-        // 1. Two fixed-size texture-name templates, copied whole into the frame and patched IN PLACE.
         char texName[60] = "game data\\common\\effects\\common\\textures\\tornado\\test01.tga";
-        char whispName[61] = "game data\\common\\effects\\common\\textures\\tornado\\whisp01.tga";
-        int *tex = m_textures;
         int i;
         for (i = 0; i < 16; i++) {
             int n = i + 1;
             texName[53] = (char)('0' + n / 10);
             texName[54] = (char)('0' + n % 10);
-            *tex++ = gpRenderer->LoadTexture(texName, 0, -1, 1, 1);
+            m_textures[i] = gpRenderer->LoadTexture(texName, 0, -1, 1, 1);
         }
-        int *whisp = m_whispTextures;
+        char whispName[61] = "game data\\common\\effects\\common\\textures\\tornado\\whisp01.tga";
         for (i = 0; i < 6; i++) {
             int n = i + 1;
             whispName[54] = (char)('0' + n / 10);
             whispName[55] = (char)('0' + n % 10);
-            *whisp++ = gpRenderer->LoadTexture(whispName, 0, -1, 1, 1);
+            m_whispTextures[i] = gpRenderer->LoadTexture(whispName, 0, -1, 1, 1);
         }
 
-        // 2. The sound system, kept in a frame slot (it is re-read after every group block).
         cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
 
-        // 3. Twelve once-only statics. VC6 packs their one-time flags as BITS of two bytes, which is
-        //    exactly the image's `mov al,[g] / test al,N / or al,N / mov [g],al` idiom.
         static String24 SFXName1("Grow");
         static String24 SFXName2("Loop");
         static String24 SFXName3("Fade");
@@ -219,7 +176,7 @@ void cWeaponNemesis::InitialiseObject()
         static sInitSoundEffect SFXFade(SFXName3, SFXFile3, m_objName, 1);
         static sInitSoundEffect SFXDrop(SFXName4, SFXFile4, m_objName, 1);
 
-        // 4. Register each group with the sound system (result discarded) and take the four handles.
+
         sound->SfxAddSound(&SFXGrow, this, 0);
         sound->SfxAddSound(&SFXLoop, this, 0);
         sound->SfxAddSound(&SFXFade, this, 0);
@@ -229,7 +186,6 @@ void cWeaponNemesis::InitialiseObject()
         m_sounds[2] = sound->SfxGetSound(this, &SFXName3);
         m_sounds[3] = sound->SfxGetSound(this, &SFXName4);
 
-        // 5. Per-handle quartet; every call RE-LOADS the handle (the image reloads before each vcall).
         m_sounds[0]->SetVol(1.0f, 1.0f);
         m_sounds[0]->SetPitch(1.0f);
         m_sounds[0]->SetFlags(0x1c0);
@@ -248,95 +204,62 @@ void cWeaponNemesis::InitialiseObject()
         m_sounds[3]->StopSound();
     }
 
-    // 6. The base-class initialiser runs on BOTH paths.
     cLegoWeapon::InitialiseObject();
 
-    // 7. Three flag read-modify-write blocks. The bit-3 block carries the never-taken 0x02000000
-    //    re-test arm (same idiom cWeaponNemesis::DeactivateWeapon already byte-matches); bits 4 and 2
-    //    use the same reload/and/cmp/or/store shape without the arm.
-    if ((m_objControl & 8) != 8) {
-        m_objControl |= 8;
-        if ((m_objControl & 8) == 0)
-            m_objControl |= 0x2000000;
-    }
-    if ((m_objControl & 4) != 4)
-        m_objControl |= 4;
-    if ((m_objControl & 2) != 2)
-        m_objControl |= 2;
+    // Hidden and asleep until it is used.
+    m_control.SetSleepingRender(1);
+    m_control.SetSleepingUpdate(1);
+    m_control.SetFlag1(1);
 
-    // 8. First colour, plus the (int)0.0f whose low byte fills the cleared colour.
     cBGRA colour;
     colour.b = 0x30;
     colour.g = 0x90;
     colour.r = 0xff;
     colour.a = 0xff;
-    unsigned char zero = (unsigned char)FloatToInt(0.0f);
+    unsigned char c = FloatToInt(0.0f);
     cBGRA cleared;
-    cleared.b = zero;
-    cleared.g = zero;
-    cleared.r = zero;
-    cleared.a = zero;
+    cleared.a = c;
+    cleared.b = c;
+    cleared.g = c;
+    cleared.r = c;
 
-    // 9. The 7 x 16 ring quads (PS2 0x2de080 shape: nested index loops).
-    int row, col;
+    // The 7 x 16 ring quads.
+    int row, column;
     for (row = 0; row < 7; row++) {
-        for (col = 0; col < 16; col++) {
-            sRenderQuad &q = m_ringQuads[row][col];
-            q.m_material = m_textures[0];
-            q.v[0].u = 0.0f;
-            q.v[1].u = 1.0f;
-            q.v[2].u = 0.0f;
-            q.v[3].u = 1.0f;
-            q.v[0].v = 0.0f;
-            q.v[1].v = 0.0f;
-            q.v[2].v = 1.0f;
-            q.v[3].v = 1.0f;
-            q.m_mode = 2;
-            q.v[0].colour = colour;
-            q.v[1].colour = colour;
-            q.v[2].colour = colour;
-            q.v[3].colour = colour;
+        sRenderQuad *quad = m_ringQuads[row];
+        for (column = 0; column < 16; column++, quad++) {
+            quad->SetTexture(cTextureRect(m_textures[0]));
+            quad->m_mode = 2;
+            quad->SetColour(colour);
         }
     }
 
-    // 10. The last ring row fades out at its far edge.
-    for (col = 0; col < 16; col++) {
-        m_ringQuads[6][col].v[2].colour = cleared;
-        m_ringQuads[6][col].v[3].colour = cleared;
+    // The last ring row fades out at its far edge.
+    for (column = 0; column < 16; column++) {
+        m_ringQuads[6][column].v[2].colour = cleared;
+        m_ringQuads[6][column].v[3].colour = cleared;
     }
 
-    // 11. The 7 x 6 whisp quads: second colour, per-column texture, faded side edges.
+    // The 7 x 6 whisp quads: a picture for each column, and faded side edges.
     colour.b = 0xff;
     colour.g = 0x70;
     colour.r = 0x70;
     colour.a = 0xff;
     for (row = 0; row < 7; row++) {
-        for (col = 0; col < 6; col++) {
-            sRenderQuad &q = m_whispQuads[row][col];
-            q.m_material = m_whispTextures[col];
-            q.v[0].u = 0.0f;
-            q.v[1].u = 1.0f;
-            q.v[2].u = 0.0f;
-            q.v[3].u = 1.0f;
-            q.v[0].v = 0.0f;
-            q.v[1].v = 0.0f;
-            q.v[2].v = 1.0f;
-            q.v[3].v = 1.0f;
-            q.m_mode = 2;
-            q.v[0].colour = colour;
-            q.v[1].colour = colour;
-            q.v[2].colour = colour;
-            q.v[3].colour = colour;
-            if (col == 0) {
-                q.v[0].colour = cleared;
-                q.v[2].colour = cleared;
-            } else if (col == 5) {
-                q.v[1].colour = cleared;
-                q.v[3].colour = cleared;
+        sRenderQuad *quad = m_whispQuads[row];
+        for (column = 0; column < 6; column++, quad++) {
+            quad->SetTexture(cTextureRect(m_whispTextures[column]));
+            quad->m_mode = 2;
+            quad->SetColour(colour);
+            if (column == 0) {
+                quad->v[0].colour = cleared;
+                quad->v[2].colour = cleared;
+            } else if (column == 5) {
+                quad->v[1].colour = cleared;
+                quad->v[3].colour = cleared;
             }
         }
     }
 
-    // 12. The single epilogue's flag update: clear 0x001f6000, set 0x00008000.
-    m_objControl = (m_objControl & ~0x1f6000u) | 0x8000u;
+    m_control.SetFlags13_20(4);
 }

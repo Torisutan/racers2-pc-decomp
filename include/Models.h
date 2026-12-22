@@ -63,7 +63,7 @@ struct cModel {
     int m_unknown38;            // +0x38, loaded from the .MDL header [inferred]
     int m_unknown3c;            // +0x3c, loaded from the .MDL header [inferred]
     struct cCollisionShell *m_collShell;         // +0x40  cCollisionShell* (ResetCollData)
-    int   m_collSize;           // +0x44  shell size (ResetCollData)
+    unsigned m_collSize;        // +0x44  shell size (ResetCollData)
 
     // PC Read 0x4a7d40 and PAL 0x20a860 inline this constructor, including resources.
     cModel() : m_magic(0x324c444d), m_solidShadow(0), m_radius(0.0f),
@@ -98,6 +98,21 @@ struct cModel {
     // [inferred name] Header inline: cRenderObject::Render 0x004a9bd0 hands the radius to SetupLights as
     // `fld [model+8]` / `fstp [esp]` -- a float RETURN value -- while its plain member reads move as dwords.
     float GetRadius() const { return m_radius; }
+    // [inferred name] operator= 0x004a90f6 and cAIQuad::MakeModel hold the same expansion; on PS2 operator= stores the
+    // count into the member it was just read from, the argument of this function.
+    void AllocateDetailLevels(int count)
+    {
+        m_detailCount = count;
+        m_detailLevels = new cDetailLevel[count];
+        for (int i = 0; i < count; i++)
+            m_detailLevels[i].f0 = i + 1;
+    }
+    // [inferred name] operator= 0x004a915f..0x004a920a walks from the model again at every use, and cAIQuad::MakeModel
+    // 0x004b5a60 does the same; both call the cRenderGroup constructor, for which these expansions leave no room.
+    cDetailLevel &DetailLevel(int index) const { return m_detailLevels[index]; }
+    // [inferred name] The same step for the render groups of one level. Inline; the body stands in Models.cpp, because
+    // cRenderGroup is not complete here.
+    void AllocateRenderGroups(int level);
     void Render(struct cRenderObject &object); // PC 0x004a7250, PAL 0x00209a90
     void RenderDirectly(struct cRenderObject &object) const; // PC 0x004a7510, PAL 0x00209e80
 

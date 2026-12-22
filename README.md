@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **61.6 %** of game code bytes `##################............`  
-Byte-identical: **81.5 %** of game functions `########################......`
+Byte-identical: **61.9 %** of game code bytes `###################...........`  
+Byte-identical: **81.6 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,882 (81.5 %) | 650,518 (61.6 %) |
+| Byte-identical with the original | 5,884 (81.6 %) | 653,583 (61.9 %) |
 | Reimplemented, accepted near-match | 45 | 19,494 |
-| Written, not yet byte-identical | 138 | 164,631 |
+| Written, not yet byte-identical | 136 | 161,566 |
 | Not yet written | 1,150 | 221,983 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -197,7 +197,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/minifigs/CDFMiniFigs.cpp` | 13/13 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 75/75 | 100.0 % |
 | `src/misc/Misc.cpp` | 4/4 | 100.0 % |
-| `src/models/Models.cpp` | 33/38 | 39.5 % |
+| `src/models/Models.cpp` | 34/38 | 46.4 % |
 | `src/motion/ObjectMotion.cpp` | 12/13 | 41.2 % |
 | `src/mousecontrol/MouseControl.cpp` | 16/16 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 22/23 | 96.1 % |
@@ -319,7 +319,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponBloodhound.cpp` | 37/38 | 88.8 % |
 | `src/weapons/WeaponCorkScrew.cpp` | 34/34 | 100.0 % |
 | `src/weapons/WeaponIcespikes.cpp` | 26/27 | 76.6 % |
-| `src/weapons/WeaponNemesis.cpp` | 19/20 | 26.0 % |
+| `src/weapons/WeaponNemesis.cpp` | 20/20 | 100.0 % |
 | `src/weapons/WeaponOilslick.cpp` | 17/17 | 100.0 % |
 | `src/weapons/WeaponPickups.cpp` | 22/22 | 100.0 % |
 | `src/weapons/WeaponShockwave.cpp` | 30/30 | 100.0 % |

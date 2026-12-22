@@ -8,6 +8,7 @@
 // (cQuadRing::Build(const cVectorRing&,const cVectorRing&,const cBGRA&)).
 #include "Maths.h"
 #include "BGRA.h"
+#include "Overlay.h"   // cTextureRect
 
 struct sQuadVertex {
     Vector pos;               // +0x00
@@ -39,6 +40,27 @@ typedef char _chk_renderpolyheader[(sizeof(sRenderPolyHeader) == 0x10) ? 1 : -1]
 struct sRenderQuad : sRenderPolyHeader {
     sRenderQuad() : sRenderPolyHeader(2) {}
     sQuadVertex v[4];         // +0x10
+    // [inferred names] Both expanded in cWeaponNemesis::InitialiseObject 0x004874c7 and 0x00487549, where the PS2 builds a
+    // texture rectangle and hands the colour on by value.
+    void SetTexture(const cTextureRect &rect)
+    {
+        m_material = rect.m_handle;
+        v[0].u = rect.m_uv[0].u;
+        v[1].u = rect.m_uv[1].u;
+        v[2].u = rect.m_uv[0].u;
+        v[3].u = rect.m_uv[1].u;
+        v[0].v = rect.m_uv[0].v;
+        v[1].v = rect.m_uv[0].v;
+        v[2].v = rect.m_uv[1].v;
+        v[3].v = rect.m_uv[1].v;
+    }
+    void SetColour(cBGRA colour)
+    {
+        v[0].colour = colour;
+        v[1].colour = colour;
+        v[2].colour = colour;
+        v[3].colour = colour;
+    }
 };
 typedef char _chk_renderquad[(sizeof(sRenderQuad) == 0x70) ? 1 : -1];
 

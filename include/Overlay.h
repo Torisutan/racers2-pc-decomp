@@ -78,6 +78,15 @@ struct cTextureRect {
     cTextureUV m_uv[2];                           // +0x04
 
     cTextureRect() : m_handle(0) {}               // 0x0040b840
+    // [inferred] The whole picture. cWeaponNemesis::InitialiseObject 0x004874c7 and 0x00487549; the PS2 build fills the
+    // corners in place there, with no temporaries.
+    cTextureRect(int handle) : m_handle(handle)
+    {
+        m_uv[0].u = 0.0f;
+        m_uv[0].v = 0.0f;
+        m_uv[1].u = 1.0f;
+        m_uv[1].v = 1.0f;
+    }
     // [inferred] Takes the corners by reference: callers build both as temporaries before the record.
     cTextureRect(int handle, const cTextureUV &uv0, const cTextureUV &uv1) : m_handle(handle)
     {
