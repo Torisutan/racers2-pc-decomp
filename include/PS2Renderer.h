@@ -373,7 +373,7 @@ struct cPS2Renderer : cRenderer {
     DWord             field_c626c;                 // +0xc626c  value written to D3DRS 8 in Flush
     int               specularEnabled;             // +0xc6270 [inferred] BeginRendering sets it, 0x004dd0b0 applies it
     int               colorOverrideOn;             // +0xc6274  slot 48 sets 1, slot 49 clears
-    D3DCOLORVALUE     colorOverride;               // +0xc6278  slot 48: byte * g_colorScale per channel
+    D3DCOLORVALUE     colorOverride;               // +0xc6278  slot 48: byte / 255 per channel
     int               blendOverrideOn;             // +0xc6288  slot 51 sets 1, slot 52 clears
     int               blendOverrideMode;           // +0xc628c  forced mode SetBlendMode uses when on
     sPCLight          lights[32];                  // +0xc6290

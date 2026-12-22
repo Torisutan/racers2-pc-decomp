@@ -8,7 +8,6 @@ extern HWND         DAT_0067a4a4;   // 0x0067a4a4 the focus window handle       
 extern char         DAT_0067a4ac[]; // 0x0067a4ac the render-device name buffer   [unnamed]
 extern unsigned int DAT_0067a4ec;   // 0x0067a4ec operand handed to FUN_004b46c0 [unnamed]
 
-extern float g_colorScale;   // 0x005325a0 -- byte->float scale (1/255-ish), shared across the 4 channels
 
 void MultiplyMatrix(D3DMATRIX &a, const D3DMATRIX &b);         // 0x004ddeb0 [inferred] a = a * b
 int  ReadBitmapInfo(const char *name, struct sBitmapInfo *info);  // 0x004da9f0 [inferred]

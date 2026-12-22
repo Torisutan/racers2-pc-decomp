@@ -36,8 +36,8 @@ void cPS2PrimitiveBuffer::ReleaseHardwareBuffer()
 void cPS2PrimitiveBuffer::Upload()
 {
     BYTE *data;
-    if (m_d3dBuffer->Lock(0, numIndices * 2, &data, 0) == D3D_OK) {
-        fmemcpy(data, indexBase, numIndices * 2);
+    if (m_d3dBuffer->Lock(0, GetNumIndices() * 2, &data, 0) == D3D_OK) {
+        fmemcpy(data, GetIndices(), GetNumIndices() * 2);
         m_d3dBuffer->Unlock();
     }
 }

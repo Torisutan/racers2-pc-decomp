@@ -1059,15 +1059,14 @@ void cPS2Renderer::SetWorldMatrix(const Matrix *rotation, const Vector *position
 
 
 // FUN_004df190 (cRenderer vtable slot 48) [inferred -- PC-only, no PS2 twin] -- unpack a packed RGBA
-// color into four floats at this+0xc6278.. (each byte * g_colorScale) and set the enable flag at
-// this+0xc6274.
+// color into four floats at this+0xc6278.. (each byte / 255) and set the enable flag at this+0xc6274.
 void cPS2Renderer::SetColorC6274(sFogColor color)
 {
-    colorOverride.r = (float)color.b0 * g_colorScale;
-    colorOverrideOn = 1;                                       // OG schedules this into the ch0 fild gap
-    colorOverride.g = (float)color.b1 * g_colorScale;
-    colorOverride.b = (float)color.b2 * g_colorScale;
-    colorOverride.a = (float)color.b3 * g_colorScale;
+    colorOverrideOn = 1;
+    colorOverride.r = color.b0 * (1.0f / 255.0f);
+    colorOverride.g = color.b1 * (1.0f / 255.0f);
+    colorOverride.b = color.b2 * (1.0f / 255.0f);
+    colorOverride.a = color.b3 * (1.0f / 255.0f);
 }
 
 // MaskToCount(mask)  (OG 0x004ae9d0, 0x46; [inferred])
