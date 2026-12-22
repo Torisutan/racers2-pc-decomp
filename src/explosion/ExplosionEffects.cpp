@@ -292,6 +292,13 @@ extern "C" double cos(double);
 #pragma intrinsic(sin)   // /Oi: bare `fsin` / `fcos`, no CRT call -- the body has ZERO libc calls
 #pragma intrinsic(cos)
 
+// [inferred] A draw from the race's own stream, always 0 while m_randomEnabled is clear (PS2 0x2edbc4..0x2edc34 and seven more).
+static inline float CriticalRand(float range)
+{
+    cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+    return random->m_randomEnabled == 0 ? 0.0f : random->a0.rand() * range;
+}
+
 // cExplosionSmokingDebris::Initiate(const Vector&,cModel*,float,int,int,float,float)
 //   (OG 0x004725d0, 0x32c bytes, `ret 0x1c`; PS2
 //    Initiate__23cExplosionSmokingDebrisFRC6VectorP6cModelfiiff). Arm one pooled debris element:
@@ -305,27 +312,9 @@ extern "C" double cos(double);
 // count selects one of two regimes: stepping debris spins at -1 with a 50.0f ceiling, non-stepping
 // debris uses 0xffff8000 and 10.0f. `spin` is packed as (spin << 16) - 1 at +0x1e0.
 //
-// SHAPES PINNED FROM THE OG (all eight are load-bearing -- see the iteration log):
-//  (1) THE JITTER IS THE FIRST STATEMENT. Its fld/fmul runs before the prologue pushes have finished
-//      and its fstp is the last thing before the lifetime test; a fifth of `scale` (0.2f is a POOL
-//      LITERAL -- as an `extern float` VC6 canonicalises the global into the fld and mirrors the OG).
-//  (2) THE +0x1d8 ZERO STORE IS BEFORE THE LIFETIME TEST, not with the other five zero stores after it.
-//  (3) FLOAT->INT IS FloatToInt: the PS2 twin inlines its +-0.49999 body, the PC its fld/fistp body
-//      (no __ftol call anywhere in the body).
-//  (4) THE STEP TEST IS `cmp eax,ebx` / six stores / `jz`: the flags are set SIX instructions before the
-//      branch that consumes them, so the six stores must sit between the test and the branch.
-//  (5) FIVE OF THE EIGHT DRAWS ARE STORED AND THREE ARE CONSUMED ON THE x87 STACK (sites 2, 5 and 8).
-//      Site 5 feeds the x component and site 8 the second Vector's x, so those two draws are INLINE in
-//      the expression that uses them; sites 3/4 and 6/7 are locals declared in the order the OG CALLS
-//      them, which is NOT the order they are used.
-//  (6) `twoPi` IS `pi + pi` ON A GLOBAL: the self-add (`fadd st,st`) survives only if the operand is a
-//      non-foldable lvalue -- with a literal the whole thing folds to one constant and the fadd vanishes.
-//  (7) BOTH VECTORS ARE WHOLE-STRUCT ASSIGNMENTS: the OG builds a 12-byte temp and copies it across
-//      dword-wise through a `lea` cursor, and reads each component back out of the temp -- three
-//      independent `fstp [esi+disp]` stores would be a different function.
-//  (8) THE TAIL ORDER IS LOAD-BEARING: SetPosition, then the model/float handoff, then
-//      ToggleDebrisObject(1), and ONLY THEN the 110-slot clear (rep stosd), the position copy, and the
-//      VIRTUAL Update (`call [vptr+4]` -- a direct call would emit an e8 and break the tail).
+// Open: with SetAngVel as a cMobilePhysics member (momentum, inverse inertia at +0xd8, UpdateVelAndw), the draw as a
+// static cRandomWrapper member and Vector::operator*= called out of line inside SetVel, a scratch build gives 231/231
+// instructions; what spends retail's inline budget before SetVel is not known. See the journal.
 void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float lifetime,
                                        int spin, int count, float scale, float spread)
 {
@@ -333,7 +322,7 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
     m_1d8 = 0;
 
     int step;
-    if (lifetime > g_zero52f2f0) {
+    if (lifetime > 0.0f) {
         step = FloatToInt((cAtomPhysics::PhysicsDeltaMS / lifetime) * g_65536_5325a4);
     } else {
         step = 0;
@@ -356,59 +345,22 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
         m_1c4 = (float)cAtomPhysics::PhysicsFPS * g_ten52f3e4;
     }
 
-    // ONE wrapper local, EIGHT separate calls: the OG calls GetRandomWrapper once per draw and keeps it
-    // in EAX for both the flag test and the `mov ecx,eax` that feeds rand(). One call for the whole
-    // function would be a different function, and eight locals would blow the 0x38 frame.
-    cRandomWrapper *w;
-    w = cRandomWrapper::GetRandomWrapper();
-    float twoPi = g_pi532d3c + g_pi532d3c;
-    float azim = (w->m_randomEnabled == 0)
-               ? 0.0f : w->a0.rand() * twoPi;
-    w = cRandomWrapper::GetRandomWrapper();
-    float polar = ((w->m_randomEnabled == 0)
-                ? 0.0f : w->a0.rand() * spread) + g_pi532d3c;
-    w = cRandomWrapper::GetRandomWrapper();
-    float jx = (w->m_randomEnabled == 0)
-             ? 0.0f : w->a0.rand() * jitter;
-    w = cRandomWrapper::GetRandomWrapper();
-    float jy = (w->m_randomEnabled == 0)
-             ? 0.0f : w->a0.rand() * jitter;
+    float azim = CriticalRand(g_pi532d3c + g_pi532d3c);
+    float polar = CriticalRand(spread) + g_pi532d3c;
+    Vector jitterVel(CriticalRand(jitter), CriticalRand(jitter), CriticalRand(jitter));
+    Vector vel(sin(azim) * sin(polar) * scale, -(cos(polar) * scale), cos(azim) * sin(polar) * scale);
+    vel += jitterVel;
+    m_debris->SetVel(vel);
 
-    // Velocity, world space. cos() is of azim for z and of polar for y -- NOT the same argument twice,
-    // and the y term negates the PRODUCT (`fchs` after the multiply, not after the cos). The x draw is
-    // INLINE because the OG leaves that one on the x87 stack instead of storing it.
-    cMobilePhysics *mp = m_debris;
-    w = cRandomWrapper::GetRandomWrapper();
-    float dx = ((w->m_randomEnabled == 0) ? 0.0f : w->a0.rand() * jitter);
-    float sp = sin(polar);
-    Vector vel(sin(azim) * sp * scale, -(cos(polar) * scale), cos(azim) * sp * scale);
-    vel.x += dx;
-    vel.y += jy;
-    vel.z += jx;
-    mp->m_linMomentum = vel;
-    mp->m_linMomentum *= mp->m_mass;
-    mp->UpdateVelAndw();
-
-    // Angular velocity, LOCAL space: three draws times ten, then the whole vector is transformed by the
-    // inverse of the object's matrix at +0xd8. The draws run z, y, x but the vector is built (x, y, z),
-    // and only the last one is consumed off the x87 stack.
-    w = cRandomWrapper::GetRandomWrapper();
-    float wz = (w->m_randomEnabled == 0) ? 0.0f : w->a0.rand() * g_ten52f3e4;
-    w = cRandomWrapper::GetRandomWrapper();
-    float wy = (w->m_randomEnabled == 0) ? 0.0f : w->a0.rand() * g_ten52f3e4;
-    mp = m_debris;
-    w = cRandomWrapper::GetRandomWrapper();
-    mp->m_angMomentum =
-        Vector((w->m_randomEnabled == 0) ? 0.0f : w->a0.rand() * g_ten52f3e4,
-               wy, wz);
+    m_debris->SetAngMomentum(Vector(CriticalRand(10.0f), CriticalRand(10.0f), CriticalRand(10.0f)));
     Matrix inv;
-    inv.Invert(mp->m_matD8);
-    mp->m_angMomentum *= inv;
-    mp->UpdateVelAndw();
+    inv.Invert(m_debris->m_matD8);
+    m_debris->m_angMomentum *= inv;
+    m_debris->UpdateVelAndw();
 
-    ((cMobilePhysics *)m_debris)->SetPosition(pos);
+    m_debris->SetPosition(pos);
     m_debris->m_renderObject->m_model = model;
-    m_debris->m_occlRadius = m_debris->m_renderObject->m_model->m_radius;
+    m_debris->m_occlRadius = (m_debris->m_renderObject->m_model->m_radius);
     ToggleDebrisObject(1);
 
     for (int i = 0; i < 110; i++)
