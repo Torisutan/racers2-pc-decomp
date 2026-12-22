@@ -745,19 +745,18 @@ void cExplosionHotFragments::Initiate(const Vector &pos, float speed, float life
         *slot = p;
         if (p == 0)
             break;
-        Vector offset;
-        cRandomWrapper *w = cRandomWrapper::GetRandomWrapper();
-        float oy = cRandomWrapper::GetRandomWrapper()->a1.rand() * jitter;
-        float ox = cRandomWrapper::GetRandomWrapper()->a1.rand() * jitter;
-        offset = Vector(ox, oy, w->a1.rand() * jitter);
-        (*slot)->m_f38 = size;
-        (*slot)->m_f3c = size;
+        Vector offset(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.0f, jitter),
+                      cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.0f, jitter),
+                      cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.0f, jitter));
+        (*slot)->SetSize(size, size);
         (*slot)->m_size = 0.05f;
         (*slot)->m_pos = m_pos;
         (*slot)->m_tex = cTextureRect(host, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
         (*slot)->m_mode = TRANSPARENCY_ADDITIVE;
-        float azim = (g_pi532d3c + g_pi532d3c) * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
-        float polar = (g_pi532d3c + g_pi532d3c) * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+        float azim = random->GetNonCriticalRandFloat(PI + PI);
+        random = cRandomWrapper::GetRandomWrapper();
+        float polar = random->GetNonCriticalRandFloat(PI + PI);
         float sp = sin(polar);
         Vector vel(sin(azim) * sp * speed, -(cos(polar) * speed), cos(azim) * sp * speed);
         vel.x = offset.x + vel.x;

@@ -117,13 +117,10 @@ void cEffectFlares::LoadFlareTexture(int type, int load)
 int cEffectFlares::StartFlare(sInitFlare &init)
 {
     int i = 0;
-    sFlareContainer *c = flares;
-    do {
-        if (c->particle == 0)
+    for (; i < 0x100; i++) {
+        if (flares[i].particle == 0)
             break;
-        i++;
-        c++;
-    } while (i < 0x100);
+    }
     if (i == 0x100)
         return -1;
 
@@ -131,20 +128,20 @@ int cEffectFlares::StartFlare(sInitFlare &init)
     if (p == 0)
         return -1;
 
+    field1804++;
     sFlareContainer *slot = &flares[i];
-    field1804 = field1804 + 1;
     slot->particle = p;
     slot->parent = init.f0c;
 
     if (textures[init.type] == -1)
         LoadFlareTexture(init.type, 1);
 
-    *(unsigned int *)&p->m_tint = *(unsigned int *)init.col;
+    p->m_tint = *(cBGRA *)init.col;
     slot->colour = *(cBGRA *)init.col;
     p->m_mode = (eTransparencyType)2;
     p->m_f38 = init.size;
-    p->m_size = 1.0f;
     p->m_f3c = init.size;
+    p->m_size = 1.0f;
 
     p->m_tex = cTextureRect(textures[init.type], cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
 
@@ -152,21 +149,16 @@ int cEffectFlares::StartFlare(sInitFlare &init)
     // copies it out (three 0-stores followed by three reloads), and moves each position as a lea + 3 dwords.
     p->m_vel = Vector(0.0f, 0.0f, 0.0f);
 
-    if (init.f0c == 0) {
-        p->m_pos = init.pos;
-    } else {
+    if (init.f0c != 0) {
         *(Vector *)&slot->px = init.pos;
         PositionFlareAtParent(slot);
+    } else {
+        p->m_pos = init.pos;
     }
 
-    // Full stream a1 (@+0x14): [0]=mult [1]=inc [2]=bias(1.0f) [3]=mask [4]=state. As in
-    // cScriptActor::SetNextExpression, the OG reads the MULTIPLIER through the UNBIASED wrapper pointer and
-    // only then biases the base by 20 == &a1; the masked state OR'd with the bias reinterprets as a float in
-    // [1,2), which is rescaled here to [0,0.5).
-    float r = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+    p->m_f4c = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 0.5f;
     p->m_fade = 0.5f;
     p->m_frame = i;
-    p->m_f4c = r * 0.5f;
     return i;
 }
 
