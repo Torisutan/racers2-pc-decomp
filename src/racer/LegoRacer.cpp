@@ -567,6 +567,162 @@ cLegoRacer *cLegoRacer::CreateARacer(int idx)
 
 
 
+#include "Camera.h"          // cCamera::m_target
+#include "CmdLine.h"
+#include "Foyer.h"           // cDirectionalObj -- the start positions
+#include "NetworkControl.h"
+#include "UniqueBlocks.h"    // cLegoUniqueBlocks::FindSeatPosition
+
+// cLegoRacer::GetForceFeedbackDevice()  (PS2 0x002894c0; inlined on PC) -- the player's own device, if it can push back.
+inline cInputDevice *cLegoRacer::GetForceFeedbackDevice()
+{
+    if (m_racerControl != 1)
+        return 0;
+    cController *controller = g_controlInterface->GetController(this, 0, 0, 1);
+    if (controller == 0)
+        return 0;
+    cInputDevice *device = (cInputDevice *)controller->GetRealDevice();
+    if (device == 0)
+        return 0;
+    return device->IsAForceFeedbackDevice() ? device : 0;
+}
+
+// cLegoRacer::InitialiseObject()  (OG 0x00448980, 0x5b7 bytes; PS2 0x00288e80) -- the first time only: find the AI
+// supervisor of the game mode, claim the controller and register the AI object. Every time: reset the racer's state and
+// put it on its start position.
+void cLegoRacer::InitialiseObject()
+{
+    if ((m_objControl & 0x800000) == 0) {
+        m_aiSupervisor = 0;
+        if (gTheGameManager.m_gameMode == 4) {
+            m_aiSupervisor = (cAISupervisor *)gTheGameManager.m_raceMgr->m_aiSupervisor;
+        } else if (gTheGameManager.m_gameMode == 5) {
+            m_aiSupervisor = (cAISupervisor *)KS_GetcObject(String24("AI Supervisor Battle"), 1, 0);
+        } else if (gTheGameManager.m_gameMode == 6) {
+            m_aiSupervisor = (cAISupervisor *)KS_GetcObject(String24("AI Supervisor Bonus"), 1, 0);
+        } else if (gTheGameManager.m_gameMode == 3) {
+            m_aiSupervisor = (cAISupervisor *)KS_GetcObject(String24("AI Supervisor Explore"), 0, 0);
+            if (m_aiSupervisor == 0)
+                m_aiSupervisor = (cAISupervisor *)KS_GetcObject(String24("AI Supervisor Foyer"), 1, 0);
+        }
+        gTheGameManager.AssignController(this);
+
+        cInputDevice *device = 0;
+        cController *controller = g_controlInterface->GetController(this, 0, 0, 1);
+        if (controller != 0)
+            device = (cInputDevice *)controller->GetRealDevice();
+        if (device != 0)
+            device->SwitchForceFeedBack(1);
+
+        if (gTheGameManager.m_networkControl->m_netMode != 3)
+            gpNetworkManager->RegisterController(m_networkPlayerId, g_controlInterface->GetController(this, 0, 0, 1));
+        if (m_aiSupervisor != 0) {
+            m_obj8c = (cObject *)m_aiSupervisor->RegisterObject(GetMobile(), m_aiName, 1);
+        }
+        LoadSounds();
+        InitialiseShield();
+    }
+    cObject::InitialiseObject();
+
+    m_shieldTimeLeft = 0.0f;
+    m_shieldDuration = 0.0f;
+    m_shieldStrength = 1.0f;
+    ResetForcedTexture();
+    ResetForcedMaterial();
+    if (m_aiSupervisor != 0) {
+        m_obj8c->InitialiseObject();
+        m_obj8c->m_control.SetFlag22(1);
+        m_aiSupervisor->SetAIObjectSleeping(m_mobile, 1);
+    }
+    if (m_camera != 0)
+        m_camera->m_target = m_mobile;
+
+    int player = m_playerSlot;
+    m_flags = 0;
+    m_camFov = 90.0f;
+    m_startLinePower = 0.0f;
+    sRacePlayerRecord *record = &gpRaceData->m_players[player];
+    m_i64 = record->m_racerKind;
+    SetRacerControl(record->m_control);
+
+    m_surfaceFX.m_f00 = 1.0f;
+    m_raceResult = record->m_control;
+    m_surfaceFX.m_f04 = 0.0f;
+    m_surfaceFX.m_magnitude = 0.0f;
+    unsigned char colour = (unsigned char)FloatToInt(0.0f);
+    m_surfaceFX.m_colour.b = colour;
+    m_surfaceFX.m_colour.g = colour;
+    m_surfaceFX.m_colour.r = colour;
+    m_surfaceFX.m_colour.a = colour;
+    m_surfaceFX.m_surfaceId = 0;
+    m_gripLoss = 0.0f;
+    m_magnaTrack.Reset();
+    m_magnaTrack.m_target = this;
+
+    m_rage = 0.0f;
+    m_driveAndBrakeScale = 1.0f;
+    m_rageStrength = 0.0f;
+    m_rageRequest = 0.0f;
+    m_rating19c = 0.0f;
+    m_rating1a0 = 0.0f;
+    m_rating1a4 = 0.0f;
+    if (m_racerControl != 4)
+        m_f70 = 0.0f;
+    m_i80 = 1;
+    m_playerControl = cControlData();
+    m_aiControl = cControlData();
+    m_playerEdge.Clear();
+    m_aiEdge.Clear();
+    m_seatOffset = Vector(0.0f, 0.0f, 0.0f);
+    m_seatOrient = Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+
+    int gameMode = gTheGameManager.m_gameMode;
+    if (gameMode == 4)
+        FreezePlayer(1);
+    if (gameMode != 3) {
+        char name[24];
+        if (gTheGameManager.m_gameMode == 4)
+            sprintf(name, "Track %d Pos %d", gpRaceData->m_track, record->m_racerNumber);
+        else if (gTheGameManager.m_gameMode == 5)
+            sprintf(name, "Battle Pos %d", record->m_racerNumber);
+        else if (m_playerSlot == 0)
+            sprintf(name, "Bonus Start");
+        else
+            sprintf(name, "Guard Pos %i", m_playerSlot);
+        if (CmdLine_HasArg("/startpos"))
+            CmdLine_GetArgValue("/startpos", name, 23);
+
+        cDirectionalObj *start = (cDirectionalObj *)KS_GetcObject(String24(name), 1, 0);
+        Vector position = start->m_position;
+        if (m_i64 == 2)
+            position.y += 10.0f;
+        SetPosition(position, 1);
+        SetOrientation(start->m_orientation, 1);
+        if (gameMode == 4) {
+            m_checkPointInfo = gTheGameManager.m_raceMgr->m_checkPoints->RegisterObject(GetMobile(), 1);
+        }
+    } else if (gameMode == 3) {
+        SetRacerControl(1);
+        if (m_camera != 0)
+            m_camOneShot = 1;
+        FreezePlayer(0);
+    }
+
+    sBrickCreationBrick &chassis = record->m_carData.m_bricks[record->m_carData.m_lead - 1];
+    int block = chassis.uniqueId;
+    int rotation = chassis.rotation;
+    gTheGameManager.m_uniqueBlocks->FindSeatPosition(block, rotation, record->m_seat, 0);
+    m_camPos = Vector(0.0f, 200.0f, 0.0f);
+    m_cutCamState = 1;
+    m_cutCamCounter = 0;
+    gRacerSoundTime = 0.0f;
+    gRacerMusicVolume = 0.0f;
+    gRacerSoundOwner = 0;
+    if (m_ghostCar != 0)
+        m_ghostCar->ResetGhostCar(this);
+    m_feedback.m_device = GetForceFeedbackDevice();
+}
+
 // cLegoRacer::ShutDownObject()  (OG 0x00448f40, 0x79 bytes; PS2 0x00289520, 240B) -- cObject vtable slot 7.
 // Tear the racer down: shut the owned object (m_obj8c, +0x8c) down through its slot 7, drop the shield and the six
 // sounds, run the cObject base teardown, then release this racer's controller -- look it up through the

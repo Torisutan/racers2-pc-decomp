@@ -7,7 +7,10 @@
 #include "LegoCar.h" // cLegoCar::racer (+0x1bc) -- the shield-check chain brick->m_manager->m_car->racer
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include <stdio.h>
 #include <string.h>
+#include "ScratchName.h"     // DAT_553888
+#include "ShadowInfo.h"      // sShadowInfo::SetDimensions
 #include "Renderer.h"        // gpRenderer->UsesShadowVolumes()
 #include "Models.h"          // cModel::SetShadowable
 #include "CollisionSystem.h" // cCollisionSystem::Delete
@@ -55,6 +58,123 @@ void cDetachedBricksManager::RemoveBrick(cLegoCarBrick *brick)
 cCarBrickManager::cCarBrickManager(sInitCarBrickManager *init)
     : cObject(10, init, 0), m_car(init->car), m_brickSource((sBrickCreationWrapper *)init->brickSource), m_carModel(0), _unk6c(0)
 {
+}
+
+// cCarBrickManager::InitialiseObject()  (OG 0x0043eb90, 0x622 bytes; PS2 0x00292360, slot 4) -- the last brick of the
+// creation is the chassis: its model replaces the car's own and gets a shadow that fits its size. Every other brick
+// becomes an object of its own and is attached to the car.
+void cCarBrickManager::InitialiseObject()
+{
+    gDetachedBricksManager.Reset();
+    static sInitLegoCarBrick DefaultBrick(
+        sInitGeneralMobile(sInitCObject(0, String24("LegoBrick"), String24(DAT_553888)),
+                           sInitMobilePhysics(sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f),
+                                                               Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f),
+                                                               1.5f, 0.8f, 0),
+                                              10.0f, MatDiag(0.1f, 0.1f, 0.1f)),
+                           "game data\\objects\\bricks\\square\\1X1 black.MD2"),
+        this, 0);
+
+    if (!(m_objControl & 0x800000)) {
+        static int BrickID;   // 0x0056d2e8
+        m_brickCount = 0;
+        cMemorySystem *memory = cMemorySystem::GetMemorySys();
+        m_bricks = (cLegoCarBrick **)memory->GetMemoryHigh(m_brickSource->m_lead * sizeof(cLegoCarBrick *),
+                                                           "array of GM ptrs for carbricks");
+        cLegoCarBrick **brickSlot = m_bricks;
+        cLegoUniqueBlocks *blocks = gTheGameManager.m_uniqueBlocks;
+        int count = m_brickSource->m_lead;
+        for (int i = 0; i < count; i++, brickSlot++) {
+            sBrickCreationBrick *placed = &m_brickSource->m_bricks[i];
+            if (placed == &m_brickSource->m_bricks[m_brickSource->m_lead - 1]) {
+                cModel *model = blocks->GetUniqueModel(placed->uniqueId, 0);
+                int type;
+                char *name = blocks->GetName(placed->uniqueId, type);
+                cRenderObject *render = m_car->cObject::m_renderObject;
+                int length = strlen(name);
+                const char *shadow = 0;
+                m_carModel = render->m_model;
+                render->m_model = model;
+
+                int start = length;
+                while (start >= 0 && name[start] != '\\')
+                    start--;
+                char file[0x20];
+                if (length - start < sizeof(file)) {
+                    // The chassis models that get the shadow of a flying car.
+                    static const char *HoverChassis[] = {   // 0x005423ac
+                        "lom_hover chassis.md2",
+                        "lom_hover2 chassis.md2",
+                        "lom_hover3 chassis.md2",
+                        "arctic surfer.md2"
+                    };
+                    static int NumHoverChassis = sizeof(HoverChassis) / sizeof(HoverChassis[0]);   // 0x005423bc
+                    strcpy(file, name + start + 1);
+                    _strlwr(file);
+                    int k;
+                    for (k = 0; k < NumHoverChassis; k++) {
+                        if (strcmp(file, HoverChassis[k]) == 0)
+                            break;
+                    }
+                    if (k < NumHoverChassis)
+                        shadow = "game data\\common\\effects\\shadow\\fly_shadow.tga";
+                }
+                render->SetShadowable(1, shadow, 1);
+
+                Vector low(2147483648.0f, 2147483648.0f, 2147483648.0f);
+                Vector *corner = model->m_boundingBox->m_corners;
+                Vector high(-2147483648.0f, -2147483648.0f, -2147483648.0f);
+                for (int c = 0; c < 8; c++, corner++) {
+                    low.Min(*corner);
+                    high.Max(*corner);
+                }
+                float sizeX = high.x - low.x;
+                float sizeZ = high.z - low.z;
+                if (sizeX < 2.0f)
+                    sizeX = 2.0f;
+                else if (sizeX > 5.0f)
+                    sizeX = 5.0f;
+                if (sizeZ < 2.0f)
+                    sizeZ = 2.0f;
+                else if (sizeZ > 5.0f)
+                    sizeZ = 5.0f;
+                model->m_shadowInfo->SetDimensions(*model->m_boundingBox, 2.0f - (sizeX - 2.0f) / 3.0f,
+                                                   1.5f - 0.5f * ((sizeZ - 2.0f) / 3.0f));
+            } else {
+                DefaultBrick.placement = placed;
+                DefaultBrick.manager = this;
+                char name[0x18];
+                sprintf(name, "LegoBrick%d", BrickID++);
+                strcpy(DefaultBrick.name.d, name);
+                cLegoCarBrick *brick = new cLegoCarBrick(DefaultBrick);
+                *brickSlot = brick;
+                brick->cObject::m_objControl |= 0x400000;
+                int id = placed->uniqueId;
+                cModel *model = blocks->GetUniqueModel(id, 0);
+                brick->cObject::m_renderObject->m_model = model;
+                if (gpRenderer->UsesShadowVolumes() == 1)
+                    model->SetShadowable(1, 0, 1);
+                brick->ManageTextureAnimation(1, m_car);
+                m_brickCount++;
+            }
+        }
+        m_car->shellManager = new cCarShellManager();
+        m_car->shellManager->InitialiseObject(m_car);
+    }
+
+    cObject::InitialiseObject();
+    m_attachedCount = 0;
+    int count = m_brickSource->m_lead;
+    cLegoCarBrick **bricks = m_bricks;
+    for (int i = 0; i < count; i++, bricks++) {
+        if (&m_brickSource->m_bricks[i] != &m_brickSource->m_bricks[m_brickSource->m_lead - 1]) {
+            cLegoCarBrick *brick = *bricks;
+            brick->InitialiseObject();
+            brick->m_state = 0;
+            AttatchBrickToCar(i, 0.0f);
+        }
+    }
+    m_unk74 = 0;
 }
 
 // Vector::Min(const Vector &)  (PC 0x0043f1c0)
@@ -118,7 +238,7 @@ int cLegoCarBrick::GetObjectSize()
 // init-position pointer at +0x190 (where the brick flies to during assembly).
 const Vector *cLegoCarBrick::GetInitPosition() const
 {
-    return &m_placement->m_position;
+    return &m_placement->pos;
 }
 
 // The 16-byte table element GetInitOrientation hands out: a quaternion as {axis Vector, scalar w}. Modelled
@@ -152,7 +272,7 @@ const void *cLegoCarBrick::GetInitOrientation() const
         sBrickQuat(Vector(0.0f, 0.70711f, 0.0f), -0.70711f)   // 270 deg
     };
 
-    int i = m_placement->m_orientation;
+    int i = m_placement->rotation;
     if (i < 0 || i >= 4)
         return &orients[0];
     return &orients[i];

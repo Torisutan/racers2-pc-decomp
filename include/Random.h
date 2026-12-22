@@ -100,6 +100,9 @@ struct cRandomWrapper {
     }
     // [inferred] overload: 0 up to `scale`; inlined in cWaterSheet::Drop 0x004f7690.
     float GetNonCriticalRandFloat(float scale) { return a1.GetScaledRand(scale); }
+    // [inferred] overload: between `low` and `high`, the twin of GetCriticalRandFloat(low, high); both limits are copied before
+    // the draw in cShootingStars::UpdateObject 0x004799bd, and the PS2 calls cRandqfloat::rand there.
+    float GetNonCriticalRandFloat(float low, float high) { return low + a1.rand() * (high - low); }
     unsigned int GetNonCriticalRandInt() { return b1.Rand(); }   // [inferred] name
 };
 typedef char _chk_cRandomWrapper_size[(sizeof(cRandomWrapper) == 0x4c) ? 1 : -1];

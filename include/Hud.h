@@ -122,6 +122,7 @@ struct cHUD : cObject {
 
     // 0x0042f490 (PS2 StartHUD__4cHUDFP10cLegoRacer) -- ORACLE-ATTESTED name and signature. Declared-only
     // here; the call site in cHUDManager::StartHUDOfMode7 0x00433050 is a masked reloc.
+    void  InitialiseObject();               // 0x0042e070 (slot 4)
     void  StartHUD(cLegoRacer *racer);
     void  ClearHUD();                       // 0x00432d90 -- blank the 17 text slots, hide the 59 overlays
     // 0x004302c0 (PS2 SetOverlayCameraType__4cHUDFi @0x0033a4b0, 88 B) -- ORACLE-ATTESTED name and
@@ -349,6 +350,7 @@ typedef char _chk_cHUDManager_pos[(offsetof(cHUDManager, hudPositions) == 0x64) 
 extern int cHUD_vtable;                          // 0x00530788 (cHUD::__vt); reloc-masked in the match
 extern int cHUDManager_vtable;                  // 0x00530940 (cHUDManager::__vt)
 
+extern const char *BonusMapTexture;   // 0x0053fc4c
 extern char g_hudLapText[16];   // 0x0056bd24
 
 #endif // LR2_HUD_H

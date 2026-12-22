@@ -61,21 +61,18 @@ struct sInitCarBrickManager : sInitCObject {
 // instead of being spelled out. Layout is unaffected: every field access here is a `(char *)this + off`
 // cast, and cObject was already polymorphic with its vptr at +0.
 struct cCarBrickManager;
-// The placement record a brick is built from (cLegoCarBrick +0x190): GetInitPosition hands out its leading
-// Vector (cCarShellManager passes it as UpdatePosition's const Vector&), GetInitOrientation indexes its
-// 90-degree table by +0x10. [inferred]
-struct sCarBrickPlacement {
-    Vector m_position;      // +0x00 [inferred name]
-    int    _unk0c;          // +0x0c
-    int m_orientation;      // +0x10  0..3 = quarter turns about Y
-};
-
 // sInitLegoCarBrick -- NAME PS2-attested (__ct__13cLegoCarBrickFR17sInitLegoCarBrick, PS2 0x293710 /
 // PC 0x0043f870). Both ctors hand the record to the cGeneralMobile chain and then read exactly +0xf0 and
 // +0xf4 into the brick's +0x18c / +0x190, so it is an sInitGeneralMobile (0xf0) plus those two words.
 struct sInitLegoCarBrick : sInitGeneralMobile {
     cCarBrickManager   *manager;    // +0xf0 -> cLegoCarBrick::m_manager [inferred name]
-    sCarBrickPlacement *placement;  // +0xf4 -> cLegoCarBrick::m_placement [inferred name]
+    // +0xf4 -> cLegoCarBrick::m_placement [inferred name]: the brick's record in the car's creation (0x0043f006)
+    sBrickCreationBrick *placement;
+
+    // [inferred] cCarBrickManager::InitialiseObject 0x0043eb90 builds a sInitGeneralMobile, copies its 0x3c dwords in and
+    // stores the two words.
+    sInitLegoCarBrick(const sInitGeneralMobile &mobile, cCarBrickManager *m, sBrickCreationBrick *p)
+        : sInitGeneralMobile(mobile), manager(m), placement(p) {}
 };
 
 // 08.12.2026: real base cGeneralMobileFadable (its ctor 0x0043f870 calls 0x0043f8d0 =
@@ -86,7 +83,7 @@ struct cLegoCarBrick : cGeneralMobileFadable {
     cLegoCarBrick(sInitLegoCarBrick &init);
     // ===== OWN DATA (03.12.2026; names inferred from the PC bodies in src/car/LegoCarBricks.cpp) =====
     cCarBrickManager *m_manager;          // +0x18c  the manager that owns this brick (its +0x58 = the car)
-    sCarBrickPlacement *m_placement;      // +0x190
+    sBrickCreationBrick *m_placement;     // +0x190  position, block and quarter turn of this brick
     Vector m_queuedPos;                   // +0x194  latched into the physics position when mask bit 0 is set
     Vector m_queuedVel;                   // +0x1a0  latched into the velocity when mask bit 1 is set
     unsigned int m_pendingMask;           // +0x1ac
@@ -159,9 +156,12 @@ struct cCarBrickManager : cObject {
     int    m_attachedCount;           // +0x70  INT count of attached bricks (`fild` in cLegoCar::FixCar
                                       //        0x00444650 / DamageCar 0x004447f0; AttatchBrickToCar bumps it)
 
+    int    m_unk74;                   // +0x74  cleared by InitialiseObject; the object is allocated with 0x78 bytes
+
     // 0x0043eb40 (PS2 __ct__16cCarBrickManagerFP20sInitCarBrickManager). Called from cLegoCar::InitialiseObject.
     cCarBrickManager(struct sInitCarBrickManager *init);
 
+    void InitialiseObject();          // 0x0043eb90 (PS2 0x00292360) [slot 4]
     void ShutDownObject();            // 0x0043f250 (PS2 0x00292d20) [slot 7]
     int  UpdateObject(float dt);      // 0x0043f430 (PS2 0x00293020) -- tick attach timers, snap+sound when due
     void DetatchAllBricks(float dt);  // 0x0043f4a0 (PS2 0x002930e0) -- detach every not-attaching/detaching brick

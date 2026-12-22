@@ -288,12 +288,12 @@ void cBonusGameManager::UpdateCarriedHUDItems()
 {
     int i;
     for (i = 0; i < f78; i++) {
-        cOverlay *o = ((cOverlay **)hud104)[i];
+        cOverlay *o = hud104[i];
         o->SetVisibility(1);
         o->SetTexturePage(texA);
     }
     for (i = f78; i < f70; i++) {
-        cOverlay *o = ((cOverlay **)hud104)[i];
+        cOverlay *o = hud104[i];
         o->SetVisibility(1);
         o->SetTexturePage(texB);
     }
@@ -312,14 +312,14 @@ void cBonusGameManager::LoadTextures()
     tex14c = gpRenderer->LoadTexture("Game Data\\HUD\\Bonus Games\\arrow.tga", 0, -1, 1, 1);
     tex150 = gpRenderer->LoadTexture("Game Data\\HUD\\Bonus Games\\pickup.tga", 0, -1, 1, 1);
     tex154 = gpRenderer->LoadTexture("Game Data\\HUD\\Bonus Games\\target.tga", 0, -1, 1, 1);
-    ((cOverlay *)hud110)->SetColour(PLAYER_DOT_COLOUR);
-    ((cOverlay *)hud110)->SetSize(MAP_DOT_SIZE);
-    ((cOverlay *)hud110)->SetTexturePage(tex14c);
-    ((cOverlay *)hud114)->SetColour(TARGET_DOT_COLOUR);
-    ((cOverlay *)hud114)->SetSize(MAP_DOT_SIZE);
-    ((cOverlay *)hud114)->SetTexturePage(tex154);
+    hud110->SetColour(PLAYER_DOT_COLOUR);
+    hud110->SetSize(MAP_DOT_SIZE);
+    hud110->SetTexturePage(tex14c);
+    hud114->SetColour(TARGET_DOT_COLOUR);
+    hud114->SetSize(MAP_DOT_SIZE);
+    hud114->SetTexturePage(tex154);
     for (int i = 0; i < 16; i++) {
-        cOverlay *o = ((cOverlay **)hud10c)[i];
+        cOverlay *o = hud10c[i];
         o->SetColour(PICKUP_DOT_COLOUR);
         o->SetSize(MAP_DOT_SIZE);
         o->SetTexturePage(tex150);
@@ -894,30 +894,30 @@ void cBonusGameManager::UpdateMapHUDItems()
 
     for (i = 0; i < m_numPickups; i++) {
         if (((cBonusPickup *)m_pickups[i])->state == 1) {
-            cOverlay *dot = ((cOverlay **)hud10c)[i];
+            cOverlay *dot = hud10c[i];
             dot->SetVisibility(1);
             GetMapDotPosition(pt, *((cBonusPickup *)m_pickups[i])->GetPosition());
             dot->SetPosition(pt);
         } else {
-            ((cOverlay **)hud10c)[i]->SetVisibility(0);
+            hud10c[i]->SetVisibility(0);
         }
     }
 
     GetMapDotPosition(pt, *racer->GetPosition());
     m = *racer->GetOrientation();
-    ((cOverlay *)hud110)->SetAngle((float)(atan2(m.m[2], -m.m[8]) - PI * 0.5f));
-    ((cOverlay *)hud110)->SetPosition(pt);
-    ((cOverlay *)hud110)->SetVisibility(1);
+    hud110->SetAngle((float)(atan2(m.m[2], -m.m[8]) - PI * 0.5f));
+    hud110->SetPosition(pt);
+    hud110->SetVisibility(1);
 
     if (f94 != 0) {
         GetMapDotPosition(pt, m_markerPos);
-        ((cOverlay *)hud114)->SetPosition(pt);
-        ((cOverlay *)hud114)->SetVisibility(1);
+        hud114->SetPosition(pt);
+        hud114->SetVisibility(1);
     } else {
-        ((cOverlay *)hud114)->SetVisibility(0);
+        hud114->SetVisibility(0);
     }
 
-    ((cOverlay *)hud108)->SetVisibility(1);
+    hud108->SetVisibility(1);
 }
 
 #include <stdio.h>       // sprintf
@@ -1121,7 +1121,7 @@ void cBonusGameManager::InitCarriedHUDItems()
     int i;
 
     for (i = 0; i < 5; ++i) {
-        cOverlay *o = ((cOverlay **)hud104)[i];
+        cOverlay *o = hud104[i];
         o->SetTexturePage(texB);
         o->SetPosition(pos);
         o->SetSize(size);

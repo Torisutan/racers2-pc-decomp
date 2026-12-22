@@ -28,6 +28,8 @@ struct cShootingStar {
     Vector end;
     float age;
     cShootingStar() : age(-1.0f) {}
+    // [inferred] name; cShootingStars::UpdateObject compares the answer with 1 (the PS2 build keeps it in a register).
+    int IsBurntOut() const { return age >= 1250.0f; }
 };
 
 struct cShootingStars : cObject {
@@ -36,11 +38,12 @@ struct cShootingStars : cObject {
     cShootingStar *buffer;       // +0x98, owned star array
     Vector direction;           // +0x9c
     int   material;              // +0xa8  material handle (UnloadMaterial)
-    cRGBA colour;               // +0xac
+    cBGRA colour;               // +0xac, handed to cVertexBuffer::SetColour (0x00479782); alpha at +0xaf
     float spawnThreshold;       // +0xb0 [inferred]
     // 0x00479060 (PS2 0x36cfe0); the signature is the oracle's.
     cShootingStars(sInitShootingStars *init);
     void InitialiseObject();    // PC 0x00479100, PAL 0x0036cc50
+    int  UpdateObject(float dt); // 0x00479540 (PS2 0x0036d060)
     void ShutDownObject();       // 0x004794d0
     void Render();               // 0x00479a90 -- enqueue the star batch on the render context
     void RenderDirectly(void *ctx);   // 0x00479ac0 (PS2 0x0036d8c0)

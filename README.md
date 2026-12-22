@@ -28,9 +28,9 @@ Byte-identical: **82.4 %** of game functions `#########################.....`
 | Stage | Functions | Code bytes |
 |---|---:|---:|
 | Byte-identical with the original | 5,944 (82.4 %) | 653,658 (61.9 %) |
-| Reimplemented, accepted near-match | 45 | 19,494 |
-| Written, not yet byte-identical | 134 | 161,553 |
-| Not yet written | 1,092 | 221,921 |
+| Reimplemented, accepted near-match | 49 | 28,175 |
+| Written, not yet byte-identical | 133 | 160,090 |
+| Not yet written | 1,089 | 214,703 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -83,7 +83,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/CarBuilderMenu.cpp` | 4/4 | 100.0 % |
 | `src/car/CarBuilderOverlays.cpp` | 4/4 | 100.0 % |
 | `src/car/LegoCar.cpp` | 72/78 | 41.2 % |
-| `src/car/LegoCarBricks.cpp` | 41/44 | 75.9 % |
+| `src/car/LegoCarBricks.cpp` | 41/45 | 53.5 % |
 | `src/car/LegoWheel.cpp` | 27/30 | 47.5 % |
 | `src/car/Wheel.cpp` | 19/20 | 56.5 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 81/83 | 74.0 % |
@@ -160,7 +160,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/genmobile/GenMobile.cpp` | 22/22 | 100.0 % |
 | `src/genstatic/GenStatic.cpp` | 11/11 | 100.0 % |
 | `src/geyser/Geyser.cpp` | 18/18 | 100.0 % |
-| `src/hud/Hud.cpp` | 69/70 | 99.8 % |
+| `src/hud/Hud.cpp` | 69/71 | 73.6 % |
 | `src/hud/HudMap.cpp` | 19/19 | 100.0 % |
 | `src/hud/HudPositions.cpp` | 11/11 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 18/18 | 100.0 % |
@@ -263,7 +263,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/selectcar/SelectCar.cpp` | 42/42 | 100.0 % |
 | `src/selectracer/SelectRacer.cpp` | 47/48 | 88.7 % |
 | `src/shadows/Shadows.cpp` | 8/11 | 18.2 % |
-| `src/shootingstars/ShootingStars.cpp` | 11/11 | 100.0 % |
+| `src/shootingstars/ShootingStars.cpp` | 11/12 | 51.7 % |
 | `src/skeleton/Bone.cpp` | 4/4 | 100.0 % |
 | `src/skeleton/Skeleton.cpp` | 23/23 | 100.0 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 22/23 | 93.7 % |

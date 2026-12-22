@@ -100,7 +100,11 @@ struct Vector;
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 
 struct sBonusGameHUDItems {
-    int          f0, f4, f8, fc, f10;
+    // types from cHUD::InitialiseObject 0x0042ef26, which fills the record
+    cOverlay   **f0;
+    cOverlay    *f4;
+    cOverlay   **f8;
+    cOverlay    *fc, *f10;
     cOverlay    *f14;
     cTextString *f18;
     int          f1c;
@@ -144,11 +148,11 @@ struct cBonusGameManager : cObject {
     int           statePhase;            // +0xf8  bonus-game state phase (NotifyBonusHasBeenAwarded sets 6)
     float         stateTimer;            // +0xfc  state timer/accumulator (Notify clears; state handlers add dt)
     cTextString  *textString;            // +0x100 status text (ShutDownObject frees it)
-    int           hud104;                // +0x104 HUD item (SetUpHUD copies from sBonusGameHUDItems)
-    int           hud108;                // +0x108 HUD item
-    int           hud10c;                // +0x10c HUD item
-    int           hud110;                // +0x110 HUD item
-    int           hud114;                // +0x114 HUD item
+    cOverlay    **hud104;                // +0x104 HUD item (SetUpHUD copies from sBonusGameHUDItems)
+    cOverlay     *hud108;                // +0x108 HUD item
+    cOverlay    **hud10c;                // +0x10c HUD item
+    cOverlay     *hud110;                // +0x110 HUD item
+    cOverlay     *hud114;                // +0x114 HUD item
     cOverlay     *m_scoreOverlay;        // +0x118 HUD item: icon next to the score [inferred name]
     cTextString  *m_scoreText;           // +0x11c HUD item: "score/wanted" [inferred name]
     float         m_scoreTextScale;      // +0x120 (InitScoreHUDItems stores *Get(0x46)) [inferred name]

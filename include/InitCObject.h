@@ -42,7 +42,9 @@ struct sInitCObject {
                                           //            PS2 0x00357280 `(b&7)>>2 != 1`). Meaning [unknown].
             unsigned int m_bits3_4 : 2;   // bits 3..4  (unattested)
             unsigned int m_layer   : 8;   // bits 5..12 collision/visibility layer (cLayerMask index)
-            unsigned int m_bits13  : 19;  // bits 13..31 (unattested)
+            unsigned int flags13_20 : 8;  // bits 13..20, as in cObject::m_control: cHUD::InitialiseObject 0x0042e070
+                                          //            stores 1 (PS2 mask 0xffe01fff)
+            unsigned int m_bits21  : 11;  // bits 21..31 (unattested)
         } control;                        // +0x00  the same word, field view
     };
     String24 name;   // +0x04  the spawned object's name

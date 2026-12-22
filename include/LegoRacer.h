@@ -294,7 +294,8 @@ struct cLegoRacer : cObject {
     void LoadSounds();                             // 0x44a920 (PS2 0x0028b8d0)
     void RemoveSounds();                           // 0x44ab90 -- stop + clear this racer's 6 sound handles (@+0x1d0..+0x1e4)
     void ShutDownObject();                         // 0x448f40 (cObject vtable slot 7; PS2 0x00289520)
-    void InitialiseObject();                       // 0x448980 (cObject vtable slot 4; PS2 0x00288e80) [declared-only]
+    void InitialiseObject();                       // 0x448980 (cObject vtable slot 4; PS2 0x00288e80)
+    cInputDevice *GetForceFeedbackDevice();        // PS2 0x002894c0; always inlined on PC (Lego Racer.cpp)
     // 0x0044a280 (PS2 ProcessMessage__10cLegoRacerFR8String24Pv 0x28ad20, 1204 bytes). NINE arms, each
     // an independent `if`; only the "HIT A RACER" arm returns. Declared NON-VIRTUAL like the rest of
     // this flat view -- the OG's `ret 8` __thiscall shape is what a plain member emits.

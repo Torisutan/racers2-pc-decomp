@@ -172,10 +172,128 @@ void cShootingStars::InitialiseObject()
         cMemorySystem::GetMemorySys()->FreeMemory(indices);
         primitives->Close(1, 1);
     }
-    colour = cRGBA(0, 0xb0, 0xff, 0);
+    colour = cBGRA(0, 0xb0, 0xff, 0);
     direction = Vector(1, 0, 0);
     spawnThreshold = 1.0f - init.rate / ((float)cAtomPhysics::PhysicsFPS * 0.25f);
     gpRenderer->FinaliseRenderGroup(*renderGroup);
+}
+
+#include "Random.h"
+#include "FloatToInt.h"
+
+// How far a star's height falls with the square of its distance [inferred].
+const float StarDrop = -1.0f / 122880.0f;   // 0x005330d8
+
+// cShootingStars::UpdateObject(float)  (OG 0x00479540, 0x54f; PS2 0x0036d060) -- move every live star on, lay its trail
+// as a strip of four vertices bent down with the distance, and now and then send a free star off.
+int cShootingStars::UpdateObject(float dt)
+{
+    int numVertices = 0;
+    cShootingStar *freeStar = 0;
+    cVertexBuffer *vertices = renderGroup->GetVertexBuffer();
+    cTextureUV uv(0.0f, 0.0f);
+    Vector vertex, side;
+
+    vertices->SetDirectAccess(1);
+    if (vertices->Open(0, 0, 1, 0) == 1) {
+        vertices->SetVertex(0);
+        int i;
+        cShootingStar *star;
+        for (i = 0, star = buffer; i < init.numStars; i++, star++) {
+            if (~*(unsigned int *)&star->age & 0x80000000) {   // the sign bit clear: on its way
+                Vector velocity = direction;
+                star->age += cAtomPhysics::PhysicsDeltaMS;
+                if (star->age < 250.0f) {
+                    star->end.x += velocity.x * star->speed;
+                    star->end.y += velocity.y * star->speed;
+                    star->end.z += velocity.z * star->speed;
+                }
+                if (star->IsBurntOut() == 1) {
+                    star->age = -1.0f;
+                } else {
+                    float fade;
+                    if (star->age < 250.0f)
+                        fade = 0.5f;
+                    else
+                        fade = (1250.0f - star->age) * 0.0005f;
+                    colour.a = FloatToInt(fade * 255.0f);
+
+                    // Half the trail's width, across the line of sight.
+                    Vector toEye = star->start;
+                    toEye *= -1.0f;
+                    vertex = star->end;
+                    vertex -= star->start;
+                    side.CrossProduct(vertex, toEye);
+                    side.Normalise();
+                    side *= 5.0f;
+                    float drop;
+
+                    vertex = star->start;
+                    drop = StarDrop * (vertex.z * vertex.z);
+                    drop += StarDrop * (vertex.x * vertex.x);
+                    vertex.y += drop;
+                    vertex -= side;
+                    vertices->SetVector(vertex);
+                    vertices->SetColour(colour);
+                    vertices->SetTextureCoord(0, uv);
+                    vertices->SetNextVertex();
+
+                    vertex = star->start;
+                    drop = StarDrop * (vertex.z * vertex.z);
+                    drop += StarDrop * (vertex.x * vertex.x);
+                    vertex.y += drop;
+                    vertex += side;
+                    vertices->SetVector(vertex);
+                    vertices->SetColour(colour);
+                    vertices->SetTextureCoord(0, uv);
+                    vertices->SetNextVertex();
+
+                    vertex = star->end;
+                    drop = StarDrop * (vertex.z * vertex.z);
+                    drop += StarDrop * (vertex.x * vertex.x);
+                    vertex.y += drop;
+                    vertex -= side;
+                    vertices->SetVector(vertex);
+                    vertices->SetColour(colour);
+                    vertices->SetTextureCoord(0, uv);
+                    vertices->SetNextVertex();
+
+                    vertex = star->end;
+                    drop = StarDrop * (vertex.z * vertex.z);
+                    drop += StarDrop * (vertex.x * vertex.x);
+                    vertex.y += drop;
+                    vertex += side;
+                    vertices->SetVector(vertex);
+                    vertices->SetColour(colour);
+                    vertices->SetTextureCoord(0, uv);
+                    vertices->SetNextVertex();
+                    numVertices += 4;
+                }
+            } else {
+                freeStar = star;
+            }
+        }
+        vertices->Close(1);
+    }
+    vertices->SetDirectAccess(0);
+
+    if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() > spawnThreshold && freeStar != 0) {
+        float perFrame = 1.0f / cAtomPhysics::PhysicsFPS * 1536.0f;
+        float speed = perFrame * 4.0f;
+        freeStar->age = 0.0f;
+        freeStar->speed = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(speed * 0.75f, speed);
+        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+        float circle = PI + PI;
+        float angle = random->a1.rand() * circle;
+        float distance = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(1536.0f) + 3072.0f;
+        freeStar->start.x = (float)sin(angle) * distance;
+        freeStar->start.z = (float)cos(angle) * distance;
+        freeStar->start.y = 1536.0f;
+        freeStar->end = freeStar->start;
+    }
+    renderGroup->SetNumVertices(numVertices);
+    renderGroup->SetNumPrimitives(numVertices >> 1);
+    return 0;
 }
 
 // PC 0x00479ac0, PAL 0x0036d8c0. The sky stays centred on the camera.

@@ -27,6 +27,10 @@
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
 #include "LegoWeapon.h"       // cLegoWeapon
+#include "InitGeneralMobile.h"   // sInitGeneralMobile
+#include "InitSoundEffect.h"     // sInitSoundEffect
+#include "BonusGames.h"          // cBonusGameManager, sBonusGameHUDItems
+#include <stdio.h>
 
 // Checkpoint arrow: camera offsets for each split-screen layout and offsets from the checkpoint.
 static const Vector CPArrowCamOffsetSingle(0.0f, 11.0f, 20.0f);       // 0x0056bb78
@@ -100,6 +104,240 @@ cHUD::cHUD(sInitHUD *init)
         m_texts[i] = 0;
     for (int j = 0; j < 59; ++j)
         m_overlays[j] = 0;
+}
+
+const char *BonusMapTexture = "Game Data\\HUD\\Bonus Games\\map.tga";   // 0x0053fc4c
+
+// cHUD::InitialiseObject()  (OG 0x0042e070, 0x10c1 bytes; PS2 0x00337aa0) -- make everything one player's display can
+// show, all of it hidden: the checkpoint arrow, the texts, the overlays with their places and textures, the parts of
+// the race or the bonus game map, and the sound of the weapon icons.
+void cHUD::InitialiseObject()
+{
+    int i;
+    cObject::InitialiseObject();
+    if (manager->m_mapMode == 0 || manager->m_mapMode == 2) {
+        char arrowName[32];
+        sprintf(arrowName, "%s CPArrow", m_objName.d);
+        sInitGeneralMobile init(
+            sInitCObject(0xe, String24(arrowName), String24("")),
+            sInitMobilePhysics(sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f),
+                                                0.0f, 0.0f, 0),
+                               1.0f, MatDiag(1.0f, 1.0f, 1.0f)),
+            "game data\\HUD\\3D arrow\\3d arrow.md2");
+        init.control.flags13_20 = 1;
+        m_arrow = new cGreenHudArrowThing(9, &init);
+        m_arrow->InitialiseObject();
+        m_arrow->m_control.SetFlag22(1);
+    }
+
+    sTextStringProps textProps;
+    textProps.font = gTheGameManager.m_fontMgr->m_fonts[3];
+    textProps.colour = cBGRA(255, 255, 255, 0);
+    for (i = 0; i < 17; i++)
+        m_texts[i] = gOverlayManager.GetTextString(textProps, -1);
+
+    cOverlayTextureManager *textures = gTheGameManager.m_overlayTextureMgr;
+    sOverlayProps props;
+    props.corner[0] = manager->GetHUDPosition(0);
+    props.corner[1] = props.corner[0];
+    props.corner[1] += manager->GetHUDPosition(1);
+    props.texture = textures->GetTexture(1);
+    props.i44 = 7;
+    props.colour = cBGRA(255, 255, 255, 0);
+    props.angle = 0.0f;
+    props.flags = 0;
+    m_overlays[0] = gOverlayManager.GetOverlay(props);
+    m_overlays[0]->SetVisibility(0);
+    m_overlays[0]->SetLayer(2);
+
+    props.corner[0] = manager->GetHUDPosition(2);
+    props.corner[1] = props.corner[0];
+    props.corner[1] += manager->GetHUDPosition(3);
+    props.texture = textures->GetTexture(3);
+    props.i44 = 7;
+    props.colour = cBGRA(255, 255, 255, 0);
+    props.angle = 0.0f;
+    props.flags = 0;
+    m_overlays[1] = gOverlayManager.GetOverlay(props);
+    m_overlays[1]->SetVisibility(0);
+    m_overlays[1]->SetLayer(2);
+
+    props.corner[0] = manager->GetHUDPosition(4);
+    props.corner[1] = props.corner[0];
+    props.corner[1] += manager->GetHUDPosition(5);
+    props.texture = textures->GetTexture(5);
+    props.i44 = 7;
+    props.colour = cBGRA(255, 255, 255, 0);
+    props.angle = 0.0f;
+    props.flags = 0;
+    m_overlays[2] = gOverlayManager.GetOverlay(props);
+    m_overlays[2]->SetVisibility(0);
+    m_overlays[2]->SetLayer(2);
+
+    sPoint size = manager->GetHUDPosition(7);
+    size.x *= 0.2f;
+    props.corner[0] = manager->GetHUDPosition(6);
+    props.corner[1] = props.corner[0];
+    props.corner[1] += size;
+    props.texture = textures->GetTexture(21);
+    props.i44 = 7;
+    props.colour = cBGRA(255, 255, 255, 0);
+    props.angle = 0.0f;
+    props.flags = 0;
+    for (i = 0; i < 6; i++) {
+        m_overlays[3 + i] = gOverlayManager.GetOverlay(props);
+        m_overlays[3 + i]->SetVisibility(0);
+        m_overlays[3 + i]->SetLayer(2);
+        props.corner[0].x += size.x;
+        props.corner[1].x += size.x;
+    }
+
+    m_shownSpeed = 0;
+    m_speedHold = 1.0f;
+    sPoint digitSize = manager->GetHUDPosition(0x13);
+    digitSize.x *= 1.0f / 3.0f;
+    props.corner[0] = manager->GetHUDPosition(0x12);
+    props.corner[1] = props.corner[0];
+    props.corner[1] += digitSize;
+    props.texture = textures->GetTexture(30);
+    for (i = 0; i < 3; i++) {
+        m_overlays[10 + i] = gOverlayManager.GetOverlay(props);
+        m_overlays[10 + i]->SetVisibility(0);
+        m_overlays[10 + i]->SetLayer(1);
+        props.corner[0].x += digitSize.x;
+        props.corner[1].x += digitSize.x;
+    }
+
+    if (gpRaceData->m_storyActive) {
+        props.corner[0] = manager->GetHUDPosition(8);
+        props.corner[1] = props.corner[0];
+        props.corner[1] += manager->GetHUDPosition(9);
+        props.texture = textures->GetTexture(6);
+        props.i44 = 7;
+        props.colour = cBGRA(255, 255, 255, 0);
+        props.angle = 0.0f;
+        props.flags = 0;
+        m_overlays[9] = gOverlayManager.GetOverlay(props);
+        m_overlays[9]->SetVisibility(0);
+        m_overlays[9]->SetLayer(2);
+    }
+
+    if (manager->m_mapMode == 0) {
+        props.corner[0] = manager->GetHUDPosition(gpRaceData->m_gameMode == 3 ? 0x3b : 0x14);
+        props.corner[1] = props.corner[0];
+        props.corner[1] += manager->GetHUDPosition(0x15);
+        props.texture = textures->GetTexture(31);
+        m_overlays[13] = gOverlayManager.GetOverlay(props);
+        m_overlays[13]->SetVisibility(0);
+        m_overlays[13]->SetLayer(1);
+
+        props.corner[0] = manager->GetHUDPosition(0xc);
+        props.corner[1] = props.corner[0];
+        props.corner[1] += manager->GetHUDPosition(0xd);
+        props.texture = textures->GetTexture(7);
+        props.i44 = 7;
+        props.colour = cBGRA(255, 255, 255, 0);
+        props.angle = 0.0f;
+        props.flags = 1;
+        m_overlays[14] = gOverlayManager.GetOverlay(props);
+        m_overlays[14]->SetVisibility(0);
+        m_overlays[14]->SetLayer(2);
+        m_overlays[15] = gOverlayManager.GetOverlay(props);
+        m_overlays[15]->SetVisibility(0);
+        m_overlays[15]->SetLayer(2);
+
+        props.corner[0] = sPoint(0.0f, 0.0f);
+        props.corner[1] = props.corner[0];
+        props.corner[1] += manager->GetHUDPosition(0x11);
+        props.texture = textures->GetTexture(27);
+        props.i44 = 7;
+        props.flags = 1;
+        m_overlays[16] = gOverlayManager.GetOverlay(props);
+        m_overlays[16]->SetVisibility(0);
+        m_overlays[16]->SetLayer(2);
+
+        if (gpRaceData->m_gameMode != 3) {
+            props.corner[0] = manager->GetHUDPosition(0xe);
+            props.corner[1] = props.corner[0];
+            props.corner[1] += manager->GetHUDPosition(0xf);
+        } else {
+            props.corner[0] = manager->GetHUDPosition(0x41);
+            props.corner[1] = props.corner[0];
+            props.corner[1] += manager->GetHUDPosition(0x42);
+        }
+        props.colour = cBGRA(255, 255, 255, 0);
+        props.texture = textures->GetTexture(28);
+        props.i44 = 7;
+        props.angle = 0.0f;
+        props.flags = 1;
+        m_overlays[17] = gOverlayManager.GetOverlay(props);
+        m_overlays[17]->SetVisibility(0);
+        m_overlays[17]->SetLayer(2);
+
+        props.corner[0] = sPoint(0.0f, 0.0f);
+        props.corner[1] = props.corner[0];
+        props.corner[1] += manager->GetHUDPosition(0x10);
+        props.texture = textures->GetTexture(29);
+        props.i44 = 7;
+        props.colour = cBGRA(255, 255, 255, 0);
+        props.angle = 0.0f;
+        props.flags = 1;
+        for (i = 0; i < 8; i++) {
+            m_overlays[18 + i] = gOverlayManager.GetOverlay(props);
+            m_overlays[18 + i]->SetVisibility(0);
+            m_overlays[18 + i]->SetLayer(3);
+        }
+        props.i44 = 7;
+        props.flags = 1;
+        for (i = 0; i < 8; i++) {
+            m_overlays[26 + i] = gOverlayManager.GetOverlay(props);
+            m_overlays[26 + i]->SetVisibility(0);
+            m_overlays[26 + i]->SetLayer(2);
+        }
+    }
+
+    if (manager->m_mapMode == 1) {
+        sOverlayProps props;
+        sBonusGameHUDItems items;
+        props.corner[0] = manager->GetHUDPosition(0x41);
+        props.corner[1] = props.corner[0];
+        props.corner[1] += manager->GetHUDPosition(0x42);
+        props.flags = 0;
+        props.texture.m_uv[0].u = 0.0f;
+        props.texture.m_uv[0].v = 1.0f;
+        props.texture.m_uv[1].u = 1.0f;
+        props.texture.m_uv[1].v = 0.0f;
+        int texture = gpRenderer->LoadTexture(BonusMapTexture, 0, -1, 1, 1);
+        props.texture.m_handle = texture;
+        props.i44 = 7;
+        props.colour = cBGRA(255, 255, 255, 0);
+        m_overlays[34] = gOverlayManager.GetOverlay(props);
+        items.f4 = m_overlays[34];
+        m_overlays[34]->SetVisibility(0);
+        props.i44 = 0;
+        props.colour = cBGRA(0xffffffff);
+        for (i = 35; i < 59; i++) {
+            m_overlays[i] = gOverlayManager.GetOverlay(props);
+            m_overlays[i]->SetLayer(2);
+            m_overlays[i]->SetVisibility(0);
+        }
+        m_overlays[57]->SetLayer(3);
+        items.f0 = &m_overlays[36];
+        items.f8 = &m_overlays[41];
+        items.fc = m_overlays[57];
+        items.f10 = m_overlays[58];
+        items.f14 = m_overlays[35];
+        items.f18 = m_texts[6];
+        items.f1c = texture;
+        gTheGameManager.m_bonusGameMgr->SetUpHUD(items);
+    }
+
+    cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
+    String24 spinName("Power spin");
+    static sFileName SFXFileSpin("Game Data\\sounds\\front end\\Powrspin.vag");   // 0x0056bc98
+    static sInitSoundEffect SFXSpin(spinName, SFXFileSpin, m_objName);              // 0x0056bd38
+    sound->SfxAddSound(&SFXSpin, this, 0);
+    m_sound = sound->SfxGetSound(this, &spinName);
 }
 
 // 0x00430ee0. PAL 0x0033b570 selects the ranked racer or the battle-manager position.

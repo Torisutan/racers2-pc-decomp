@@ -35,6 +35,10 @@ struct cOverlayTextureManager {
     sOverlayTexture m_tex[0x118];                 // +0x0004  the record table (ctor loop count 0x118)
     int             m_playerFace[2];              // +0x15e4  live-player face record indices (-1 = empty)
 
+    // [inferred] name and inline form: cHUD::InitialiseObject 0x0042e3c1 calls the array helper of its overlay record as
+    // if each of the 13 textures it copies came through one more inline.
+    const cTextureRect &GetTexture(int index) const { return m_tex[index]; }
+
     cOverlayTextureManager();                     // 0x00434240 [REIMPL base — store-0 COMDAT artifact + -1 reg-coloring]
     // The two header inlines every loader below uses. VC6 expands them until a function has grown too much and calls them
     // from there on, which is why the .obj holds a copy of each right after LoadTextBoxTextures, the first to call them.

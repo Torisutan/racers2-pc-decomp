@@ -725,7 +725,7 @@ void cSandyBonusGame::UpdateMapHUDItems()
     Matrix m;
 
     for (i = 0; i < m_numPickups; ++i) {
-        cOverlay *dot = ((cOverlay **)hud10c)[i];
+        cOverlay *dot = hud10c[i];
         int s = m_routeState[i];
         if (s == 0 || s == 1) {
             GetMapDotPosition(pt, *((cWalkerSkeleton *)m_pickups[i])->GetPosition());
@@ -738,19 +738,19 @@ void cSandyBonusGame::UpdateMapHUDItems()
 
     GetMapDotPosition(pt, *racer->GetPosition());
     m = *racer->GetOrientation();
-    ((cOverlay *)hud110)->SetAngle((float)(atan2(m.m[2], -m.m[8]) - g_half52f408 * g_pi_53473c));
-    ((cOverlay *)hud110)->SetPosition(pt);
-    ((cOverlay *)hud110)->SetVisibility(1);
+    hud110->SetAngle((float)(atan2(m.m[2], -m.m[8]) - g_half52f408 * g_pi_53473c));
+    hud110->SetPosition(pt);
+    hud110->SetVisibility(1);
 
     if (f1f8 != -1 && f200 == 1) {
         GetMapDotPosition(pt, *m_targets[f1f8]->GetPosition());
-        ((cOverlay *)hud114)->SetPosition(pt);
-        ((cOverlay *)hud114)->SetVisibility(f94);
+        hud114->SetPosition(pt);
+        hud114->SetVisibility(f94);
     } else {
-        ((cOverlay *)hud114)->SetVisibility(0);
+        hud114->SetVisibility(0);
     }
 
-    ((cOverlay *)hud108)->SetVisibility(1);
+    hud108->SetVisibility(1);
 }
 
 // cSandyBonusGame::ProcessPickup(void*)  (PS2 0x3172b0, 8 B: an empty override -- the taxi game collects
