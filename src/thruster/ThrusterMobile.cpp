@@ -1,6 +1,10 @@
 // Thruster Mobile.cpp — cThrusterMobile object-registry factory. PS2 twin Thruster Mobile.cpp. Backend base.
 
 #include "ThrusterMobile.h"
+#include "Waterfalls.h"      // cSteamPoint, sInitSteamPoint
+#include "FlareFX.h"         // cEffectFlares
+#include "EffectsManager.h"
+#include "GameControl.h"     // gTheGameManager
 #include "MathsConstants.h"
 
 // cThrusterMobile::ShutDownObject()  (OG 0x004520d0, 0x40; slot 7) -- run the base teardown, then stop (slot 7)
@@ -95,6 +99,63 @@ int cThrusterMobile::GetEffectPosition(Vector &position, char *name)
         }
     }
     return 0;
+}
+
+// cThrusterMobile::InitialiseObject()  (OG 0x00451d80, 0x346 bytes; slot 4; PS2 0x00355510) -- unless the render
+// sleeps for good, build the two steam jets; then the base initialisation, and once per object the flares and the jets
+// at the markers of the model.
+void cThrusterMobile::InitialiseObject()
+{
+    if ((m_control.flags23_24 & 1) == 0) {
+        sInitSteamPoint init(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888));
+        init.m_density = 1.0f;
+        init.m_spreadRate = -0.45f;
+        init.m_life = 0.5f;
+        init.m_emitSpeed = 0.15f;
+        init.m_rise = 0.25f;
+        init.m_size = 0.5f;
+        init.m_spread = 0.75f;
+        init.m_opacity = 1.0f;
+        init.m_colour = m_steamColour;
+        init.m_f70 = 0.5f;
+        init.m_ori = Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+        m_thrusterA = new cSteamPoint(init);
+        m_thrusterA->InitialiseObject();
+        m_thrusterB = new cSteamPoint(init);
+        m_thrusterB->InitialiseObject();
+    }
+    cGeneralMobile::InitialiseObject();
+    m_control.flags13_20 = 1;
+    if (m_markersPlaced == 0) {
+        m_markersPlaced = 1;
+        sInitFlare flare;
+        Vector position;
+        const cRGBA &colour = m_thrusterFlareColour;
+        flare.f0c = (int)this;
+        flare.col[2] = colour.r;
+        flare.col[1] = colour.g;
+        flare.col[0] = colour.b;
+        flare.col[3] = colour.a;
+        flare.size = 1.25f;
+        GetEffectPosition(position, "THRUSTERPOS01");
+        flare.pos = position;
+        ((cEffectFlares *)gTheGameManager.m_effectsMgr->flares)->StartFlare(flare);
+        m_thrusterA->AttachToObject(this, position);
+        GetEffectPosition(position, "THRUSTERPOS02");
+        flare.pos = position;
+        ((cEffectFlares *)gTheGameManager.m_effectsMgr->flares)->StartFlare(flare);
+        m_thrusterB->AttachToObject(this, position);
+        if (GetEffectPosition(position, "FLAREPOS01") != 0) {
+            flare.pos = position;
+            flare.size = 6.0f;
+            flare.col[2] = m_flareColour.r;
+            flare.col[1] = m_flareColour.g;
+            flare.col[0] = m_flareColour.b;
+            flare.col[3] = m_flareColour.a;
+            flare.type = m_flareKind;
+            ((cEffectFlares *)gTheGameManager.m_effectsMgr->flares)->StartFlare(flare);
+        }
+    }
 }
 
 // cRegisterThrusterMobile::cRegisterThrusterMobile()  (OG 0x00452330, 0x1a bytes) -- the 0x1a registration

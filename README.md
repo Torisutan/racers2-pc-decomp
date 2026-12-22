@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **53.9 %** of game code bytes `################..............`  
+Byte-identical: **54.0 %** of game code bytes `################..............`  
 Byte-identical: **78.5 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,661 (78.5 %) | 569,621 (53.9 %) |
-| Reimplemented, accepted near-match | 110 | 31,069 |
-| Written, not yet byte-identical | 198 | 189,553 |
+| Byte-identical with the original | 5,662 (78.5 %) | 570,459 (54.0 %) |
+| Reimplemented, accepted near-match | 112 | 32,633 |
+| Written, not yet byte-identical | 195 | 187,151 |
 | Not yet written | 1,246 | 266,383 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 16 / 0 / 19
-- PS2 functions paired with their PC counterpart: 3,431
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -288,7 +288,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/textbox/TextBox.cpp` | 49/49 | 100.0 % |
 | `src/textures/Textures.cpp` | 39/39 | 100.0 % |
 | `src/tgareader/TGAReader.cpp` | 7/7 | 100.0 % |
-| `src/thruster/ThrusterMobile.cpp` | 11/12 | 48.4 % |
+| `src/thruster/ThrusterMobile.cpp` | 12/12 | 100.0 % |
 | `src/timerbars/TimerBars.cpp` | 5/5 | 100.0 % |
 | `src/timing/MultimediaTimer.cpp` | 14/14 | 100.0 % |
 | `src/timing/Timing.cpp` | 10/13 | 69.7 % |

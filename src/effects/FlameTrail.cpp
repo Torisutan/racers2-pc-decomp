@@ -336,42 +336,36 @@ void cEffectFlameTrails::StartANewTrail(Vector &pos, Vector &dir, cAtomPhysics *
     pt->m_position = pos;
     pt->m_width = g_three532f14;
     if (half != 0)
-        pt->m_width = pt->m_width * g_half52f408;
+        pt->m_width *= 0.5f;
 
     if (prev != 0) {
         tr->m_count = 2;
         sFlameTrailPoint *last = &prev->m_points[prev->m_count - 1];
         tr->m_points[0] = *last;
-        // dx/dy/dz ARE one Vector in the source: the twin passes the same three slots to
-        // IsFlameVertical and then squares them for the length. A separate temporary costs a frame slot.
-        Vector d;
-        d.x = pos.x - last->m_position.x;
-        d.y = pos.y - last->m_position.y;
-        d.z = pos.z - last->m_position.z;
+        Vector d = pos;
+        d -= last->m_position;
         if (IsFlameVertical(d) == 1) {
-            field4 = field4 - 1;
+            field4--;
             return;
         }
-        float len = (float)sqrt(d.z * d.z + d.x * d.x + d.y * d.y);
-        if (g_three532f18 < len) {
-            len = g_three532f18 / len;
-            float ly = last->m_position.y;
-            float lz = last->m_position.z;
-            pt->m_position.x = len * d.x + last->m_position.x;
-            pt->m_position.y = d.y * len + ly;
-            pt->m_position.z = len * d.z + lz;
+        float len = (float)sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+        if (len > g_three532f18) {
+            d.SetScaled(d, g_three532f18 / len);
+            d += last->m_position;
+            pt->m_position = d;
             pt->m_length = g_three532f18;
             UpdateFlamePoint(dir, tr);
             DropTrail(pos, dir, phys, half);
-            return;
+        } else {
+            pt->m_length = len;
+            UpdateFlamePoint(dir, tr);
         }
-        pt->m_length = len;
-        UpdateFlamePoint(dir, tr);
-        return;
+    } else {
+        tr->m_count = 1;
+        pt->m_length = 0.0f;
     }
-    tr->m_count = 1;
-    pt->m_length = 0.0f;
 }
+
 // cEffectFlameTrails::IsFlameVertical(Vector)  (OG 0x00476d40, 0x86 bytes / 39 insns; PS2
 // IsFlameVertical__18cEffectFlameTrailsF6Vector @0x35b510, 0xF4 -- ratio 0.549) -- does this trail step
 // point VERTICALLY?  True iff the delta is long enough AND its NORMALISED y is past 0.75:

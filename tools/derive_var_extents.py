@@ -31,6 +31,7 @@ import argparse
 import bisect
 import collections
 import json
+import re
 import os
 import sqlite3
 import sys
@@ -371,6 +372,28 @@ def control(placed, confirmed):
     return (len(hit) / judged if judged else 0.0), judged, len(confirmed), wrong
 
 
+PTMF_TYPEDEF = re.compile(r'typedef\s+[^;()]*\(\s*\w+\s*::\s*\*\s*(\w+)\s*\)\s*\(')
+PTMF_PS2, PTMF_PC = 12, 4
+
+
+def ptmf_arrays(texts):
+    """Normalized names of the arrays our source declares with a member-function-pointer element type. Such an
+    element is 12 bytes on the PS2 and 4 on the PC (single inheritance), so the LR2.MAP size is not the PC size.
+    Proof: ZoomFuncs, LR2.MAP 108 bytes = 9 * 12; PC 0x00532530 holds nine code pointers, and 0x00532554 is a float."""
+    types = {m for x in texts for m in PTMF_TYPEDEF.findall(x)}
+    if not types:
+        return set()
+    decl = re.compile(r'^\s*(?:extern\s+|static\s+)?(?:const\s+)?(?:%s)\s+(?:\w+::)?(\w+)\s*\[' % '|'.join(sorted(types)), re.M)
+    return {norm_name(n) for x in texts for n in decl.findall(x)}
+
+
+def pc_size(r, ptmf):
+    """LR2.MAP size, converted to the PC element size for member-function-pointer arrays."""
+    if norm_name(r['name']) in ptmf and r['ps2_size'] % PTMF_PS2 == 0:
+        return r['ps2_size'] // PTMF_PS2 * PTMF_PC
+    return r['ps2_size']
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--show', type=int, default=0)
@@ -437,10 +460,12 @@ def main():
     # extent capped at the next PLACED variable only -- never at the next source declaration: that one may be
     # exactly the split member this extent exists to catch
     starts = sorted({r['pc'] for r in keep} | {pc for pc, _ in confirmed.values()} | {b for b, _ in seeds.values()})
+    ptmf = ptmf_arrays([text for _, text in AB.tree_files()])
     for r in keep:
+        size = pc_size(r, ptmf)
         k = bisect.bisect_right(starts, r['pc'])
-        nxt = starts[k] if k < len(starts) else r['pc'] + r['ps2_size']
-        r['extent'] = min(r['ps2_size'], nxt - r['pc'])
+        nxt = starts[k] if k < len(starts) else r['pc'] + size
+        r['extent'] = min(size, nxt - r['pc'])
     agree = sum(1 for r in keep if r['funcs'] and norm_name(r['name']) in {norm_name(n) for n in claims.get(r['pc'], {})})
     print('NAME CONTROL: %d voted placements agree with a same-named source declaration, %d contradicted -> dropped'
           % (agree, len(dropped)))

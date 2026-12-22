@@ -488,30 +488,25 @@ int cExplosionBlastRing::Update()
 //      three more times in the fade block. Hoisting the radius into a local swaps four operands.
 //  (3) THE Y COMPONENT IS A SELF-MOVE, twice per iteration (load the dword just stored, store it back).
 //      PS2 renders the same two slots as pfVar2[1] = pfVar2[1] + 0.0. No fadd on PC -- keep it a dword copy.
-//  (4) THE FADE VALUE LIVES IN TWO SLOTS and the float->int + sign-test + 0xff clamp block appears TWICE
-//      with the byte scales between them. A shared helper or one hoisted int collapses ~20 instructions.
-//  (5) THE COLOUR SCALE IS BYTE-WISE ON STACK LOCALS: dword read + `and 0xff` (never movzx), `shr 8`
-//      (so the product must be UNSIGNED), byte write-back into the SAME local -- which is why both
-//      cBGRA values are COPIED into locals first. Member order is r, g, b, a; memory order is b, g, r, a.
-//  (6) The NAMED GetZOrder local keeps the second gpRenderer load below the call (see :63 and Geyser.cpp).
-//  (7) BUILD VARIANT: /QIfist. The OG converts both fades with a bare `fistp` (round-to-nearest) and the
-//      extent has ZERO CRT calls; without /QIfist the same C emits two `call @__ftol`. Precedent in this
-//      very file is the row at 0x00472ff0.
+//  (4) Both colours are copied into locals and faded with cBGRA::operator*=(float) (BGRA.h, LR2.MAP
+//      __amu__5cBGRAFf); its inlined FloatToInt and clamp appear twice.
+//  (5) The NAMED GetZOrder local keeps the second gpRenderer load below the call (see :63 and Geyser.cpp).
+// NEAR-OK: the one difference is the angle step, fld st(2); faddp in retail against fadd st,st(2) here. Copying
+// the step into a second local first gives the retail bytes, but nothing in either binary supports that copy.
 void cExplosionBlastRing::Render()
 {
-    int cur = m_cursor >> 16;                       // 16.16 cursor -- SIGNED (OG uses `sar`)
-    int material = m_materials[cur];        // fetched ONCE per frame
-    float angStep = (g_pi532d3c + g_pi532d3c) * g_24th532d50;
-    float outer = m_width + m_radius;
-    float half = m_maxRadius * g_half52f408;   // OG: fld [ecx+a98] THEN fmul the pool 0.5f
     Vector ring[50];
+    Vector *p = ring;
+    float angStep = (g_pi532d3c + g_pi532d3c) * g_24th532d50;
+    int material = m_materials[m_cursor >> 16];
+    float outer = m_width + m_radius;
+    float half = m_maxRadius * 0.5f;   // OG: fld [ecx+a98] THEN fmul the pool 0.5f
 
     if (m_follow != 0)                   // a follow-target refreshes the centre in place
         m_centre = *m_follow;
 
     Vector *centre = &m_centre;
-    float angle = g_zero52f2f0;
-    Vector *p = ring;
+    float angle = 0.0f;
     int i = 25;                                     // 25 angles x 2 radii = a CLOSED ring (v25 == v0)
     do {
         // PS2 0x2ecb20 renders the ring update as Vector += with a literal 0.0 y (pfVar2[1] = pfVar2[1] + 0.0):
@@ -522,60 +517,33 @@ void cExplosionBlastRing::Render()
         p[-1] += Vector(sn * m_radius, 0.0f, cs * m_radius);
         *p = *centre; p++;
         p[-1] += Vector(sn * outer, 0.0f, cs * outer);
-        angle = angle + angStep;
+        angle += angStep;
         i--;
     } while (i != 0);
 
-    float fadeA, fadeB;
+    float fade;
     if (m_radius < half)
-        fadeA = g_one52f2d0;
+        fade = 1.0f;
     else
-        fadeA = g_one52f2d0 - (m_radius - half) / half;
-    fadeB = fadeA = fadeA * g_255_52f89c;    // ONE x87 value, TWO frame slots (OG: fst + fstp)
-
+        fade = 1.0f - (m_radius - half) / half;
     cBGRA ca = m_colour1;
     cBGRA cb = m_colour2;
-
-    // THE CONVERSION IS BARE `fistp DWORD` (round-to-nearest), no CRT call: the dev inline FloatToInt
-    // (include/FloatToInt.h). A C cast lowers to `fistp QWORD` under /QIfist on every back-end.
-    int ia = FloatToInt(fadeA);
-    if (ia & (int)0x80000000)              // OG: test eax,0x80000000 / jz -- an explicit MASK test,
-        ia = 0;                            // not `< 0` (that form emits test eax,eax / jge)
-    else if ((unsigned)ia > 255u)          // OG: cmp eax,255 / jbe -- UNSIGNED upper bound
-        ia = 255;
-    ca.r = (unsigned char)(((unsigned)ca.r * (unsigned)ia) >> 8);
-    ca.g = (unsigned char)(((unsigned)ca.g * (unsigned)ia) >> 8);
-    ca.b = (unsigned char)(((unsigned)ca.b * (unsigned)ia) >> 8);
-    ca.a = (unsigned char)(((unsigned)ca.a * (unsigned)ia) >> 8);
-
-    int ib = FloatToInt(fadeB);
-    if (ib & (int)0x80000000)              // OG: test eax,0x80000000 / jz -- an explicit MASK test,
-        ib = 0;                            // not `< 0` (that form emits test eax,eax / jge)
-    else if ((unsigned)ib > 255u)          // OG: cmp eax,255 / jbe -- UNSIGNED upper bound
-        ib = 255;
-    cb.r = (unsigned char)(((unsigned)cb.r * (unsigned)ib) >> 8);
-    cb.g = (unsigned char)(((unsigned)cb.g * (unsigned)ib) >> 8);
-    cb.b = (unsigned char)(((unsigned)cb.b * (unsigned)ib) >> 8);
-    cb.a = (unsigned char)(((unsigned)cb.a * (unsigned)ib) >> 8);
-
+    ca *= fade;
+    cb *= fade;
     sRenderQuad *rec = m_quads;
-    Vector *src = ring + 3;
-    int k = 24;
-    do {
-        rec->v[0].pos = src[-2];          // outer, angle k
-        rec->v[1].pos = src[0];           // outer, angle k+1
-        rec->v[2].pos = src[-3];          // inner, angle k
-        rec->v[3].pos = src[-1];          // inner, angle k+1
+    for (int k = 0; k < 24; k++, rec++) {
+        rec->v[0].pos = ring[k * 2 + 1];
+        rec->v[1].pos = ring[k * 2 + 3];
+        rec->v[2].pos = ring[k * 2];
+        rec->v[3].pos = ring[k * 2 + 2];
         rec->m_material = material;
         for (int j = 0; j < 4; j++)
             rec->v[j].colour = (j & 2) ? ca : cb;
         int z = gpRenderer->GetZOrder(&rec->v[0].pos);
         gpRenderer->device->DrawBatch(3, 0, rec, z);
-        src += 2;
-        rec++;
-        k--;
-    } while (k != 0);
+    }
 }
+
 // --- cExplosionScreenFlash (thin overlay-driver) ---
 
 // cExplosionScreenFlash::Initialise()  (OG 0x00472e30, 0x13d; PS2 0x002ee770) -- grab the full-screen flash

@@ -158,7 +158,33 @@ struct cRegisterWaterFall : cClassRegistration {
 // ShutDownObject (PS2 0x328a00): a heap-allocated cParticle* array @+0xf8 with its live count @+0xfc
 // (each particle returned to gParticleManager, then the array freed through cMemorySystem), and one
 // texture handle @+0x100.
-struct sInitSteamPoint;
+#include "InitCObject.h"
+#include "RGBA.h"
+// The init record. Layout from the constructor (PS2 0x00327ea0 copies it to +0x58..+0xf7 of the object) and
+// cThrusterMobile::InitialiseObject 0x00451d80, whose frame it fills exactly. Member names [inferred] from the
+// constructor's arithmetic.
+struct sInitSteamPoint : sInitCObject {
+    Vector     m_pos;            // +0x34
+    Quaternion m_ori;            // +0x40
+    cRGBA      m_colour;         // +0x50
+    float      m_life;           // +0x54  seconds
+    float      m_spreadRate;     // +0x58
+    float      m_spread;         // +0x5c
+    float      m_size;           // +0x60
+    float      m_rise;           // +0x64
+    float      m_density;        // +0x68  16 particles per unit
+    float      m_emitSpeed;      // +0x6c  cSteamPoint::m_emitSpeed
+    float      m_f70;            // +0x70  meaning unknown
+    float      m_opacity;        // +0x74
+    String24   m_attachName;     // +0x78  cSteamPoint::m_attachName
+    Vector     m_attachOffset;   // +0x90
+    int        m_enabled;        // +0x9c
+
+    // [inferred]
+    sInitSteamPoint(const cObjectControl &control, const String24 &name, const String24 &owner)
+        : sInitCObject(control, name, owner) {}
+};
+typedef char _chk_sInitSteamPoint_size[(sizeof(sInitSteamPoint) == 0xa0) ? 1 : -1];
 
 // The renderer batch-vtable view moved to the shared spine header: a binary-wide scan found the
 // same three slots vcalled from at least 10 TUs, so it is no longer private to this one.

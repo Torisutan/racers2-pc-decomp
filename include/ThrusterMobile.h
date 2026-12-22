@@ -3,15 +3,16 @@
 
 #include <stddef.h>      // offsetof (layout guards)
 #include "InitGeneralMobile.h"   // sInitGeneralMobile (0xf0) -- sInitThrusterMobile's base
+#include "RGBA.h"
 #include "GenMobile.h"   // cGeneralMobile spine -- the real base teardown (PC 0x004bcef0, PS2 0x00303760)
 
 // Thruster Mobile.cpp — cThrusterMobile object-registry factory (PS2 twin Thruster Mobile.cpp / cRegisterThrusterMobile). cRegisterThrusterMobile::MakeGameObj
 // correlated to the PS2 factory by unique object size 0x19c. Backend base.
 // The last four words are copied into the object by its constructor. Field names [inferred].
 struct sInitThrusterMobile : sInitGeneralMobile {
-    unsigned int thrusterFlareColour;   // +0xf0  packed R, G, B, A
-    unsigned int steamColour;           // +0xf4
-    unsigned int flareColour;           // +0xf8
+    cRGBA        thrusterFlareColour;   // +0xf0
+    cRGBA        steamColour;           // +0xf4
+    cRGBA        flareColour;           // +0xf8
     int          flareKind;             // +0xfc  which flare texture
 };
 typedef char _chk_sInitThrusterMobile_size[(sizeof(sInitThrusterMobile) == 0x100) ? 1 : -1];
@@ -22,19 +23,20 @@ typedef char _chk_sInitThrusterMobile_size[(sizeof(sInitThrusterMobile) == 0x100
 //                                              then tail-jmp ~cGeneralMobile 0x004bcea0
 //   ??_GcThrusterMobile@@UAEPAXI@Z 0x00451d40  scalar deleting dtor (UNTRACKED before this conversion)
 //   [adjustor{88}] thunk           0x00452350  `83 e9 58` + `e9` JMP 0x00451d40 = @88@__dt__15cThrusterMobileFv
+struct cSteamPoint;   // Waterfalls.h
 struct cThrusterMobile : cGeneralMobile {
     // Own data (2026-12-04). The two thruster effects are cObjects: PS2 ShutDownObject__15cThrusterMobileFv
     // vcalls their slot 7 (ShutDownObject) then deletes them through slot 0. Names [inferred]. Size 0x19c.
     int      m_markersPlaced;    // +0x180  cleared by the constructor
-    cObject *m_thrusterA;        // +0x184
-    cObject *m_thrusterB;        // +0x188  (torn down first)
-    unsigned int m_thrusterFlareColour;   // +0x18c  the four words of sInitThrusterMobile
-    unsigned int m_steamColour;           // +0x190
-    unsigned int m_flareColour;           // +0x194
+    cSteamPoint *m_thrusterA;    // +0x184
+    cSteamPoint *m_thrusterB;    // +0x188  (torn down first)
+    cRGBA    m_thrusterFlareColour;       // +0x18c  the four words of sInitThrusterMobile
+    cRGBA    m_steamColour;               // +0x190
+    cRGBA    m_flareColour;               // +0x194
     int          m_flareKind;             // +0x198
     cThrusterMobile(sInitThrusterMobile &init);   // 0x00451cd0
     void ShutDownObject();       // 0x004520d0 (PS2 ShutDownObject__15cThrusterMobileFv, slot 7)
-    void InitialiseObject();     // 0x00451d80 (slot 4) [declared-only; see status.json]
+    void InitialiseObject();     // 0x00451d80 (slot 4) 
     int  GetEffectPosition(Vector &position, char *name);   // 0x00452110 (PS2 0x00355980)
     virtual ~cThrusterMobile();  // 0x00451d60 (+ ??_G 0x00451d40 + adjustor thunk 0x00452350)
 };

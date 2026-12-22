@@ -257,6 +257,25 @@ int cWeaponIcespikes::PreventCollisionImpulse(cCollisionInfo *info)
     return 0;
 }
 
+// ShatterSpike's three spreads and its two +/-k draws. The binary has the constants in .rdata; names and the two
+// helpers are [inferred].
+static const float ShardJitter = 0.2f;    // 0x00533754
+static const float ShardSpeed = 3.0f;     // 0x00533758
+static const float ShardSpin = 0.08f;     // 0x0053375c
+static inline float Jitter(const float &k)
+{
+    cRandomWrapper *w = cRandomWrapper::GetRandomWrapper();
+    float range = k;
+    if (w->m_randomEnabled == 0)
+        return 0.0f;
+    return 2.0f * (w->a0.rand() * range) - range;
+}
+static inline float Spread(const float &k, float scale)
+{
+    cRandomWrapper *w = cRandomWrapper::GetRandomWrapper();
+    float range = k * scale;
+    return w->m_randomEnabled == 0 ? 0.0f : 2.0f * w->a0.GetScaledRand(range) - range;
+}
 // cWeaponIcespikes::ShatterSpike()  (OG 0x00486700, 0x314; PS2 ShatterSpike__16cWeaponIcespikesFv 0x363ce0)
 // -- body-confirmed. Break the spike into its 16 shards and scatter them.
 //
@@ -271,14 +290,11 @@ void cWeaponIcespikes::ShatterSpike()
     timer = 0;
     SleepWeaponCollision();
 
-    for (int n = 0; n < 0x10; n++) {
-        sIceShard *shard = &m_shards[n];
-        Vector *shape = m_ShardPositions[n];
-        Vector *centre = &shard->m_centre;
-        *centre = shape[0];
-        centre->x = m_spikePos.x + centre->x;
-        centre->y = m_spikePos.y + centre->y;
-        centre->z = m_spikePos.z + centre->z;
+    sIceShard *shard = m_shards;
+    Vector *shape = m_ShardPositions[0];
+    for (int n = 0; n < 16; n++, shard++, shape += 4) {
+        shard->m_centre = shape[0];
+        shard->m_centre += m_spikePos;
         for (int i = 0; i < 3; i++) {
             Vector c;
             switch (i) {
@@ -292,17 +308,16 @@ void cWeaponIcespikes::ShatterSpike()
                 c = shape[0];
                 break;
             }
-            c.x = c.x + RandJitter(0.2f);
-            c.y = c.y + RandJitter(0.2f);
-            c.z = c.z + RandJitter(0.2f);
-            shard->m_triangle.v[i].pos.x = c.x + m_spikePos.x;
-            shard->m_triangle.v[i].pos.y = c.y + m_spikePos.y;
-            shard->m_triangle.v[i].pos.z = c.z + m_spikePos.z;
+            c.x += Jitter(ShardJitter);
+            c.y += Jitter(ShardJitter);
+            c.z += Jitter(ShardJitter);
+            c += m_spikePos;
+            shard->m_triangle.v[i].pos = c;
         }
-        shard->m_velocity.x = RandSigned(3.0f);
-        shard->m_velocity.y = RandSigned(6.0f);
-        shard->m_velocity.z = RandSigned(3.0f);
-        float a = RandSigned(0.08f);
+        shard->m_velocity.x = Spread(ShardSpeed, 1.0f);
+        shard->m_velocity.y = Spread(ShardSpeed, 2.0f);
+        shard->m_velocity.z = Spread(ShardSpeed, 1.0f);
+        float a = Spread(ShardSpin, 1.0f);
         shard->m_spinSin = sinf(a);
         shard->m_spinCos = cosf(a);
     }
