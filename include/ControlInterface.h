@@ -18,10 +18,13 @@ struct cInputDevice;
 // GetTime's stores: raw clock sec/usec, elapsed sec/usec since the recorded start, total ticks, elapsed ticks.
 // Both platforms zero all six words in order before every GetTime call (PC 0x004b8520, PS2 0x0021d8d0),
 // i.e. an inline zeroing default ctor.
-struct cPhysicsTimeInfo {
-    cPhysicsTimeInfo() : m_sec(0), m_usec(0), m_elapsedSec(0), m_elapsedUsec(0), m_ticks(0), m_elapsedTicks(0) {}
+// Whole seconds and microseconds. Name [inferred]: GetTime 0x004b8460 copies the pair as one object.
+struct sPhysicsTime {
+    unsigned int m_sec;    // +0x00
+    unsigned int m_usec;   // +0x04  compared unsigned at 0x004b8fd1
+    sPhysicsTime() : m_sec(0), m_usec(0) {}
     // Borrows whole seconds from m_sec while m_usec is negative. [inferred], always inlined
-    cPhysicsTimeInfo &operator-=(const cPhysicsTimeInfo &other)
+    sPhysicsTime &operator-=(const sPhysicsTime &other)
     {
         m_usec -= other.m_usec;
         while (m_usec & 0x80000000) {
@@ -31,12 +34,23 @@ struct cPhysicsTimeInfo {
         m_sec -= other.m_sec;
         return *this;
     }
-    int m_sec;            // +0x00
-    int m_usec;           // +0x04
-    int m_elapsedSec;     // +0x08
-    int m_elapsedUsec;    // +0x0c
-    int m_ticks;          // +0x10
-    int m_elapsedTicks;   // +0x14
+    // Carries whole seconds over. [inferred], in place in SetPaused 0x004b8fc2
+    sPhysicsTime &operator+=(const sPhysicsTime &other)
+    {
+        m_usec += other.m_usec;
+        while (m_usec >= 1000000) {
+            m_usec -= 1000000;
+            m_sec++;
+        }
+        m_sec += other.m_sec;
+        return *this;
+    }
+};
+struct cPhysicsTimeInfo : sPhysicsTime {
+    cPhysicsTimeInfo() : m_ticks(0), m_elapsedTicks(0) {}
+    sPhysicsTime m_elapsed;    // +0x08
+    int m_ticks;               // +0x10
+    int m_elapsedTicks;        // +0x14
 };
 
 struct cControlInterface {
@@ -46,12 +60,16 @@ struct cControlInterface {
     // timer (roles below); collapsing that alias in 2026-07-30 confirmed the two are one object -- its
     // three timing methods 0x4b8460/0x4b8520/0x4b8570 sit inside this class's 0x4b7c50-0x4b9280 cluster.
     // Those methods are still DEFINED there, against a local cRandSeedView, not here.
-    int             field4;      // +0x04  last captured or loaded sample cell; -1 before the first poll
+    // The volatile members are the ones the poll thread shares (cController::state too). Retail reads field4 anew for every use
+    // (0x004b85cc, 0x004b85d3, 0x004b85fd in PollInputDevices) and loads field64 before each compare, while the plain field68
+    // is compared in memory (0x004b83ec in ReadController). field18 rests on less: in Restart the load of the controller count
+    // at 0x004b7cad does not move in front of the store to it.
+    volatile int    field4;      // +0x04  last captured or loaded sample cell; -1 before the first poll
     unsigned        field8;      // +0x08  timing: tick scale (ticks per second)
     unsigned        fieldC;      // +0x0c  timing: seed divisor (Seed() = ticks / this / +1)
     int             count;       // +0x10
     int             field14;     // +0x14
-    int             field18;     // +0x18  current physics tick for the reader
+    volatile int    field18;     // +0x18  current physics tick for the reader
     int             field1c;     // +0x1c  input delay in cells for network reads
     float           field20;     // +0x20  frame scale: PollInputDevice reads it and the next one as floats
     float           field24;     // +0x24  frame scale
@@ -61,13 +79,12 @@ struct cControlInterface {
     // and GetDevice(0, 2) here each poll; PollInputDevice reads them as the key-1 / key-2 devices. Not controllers.
     cInputDevice   *m_device1;   // +0x5c
     cInputDevice   *m_device2;   // +0x60
-    int             field64;     // +0x64  timing: 1 = report the frozen snapshot instead of live elapsed
+    volatile int    field64;     // +0x64  timing: 1 = report the frozen snapshot instead of live elapsed
     int             field68;     // +0x68  (Pause Mode stores 0 / the mirror flag)
     // +0x6c..+0x83 [inferred name]: the GetTime snapshot SetPaused(1) takes (PC 0x004b8f40 passes this+0x6c to
     // GetTime); GetTime reports its elapsed fields while field64 == 1, SetPaused(0) moves the start by the pause.
     cPhysicsTimeInfo m_pausedTime;
-    int             field84;     // +0x84  timing: recorded start, seconds
-    unsigned        field88;     // +0x88  timing: recorded start, microseconds (both builds compare it unsigned)
+    sPhysicsTime    m_startTime; // +0x84  timing: recorded start [inferred]
     int             field8c;     // +0x8c
     int             field90;     // +0x90
     int             field94;     // +0x94  timing: recorded start, ticks
@@ -85,7 +102,7 @@ struct cControlInterface {
     // PS2 __ct__17cControlInterfacev 0x00202530; inlined into the start-up code of ControlInterface on PC.
     cControlInterface()
         : field4(-1), field8(0), fieldC(0), count(0), field14(0), field18(0), field20(0.1f), field24(0.1f), field28(2),
-          field64(0), field68(0), field84(0), field88(0), field8c(0), field90(0), field94(0), field98(0)
+          field64(0), field68(0), field8c(0), field90(0), field94(0), field98(0)
     {
         for (int i = 0; i < 12; i++)
             controllers[i] = 0;

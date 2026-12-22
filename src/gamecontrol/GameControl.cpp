@@ -134,7 +134,6 @@ void CinematicDirector_Delete();                          // 0x0045ba70 (cCinema
 #include "InputManager.h"   // g_inputManager @0x00549e80 (cInputManager: Reset/Initialise/GetDevice virtuals)
                             // this TU's former `cGlobalObj549` view
 #include "ControlInterface.h"   // cControlInterface (ReadController 0x004b8250, PS2-attested)   // 0x004b8250
-struct sDWControlData { char a; char b; short c; };       // 4-byte input-poll buffer
 
 // cGameManager::DestroyWorld()  (OG 0x00408850, 0xb6 bytes; PS2 0x2b8750) -- tear down the loaded world: end the
 // text boxes, shut down + delete the world object (@+0xdc), free the trigger/cinematic singletons, destroy the
@@ -157,10 +156,7 @@ void cGameManager::DestroyWorld()
     DestroyEverPresentThings(0);
     m_worldIndex = -1;
     g_inputManager->Reset(0);
-    sDWControlData cd;
-    cd.c = 0;
-    cd.a = 0;
-    cd.b = 0;
+    cControlData cd;
     g_controlInterface->ReadController(this, &cd, 0, 1);
     cSoundInterface::GetSoundSystem(1)->UpdateSoundSystem(-1);
     cSoundInterface::GetSoundSystem(1)->FlushCache(0);

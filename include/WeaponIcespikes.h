@@ -69,8 +69,17 @@ struct cWeaponIcespikes : cLegoWeapon {
     void  Render();
     int   UpdateObject(float dt);      // 0x00486080 (PS2 UpdateObject__16cWeaponIcespikesFf 0x003634f0)
 
-    static int m_shardPositionsReady;  // 0x005740a0  the first InitialiseObject 0x00485d40 fills the shard
-                                       // table and sets it [inferred name]
+    static int m_PositionsSet;         // 0x005740a0  the first InitialiseObject 0x00485d40 fills the shard table and sets it
+    static const float m_RiseTime;         // 0x0053373c
+    static const float m_HoldTime;         // 0x00533740
+    static const float m_MeltTime;         // 0x00533744
+    static const float m_ShatterTime;      // 0x00533748
+    static const float m_MaxHeight;        // 0x0053374c
+    static const float m_FudgeVertical;    // 0x00533750  how far the stump sinks in
+    static const float m_ShardSizeRandom;  // 0x00533754
+    static const float m_ShardVelMax;      // 0x00533758
+    static const float m_ShardMaxRot;      // 0x0053375c
+    static const float m_ShardBaseRadius;  // 0x00533760
     int        m_texture;              // +0x194  icecrystal.tga
     sIceShard  m_shards[16];           // +0x198  (16 x 0x84)
     float      m_height;               // +0x9d8  spike height above m_basePos: grows, holds, shrinks [inferred]

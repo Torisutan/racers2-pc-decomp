@@ -112,8 +112,7 @@ struct cSecondaryManager : cObject {
     int  m_numScreenReses;       // +0x4bc its count (cap 50); cMenuManager::CreateMenu case 0x0a reads it
                                  //        as the slider's entry count (<= 1 skips the slider)
     int  m_i4c0;                 // +0x4c0 ctor 0 [meaning unidentified; int vs float unknown]
-    int  m_i4c4;                 // +0x4c4 ctor 0
-    int  m_i4c8;                 // +0x4c8 ctor 0
+    int  m_i4c4[2];              // +0x4c4 the ctor clears the pair in a loop of its own (0x00427041, 0x0042704c)
     int  m_keyboardLayout;       // +0x4cc column of the key label table, set by FindKeyboardLayoutType [name inferred]
     void *m_languageBlock;       // +0x4d0 allocated localisation block
     int   m_languageStrings[9];  // +0x4d4 per-language string handles (end = 0x4f8 = GetObjectSize)

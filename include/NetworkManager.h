@@ -63,6 +63,8 @@ struct cNetworkSessionDescription {     // 0x8c, GetSessions 0x004b25cf.. (Netwo
 
 // One controller frame on the wire (type -100, 0x10 B). [inferred]
 struct sNetworkControlMessage {
+    sNetworkControlMessage() : type(-100) {}
+
     int          type;                 // +0x00
     int          gameId;               // +0x04 whose controller
     cControlData data;                 // +0x08
@@ -129,6 +131,15 @@ struct cNetPlayerRecord {                 // 0x250, POD (no ctor/dtor); layout: 
     volatile int  receivedCursor;         // +0x24c wraps at 0x40
 
     // [inferred], always inlined
+    unsigned int GetNewestSentFrame()
+    {
+        unsigned int newest = 0;
+        for (unsigned int i = 0x40; i-- > 0;) {
+            if (sentFrames[i] > newest && sentFrames[i] != -1)
+                newest = sentFrames[i];
+        }
+        return newest;
+    }
     void AddReceivedFrame(unsigned int frame)
     {
         receivedFrames[receivedCursor] = frame;

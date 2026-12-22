@@ -71,10 +71,6 @@ float cCar::GetBrakeTorqueMagnitude(float f)
 int cCar::DetachWheels()
 {
     cControlData controls;
-    for (int i = 0; i < 2; ++i)
-        controls.m_axis[i] = 0;
-    controls.m_buttons[0] = 0;
-    controls.m_buttons[1] = 0;
     g_controlInterface->ReadController(this, &controls, 0, 0);
 
     if (controls.m_buttons[1] & 8) {

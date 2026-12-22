@@ -9,7 +9,7 @@
 // cController struct (sizeof 0x17c, from the ctor 0x4b7b80):
 //   +0x00 int   state (=1)            +0x04 void* p4            +0x08 void* p8
 //   +0x0c void* dataBuffer ("Controller Data", 0x10000 bytes, alloc'd when deviceId!=0)
-//   +0x10 u8 f10  +0x11 u8 f11  +0x12 u16 f12
+//   +0x10 cControlData sample
 //   +0x14 int   mapCount
 //   +0x18 cControllerMapper mappings[14]   (24B each; ctor seeds 14 with {3,0,1,0,6,0})
 //   +0x168 int f168  +0x16c int mapMax(=-1)  +0x170 int deviceId  +0x174 int isNull  +0x178 int f178
@@ -23,18 +23,12 @@
 
 // cController — one input device's mapping table + captured data buffer.
 struct cController {
-    int             state;        // +0x00
+    volatile int    state;        // +0x00  volatile: SaveControlData 0x004b9126 loads it before the compare, and the ctor stores
+                                  //        it before it prepares the zero for the other members
     void           *p4;           // +0x04
     void           *p8;           // +0x08
     cControlData   *dataBuffer;   // +0x0c  0x4000 samples (0x10000 B), indexed & 0x3fff (typed 16.12.2026, was void *)
-    union {
-        cControlData sample;      // +0x10, four-byte inline controller sample
-        struct {
-            unsigned char f10;    // +0x10
-            unsigned char f11;    // +0x11
-            unsigned short f12;   // +0x12
-        };
-    };
+    cControlData    sample;       // +0x10  the controller's own frame
     int             mapCount;     // +0x14
     cControllerMapper mappings[14]; // +0x18
     int             f168;         // +0x168

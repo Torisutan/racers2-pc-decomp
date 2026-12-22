@@ -36,21 +36,6 @@ unsigned int SecKeyboardMappings[11] = { 203, 205, 200, 208, 28, 1, 80, 72, 75, 
 #include "InputManager.h"   // g_inputManager @0x00549e80 -- GetDevice (virtual slot 4)
 #include "ControlGeneric.h"   // cController (GetController result; isNull @+0x174)
 
-// 4-byte raw read buffer filled by the control interface, then processed into each controller's edge data.
-// NOTE: g_inputMgr is actually the cObject* the controls read into (PS2 uVar2); cControlReader::ReadData is
-// cControlInterface::ReadController (FUN_004b8250); g_controlInterface is the cControlInterface* @0x54a330.
-struct cInputDevice;                                          // the cObject* @0x554470
-struct sCtrlReadBuf { char b0; char b1; short w2; };
-// cControlReader is the cControlInterface @0x54a330 (only the methods this TU calls are modelled).
-struct cControlReader {
-    void  ReadData(cInputDevice *dev, sCtrlReadBuf *buf, int i, int notThree);  // ReadController FUN_004b8250
-    void  AssignControls(void *owner, int mode, int a, int b);                  // FUN_004b8040
-    cController *GetController(void *owner, int mode, int createFlag, int deviceId);   // FUN_004b7f60 (PS2: returns the __ct__11cControllerFi object)
-    void  AddNewMapping(void *owner, int mode, const cControllerMapper &m);     // FUN_004b8220
-};
-// 0x0054a330 is ONE object; this TU's `cControlReader` view is kept (it models only the slots/fields this
-// consumer uses) but now reaches the canonical global by cast -- a cast-only view adds no symbol.
-struct cControlInterface;
 // sEdgeControlData::CalculateEdgeValues (reconstructed in ControlGeneric.cpp) folds a raw frame into edge data.
 #include "EdgeControlData.h"   // sEdgeControlData spine (shared with ControlGeneric.h); oracle CalculateEdgeValues(cControlData&)
 #include "GameControl.h"
@@ -79,7 +64,7 @@ void *cSecondaryControls::GetEdgeControlData(int n)
 int cSecondaryControls::AnyControllerActivity()
 {
     int i = 0;
-    unsigned *p = &m_edge[0].buttonEdge;           // walk anchored on +0x08: analogEdge = p[2]
+    int *p = &m_edge[0].buttonEdge;           // walk anchored on +0x08: analogEdge = p[2]
     for (; i < 4; i++, p += 4) {
         if (IsControllerActive(i)) {
             if (p[2] != 0 || *p != 0)
@@ -107,18 +92,15 @@ unsigned int cSecondaryControls::GetPauseButton(int deviceType) const
 // into that controller's edge data (this + i*0x10 + 4); controller 3's value is also cached at this+0x44.
 void cSecondaryControls::ReadSecondaryControllerData(unsigned int mask)
 {
-    cInputDevice *dev = (cInputDevice *)gTheGameManager.m_secondaryMgr;
+    cSecondaryManager *dev = gTheGameManager.m_secondaryMgr;
     for (int i = 0; i < 4; i++) {
         if (mask & (1 << i)) {
             if (IsControllerActive(i)) {
-                sCtrlReadBuf buf;
-                buf.w2 = 0;
-                buf.b0 = 0;
-                buf.b1 = 0;
-                ((cControlReader *)g_controlInterface)->ReadData(dev, &buf, i, i != 3);
-                m_edge[i].CalculateEdgeValues(*(cControlData *)&buf);
+                cControlData data;
+                g_controlInterface->ReadController(dev, &data, i, i != 3);
+                m_edge[i].CalculateEdgeValues(data);
                 if (i == 3)
-                    m_ctrl3Raw = *(int *)&buf;
+                    m_ctrl3Raw = data;
             }
         }
     }
@@ -153,7 +135,7 @@ unsigned int cSecondaryControls::ReadButtons()
 // scheduling divergence). cObj = *(cObject**)0x554470 (PS2 uVar2). Backend base.
 void cSecondaryControls::Initialise()
 {
-    cInputDevice *cObj = (cInputDevice *)gTheGameManager.m_secondaryMgr;
+    cSecondaryManager *cObj = gTheGameManager.m_secondaryMgr;
 
     if (g_inputManager->GetDevice(0, 3))  SetControllerActive(0);
     if (g_inputManager->GetDevice(1, 3))  SetControllerActive(1);
@@ -164,11 +146,11 @@ void cSecondaryControls::Initialise()
             continue;
 
         if (i != 3) {
-            ((cControlReader *)g_controlInterface)->AssignControls(cObj, i, 0, 0);
-            cController *ctrl = ((cControlReader *)g_controlInterface)->GetController(cObj, i, 0, 1);
+            g_controlInterface->AssignControls(cObj, i, 0, 0);
+            cController *ctrl = g_controlInterface->GetController(cObj, (void *)i, 0, 1);
             ctrl->isNull = 1;
         } else {
-            ((cControlReader *)g_controlInterface)->AssignControls(cObj, 3, 1, 0);
+            g_controlInterface->AssignControls(cObj, 3, 1, 0);
         }
 
         switch (i) {
@@ -189,7 +171,7 @@ void cSecondaryControls::Initialise()
                     mapper.c = 6;
                     mapper.d = SecJoystickMappings[n - 2];
                 }
-                ((cControlReader *)g_controlInterface)->AddNewMapping(cObj, i, mapper);
+                g_controlInterface->AddNewMapping(cObj, i, mapper);
             }
             break;
         }
@@ -200,7 +182,7 @@ void cSecondaryControls::Initialise()
             mapper.c = 6;
             for (int n = 0; n < 11; n++) {
                 if (n < 4) {
-                    mapper.type = ((n & 1) != 0) + 1;
+                    mapper.type = (n & 1) ? 2 : 1;
                     mapper.a = (n & 2) != 0;
                     mapper.d = SecKeyboardMappings[n];
                 } else {
@@ -208,12 +190,12 @@ void cSecondaryControls::Initialise()
                     mapper.a = n - 4;
                     mapper.d = SecKeyboardMappings[n];
                 }
-                ((cControlReader *)g_controlInterface)->AddNewMapping(cObj, 2, mapper);
+                g_controlInterface->AddNewMapping(cObj, 2, mapper);
             }
             mapper.type = 3;
             mapper.a = 9;
             mapper.d = 1;
-            ((cControlReader *)g_controlInterface)->AddNewMapping(cObj, 2, mapper);
+            g_controlInterface->AddNewMapping(cObj, 2, mapper);
             break;
         }
         case 3: {
@@ -232,7 +214,7 @@ void cSecondaryControls::Initialise()
                     mapper.c = 6;
                     mapper.d = n - 2;
                 }
-                ((cControlReader *)g_controlInterface)->AddNewMapping(cObj, 3, mapper);
+                g_controlInterface->AddNewMapping(cObj, 3, mapper);
             }
             break;
         }
@@ -258,8 +240,7 @@ int cSecondaryControls::KeyboardPauseButtonPressed()
     if (IsControllerActive(2) == 0)
         return 0;
     ReadSecondaryControllerData(4);
-    // The PC body reads the signed first byte of the +0x28 button-edge mask, then applies the keyboard
-    // pause bit. The typed byte view is in sEdgeControlData; the unsigned mask mirrors the decompiled
-    // expression. SP5 still emits a low-byte load here, so this row remains an unaccepted source floor.
-    return ((int)m_edge[2].buttonEdgeByte0 & 0x40u) >> 6;
+    if (m_edge[2].buttonEdge & 0x40)
+        return 1;
+    return 0;
 }

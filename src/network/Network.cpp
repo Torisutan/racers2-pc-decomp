@@ -672,6 +672,20 @@ void cNetworkManager::ReceiveControlData(sNetworkControlMessage *msg, int sender
     }
 }
 
+// Answers RequestControlData with the frame asked for, if it exists yet. (OG 0x004f4600)
+void cNetworkManager::SendRequestedControlData(int *msg, int sender)
+{
+    sNetworkControlMessage reply;
+    unsigned int tracker;
+    if (GetLocalPlayerRecord()->GetNewestSentFrame() >= msg[1]) {
+        reply.frame = msg[1];
+        cController *controller = GetLocalPlayerRecord()->controller;
+        reply.data = *(const cControlData *)controller->GetData(msg[1]);
+        reply.gameId = GetLocalPlayerGameID();
+        TransmitMessage((unsigned char *)&reply, sizeof(reply), 2, sender, tracker);
+    }
+}
+
 // cNetworkManager::IsFrameAvailable(cController*, unsigned int)  (OG 0x004f46a0, 0x6c; vtable slot 30)
 // PS2: a `return 1` stub. Has `frame` arrived from the player owning `controller`? Unknown controllers
 // never block (1); otherwise scan the 64-entry received-frame ring from the top.

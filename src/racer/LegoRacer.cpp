@@ -45,38 +45,30 @@ void cLegoRacer::BeginCutScene()
 // cLegoRacer::EndCutScene() — OG 0x44a4e0. Restore the saved control mode from +0xe0.
 void cLegoRacer::EndCutScene() { m_cameraMode = m_savedCameraMode; }
 
-// cControlData (the 4-byte raw controller frame) is modelled in include/LegoRacer.h since 30.11.2026 --
-// its layout is pinned by the PS2 oracle's cControlData::ClearData.
-
-// cControlData::SetAxis(int, float)  (OG 0x00448750, 0x4a; PS2 0x5c) -- clamp `v` to [-1,1] and store it as
-// a signed byte scaled by 127 at raw[axis + 2].
-//
-// NAME IS ORACLE-ATTESTED AND UNIQUE: LR2.MAP has exactly one `cControlData::SetAxis(int,float)`. Note the
-// oracle files it under **Camera.cpp** while this PC address sits inside the cLegoRacer cluster -- the usual
-// COMDAT split, where position identifies the TU that emitted the copy, not the class. It is banked to this
-// file because the bracketing rows (cLegoRacer's ctor at 0x004484b0 and GetObjectSize at 0x004487a0) are
-// both owned here, i.e. audited BY ADDRESS.
-//
-// THE CONSTANTS SAY WHAT IT IS: 0x0052f2d4 = -1.0f, 0x0052f2d0 = +1.0f, 0x00531934 = 127.0f -- a clamp to
-// the unit interval scaled into a signed byte, which is exactly an analog-axis frame value. Corroborated by
-// the call sites: 0x00448547 passes `lea edi,[ebp+0xb0]` as the receiver, and cLegoRacer::GetControlData(0)
-// returns `this + 0xb0`, so the object really is the racer's control block. Ten call sites image-wide.
-//
-// SIZE 0x4a RE-DERIVED: `c2 08 00` at 0x00448797 -- `ret 8` = TWO stack arguments (int + float), matching
-// the attested signature -- then six 0x90 up to cLegoRacer::GetObjectSize at 0x004487a0.
-//
-// The float->int conversion is a `call __ftol` (0x0051a038), i.e. the plain `(char)` cast; this TU is not
-// built with /QIfist, so no bare `fistp` appears. Both clamp arms are `fstp st(0)` + `fld <const>` -- the
-// compiler discarding the loaded value and reloading the bound, which is what a plain assignment emits.
-void cControlData::SetAxis(int axis, float v)
+// cLegoRacer::cLegoRacer(sInitLegoRacer *)  (OG 0x004484b0, 0x293 bytes; PS2 0x002887e0) -- the real AI object's name
+// replaces "cINVALIDAIObject" when the race registers one.
+cLegoRacer::cLegoRacer(sInitLegoRacer *init)
+    : cObject(9, init, 0), m_playerSlot(init->playerIndex), m_networkPlayerId(init->unk38), m_i64(init->racerKind),
+      m_racerControl(init->control), m_raceResult(init->control), m_f70(0.0f), m_f74(init->upgrades[0]),
+      m_f78(init->upgrades[1]), m_cornerSpeedBias(init->upgrades[2]), m_i80(1), m_fadeCamera(0), m_aiSupervisor(0),
+      m_obj8c(0), m_camera(init->camera), m_camOneShot(0), m_flags(0), m_gripLoss(0.0f), m_checkPointInfo(0),
+      m_startLinePower(0.0f), m_driveAndBrakeScale(1.0f), m_seatOffset(0.0f, 0.0f, 0.0f),
+      m_seatOrient(Vector(0.0f, 0.0f, 0.0f), 1.0f), m_position(0.0f, 0.0f, 0.0f),
+      m_orientation(Vector(0.0f, 0.0f, 0.0f), 1.0f), m_rage(0.0f), m_rageStrength(0.0f), m_rageRequest(0.0f),
+      m_shieldTexture(-1), m_cutCamState(1), m_cutCamCounter(0), m_forcedTexture(-1, -1, 0x0f, 3)
 {
-    if (v < -1.0f)
-        v = -1.0f;
-    else if (v > 1.0f)
-        v = 1.0f;
-
-    m_axis[axis] = (char)(v * 127.0f);
+    m_seatOrient.Normalise();
+    m_i60 = (m_playerSlot + 8) << 7;
+    {
+        String24 aiName("cINVALIDAIObject");
+        m_aiName = aiName;
+    }
+    for (int i = 0; i < 6; i++)
+        m_sounds[i] = 0;
 }
+
+// cControlData::SetAxis(int, float)  (OG 0x00448750, 0x4a; PS2 0x002091b0): header inline in ControlData.h; the constructor
+// above calls it, so this file keeps the copy.
 
 // cLegoRacer::GetControlData(int) — OG 0x44a4f0. Pick the primary control block: +0xb0 unless (edge==0 and
 // the control mode@+0x68 is neither 1 nor 3), in which case +0xc4.
@@ -85,9 +77,9 @@ cControlData *cLegoRacer::GetControlData(int edge)
     if (edge == 0) {
         int mode = m_racerControl;
         if (mode != 1 && mode != 3)
-            return &m_controls[1].m_raw;
+            return &m_aiControl;
     }
-    return &m_controls[0].m_raw;
+    return &m_playerControl;
 }
 
 // cLegoRacer::GetEdgeControlData(int) — OG 0x44a520. Same selection, edge blocks @+0xb4 / +0xc8.
@@ -98,9 +90,9 @@ cControlData *cLegoRacer::GetEdgeControlData(int edge)
     if (edge == 0) {
         int mode = m_racerControl;
         if (mode != 1 && mode != 3)
-            return (cControlData *)&m_controls[1].m_edge;
+            return (cControlData *)&m_aiEdge;
     }
-    return (cControlData *)&m_controls[0].m_edge;
+    return (cControlData *)&m_playerEdge;
 }
 
 // cLegoRacer::FreezePlayer(int) — OG 0x4496a0. Freeze (or unfreeze) the racer's physics via three of its own
@@ -613,41 +605,24 @@ void cLegoRacer::ShutDownObject()
 // cues and uses a different checkpoint-facing branch, retained here from the PC body.
 int cLegoRacer::UpdateObject(float dt)
 {
-    cControlData raw;
-    Vector look;
-    Vector up;
     if (m_racerControl == 1 || m_racerControl == 3) {
-        for (int i = 0; i < 2; i++)
-            raw.SetAxis(i, 0.0f);
-        raw.m_buttons[0] = 0;
-        raw.m_buttons[1] = 0;
+        cControlData raw;
         g_controlInterface->ReadController(this, &raw, 0, 0);
-        m_controls[0].m_edge.CalculateEdgeValues(raw);
-        m_controls[0].m_raw = raw;
+        m_playerEdge.CalculateEdgeValues(raw);
+        m_playerControl = raw;
     } else if (m_raceResult == 1) {
-        for (int i = 0; i < 2; i++)
-            raw.SetAxis(i, 0.0f);
-        raw.m_buttons[0] = 0;
-        raw.m_buttons[1] = 0;
+        cControlData raw;
         g_controlInterface->ReadController(this, &raw, 0, 1);
-        m_controls[0].m_edge.CalculateEdgeValues(raw);
-        m_controls[0].m_raw = raw;
+        m_playerEdge.CalculateEdgeValues(raw);
+        m_playerControl = raw;
     } else {
-        m_controls[0].m_edge.buttons = 0;
-        m_controls[0].m_edge.buttonEdge = 0;
-        m_controls[0].m_edge.analog = 0;
-        m_controls[0].m_edge.analogEdge = 0;
-        raw.ClearData();
-        m_controls[0].m_raw = raw;
+        m_playerEdge.Clear();
+        m_playerControl = cControlData();
     }
 
     if (m_racerControl == 1 || m_racerControl == 3 || m_racerControl == 4) {
-        m_controls[1].m_edge.buttons = 0;
-        m_controls[1].m_edge.buttonEdge = 0;
-        m_controls[1].m_edge.analog = 0;
-        m_controls[1].m_edge.analogEdge = 0;
-        raw.ClearData();
-        m_controls[1].m_raw = raw;
+        m_aiEdge.Clear();
+        m_aiControl = cControlData();
         if (m_ghostCar != 0) {
             if (m_ghostCar->m_mode == 2) {
                 if (m_ghostCar->m_state == 1) {
@@ -659,19 +634,16 @@ int cLegoRacer::UpdateObject(float dt)
                 m_ghostCar->m_samplePos = *GetPosition();
                 m_ghostCar->m_sampleDir = *GetOrientation();
                 m_ghostCar->GenerateGhostDataForFrame();
-                if ((m_checkPointInfo->m_flags & 4) != 0)
+                if (m_checkPointInfo->m_flags & 4)
                     m_ghostCar->GhostLapChecker((m_checkPointInfo->m_flags & 8) != 0);
             }
         }
     } else {
-        for (int i = 0; i < 2; i++)
-            raw.SetAxis(i, 0.0f);
-        raw.m_buttons[0] = 0;
-        raw.m_buttons[1] = 0;
+        cControlData raw;
         cAIObject *ai = (cAIObject *)m_aiSupervisor->GetAIObject(m_mobile);
         raw = ai->m_control;
-        m_controls[1].m_edge.CalculateEdgeValues(raw);
-        m_controls[1].m_raw = raw;
+        m_aiEdge.CalculateEdgeValues(raw);
+        m_aiControl = raw;
     }
 
     UpdateShield();
@@ -703,38 +675,54 @@ int cLegoRacer::UpdateObject(float dt)
     else
         m_flags &= ~0x100;
 
+    if (gRacerSoundTime > 0.0f && this == gRacerSoundOwner) {
+        gRacerSoundTime -= dt;
+        if (gRacerSoundTime <= 0.0f) {
+            gRacerSoundTime = 0.0f;
+            cSoundInterface::GetSoundSystem(1)->CdSetVol(gRacerMusicVolume, gRacerMusicVolume);
+            gRacerMusicVolume = 0.0f;
+            gRacerSoundOwner = 0;
+        }
+    }
+
     if (m_checkPointInfo != 0 && (m_checkPointInfo->m_flags & 1) != 0) {
-        unsigned flags = m_checkPointInfo->m_flags;
+        int crossed = (m_checkPointInfo->m_flags & 4) != 0;
         cLegoAIObject *ai = (cLegoAIObject *)m_aiSupervisor->GetAIObject(m_mobile);
-        ai->m_racerPosition = *GetPosition();
-        ai->m_racerOrientation = *GetOrientation();
+        cGeneralMobile *mobile = m_mobile;
+        const Quaternion &orientation = *mobile->GetQuaternion();
+        ai->m_racerPosition = *mobile->GetPosition();
+        ai->m_racerOrientation = orientation;
         if (ai->m_section != 0) {
             ai->m_prevSection = ai->m_section;
             ai->m_prevSectionNode = ai->m_sectionNode;
-            cMobilePhysics *physics = (cMobilePhysics *)m_mobile;
-            m_aiSupervisor->FindWhereIAm(&ai->m_section, &ai->m_sectionNode,
-                                         *physics->GetPosition());
-            if (ai->m_section != 0 && ai->m_sectionNode < 8) {
-                cAISection::sAINode *node = &ai->m_section->m_nodes[ai->m_sectionNode];
-                Matrix *rotation = physics->GetRotationMat();
-                if (rotation->m[2] * node->dir.x + rotation->m[5] * node->dir.y +
-                    rotation->m[8] * node->dir.z < 0.9f) {
-                    ai->m_racerPosition = node->pos;
-                    ai->m_racerPosition.y += 0.5f;
-                    look.x = 0.0f; look.y = 1.0f; look.z = 0.0f;
-                    up.x = 0.0f; up.y = 0.0f; up.z = 0.0f;
-                    ai->m_racerOrientation.CreateLineOfSightOri(node->dir, look, up, 0);
-                }
+            ai->m_supervisor->FindWhereIAm(&ai->m_section, &ai->m_sectionNode, *ai->m_mobile->GetPosition());
+            Vector forward;
+            ai->m_mobile->GetRotationMat()->GetColumn(2, forward);
+            if (forward.Dot(ai->m_section->m_nodes[ai->m_sectionNode].dir) < 0.9f) {
+                ai->m_racerPosition = ai->m_section->m_nodes[ai->m_sectionNode].pos;
+                ai->m_racerPosition.y += 0.5f;
+                ai->m_racerOrientation.CreateLineOfSightOri(ai->m_section->m_nodes[ai->m_sectionNode].dir,
+                                                            Vector(0.0f, 0.0f, 0.0f), Vector(0.0f, 1.0f, 0.0f), 0);
             }
         }
         ai->m_i238 = 0;
         ai->m_i218 = 1;
-        if (m_racerControl == 1) {
-            if ((flags & 4) != 0) {
-                if (m_checkPointInfo->m_lap == m_checkPointInfo->m_numLaps) return 1;
-                if (m_checkPointInfo->m_numLaps < m_checkPointInfo->m_lap)
+        if (m_racerControl != 1) {
+            if (m_raceResult == 1 && m_checkPointInfo->m_lap > m_checkPointInfo->m_numLaps && crossed)
+                PlaySound(m_checkPointInfo->m_i3c == 1 ? RacerSoundWin : RacerSoundLose);
+        } else {
+            if (crossed) {
+                if (m_checkPointInfo->m_lap == m_checkPointInfo->m_numLaps) {
+                    PlaySound(RacerSoundFinalLap);
                     return 1;
+                }
+                if (m_checkPointInfo->m_lap > m_checkPointInfo->m_numLaps) {
+                    PlaySound(m_checkPointInfo->m_i3c == 1 ? RacerSoundWin : RacerSoundLose);
+                    return 1;
+                }
             }
+            if ((m_checkPointInfo->m_flags & 2) == 0)
+                PlaySound(RacerSoundLap);
         }
     }
     return 1;

@@ -6,13 +6,17 @@
 // sEdgeControlData array (each 0x10 bytes) starting at +0x04. Canonical home for the type (was defined
 // locally in src/control/SecondaryControls.cpp; relocated here 2026-07-21 so cSecondaryManager can call it
 // cross-TU). Method bodies live in SecondaryControls.cpp.
+#include "ControlData.h"       // cControlData
 #include "EdgeControlData.h"   // sEdgeControlData (0x10: buttons / buttonEdge / analog / analogEdge)
 
 struct cSecondaryControls {
     unsigned int     m_activeMask;   // +0x00  (bit n set => controller n active)
     sEdgeControlData m_edge[4];      // +0x04  per-controller decoded frame (ReadSecondaryControllerData fills)
-    int              m_ctrl3Raw;     // +0x44  [inferred] controller 3's raw 4-byte read frame, cached as-is
+    cControlData     m_ctrl3Raw;     // +0x44  [inferred] controller 3's raw frame, cached as-is
 
+    // In place in cSecondaryManager::InitialiseObject 0x00427080, with the edge frames and a call of
+    // cControlData::ClearData 0x00427470 (PS2 inlines it too)
+    cSecondaryControls() : m_activeMask(0) {}
     void  Initialise();                      // FUN_0042af70 (PS2 0x32b0d0) -- detect + seed default mappings
     ~cSecondaryControls() {}   // inline and empty [inferred]: cSecondaryManager::ShutDownObject tests the pointer before each delete
     void  ShutDown();                        // 0x00479030 [declared-only] empty, ICF-folded

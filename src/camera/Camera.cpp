@@ -473,17 +473,14 @@ int cCamera::PointAtObjectFromHost(cAtomPhysics *host, cAtomPhysics *object)
 int cCamera::FlyCamera()
 {
     cControlData data;
-    for (int i = 0; i < 2; i++)
-        data.SetAxis(i, 0.0f);
-    data.m_buttons[0] = 0;
-    data.m_buttons[1] = 0;
     g_controlInterface->ReadController(this, &data, 0, 0);
-    float yaw = data.m_axis[0] * (1.0f / 127.0f) * (1.0f / 64.0f);
-    float pitch = data.m_axis[1] * (1.0f / 127.0f) * (1.0f / 64.0f);
+    float yaw = data.GetAxis(0) * (1.0f / 64.0f);
+    float pitch = data.GetAxis(1) * (1.0f / 64.0f);
     int forwardHeld = data.m_driving.accelerate;
     int backHeld = data.m_driving.brake;
     Matrix *rot = GetRotationMat();
-    Vector forward(rot->m[2], rot->m[5], rot->m[8]);
+    Vector forward;
+    rot->GetColumn(2, forward);
     float speed = 0.0f;
     if (forwardHeld)
         speed = 1.0f;
@@ -495,9 +492,7 @@ int cCamera::FlyCamera()
         m_flySpeed = 0.0f;
     speed *= m_flySpeed;
     Vector pos = *GetPosition();
-    pos.x += forward.x * speed;
-    pos.y += forward.y * speed;
-    pos.z += forward.z * speed;
+    pos.AddScaled(speed, forward);
     SetPosition(pos);
     m_flyAngles.y -= yaw;
     m_flyAngles.x += pitch;

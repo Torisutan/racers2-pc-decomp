@@ -63,6 +63,7 @@ struct cMessageBox {
     cTextString *m_str[2];   // +0x00 / +0x04  the two owned text lines
 
     cMessageBox();   // 0x004239f0  null both slots
+    void Initialise();   // 0x00479030 (PS2 0x00336480), empty
     ~cMessageBox();  // 0x00479030 (PS2 0x00336430; empty on PC, ICF-folded) [declared-only]
     // 0x00423a00 -- Free() both slots back-to-front and null them.
     //

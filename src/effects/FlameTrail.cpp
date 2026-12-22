@@ -145,6 +145,7 @@ void cEffectFlameTrails::RenderDirectly(void *)
     cVertexBuffer *vb = primitive->fc;
     cActiveLights lights;
     int i;
+    Vector v;
 
     cTextureUV uvTop(0.0f, 0.0f);
     cTextureUV uvBottom(0.0f, 0.9f);
@@ -195,7 +196,9 @@ void cEffectFlameTrails::RenderDirectly(void *)
                 vb->SetTextureCoord(0, uvTop);
                 vb->SetNextVertex();
 
-                Vector v(pos.x + side.x, pos.y + height, pos.z + side.z);
+                v.x = pos.x + side.x;
+                v.y = pos.y + height;
+                v.z = pos.z + side.z;
                 vb->SetVector(v);
                 vb->SetColour(colour);
                 vb->SetTextureCoord(0, uvBottom);

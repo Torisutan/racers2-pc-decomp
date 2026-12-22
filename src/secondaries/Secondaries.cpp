@@ -185,49 +185,8 @@ void *operator new(unsigned int n);   // 0x004a4190 (the OG's only allocator; 10
 // vtable slot 2 = CreateResource (PC impl 0x004c1d00 `xor eax,eax; ret 0x18`). The six strings are
 // literals (PS2 holds them as compiler literal symbols @2020/@2023/@2024), not globals.
 
-// cSecondaryControls is the 0x48 object at this+0x78. SecondaryControls.h models only the methods
-// (sizeof there = 4), so this sized view carries the OG layout: 0x44 POD bytes then the +0x44
-// four-byte control frame (sizeof = 0x48). The IN-CLASS ctor is what MSVC /Ob1 inlines into
-// the new-expression: zero 17 dwords (one, then four groups of four in DESCENDING order), then build
-// +0x44. The descending store order inside each group is MSVC's own, and the OG shows it literally.
-struct cSecCtrlNew {
-    int        pod[17];   // +0x00 .. +0x43, all zeroed
-    cControlData controls;      // +0x44
-    cSecCtrlNew() {
-        pod[0] = 0;
-        int *q = &pod[1];
-        for (int i = 0; i < 4; i++) { q[3] = 0; q[2] = 0; q[1] = 0; q[0] = 0; q += 4; }
-        controls.ClearData();
-    }
-};
-
 // The 0x10 object at this+0x7c is the cMouseControl (include/MouseControl.h, 2026-12-04): its inline ctor
 // zeroes the four dwords; MenuItems.cpp reads it as g_secondaryManager->m_mouse.
-
-// The cCamera init block sInitCamera now lives in include/Camera.h (discovery docs/ai/discovery/Camera.md,
-// 2026-12-17). PC layout proven by the copy length + the write map (packet section 3b): 13 dwords
-// (= sizeof sInitCObject) copied into +0x00, then the writes at SP1+0x70..0xa0 fill +0x34..+0x64, and the
-// ctor receives exactly this address (0x004272d0 `lea ecx,[esp+3Ch]` + push).
-// +0x60 is a BITFIELD group: the OG reads the dword at +0x60 BEFORE its first write (first write is
-// 0x004272b1, 0x69 bytes after the read at 0x00427248), masks it with AND F8/F7/EF/9F and OR 80, and
-// stores it back -- so the retail flag byte is (garbage AND 0x08) OR 0x80, NOT provably 0x80. Do not
-// "initialise" it: that changes observed behaviour (TODO T5).
-
-// Sized new-views for the sub-managers. Size + ctor address each come from the OG push/new pair at the
-// site listed in the body below. cLegoCheatDetector needs NO view: LegoCheats.h already lays it out to
-// exactly 0x17c and it has no user-declared ctor (matching the OG, which calls no ctor for it).
-struct cCharBldNew   { cCharBldNew();   char pad[0x27b4]; };   // cCharacterBuilderManager  ctor 0x00463ec0
-struct cCarBldNew    { cCarBldNew();    char pad[0x27e4]; };   // cCarBuilderManager        ctor 0x00467af0
-struct cBgMgrNew     { cBgMgrNew();     char pad[0x3c]; };     // cSecondaryBackGroundManager ctor 0x004267c0
-struct cCircThingNew { cCircThingNew(); char pad[0xac]; };     // cCircularThing            ctor 0x004122d0
-struct cMsgBoxNew    { cMsgBoxNew();    char pad[0x8]; };      // cMessageBox               ctor 0x004239f0
-// cMenuBoxManager (0x28) has NO user-declared ctor in the OG -- the bytes call String24::String24()
-// 0x004a2170 on the object head, i.e. the IMPLICIT default ctor default-constructing a String24 member.
-struct cMenuBoxMgrNew { String24 name; char pad[0x28 - 0x18]; };
-// cCamera is DEFINED by include/Camera.h (this TU includes it) but as a method-only view measuring 92
-// bytes, so the 0x350 allocation needs a separate name. The ctor param type sInitCamera* is the
-// LR2.MAP-attested one (L399).
-struct cCameraNew { cCameraNew(sInitCamera *init); char pad[0x350]; };   // 0x004b9e40, ret 4
 
 void cSecondaryManager::InitialiseObject()
 {
@@ -250,101 +209,38 @@ void cSecondaryManager::InitialiseObject()
     }
 
     // B6 -- new(0x48) at this+0x78, then cSecondaryControls::Initialise 0x0042af70 on the stored value.
-    cSecCtrlNew *ctrl = new cSecCtrlNew;
-    m_controls = (cSecondaryControls *)ctrl;
-    ((cSecondaryControls *)ctrl)->Initialise();
+    m_controls = new cSecondaryControls;
+    m_controls->Initialise();
 
-    // B7 -- new cMouseControl at this+0x7c, then cMouseControl::Initialise (PS2: empty), which ICF folds
-    // into the lone `C3` at 0x00479030 (the ledger row there is cMenuItem::ShutDown -- same bytes). It is a
-    // thiscall whose ECX is already live, which is why the OG has no `mov ecx` before the call.
-    cMouseControl *mouse = new cMouseControl;
-    m_mouse = mouse;
-    mouse->Initialise();
+    m_mouse = new cMouseControl;
+    m_mouse->Initialise();
 
-    // B8..B10 -- the 0x68-byte init block. Storage is a raw buffer because sInitCObject has a
-    // user-declared 3-arg ctor and therefore NO default ctor; the block is deliberately left otherwise
-    // uninitialised (see the +0x60 note above).
-    char initBuf[0x68];
-    sInitCamera *init = (sInitCamera *)initBuf;
-    // The 13-dword `rep movsd` at 0x00427215 is this assignment; the two String24 temporaries for the
-    // ctor arguments are built RIGHT-TO-LEFT by MSVC (0x00553888 first, then "NoName"), then the member
-    // initialisers run in declaration order (ctl, name, owner) -- exactly the OG's two 6-dword copies.
-    sInitCObject initObj(0, "NoName", DAT_553888);
-    init->object = initObj;
-    init->rect.x = 0; init->rect.y = 0; init->rect.w = 0; init->rect.h = 0;
-    Quaternion quatQ;
-    quatQ.x = 0.0f; quatQ.y = 0.0f; quatQ.z = 0.0f; quatQ.w = 1.0f;
-    init->quat = quatQ;
-    Vector posV;
-    posV.x = 0.0f; posV.y = 0.0f; posV.z = 0.0f;
-    init->pos = posV;
-    init->b0_2 = 0;    // AND AL,0F8h
-    init->b3 = 0;      // AND AL,0F7h
-    init->b4 = 0;      // AND AL,0EFh
-    init->b5_6 = 0;    // AND AL,9Fh
-    init->b7 = 1;      // OR  AL,80h
-    init->f64 = 0.01f;
-
-    // B11 -- new(0x350) + cCamera(sInitCamera*) 0x004b9e40, stored at this+0x110. The vcall is cObject
-    // slot 4 (+0x10) of the PRIMARY table 0x00536050 -> 0x004ba1c0 = cCamera::InitialiseObject; the ctor
-    // also installs a SECOND table at this+0x58 (0x00536000) with its own slot numbering -- taking slot 4
-    // of THAT table is the trap. The two field writes below each RE-READ this+0x110 (three loads of the
-    // field in total), so they are spelled through the field, not through the local.
-    cCamera *cam = (cCamera *)new cCameraNew(init);
-    m_camera = cam;
-    ((cObject *)cam)->InitialiseObject();
-    // The OG forms the control-word ADDRESS first (`add eax,8` then `or [eax]`), so it is taken as a local.
-    cObjCtrlSleepQuery *camCtl = (cObjCtrlSleepQuery *)&((cObject *)m_camera)->m_objControl;
-    camCtl->m_flags |= 0x00400000;
+    sInitCObject object(0, String24("NoName"), String24(""));
+    sInitCamera init(object, cRect(0, 0, 0, 0), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f),
+                     Vector(0.0f, 0.0f, 0.0f), 0, 0, 0, 0, 1, 0.01f);
+    m_camera = new cCamera(&init);
+    m_camera->InitialiseObject();
+    m_camera->m_control.SetFlag22(1);
     m_camera->m_affectsWorld = 0;
 
-    // B12 -- 46 CCD files. `mov esi,53ED7Ch` / `cmp esi,53EE34h` bracket the 46-entry path table in
-    // .rdata/.data; each entry gets a 756-byte block from cMemorySystem::GetMemoryHigh into the
-    // this+0x180 array (this+0x180 .. this+0x237). The sFileName is a loop-local (the SAME slot each
-    // iteration, constructed in place by 0x004a2320 ret 4), which is what the packet's arity note is
-    // about: the two pushes (name, 756) belong to GetMemoryHigh (ret 8), NOT to GetMemorySys (ret 0),
-    // and LoadInCarCreationData sees exactly 2 live dwords with the caller popping 8.
-    sBrickCreationWrapper **cc = m_carCreationData;
-    for (int i = 0; i < 46; i = i + 1) {
-        void *blk = cMemorySystem::GetMemorySys()->GetMemoryHigh(756, g_secCcdStore53f974);
-        cc[i] = (sBrickCreationWrapper *)blk;
-        sFileName ccdName(g_defaultCarNames[i]);
-        LoadInCarCreationData(ccdName, (sBrickCreationWrapper *)blk);
+    for (int i = 0; i < 46; i++) {
+        m_carCreationData[i] = (sBrickCreationWrapper *)cMemorySystem::GetMemorySys()->GetMemoryHigh(
+            sizeof(sBrickCreationWrapper), "Secondaries CCD Store");
+        LoadInCarCreationData(sFileName(g_defaultCarNames[i]), m_carCreationData[i]);
     }
 
-    // B13..B17 -- the sub-manager new-chain. Note the OG pushes the NEXT size BEFORE storing the current
-    // result (0x00427377 `push 27E4h` / 0x0042737c `mov [ebx+70h],eax`), which is the scheduler, not the
-    // source order.
-    cCharacterBuilderManager *charBld = (cCharacterBuilderManager *)new cCharBldNew;
-    m_charBuilder = charBld;
-
-    cCarBuilderManager *carBld = (cCarBuilderManager *)new cCarBldNew;
-    m_carBuilder = carBld;
-
-    cSecondaryBackGroundManager *bg = (cSecondaryBackGroundManager *)new cBgMgrNew;
-    m_background = bg;
-    bg->Initialise();                       // 0x004267e0
-
-    cMenuBoxManager *menuBox = (cMenuBoxManager *)new cMenuBoxMgrNew;
-    m_menuBox = menuBox;
-    menuBox->Initialise();                  // 0x00419410
-
-    cCircularThing *circ = (cCircularThing *)new cCircThingNew;
-    m_circularThing = circ;
-    circ->Initialise();                     // 0x00412300
-
-    cMessageBox *msgBox = (cMessageBox *)new cMsgBoxNew;
-    m_messageBox = msgBox;
-    ((cObject *)msgBox)->DontUnlinkMe();    // 0x00479030, second site
-
-    // cLegoCheatDetector: new(0x17c) with NO ctor call, then Clear() inside the non-null arm, then
-    // Initialise() 0x004175d0 UNCONDITIONALLY on the stored value (the OG passes the possibly-null
-    // pointer in ECX). LegoCheats.h attests both addresses; sizeof is already exactly 0x17c there.
-    cLegoCheatDetector *cheats = new cLegoCheatDetector;
-    if (cheats)
-        cheats->Clear();                    // 0x00417630
-    m_cheatDetector = cheats;
-    cheats->Initialise();                   // 0x004175d0 (ECX already live -> no `mov ecx` in the OG)
+    m_charBuilder = new cCharacterBuilderManager;
+    m_carBuilder = new cCarBuilderManager;
+    m_background = new cSecondaryBackGroundManager;
+    m_background->Initialise();
+    m_menuBox = new cMenuBoxManager;
+    m_menuBox->Initialise();
+    m_circularThing = new cCircularThing;
+    m_circularThing->Initialise();
+    m_messageBox = new cMessageBox;
+    m_messageBox->Initialise();
+    m_cheatDetector = new cLegoCheatDetector;
+    m_cheatDetector->Initialise();
 
     BeginLoadGame();                        // 0x00429400
 }
@@ -1474,16 +1370,6 @@ int cSecondaryManager::CopyLoadedDataFromBuffer()
     return gTheGameManager.m_storyMgr->SetLoadedStoryData((sStoryData *)(LoadSaveDataBuffer + 0x1fef));
 }
 
-// cControlData::ClearData (OG 0x00427470; PAL 0x0021ccb0, Control Generic.cpp).
-// The PC copy sits in Secondaries.cpp and is shared by the vehicle AI constructors.
-void cControlData::ClearData()
-{
-    for (int i = 0; i < 2; ++i)
-        m_axis[i] = 0;
-    m_buttons[0] = 0;
-    m_buttons[1] = 0;
-}
-
 #include <string.h>   // strcat
 #include "File.h"
 // cSecondaryManager::BeginLoadGame()  (OG 0x00429400, 0x176 bytes; LR2.MAP name) -- read the saved game file if it is
@@ -1647,7 +1533,8 @@ cSecondaryManager::cSecondaryManager(sInitSecondaryManager *init)
       m_languageBlock(0)
 {
     int i;
-    memset(m_carCreationData, 0, sizeof(m_carCreationData));
+    for (i = 0; i < 46; i++)
+        m_carCreationData[i] = 0;
     for (i = 0; i < 3; i++) {
         m_cameras3D[i] = 0;
         m_camera3DIds[i] = -1;
@@ -1656,14 +1543,15 @@ cSecondaryManager::cSecondaryManager(sInitSecondaryManager *init)
         m_dirLights[i] = 0;
         m_dirLightIds[i] = -1;
     }
-    memset(m_sounds, 0, sizeof(m_sounds));
+    for (i = 0; i < 10; i++)
+        m_sounds[i] = 0;
     m_videoToPlay.name[0] = 0;
-    m_loadSaveText[0] = 0;
-    m_loadSaveText[1] = 0;
-    m_loadSaveText[2] = 0;
-    m_i4c4 = 0;
-    m_i4c8 = 0;
-    memset(m_languageStrings, 0, sizeof(m_languageStrings));
+    for (i = 0; i < 3; i++)
+        m_loadSaveText[i] = 0;
+    for (i = 0; i < 2; i++)
+        m_i4c4[i] = 0;
+    for (i = 0; i < 9; i++)
+        m_languageStrings[i] = 0;
 }
 
 

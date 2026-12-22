@@ -8,6 +8,9 @@
 // The list of every unique brick (PS2 UniqueBrickNamesFile).
 sDirectoryName UniqueBrickNamesFile("game data\\objects\\bricks\\UniqueBricks.txt");   // 0x005538c8
 
+// The kinds of brick, named by the directory of the model.
+char gBrickDirNames[6][0x18] = { "CHASSIS", "SQUARE", "SLOPED", "WEIRD", "WINDOW", "TRIM" };   // 0x0053e24c
+
 // gModelTracker (0x00579168) now comes from Models.h, included above -- it is declared at its
 // attested home rather than re-declared per TU.
 
@@ -125,155 +128,130 @@ extern "C" char *strupr(char *s);   // 0x0052ded6 (CRT)
 #pragma intrinsic(strcmp)
 
 // cLegoUniqueBlocks::ParseUniqueBricksLine(char *&, char *, sUniqueBlockDataFromUBFile *, int)
-// (OG 0x00404450, 0x347; PS2 0x2c1f70) -- body-confirmed. Parse ONE line of the unique-bricks text file
-// and advance the cursor past it; returns non-zero once the cursor has reached `end`.
-//
-// A line is `<model path> [SCA <f>] [ORI <n>] [OFF <f>]`. The path scan copies characters into out->name
-// until it sees the ".MD2" extension (matched case-insensitively by looking BACK three characters), while
-// tracking the last two backslashes so the final directory component can be lifted out afterwards. That
-// component is upper-cased in a static scratch buffer and matched against gBrickDirNames to give
-// out->dirIndex (-1 when unknown).
-//
-// The attribute scan is a hand-rolled tokenizer with no separators: a three-letter tag switches which of
-// three accumulators subsequent digits feed, and each numeric accumulator carries its own "past the
-// decimal point" state (0 = off, 1 = integer part, >1 = fraction), so a '.' just increments the state and
-// the fraction multiplier decays by 0.1 per digit. Only OFF honours a leading minus.
+// (OG 0x00404450, 0x347; PS2 0x2c1f70) -- one line of the unique bricks file: `<model path> [SCA <f>] [ORI <n>] [OFF <f>]`.
+// The path ends with ".md2"; the directory above the model tells the kind of brick. A line that starts with # is a
+// comment. Returns 1 at the end of the file.
 int cLegoUniqueBlocks::ParseUniqueBricksLine(char *&p, char *end, sUniqueBlockDataFromUBFile *out, int skip)
 {
-    // ARM ORDER: the comment case is written FIRST because it is the OG's FALL-THROUGH (the opening test
-    // is `jnz` to the main body). Writing `if (*p != '#') { main } ... comment` instead -- which is how the
-    // PC decompiler RENDERS it -- inverts the layout and cascades through the whole function. The twin has
-    // it this way round; a decompiler's arm order is layout, not source.
     if (*p == '#') {
-        do {
-            if (p >= end)
-                break;
-            p = p + 1;
-        } while (*p != '\n');
-        p = p + 1;
+        while (*p != '\n' && p < end)
+            p++;
+        p++;
         out->name[0] = 0;
-        return p >= end;
+        return p < end ? 0 : 1;
     }
 
     char *dirStart = p;
-    char *dirEnd   = p - 1;
-    int   n        = 0;
-    int   scanning = 1;
-    do {
+    char *dirEnd = dirStart - 1;
+    int n = 0;
+    int scanning = 1;
+    while (scanning) {
         out->name[n] = *p;
-        char *q = p;
-        // The extension test reads BACKWARDS from the cursor, so it fires on the '2' of ".md2".
-        if (q[-3] == '.' && (q[-2] == 'm' || q[-2] == 'M')
-                         && (q[-1] == 'd' || q[-1] == 'D') && *q == '2')
+        if (p[-3] == '.' && (p[-2] == 'm' || p[-2] == 'M') && (p[-1] == 'd' || p[-1] == 'D') && p[0] == '2')
             scanning = 0;
-        if (*q == '\\') {
+        if (*p == '\\') {
             dirStart = dirEnd + 1;
-            dirEnd = q;
+            dirEnd = p;
         }
-        p = q + 1;
+        p++;
         n++;
         if (p >= end || *p == '\n') {
-            p = q + 2;
+            p++;
             out->name[0] = 0;
-            return p >= end;
+            return p < end ? 0 : 1;
         }
-    } while (scanning);
+    }
     out->name[n] = 0;
 
     if (skip == 0) {
+        static char DirName[0x100];   // 0x00553948
         int k = 0;
-        for (; dirStart < dirEnd; dirStart++) {
-            gUBDirName[k] = *dirStart;
-            k++;
-        }
-        gUBDirName[k] = 0;
-        strupr(gUBDirName);
+        while (dirStart < dirEnd)
+            DirName[k++] = *dirStart++;
+        DirName[k] = 0;
+        strupr(DirName);
 
         out->dirIndex = -1;
-        char *name = gBrickDirNames[0];
-        k = 0;
-        do {
-            if (strcmp(gUBDirName, name) == 0) {
-                out->dirIndex = k;
+        for (int i = 0; i < 6; i++) {
+            if (strcmp(DirName, gBrickDirNames[i]) == 0) {
+                out->dirIndex = i;
                 break;
             }
-            name += 0x18;
-            k++;
-        } while (name < gBrickDirNames[6]);
+        }
 
-        int   oriMode  = 0;
-        char  c        = *p;
-        int   scaMode  = 0;
-        int   offMode  = 0;
-        float offAcc   = 0.0f;
-        float sign     = 1.0f;
-        int   oriAcc   = 0;
-        float offStep  = 1.0f;
-        float scaAcc   = 1.0f;
-        float scaStep  = 1.0f;
-        // The '\r' test is HOISTED into the loop condition and the other two stay inside. Writing all
-        // three inside a `while (1)` -- which is how the twin renders it -- was TRIED and scored 4 points
-        // WORSE (41.9 -> 37.8). MSVC does not rotate its way back to the OG shape from that spelling.
-        while (c != '\r') {
-            char *q = p;
-            c = *q;
-            if (c == '\n' || q >= end)
-                break;
-            if (c == 'S' && q[1] == 'C' && q[2] == 'A') {
-                oriMode = 0; scaMode = 1; offMode = 0;
-                scaStep = 1.0f; scaAcc = 0.0f;
+        float scale = 1.0f;
+        float offset = 0.0f;
+        float sign = 1.0f;
+        int orientation = 0;
+        int inScale = 0;         // 1 before the point of the number, more behind it
+        float scaleStep = 1.0f;
+        int inOffset = 0;
+        float offsetStep = 1.0f;
+        int inOrientation = 0;
+        while (*p != '\r' && *p != '\n' && p < end) {
+            if (*p == 'S' && p[1] == 'C' && p[2] == 'A') {
+                scale = 0.0f;
+                scaleStep = 1.0f;
+                inScale = 1;
+                inOrientation = 0;
+                inOffset = 0;
             }
-            if (c == 'O') {
-                if (q[1] == 'R' && q[2] == 'I') {
-                    scaMode = 0; oriMode = 1; offMode = 0;
-                }
-                if (q[1] == 'F' && q[2] == 'F') {
-                    scaMode = 0; oriMode = 0; offMode = 1;
-                    offStep = 1.0f;
-                }
+            if (*p == 'O' && p[1] == 'R' && p[2] == 'I') {
+                inScale = 0;
+                inOrientation = 1;
+                inOffset = 0;
             }
-            if (scaMode != 0) {
-                if (c < '0' || '9' < c) {
-                    if (c == '.')
-                        scaMode = scaMode + 1;
-                } else if (scaMode == 1) {
-                    scaAcc = scaAcc * 10.0f + (float)(c - '0');
-                } else {
-                    scaStep = scaStep * 0.1f;
-                    scaAcc = (float)(c - '0') * scaStep + scaAcc;
-                }
+            if (*p == 'O' && p[1] == 'F' && p[2] == 'F') {
+                inScale = 0;
+                inOrientation = 0;
+                inOffset = 1;
+                offsetStep = 1.0f;
             }
-            if (oriMode && '/' < c && c < ':')
-                oriAcc = c - '0' + oriAcc * 10;
-            if (offMode != 0) {
-                if (c < '0' || '9' < c) {
-                    if (c == '.')
-                        offMode = offMode + 1;
-                    else if (c == '-')
-                        sign = -1.0f;
-                } else if (offMode == 1) {
-                    offAcc = offAcc * 10.0f + (float)(c - '0');
-                } else {
-                    offStep = offStep * 0.1f;
-                    offAcc = (float)(c - '0') * offStep + offAcc;
+            if (inScale) {
+                if (*p >= '0' && *p <= '9') {
+                    float digit = (float)(*p - '0');
+                    if (inScale == 1) {
+                        scale = scale * 10.0f + digit;
+                    } else {
+                        scaleStep *= 0.1f;
+                        scale += digit * scaleStep;
+                    }
+                } else if (*p == '.') {
+                    inScale++;
                 }
             }
-            p = q + 1;
-            c = q[1];
+            if (inOrientation) {
+                if (*p >= '0' && *p <= '9')
+                    orientation = orientation * 10 + (*p - '0');
+            }
+            if (inOffset) {
+                if (*p >= '0' && *p <= '9') {
+                    float digit = (float)(*p - '0');
+                    if (inOffset == 1) {
+                        offset = offset * 10.0f + digit;
+                    } else {
+                        offsetStep *= 0.1f;
+                        offset += digit * offsetStep;
+                    }
+                } else if (*p == '.') {
+                    inOffset++;
+                } else if (*p == '-') {
+                    sign = -1.0f;
+                }
+            }
+            p++;
         }
-        out->scale  = scaAcc;
-        out->ori    = oriAcc;
-        out->offset = sign * offAcc * sign;
-        p = p + 2;
+        offset *= sign;
+        out->scale = scale;
+        out->offset = offset * sign;
+        out->ori = orientation;
+        p += 2;
     } else {
-        char c = *p;
-        while (c != '\n' && p < end) {
-            p = p + 1;
-            c = *p;
-        }
-        p = p + 1;
+        while (*p != '\n' && p < end)
+            p++;
+        p++;
     }
-    return p >= end;
+    return p < end ? 0 : 1;
 }
 
 

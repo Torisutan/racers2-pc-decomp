@@ -34,6 +34,8 @@ struct cLegoCheatDetector {
     sCheatRange     m_ranges[16];   // +0xf8
     unsigned int    activeCheats; // +0x178  one bit per cheat (toggled by the 9..13 group)
 
+    cLegoCheatDetector() { Clear(); }   // in place in cSecondaryManager::InitialiseObject 0x00427447
+
     // 0x004175d0 (PS2 Initialise__18cLegoCheatDetectorFv @0x00372210, 0x64). Seeds the 16 cheat-code
     // range slots that occupy padf8 and clears activeCheats. Additive non-virtual.
     void  Initialise();

@@ -4,7 +4,7 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
-int cWeaponIcespikes::m_shardPositionsReady;   // 0x005740a0
+int cWeaponIcespikes::m_PositionsSet;   // 0x005740a0
 // The shard-shape table: the corner offsets of each shard triangle.
 Vector cWeaponIcespikes::m_ShardPositions[16][4];   // 0x005741c0  (4 Vectors per shard, 3 used)
 
@@ -76,15 +76,18 @@ static inline float RandJitter(float k)
 
 #include "FloatToInt.h"      // FloatToInt (the shard fade)
 
-// The spike's timing and size. File-scope consts: the PS2 build folds every one of them to an immediate,
-// VC6 keeps them as .rdata objects and loads them (so `1.0f / IceSpikeGrowTime` is divided at run time).
-// Names [inferred]; values read from the retail image.
-static const float IceSpikeGrowTime = 0.5f;      // 0x0053373c
-static const float IceSpikeStandTime = 5.0f;     // 0x00533740
-static const float IceSpikeShrinkTime = 2.0f;    // 0x00533744
-static const float IceSpikeShardTime = 1.4f;     // 0x00533748
-static const float IceSpikeHeight = 5.0f;        // 0x0053374c
-static const float IceSpikeSinkDepth = 2.0f;     // 0x00533750
+// The spike's timing and size (LR2.MAP names, in this order). VC6 keeps them as .rdata objects and loads them, so
+// `1.0f / m_RiseTime` is divided at run time.
+const float cWeaponIcespikes::m_RiseTime = 0.5f;          // 0x0053373c
+const float cWeaponIcespikes::m_HoldTime = 5.0f;          // 0x00533740
+const float cWeaponIcespikes::m_MeltTime = 2.0f;          // 0x00533744
+const float cWeaponIcespikes::m_ShatterTime = 1.4f;       // 0x00533748
+const float cWeaponIcespikes::m_MaxHeight = 5.0f;         // 0x0053374c
+const float cWeaponIcespikes::m_FudgeVertical = 2.0f;     // 0x00533750
+const float cWeaponIcespikes::m_ShardSizeRandom = 0.2f;   // 0x00533754
+const float cWeaponIcespikes::m_ShardVelMax = 3.0f;       // 0x00533758
+const float cWeaponIcespikes::m_ShardMaxRot = 0.08f;      // 0x0053375c
+const float cWeaponIcespikes::m_ShardBaseRadius = 2.4f;   // 0x00533760
 
 static inline float RandWobble(float k)
 {
@@ -96,12 +99,12 @@ static inline float RandWobble(float k)
 
 // cWeaponIcespikes::UpdateObject(float)  (OG 0x00486080, 0x430; PS2 UpdateObject__16cWeaponIcespikesFf
 // 0x003634f0) -- the dropped spike's life, once the weapon is in use (state 4+). f188 is the phase:
-//   2  grow:   the height rises to IceSpikeHeight over IceSpikeGrowTime while the base wobbles in x/z;
-//   3  stand:  wait IceSpikeStandTime;
-//   4  shrink: the height falls back over IceSpikeShrinkTime, then the weapon is deactivated;
+//   2  grow:   the height rises to m_MaxHeight over m_RiseTime while the base wobbles in x/z;
+//   3  stand:  wait m_HoldTime;
+//   4  shrink: the height falls back over m_MeltTime, then the weapon is deactivated;
 //   5  shattered (ShatterSpike): the stump sinks twice as fast, the shards fade out over the second half
-//      of IceSpikeShrinkTime and each one drifts by its velocity (gravity on .y), spinning about x round
-//      its centre; deactivated after IceSpikeShardTime.
+//      of m_MeltTime and each one drifts by its velocity (gravity on .y), spinning about x round
+//      its centre; deactivated after m_ShatterTime.
 // Any other phase restarts the grow. The weapon's own m_vel serves as the per-shard step (both builds).
 int cWeaponIcespikes::UpdateObject(float dt)
 {
@@ -112,36 +115,36 @@ int cWeaponIcespikes::UpdateObject(float dt)
         switch (f188) {
         case 2:
             timer += dt;
-            m_height = IceSpikeHeight * (1.0f / IceSpikeGrowTime * timer);
-            if (timer > IceSpikeGrowTime) {
+            m_height = m_MaxHeight * (1.0f / m_RiseTime * timer);
+            if (timer > m_RiseTime) {
                 timer = 0.0f;
                 f188 = 3;
-                m_height = IceSpikeHeight;
+                m_height = m_MaxHeight;
             }
             m_basePos.x += RandWobble(0.05f);
             m_basePos.z += RandWobble(0.05f);
             break;
         case 3:
             timer += dt;
-            if (timer > IceSpikeStandTime) {
+            if (timer > m_HoldTime) {
                 timer = 0.0f;
                 f188 = 4;
             }
             break;
         case 4:
             timer += dt;
-            m_height = IceSpikeHeight * (1.0f - 1.0f / IceSpikeShrinkTime * timer);
-            if (timer > IceSpikeShrinkTime)
+            m_height = m_MaxHeight * (1.0f - 1.0f / m_MeltTime * timer);
+            if (timer > m_MeltTime)
                 DeactivateWeapon();
             break;
         case 5: {
             timer += dt;
-            m_height = IceSpikeHeight * (1.0f - 2.0f / IceSpikeShrinkTime * timer);
+            m_height = m_MaxHeight * (1.0f - 2.0f / m_MeltTime * timer);
             if (m_height < 0.0f)
                 m_height = 0.0f;
-            if (timer > IceSpikeShardTime)
+            if (timer > m_ShatterTime)
                 DeactivateWeapon();
-            float fade = 2.0f - 2.0f / IceSpikeShrinkTime * timer;
+            float fade = 2.0f - 2.0f / m_MeltTime * timer;
             if (fade > 1.0f)
                 fade = 1.0f;
             unsigned char c = (unsigned char)FloatToInt(fade * 255.0f);
@@ -328,7 +331,7 @@ cWeaponIcespikes::cWeaponIcespikes(sInitLegoWeapon *init)
     : cLegoWeapon(init)
 {
     m_kind = 9;
-    m_shardPositionsReady = 0;
+    m_PositionsSet = 0;
 }
 
 // sRenderPrimitive::sRenderPrimitive(int)  (OG 0x00485d00, 0x11; it follows the weapon's ctor, its only caller)
@@ -382,7 +385,7 @@ int cWeaponIcespikes::DropASpike()
         return 0;
 
     m_basePos = contact;
-    m_basePos.y -= IceSpikeHeight + IceSpikeSinkDepth;
+    m_basePos.y -= m_MaxHeight + m_FudgeVertical;
     m_height = 0.0f;
     SetPosition(m_basePos);
 

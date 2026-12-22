@@ -2236,7 +2236,6 @@ int cMenuManager::UpdateLeftRightMenuItems(const sEdgeControlData &edge, int &fl
 {
     int ret = 0;
     int result;
-    sEdgeControlData data;
     int id = m_stack[m_depth - 1].item;
     cMenuItem **p;
     int i;
@@ -2244,13 +2243,7 @@ int cMenuManager::UpdateLeftRightMenuItems(const sEdgeControlData &edge, int &fl
     p = &m_items[0];
     i = 18;
     flagOut = 0;
-    // Zero-filled HIGH member first -- the OG stores the four dwords in DESCENDING order (0x28, 0x24,
-    // 0x20, 0x1c), which is what writing them in that order does; the aggregate form {0,0,0,0} comes out
-    // ascending and diverges. Same descending order as the else-branch below.
-    data.analogEdge = 0;
-    data.analog = 0;
-    data.buttonEdge = 0;
-    data.buttons = 0;
+    sEdgeControlData data;
     valueOut = -1;
 
     do {
@@ -2261,12 +2254,8 @@ int cMenuManager::UpdateLeftRightMenuItems(const sEdgeControlData &edge, int &fl
             // spelled the jump to the epilogue, +18 on both displacements, i.e. it stopped the whole walk early).
             if (item->selection == id)
                 data = edge;
-            else {
-                data.analogEdge = 0;
-                data.analog = 0;
-                data.buttonEdge = 0;
-                data.buttons = 0;
-            }
+            else
+                data.Clear();
             result = -1;
             int r = item->Update(result, data);
             // A REAL `switch`, not if/else-if: the OG lowers codes 1 and 2 as the DEC/JZ -- DEC/JNZ chain

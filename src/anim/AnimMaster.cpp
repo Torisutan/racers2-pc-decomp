@@ -284,32 +284,12 @@ float cAnimMaster::GetAnimBlend(int i)
     return Elem(i)->m_blend;
 }
 
-// cAnimMaster::SetManualBlend(float)  (OG 0x004c5720, 0x23 bytes; PS2 SetManualBlend__11cAnimMasterFf
-// 0x002D1230) -- prime the two manual channels for a freshly loaded animation: slot 0 gets `blend`,
-// slot 1 gets its complement 1.0f - blend.  THE TWO STORES ARE DELIBERATELY NOT SYMMETRIC and the
-// shape is load-bearing:
-//  (1) slot 0 is a RAW DWORD COPY of the argument -- `mov edx,[esp+4]` / `mov [eax+10],edx`, no type
-//      conversion at all, which is why the store goes through an int lvalue and not a float one.
-//  (2) slot 1 is an X87 subtraction against the SHARED pool constant at 0x0052f2d0 --
-//      `fld dword ptr [0x0052f2d0]` / `fsub dword ptr [esp+4]`. It MUST name g_one52f2d0: a literal
-//      1.0f mints a TU-private .rdata slot, and 0x0052f2d0 is the one object the OG has there.
-//  (3) The FPU result is NOT spilled: it lives on the x87 stack across the intervening store and
-//      is popped straight into the destination by `fstp dword ptr [eax+10]`.
-// Frameless leaf: this in ECX, arg at [esp+4], `ret 4`, no calls, no SEH, zero reloads.
-//
-// BYTE STATUS: 75.0 / 75.0 / 100.0 (8 OG insns vs 8 ours, IDENTICAL multiset). The single residual
-// is an ORDER transposition: the OG hoists the `fld`/`fsub` pair ABOVE the slot-0 store, while this
-// toolchain always emits the store first, so ours reads addr,val,STORE,fld,fsub,addr,fstp vs the
-// OG's addr,val,fld,fsub,STORE,addr,fstp. NOT a pool or masking artifact -- measured IDENTICAL
-// under all 5 backends (rtm/sp5/base/pack/pack5), 16 flag sets (/O1 /O2 /Ox /O2s /O2i /O2g /Ob0-2)
-// and 15 source shapes (reversed order, comma operator, pointer locals, raw-dword local, float
-// local, int&/float& reinterpret casts, array-cast lvalues, write-param-in-place). FLOOR CLASS:
-// x87 store scheduling. NO GOLDEN BLESSED -- never bless below 100 pct.
-#include "PoolConstants.h"   // g_one52f2d0 (0x0052f2d0 = 1.0f) -- the fld operand
+// cAnimMaster::SetManualBlend(float)  (OG 0x004c5720, 0x23 bytes; PS2 0x002d1230) -- slot 0 gets the blend, slot 1 the
+// rest. 1.0f is a literal: retail works out the difference before it stores the blend.
 void cAnimMaster::SetManualBlend(float blend)
 {
-    Elem(0)->m_blend = blend;
-    Elem(1)->m_blend = g_one52f2d0 - blend;
+    m_elems[0]->m_blend = blend;
+    m_elems[1]->m_blend = 1.0f - blend;
 }
 
 // cAnimMaster::InitAnimIntoSlot(char*, int)  (OG 0x004c55f0, 0x44 bytes; PS2 InitAnimIntoSlotFPci) —

@@ -237,10 +237,6 @@ void cLegoCheatDetector::ActivateCheat(int cheat)
 void cLegoCheatDetector::Update(cSecondaryControls *ctrls)
 {
     sEdgeControlData merged;
-    merged.analogEdge = 0;   // REVERSE field order: the OG clears +0xc, +0x8, +0x4, +0x0 in that sequence
-    merged.analog = 0;
-    merged.buttonEdge = 0;
-    merged.buttons = 0;
 
     if (ctrls == 0)
         return;

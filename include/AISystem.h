@@ -112,7 +112,6 @@ struct __declspec(novtable) cAIObject : cObject {
 inline cAIObject::cAIObject(int type, sInitCObject *init)
     : cObject(type, init, 0)
 {
-    m_control.ClearData();
 }
 
 // LAYOUT ADDED 30.11.2026 (AI System.cpp raw cleanup), sizeof 0x90c (GetObjectSize). Offsets from

@@ -1711,128 +1711,58 @@ void cLegoCar::ManageTextureAnimation(int on, cRenderObject *obj)
 // fourth tick), as an elapsed-ticks check against +0x290, and as the value stamped back into +0x290.
 // [ADDRESS-NAMED; PENDING USER DECISION]
 
-// cLegoCar::SetFeedback(float)  (OG 0x00445640, 0x34b; PS2 SetFeedback__8cLegoCarFf 0x00287ff0, 996)
-//
-// Drive the wheel's force-feedback device for this frame. Three independent things happen, each gated:
-//
-//  * WHEEL WEIGHT. `sum` counts 0.5f for each of the TWO wheel slots at +0x1c0 whose +0x274 is 1, but
-//    only when +0x1dc is set; that weight then scales the racer's two feedback axes at +0xe4/+0xe8.
-//  * IMPACT KICK, once every fourth tick. A pending impact magnitude at +0x2c4 is remapped from [5,50]
-//    onto [0,1], its SIGN is chosen by a coin flip off cRandomWrapper's LCG, and the result goes to the
-//    device's slot 13. A pending collision sound at +0x2cc is played at most once every four ticks --
-//    +0x290 remembers when it last fired. Both pending slots are then cleared.
-//  * STEADY RUMBLE. Two more remaps -- `amount/lr` through [1,100]->[1,0], and `fw*amount` through
-//    [1,20]->[0,1] -- each clamped and pushed to slots 12 and 11, the second behind its own phase gate.
-//
-// THE ARGUMENT SLOT IS REUSED AS A LOCAL (the fifth function running to do it): `fst [esp+0x24]` writes
-// the second remap straight over the incoming float once it has been consumed.
-//
-// THE RANDOM DRAW IS TRANSCRIBED, NOT CALLED. cRandomWrapper::GetRandomWrapper() 0x004b99b0 is a real
-// call, but the LCG that follows is INLINED by every caller in this codebase (see src/events/
-// ScriptActor.cpp): multiply the seed at +0x38 by the multiplier at +0x24, add +0x3c, mask with +0x44
-// and OR in +0x40 -- the OR stuffs a float exponent, so the result reads as a float in [1,2) and `- 1.0f`
-// maps it to [0,1). Taking the address of `bits` is deliberate: the OG really does spill it to a frame
-// slot at [esp+0x1c] and reload it with `fld`, so this is the one place a taken address is correct.
-void cLegoCar::SetFeedback(float amount)
+// A collision sound, at most once in four physics steps: returns the step of the last one. Name [inferred]; an inline,
+// because retail copies the volume through the FPU (0x004457a6), as it does with an inline's float parameter.
+static inline unsigned int StartTimedCollSFX(unsigned int lastFrame, int id, Vector *at, float volume)
+{
+    if (cAtomPhysics::UniqueFrameID - lastFrame > 3) {
+        gTheGameManager.m_collisionSfxMgr->StartCollSFX(id, at, volume);
+        lastFrame = cAtomPhysics::UniqueFrameID;
+    }
+    return lastFrame;
+}
+
+// cLegoCar::SetFeedback(float)  (OG 0x00445640, 0x34b; PS2 SetFeedback__8cLegoCarFf 0x00287ff0) -- the force feedback of
+// this frame. The two front wheels that stand on the ground weigh the surface's two effects. Every fourth physics step
+// the last impact goes out as a jolt and its sound is started, at most once in four steps; the rage effect follows the
+// rage, and the surface sets friction and spring by the speed.
+void cLegoCar::SetFeedback(float speed)
 {
     cLegoRacer *racer = this->racer;
-    sPhysicalSurfaceProps *fb = &racer->m_surfaceFX;
-    float sum = 0.0f;
-
+    sPhysicalSurfaceProps *surface = &racer->m_surfaceFX;
+    float weight = 0.0f;
     if (i_1dc == 0) {
-        fb = 0;
+        surface = 0;
     } else {
-        cLegoWheel **wheel = wheels;
-        int n = 2;
-        do {
-            cLegoWheel *w = *wheel;
-            if (w != 0 && w->m_grounded == 1)
-                sum = sum + 0.5f;
-            wheel++;
-            n--;
-        } while (n != 0);
+        for (int i = 0; i < 2; i++) {
+            if (wheels[i] != 0 && wheels[i]->m_grounded == 1)
+                weight += 0.5f;
+        }
     }
-
-    // Both zeroed by IMMEDIATE store in the OG, so both are floats (18o's discriminator).
-    float lr = 0.0f;
-    float fw = 0.0f;
-    if (fb != 0) {
-        lr = sum * fb->m_f04;
-        fw = sum * fb->m_f00;
+    float friction = 0.0f;
+    float spring = 0.0f;
+    if (surface != 0) {
+        friction = surface->m_f04 * weight;
+        spring = surface->m_f00 * weight;
     }
 
     if ((cAtomPhysics::UniqueFrameID & 3) == 0) {
         if (f_2c4 > 0.0f) {
-            float v = f_2c4;
-            cInputDevice *dev = racer->m_feedback.m_device;
-
-            if (dev != 0 && v >= g_five530930) {
-                v = (v - g_five530930) * (1.0f / 45.0f);
-                if (v > 1.0f)
-                    v = 1.0f;
-
-                if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() > 0.5f)
-                    v = v * -1.0f;
-
-                racer->m_feedback.m_device->ApplyJolt(v);
-            }
-
+            racer->m_feedback.ApplyImpact(f_2c4);
             if (i_2cc != 0) {
-                // ONE store on both paths -- which is why the OG's `jbe` lands ON the store rather than
-                // past it. Written as a local that the guarded branch overwrites.
-                int last = i_290;
-                if (cAtomPhysics::UniqueFrameID - last > 3) {
-                    gTheGameManager.m_collisionSfxMgr->StartCollSFX(i_2cc,
-                                                       &pos,
-                                                       f_2c8);
-                    last = cAtomPhysics::UniqueFrameID;
-                }
-                i_290 = last;
+                i_290 = StartTimedCollSFX(i_290, i_2cc, &pos, f_2c8);
                 i_2cc = 0;
             }
         }
-        // Cleared through the zero REGISTER in the OG, not by immediate -- written as int stores.
-        *(int *)&f_2c4 = 0;
-        *(int *)&f_2c8 = 0;
+        f_2c4 = 0.0f;
+        f_2c8 = 0.0f;
     }
 
-    // cLegoRacerFeedback::SetRagePower (LR2.MAP header inline; PS2 0x291f20), racer re-read.
     this->racer->m_feedback.SetRagePower(this->racer->m_rageStrength);
-
-    if ((cAtomPhysics::UniqueFrameID & 3) == 0) {
-        cInputDevice *d3 = this->racer->m_feedback.m_device;
-        if (d3 != 0) {
-            float k = lr;
-            if (k < 0.2f)
-                k = 0.2f;
-            // THE OG DUPLICATES the `call [edx+0x30]` AND the epilogue into both clamp arms; we emit
-            // one of each. MEASURED 2026-08-13 (18t): rewriting this as an early `return` in the upper
-            // arm to force two call sites made it WORSE, 82.6% -> 77.2%. Kept as if/else-if.
-            float w = (amount / k - 100.0f) * (-1.0f / 99.0f);
-            if (w > 0.5f) {
-                w = 0.5f;
-            } else if (w < 0.0f) {
-                w = 0.0f;
-            }
-            d3->ApplyFriction(w);
-        }
-
-        if ((cAtomPhysics::UniqueFrameID & 3) == 0) {
-            cInputDevice *d4 = this->racer->m_feedback.m_device;
-            if (d4 != 0) {
-                float g = fw;
-                if (g < 0.1f)
-                    g = 0.1f;
-                amount = (g * amount - 1.0f) * (1.0f / 19.0f);
-                if (amount > 1.0f) {
-                    amount = 1.0f;
-                } else if (amount < 0.0f) {
-                    amount = 0.0f;
-                }
-                d4->ApplySpring(amount);
-            }
-        }
-    }
+    if ((cAtomPhysics::UniqueFrameID & 3) == 0)
+        this->racer->m_feedback.SetFriction(speed, friction);
+    if ((cAtomPhysics::UniqueFrameID & 3) == 0)
+        this->racer->m_feedback.SetSpring(speed, spring);
 }
 
 

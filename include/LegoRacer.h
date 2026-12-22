@@ -24,18 +24,11 @@ struct Quaternion;
 #include "MobilePhysics.h"   // sPhysicalSurfaceProps -- embedded at cLegoRacer+0xe4
 #include "EdgeControlData.h" // sEdgeControlData -- the edge half of each cLegoRacer control bank
 #include "InputDevice.h"     // cInputDevice (cLegoRacerFeedback)
+#include "Random.h"          // cRandomWrapper (cLegoRacerFeedback::ApplyImpact)
 
 struct cAISupervisor;
 struct cCheckPointObjectInfo;
 struct cRacerGhostCar;
-
-// One racer control bank, 0x14: the raw frame + its decoded edge masks. PS2 InitialiseObject clears the
-// frame via ClearData and the edge block as four dwords (+0xb4..+0xc0), twice (+0xb0 / +0xc4).
-struct sRacerControlBank {
-    cControlData     m_raw;    // +0x00
-    sEdgeControlData m_edge;   // +0x04
-};
-typedef char _chk_sRacerControlBank_size[(sizeof(sRacerControlBank) == 0x14) ? 1 : -1];
 
 // [inferred] the 8-byte forced-texture override (cLegoRacer +0x1c4). SetForcedTexture copies it as two
 // dwords, ResetForcedTexture clears `mode` (dword) and `texture` (WORD) to -1, the ctor 0x004484b0 seeds
@@ -66,6 +59,7 @@ typedef char _chk_sRacerForcedTexture_size[(sizeof(sRacerForcedTexture) == 8) ? 
 // body shape from the PS2 copy 0x291f20. The PC inlines it into cLegoSkeleton::SetFeedback 0x00451800.
 // Member names [inferred].
 struct cLegoRacerFeedback {
+    cLegoRacerFeedback() : m_active(0), m_device(0) {}   // [inferred] in place in the cLegoRacer ctor 0x004484b0
     int           m_active;     // +0x00  1 while the sine effect runs
     cInputDevice *m_device;     // +0x04
     void SetRagePower(float rage)
@@ -80,6 +74,46 @@ struct cLegoRacerFeedback {
                 m_device->ApplySinePeriodic(100.0f, 0.5f);
                 m_active = 1;
             }
+        }
+    }
+    // The three effects cLegoCar::SetFeedback 0x00445640 drives. Retail works out this object's address there for
+    // each of them. Names [inferred].
+    void ApplyImpact(float impact)
+    {
+        if (m_device != 0 && impact >= 5.0f) {
+            impact = (impact - 5.0f) / 45.0f;
+            if (impact > 1.0f)
+                impact = 1.0f;
+            if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(1.0f) > 0.5f)
+                impact *= -1.0f;
+            m_device->ApplyJolt(impact);
+        }
+    }
+    void SetFriction(float speed, float grip)
+    {
+        if (m_device != 0) {
+            if (grip < 0.2f)
+                grip = 0.2f;
+            float friction = (speed / grip - 100.0f) / -99.0f;
+            if (friction > 0.5f)
+                friction = 0.5f;
+            if (friction < 0.0f)
+                friction = 0.0f;
+            m_device->ApplyFriction(friction);
+        }
+    }
+    void SetSpring(float speed, float grip)
+    {
+        if (m_device != 0) {
+            if (grip < 0.1f)
+                grip = 0.1f;
+            speed *= grip;
+            speed = (speed - 1.0f) / 19.0f;
+            if (speed > 1.0f)
+                speed = 1.0f;
+            if (speed < 0.0f)
+                speed = 0.0f;
+            m_device->ApplySpring(speed);
         }
     }
 };
@@ -158,7 +192,12 @@ struct cLegoRacer : cObject {
     // cCamera::m_target (GetTargetCameraMode 0x004ba120 vcalls through it). Name [inferred].
     struct cCamera *m_camera;                      // +0xa8
     int  m_camOneShot;                             // +0xac  chase-camera one-shot reset flag
-    sRacerControlBank m_controls[2];               // +0xb0 / +0xc4  [0] player-input bank, [1] the other
+    // Two raw frames, each with its decoded edge masks. Names [inferred]. Direct members: the ctor expands
+    // cControlData::ClearData in place here, one level deeper it would only call it.
+    cControlData     m_playerControl;              // +0xb0  what the controller says
+    sEdgeControlData m_playerEdge;                 // +0xb4
+    cControlData     m_aiControl;                  // +0xc4  what the AI object says
+    sEdgeControlData m_aiEdge;                     // +0xc8
     unsigned m_flags;                              // +0xd8  bit0 ignore controller inputs, bit2/bit8 camera
     int  m_cameraMode;                             // +0xdc  5 = cut scene (BeginCutScene), 2 = rated 3
     int  m_savedCameraMode;                        // +0xe0  BeginCutScene saves, EndCutScene restores
@@ -261,7 +300,8 @@ struct cLegoRacer : cObject {
     // cLegoRacer::eRacerSounds -- LR2.MAP PlaySound__C10cLegoRacerQ210cLegoRacer12eRacerSounds; the
     // enumerators are [inferred] from the callers.
     enum eRacerSounds {
-        RacerSoundFinalLap = 1,
+        RacerSoundLap,          // no sound file; UpdateObject asks for it on every other lap
+        RacerSoundFinalLap,
         RacerSoundWin,
         RacerSoundLose,
         RacerSoundGoldenBrick,
@@ -274,7 +314,7 @@ struct cLegoRacer : cObject {
     int  ProcessNormalRacerCamera(struct cCamera *cam, int &mode, float pitch, float speed);
 };
 #include <stddef.h>   // offsetof (layout guards)
-typedef char _chk_cLegoRacer_controls[(offsetof(cLegoRacer, m_controls) == 0xb0) ? 1 : -1];
+typedef char _chk_cLegoRacer_controls[(offsetof(cLegoRacer, m_playerControl) == 0xb0) ? 1 : -1];
 typedef char _chk_cLegoRacer_ghost[(offsetof(cLegoRacer, m_ghostCar) == 0x11c) ? 1 : -1];
 typedef char _chk_cLegoRacer_pos[(offsetof(cLegoRacer, m_position) == 0x14c) ? 1 : -1];
 typedef char _chk_cLegoRacer_rage[(offsetof(cLegoRacer, m_rage) == 0x190) ? 1 : -1];

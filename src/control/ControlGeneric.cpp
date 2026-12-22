@@ -8,43 +8,16 @@
 #include "ControlData.h"
 #include "NetworkControl.h"
 #include "MathsConstants.h"
+#include "InputDevice.h"   // cInputDevice
 
 // cController(int deviceId)  (OG FUN_004b7b80, 0x004b7b80, 0x9c bytes; PS2 cController::cController(int))
 // Init state, seed 14 default mappings {3,0,1,0,6,0}, then (for a real device) alloc the 64KB
 // "Controller Data" capture buffer from the high heap.
-// NEAR-MATCH 95.2% (behaviorally exact). Sole residual = a within-basic-block scheduling
-// transposition: MSVC hoists `xor ecx,ecx` (persistent 0) + `mov edx,0Eh` (loop counter) to the
-// function top, where the OG materializes them at point-of-use (after state=1, and in the loop
-// preheader). Invariant across sp5/base/rtm/pack/pack5 and 3 loop shapes (up-for/down-for/do-while)
-// -> a scheduling floor (no branch pins the constant placement inside the straight-line prologue).
 cController::cController(int dev)
+    : state(1), p4(0), p8(0), dataBuffer(0), mapCount(0), f168(0), mapMax(-1), deviceId(dev), isNull(dev == 0), f178(0)
 {
-    state = 1;
-    p4 = 0;
-    p8 = 0;
-    dataBuffer = 0;
-    f12 = 0;
-    f10 = 0;
-    f11 = 0;
-    mapCount = 0;
-    cControllerMapper *p = mappings;
-    for (int i = 14; i != 0; --i) {
-        p->type = 3;
-        p->a = 0;
-        p->key = 1;
-        p->b = 0;
-        p->c = 6;
-        p->d = 0;
-        ++p;
-    }
-    f168 = 0;
-    mapMax = -1;
-    deviceId = dev;
-    isNull = (dev == 0);
-    f178 = 0;
-    if (dev != 0) {
+    if (dev != 0)
         dataBuffer = (cControlData *)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x10000, (char *)"Controller Data");
-    }
 }
 
 // GetMapping(unsigned int index)  (OG FUN_004b7e30, 0x004b7e30, 0xe bytes; PS2 cController::GetMapping)
@@ -161,8 +134,8 @@ int cControlInterface::Restart(int arg)
     }
     field64 = 0;
     field94 = 0;
-    field84 = 0;
-    field88 = 0;
+    m_startTime.m_sec = 0;
+    m_startTime.m_usec = 0;
     field18 = 0;
     for (int i = 0; i < count; ++i) {
         if (arg == 1 || controllers[i]->isNull == 1) {
@@ -250,29 +223,13 @@ void cControlInterface::Initialise(unsigned a, unsigned b)
     InitialiseThread();
 }
 
-// The out-of-range "null" datum returned by GetData: a 4-byte object with an empty (but user-declared,
-// hence non-trivial) dtor, so MSVC emits it as a function-local static with a one-time guard + atexit
-// registration (the folded dtor thunk is the bare `ret` at 0x4b7ea0).
-struct sNullControlData {
-    union {
-        cControlData data;
-        struct {
-            char a;
-            char b;
-            short c;
-        };
-    };
-    sNullControlData() { c = 0; a = 0; b = 0; }
-    ~sNullControlData() {}
-};
-
 // GetData(index)  (OG FUN_004b7e40, 0x004b7e40, 0x59 bytes; [inferred] - inlined on PS2)
 // Return a pointer to the captured dword for `index` (14-bit wrap). Out of range (index past mapMax,
 // unsigned) yields the shared static null datum instead.
 char *cController::GetData(unsigned index)
 {
     if (index > (unsigned)mapMax) {
-        static sNullControlData nullData;
+        static cControlData nullData;
         return (char *)&nullData;
     }
     return (char *)&dataBuffer[index & 0x3fff];
@@ -288,14 +245,14 @@ void cController::SetIds(void *owner, void *mode, int unused)
 }
 
 // GetLastUsedData()  (OG FUN_004b7eb0, 0x004b7eb0, 0x5c bytes; [inferred] - inlined on PS2)
-// Return the most-recently-used captured datum: no buffer -> the inline f10 field; mapMax unset (-1) ->
+// Return the most-recently-used captured datum: no buffer -> the inline sample; mapMax unset (-1) ->
 // this function's own static null datum; otherwise the datum at mapMax via GetData.
 char *cController::GetLastUsedData()
 {
     if (dataBuffer == 0) {
-        return (char *)&f10;
+        return (char *)&sample;
     }
-    static sNullControlData nullData;
+    static cControlData nullData;
     if (mapMax == -1) {
         return (char *)&nullData;
     }
@@ -424,34 +381,25 @@ void cControlInterface::AddNewMapping(void *owner, int mode, const cControllerMa
 // The clock singleton (FUN_004b2960) whose vtable slot 3 fills two raw time words (sec, usec).
 struct cClockView {
     virtual void c0(); virtual void c1(); virtual void c2();
-    virtual void GetRawTime(int *sec, int *usec);   // slot 3 (byte 0xc)
+    virtual void GetRawTime(unsigned int *sec, unsigned int *usec);   // slot 3 (byte 0xc)
 };
 extern cClockView *GetClock_4b2960();   // 0x004b2960
 
 // cControlInterface::GetTime(cPhysicsTimeInfo&)  (OG 0x004b8460, 0xb3 bytes; thiscall, RET 4; PS2 0x0021d5f0) --
 // read the clock singleton's raw sec/usec, compute the total tick count = usec*scale/1e6 + sec*scale
 // (scale = field8), then EITHER (field64 == 1) report the frozen snapshot field74/78/80, OR compute the
-// elapsed delta since the recorded start (field84/88/94), normalising negative usec by borrowing whole
+// elapsed delta since the recorded start (m_startTime, field94), normalising negative usec by borrowing whole
 // seconds (+1e6).
-// PS2 0x21d5f0 statement shape (in-place -= on the info fields, sec*scale term first): 75.2 (was 60.6
-// with the d local). Residual: VC6 here keeps sec/usec in EBP/ECX across the branch; the OG reloads them.
 void cControlInterface::GetTime(cPhysicsTimeInfo &info)
 {
     GetClock_4b2960()->GetRawTime(&info.m_sec, &info.m_usec);
     info.m_ticks = info.m_sec * field8 + (unsigned)(info.m_usec * field8) / 1000000;
     if (field64 == 1) {
-        info.m_elapsedSec = m_pausedTime.m_elapsedSec;
-        info.m_elapsedUsec = m_pausedTime.m_elapsedUsec;
+        info.m_elapsed = m_pausedTime.m_elapsed;
         info.m_elapsedTicks = m_pausedTime.m_elapsedTicks;
     } else {
-        info.m_elapsedSec = info.m_sec;
-        info.m_elapsedUsec = info.m_usec;
-        info.m_elapsedUsec -= field88;
-        while (info.m_elapsedUsec & 0x80000000) {
-            info.m_elapsedUsec += 1000000;
-            info.m_elapsedSec--;
-        }
-        info.m_elapsedSec -= field84;
+        info.m_elapsed = info;
+        info.m_elapsed -= m_startTime;
         info.m_elapsedTicks = info.m_ticks;
         info.m_elapsedTicks -= field94;
     }
@@ -464,8 +412,8 @@ void cControlInterface::GetRealTimePhysicsFrame(unsigned int &sec, unsigned int 
 {
     cPhysicsTimeInfo info;
     GetTime(info);
-    sec = info.m_elapsedSec;
-    usec = info.m_elapsedUsec;
+    sec = info.m_elapsed.m_sec;
+    usec = info.m_elapsed.m_usec;
     ticks = info.m_elapsedTicks;
 }
 
@@ -483,8 +431,6 @@ int cControlInterface::GetRealTimeInputFrame()
 // when the real-time input frame has moved on (or nothing was captured yet) the frames since the last poll are new;
 // on new frames or `force` refresh the two devices, poll the input system and decode every live controller, then
 // append the new frames to each real controller's buffer. Returns whether there were new frames.
-// The controller-sample reset is cControlData::ClearData's body (the PS2 inlines that same-TU function); the PC
-// keeps its out-of-line copy in Secondaries.cpp, so it is spelled out here -- TODO: make ClearData a header inline.
 int cControlInterface::PollInputDevices(int force)
 {
     unsigned int lock = LockControlInterface();
@@ -516,10 +462,7 @@ int cControlInterface::PollInputDevices(int force)
         for (i = 0; i < count; i++) {
             cController *c = controllers[i];
             if (c->f178 == 0) {
-                for (int j = 0; j < 2; j++)
-                    c->sample.m_axis[j] = 0;
-                c->sample.m_buttons[0] = 0;
-                c->sample.m_buttons[1] = 0;
+                c->sample.ClearData();
                 PollInputDevice(c, numFrames);
             }
         }
@@ -537,7 +480,7 @@ int cControlInterface::PollInputDevices(int force)
 
 // cControlInterface::SetPaused(int)  (OG 0x004b8f40, 0xeb bytes; PS2 0x0021eeb0). Pausing snapshots the clock
 // into m_pausedTime (GetTime then reports that frozen elapsed time); un-pausing moves the recorded start
-// (field84/88/94) forward by the paused span, borrowing/carrying microseconds like GetTime.
+// (m_startTime, field94) forward by the paused span, borrowing/carrying microseconds like GetTime.
 void cControlInterface::SetPaused(int paused)
 {
     if (field64 != paused) {
@@ -546,382 +489,282 @@ void cControlInterface::SetPaused(int paused)
         } else {
             cPhysicsTimeInfo now;
             GetTime(now);
-            now.m_usec -= m_pausedTime.m_usec;
-            while (now.m_usec & 0x80000000) {
-                now.m_usec += 1000000;
-                now.m_sec--;
-            }
-            now.m_sec -= m_pausedTime.m_sec;
-            field88 += now.m_usec;
-            while (field88 >= 1000000) {
-                field88 -= 1000000;
-                field84++;
-            }
-            field84 += now.m_sec;
+            now -= m_pausedTime;
+            m_startTime += now;
             now.m_ticks -= m_pausedTime.m_ticks;
             field94 += now.m_ticks;
         }
         field64 = paused;
     }
 }
-// ---------------------------------------------------------------------------------------------------
-// ---------------------------------------------------------------------------------------------------
-// cControlInterface::PollInputDevice(cController *, unsigned int)  (OG 0x004b86f0, 0x80d bytes;
-// PS2 cControlInterface::PollInputDevice(cController*,unsigned int) 0x0021dc00, Control Generic.cpp).
-//
-// Decode ONE controller for ONE frame: walk ctl->mappings[0..mapCount), resolve each mapping's input
-// device, poll it through the device vtable, and write the decoded result into ctl->f10 (button byte B,
-// bits 8..15), ctl->f11 (button byte A, bits 0..7) and ctl->f12[] (axis bytes). Returns 1, or 0 when
-// ctl->f178 is set. Called once per controller by cControlInterface::PollInputDevices (0x004b85a0) at
-// 0x004b8674 -- the only call site in the image; two stack dwords, callee-cleaned (`ret 0x8` at both
-// exits), and NOT a vtable slot (no imm32 == 0x004b86f0 exists anywhere file-backed).
-//
-// m->key picks the device (1 -> this+0x5c, 2 -> this+0x60, 3 -> the resolver virtual, 0/>3 -> skip),
-// m->c (0..7) picks the DECODE, m->type picks the field a value lands in (0 = axis, 3/4 = button,
-// 1/2 = ignored), m->a is DUAL-ROLE (axis index 0/1 in the value paths, bit index 0..15 in the button
-// paths: <=7 addresses ctl->f11, >=8 addresses ctl->f10 at bit m->a-8), m->d is the element id handed
-// to every device poll, m->b the hardware id handed to the resolver.
-//
-// flags[i] bit0 = the axis was seen this frame, bit1 = it was driven past the dead-zone edge; the tail
-// loop turns those into ctl->f12[i] = clamp(values[i],-1,+1) * 127 rounded by __ftol. `forceNeutral`
-// (ctl->isNull or the singleton's +0x64) pins a driven axis to +-1.0f instead of ramping it by the
-// frame scale.
-//
-// EXTENT: terminator `c2 08 00` RET 8 at 0x004b8efa, last body byte 0x004b8efc; the three jump tables
-// at 0x004b8f00/0x004b8f20/0x004b8f30 are this body's data and stay OUTSIDE the row (6-exclude /
-// 0-include byte-gate convention), so --og-size is 0x80d and NOT 0x850/0x940.
-
-// The device object behind +0x5c/+0x60 and the resolver. 25 vtable slots -- PROVEN from the PS2
-// cInputDevice::__vt size 0x6C at LR2.MAP L21974 ((0x6C-8)/4 = 25), independently matching the retail
-// pointer run that ends on data at 0x005359f0. This body uses slot 2 (+0x08, 2 sites) and slot 3
-// (+0x0c, 6 sites) only; both take one stack arg and return a float in ST0, callee-cleaned (no
-// ADD ESP,N follows any of the 8 sites). Class name [inferred]: the PC side is the dinput TU which has
-// no PS2 twin, so PS2 cannot attest it -- do not canonicalize from here.
-struct cInputDeviceView {
-    virtual float vf0();
-    virtual float vf1();
-    virtual float PollValue(int id);   // vtable +0x08
-    virtual float PollState(int id);   // vtable +0x0c
-};
-
-// ONE TU-local view of the fields this body needs from cControlInterface, so every access goes
-// through the same cast: +0x20/+0x24 are FLOAT frame scales and +0x28 an int axis mode (the spine has
-// `int field20_28[3]`), and +0x5c/+0x60 read as device objects (include/ControlInterface.h models that
-// range as the tail of controllers[]; see its TODO-3 -- this view does not decide that question).
-struct sPollIfaceView {
-    char             pad[0x20];
-    float            scale20;    // +0x20
-    float            scale24;    // +0x24
-    int              mode28;     // +0x28
-    char             pad2c[0x30];
-    cInputDeviceView *dev1;      // +0x5c
-    cInputDeviceView *dev2;      // +0x60
-};
-
-
-// Button bit: m->a <= 7 addresses ctl->f11, m->a >= 8 addresses ctl->f10 at bit (m->a - 8). The OG
-// emits SIX copies of these two blocks (0x4b8aa0/0x4b896c clear-f11, 0x4b8dbb/0x4b8bb5 set-f11,
-// 0x4b8984/0x4b8dc4 clear-f10, 0x4b899a/0x4b8ddc set-f10), so they are written out per site here.
-#define POLL_SET_BIT(BIT)  do { if ((BIT) <= 7) ctl->f11 |= (unsigned char)(1 << (BIT));            \
-                                else ctl->f10 |= (unsigned char)(1 << ((BIT) - 8)); } while (0)
-#define POLL_CLR_BIT(BIT)  do { if ((BIT) <= 7) ctl->f11 &= (unsigned char)~(1 << (BIT));           \
-                                else ctl->f10 &= (unsigned char)~(1 << ((BIT) - 8)); } while (0)
-
-// An axis driven past the positive / negative dead-zone edge: clamp-ramp by the frame scale, or pin to
-// +-1.0f when the controller is neutral-forced.
-#define POLL_AXIS_UP(AX)   do { if (forceNeutral) values[AX] = g_one52f2d0;                          \
-                                else { values[AX] = scale20 + values[AX];                            \
-                                       if (values[AX] > g_one52f2d0) values[AX] = g_one52f2d0; } } while (0)
-#define POLL_AXIS_DOWN(AX) do { if (forceNeutral) values[AX] = g_neg1_52f2d4;                        \
-                                else { values[AX] = values[AX] - scale20;                            \
-                                       if (values[AX] < g_neg1_52f2d4) values[AX] = g_neg1_52f2d4; } } while (0)
-
-// clamp(SRC,-1,+1) * 127 -> (char) via __ftol -> ctl->f12[IDX], WITHOUT writing the clamp back.
-// MEASURED: every OG clamp arm multiplies its OWN operand and converts it in place -- the `< -1` arm
-// loads the -1.0f GLOBAL rather than storing -1.0f into the datum: 0x4b886d `fld [0052f2d4]`,
-// 0x4b8871 `fmul [00531934]`, call __ftol, 0x4b8876 `mov byte ptr [esi+edi+18],al`. SEVEN such
-// multiply+ftol+store sites: 0x4b8876 (c3), 0x4b8904 (c4), 0x4b89d6 and 0x4b8a03 (c5), 0x4b8d23 and
-// 0x4b8d69 (c7), 0x4b8ebd (tail loop). Assigning `EXPR = -1.0f` back makes the seven sites textually
-// identical, so VC6 MERGES them into TWO shared blocks (2 __ftol calls, 587 insns vs OG 599) -- and
-// it also corrupts the raw datum, which the OG leaves untouched.
-#define POLL_AXIS_BYTE(EXPR, IDX)  do { if ((EXPR) < g_neg1_52f2d4)                                   \
-                                ((unsigned char *)&ctl->f12)[(IDX)] =                                 \
-                                    (char)(g_neg1_52f2d4 * g_127_531934);                              \
-                                else if ((EXPR) > g_one52f2d0)                                        \
-                                ((unsigned char *)&ctl->f12)[(IDX)] =                                 \
-                                    (char)(g_one52f2d0 * g_127_531934);                                \
-                                else ((unsigned char *)&ctl->f12)[(IDX)] =                            \
-                                    (char)((EXPR) * g_127_531934); } while (0)
-
-int cControlInterface::PollInputDevice(cController *ctl, unsigned int frame)
+// The absolute value by clearing the sign bit, as in Menu.cpp and MenuBox.cpp. [inferred]
+static inline float FloatAbs(float value)
 {
-    // The raw datum doubles as the float temp every device poll stores into: ONE 4-byte slot (the OG
-    // puts it in the dead arg1 slot) read both as bytes and as a float.
-    union { int i; float f; unsigned char b[4]; } raw;
-    raw.i = *(int *)ctl->GetLastUsedData();
+    int magnitude = *(int *)&value & 0x7fffffff;
+    return *(float *)&magnitude;
+}
+// [inferred] The ramps below stop at a limit.
+static inline float FloatMin(float a, float b) { return a < b ? a : b; }
+static inline float FloatMax(float a, float b) { return a > b ? a : b; }
 
-    // The OG converts the frame count with a 32-bit `fild dword`, i.e. a SIGNED widening -- the source
-    // cast through int even though the attested parameter type is unsigned int.
-    float scale20 = (float)(int)frame * ((sPollIfaceView *)this)->scale20;
-    float scale24 = (float)(int)frame * ((sPollIfaceView *)this)->scale24;
+// [inferred] Press or release a button (0..7 in byte 1, 8..15 in byte 0) by how far it is down: the same two pairs of byte
+// operations at every button case of PollInputDevice.
+static inline void SetButtonValue(cControlData &sample, int button, float value)
+{
+    if (button <= 7) {
+        if (value < 0.5f)
+            sample.m_buttons[1] &= ~(1 << button);
+        else
+            sample.m_buttons[1] |= 1 << button;
+    } else {
+        if (value < 0.5f)
+            sample.m_buttons[0] &= ~(1 << (button - 8));
+        else
+            sample.m_buttons[0] |= 1 << (button - 8);
+    }
+}
 
-    if (ctl->f178 != 0) return 0;
-    int flags[2] = { 0, 0 };
+// cControlInterface::PollInputDevice(cController *, unsigned int)  (OG 0x004b86f0, 0x80d bytes and three jump tables;
+// PS2 0x0021dc00) -- build the controller's frame from its mappings. A mapping names a device (key), what to read there
+// (c is the way of reading, d the axis or button) and the target: type 0 an axis, 1 and 2 one direction of an axis, 3 and 4
+// button number a. A digital input moves its axis by a step per frame up to the end, and with nothing pressed the axis goes
+// back the way field28 says. Returns 0 for a network player's controller.
+int cControlInterface::PollInputDevice(cController *controller, unsigned int frames)
+{
+    cControlData last = *(cControlData *)controller->GetLastUsedData();
+    float step = (int)frames * field20;
+    float returnStep = (int)frames * field24;
+    if (controller->f178 != 0)
+        return 0;
+
+    int moved[2];   // 1: a mapping drives this axis, 2: it was pressed
     float values[2];
-    unsigned i;
-    for (i = 0; i < 2; ++i)
-        values[i] = (float)(signed char)raw.b[i + 2] * gAnalogScale;
+    unsigned int axis;
+    for (axis = 0; axis < 2; axis++) {
+        moved[axis] = 0;
+        values[axis] = last.GetAxis(axis);
+    }
+    int immediate = controller->isNull || g_controlInterface->field64;
 
-    int seen = 1;
-    int forceNeutral;
-    if (ctl->isNull == 0 && g_controlInterface->field64 == 0) forceNeutral = 0;
-    else forceNeutral = seen;
-
-    for (i = 0; i < (unsigned)ctl->mapCount; ++i) {
-        cControllerMapper *m = ctl->GetMapping(i);
-        cInputDeviceView *dev;
-        if (ctl->f168 != 0) {
-            dev = (cInputDeviceView *)ctl->f168;
-        } else switch (m->key) {
-        case 1: dev = ((sPollIfaceView *)this)->dev1; break;
-        case 2: dev = ((sPollIfaceView *)this)->dev2; break;
-        case 3: dev = (cInputDeviceView *)g_inputManager->GetDevice(m->b, 3); break;
-        default: continue;
+    for (unsigned int i = 0; i < (unsigned int)controller->mapCount; i++) {
+        cControllerMapper *mapping = controller->GetMapping(i);
+        cInputDevice *device;
+        if (controller->f168 != 0) {
+            device = (cInputDevice *)controller->f168;
+        } else {
+            switch (mapping->key) {
+            case 3:
+                device = g_inputManager->GetDevice(mapping->b, 3);
+                break;
+            case 2:
+                device = m_device2;
+                break;
+            case 1:
+                device = m_device1;
+                break;
+            default:
+                continue;
+            }
         }
-        if (dev == 0) continue;
+        if (device == 0)
+            continue;
 
-        switch (m->c) {
-
-        // ---- c == 3 (0x004b8800): poll +0x0c, store it, axis -> f12 / button -> f10|f11 ----
-        case 3:
-            raw.f = dev->PollState(m->d);
-            switch (m->type) {
-            case 0:  POLL_AXIS_BYTE(raw.f, m->a); break;
-            case 3:
-            case 4: {
-                int bit = m->a;
-                if (raw.f * g_half52f408 + g_one52f2d0 >= g_half52f408) POLL_SET_BIT(bit);
-                else                                                    POLL_CLR_BIT(bit);
-                break;
-            }
-            default: break;
-            }
-            break;
-
-        // ---- c == 4 (0x004b888b): same, but only when the poll is negative (button value negated) ----
-        case 4:
-            raw.f = dev->PollState(m->d);
-            if (raw.f >= g_zero52f2f0) continue;
-            switch (m->type) {
-            case 0:  POLL_AXIS_BYTE(raw.f, m->a); break;
-            case 3:
-            case 4: {
-                int bit = m->a;
-                if (raw.f * g_neg1_52f2d4 >= g_half52f408) POLL_SET_BIT(bit);
-                else                                      POLL_CLR_BIT(bit);
-                break;
-            }
-            default: break;
-            }
-            break;
-
-        // ---- c == 5 (0x004b8919): same, but only when the poll is non-negative ----
-        case 5:
-            raw.f = dev->PollState(m->d);
-            if (raw.f < g_zero52f2f0) continue;
-            switch (m->type) {
-            case 0:  POLL_AXIS_BYTE(raw.f, m->a); break;
-            case 3:
-            case 4: {
-                int bit = m->a;
-                if (raw.f >= g_half52f408) POLL_SET_BIT(bit);
-                else                       POLL_CLR_BIT(bit);
-                break;
-            }
-            default: break;
-            }
-            break;
-
-        // ---- c == 0 (0x004b8a0f): axis ramp, or a bit-trick |v| threshold on a button ----
-        case 0: {
-            float v = dev->PollState(m->d);
-            switch (m->type) {
-            case 0: {
-                int ax = m->a;
-                flags[ax] |= seen;
-                if (v < g_half52f408) {
-                    if (v > gAnalogThreshLo) continue;
-                    flags[ax] |= 2;
-                    POLL_AXIS_DOWN(ax);
-                } else {
-                    flags[ax] |= 2;
-                    POLL_AXIS_UP(ax);
-                }
-                break;
-            }
-            case 4: {
-                int bit = m->a;
-                raw.f = v;
-                *(int *)&raw.f &= 0x7fffffff;
-                if (raw.f >= g_half52f408) POLL_SET_BIT(bit);
-                else                       POLL_CLR_BIT(bit);
-                break;
-            }
-            case 3: {
-                int bit = m->a;
-                raw.f = v;
-                *(int *)&raw.f &= 0x7fffffff;
-                if ((raw.f >= g_half52f408 ? g_one52f2d0 : g_zero52f2f0) >= g_half52f408) POLL_SET_BIT(bit);
-                else POLL_CLR_BIT(bit);
-                break;
-            }
-            default: break;
-            }
-            break;
-        }
-
-        // ---- c == 1 (0x004b8b06): the negative-edge twin of c == 2 ----
-        case 1:
-            raw.f = dev->PollState(m->d);
-            switch (m->type) {
-            case 0: {
-                int ax = m->a;
-                flags[ax] |= seen;
-                if (raw.f > gAnalogThreshLo) continue;
-                flags[ax] |= 2;
-                POLL_AXIS_DOWN(ax);
-                break;
-            }
-            case 3:
-            case 4: {
-                int bit = m->a;
-                if (raw.f <= gAnalogThreshLo) {
-                    if (-raw.f >= g_half52f408) POLL_SET_BIT(bit);
-                    else                        POLL_CLR_BIT(bit);
-                }
-                break;
-            }
-            default: break;
-            }
-            break;
-
-        // ---- c == 2 (0x004b8b77): positive edge; a button is SET only, never cleared ----
-        case 2: {
-            raw.f = dev->PollState(m->d);
-            switch (m->type) {
-            case 0: {
-                int ax = m->a;
-                flags[ax] |= seen;
-                if (raw.f < g_half52f408) continue;
-                flags[ax] |= 2;
-                POLL_AXIS_UP(ax);
-                break;
-            }
+        switch (mapping->c) {
+        case 3: {
+            float value = device->GetAxisValue(mapping->d);
+            switch (mapping->type) {
             case 3:
             case 4:
-                if (raw.f >= g_half52f408) { int bit = m->a; POLL_SET_BIT(bit); }
+                SetButtonValue(controller->sample, mapping->a, value * 0.5f + 1.0f);
                 break;
-            default: break;
+            case 0:
+                controller->sample.SetAxis(mapping->a, value);
+                break;
             }
             break;
         }
-
-        // ---- c == 6 (0x004b8c05): the +0x08 device poll, sub-switch on (type - 1) ----
+        case 4: {
+            float value = device->GetAxisValue(mapping->d);
+            if (value < 0.0f) {
+                switch (mapping->type) {
+                case 3:
+                case 4:
+                    SetButtonValue(controller->sample, mapping->a, value * -1.0f);
+                    break;
+                case 0:
+                    controller->sample.SetAxis(mapping->a, value);
+                    break;
+                }
+            }
+            break;
+        }
+        case 5: {
+            float value = device->GetAxisValue(mapping->d);
+            if (value >= 0.0f) {
+                switch (mapping->type) {
+                case 3:
+                case 4:
+                    SetButtonValue(controller->sample, mapping->a, value);
+                    break;
+                case 0:
+                    controller->sample.SetAxis(mapping->a, value);
+                    break;
+                }
+            }
+            break;
+        }
+        case 0: {
+            float value = device->GetAxisValue(mapping->d);
+            switch (mapping->type) {
+            case 4:
+                SetButtonValue(controller->sample, mapping->a, FloatAbs(value));
+                break;
+            case 3:
+                SetButtonValue(controller->sample, mapping->a, FloatAbs(value) >= 0.5f ? 1.0f : 0.0f);
+                break;
+            case 0:
+                moved[mapping->a] |= 1;
+                if (value >= 0.5f) {
+                    moved[mapping->a] |= 2;
+                    if (immediate)
+                        values[mapping->a] = 1.0f;
+                    else
+                        values[mapping->a] = FloatMin(step + values[mapping->a], 1.0f);
+                } else if (value <= -0.5f) {
+                    moved[mapping->a] |= 2;
+                    if (immediate)
+                        values[mapping->a] = -1.0f;
+                    else
+                        values[mapping->a] = FloatMax(values[mapping->a] - step, -1.0f);
+                }
+                break;
+            }
+            break;
+        }
+        case 1: {
+            float value = device->GetAxisValue(mapping->d);
+            switch (mapping->type) {
+            case 3:
+            case 4:
+                if (value <= -0.5f)
+                    SetButtonValue(controller->sample, mapping->a, -value);
+                break;
+            case 0:
+                moved[mapping->a] |= 1;
+                if (value <= -0.5f) {
+                    moved[mapping->a] |= 2;
+                    if (immediate)
+                        values[mapping->a] = -1.0f;
+                    else
+                        values[mapping->a] = FloatMax(values[mapping->a] - step, -1.0f);
+                }
+                break;
+            }
+            break;
+        }
+        case 2: {
+            float value = device->GetAxisValue(mapping->d);
+            switch (mapping->type) {
+            case 3:
+            case 4:
+                if (value >= 0.5f)
+                    SetButtonValue(controller->sample, mapping->a, value);
+                break;
+            case 0:
+                moved[mapping->a] |= 1;
+                if (value >= 0.5f) {
+                    moved[mapping->a] |= 2;
+                    if (immediate)
+                        values[mapping->a] = 1.0f;
+                    else
+                        values[mapping->a] = FloatMin(step + values[mapping->a], 1.0f);
+                }
+                break;
+            }
+            break;
+        }
         case 6: {
-            raw.f = dev->PollValue(m->d);
-            switch (m->type - 1) {
-            case 0: {
-                int ax = m->a;
-                flags[ax] |= seen;
-                if (raw.f < g_half52f408) continue;
-                flags[ax] |= 2;
-                POLL_AXIS_DOWN(ax);
-                break;
-            }
-            case 1: {
-                int ax = m->a;
-                flags[ax] |= seen;
-                if (raw.f < g_half52f408) continue;
-                flags[ax] |= 2;
-                POLL_AXIS_UP(ax);
-                break;
-            }
-            case 2:
-            case 3: {
-                int bit = m->a;
-                if (raw.f >= g_half52f408) POLL_SET_BIT(bit);
-                else                   POLL_CLR_BIT(bit);
-                break;
-            }
-            default: break;
-            }
-            break;
-        }
-
-        // ---- c == 7 (0x004b8ce7): the +0x08 poll again; type 1 goes to the axis byte ----
-        case 7:
-            raw.f = dev->PollValue(m->d);
-            switch (m->type - 1) {
-            case 0: {
-                int ax = m->a;
-                flags[ax] |= seen;
-                if (raw.f < g_half52f408) continue;
-                flags[ax] |= 2;
-                POLL_AXIS_DOWN(ax);
-                break;
-            }
-            case 1:  POLL_AXIS_BYTE(raw.f, m->a); break;
-            case 2:
-            case 3: {
-                int bit = m->a;
-                if (raw.f >= g_half52f408) POLL_SET_BIT(bit);
-                else                       POLL_CLR_BIT(bit);
-                break;
-            }
-            default: break;
-            }
-            break;
-
-        default: continue;
-        }
-    }
-
-    for (unsigned ax = 0; ax < 2; ++ax) {
-        if (flags[ax] == seen) {
-            if (forceNeutral) values[ax] = g_zero52f2f0;
-            else switch (((sPollIfaceView *)this)->mode28) {
+            float value = device->GetButtonValue(mapping->d);
+            switch (mapping->type) {
             case 1:
-                if (values[ax] < g_zero52f2f0) {
-                    values[ax] += scale24;
-                    if (values[ax] > g_zero52f2f0) values[ax] = g_zero52f2f0;
-                } else if (values[ax] > g_zero52f2f0) {
-                    values[ax] -= scale24;
-                    if (values[ax] < g_zero52f2f0) values[ax] = g_zero52f2f0;
+                moved[mapping->a] |= 1;
+                if (value >= 0.5f) {
+                    moved[mapping->a] |= 2;
+                    if (immediate)
+                        values[mapping->a] = -1.0f;
+                    else
+                        values[mapping->a] = FloatMax(values[mapping->a] - step, -1.0f);
                 }
                 break;
             case 2:
-                values[ax] *= g_half52f408;
+                moved[mapping->a] |= 1;
+                if (value >= 0.5f) {
+                    moved[mapping->a] |= 2;
+                    if (immediate)
+                        values[mapping->a] = 1.0f;
+                    else
+                        values[mapping->a] = FloatMin(step + values[mapping->a], 1.0f);
+                }
                 break;
-            default: break;
+            case 3:
+            case 4:
+                SetButtonValue(controller->sample, mapping->a, value);
+                break;
             }
+            break;
         }
-        if (flags[ax] != 0) {
-            if (values[ax] < g_neg1_52f2d4) values[ax] = g_neg1_52f2d4;
-            else if (values[ax] > g_one52f2d0) values[ax] = g_one52f2d0;
-            ((unsigned char *)&ctl->f12)[ax] = (char)(values[ax] * g_127_531934);
+        case 7: {
+            float value = device->GetButtonValue(mapping->d);
+            switch (mapping->type) {
+            case 1:
+                controller->sample.SetAxis(mapping->a, value * -1.0f);
+                break;
+            case 2:
+                controller->sample.SetAxis(mapping->a, value);
+                break;
+            case 3:
+            case 4:
+                SetButtonValue(controller->sample, mapping->a, value);
+                break;
+            }
+            break;
+        }
         }
     }
 
-    if (ctl->deviceId != 0) ctl->mapMax = field4;
-    return seen;
+    for (axis = 0; axis < 2; axis++) {
+        if (moved[axis] == 1) {
+            if (immediate) {
+                values[axis] = 0.0f;
+            } else {
+                switch (field28) {
+                case 2:
+                    values[axis] *= 0.5f;
+                    break;
+                case 1:
+                    if (values[axis] < 0.0f)
+                        values[axis] = FloatMin(returnStep + values[axis], 0.0f);
+                    else if (values[axis] > 0.0f)
+                        values[axis] = FloatMax(values[axis] - returnStep, 0.0f);
+                    break;
+                }
+            }
+        }
+        if (moved[axis] != 0)
+            controller->sample.SetAxis(axis, values[axis]);
+    }
+    if (controller->deviceId != 0) {
+        int lastFrame = field4;
+        controller->mapMax = lastFrame;
+    }
+    return 1;
 }
 
 // 0x004b8250, PAL 0x0021d140. The local replay path reads a captured cell
 // directly. It does not poll a new device sample once the file has been loaded.
 void cControlInterface::ReadController(void *obj, void *data, int mode, int force)
 {
-    static sNullControlData nullData;
-    const cControlData &neutral = nullData.data;
+    static cControlData neutral;
     unsigned int frame = (unsigned int)field18 / fieldC;
     cController *controller = GetController(obj, (void *)mode, 0, 1);
     cControlData &out = *(cControlData *)data;

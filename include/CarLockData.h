@@ -12,8 +12,8 @@ struct cCarLockData {
     cCarLockData() { LockAll(); }
     void LockAll();                  // 0x0040b340
     void UnlockAll();                // 0x0040b350
-    void UnlockCar(int x);           // 0x0040b360
-    int  IsCarUnlocked(int x);       // 0x0040b390
+    void UnlockCar(int car);         // 0x0040b360
+    int  IsCarUnlocked(int car) const;  // 0x0040b390
     void Merge(const cCarLockData &other);   // 0x0040b3d0 (bits0 |= other.bits0; ABI = a pointer-to-bits)
 };
 

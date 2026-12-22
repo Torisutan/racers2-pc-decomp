@@ -213,40 +213,36 @@ void cCarLockData::UnlockAll()
     bits0 = -1;
 }
 
-// UnlockCar  (OG FUN_0040b360, 44B) — set the unlock bit for one of the two special cars, computed as
-// (1 << bit): car 0xf -> bit 1, car 0x25 -> bit 0. Matches the OG's `1<<cl` variable-shift codegen (same
-// shift-amount idiom as the IsCarUnlocked twin below), which parks `this` in eax and reuses ecx for x/bit.
-void cCarLockData::UnlockCar(int x)
+// The bit of a car that has to be unlocked, -1 for every other car. Name [inferred].
+static inline int GetLockBit(int car)
 {
-    int s;
-    if (x != 0xf) {
-        if (x != 0x25)
-            return;
-        s = 0;
-    } else {
-        s = 1;
+    int bit = -1;
+    switch (car) {
+    case 0x25:
+        bit = 0;
+        break;
+    case 0xf:
+        bit = 1;
+        break;
     }
-    bits0 |= (1 << s);
+    return bit;
 }
 
-// IsCarUnlocked  (OG FUN_0040b390, 51B) — returns whether car `x` (0xf or 0x25) is unlocked: (1<<bit) & bits0.
-// REIMPL FLOOR (88.9%, was 44%): the levers that cracked the UnlockCar twin got it most of the way — INT return
-// (OG uses eax + neg/sbb/neg, not a bool `setne`), `int s` (full ECX not CL), and BOTH branches inverted
-// (`if(x!=0xf)` outer + `if(x==0x25) s=0; else return 1;` inner) to place the K-cases out-of-line matching the OG
-// `jz`/`jnz`. RESIDUAL: in the s=1 branch VC6 reuses the `ecx=1` it just set as the shift base (`mov eax,ecx`),
-// 1 insn leaner than the OG's fresh `mov eax,1` + a block-layout jmp — a constant-reuse optimization not steerable.
-int cCarLockData::IsCarUnlocked(int x)
+// cCarLockData::UnlockCar(int)  (OG 0x0040b360, 0x2c bytes; PS2 0x00325710)
+void cCarLockData::UnlockCar(int car)
 {
-    int s;
-    if (x != 0xf) {
-        if (x == 0x25)
-            s = 0;
-        else
-            return 1;
-    } else {
-        s = 1;
-    }
-    return (1 << s & bits0) != 0;
+    int bit = GetLockBit(car);
+    if (bit >= 0)
+        bits0 |= 1 << bit;
+}
+
+// cCarLockData::IsCarUnlocked(int) const  (OG 0x0040b390, 0x33 bytes) -- a car without a bit is never locked.
+int cCarLockData::IsCarUnlocked(int car) const
+{
+    int bit = GetLockBit(car);
+    if (bit >= 0)
+        return (bits0 & (1 << bit)) != 0;
+    return 1;
 }
 
 // Merge  (OG FUN_0040b3d0, 15B)

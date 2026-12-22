@@ -201,10 +201,6 @@ int cBonusGameManager::StateIntro(float dt)
 int cBonusGameManager::StatePressWhenReady(float dt)
 {
     cControlData data;
-    for (int i = 0; i < 2; i++)
-        data.m_axis[i] = 0;
-    data.m_buttons[0] = 0;
-    data.m_buttons[1] = 0;
     g_controlInterface->ReadController(racer, &data, 0, 1);
     unsigned pressed = data.GetButtons();
     if (!pressed && !field158) {

@@ -44,18 +44,8 @@ struct sPhysicalSurfaceProps {
     unsigned short m_rest : 14;    //       bits 2..15, seeded 0
     // The seeding is an INLINE DEFAULT CTOR: written as plain assignments in the caller VC6 folds the three
     // bitfield stores into one immediate; through the ctor it keeps retail's read-modify-write.
-    sPhysicalSurfaceProps()
+    sPhysicalSurfaceProps() : m_f00(1.0f), m_f04(0.0f), m_magnitude(0.0f), m_colour(0), m_surfaceId(0)
     {
-        // ALL assignments in the body, none in a mem-initializer list (measured 30.11.2026: this order makes
-        // cLegoCarBrick::CollisionEffectCallBack byte-identical; mem-inits cost it 1.4 points).
-        m_f00 = 1.0f;
-        m_f04 = 0.0f;
-        m_magnitude = 0.0f;
-        m_colour.b = 0;
-        m_colour.g = 0;
-        m_colour.r = 0;
-        m_colour.a = 0;
-        m_surfaceId = 0;
         m_bit0 = 0;
         m_bit1 = 1;
         m_rest = 0;

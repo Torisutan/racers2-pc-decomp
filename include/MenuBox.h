@@ -102,6 +102,7 @@ struct cMenuBoxManager {
     int       m_field20;    // +0x20
     int       m_field24;    // +0x24
 
+    cMenuBoxManager();      // 0x004a2170 [declared-only]: clears m_boxes, ICF-folded with String24::String24()
     ~cMenuBoxManager();     // 0x00479030 [declared-only]: empty, ICF-folded (cSecondaryManager::ShutDownObject 0x004275c1)
     void Initialise();      // 0x00419410
     void ShutDown();        // 0x00419470

@@ -111,9 +111,6 @@ struct sUniqueBlockDataFromUBFile : sFileName {
 // The six brick-directory names the parser matches the line's directory component against (stride 0x18;
 // entry 0 is "CHASSIS"). PS2 attests the symbol as gBrickDirNames.
 extern char gBrickDirNames[6][0x18];   // 0x0053e24c
-// Scratch buffer the directory component is copied into and upper-cased in place before the lookup.
-// PS2 calls it DirName; kept at file scope because the OG uses one static buffer, not a stack local.
-extern char gUBDirName[];              // 0x00553948
 
 // LAYOUT 03.12.2026 (UniqueBlocks.cpp raw cleanup). One unique-block record, stride 0x13c (record array
 // base this+0x1fc). Field roles from AddName / the indexed getters (this TU) and the record-relative

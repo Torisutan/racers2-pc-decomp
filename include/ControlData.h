@@ -3,8 +3,9 @@
 
 // cControlData -- one raw controller frame, 4 bytes. LAYOUT FROM THE PS2 ORACLE: cControlData::ClearData
 // (PS2 0x21ccb0) zeroes bytes [2],[3] in a 2-step loop, then [0] and [1]; SetAxis (0x00448750) stores the
-// scaled axis at [axis + 2]. cLegoRacer's ctor 0x004484b0 clears exactly 4 bytes (+0xb0/+0xb1 + the two
-// SetAxis(i,0) calls) before the next field.
+// scaled axis at [axis + 2]. All three are header inlines: Lego Racer.cpp and Camera.cpp expand the constructor and
+// ClearData and call SetAxis, the AI objects call ClearData, Car.cpp and Bonus Games Common.cpp expand all of it
+// (one word store and two byte stores).
 // Member names [inferred].
 struct cControlData {
     union {
@@ -21,8 +22,25 @@ struct cControlData {
         } m_driving;
     };
     signed char   m_axis[2];      // +0x02  analog axes, [-127, 127]
-    void ClearData();                  // 0x00427470, PAL 0x0021ccb0
-    void SetAxis(int axis, float v);   // 0x00448750
+    // Cleared on construction (owner ruling 22.12.2026): the cLegoRacer ctor 0x004484b0, FlyCamera 0x004bade0 and
+    // the AI object ctors run ClearData's body, or call it, on every new frame.
+    cControlData() { ClearData(); }
+    void ClearData()                   // 0x00427470, PAL 0x0021ccb0
+    {
+        for (int i = 0; i < 2; ++i)
+            SetAxis(i, 0.0f);
+        m_buttons[0] = 0;
+        m_buttons[1] = 0;
+    }
+    void SetAxis(int axis, float v)    // 0x00448750, PAL 0x002091b0
+    {
+        if (v < -1.0f)
+            v = -1.0f;
+        else if (v > 1.0f)
+            v = 1.0f;
+
+        m_axis[axis] = (char)(v * 127.0f);
+    }
     // Both [inferred], always inlined: sEdgeControlData::CalculateEdgeValues 0x004b92b0 (PS2 0x0021f260) and
     // cBonusGameManager::StatePressWhenReady 0x00497300 pack the two button bytes the same way.
     unsigned GetButtons() const { return (m_buttons[0] << 8) | m_buttons[1]; }

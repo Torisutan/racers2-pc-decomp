@@ -12,13 +12,15 @@
 struct cControlData;   // forward (oracle CalculateEdgeValues param; full model lives in LegoRacer.cpp)
 
 struct sEdgeControlData {
-    unsigned buttons;      // [0] current button mask
-    union {
-        unsigned buttonEdge;       // [1] button rising-edge mask
-        char buttonEdgeByte0; // [1].byte0  signed-by-default char read by PC keyboard pause query [inferred]
-    };
-    unsigned analog;       // [2] analog-direction flag mask
-    unsigned analogEdge;   // [3] analog rising-edge mask
+    // [inferred] Cleared on construction: cLegoRacer's ctor 0x004484b0 zeroes both of its frames, last mask first,
+    // and so do the frames in cLegoCheatDetector::Update and cMenuManager::UpdateLeftRightMenuItems 0x00422b30.
+    sEdgeControlData() { buttons = buttonEdge = analog = analogEdge = 0; }
+    void Clear() { buttons = buttonEdge = analog = analogEdge = 0; }   // cLegoRacer::UpdateObject 0x00448fc0
+    int buttons;           // [0] current button mask (int, not unsigned: KeyboardPauseButtonPressed 0x0042b319 reads a
+                           //     byte of the next one with movsx)
+    int buttonEdge;        // [1] button rising-edge mask
+    int analog;            // [2] analog-direction flag mask
+    int analogEdge;        // [3] analog rising-edge mask
 
     void MergeControlData(const sEdgeControlData &o);   // FUN_004b9370 (PS2 0x21f390)
     void CalculateEdgeValues(cControlData &raw);        // FUN_004b92b0 (PS2 0x21f260)
