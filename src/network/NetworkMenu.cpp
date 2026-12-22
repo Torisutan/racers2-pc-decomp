@@ -1,9 +1,10 @@
 // NetworkMenu.cpp -- cLobbyDetailsDisplay, the race, server and player panels of the network lobby. PS2 oracle:
-// Network menu.cpp. See include/NetworkMenu.h. Backend sp5. Not written yet: Begin 0x00425900.
+// Network menu.cpp. See include/NetworkMenu.h. Backend sp5.
 
 #include "NetworkMenu.h"
 #include "GameControl.h"   // gTheGameManager
 #include "MenuCtor.h"      // cMenuManager::GetMaxTrackNameWidth
+#include "Menu.h"          // NiceRedColour, MenuTabOffset
 #include "MathsConstants.h"
 #include "NetworkControl.h"
 #include "OverlayTextures.h"
@@ -17,7 +18,10 @@ static const sPoint RaceTypeStringOffset(0.18f, 0.0f);  // 0x00561a08
 static const float RaceDetailsHalfWidth = 0.05f;        // 0x0053042c
 static const float RaceDetailsRowHeight = 0.05f;        // 0x00530430
 static const float TrackNameScale = 0.5f;               // 0x00530434
+static const float RaceTypeScale = 0.5f;                // 0x00530438
 static const float PlayerRowHeight = 0.05f;             // 0x0053043c
+static const float ServerDetailsScale = 0.75f;          // 0x00530440
+static const float ChatScale = 0.65f;                   // 0x00530444
 static const unsigned char ChatCursorString[] = "-";     // 0x00530448
 static const float ServerDetailsWidth = 0.5f;           // 0x0053044c
 static const float PlayerDetailsWidth = 0.5f;           // 0x00530450
@@ -28,6 +32,97 @@ cLobbyDetailsDisplay::cLobbyDetailsDisplay() : cMenuItem(-1)
     for (int i = 0; i < 12; i++)
         m_texts[i] = 0;
     m_overlay = 0;
+}
+
+// cLobbyDetailsDisplay::Begin(int, const sPoint &, eLobbyDetailsMode)  (OG 0x00425900, 0x465 bytes) -- take twelve
+// strings and the track picture, then lay out the panel: the eight players with the track and the race type beside them,
+// the two lines of the server panel, or the ten chat lines.
+void cLobbyDetailsDisplay::Begin(int item, const sPoint &position, int mode)
+{
+    cMenuItem::Begin();
+    selection = item;
+    m_mode = mode;
+    m_position = position;
+
+    sTextStringProps textProps;
+    textProps.font = font;
+    textProps.layer = 9;
+    int i;
+    int line = 0;
+    for (i = 0; i < 12; i++)
+        m_texts[i] = gOverlayManager.GetTextString(textProps, -1);
+
+    sOverlayProps props;
+    props.flags = 1;
+    m_overlay = gOverlayManager.GetOverlay(props);
+    m_overlay->SetVisibility(0);
+    m_overlay->SetLayer(8);
+
+    switch (m_mode) {
+    case 0: {
+        sPoint pos;
+        pos = position;
+        pos.x += RaceDetailsHalfWidth;
+        for (i = 0; i < 8; i++) {
+            m_texts[line++]->SetPosition(pos, -1);
+            pos.y += RaceDetailsRowHeight;
+        }
+
+        sPoint iconPos = position;
+        iconPos += WorldIconOffset;
+        iconPos += MenuTabOffset;
+        m_overlay->SetPosition(iconPos);
+        sPoint iconSize(0.125f, 0.16666667f);
+        m_overlay->SetSize(iconSize);
+
+        sPoint trackPos = position;
+        trackPos += TrackNameOffset;
+        trackPos += MenuTabOffset;
+        m_texts[8]->SetPosition(trackPos, -1);
+        m_texts[8]->SetScale(TrackNameScale);
+
+        sPoint typePos = position;
+        typePos += RaceTypeStringOffset;
+        typePos += MenuTabOffset;
+        m_texts[9]->SetPosition(typePos, -1);
+        m_texts[9]->SetScale(RaceTypeScale);
+
+        // Centre the three on the tab, whose size depends on the texts.
+        FindMenuItemBounds();
+        float centre = (bounds2Max.x - bounds2Min.x) * 0.5f;
+        centre += boundsMax.x;
+        centre += MenuTabOffset.x;
+        sPoint centred;
+        centred = m_overlay->props.corner[0];
+        centred.x = centre;
+        centred.y += iconSize.y * 0.5f;
+        m_overlay->SetPosition(centred);
+        for (i = 8; i < 10; i++) {
+            centred = m_texts[i]->props.position;
+            centred.x = centre;
+            m_texts[i]->SetPosition(centred, -1);
+        }
+        break;
+    }
+    case 1:
+        m_texts[0]->SetPosition(position, -1);
+        m_texts[0]->SetColour(NiceRedColour);
+        m_texts[0]->SetScale(ServerDetailsScale);
+        m_texts[1]->SetPosition(position, -1);
+        m_texts[1]->SetColour(NiceRedColour);
+        m_texts[1]->SetScale(ServerDetailsScale);
+        break;
+    case 2: {
+        sPoint pos = position;
+        for (i = 0; i < 10; i++) {
+            m_texts[i]->SetScale(ChatScale);
+            m_texts[i]->SetPosition(pos, -1);
+            pos.y += PlayerRowHeight;
+        }
+        break;
+    }
+    }
+    FindMenuItemBounds();
 }
 
 // cLobbyDetailsDisplay::End()  (OG 0x00425d70, 0x4b bytes; PS2 0x0032d480)

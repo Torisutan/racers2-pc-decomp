@@ -16,6 +16,7 @@ struct cLobbyDetailsDisplay : cMenuItem {
     cTextString *m_texts[12];    // +0x54..+0x83
     cOverlay    *m_overlay;      // +0x84  ctor 0; End (PS2) Free()s it first
     cLobbyDetailsDisplay();      // 0x004258d0 (PS2 __ct__20cLobbyDetailsDisplayFv 0x0032cdf0)
+    void Begin(int item, const sPoint &position, int mode);   // 0x00425900 (PS2 0x0032ce70)
     void FindMenuItemBounds();   // 0x00426330 (PS2 0x0032dc20)
     void End();                  // 0x00425d70 (PS2 0x0032d480)
     int  Update(int &result, const sEdgeControlData &ec);   // 0x00425dc0 (PS2 0x0032d500)

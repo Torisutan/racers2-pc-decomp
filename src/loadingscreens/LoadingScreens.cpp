@@ -126,7 +126,7 @@ void cLoadingScreensManager::Begin(int mode)
     }
 
     gTheGameManager.m_overlayTextureMgr->LoadLoadingScreenTextures(m_screen);
-    Fn433c50();
+    InitialiseOverlays();
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -327,4 +327,74 @@ void cLoadingScreensManager::SetBrickPositionAndSize(int index, float phase)
     glowPos.y = pos.y - glowSize.y;
     glow->SetPosition(glowPos);
     glow->SetSize(glowSize);
+}
+
+// ---------------------------------------------------------------------------------------------------
+
+// cLoadingScreensManager::InitialiseOverlays()  (OG 0x00433c50, 0x365 bytes; PS2 0x0036e120) -- make the overlays: the
+// background in four quarters, the bar's two ends and its fill, the word over the bar, and the glow and the brick of each of
+// the five equaliser columns.
+void cLoadingScreensManager::InitialiseOverlays()
+{
+    cOverlayTextureManager *textures = gTheGameManager.m_overlayTextureMgr;
+    sOverlayProps props;
+    props.layer = 6;
+    sPoint half(0.5f, 0.5f);
+    sPoint pos;
+    int i;
+
+    cOverlay **slot = &m_overlays[0];
+    for (i = 0; i < 4; i++, slot++) {
+        *slot = gOverlayManager.GetOverlay(props);
+        cOverlay *overlay = *slot;
+        overlay->SetTexture(textures->GetTexture(270 + i));
+        pos.x = (i & 1) * half.x;
+        pos.y = ((i >> 1) & 1) * half.y;
+        overlay->SetPosition(pos);
+        overlay->SetSize(half);
+        overlay->SetVisibility(1);
+    }
+
+    props.layer = 7;
+    slot = &m_overlays[4];
+    for (i = 0; i < 3; i++, slot++) {
+        *slot = gOverlayManager.GetOverlay(props);
+        cOverlay *overlay = *slot;
+        overlay->SetTexture(textures->GetTexture(274 + i));
+        overlay->SetPosition(sPoint(0.0f, 0.0f));
+        overlay->SetSize(LoadingBarSizeSides);
+        overlay->SetVisibility(1);
+    }
+
+    props.layer = 8;
+    m_overlays[7] = gOverlayManager.GetOverlay(props);
+    cOverlay *word = m_overlays[7];
+    word->SetTexture(textures->GetTexture(277));
+    // Centred over the fill, which starts behind the left end.
+    float barCentre = g_pt68000001_5309bc * 0.5f;
+    barCentre += LoadingBarSizeSides.x;
+    pos = LoadingBarPosLeft;
+    pos.x += barCentre;
+    pos.y += LoadingBarSizeSides.y * 0.5f;
+    pos.x -= LoadingWordSize.x * 0.5f;
+    pos.y -= LoadingWordSize.y * 0.5f;
+    word->SetPosition(pos);
+    word->SetSize(LoadingWordSize);
+    word->SetVisibility(1);
+
+    props.layer = 7;
+    slot = &m_overlays[8];
+    for (i = 0; i < 5; i++) {
+        *slot = gOverlayManager.GetOverlay(props);
+        cOverlay *overlay = *slot;
+        overlay->SetTexture(textures->GetTexture(278));
+        overlay->SetVisibility(1);
+        slot++;
+        *slot = gOverlayManager.GetOverlay(props);
+        overlay = *slot;
+        overlay->SetTexture(textures->GetTexture(279));
+        overlay->SetVisibility(1);
+        slot++;
+        SetBrickPositionAndSize(i, m_brickPhase[i]);
+    }
 }

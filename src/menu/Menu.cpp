@@ -32,7 +32,7 @@ static const float MenuOptionHeight = 0.06f;                 // 0x00530294
 static const float MenuTitleHeight = 0.06f;                  // 0x00530298
 static const float MenuTitleOffset = -(MenuTitleHeight * 0.5f + MenuOptionHeight * 2.5f);   // 0x0056123c
 static const sPoint DefaultHelpTextOutMenuPos(0.5f, 0.95f);  // 0x00561728
-static const sPoint MenuTabOffset(0.04f, 0.02f);             // 0x00561758
+const sPoint MenuTabOffset(0.04f, 0.02f);             // 0x00561758
 const cBGRA NiceRedColour(0x62, 0x6a, 0xff, 0xff);           // 0x00561714
 const cBGRA NiceBlueColour(0xc8, 0x6a, 0x62, 0xff);          // 0x00561238
 static const cBGRA GreyedOutColour(0xff, 0xff, 0xff, 0x80);  // 0x00561700

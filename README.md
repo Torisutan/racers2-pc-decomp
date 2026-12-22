@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **65.0 %** of game code bytes `###################...........`  
-Byte-identical: **83.2 %** of game functions `#########################.....`
+Byte-identical: **65.2 %** of game code bytes `####################..........`  
+Byte-identical: **83.3 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,005 (83.2 %) | 686,547 (65.0 %) |
+| Byte-identical with the original | 6,007 (83.3 %) | 688,541 (65.2 %) |
 | Reimplemented, accepted near-match | 74 | 54,642 |
 | Written, not yet byte-identical | 109 | 131,174 |
-| Not yet written | 1,027 | 184,263 |
+| Not yet written | 1,025 | 182,269 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -177,7 +177,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/lighting/PS2Lighting.cpp` | 15/15 | 100.0 % |
 | `src/lightning/Lightning.cpp` | 17/18 | 73.6 % |
 | `src/list/IntrusiveList.cpp` | 9/10 | 67.6 % |
-| `src/loadingscreens/LoadingScreens.cpp` | 20/20 | 100.0 % |
+| `src/loadingscreens/LoadingScreens.cpp` | 21/21 | 100.0 % |
 | `src/loadworld/Layers.cpp` | 6/6 | 100.0 % |
 | `src/loadworld/LoadWorld.cpp` | 43/43 | 100.0 % |
 | `src/localisation/LocalisationStrings.cpp` | 10/10 | 100.0 % |
@@ -204,7 +204,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/network/Network.cpp` | 45/45 | 100.0 % |
 | `src/network/NetworkControl.cpp` | 46/47 | 90.7 % |
 | `src/network/NetworkHelper.cpp` | 20/20 | 100.0 % |
-| `src/network/NetworkMenu.cpp` | 13/13 | 100.0 % |
+| `src/network/NetworkMenu.cpp` | 14/14 | 100.0 % |
 | `src/network/NetworkMessages.cpp` | 35/35 | 100.0 % |
 | `src/network/Networking.cpp` | 3/3 | 100.0 % |
 | `src/npctext/NPC.cpp` | 2/2 | 100.0 % |

@@ -34,10 +34,8 @@ struct cLoadingScreensManager {
     // entry between the ctor and End that takes an argument, which is what the `ret 4` terminator here
     // demands. Containment agrees: it sits between the ctor 0x004338c0 and End 0x004339a0.
     void Begin(int useSessionScreen);
-    // 0x00433c50 -- a nullary same-`this` member Begin tail-calls after loading the textures. ADDRESS-NAMED:
-    // its oracle name is NOT resolved (InitialiseOverlays is the likely candidate by PS2 source order and
-    // size, but position alone does not attest a name). TODO: attest before renaming.
-    void Fn433c50();
+    // 0x00433c50 (PS2 0x0036e120): the one member that makes the overlays; Begin calls it after the textures.
+    void InitialiseOverlays();
     // 0x00433aa0 (PS2 cLoadingScreensManager::UpdateBricks(float)). Roster + arity: it is the only entry
     // between Update(int) and SetLoadingProgress(float), it directly follows Update in the PC cluster, and
     // Update pushes ONE float into it.
@@ -50,7 +48,7 @@ struct cLoadingScreensManager {
     // 0x00433fc0 (PS2 cLoadingScreensManager::SetOverlayPositions()). **RESOLVED 2026-08-26 (tick 41d) BY
     // BODY ROLE, NOT POSITION**: arity could not separate the two remaining nullary roster candidates, but
     // this one only MOVES overlays that already exist (three SetPosition, one SetSize, no GetOverlay) while
-    // 0x00433c50 CREATES them (two GetOverlay calls, 0x365 bytes vs the roster's 1140-byte entry).
+    // 0x00433c50 CREATES them (18 overlays, 0x365 bytes; body in LoadingScreens.cpp).
     void SetOverlayPositions();
     // 0x00434060 (PS2 cLoadingScreensManager::SetBrickPositionAndSize(int,float)) -- the ONLY roster entry
     // taking two arguments, and SetOverlayPositions calls it five times with (index, brick[index]).
