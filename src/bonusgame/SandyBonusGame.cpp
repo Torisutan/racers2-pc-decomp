@@ -16,21 +16,6 @@
 #include "SandyBonusGame.h"
 #include "BonusGamesCommon.h"
 
-// [inferred] the passenger's transform node (skeleton+0x58), reaching the four slots
-// PutThePassengerByTheStopSign needs.
-// Kept separate (dup-ratchet) because slot 5 and slot 8 have different signatures here -- SetPosition
-// takes a typed const Vector& rather than the void* the zero-vector caller uses.
-struct cSandyXformFullView {
-    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {} virtual void v4() {}
-    virtual Vector     *GetPosition();            // slot 5 (vtable +0x14)
-    // slot 6 (vtable +0x18) -- RESOLVED 2026-08-14 from PingThePassengerOutOfTheTaxi 0x004992e0, which
-    // reads +0x4/+0x10/+0x1c off the return value, i.e. m[1]/m[4]/m[7] = COLUMN 1 of a row-major 3x3.
-    virtual Matrix     *GetMatrix();              // slot 6 (vtable +0x18)
-    virtual Quaternion *GetQuaternion();          // slot 7 (vtable +0x1c)
-    virtual void SetPosition(const Vector &v);    // slot 8 (vtable +0x20)
-    virtual void SetOrientation(const Quaternion &q);  // slot 9 (vtable +0x24)
-};
-
 // The passenger object itself (not its +0x58 node). 0x00452a40 is a shared helper also called from
 // cLegoBergRacer::UpdateObject (0x0043e4d1) and cLegoMechRacer::UpdateObject (0x004463e1), so it is a
 // real engine method, not Sandy-specific. The old note ended "but nothing attests its name, so it stays
@@ -42,16 +27,6 @@ struct cSandyPassengerView {
     // PS2 0x0034b4a0) and the parameter type already matched exactly, so the address-name is retired.
     // The VIEW keeps its own spelling; only the method takes the attested name.
     void SetForwardDirFromQuat(const Quaternion &q);   // 0x00452a40 (__thiscall, one stack arg)
-};
-
-// [inferred] view of the same passenger node (skeleton+0x58) as seen by MakeThePassengerStandUpAgain:
-// slot 0 stands the figure up and returns an int; a 1-bit flag (bitfield at +0xc == skeleton+0x64) is set
-// from whether it succeeded. Distinct name from cSandyXformView (dup-ratchet) since slot 0 differs in sig.
-struct cSandyStandView {
-    virtual int StandUp(int a);   // slot 0 (vtable +0)
-    unsigned pad4;                // +4
-    unsigned pad8;                // +8
-    unsigned bit0 : 1;            // +0xc  (skeleton+0x64) low bit
 };
 
 // cSandyBonusGame::cSandyBonusGame()  (OG FUN_004985e0, 0x26) -- base-construct, install vtable, clear
@@ -467,79 +442,30 @@ void cSandyBonusGame::Render()
 //
 // SIZE 0x12d DERIVED: `ret` at 0x0049940c, `90`s to DropAllPickups at 0x00499410.
 //
-// *** THE 0x24 FRAME IS THREE VECTORS, AND THE ARITHMETIC ONLY MAKES SENSE ONCE THAT IS SEEN. ***
-// After the four pushes, the locals span S+0x10..S+0x33: the DOUBLED up-axis at S+0x10, the new position
-// at S+0x1c, and the constant force at S+0x28. 12 + 12 + 12 = 0x24 exactly. The force is NOT the doubled
-// axis -- they are separate vectors used for separate things.
-//
-// *** ESP SHIFTS MID-BODY, SO THE SAME `[esp+0x14]` TEXT MEANS TWO DIFFERENT SLOTS. *** `fstp [esp+0x14]`
-// at 0x00499344 (esp = S) writes S+0x14; the identical-looking `fstp [esp+0x14]` at 0x00499379 (esp = S-4,
-// after the `push ecx` at 0x00499360) writes S+0x10. Reading those as the same slot would mangle the
-// whole vector assignment.
-//
-// THE MATRIX COLUMN: slot 6 returns a Matrix and the body reads +0x4/+0x10/+0x1c = m[1]/m[4]/m[7], which
-// for the row-major 3x3 is COLUMN 1 -- the up axis. `fadd st0,st0` is a DOUBLING, so `x + x`, never
-// `x * 2.0f` (14c).
-//
-// FLAG EDITS ARE THE SIMPLE FORM, NOT THE DEAD-FLAG IDIOM: `test al,2 / jz / and al,0xfd / store` and a
-// straight `and al,0xfe` on the node's +0xc. VC6 narrows both to byte ops by itself. The +0x64 bit is read
-// THROUGH THE NODE (`[esi+0xc]` with esi = passenger+0x58), not through the passenger, so it is written
-// that way here.
+// SetImmobile(0) is the header inline that cSplineLinker::StopMotion uses.
 void cSandyBonusGame::PingThePassengerOutOfTheTaxi()
 {
     cWalkerSkeleton *passenger = (cWalkerSkeleton *)m_pickups[f1f8];
-    cAnimMaster     *anim      = passenger->m_animMaster;
+    cAnimMaster *anim = passenger->m_animMaster;
     cCollisionSystem::EnableCollisions(passenger->m_collObj);
 
-    unsigned int f = passenger->m_objControl;
-    if ((f & 2) != 0) {
-        f &= 0xfffffffd;
-        passenger->m_objControl = f;
-    }
+    if (passenger->m_objControl & 2)
+        passenger->m_objControl &= ~2;
 
-    cSandyXformFullView *node = (cSandyXformFullView *)((char *)passenger + 0x58);
     passenger->m_seed2e8.value = 1;
-    // The OG narrows this to `and al,0xfe` -- the BITFIELD form. Writing it as a dword mask gives
-    // `and ecx,imm8` instead. cSandyStandView already models this exact field (+0xc == skeleton+0x64) as a
-    // 1-bit bitfield, and MakeThePassengerStandUpAgain already assigns it that way.
-    ((cSandyStandView *)node)->bit0 = 0;
+    cMobilePhysics *node = passenger->MobilePhysics();
+    node->SetImmobile(0);
 
-    Matrix *m = ((cSandyXformFullView *)(*(char **)(*(char **)((char *)this + 0xe0) + 0x1f8) + 0x58))
-                    ->GetMatrix();
-
-    // MEASURED, THREE WAYS -- this is the best of them at 70.1%, and the residual is NOT source order:
-    //   * all six statements adjacent (this form)                        70.1%
-    //   * flag set + force construction moved between copies and doubles 70.1% (identical output)
-    //   * `float ux/uy/uz` temporaries feeding `dir.x = ux + ux`         59.8%, and the frame GREW to
-    //     0x2c -- which independently proves the OG's 0x24 frame is exactly THREE Vectors and no
-    //     scalar temporaries.
-    // THE REAL RESIDUAL: the OG copies m[4] and m[7] through the FP STACK (`fld [eax+0x10]; fstp [S+0x14]`)
-    // while VC6 here copies them through INTEGER registers (`mov ecx,[eax+0x10]; mov [S+0x14],ecx`). Same
-    // instruction count, different unit. Nothing tried this tick flips that choice.
-    Vector dir;
-    dir.x = m->m[1];
-    dir.y = m->m[4];
-    dir.z = m->m[7];
-    dir.x = dir.x + dir.x;
-    dir.y = dir.y + dir.y;
-    dir.z = dir.z + dir.z;
+    Vector up;
+    ((cLegoNormalRacer *)racer)->m_car->GetRotationMat()->GetColumn(1, up);
+    up *= 2.0f;
 
     passenger->m_skelFlags |= 0x40000;
-
-    Vector force;
-    force.x = 0.0f;
-    force.y = 2000.0f;
-    force.z = 0.0f;
+    Vector force(0.0f, 2000.0f, 0.0f);
     passenger->SetExternalForce(force);
 
-    Vector *pos = node->GetPosition();
-    Vector np;
-    np.x = pos->x;
-    np.y = pos->y;
-    np.z = pos->z;
-    np.x = np.x + dir.x;
-    np.y = np.y + dir.y;
-    np.z = np.z + dir.z;
+    Vector np = *node->GetPosition();
+    np += up;
     node->SetPosition(np);
 
     anim->InitAnimIntoSlot("INAIR_LOOP", 0);

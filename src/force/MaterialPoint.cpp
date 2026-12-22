@@ -87,40 +87,31 @@ void cMaterialPoint::GetWorldVel(Vector &out) const
 // the gap (the OG also spills the three offset components and the transformed w across operator*=).
 // NB the mangling has no `C` before the `F` (GetWorldAcceleration__14cMaterialPointFR6Vector), so unlike
 // the sibling GetWorldVel this one is NOT const.
+// Control bits 1 and 4 of the owner. The OG takes the word's address first, so this is an inline of the class at
+// cObject+0x08 (cObjectControl on PS2, not modelled yet). Name [inferred].
+static inline bool IsHeld(const unsigned int *control)
+{
+    return ((*control & 2) | ((*control >> 3) & 2)) != 0;
+}
+
 void cMaterialPoint::GetWorldAcceleration(Vector &out)
 {
-    cMobilePhysics *body = (cMobilePhysics *)m_body;   // see GetWorldVel
-    if (f28 == 0) {
-        unsigned int flags = body->m_owner->m_objControl;
-        if ((flags >> 3 & 2) == 0 && (flags & 2) == 0) {
-            float k = body->m_invMass;
-            out.x = k * body->m_accumFC.x;
-            out.y = k * body->m_accumFC.y;
-            out.z = k * body->m_accumFC.z;
+    cMobilePhysics *body = (cMobilePhysics *)m_body;
+    if (f28 == 0 && !IsHeld(&body->m_owner->m_objControl)) {
+        out.SetScaled(body->m_accumFC, body->m_invMass);
+        Vector rel = m_relPos;
+        out += m_accel;
 
-            float rx = m_relPos.x;
-            float ry = m_relPos.y;
-            float rz = m_relPos.z;
-            out.x = m_accel.x + out.x;
-            out.y = m_accel.y + out.y;
-            out.z = m_accel.z + out.z;
-
-            // STRUCT COPY: the OG moves all three components with INTEGER movs into the temp before
-            // calling operator*=, which is what a Vector assignment looks like -- not three float stores.
-            Vector w = body->m_accum108;
-            w *= body->m_matD8;
-
-            out.x = (rz * w.y - ry * w.z) + out.x;
-            out.y = (w.z * rx - rz * w.x) + out.y;
-            out.z = (ry * w.x - rx * w.y) + out.z;
-            return;
-        }
+        Vector w = body->m_accum108;
+        w *= body->m_matD8;
+        Vector add;
+        add.z = w.x * rel.y - w.y * rel.x;
+        add.x = w.y * rel.z - w.z * rel.y;
+        add.y = w.z * rel.x - w.x * rel.z;
+        out += add;
+    } else {
+        out = Vector(0.0f, 0.0f, 0.0f);
     }
-    Vector zero;
-    zero.x = 0.0f;
-    zero.y = 0.0f;
-    zero.z = 0.0f;
-    out = zero;
 }
 
 // cMaterialPoint::Initialise(sInitMaterialPoint*)  (OG 0x004cde00, 0x51 bytes; PS2

@@ -1,8 +1,5 @@
 {
  "counts": {
-  "src/bonusgame/SandyBonusGame.cpp": {
-   "OFFSET": 2
-  },
   "src/car/LegoCar.cpp": {
    "OFFSET": 2,
    "RAWCAST": 1

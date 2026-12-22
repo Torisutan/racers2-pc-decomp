@@ -376,26 +376,22 @@ done:
 // (`node`) and/or successor (`next`). Blocks are sized in 16-byte units at header+8.
 void cMemorySystem::InternalFree(void *ptr)
 {
-    unsigned blkSize = ((unsigned *)ptr)[-2];   // *(ptr - 8) == block->size
     header *block = (header *)ptr - 1;
+    header *node = gpHighHeaders;
+    header *next = node->link0;
+    header **pp = &gpHighHeaders;
+    freeSpace += block->size;
 
-    // Find the insertion point: walk while `next` is at/below `block` in address order.
-    header  *node = gpHighHeaders;
-    header  *next = node->link0;
-    header **pp   = &gpHighHeaders;
-    freeSpace += blkSize;                        // OG interleaves this update after the head load
-    while (block >= next && next != 0) {
-        pp   = (header **)node;
+    // Find the insertion point: `node` is the last header below `block` in address order.
+    while (1) {
+        if (block < next || next == 0)
+            break;
+        pp = (header **)node;
         node = node->link0;
         next = node->link0;
     }
 
-    if (block <= node) {
-        block->link0 = node;
-        block->link1 = node->link1;
-        *pp = block;
-        node->link1 = block;
-    } else {
+    if (block > node) {
         block->link1 = node;
         block->link0 = next;
         node->link0 = block;
@@ -403,53 +399,56 @@ void cMemorySystem::InternalFree(void *ptr)
             next->link1 = block;
         else
             gpHeaders = block;
+    } else {
+        block->link1 = node->link1;
+        block->link0 = node;
+        *pp = block;
+        node->link1 = block;
     }
     blockCount++;
 
-    header *nodeEnd  = node  + node->size;
+    header *nodeEnd = node + node->size;
     header *blockEnd = block + block->size;
-    if (nodeEnd == block) {
-        // Predecessor `node` is adjacent before `block`: merge block into node.
-        if (blockEnd == next) {
-            // ...and `next` is adjacent too: triple merge node+block+next.
-            node->link0 = next->link0;
-            if (next->link0 != 0)
-                next->link0->link1 = node;
-            node->size = node->size + block->size + next->size;
-            blockCount -= 2;
-        } else {
-            node->link0 = block->link0;
-            if (block->link0 != 0)
-                block->link0->link1 = node;
-            node->size = node->size + block->size;
-            blockCount -= 1;
-        }
-        if (node->link0 == 0) {
+    if (nodeEnd == block && blockEnd == next) {
+        // Both neighbours are free: merge node + block + next.
+        node->link0 = next->link0;
+        if (next->link0 != 0)
+            next->link0->link1 = node;
+        node->size += block->size + next->size;
+        blockCount -= 2;
+        if (node->link0 == 0)
             gpHeaders = node;
-            InternalFixgpCurr();
-            return;
-        }
+        InternalFixgpCurr();
+    } else if (nodeEnd == block) {
+        node->link0 = block->link0;
+        if (block->link0 != 0)
+            block->link0->link1 = node;
+        node->size += block->size;
+        blockCount--;
+        if (node->link0 == 0)
+            gpHeaders = node;
+        InternalFixgpCurr();
+    } else if (blockEnd == next) {
+        block->link0 = next->link0;
+        if (next->link0 != 0)
+            next->link0->link1 = block;
+        else
+            gpHeaders = block;
+        block->size += next->size;
+        blockCount--;
+        InternalFixgpCurr();
+    } else if (blockEnd == node) {
+        block->link0 = node->link0;
+        if (node->link0 != 0)
+            node->link0->link1 = block;
+        else
+            gpHeaders = block;
+        block->size += node->size;
+        blockCount--;
+        InternalFixgpCurr();
     } else {
-        if (blockEnd == next) {
-            // Successor `next` adjacent after `block`: merge next into block.
-            block->link0 = next->link0;
-            if (next->link0 != 0)
-                next->link0->link1 = block;
-            else
-                gpHeaders = block;
-            block->size = block->size + next->size;
-            blockCount -= 1;
-        } else if (blockEnd == node) {
-            block->link0 = node->link0;
-            if (node->link0 != 0)
-                node->link0->link1 = block;
-            else
-                gpHeaders = block;
-            block->size = block->size + node->size;
-            blockCount -= 1;
-        }
+        InternalFixgpCurr();
     }
-    InternalFixgpCurr();
 }
 
 // cMemorySystem::GetMemoryHigh  (OG FUN_004a4050, 0x004a4050, 126 bytes)

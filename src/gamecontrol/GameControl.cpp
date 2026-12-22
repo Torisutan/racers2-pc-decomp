@@ -1212,67 +1212,63 @@ cGameManager::cGameManager(sInitGameManager *init)
 }
 
 // cGameManager::SetDefaultControllerMappings(sLegoControllerMappings*, eDeviceType, int)  (OG 0x0040a000,
-// 0x141 bytes; PS2 0x2bb5b0->wait 0x2bb310) -- fill a controller-mapping struct `m` with the default button
+// 0x141 bytes; PS2 0x2bb310) -- fill a controller-mapping struct with the default button
 // bindings for `device`/`player`: header (player,device,enabled), a 9-entry action loop zeroed, a 2-entry
 // pair zeroed, the fixed action-id table, then the per-player default DInput key scancodes (player 0 vs
 // non-0). Body-confirmed = PS2 SetDefaultControllerMappings (identical scancode blocks; `this` unused).
-void cGameManager::SetDefaultControllerMappings(void *m, int device, int player)
+void cGameManager::SetDefaultControllerMappings(sLegoControllerMappings *map, int device, int player)
 {
-    int *p = (int *)m;
-    *p = player;
-    p[1] = device;
-    p[2] = 1;
-    int *q = p + 7;
-    int i = 9;
-    do {
-        q[0x12] = 0;
-        *q = 0;
-        q += 2;
-        i--;
-    } while (i != 0);
-    q = p + 3;
-    i = 2;
-    do {
-        *q = 0;
-        q += 2;
-        i--;
-    } while (i != 0);
-    p[0x24] = 1;
-    p[0x28] = 1;
-    p[0x2a] = 1;
-    p[0x29] = 1;
-    p[0x1a] = 0;
-    p[0x1c] = 3;
-    p[0x1e] = 4;
-    p[0x20] = 6;
-    p[0x22] = 7;
-    p[0x26] = 2;
-    p[0x27] = 2;
-    if (player == 0) {
-        p[4] = 0xcb;
-        p[6] = 0xcd;
-        p[8] = 200;
-        p[10] = 0x39;
-        p[0xc] = 0xd0;
-        p[0xe] = 2;
-        p[0x10] = 3;
-        p[0x12] = 4;
-        p[0x14] = 5;
-        p[0x16] = 6;
-        p[0x18] = 7;
-        return;
+    map->m_player = player;
+    map->m_device = device;
+    map->m_enabled = 1;
+
+    int i;
+    for (i = 0; i < 9; i++) {
+        map->m_altAction[i].axis = 0;
+        map->m_action[i].axis = 0;
     }
-    p[4] = 0x4b;
-    p[6] = 0x4d;
-    p[8] = 0x48;
-    p[10] = 0x4c;
-    p[0xc] = 0x50;
-    p[0xe] = 0xd2;
-    p[0x10] = 199;
-    p[0x12] = 0xc9;
-    p[0x14] = 0xd3;
-    p[0x16] = 0xcf;
-    p[0x18] = 0xd1;
+    for (i = 0; i < 2; i++)
+        map->m_pair[i].axis = 0;
+
+    // The joypad bindings.
+    map->m_altAction[0].button = 0;
+    map->m_altAction[1].button = 3;
+    map->m_altAction[2].button = 4;
+    map->m_altAction[3].button = 6;
+    map->m_altAction[4].button = 7;
+    map->m_altAction[5].button = 1;
+    map->m_altAction[6].button = 2;
+    map->m_altAction[7].button = 1;
+    map->m_altAction[7].axis = 2;
+    map->m_altAction[8].button = 1;
+    map->m_altAction[8].axis = 1;
+
+    // DirectInput key codes.
+    if (player == 0) {
+        map->m_pair[0].button = 0xcb;
+        map->m_pair[1].button = 0xcd;
+        map->m_action[0].button = 0xc8;
+        map->m_action[1].button = 0x39;
+        map->m_action[2].button = 0xd0;
+        map->m_action[3].button = 2;
+        map->m_action[4].button = 3;
+        map->m_action[5].button = 4;
+        map->m_action[6].button = 5;
+        map->m_action[7].button = 6;
+        map->m_action[8].button = 7;
+    } else {
+        map->m_pair[0].button = 0x4b;
+        map->m_pair[1].button = 0x4d;
+        map->m_action[0].button = 0x48;
+        map->m_action[1].button = 0x4c;
+        map->m_action[2].button = 0x50;
+        map->m_action[3].button = 0xd2;
+        map->m_action[4].button = 0xc7;
+        map->m_action[5].button = 0xc9;
+        map->m_action[6].button = 0xd3;
+        map->m_action[7].button = 0xcf;
+        map->m_action[8].button = 0xd1;
+    }
 }
 
 // cGameManager::GetObjectSize()  (OG 0x004071c0, 0x6 bytes; PS2 0x002bbaa0, vtable slot 20) -- the cObject size

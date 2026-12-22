@@ -248,7 +248,7 @@ struct cGameManager : cObject {
     void LoadFoyer();                                              // 0x004095e0 (PS2 0x2ba450)
     // 0x00409950. LR2.MAP:16831 claims size 0x770 (the PS2 size); the PC extent is 0x4FA -- PC WINS.
     void LoadTrack();                                                // 0x00409950 (PS2 0x2ba910)
-    void SetDefaultControllerMappings(void *m, int device, int player);  // 0x0040a000
+    void SetDefaultControllerMappings(struct sLegoControllerMappings *map, int device, int player);  // 0x0040a000
     // NB: emitted into the *Game Data.cpp* .obj, not this one -- LR2.MAP owns
     // cGameManager::InitialiseInitRaceData by Game Data.cpp (PS2 0x00324b60). Defined in
     // src/gamedata/GameData.cpp; declared here because the class spine lives in this header.

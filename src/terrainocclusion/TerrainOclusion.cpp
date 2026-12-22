@@ -585,11 +585,14 @@ int cTerrain2::RayOccluded(const Vector &from, const Vector &to, float &t, Vecto
     pOcclusionNormal = &normal;
     pOcclusionPosition = &hit;
     gpTerrain = this;
-    if (RayDir.GetLengthSquared() < g_1em5_52f2f8)
+    if (RayDir.x * RayDir.x + RayDir.z * RayDir.z + RayDir.y * RayDir.y < g_1em5_52f2f8)
         return 0;
-    float invX = g_one52f2d0 / m_scale.x;
-    float invZ = g_one52f2d0 / m_scale.z;
-    Rasterise(from.x * invX + m_centerX, from.z * invZ + m_centerZ, RayDir.x * invX, RayDir.z * invZ,
-              m_dimX, m_dimZ, ProcessTerrainCell);
+    float invX = 1.0f / m_scale.x;
+    float invZ = 1.0f / m_scale.z;
+    float x = from.x;
+    float z = from.z;
+    x *= invX;
+    z *= invZ;
+    Rasterise(x + m_centerX, z + m_centerZ, RayDir.x * invX, RayDir.z * invZ, m_dimX, m_dimZ, ProcessTerrainCell);
     return Occluded;
 }

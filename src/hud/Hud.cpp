@@ -916,48 +916,34 @@ extern "C" double sqrt(double x);   // CRT
 // DOWNWARD from this+0xe4.
 void cHUD::UpdateSpeedo()
 {
-    float speed = (float)sqrt(ownerRacer->m_mobile->m_vel.GetLengthSquared()) * g_2pt2374146_530730;
+    float speed = ownerRacer->m_mobile->m_vel.GetLength() * 2.2374146f;
 
-    if (speed < m_shownSpeed || m_shownSpeed < speed)
-        m_speedHold = cMobilePhysics::DeltaTime + m_speedHold;
+    if (speed < m_shownSpeed)
+        m_speedHold += cMobilePhysics::DeltaTime;
+    else if (speed > m_shownSpeed)
+        m_speedHold += cMobilePhysics::DeltaTime;
     else
-        *(int *)&m_speedHold = 0;
+        m_speedHold = 0.0f;
 
-    if (g_pt15_52fa14 < m_speedHold) {
+    if (m_speedHold > 0.15f) {
+        m_speedHold = 0.0f;
         m_shownSpeed = speed;
-        *(int *)&m_speedHold = 0;
     }
 
     int digit;
-    if (ownerRacer->m_cameraMode < 4) {
-        // The OG copies the float BITS through an int stack local and then converts from THAT slot:
-        //   mov eax,[ecx+0x1f4] ; mov [ebp-8],eax ; fld [ebp-8] ; fistp [ebp-4]
-        // -- a BARE fistp, with no control-word dance and no __ftol call. Writing `(int)floatExpr`
-        // straight off the member lets MSVC keep the value in a register and drops a frame slot, so the
-        // int-local bit-copy is modelled explicitly.
+    if (ownerRacer->m_cameraMode < 4)
         digit = FloatToInt(m_shownSpeed);
-    } else {
+    else
         digit = 0;
-    }
 
-    // RE-TESTED 2026-09-03 tick 226 AFTER the __ftol lever raised this function 37.4 -> 54.5, in case the
-// original refutation had been measured against a body missing the inline conversion. IT STILL HOLDS:
-// hoisting costs 3.2 points (54.5 -> 51.3). The finding below is confirmed, not inherited.
-// REFUTED BY MEASUREMENT (2026-08-15): hoisting the overlay-texture-manager base into a named local
-    // before the loop -- which the OG appears to keep at ebp-0xc -- cost 5.5 points (45.3 -> 39.8) and took
-    // CONTROL_FLOW diffs 43 -> 54. It forces an extra callee-saved register (`push ebx` at insn #3), the
-    // CSE-pressure class. The global is re-read per iteration here deliberately.
-    int c = 2;
-    cOverlay **p = &m_overlays[12];
-    do {
-        (*p)->props.texture = gTheGameManager.m_overlayTextureMgr->m_tex[30 + digit % 10];   // +0x25c = record 30
-        (*p)->SetVisibility(1);
-        if (c <= 0)
+    cOverlayTextureManager *textures = gTheGameManager.m_overlayTextureMgr;
+    for (int i = 2; i >= 0; i--) {
+        m_overlays[10 + i]->props.texture = textures->m_tex[30 + digit % 10];
+        m_overlays[10 + i]->SetVisibility(1);
+        if (i <= 0)
             break;
-        p--;
-        digit = digit / 10;
-        c--;
-    } while (c >= 0);
+        digit /= 10;
+    }
 }
 
 #include "WeaponsManager.h"   // cWeaponsManager::DoesRacerHaveAWeapon 0x00490130 + g_weaponsManager @0x005544a4

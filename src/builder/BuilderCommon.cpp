@@ -776,14 +776,8 @@ void cScrollingMenu::EndBuild()
     cOverlay *bg = m_bank.FindOverlayByName("icon_background");
     m_iconBgPage = bg->props.texture.m_handle;
 
-    sPoint pos;
-    pos.y = cScrollingMenuTextYPos;
-    cBGRA white;
-    white.b = 0xff;
-    white.g = 0xff;
-    white.r = 0xff;
-    white.a = 0xff;
-    pos.x = 0.0f;
+    cBGRA white(0xff, 0xff, 0xff, 0xff);
+    sPoint pos(0.0f, cScrollingMenuTextYPos);
 
     m_text[0]->m_textString->SetColour(white);
     m_text[1]->m_textString->SetColour(white);
@@ -990,14 +984,12 @@ void cScrollingMenu::SetUpCamera()
     int rx = FloatToInt(IconObjectCamViewPortPos.x * fw);
 
     m_camera->SetDimensions(cRect(rx, ry, rw, rh));
-    m_camera->m_fov = 80.0f;
+    m_camera->SetFov(g_IconObjectCamFov);
     m_camera->SetCameraActive();
 
     Vector eye = IconObjectCentrePos;
-    Vector at  = IconObjectCentrePos;
-    eye.x = IconObjectCentrePos.x + IconObjectCamOffset.x;
-    eye.y = IconObjectCentrePos.y + IconObjectCamOffset.y;
-    eye.z = IconObjectCentrePos.z + IconObjectCamOffset.z;
+    eye += IconObjectCamOffset;
+    Vector at = IconObjectCentrePos;
     m_camera->PointAtThereFromHere(eye, at, IconObjectCamUpDir);
 }
 
