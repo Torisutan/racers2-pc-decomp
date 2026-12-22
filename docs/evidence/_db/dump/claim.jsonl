@@ -1,5 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:Snow.h", "claude-lead", null, "2026-12-22T14:49:15", "2026-12-22T17:19:15"]
-["hdr:TerrainOcclusion.h", "claude-lead", null, "2026-12-22T14:49:33", "2026-12-22T17:19:33"]
-["src/snow/Snow.cpp", "claude-lead", null, "2026-12-22T14:49:12", "2026-12-22T17:19:12"]
-["src/terrainocclusion/TerrainOclusion.cpp", "claude-lead", null, "2026-12-22T14:49:29", "2026-12-22T17:19:29"]
