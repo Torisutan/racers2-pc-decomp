@@ -15,13 +15,13 @@ int cBodypartManager::GetObjectSize() { return 0x49c; }
 
 // cBodypartManager::GetHeadModelName(int, int)  (OG 0x0044d870, 0x4c bytes)
 // Return the head record for (index, variant) -- its first member is the name, hence the attested name.
-char *cBodypartManager::GetHeadModelName(int a, int variant)
+sFileName *cBodypartManager::GetHeadModelName(int a, int variant)
 {
     if (variant == 1)
-        return m_heads1[a].m_name.name;
+        return &m_heads1[a].m_name;
     if (variant == 2)
-        return m_heads2[a].m_name.name;
-    return m_heads[a].m_name.name;
+        return &m_heads2[a].m_name;
+    return &m_heads[a].m_name;
 }
 
 // cBodypartManager::GetTorsoTextureID(int, int)  (OG 0x0044d8c0, 0x58 bytes)

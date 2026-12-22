@@ -70,7 +70,7 @@ public:
     virtual int  UpdateObject(float dt);        // slot  6  0x004047a0 ICF fold (PS2 0x0028cd00)
     virtual void ShutDownObject();              // slot  7  0x004ba270 ICF fold (PS2 0x0028ccf0)
     virtual int  GetObjectSize();               // slot 20  0x00407f30 (PS2 0x0028dc40)
-    char *GetHeadModelName(int a, int variant); // 0x0044d870  returns the head record = its name
+    sFileName *GetHeadModelName(int a, int variant); // 0x0044d870  returns the head record = its name
     int GetTorsoTextureID(int a, int variant);  // 0x0044d8c0
     int GetLegTextureID(int i);                  // 0x0044d920
     int GetFaceTextureID(int a, int b);          // 0x0044d940

@@ -23,6 +23,11 @@
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
 #include "Skeleton.h"   // sInitSkeleton
+#include "PoolConstants.h"
+#include "StringConstants.h"
+#include "ShadowInfo.h"
+#include "InitSoundEffect.h"
+#include "SoundEffect.h"
 
 // The spawn descriptors of the minifig bodies and of the minifig head.
 static sInitSkeleton MyInitSkel = sInitSkeleton(   // 0x0056f020
@@ -377,6 +382,44 @@ void cLegoMiniFig::SetNextBuilderAnim(char *anim, float speed, int head)
     }
 }
 
+// cLegoMiniFig::SetupLegodudeFootsteps()  (OG 0x00450e70, 0x37d; PS2 0x00290f70) -- load the two footstep sounds and
+// lay out the two steps of the run. Same shape as cLegoBergRacer::SetupFootsteps; descriptor names [inferred].
+void cLegoMiniFig::SetupLegodudeFootsteps()
+{
+    sWalkerFootsteps *fs = &skeleton->m_footsteps;
+    fs->enabled = 1;
+
+    cSoundInterface *sfx = cSoundInterface::GetSoundSystem(1);
+
+    String24 &name = skeleton->m_objName;
+    static sInitSoundEffect MFSound1("MFStep1", "game data\\sounds\\footstep\\grass04.vag", name, 1);
+    static sInitSoundEffect MFSound2("MFStep2", "game data\\sounds\\footstep\\grass05.vag", name, 1);
+
+    sfx->SfxAddSound(&MFSound1, skeleton, 0);
+    sfx->SfxAddSound(&MFSound2, skeleton, 0);
+
+    fs->sounds[0] = sfx->SfxGetSound(skeleton, &String24("MFStep1"));
+    fs->sounds[1] = sfx->SfxGetSound(skeleton, &String24("MFStep2"));
+
+    fs->sounds[0]->SetVol(0.5f, 0.5f);
+    fs->sounds[0]->SetPitch(1.0f);
+    fs->sounds[0]->SetFlags(0x80);
+    fs->sounds[0]->StopSound();
+    fs->sounds[1]->SetVol(0.5f, 0.5f);
+    fs->sounds[1]->SetPitch(1.0f);
+    fs->sounds[1]->SetFlags(0x80);
+    fs->sounds[1]->StopSound();
+
+    fs->m_08 = 2;
+    fs->m_stepCount = 2;
+    fs->m_steps[0].trigger = 6.0f;
+    fs->m_steps[0].m_4 = 0.0f;
+    fs->m_steps[0].surface = 0;
+    fs->m_steps[1].trigger = 16.0f;
+    fs->m_steps[1].m_4 = 0.0f;
+    fs->m_steps[1].surface = 1;
+}
+
 // cLegoMiniFig::ShutdownFootsteps()  (OG 0x00451210, 0x32 bytes) — stop the two footstep sound handles held
 // on the skeleton (@+0x64) at +0x310 and +0x30c, via the sound system.
 void cLegoMiniFig::ShutdownFootsteps()
@@ -604,6 +647,124 @@ cLegoMiniFig::~cLegoMiniFig()
 {
 }
 
+// cLegoMiniFig::InitialiseObject()  (OG 0x0044ec50, 0x477; PS2 0x0028de70) -- on the first call pick the parts (from
+// the player record of the racer, else from the descriptor), create the body and the head and load the default
+// textures; then place the figure, dress it and start its mode.
+void cLegoMiniFig::InitialiseObject()
+{
+    cBodypartManager *bpm = gTheGameManager.m_bodypartMgr;
+    int created = 0;
+
+    if ((m_objControl & 0x800000) == 0) {
+        created = 1;
+        if (racer) {
+            int i = racer->m_playerSlot;
+            curHead = gpRaceData->m_players[i].m_character.head;
+            curFace = gpRaceData->m_players[i].m_character.face;
+            curTorso = gpRaceData->m_players[i].m_character.torso;
+            curLegs = gpRaceData->m_players[i].m_character.legs;
+        } else {
+            curHead = initHead;
+            curFace = initFace;
+            curTorso = initTorso;
+            curLegs = initLegs;
+        }
+
+        sInitSkeleton *skelInit;
+        if (curFace == -1) {
+            skelInit = &MyMartianSkel;
+            figType = 1;
+            curFace = 0;
+        } else if (curFace == -2) {
+            skelInit = &MyRamaSkel;
+            figType = 2;
+            curFace = 0;
+        } else {
+            skelInit = &MyInitSkel;
+            figType = 0;
+        }
+        skelInit->name = skelName;
+        skeleton = new cLegoSkeleton(*skelInit);
+        skeleton->m_objControl |= 0x400000;
+
+        sFileName headModel = *bpm->GetHeadModelName(curHead, figType);
+        MyInitHeadGM.modelFile = headModel;
+        head = new cGeneralMobileFadable(8, &MyInitHeadGM);
+        head->m_objControl |= 0x400000;
+        skeleton->SetHeadMaxViewAngle(70.0f);
+
+        defTex[0] = -1;
+        defTex[1] = -1;
+        defTex[2] = -1;
+        switch (figType) {
+        case 1:
+            defTex[0] = gpRenderer->LoadTexture("game data\\Aliens\\alien bodies\\textures\\default body.tga", 0, -1, 1, 1);
+            break;
+        case 2:
+            defTex[0] = gpRenderer->LoadTexture("game data\\ramas\\rama bodies\\textures\\default body.tga", 0, -1, 1, 1);
+            break;
+        default:
+            defTex[0] = gpRenderer->LoadTexture("game data\\characters\\bodies\\textures\\default grey torso.tga", 0, -1, 1, 1);
+            defTex[1] = gpRenderer->LoadTexture("game data\\characters\\heads\\textures\\null face.tga", 0, -1, 1, 1);
+            defTex[2] = gpRenderer->LoadTexture("game data\\characters\\bodies\\textures\\default grey legs.tga", 0, -1, 1, 1);
+            break;
+        }
+
+        bpm->CacheTorso(curTorso, figType, 1);
+        if (figType == 0) {
+            bpm->CacheLegs(curLegs, 1);
+            bpm->CacheFace(curFace, 0, 1);
+        }
+        SetupLegodudeFootsteps();
+    }
+
+    cObject::InitialiseObject();
+    m_control.SetFlags13_20(6);
+    _unk94 = 0;
+    origHeadModel = 0;
+    skeleton->InitialiseObject();
+    if (created == 1) {
+        cRenderObject *ro = skeleton->m_renderObject;
+        cModel *model = ro->m_model;
+        ro->SetShadowable(1, g_miniShadow542348, 0);
+        model->m_shadowInfo->SetDimensions(*model->m_boundingBox, 1.75f, 3.5f);
+        InitialiseShield();
+    }
+
+    shieldTimer = 0.0f;
+    ResetForcedTexture();
+    ResetForcedMaterial();
+    skeleton->cObject::m_control.SetFlags13_20(6);
+    skeleton->m_minifig = this;
+    skeleton->SetPosition(startPos);
+    skeleton->SetOrientation(startOrient);
+    skeleton->InitialiseWalkingValues(racer, 0);
+    head->InitialiseObject();
+    head->cObject::m_control.SetFlags13_20(1);
+
+    if (figType == 0) {
+        torsoTex = defTex[0];
+        faceTex = defTex[1];
+        legsTex = defTex[2];
+        PickFace(curFace);
+        PickExpression(0);
+        PickTorso(curTorso, 0);
+        PickLegs(curLegs);
+    } else if (initFace == -1) {
+        torsoTex = defTex[0];
+        PickTorso(curTorso, figType);
+    } else {
+        torsoTex = defTex[0];
+        PickTorso(curTorso, figType);
+    }
+
+    if (racer)
+        skeleton->m_physGroup = racer->m_i60;
+    _unk60 = 0;
+    ChangeMiniFigMode(mode);
+    hitPos = Vector(0.0f, 0.0f, 0.0f);
+}
+
 // cLegoMiniFig::ShutDownObject()  (OG 0x0044f0d0, 0x17c bytes; PS2 0x28e490, vtable slot 7) — tear the minifig
 // down: hand the head/body swapper sub-objects (@+0x68/+0x64) their ShutDownObject (slot 7) then scalar-dtor
 // (slot 0); clear the body render-obj shadow flag; run the cObject base ShutDownObject; stop footsteps/shield;
@@ -733,9 +894,9 @@ int cLegoSkeleton::GetObjectSize() { return 0x3a0; }
 void cLegoMiniFig::ModeInitDriving()
 {
     mode = 1;
-    _unke4[2] = 0;
-    _unke4[0] = 0;
-    _unke4[1] = 0;
+    _unkec = 0;
+    steerLean = 0.0f;
+    hitLean = 0.0f;
     leanFwd = 0.0f;
     leanSide = 0.0f;
 
@@ -758,11 +919,110 @@ void cLegoMiniFig::ModeInitDriving()
     am->SetManualParameters(2, 1.0f, 0.0f, 0.0f);
     am->SetManualParameters(3, 1.0f, 0.0f, 0.0f);
 
-    _unkf4 = 1;
-    _unkf0 = 1;
+    steerAnim = 1;
+    hitAnim = 1;
     // skeleton+0xf4 is the physics subobject's m_physGroup (0x58 + 0x9c); the racer side is still flat/raw.
     skeleton->m_physGroup = racer->m_i60;
     cCollisionSystem::DisableCollisions(skeleton->m_collObj);
+}
+
+// cLegoMiniFig::ModeDriving(float)  (OG 0x0044fac0, 0x393; PS2 0x0028f3a0) -- lean with the steering and rock after a
+// crash: pick the animations of slots 1 and 2 by the sign of the two leans and blend them over the driving pose.
+void cLegoMiniFig::ModeDriving(float dt)
+{
+    DoSeatPositionThing(0);
+    PositionFigHead();
+    MakeTheMiniFigLookSomewhereInteresting();
+
+    cControlData control = *racer->GetControlData(0);
+    float steer = (float)control.m_axis[0] * gAnalogScale;
+    if (steer < 0.0f) {
+        steerLean -= dt * 4.0f;
+        if (steerLean < -1.0f)
+            steerLean = -1.0f;
+    } else if (steer > 0.0f) {
+        steerLean += dt * 4.0f;
+        if (steerLean > 1.0f)
+            steerLean = 1.0f;
+    }
+
+    cAnimMaster *am = skeleton->m_animMaster;
+    if (steerLean < 0.0f) {
+        if (steerAnim != 0) {
+            am->InitAnimIDIntoSlot(animDriveLeft, 1);
+            steerAnim = 0;
+        }
+        steerLean += dt;
+        if (steerLean > 0.0f) {
+            steerLean = 0.0f;
+            am->StopAnim(1);
+            steerAnim = -1;
+        }
+    } else if (steerLean > 0.0f) {
+        if (steerAnim != 1) {
+            am->InitAnimIDIntoSlot(animDriveRight, 1);
+            steerAnim = 1;
+        }
+        steerLean -= dt;
+        if (steerLean < 0.0f) {
+            steerLean = 0.0f;
+            am->StopAnim(1);
+            steerAnim = -1;
+        }
+    }
+
+    if (leanFwd > 0.0f) {
+        leanFwd -= dt;
+        if (leanFwd < 0.0f)
+            leanFwd = 0.0f;
+        hitLean += leanSide;
+        if (hitLean < -1.0f)
+            hitLean = -1.0f;
+        else if (hitLean > 1.0f)
+            hitLean = 1.0f;
+    }
+
+    if (hitLean < 0.0f) {
+        if (hitAnim != 0) {
+            am->InitAnimIDIntoSlot(animCrashRear, 2);
+            hitAnim = 0;
+        }
+        hitLean += dt * 4.0f;
+        if (hitLean > 0.0f) {
+            hitLean = 0.0f;
+            am->StopAnim(2);
+            hitAnim = -1;
+        }
+    } else if (hitLean > 0.0f) {
+        if (hitAnim != 1) {
+            am->InitAnimIDIntoSlot(animCrashFront, 2);
+            hitAnim = 1;
+        }
+        hitLean -= dt * 4.0f;
+        if (hitLean < 0.0f) {
+            hitLean = 0.0f;
+            am->StopAnim(2);
+            hitAnim = -1;
+        }
+    }
+
+    float side = steerLean;
+    if (side < 0.0f)
+        side = -side;
+    am->SetAnimBlend(1.0f - side, 0);
+    am->SetAnimBlend(side, 1);
+
+    float hit = hitLean;
+    if (hit < 0.0f)
+        hit = -hit;
+    if (hit > 0.0f) {
+        float centreBlend = am->GetAnimBlend(0);
+        float rest = 1.0f - hit;
+        float sideBlend = am->GetAnimBlend(1) * rest;
+        am->SetAnimBlend(rest * centreBlend, 0);
+        am->SetAnimBlend(sideBlend, 1);
+    }
+    am->SetAnimBlend(hit, 2);
 }
 
 // cLegoMiniFig::ModeInitCarBuilder()  (OG 0x004503e0, 0xbf bytes; PS2 ModeInitCarBuilder__12cLegoMiniFigFv

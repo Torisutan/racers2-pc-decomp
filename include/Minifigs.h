@@ -192,9 +192,11 @@ struct cLegoMiniFig : cObject {
     Vector     startPos;                // +0xbc  pushed into the skeleton by InitialiseObject (PS2 slot 8)
     Quaternion startOrient;             // +0xc8  pushed into the skeleton by InitialiseObject / ModeInitStanding
     int        defTex[3];               // +0xd8  the three default textures (+0xd8/+0xdc/+0xe0)
-    int        _unke4[3];               // +0xe4  zeroed by ModeInitDriving
-    int        _unkf0;                  // +0xf0
-    int        _unkf4;                  // +0xf4
+    float      steerLean;               // +0xe4  [inferred] -1 left .. 1 right, follows the steering (ModeDriving)
+    float      hitLean;                 // +0xe8  [inferred] -1 back .. 1 forward, after a crash (ModeDriving)
+    int        _unkec;                  // +0xec  zeroed by ModeInitDriving
+    int        hitAnim;                 // +0xf0  [inferred] slot 2 holds: 0 crash rear, 1 crash front, -1 stopped
+    int        steerAnim;               // +0xf4  [inferred] slot 1 holds: 0 drive left, 1 drive right, -1 stopped
     int        animCrashFront;          // +0xf8  FindAnimationID("CRASH_FRONT")
     int        animCrashRear;           // +0xfc
     int        animDriveLeft;           // +0x100
@@ -284,6 +286,9 @@ void PickHead(int index);           // 0x0044f570  (PS2 PickHead 0x0028eb70; Get
     void PickLegs(int index);           // 0x0044f610
     void PickExpression(int index);     // 0x0044f650
     void ModeInitDriving();             // 0x0044f960 (PS2 ModeInitDriving__12cLegoMiniFigFv 0x0028f1d0)
+    void InitialiseObject();            // 0x0044ec50 (PS2 0x0028de70), vtable slot 4
+    void ModeDriving(float dt);         // 0x0044fac0 (PS2 0x0028f3a0)
+    void SetupLegodudeFootsteps();      // 0x00450e70 (PS2 0x00290f70)
     void ModeInitCarBuilder();          // 0x004503e0 (PS2 ModeInitCarBuilder__12cLegoMiniFigFv 0x002900f0)
     void ModeCarBuilder(float dt);      // 0x004504a0 (PS2 ModeCarBuilder__12cLegoMiniFigFf)
     void ModeInitOnFoot();              // 0x00450500 [declared-only] (PS2 ModeInitOnFoot 0x00290300)
