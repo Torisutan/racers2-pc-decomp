@@ -101,14 +101,17 @@ struct cShockwaveParticles : cEffectRenderer {
     cParticle *m_particles[250];        // +0x004  COUNT [inferred]: fills exactly to the live count @+0x3ec
     int        m_numParticles;          // +0x3ec
     int        m_texture;               // +0x3f0  ctor -1; InitialiseObject stores the weapon texture here too
-    char       _pad3f4[0x400 - 0x3f4];  // +0x3f4  (Initialise/Update state; not yet reconstructed)
+    Vector     m_angles;                // +0x3f4  the cloud's rotation, turned into a matrix by Update [inferred]
     Vector     m_position;              // +0x400  Render stores it for RenderDirectly [inferred]
     Vector     m_lastMove;              // +0x40c  what RenderDirectly added to the particles last time [inferred]
-    char       _pad418[0x41c - 0x418];  // +0x418
+    float      m_spin;                  // +0x418  added to m_angles.y each Update, and growing itself [inferred]
 
     // [inferred] name and inline form: InitialiseObject 0x00489b9c loads the argument of the next call between the two
     // texture stores.
     void SetTexture(int texture) { m_texture = texture; }
+    // Non-virtual overloads of slots 0 and 1. PS2 Initialise__19cShockwaveParticlesFff / Update__19cShockwaveParticlesFff.
+    void Initialise(float buildTime, float totalTime);   // 0x0048ae20
+    int  Update(float time, float totalTime);            // 0x0048b0d0
     // 0x0048b2e0 (PS2 Render__19cShockwaveParticlesFR6Vector @0x2e7610) -- non-virtual overload.
     void Render(Vector &pos);
 };

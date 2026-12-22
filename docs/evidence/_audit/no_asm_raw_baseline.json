@@ -1,5 +1,9 @@
 {
  "counts": {
+  "src/car/LegoCar.cpp": {
+   "OFFSET": 2,
+   "RAWCAST": 1
+  },
   "src/memory/Memory.cpp": {
    "OFFSET": 1
   },

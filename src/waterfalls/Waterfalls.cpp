@@ -13,6 +13,7 @@
 #include "MathsConstants.h"
 #include "Random.h"
 #include "FloatToInt.h"
+#include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaMS
 // FindWaterfallEdges only: Vector / Matrix / Quaternion (Vector::Normalise 0x004a4c80,
 // Vector::operator*= 0x004a4e00, Matrix::operator=(const Quaternion&) 0x004a4d30).
 #include "Maths.h"
@@ -281,9 +282,73 @@ static inline float NonCriticalRand(cRandomWrapper *random)
     return random->a1.rand();
 }
 
+// cWaterFall::CreateWaterSplashes()  (OG 0x004cf2b0, 0x486; PS2 0x00326ca0) -- fill the free slots of both splash banks,
+// spread evenly along the edge: the mist in pairs, of which the second drifts sideways, then the turning spray.
+void cWaterFall::CreateWaterSplashes()
+{
+    int edge;
+    float fraction;
+    Vector pos;
+    float rate;
+    float distance = 0.0f;
+    float step = totalEdgeLength / (float)(spawnCountA >> 1);
+    cParticle **slot;
+    int i;
+    for (i = 0, slot = particlesA; i < spawnCountA; i++, slot++) {
+        if (*slot == 0) {
+            *slot = gParticleManager.GetParticle();
+            if (*slot != 0) {
+                cParticle *p = *slot;
+                GetEdgePosition(distance, edge, fraction);
+                pos = edges[edge + 1].m_pos;
+                pos -= edges[edge].m_pos;
+                pos *= fraction;
+                pos += edges[edge].m_pos;
+                p->m_tex = cTextureRect(textureHandleB, cTextureUV(0.0f, 0.0f), cTextureUV(1.0f, 1.0f));
+                p->m_pos = pos;
+                p->SetTint(0);
+                p->m_age = 0;
+                rate = 1000.0f / cAtomPhysics::PhysicsDeltaMS * 0.001f;
+                float extra = NonCriticalRand(cRandomWrapper::GetRandomWrapper()) * rate * 0.5f;
+                p->m_live = FloatToInt((rate + extra) * 65536.0f);
+                p->m_f54 = (i & 1) ? (NonCriticalRand(cRandomWrapper::GetRandomWrapper()) * 2.0f + 1.0f) * 0.04f : 0.0f;
+                p->m_f54 *= m_init.scale;
+            }
+        }
+        if (i & 1)
+            distance += step;
+    }
+
+    distance = 0.0f;
+    step = totalEdgeLength / (float)spawnCountB;
+    for (i = 0, slot = particlesB; i < spawnCountB; i++, slot++, distance += step) {
+        if (*slot == 0) {
+            *slot = gParticleManager.GetParticle();
+            if (*slot != 0) {
+                cParticle *p = *slot;
+                GetEdgePosition(distance, edge, fraction);
+                pos = edges[edge + 1].m_pos;
+                pos -= edges[edge].m_pos;
+                pos *= fraction;
+                pos += edges[edge].m_pos;
+                p->m_tex = cTextureRect(textureHandleB, cTextureUV(0.0f, 0.0f), cTextureUV(1.0f, 1.0f));
+                p->m_pos = pos;
+                cBGRA tint = m_splashColour;
+                p->m_tint = tint;
+                p->m_age = FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 65536.0f);
+                rate = 1000.0f / cAtomPhysics::PhysicsDeltaMS * 0.0025f;
+                float extra = rate * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+                float turn = (rate + extra) * 65536.0f;
+                p->m_live = FloatToInt(turn * (256.0f / (PI + PI)));
+                p->m_f54 = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f + 3.5f;
+            }
+        }
+    }
+}
+
 // cWaterFall::CreateWaterDrops()  (OG 0x004cf900, 0x276; PS2 0x003276b0) -- fill every free drop slot: a random spot on a
 // random piece of the edge, thrown outwards along the edge's normal with some spread, faster on a larger fall.
-// OPEN (94%): the order of the last stores.
+// OPEN (96%): the y and z products of the speed are scheduled one step apart.
 void cWaterFall::CreateWaterDrops()
 {
     float range = (float)(recordCount - 2);
@@ -310,7 +375,8 @@ void cWaterFall::CreateWaterDrops()
                 p->m_tex = cTextureRect(textureHandleA, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
                 p->m_pos = pos;
                 p->m_vel = vel;
-                p->m_tint = m_splashColour;
+                cBGRA tint = m_splashColour;
+                p->m_tint = tint;
                 p->m_size = 0.005f;
                 p->SetSize(0.1f, 0.1f);
                 p->m_user58 = pos.y;

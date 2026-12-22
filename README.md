@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **63.2 %** of game code bytes `###################...........`  
+Byte-identical: **63.4 %** of game code bytes `###################...........`  
 Byte-identical: **82.8 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,973 (82.8 %) | 668,313 (63.2 %) |
-| Reimplemented, accepted near-match | 49 | 27,560 |
+| Byte-identical with the original | 5,974 (82.8 %) | 669,471 (63.4 %) |
+| Reimplemented, accepted near-match | 50 | 28,081 |
 | Written, not yet byte-identical | 131 | 152,825 |
-| Not yet written | 1,062 | 207,928 |
+| Not yet written | 1,060 | 206,249 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 7 / 0 / 14
-- PS2 functions paired with their PC counterpart: 3,431
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 7 / 0 / 16
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -313,7 +313,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/viz/VisualizationObjectsInternal.cpp` | 36/38 | 86.1 % |
 | `src/water/Water.cpp` | 17/17 | 100.0 % |
 | `src/watercourse/WaterCourses.cpp` | 14/15 | 60.0 % |
-| `src/waterfalls/Waterfalls.cpp` | 24/27 | 65.8 % |
+| `src/waterfalls/Waterfalls.cpp` | 25/28 | 70.6 % |
 | `src/waveforms/Waveforms.cpp` | 16/16 | 100.0 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 37/38 | 88.8 % |
@@ -322,7 +322,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponNemesis.cpp` | 32/32 | 100.0 % |
 | `src/weapons/WeaponOilslick.cpp` | 17/17 | 100.0 % |
 | `src/weapons/WeaponPickups.cpp` | 22/22 | 100.0 % |
-| `src/weapons/WeaponShockwave.cpp` | 39/39 | 100.0 % |
+| `src/weapons/WeaponShockwave.cpp` | 39/40 | 89.3 % |
 | `src/weapons/WeaponSlizer.cpp` | 65/68 | 79.3 % |
 | `src/weapons/WeaponStealth.cpp` | 30/30 | 100.0 % |
 | `src/weapons/WeaponThunderBall.cpp` | 19/19 | 100.0 % |

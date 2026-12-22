@@ -18,6 +18,8 @@
 #include "Lighting.h"          // sColour
 #include "ActiveLights.h"      // cActiveLights (RenderDirectly's SetupLights argument)
 #include "PrimitiveBuffer.h"
+#include "Random.h"            // cRandomWrapper (the particles' start positions)
+#include <math.h>              // sinf / cosf, expanded in place
 
 const float cWeaponShockwave::m_ShockBuildTime = 3.0f;   // 0x00533aac
 const float cWeaponShockwave::m_ShockFireTime = 4.0f;    // 0x00533ab0
@@ -474,9 +476,104 @@ void cShockwaveParticles::RenderDirectly(void *ctx)
     lastMove = move;
 }
 
+// [inferred] A draw of 0 up to `scale` from the second stream, through cRandqfloat::rand: Initialise 0x0048ae20 works the
+// limit out between fetching the wrapper and the call.
+static inline float NonCriticalRand(cRandomWrapper *random, float scale)
+{
+    return random->a1.rand() * scale;
+}
+
+// [inferred] The particle's place in the cloud, before the cloud's rotation: the per-effect words +0x4c..+0x54.
+static inline Vector &CloudOffset(cParticle *p)
+{
+    return *(Vector *)&p->m_f4c;
+}
+
+// cShockwaveParticles::Initialise(float,float)  (OG 0x0048ae20, 0x298; PS2 0x002e6ed0) -- a cloud of 250 particles on
+// random spots 10 to 15 units out, each with the speed that brings it to 3 units in the given time.
+// OPEN (86%): retail calls the array helper for the rect's two corners. VC6 expands it here with 2 units of inline budget to
+// spare, so one more inline call is missing from this text.
+void cShockwaveParticles::Initialise(float buildTime, float totalTime)
+{
+    cTextureRect tex(m_texture, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
+    Shutdown();
+    m_numParticles = 0;
+    m_position = Vector(0.0f, 0.0f, 0.0f);
+    m_angles = Vector(0.0f, 0.01f, 0.0f);
+    m_spin = 0.005f;
+    Vector offset, inner;
+    for (int i = 0; i < 250; i++) {
+        cParticle *p = gParticleManager.GetParticle();
+        if (p == 0)
+            return;
+        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+        float theta = NonCriticalRand(random, PI + PI);
+        random = cRandomWrapper::GetRandomWrapper();
+        float phi = NonCriticalRand(random, PI + PI);
+        float radius = NonCriticalRand(cRandomWrapper::GetRandomWrapper(), 5.0f) + 10.0f;
+        offset.x = radius * sinf(phi) * sinf(theta);
+        offset.y = radius * -cosf(phi);
+        offset.z = radius * sinf(phi) * cosf(theta);
+        CloudOffset(p) = offset;
+        p->SetTint(0xffff8000u);
+        p->SetSize(0.25f, 0.25f);
+        p->m_mode = (eTransparencyType)4;
+        p->m_tex = tex;
+        inner = offset;
+        inner.Normalise();
+        inner *= 3.0f;
+        offset -= inner;
+        offset *= 1.0f / (totalTime / buildTime);
+        p->m_vel = offset;
+        m_particles[m_numParticles] = p;
+        m_numParticles++;
+    }
+}
+
 // cParticle::SetTint(cBGRA)  (OG 0x0048b0c0, 0xa bytes; no PS2 twin, no MAP name: [inferred]) -- store the
 // particle's byte colour @+0x1c.
 void cParticle::SetTint(cBGRA tint)
 {
     m_tint = tint;
+}
+
+// cShockwaveParticles::Update(float,float)  (OG 0x0048b0d0, 0x209; PS2 0x002e72a0) -- fade the cloud in over the first
+// quarter and out over the last tenth, turn it faster and faster, and draw every particle inwards.
+// Residual (99.1%): one fxch before the first product of the x sum.
+int cShockwaveParticles::Update(float time, float totalTime)
+{
+    if (m_numParticles > 0) {
+        cBGRA colours[4] = { 0xffff3000u, 0xffff4000u, 0xffff5000u, 0xffff6000u };
+        float fadeIn = totalTime * 0.25f;
+        float fadeOut = totalTime * 0.9f;
+        if (time < fadeIn)
+            time = time / fadeIn;
+        else if (time < fadeOut)
+            time = 1.0f;
+        else
+            time = (totalTime - time) / (totalTime - fadeOut);
+        int i;
+        for (i = 0; i < 4; i++)
+            colours[i] *= time;
+
+        m_angles.y += m_spin;
+        m_spin += 0.0025f;
+        Matrix rotation;
+        rotation.RotAnglesToMatrix(m_angles);
+        Vector xAxis, zAxis;
+        rotation.GetColumn(0, xAxis);
+        rotation.GetColumn(2, zAxis);
+        cParticle **slot = m_particles;
+        for (i = 0; i < m_numParticles; i++, slot++) {
+            cParticle *p = *slot;
+            Vector &offset = CloudOffset(p);
+            offset -= p->m_vel;
+            p->m_pos.x = offset.Dot(xAxis);
+            p->m_pos.y = offset.y;
+            p->m_pos.z = offset.Dot(zAxis);
+            (*slot)->m_tint = colours[i & 3];
+        }
+        m_lastMove = Vector(0.0f, 0.0f, 0.0f);
+    }
+    return 1;
 }
