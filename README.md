@@ -29,8 +29,8 @@ Byte-identical: **83.3 %** of game functions `#########################.....`
 |---|---:|---:|
 | Byte-identical with the original | 6,011 (83.3 %) | 690,856 (65.4 %) |
 | Reimplemented, accepted near-match | 75 | 55,447 |
-| Written, not yet byte-identical | 115 | 135,956 |
-| Not yet written | 1,014 | 174,367 |
+| Written, not yet byte-identical | 116 | 136,354 |
+| Not yet written | 1,013 | 173,969 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -297,7 +297,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/terrainocclusion/TerrainOclusion.cpp` | 22/30 | 36.2 % |
 | `src/text/WideString.cpp` | 4/4 | 100.0 % |
 | `src/textbox/TextBox.cpp` | 49/49 | 100.0 % |
-| `src/textures/Textures.cpp` | 39/39 | 100.0 % |
+| `src/textures/Textures.cpp` | 39/40 | 94.5 % |
 | `src/tgareader/TGAReader.cpp` | 7/7 | 100.0 % |
 | `src/thruster/ThrusterMobile.cpp` | 12/12 | 100.0 % |
 | `src/timerbars/TimerBars.cpp` | 5/5 | 100.0 % |

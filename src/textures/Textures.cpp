@@ -130,6 +130,44 @@ int cTexture::Load()
     return 1;
 }
 
+// cRenderer::CreateTGATexture(const char*, eMapType, int, int, int, int)  (OG 0x004bfb50, 0x18e; PS2 0x0020dc80) -- the
+// texture record for an image file: one that already holds it, when sharing is asked for, or else the first free one.
+// Returns 0 when all records are taken or the image does not load.
+// OPEN (97.8%): retail goes from the end of the search straight to the last return, ours tests n once more.
+cTexture *cRenderer::CreateTGATexture(const char *name, int type, int c, int inUse, int e, int load)
+{
+    int hash = cBaseTexture::ComputeHash(name);
+    cTGABitmap bitmap;
+    if (name[0] == 0)
+        inUse = 0;
+    if (inUse == 1) {
+        if (m_textureHash[hash] && m_textureHash[hash]->IsTextureTheSame(name, hash, type))
+            return m_textureHash[hash];
+        for (int i = 0; i < 800; i++) {
+            if (GetTexture(i)->IsTextureTheSame(name, hash, type))
+                return GetTexture(i);
+        }
+    }
+    int n;
+    for (n = 0; n < 800; n++)
+        if (!GetTexture(n)->m_inUse)
+            break;
+    if (n < 800) {
+        cTexture *texture = GetTexture(n);
+        texture->m_inUse = 1;
+        texture->m_delayedLoad = 1;
+        texture->Initialise(name, (eMapType)type, inUse);
+        texture->field4 = n;
+        if (load && !texture->Load()) {
+            texture->m_inUse = 0;
+            return 0;
+        }
+        m_textureHash[hash] = texture;
+        return texture;
+    }
+    return 0;
+}
+
 // cTexture::Initialise(const char*, eMapType, int)  (OG 0x004bfce0, 0x8d bytes; PS2 twin)
 // Fill a texture record: name, map type and name hash; not the default sky box until Load finds it is.
 void cTexture::Initialise(const char *name, eMapType type, int inUse)

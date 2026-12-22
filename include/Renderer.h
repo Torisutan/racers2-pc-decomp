@@ -254,7 +254,7 @@ struct cRenderer {
     int             m_envMapFlag;          // +0x4f8
 
     // --- Textures.cpp (texture/material manager) ---
-    struct cTexture *CreateTGATexture(const char *name, int type, int c, int inUse, int e, int load); // 0x004bfb50 (PS2 0x0020dc80) [declared-only]
+    struct cTexture *CreateTGATexture(const char *name, int type, int c, int inUse, int e, int load); // 0x004bfb50 (PS2 0x0020dc80)
     void UpdateResources();                              // 0x004c0910 (PS2 0x0020f0e0)
     void SetDefaultEnvironmentMap(const struct cModelResources &res, int flag);   // 0x004c1540 (PS2 SetDefaultEnvironmentMap__9cRendererFRC15cModelResourcesi)
 // Find-or-claim an animated-texture slot in the 32 x 0x194 table @+0x94.
