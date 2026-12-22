@@ -188,6 +188,65 @@ def src_key(path: str) -> str:
     return os.path.relpath(os.path.abspath(path), ROOT).replace("\\", "/").lower()
 
 
+def _sized_triples(k, gpairs, triples_of, obj_of, length):
+    """Our triples for candidate `k`, with a switch table that lies inside the row's own extent rendered
+    as dd/db lines, exactly as audit_bytematch.py does it (JT.retile_obj bounded by pc_size). main() renders
+    without a size, so it sees the rest of the section and leaves the junk decode whenever another function
+    follows. Only a golden that itself pins table lines asks for this."""
+    tr = triples_of[k]
+    if not obj_of or k[:3] not in obj_of or not any(M.JT.is_table_line((0, "", p[0])) for p in gpairs):
+        return tr
+    if any(M.JT.is_table_line(t) for t in tr):
+        return tr
+    return M.JT.retile_obj(tr, M.coff_obj(obj_of[k[:3]]), k[3], length)
+
+
+# what MSVC6 puts in front of a jump table to align it: nop, mov edi,edi, lea ecx,[ecx]
+TABLE_FILLER = (b"\x90", b"\x8b\xff", b"\x8d\x49\x00")
+
+
+def _code_before_table(coff, triples, label, pc, length):
+    """True if the obj function `label` equals retail [pc, pc+length) outside relocation fields and
+    everything it holds past `length` is PROVABLY its own switch table.
+
+    A row's pc_size may cover the code only. reloc_target_check.resolve() then refuses the function,
+    because the table follows the recorded span. The table is accepted on evidence, never on size alone:
+    JT.retile_obj must render the tail as tables that this function's own dispatch instruction indexes,
+    and every entry must be the one retail holds at the same place. Between code and table only the
+    compiler's own alignment filler (TABLE_FILLER) may stand, again equal to retail."""
+    import reloc_target_check as RT
+    og = M.retail_read(pc, length)
+    ext = next(((sn, st, en) for sn, st, en, name in RT.func_extents(coff) if name == label), None)
+    if og is None or len(og) != length or ext is None or not triples:
+        return False
+    secnum, st, en = ext
+    body = RT.sec_bytes(coff, secnum)[st:en].rstrip(b"\x90\xcc")
+    if len(body) <= length:
+        return False
+    offs = [r - st for r, _si, t in coff["sections"][secnum - 1]["relocs"]
+            if st <= r < st + length and t in (RT.DIR32, RT.REL32, 0x7)]
+    if not RT.masked_equal(body[:length], og, offs):
+        return False
+    base = triples[0][0]
+    for size in range(len(body), min(len(body) + 4, en - st + 1)):    # a table's last bytes may be pad-like
+        tail = [t for t in M.JT.retile_obj(triples, coff, label, size) if t[0] - base >= length]
+        table = [t for t in tail if M.JT.is_table_line(t)]
+        if not table:
+            continue
+        start = table[0][0] - base
+        filler, retail = body[length:start], M.retail_read(pc, size)
+        if retail is None or len(retail) != size or tail[-len(table):] != table:
+            return False
+        if filler and (filler not in TABLE_FILLER or (pc + start) % 4):
+            return False
+        if filler != retail[length:start]:
+            return False
+        return all(int.from_bytes(retail[t[0] - base:t[0] - base + 4], "little") - pc
+                   == int.from_bytes(bytes.fromhex(t[1]), "little") if t[2].startswith("dd")
+                   else retail[t[0] - base] == int(t[1], 16) for t in table)
+    return False
+
+
 def resolve_hit(gpath: str, is_v2: bool, gpairs: list, pool: dict, triples_of: dict,
                 src_of: dict, gidx: dict, obj_of: dict | None = None):
     """OWNERSHIP-PINNED golden resolution. Returns (key or None, verdict, why).
@@ -232,7 +291,10 @@ def resolve_hit(gpath: str, is_v2: bool, gpairs: list, pool: dict, triples_of: d
     hits = []
     for k in cands:
         if is_v2:
-            ok = strict_verdict(gpairs, M.normalize_all(triples_of[k][:len(gpairs)]))[0] == "BYTE-OK"
+            sized = _sized_triples(k, gpairs, triples_of, obj_of, int(size, 16))
+            ok = strict_verdict(gpairs, M.normalize_all(sized[:len(gpairs)]))[0] == "BYTE-OK"
+            if ok:
+                triples_of[k] = sized              # the FIXUP check below must see the compared lines
         else:
             ok = pool[k][1] == [p[0] for p in gpairs]
         if ok:
@@ -247,13 +309,19 @@ def resolve_hit(gpath: str, is_v2: bool, gpairs: list, pool: dict, triples_of: d
         pc, length = int(va, 16), int(size, 16)
         for variant in sorted({k[:3] for k in eligible}):
             obj = obj_of[variant]
-            for _, _, _, label in reloc_target_check.resolve(M.coff_obj(obj), pc, length):
+            coff = M.coff_obj(obj)
+            named = [h[3] for h in reloc_target_check.resolve(coff, pc, length)]
+            named += [k[3] for k in sorted(eligible) if k[:3] == variant and k[3] not in named
+                      and _code_before_table(coff, triples_of[k], k[3], pc, length)]
+            for label in named:
                 key = (*variant, label)
                 if key not in eligible:
                     continue
-                triples = triples_of[key][:len(gpairs)]
+                sized = _sized_triples(key, gpairs, triples_of, obj_of, length)
+                triples = sized[:len(gpairs)]
                 proof = M.reloc_verify(obj, label, triples, gpairs, pc)
                 if M.reloc_upgrade(gpairs, M.normalize_all(triples), proof):
+                    triples_of[key] = sized
                     hits.append(key)
     labels = {k[3] for k in hits}
     if pinned:
