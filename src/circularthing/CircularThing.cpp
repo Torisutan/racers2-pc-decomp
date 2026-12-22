@@ -336,6 +336,12 @@ void cCircularThing::SetUpFadeIcons(int menu)
     }
 }
 
+// [inferred] Three small inlines of GrabOverlays: with them the sOverlayProps constructor calls
+// cTextureRect::cTextureRect out of line, as retail does.
+static inline sPoint operator*(sPoint a, const sPoint &b) { a.x *= b.x; a.y *= b.y; return a; }
+static inline const sOverlayTexture &TextureOf(const cOverlayTextureManager *m, int slot) { return m->m_tex[slot]; }
+static inline void SetOverlayTexture(cOverlay *o, const sOverlayTexture &t) { o->props.texture = t; }
+
 // ---------------------------------------------------------------------------------------------
 // cCircularThing::GrabOverlays(int which)  (OG 0x004123e0, 0x2f1 bytes; PS2 GrabOverlays__14cCircularThingFi
 // @0x003176e0) -- body-confirmed against the twin, call for call.
@@ -355,62 +361,32 @@ void cCircularThing::SetUpFadeIcons(int menu)
 // d[i]=p[0], down-counting from 6.
 void cCircularThing::GrabOverlays(int which)
 {
-    cOverlayTextureManager *texmgr = gTheGameManager.m_overlayTextureMgr;   // m_tex[0xf7] = the centre icon
+    cOverlayTextureManager *texmgr = gTheGameManager.m_overlayTextureMgr;   // m_tex[0xf9] = the centre icon
 
     sOverlayProps props;
-    props.corner[0].x = 0.0f;
-    props.corner[0].y = 0.0f;
-    props.corner[1].x = 0.0f;
-    props.corner[1].y = 0.0f;
-    props.clip[0].x = 0.0f;
-    props.clip[0].y = 0.0f;
-    props.clip[1].x = 1.0f;
-    props.clip[1].y = 1.0f;
-    props.tileSize.x = 0.0f;
-    props.tileSize.y = 0.0f;
-    props.colour = 0xffffffff;
-    props.texture.m_handle = 0.0f;
-    props.texture.m_uv[0].u = 0.0f;
-    props.texture.m_uv[0].v = 0.0f;
-    props.texture.m_uv[1].u = 0.0f;
-    props.texture.m_uv[1].v = 0.0f;
-    props.angle = 0.0f;
     props.i44 = 7;
     props.flags = 1;
-    props.cameraType = 0.0f;
-    props.layer = 0;
-
     int filled = 0;
     for (int i = 0; i < 6; i++) {
-        if (e[i] >= g_zero52f2f0) {
-            if (which == 0) {
-                a[i] = gOverlayManager.GetOverlay(props);
-                a[i]->SetLayer(4);
-                a[i]->SetSize(CircularThingIconSize);
-                b[i] = gOverlayManager.GetOverlay(props);
-                b[i]->SetLayer(3);
-                b[i]->SetSize(CircularThingIconSize);
-                cBGRA col;
-                col.b = 0;
-                col.g = 0;
-                col.r = 0;
-                col.a = 0x80;
-                b[i]->SetColour(col);
-            } else {
+        if (e[i] >= 0.0f) {
+            if (which != 0) {
                 c[i] = gOverlayManager.GetOverlay(props);
                 c[i]->SetLayer(4);
                 c[i]->SetSize(CircularThingIconSize);
                 d[i] = gOverlayManager.GetOverlay(props);
                 d[i]->SetLayer(3);
                 d[i]->SetSize(CircularThingIconSize);
-                cBGRA col;
-                col.b = 0;
-                col.g = 0;
-                col.r = 0;
-                col.a = 0x80;
-                d[i]->SetColour(col);
+                d[i]->SetColour(cBGRA(0, 0, 0, 0x80));
+            } else {
+                a[i] = gOverlayManager.GetOverlay(props);
+                a[i]->SetLayer(4);
+                a[i]->SetSize(CircularThingIconSize);
+                b[i] = gOverlayManager.GetOverlay(props);
+                b[i]->SetLayer(3);
+                b[i]->SetSize(CircularThingIconSize);
+                b[i]->SetColour(cBGRA(0, 0, 0, 0x80));
             }
-            filled = filled + 1;
+            filled++;
         }
     }
 
@@ -421,23 +397,17 @@ void cCircularThing::GrabOverlays(int which)
             a[6]->SetLayer(2);
             a[6]->SetPosition(CircularThingPos);
             a[6]->SetSize(CircularThingSize);
-            a[6]->props.texture = texmgr->m_tex[0xf7];
+            SetOverlayTexture(a[6], TextureOf(texmgr, 0xf9));
         }
         if (b[6] == 0) {
             b[6] = gOverlayManager.GetOverlay(props);
             b[6]->SetLayer(1);
-            sPoint pos;
-            pos.x = CircularThingPos.x + CircularThingSize.x * CircularThingShadowOffsetMult.x;
-            pos.y = CircularThingPos.y + CircularThingSize.y * CircularThingShadowOffsetMult.y;
+            sPoint pos = CircularThingPos;
+            pos += CircularThingSize * CircularThingShadowOffsetMult;
             b[6]->SetPosition(pos);
             b[6]->SetSize(CircularThingSize);
-            cBGRA col;
-            col.b = 0;
-            col.g = 0;
-            col.r = 0;
-            col.a = 0x80;
-            b[6]->SetColour(col);
-            b[6]->props.texture = texmgr->m_tex[0xf7];
+            b[6]->SetColour(cBGRA(0, 0, 0, 0x80));
+            SetOverlayTexture(b[6], TextureOf(texmgr, 0xf9));
         }
     }
 }

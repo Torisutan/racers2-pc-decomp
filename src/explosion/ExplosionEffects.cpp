@@ -853,10 +853,11 @@ void cExplosionHotFragments::Initiate(const Vector &pos, float speed, float life
         *slot = p;
         if (p == 0)
             break;
+        Vector offset;
         cRandomWrapper *w = cRandomWrapper::GetRandomWrapper();
         float oy = cRandomWrapper::GetRandomWrapper()->a1.rand() * jitter;
         float ox = cRandomWrapper::GetRandomWrapper()->a1.rand() * jitter;
-        float oz = w->a1.rand() * jitter;
+        offset = Vector(ox, oy, w->a1.rand() * jitter);
         (*slot)->m_f38 = size;
         (*slot)->m_f3c = size;
         (*slot)->m_size = 0.05f;
@@ -867,9 +868,9 @@ void cExplosionHotFragments::Initiate(const Vector &pos, float speed, float life
         float polar = (g_pi532d3c + g_pi532d3c) * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
         float sp = sin(polar);
         Vector vel(sin(azim) * sp * speed, -(cos(polar) * speed), cos(azim) * sp * speed);
-        vel.x = ox + vel.x;
-        vel.y = oy + vel.y;
-        vel.z = oz + vel.z;
+        vel.x = offset.x + vel.x;
+        vel.y = offset.y + vel.y;
+        vel.z = offset.z + vel.z;
         (*slot)->m_vel = vel;
         slot++;
     }

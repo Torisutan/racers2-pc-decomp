@@ -2,11 +2,6 @@
 #include "MobilePhysics.h"
 #include "MathsConstants.h"
 
-static inline Vector Cross(const Vector &a, const Vector &b)
-{
-    return Vector(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
-}
-
 // PC 0x004fc050, PAL 0x00212c20 (Collision Physics.cpp).
 void cCollisionPhysics::TrackCollisionImpulse(cPhysicsCollInfo &body, cCollisionInfo &contact)
 {
@@ -30,6 +25,16 @@ void cCollisionPhysics::TrackCollisionImpulse(cPhysicsCollInfo &body, cCollision
     }
 }
 
+// [inferred] The cross product by value: retail builds each lever-arm product in a temporary.
+static inline Vector Cross(const Vector &a, const Vector &b)
+{
+    Vector r;
+    r.z = a.x * b.y - a.y * b.x;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    return r;
+}
+
 // PC 0x004fc1f0, PAL 0x00212df0 (Collision Physics.cpp).
 void cCollisionPhysics::ObjectCollisionImpulse(cPhysicsCollInfo &a, cPhysicsCollInfo &b,
                                                cCollisionInfo &contact)
@@ -39,38 +44,25 @@ void cCollisionPhysics::ObjectCollisionImpulse(cPhysicsCollInfo &a, cPhysicsColl
     a.v20 = zero;
     b.v14 = zero;
     b.v20 = zero;
-
-    const Vector &rA = contact.hitPoint;
-    const Vector &rB = contact.secondHitPoint;
-    const Vector &relativeVelocity = contact.impulse;
-    float speed = contact.normal.z * relativeVelocity.z + contact.normal.y * relativeVelocity.y
-                + contact.normal.x * relativeVelocity.x;
+    float speed = contact.impulse.Dot(contact.normal);
     if (speed < 0.0f) {
-        float magnitude = -(a.restitution * b.restitution + 1.0f) * speed;
-        const Vector n(contact.normal.x, contact.normal.y, contact.normal.z);
-        Vector spinA = Cross(rA, n);
-        spinA *= *a.inverseInertia;
-        Vector spinB = Cross(rB, n);
-        spinB *= *b.inverseInertia;
-
-        float effectiveMass = (spinB.y * rB.z - spinB.z * rB.y) * n.x
-                            + (spinB.z * rB.x - spinB.x * rB.z) * n.y
-                            + (spinB.x * rB.y - spinB.y * rB.x) * n.z + b.inverseMass
-                            + (spinA.y * rA.z - spinA.z * rA.y) * n.x
-                            + (spinA.z * rA.x - spinA.x * rA.z) * n.y
-                            + (spinA.x * rA.y - spinA.y * rA.x) * n.z + a.inverseMass;
-        magnitude /= effectiveMass;
-        Vector impulse(n.x * magnitude, n.y * magnitude, n.z * magnitude);
-
+        float magnitude = -((a.restitution * b.restitution + 1.0f) * speed);
+        Vector spin;
+        spin = Cross(contact.hitPoint, contact.normal);
+        spin *= *a.inverseInertia;
+        float mass = Cross(spin, contact.hitPoint).Dot(contact.normal) + a.inverseMass;
+        spin = Cross(contact.secondHitPoint, contact.normal);
+        spin *= *b.inverseInertia;
+        mass += Cross(spin, contact.secondHitPoint).Dot(contact.normal) + b.inverseMass;
+        magnitude /= mass;
+        Vector impulse = contact.normal;
+        impulse *= magnitude;
         a.v14 = impulse;
-        a.v20 = Cross(rA, impulse);
-        b.v14.x -= impulse.x;
-        b.v14.y -= impulse.y;
-        b.v14.z -= impulse.z;
-        Vector angularImpulse = Cross(rB, impulse);
-        b.v20.x -= angularImpulse.x;
-        b.v20.y -= angularImpulse.y;
-        b.v20.z -= angularImpulse.z;
+        a.v20.CrossProduct(contact.hitPoint, impulse);
+        b.v14 -= impulse;
+        Vector torque;
+        torque.CrossProduct(contact.secondHitPoint, impulse);
+        b.v20 -= torque;
     }
 }
 

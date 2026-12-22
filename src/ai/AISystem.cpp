@@ -1074,12 +1074,12 @@ void cAIObject::PerceiveEnvironment()
 {
     Vector myPos = *m_mobile->GetPosition();
     cAtomPhysics *myPhys = m_mobile->m_physics;
-    sAITargetSlot *slot = m_targets;
-    for (sAITargetSlot *p = slot; p != &m_targets[32]; p++) {
+    for (sAITargetSlot *p = m_targets; p != &m_targets[32]; p++) {
         p->m_distance = 0.0f;
         p->m_cosAngle = 0.0f;
         p->c = 0;
     }
+    sAITargetSlot *slot = m_targets;
     m_numTargets = 0;
     cObjectList *list = cObjectList::GetpObjList();
     cObject **objs = list->MainpCollidableList;
@@ -1091,40 +1091,37 @@ void cAIObject::PerceiveEnvironment()
         if (phys->GetpParentPhysics() == (int)myPhys)
             continue;
         Vector off = *phys->GetPosition();
-        off.x = off.x - myPos.x;
-        off.y = off.y - myPos.y;
-        off.z = off.z - myPos.z;
-        float dist = off.x * off.x + off.y * off.y + off.z * off.z;
+        off -= myPos;
+        float dist = off.GetLengthSquared();
         if (dist > m_perceptionRange)
             continue;
-        slot->c = phys;
         slot->m_distance = (float)sqrt(dist);
+        slot->c = phys;
+        m_numTargets++;
         slot++;
-        if (++m_numTargets >= 32)
+        if (m_numTargets >= 32)
             break;
     }
-    Matrix *rot = m_mobile->GetRotationMat();
-    Vector fwd(rot->m[2], rot->m[5], rot->m[8]);
+    Vector fwd;
+    m_mobile->GetRotationMat()->GetColumn(2, fwd);
     if (fwd.x == 0.0f && fwd.z == 0.0f)
         fwd = Vector(0.0f, 0.0f, 1.0f);
     else
         fwd.Normalise();
-    sAITargetSlot *t = m_targets;
-    for (int i = m_numTargets; i > 0; i--, t++) {
-        Vector to = *t->c->GetPosition();
-        to.x = to.x - myPos.x;
-        to.y = to.y - myPos.y;
-        to.z = to.z - myPos.z;
+    slot = m_targets;
+    for (int i = m_numTargets; i > 0; i--, slot++) {
+        Vector to = *slot->c->GetPosition();
+        to -= myPos;
         if (to.x == 0.0f && to.z == 0.0f) {
-            t->m_cosAngle = 0.0f;
+            slot->m_cosAngle = 0.0f;
             continue;
         }
-        float c = (to.x * fwd.x + to.y * fwd.y + to.z * fwd.z) / (float)sqrt(to.x * to.x + to.y * to.y + to.z * to.z);
+        float c = to.Dot(fwd) / to.GetLength();
         if (c > 1.0f)
             c = 1.0f;
         else if (c < -1.0f)
             c = -1.0f;
-        t->m_cosAngle = c;
+        slot->m_cosAngle = c;
     }
 }
 

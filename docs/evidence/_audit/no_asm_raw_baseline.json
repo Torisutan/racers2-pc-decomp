@@ -31,6 +31,9 @@
   "src/partitioner/scPartitionerInfo.cpp": {
    "RAWCAST": 4
   },
+  "src/render/Renderer.cpp": {
+   "ASM": 3
+  },
   "src/render/Rendering.cpp": {
    "ASM": 3,
    "OFFSET": 13,
