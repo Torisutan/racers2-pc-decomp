@@ -20,16 +20,16 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **47.8 %** of game code bytes `##############................`  
+Byte-identical: **47.9 %** of game code bytes `##############................`  
 Byte-identical: **76.2 %** of game functions `#######################.......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,498 (76.2 %) | 504,993 (47.8 %) |
+| Byte-identical with the original | 5,501 (76.2 %) | 506,202 (47.9 %) |
 | Reimplemented, accepted near-match | 114 | 31,073 |
-| Written, not yet byte-identical | 277 | 224,365 |
+| Written, not yet byte-identical | 274 | 223,156 |
 | Not yet written | 1,326 | 296,195 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 20 / 0 / 19
-- PS2 functions paired with their PC counterpart: 3,431
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -86,7 +86,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/LegoWheel.cpp` | 27/29 | 50.2 % |
 | `src/car/Wheel.cpp` | 19/20 | 56.5 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 78/80 | 70.6 % |
-| `src/characterbuilder/CharacterBuilder.cpp` | 31/34 | 68.6 % |
+| `src/characterbuilder/CharacterBuilder.cpp` | 32/34 | 76.0 % |
 | `src/checkpoint/CheckPoint.cpp` | 27/34 | 36.3 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 25/25 | 100.0 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 17/17 | 100.0 % |
@@ -184,7 +184,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/materialanimators/MaterialAnimators.cpp` | 25/28 | 49.0 % |
 | `src/maths/Bezier.cpp` | 3/3 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
-| `src/maths/Maths.cpp` | 20/30 | 39.9 % |
+| `src/maths/Maths.cpp` | 21/30 | 48.7 % |
 | `src/mech/StomperMech.cpp` | 15/15 | 100.0 % |
 | `src/memory/Memory.cpp` | 17/20 | 90.9 % |
 | `src/menu/Menu.cpp` | 86/92 | 25.2 % |
@@ -278,7 +278,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/surface/SurfaceManager.cpp` | 9/9 | 100.0 % |
 | `src/terrain/TerrainCollision.cpp` | 6/10 | 15.4 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
-| `src/terrain/TerrainGeneric.cpp` | 27/37 | 41.6 % |
+| `src/terrain/TerrainGeneric.cpp` | 28/37 | 44.4 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 19/29 | 28.6 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 47/49 | 53.0 % |

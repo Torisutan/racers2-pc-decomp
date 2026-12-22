@@ -10,30 +10,23 @@ static inline Vector Cross(const Vector &a, const Vector &b)
 // PC 0x004fc050, PAL 0x00212c20 (Collision Physics.cpp).
 void cCollisionPhysics::TrackCollisionImpulse(cPhysicsCollInfo &body, cCollisionInfo &contact)
 {
-    Vector zero(0.0f, 0.0f, 0.0f);
-    body.v14 = zero;
-    body.v20 = zero;
-    float speed = contact.normal.z * contact.impulse.z + contact.normal.y * contact.impulse.y
-                + contact.impulse.x * contact.normal.x;
+    body.v14 = Vector(0.0f, 0.0f, 0.0f);
+    body.v20 = body.v14;
+    float speed = contact.impulse.Dot(contact.normal);
     if (speed < 0.0f) {
-        float magnitude = -(body.restitution + 1.0f) * speed;
         const Vector &r = contact.hitPoint;
+        const Vector &n = contact.normal;
+        float magnitude = -(speed * (body.restitution + 1.0f));
         Vector spin;
-        spin.z = r.x * contact.normal.y - r.y * contact.normal.x;
-        spin.x = r.y * contact.normal.z - r.z * contact.normal.y;
-        spin.y = r.z * contact.normal.x - r.x * contact.normal.z;
+        spin = Vector().CrossProduct(r, n);
         spin *= *body.inverseInertia;
-        float effectiveMass = (spin.y * r.z - spin.z * r.y) * contact.normal.x
-                            + (spin.z * r.x - spin.x * r.z) * contact.normal.y
-                            + (spin.x * r.y - spin.y * r.x) * contact.normal.z + body.inverseMass;
-        magnitude /= effectiveMass;
-        body.v14.x = contact.normal.x;
-        body.v14.y = contact.normal.y;
-        body.v14.z = contact.normal.z;
-        body.v14.x *= magnitude;
-        body.v14.y *= magnitude;
-        body.v14.z *= magnitude;
-        body.v20 = Cross(r, body.v14);
+        Vector arm;
+        arm.CrossProduct(spin, r);
+        float mass = arm.Dot(n) + body.inverseMass;
+        magnitude = magnitude / mass;
+        body.v14 = n;
+        body.v14 *= magnitude;
+        body.v20.CrossProduct(r, body.v14);
     }
 }
 

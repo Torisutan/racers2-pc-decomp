@@ -235,17 +235,9 @@ void cCharacterBuilderManager::SetUpCamera()
     (*cam)->PointAtThereFromHere(eye, at, up);
 }
 
-// ---------------------------------------------------------------------------------------------
-// cCharacterBuilderManager::SetUpMiniFig()  (OG 0x004648c0, 0x193 bytes; PS2
-// SetUpMiniFig__24cCharacterBuilderManagerFv @0x271950) -- body-confirmed against the twin.
-//
-// Borrow a minifig if we do not already hold one, cache the four "first unlocked part" indices from the
-// bodypart manager (each is a count minus 8), then turn the player's SAVED part choices into menu
-// selections by subtracting those bases. Anything outside 0..7 falls back to 0. Finally push the parts
-// onto the borrowed minifig, seed the four menu tiers, and switch the figure into builder mode (3).
-//
-// NB the +0x2794 base is reused as the face SELECTION after the subtraction -- one named local doing both
-// jobs, which is why it is the only one of the four read back from a register rather than the object.
+// cCharacterBuilderManager::SetUpMiniFig()  (OG 0x004648c0, 0x193; PS2 0x00271950) -- borrow a minifig, take the last
+// eight parts of each kind as the choices on offer, and start the menus on the player's saved parts (the first choice
+// when a saved part is not among them). The figure ends up in builder mode (3).
 void cCharacterBuilderManager::SetUpMiniFig()
 {
     if (m_miniFigId == -1)
@@ -255,18 +247,21 @@ void cCharacterBuilderManager::SetUpMiniFig()
     m_torsoBase = bp->m_numTorsos - 8;
     m_legsBase = bp->m_numLegs - 8;
     m_headBase = bp->m_numHeads - 8;
-    int face = bp->m_numFaceRows - 8;
-    m_faceBase = face;
+    m_faceBase = bp->m_numFaceRows - 8;
 
-    const sCharacterInfo &saved = gpGameData->m_characters[m_world];
-    int head  = saved.head - m_headBase;
-    face      = saved.face - face;
-    int torso = saved.torso - m_torsoBase;
-    int legs  = saved.legs - m_legsBase;
-    if (head < 0 || head >= 8)   head = 0;
-    if (face < 0 || face >= 8)   face = 0;
-    if (torso < 0 || torso >= 8) torso = 0;
-    if (legs < 0 || legs >= 8)   legs = 0;
+    sCharacterInfo info = gpGameData->m_characters[m_world];
+    int head = info.head - m_headBase;
+    int face = info.face - m_faceBase;
+    int torso = info.torso - m_torsoBase;
+    int legs = info.legs - m_legsBase;
+    if (head < 0 || head >= 8)
+        head = 0;
+    if (face < 0 || face >= 8)
+        face = 0;
+    if (torso < 0 || torso >= 8)
+        torso = 0;
+    if (legs < 0 || legs >= 8)
+        legs = 0;
 
     m_miniFig->PickHead(m_headBase - 1);
     m_miniFig->PickFace(m_faceBase + face);

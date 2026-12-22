@@ -139,46 +139,51 @@ Matrix &Matrix::operator=(const Quaternion &q)
     return *this;
 }
 
-// PC 0x004a55f0, PAL 0x002e45d0.
+// Quaternion::operator=(const Matrix&)  (OG 0x004a55f0, 0x183; PS2 0x002e45d0) -- from a rotation matrix: by the trace
+// when it is not negative, otherwise by the largest diagonal element.
 Quaternion &Quaternion::operator=(const Matrix &matrix)
 {
-    const float *m = matrix.m;
-    float trace = m[8] + m[4];
-    trace += m[0];
+    float s;
+    float trace = matrix.Get(0, 0) + matrix.Get(1, 1) + matrix.Get(2, 2);
     if (trace >= 0.0f) {
-        float s = (float)sqrt(trace + 1.0f);
+        s = (float)sqrt(trace + 1.0f);
         w = s * 0.5f;
         s = 0.5f / s;
-        x = (m[7] - m[5]) * s;
-        y = (m[2] - m[6]) * s;
-        z = (m[3] - m[1]) * s;
-        return *this;
-    }
-
-    int axis = m[0] < m[4];
-    if (m[axis * 4] < m[8])
-        axis = 2;
-    if (axis == 0) {
-        float s = (float)sqrt(m[0] - (m[8] + m[4]) + 1.0f);
-        x = s * 0.5f;
-        s = 0.5f / s;
-        y = (m[3] + m[1]) * s;
-        z = (m[6] + m[2]) * s;
-        w = (m[7] - m[5]) * s;
-    } else if (axis == 1) {
-        float s = (float)sqrt(m[4] - (m[0] + m[8]) + 1.0f);
-        y = s * 0.5f;
-        s = 0.5f / s;
-        z = (m[7] + m[5]) * s;
-        x = (m[3] + m[1]) * s;
-        w = (m[2] - m[6]) * s;
-    } else if (axis == 2) {
-        float s = (float)sqrt(m[8] - (m[0] + m[4]) + 1.0f);
-        z = s * 0.5f;
-        s = 0.5f / s;
-        x = (m[6] + m[2]) * s;
-        y = (m[7] + m[5]) * s;
-        w = (m[3] - m[1]) * s;
+        x = (matrix.Get(2, 1) - matrix.Get(1, 2)) * s;
+        y = (matrix.Get(0, 2) - matrix.Get(2, 0)) * s;
+        z = (matrix.Get(1, 0) - matrix.Get(0, 1)) * s;
+    } else {
+        int axis = 0;
+        if (matrix.Get(1, 1) > matrix.Get(0, 0))
+            axis = 1;
+        if (matrix.Get(2, 2) > matrix.Get(axis, axis))
+            axis = 2;
+        switch (axis) {
+        case 2:
+            s = (float)sqrt(matrix.Get(2, 2) - (matrix.Get(0, 0) + matrix.Get(1, 1)) + 1.0f);
+            z = s * 0.5f;
+            s = 0.5f / s;
+            x = (matrix.Get(2, 0) + matrix.Get(0, 2)) * s;
+            y = (matrix.Get(2, 1) + matrix.Get(1, 2)) * s;
+            w = (matrix.Get(1, 0) - matrix.Get(0, 1)) * s;
+            break;
+        case 1:
+            s = (float)sqrt(matrix.Get(1, 1) - (matrix.Get(0, 0) + matrix.Get(2, 2)) + 1.0f);
+            y = s * 0.5f;
+            s = 0.5f / s;
+            z = (matrix.Get(2, 1) + matrix.Get(1, 2)) * s;
+            x = (matrix.Get(1, 0) + matrix.Get(0, 1)) * s;
+            w = (matrix.Get(0, 2) - matrix.Get(2, 0)) * s;
+            break;
+        case 0:
+            s = (float)sqrt(matrix.Get(0, 0) - (matrix.Get(1, 1) + matrix.Get(2, 2)) + 1.0f);
+            x = s * 0.5f;
+            s = 0.5f / s;
+            y = (matrix.Get(1, 0) + matrix.Get(0, 1)) * s;
+            z = (matrix.Get(2, 0) + matrix.Get(0, 2)) * s;
+            w = (matrix.Get(2, 1) - matrix.Get(1, 2)) * s;
+            break;
+        }
     }
     return *this;
 }
@@ -430,32 +435,22 @@ Matrix &Matrix::operator+=(const Matrix &o)
     return *this;
 }
 
-// Quaternion::CreateReorientationQuat(const Vector&, const Vector&)  (OG 0x004a5b90, 0x18e; PS2
-// CreateReorientationQuat__10QuaternionFRC6VectorRC6Vector 0x002e4cb0) -- the rotation taking unit `from`
-// onto unit `to`: half-angle from the dot product, axis = from x to; for (near-)opposite vectors the axis is
-// from x (0,1,0), or from x (1,0,0) when that degenerates. Constants and statement order from the PS2 twin.
+// Quaternion::CreateReorientationQuat(const Vector&, const Vector&)  (OG 0x004a5b90, 0x18e; PS2 0x002e4cb0) -- the
+// rotation taking unit `from` onto unit `to`: half-angle from the dot product, axis = from x to. For nearly opposite
+// vectors the axis is (0,1,0) x from, or (1,0,0) x from when that is too short.
 void Quaternion::CreateReorientationQuat(const Vector &from, const Vector &to)
 {
-    float d = from.z * to.z + from.x * to.x + from.y * to.y;   // PS2 term order
+    float d = from.x * to.x + from.y * to.y + from.z * to.z;
     float c = (d + 1.0f) * 0.5f;
     float cosHalf = (float)sqrt(c);
     float sinHalf = (float)sqrt(1.0f - c);
     Vector axis;
     if (d < -0.999f) {
-        Vector up(0.0f, 1.0f, 0.0f);
-        axis.x = from.y * up.z - from.z * up.y;
-        axis.y = from.z * up.x - from.x * up.z;
-        axis.z = from.x * up.y - from.y * up.x;
-        if (axis.x * axis.x + axis.y * axis.y + axis.z * axis.z < 0.001f) {
-            Vector side(1.0f, 0.0f, 0.0f);
-            axis.x = from.y * side.z - from.z * side.y;
-            axis.y = from.z * side.x - from.x * side.z;
-            axis.z = from.x * side.y - from.y * side.x;
-        }
+        axis.CrossProduct(Vector(0.0f, 1.0f, 0.0f), from);
+        if (axis.GetLengthSquared() < 0.001f)
+            axis.CrossProduct(Vector(1.0f, 0.0f, 0.0f), from);
     } else {
-        axis.x = from.y * to.z - from.z * to.y;
-        axis.y = from.z * to.x - from.x * to.z;
-        axis.z = from.x * to.y - from.y * to.x;
+        axis.CrossProduct(from, to);
     }
     if (sinHalf < 1.0e-5f)
         axis = Vector(0.0f, 0.0f, 0.0f);

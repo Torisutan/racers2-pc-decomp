@@ -433,14 +433,16 @@ void cTerrain2::CreateMipLevels()
             m_maxMipLevels = level + 1;
         int width = (src->width - 1) / 2 + 1;
         int height = (src->height - 1) / 2 + 1;
-        sHMapPoint *points = (sHMapPoint *)cMemorySystem::GetMemorySys()->GetMemoryHigh(
+        cMemorySystem *memory = cMemorySystem::GetMemorySys();
+        sHMapPoint *points = (sHMapPoint *)memory->GetMemoryHigh(
             width * height * m_numGrids * sizeof(sHMapPoint), "MipX sHMapPoint Data");
         sGridInfo *grid = m_grids;
         for (int g = 0; g < m_numGrids; g++, grid++) {
             sMapGrid *mip = &grid->mip[level];
+            sMapGrid *prev = &grid->mip[level - 1];
             mip->width = width;
             mip->height = height;
-            mip->points = (int)points;
+            mip->points = (int)&points[g * width * height];
             mip->src = 0;
             for (int e = 0; e < 4; e++) {
                 mip->srcOff1[e] = 0;
@@ -448,8 +450,7 @@ void cTerrain2::CreateMipLevels()
             }
             for (int x = 0; x < width; x++)
                 for (int z = 0; z < height; z++)
-                    CreateMipVertex(mip, &grid->mip[level - 1], x, z);
-            points += width * height;
+                    CreateMipVertex(mip, prev, x, z);
         }
     }
     m_numGridBufsB = level;
