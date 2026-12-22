@@ -108,8 +108,14 @@ void scColl::RemoveSpuriousCollisions(cCollisionInfo *contacts, int &count)
     }
 }
 
+// [inferred] Which side of the contact plane the sphere centre lies on; the three contact lists store it the same way.
+static inline void SetNormalSide(cCollisionInfo &contact, const Vector &centre)
+{
+    contact.normalSide = centre.Dot(contact.normal) > contact.hitPoint.Dot(contact.normal);
+}
+
 // PC 0x004f97f0, PAL 0x00262280. Append primitive and mesh contacts for one sphere.
-// Not matched (62.0 %): here two of the record arrays keep their constructor calls; retail expands those and calls the last Dot instead.
+// Not matched (70.3 %): one record array still keeps its constructor loop, which retail drops, and retail calls the last Dot.
 int scShape::Intersect(scSphere &sphere)
 {
     int hit = 0;
@@ -146,8 +152,7 @@ int scShape::Intersect(scSphere &sphere)
                     for (int i = 0; visited < coll.planeCount && i < 16; ++i) {
                         if ((int)coll.planes[i] > 16) {
                             contacts[count] = coll.planeRecords[i];
-                            cCollisionInfo &contact = contacts[count];
-                            contact.normalSide = sphere.centre.Dot(contact.normal) > contact.hitPoint.Dot(contact.normal);
+                            SetNormalSide(contacts[count], sphere.centre);
                             ++count;
                             ++visited;
                         }
@@ -158,8 +163,7 @@ int scShape::Intersect(scSphere &sphere)
                     for (int i = 0; visited < coll.pointCount && i < 32; ++i) {
                         if ((int)coll.points[i] > 32) {
                             contacts[count] = coll.pointRecords[i];
-                            cCollisionInfo &contact = contacts[count];
-                            contact.normalSide = sphere.centre.Dot(contact.normal) > contact.hitPoint.Dot(contact.normal);
+                            SetNormalSide(contacts[count], sphere.centre);
                             ++count;
                             ++visited;
                         }
@@ -171,8 +175,7 @@ int scShape::Intersect(scSphere &sphere)
                         if ((int)coll.edges[i].v0 > 32) {
                             if (coll.edges[i].ComputeDepthAndNormal(coll.box, &coll.edgeRecords[i])) {
                                 contacts[count] = coll.edgeRecords[i];
-                                cCollisionInfo &contact = contacts[count];
-                                contact.normalSide = sphere.centre.Dot(contact.normal) > contact.hitPoint.Dot(contact.normal);
+                                SetNormalSide(contacts[count], sphere.centre);
                                 ++count;
                             }
                             ++visited;

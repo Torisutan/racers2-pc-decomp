@@ -12837,6 +12837,7 @@
 [5215904, "src/collision/ScShape.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-22T09:06:27", null]
 [5216240, "src/collision/ScShape.cpp", "sp5", null, null, 25.9, 92.5, "FLOOR-NEAR-REJECT", "match_function_2.py", "2026-12-05T17:18:15", "PAL full three contact scans; Ghidra PC listing repairs chkstk-decompiler loss; five scope/cursor/dot shapes best341/354, frame0x1ab4 vs0x1abc. Typed scColl arrays and box field; inline dot policy unresolved"]
 [5216240, "src/collision/ScShape.cpp", "sp5", null, null, 62.0, null, "REQUEUE", "match_function_2", "2026-12-22T13:53:45", null]
+[5216240, "src/collision/ScShape.cpp", "sp5", null, null, 70.3, null, "REQUEUE", "match_function_2", "2026-12-22T15:30:37", null]
 [5217456, "src/collision/ScShape.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-05T17:20:22", "PC/PAL nested scans with retained removed/opposite flags; canonical normal refs and scalar dot accumulation;68/68 allbytes and sole0.0 literal verified"]
 [5218832, "src/collision/ScShape.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:53:32", null]
 [5218992, "src/collision/ScShape.cpp", "sp5", null, null, 57.4, 100.0, "FLOOR-NEAR-REJECT", "match_function_2.py", "2026-12-05T17:28:40", "PC/PAL full box-ray path including empty box loop; canonical types, union scalar abs; four local forms fix frame60, best241/243 strict57.4 CF100; residual bit-abs temporaries"]
