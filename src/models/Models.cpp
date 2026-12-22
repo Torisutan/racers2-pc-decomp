@@ -539,359 +539,274 @@ void cBoundingBox::CalculateCircular()
 // the renderer), the cModelResources id tables, the material list, and the GE0/GE1 render-group tree (detail
 // levels -> render groups -> per-group texstage remap + vertex/index buffers). `b` (param4) seeds the per-group
 // colour flag; `c` (param5) rides through to the collision-embed handler; `name` is unused by the parser.
-// Raw-free typed reconstruction. The current source-shape floor and measured candidate forms are recorded in
-// docs/evidence/render/ModelLoading.md; do not retain byte-offset views or compiler-shaped stand-ins here.
-void cModel::ReadModel(const char *name, cFile &f, int b, int c)
+// Not matched (48 %): the calls follow retail, the registers and stack slots differ. Retail also clears only the
+// vertex count and data of the source buffer here, while cPS2VertexBuffer 0x004abde0 proves the longer constructor.
+// See docs/evidence/render/ModelLoading.md.
+// [inferred] Expanded in ReadModel: retail expands the first corner only and calls the Vector helpers for the
+// rest, the budget of an inline inside an inline.
+static inline void SetBox(cBoundingBox *box, const Vector &low, const Vector &high, const Vector &offset, float angle)
 {
-    (void)name;
-    int colourOnly = 0;                          // bVar3 — the GE2 collision-embed 'colour-only' path
-    unsigned idxCount = 0;                       // last group's index count (carries across groups)
+    Matrix orientation;
+    orientation.RotAnglesToMatrix(Vector(0.0f, angle, 0.0f));
+    box->m_corners[0] = Vector(low.x, high.y, low.z);
+    box->m_corners[1] = Vector(low.x, low.y, low.z);
+    box->m_corners[2] = Vector(high.x, high.y, low.z);
+    box->m_corners[3] = Vector(high.x, low.y, low.z);
+    box->m_corners[4] = Vector(low.x, high.y, high.z);
+    box->m_corners[5] = Vector(low.x, low.y, high.z);
+    box->m_corners[6] = Vector(high.x, high.y, high.z);
+    box->m_corners[7] = Vector(high.x, low.y, high.z);
+    for (int i = 0; i < 8; i++) {
+        box->m_corners[i] *= orientation;
+        box->m_corners[i] += offset;
+    }
+    box->m_centre = box->m_corners[6];
+    box->m_centre -= box->m_corners[1];
+    box->m_centre *= 0.5f;
+    box->m_unk70 = box->m_centre.GetLengthSquared() > 0.0f ? (float)sqrt(box->m_centre.GetLengthSquared()) : 0.0f;
+    box->m_centre += box->m_corners[1];
+    box->CalculateCircular();
+}
 
-    // ---- Phase 1: header ----
-    f.Read(&m_magic, 4, 1);             // file magic overwrites the 'MDL2' Read() set (@+0)
-    unsigned spare;
-    if (m_magic > 0x314c444c)           // newer format: a spare dword follows
-        f.Read(&spare, 4, 1);
-    f.Read(&m_unknown34, 0xc, 1);       // @+0x34..+0x3f
-    f.Read(&m_radius, 4, 1);            // @+0x08
+// cRenderGroup::GetNumIndices(ePrimitiveType), a header inline in LR2.MAP; kept here because of its one use.
+static inline int GetNumIndices(const cRenderGroup &group, ePrimitiveType type)
+{
+    int numIndices;
+    switch (type) {
+    case 0: numIndices = group.f0 * 3; break;
+    case 1:
+    case 2: numIndices = group.f0 + 2; break;
+    case 3: numIndices = group.f0 * 2; break;
+    case 4: numIndices = group.f0 + 1; break;
+    case 5: numIndices = group.f0; break;
+    }
+    return numIndices;
+}
 
-    // ---- Phase 2: version-gated bounding box (x87 FP floor) ----
-    if (m_magic < 0x314c444d) {
-        m_referenceCount = 0;          // @+0x24 cleared for the old format
+void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
+{
+    int platformGeometry = 0;
+    int totalVertices = 0;
+    int totalGroups = 0;
+
+    file.Read(&m_magic, 4, 1);
+    if (m_magic >= 0x314c444d) { // "MDL1"
+        int unused;
+        file.Read(&unused, 4, 1);
+    }
+    file.Read(&m_unknown34, 12, 1);
+    file.Read(&m_radius, 4, 1);
+
+    if (m_magic >= 0x314c444d) {
+        file.Read(&m_referenceCount, 4, 1);
+        int hasBox;
+        file.Read(&hasBox, 4, 1);
+        if (hasBox != 0) {
+            m_boundingBox = new cBoundingBox;
+            struct sExtent {
+                Vector low, high, offset;
+            } extent;
+            float angle;
+            file.Read(&extent, sizeof(extent), 1);
+            file.Read(&angle, 4, 1);
+            SetBox(m_boundingBox, extent.low, extent.high, extent.offset, angle);
+        }
+        char spare[0x40];
+        file.Read(spare, 0x40, 1);
     } else {
-        f.Read(&m_referenceCount, 4, 1); // @+0x24 spare
-        int bboxCount;
-        f.Read(&bboxCount, 4, 1);
-        if (bboxCount != 0) {
-            cBoundingBox *bbox = (cBoundingBox *)::operator new(sizeof(cBoundingBox));
-            if (bbox != 0) {
-                bbox->m_unk60 = 1;
-                bbox->m_unk70 = 0.0f;
-            }
-            m_boundingBox = bbox;       // @+0x14 bounding-box ptr
-            float rd[9];                        // min/max components (6) + offset (3)
-            f.Read(rd, 0x24, 1);
-            float rot;
-            f.Read(&rot, 4, 1);
-            Vector angles(0.0f, rot, 0.0f);
-            Matrix mat;
-            mat.RotAnglesToMatrix(angles);
-            // Assemble the 8 corners of the min/max box.
-            bbox->m_corners[0].x = rd[0]; bbox->m_corners[0].y = rd[4]; bbox->m_corners[0].z = rd[2];
-            bbox->m_corners[1].x = rd[0]; bbox->m_corners[1].y = rd[1]; bbox->m_corners[1].z = rd[2];
-            bbox->m_corners[2].x = rd[3]; bbox->m_corners[2].y = rd[4]; bbox->m_corners[2].z = rd[2];
-            bbox->m_corners[3].x = rd[3]; bbox->m_corners[3].y = rd[1]; bbox->m_corners[3].z = rd[2];
-            bbox->m_corners[4].x = rd[0]; bbox->m_corners[4].y = rd[4]; bbox->m_corners[4].z = rd[5];
-            bbox->m_corners[5].x = rd[0]; bbox->m_corners[5].y = rd[1]; bbox->m_corners[5].z = rd[5];
-            bbox->m_corners[6].x = rd[3]; bbox->m_corners[6].y = rd[4]; bbox->m_corners[6].z = rd[5];
-            bbox->m_corners[7].x = rd[3]; bbox->m_corners[7].y = rd[1]; bbox->m_corners[7].z = rd[5];
-            Vector *pv = bbox->m_corners;
-            int i;
-            for (i = 0; i < 8; i++) {
-                *pv *= mat;
-                pv->x += rd[6];
-                pv->y += rd[7];
-                pv->z += rd[8];
-                ++pv;
-            }
-            bbox->m_centre.x = bbox->m_corners[6].x - bbox->m_corners[1].x;
-            bbox->m_centre.y = bbox->m_corners[6].y - bbox->m_corners[1].y;
-            bbox->m_centre.z = bbox->m_corners[6].z - bbox->m_corners[1].z;
-            bbox->m_centre.x *= 0.5f;
-            bbox->m_centre.y *= 0.5f;
-            bbox->m_centre.z *= 0.5f;
-            float r2 = bbox->m_centre.z * bbox->m_centre.z +
-                       bbox->m_centre.x * bbox->m_centre.x +
-                       bbox->m_centre.y * bbox->m_centre.y;
-            float radius = 0.0f;
-            if (r2 > 0.0f)
-                radius = (float)sqrt((double)r2);
-            bbox->m_unk70 = radius;
-            bbox->m_centre.x += bbox->m_corners[1].x;
-            bbox->m_centre.y += bbox->m_corners[1].y;
-            bbox->m_centre.z += bbox->m_corners[1].z;
-            m_boundingBox->CalculateCircular();
-        }
-        char scratch40[0x40];
-        f.Read(scratch40, 0x40, 1);
+        m_referenceCount = 0;
     }
 
-    // ---- Phase 3: texture table ----
-    int texCount;
-    f.Read(&texCount, 4, 1);
-    sModelBitmapRecord *tmpRecs = (sModelBitmapRecord *)cMemorySystem::GetMemorySys()->GetMemory(
-        (unsigned)(texCount * sizeof(sModelBitmapRecord)), (char *)"Temporary model bitmaps");
-    int  *tmpIds  = (int *)cMemorySystem::GetMemorySys()->GetMemory((unsigned)(texCount * 4),
-                                                                    (char *)"Temporary model bitmap indices");
-    f.Read(tmpRecs, texCount * sizeof(sModelBitmapRecord), 1);
-    {
-        sModelBitmapRecord *rec = tmpRecs;
-        int i;
-        for (i = 0; i < texCount; i++) {
-            if (gpRenderer->IsEffectAvailable(rec->mapType) == 1) {
-                if (i == rec->sourceIndex)
-                    tmpIds[i] = gpRenderer->LoadTexture(rec->name, rec->mapType, -1, 1, 1);
-                else
-                    tmpIds[i] = gpRenderer->LoadTexture(rec->name, rec->mapType,
-                                                       tmpIds[rec->sourceIndex], 1, 1);
-            } else {
-                tmpIds[i] = -1;
-            }
-            ++rec;
-        }
-    }
-
-    // ---- Phase 4: cModelResources id tables ----
-    int matCount;
-    f.Read(&matCount, 4, 1);
-    m_resources.Initialise(texCount, matCount);
-    {
-        int i;
-        for (i = 0; i < texCount; i++)
-            m_resources.SetTexture(i, tmpIds[i]);
-    }
-    cMemorySystem::GetMemorySys()->FreeMemory(tmpIds);
-    cMemorySystem::GetMemorySys()->FreeMemory(tmpRecs);
-
-    // ---- Phase 5: materials ----
-    {
-        int i;
-        for (i = 0; i < matCount; i++) {
-            cMaterialProps props;
-            cShadeProps shade;
-            shade.f00 = 0;
-            if (m_magic < 0x324c444d) {  // old format: read a compact shade record + convert
-                f.Read(&shade, sizeof(shade), 1);
-                props.Convert(shade);
-            } else {
-                f.Read(&props, sizeof(cMaterialProps), 1);
-            }
-            int matId = gpRenderer->LoadMaterial(&props, 1);
-            m_resources.SetMaterial(i, matId);
-        }
-    }
-
-    // ---- Phase 6: chunk tag for the render-group tree ----
-    unsigned tag;
-    int chunkSize = 0;
-    if (m_magic < 0x314c444d) {
-        tag = 0x304f4547;                       // 'GE0' for the old format
-    } else {
-        f.Read(&tag, 4, 1);
-        f.Read(&chunkSize, 4, 1);
-        if (tag == 0x30473250) {                // 'G2G' collision-embed chunk
-            if (gpRenderer->InitialisePlatformSpecificGeometry((int)&f, (int)this,
-                                                               0x30473250, chunkSize, b, c) == 0)
-                f.SeekCurrent(chunkSize);
+    // The textures, through a table of names.
+    int numTextures;
+    file.Read(&numTextures, 4, 1);
+    cMemorySystem *memory = cMemorySystem::GetMemorySys();
+    sModelBitmapRecord *bitmaps = (sModelBitmapRecord *)memory->GetMemory(
+        numTextures * sizeof(sModelBitmapRecord), "Temporary model bitmaps");
+    memory = cMemorySystem::GetMemorySys();
+    int *textures = (int *)memory->GetMemory(numTextures * 4, "Temporary model bitmap indices");
+    file.Read(bitmaps, numTextures * sizeof(sModelBitmapRecord), 1);
+    int i;
+    for (i = 0; i < numTextures; i++) {
+        if (gpRenderer->IsEffectAvailable(bitmaps[i].mapType) == 1) {
+            if (bitmaps[i].sourceIndex == i)
+                textures[i] = gpRenderer->LoadTexture(bitmaps[i].name, bitmaps[i].mapType, -1, 1, 1);
             else
-                colourOnly = true;
-            f.Read(&tag, 4, 1);
-            f.Read(&chunkSize, 4, 1);
+                textures[i] = gpRenderer->LoadTexture(bitmaps[i].name, bitmaps[i].mapType,
+                                                      textures[bitmaps[i].sourceIndex], 1, 1);
+        } else {
+            textures[i] = -1;
         }
-        if (tag != 0x304f4547 && tag != 0x314f4547)
-            goto tail;
+    }
+    int numMaterials;
+    file.Read(&numMaterials, 4, 1);
+    m_resources.Initialise(numTextures, numMaterials);
+    for (i = 0; i < numTextures; i++)
+        m_resources.SetTexture(i, textures[i]);
+    cMemorySystem::GetMemorySys()->FreeMemory(textures);
+    cMemorySystem::GetMemorySys()->FreeMemory(bitmaps);
+
+    for (i = 0; i < numMaterials; i++) {
+        cShadeProps shade;
+        cMaterialProps props;
+        if (m_magic >= 0x324c444d) { // "MDL2"
+            file.Read(&props, sizeof(props), 1);
+        } else {
+            file.Read(&shade, sizeof(shade), 1);
+            props.Convert(shade);
+        }
+        m_resources.SetMaterial(i, gpRenderer->LoadMaterial(&props, 1));
     }
 
-    // ---- Phase 7: detail-level / render-group tree (the giant GE0/GE1 loop) ----
-    {
-        f.Read(&m_detailCount, 4, 1);    // @+0x20 detailCount
-        unsigned count = (unsigned)m_detailCount;
-        cDetailLevel *details = new cDetailLevel[count];   // stride 0x14
-        m_detailLevels = details;        // @+0x0c
-        {
-            int n = 0;
-            while (n < (int)count) {
-                ++n;
-                details[n - 1].f0 = n;           // number the detail levels 1..count
-            }
+    unsigned tag;
+    int size;
+    if (m_magic >= 0x314c444d) {
+        file.Read(&tag, 4, 1);
+        file.Read(&size, 4, 1);
+        if (tag == 0x30473250) { // "P2G0", geometry for one platform
+            if (gpRenderer->InitialisePlatformSpecificGeometry((int)&file, (int)this, 0x30473250, size, dynamic, c) != 0)
+                platformGeometry = 1;
+            else
+                file.SeekCurrent(size);
+            file.Read(&tag, 4, 1);
+            file.Read(&size, 4, 1);
         }
-        int di;
-        for (di = 0; di < m_detailCount; di++) {
-            cDetailLevel *detail = &m_detailLevels[di];
-            int groupCount;
-            if (tag == 0x314f4547) {             // 'GE1': the detail header carries its group table inline
-                f.Read(detail, sizeof(*detail), 1);
-                groupCount = detail->groupCount; // @+0x08
-                if (detail->groupData != 0) {    // @+0x0c — a per-group header table follows
-                    void *ghdr = ::operator new(groupCount * 0xc);
-                    detail->groupData = (Vector *)ghdr;
-                    f.Read(ghdr, groupCount * 0xc, 1);
+    } else {
+        tag = 0x304f4547; // "GEO0"
+    }
+
+    if (tag == 0x304f4547 || tag == 0x314f4547) { // "GEO0", "GEO1"
+        file.Read(&m_detailCount, 4, 1);
+        AllocateDetailLevels(m_detailCount);
+        for (int level = 0; level < m_detailCount; level++) {
+            int numGroups;
+            if (tag == 0x314f4547) {
+                file.Read(&DetailLevel(level), sizeof(cDetailLevel), 1);
+                numGroups = DetailLevel(level).groupCount;
+                if (DetailLevel(level).groupData != 0) {
+                    DetailLevel(level).groupData = new Vector[numGroups];
+                    file.Read(DetailLevel(level).groupData, numGroups * sizeof(Vector), 1);
                 }
-            } else {                             // 'GE0'
-                f.Read(&groupCount, 4, 1);
-                detail->groupCount = groupCount; // @+0x08
+            } else {
+                file.Read(&numGroups, 4, 1);
+                DetailLevel(level).groupCount = numGroups;
             }
-            cRenderGroup *groups = new cRenderGroup[groupCount];   // stride 0x3c
-            detail->groups = groups;             // @+0x10
+            DetailLevel(level).groups = new cRenderGroup[numGroups];
+            cRenderGroup *group = DetailLevel(level).groups;
+            totalGroups += numGroups;
 
-            int gi;
-            for (gi = 0; gi < groupCount; gi++) {
-                cRenderGroup *group = &groups[gi];
-                int colourFlag = b;
-                int anyValid = 0;
-                f.Read(group, sizeof(*group), 1);
+            for (int g = 0; g < numGroups; g++, group++) {
+                cTextureBlends &blends = group->m_textureBlends;
+                int changes = dynamic;
+                int stage;
+                int modified = 0;
+                file.Read(group, sizeof(cRenderGroup), 1);
                 group->f8 = 0;
-                group->fc = 0;
-                group->f10 = 0;
+                group->SetVertexBuffer(0);
+                group->SetPrimitiveBuffer(0);
+                for (stage = 0; stage < blends.m_count; stage++) {
+                    if (gpRenderer->DoesMapTypeModifyVertices(blends.m_blends[stage].m_mapType) == 1)
+                        modified = 1;
+                    if (blends.m_blends[stage].m_state.m_texture != -1)
+                        blends.m_blends[stage].m_state.m_texture =
+                            (short)m_resources.GetTexture(blends.m_blends[stage].m_state.m_texture);
+                }
+                if (modified == 1)
+                    changes = 1;
+                group->SetMaterial(m_resources.GetMaterial((short)group->f4));
 
-                // Pass A: mark whether any texstage has a valid texture, and remap each texstage id.
-                {
-                    int k;
-                    for (k = 0; k < group->m_textureBlends.m_count; k++) {
-                        cTextureBlend *stage = &group->m_textureBlends.m_blends[k];
-                        if (gpRenderer->DoesMapTypeModifyVertices(stage->m_mapType) == 1)
-                            anyValid = 1;
-                        if (stage->m_state.m_texture != -1)
-                            stage->m_state.m_texture = (short)m_resources.GetTexture(
-                                stage->m_state.m_texture);
-                    }
-                    if (anyValid)
-                        colourFlag = 1;
+                // The coordinate set of each stage: 15 stands for none, and the first free one is taken.
+                for (stage = 0; stage < blends.m_count; stage++)
+                    if (gpRenderer->DoesMapTypeHaveCoordSet(blends.m_blends[stage].m_mapType) == 0)
+                        blends.m_blends[stage].m_state.m_b6 = 0xf;
+                int highest = 0;
+                for (stage = 0; stage < blends.m_count; stage++) {
+                    int set = blends.m_blends[stage].m_state.m_b6 & 0xf;
+                    if (set != 0xf && set > highest)
+                        highest = set;
                 }
-                // Remap the group material id.
-                group->f4 = (unsigned short)m_resources.GetMaterial((short)group->f4);
-                // Pass B: force the detail nibble to 0xf on texstages whose texture is not loaded.
-                {
-                    int k;
-                    for (k = 0; k < group->m_textureBlends.m_count; k++) {
-                        cTextureBlend *stage = &group->m_textureBlends.m_blends[k];
-                        if (gpRenderer->DoesMapTypeHaveCoordSet(stage->m_mapType) == 0)
-                            stage->m_state.m_b7 = 0xf;
-                    }
-                }
-                // Pass C: highest real detail nibble -> group detail-level count @+0x1b.
-                {
-                    unsigned char maxNib = 0;
-                    short s;
-                    for (s = 0; s < group->m_textureBlends.m_count; s++) {
-                        unsigned char nib = group->m_textureBlends.m_blends[s].m_state.m_b7 & 0xf;
-                        if (nib != 0xf && maxNib < nib)
-                            maxNib = nib;
-                    }
-                    group->m_textureBlends.m_b7 = maxNib + 1;
-                }
-                // Pass D: assign each texstage its detail-level slot.
-                {
-                    int k;
-                    for (k = 0; k < group->m_textureBlends.m_count; k++) {
-                        cTextureBlend *stage = &group->m_textureBlends.m_blends[k];
-                        int slot = 0;
-                        if (gpRenderer->DoesMapTypeHaveCoordSet(stage->m_mapType) == 1 &&
-                            (slot = (char)stage->m_state.m_b7 & 0xf) == 0xf) {
-                            slot = 0;
-                            int found;
-                            do {
-                                int j = 0;
-                                while (j < group->m_textureBlends.m_count &&
-                                       slot != ((char)group->m_textureBlends.m_blends[j].m_state.m_b7 & 0xf)) {
-                                    j++;
-                                }
-                                found = j;
-                            } while (found != group->m_textureBlends.m_count && (slot++, slot < 4));
-                            if ((int)(char)group->m_textureBlends.m_b7 <= slot)
-                                group->m_textureBlends.m_b7 = slot + 1;
+                blends.m_b7 = (unsigned char)(highest + 1);
+                for (stage = 0; stage < blends.m_count; stage++) {
+                    int set = 0;
+                    if (gpRenderer->DoesMapTypeHaveCoordSet(blends.m_blends[stage].m_mapType) == 1) {
+                        set = blends.m_blends[stage].m_state.m_b6 & 0xf;
+                        if (set == 0xf) {
+                            for (set = 0; set < 4; set++) {
+                                int other;
+                                for (other = 0; other < blends.m_count; other++)
+                                    if ((blends.m_blends[other].m_state.m_b6 & 0xf) == set)
+                                        break;
+                                if (other == blends.m_count)
+                                    break;
+                            }
+                            if (set >= (char)blends.m_b7)
+                                blends.m_b7 = (unsigned char)(set + 1);
                         }
-                        stage->m_state.m_b7 = (char)slot;
                     }
+                    blends.m_blends[stage].m_state.m_b6 = (unsigned char)set;
                 }
 
-                // Vertex-format block + vertex/index buffers.
-                unsigned char vfmt[sizeof(cSourceVertexBuffer)];
-                cSourceVertexBuffer *source = (cSourceVertexBuffer *)vfmt;
-                source->field1a = 0;
-                char *vbuf = 0;
-                f.Read(vfmt, sizeof(vfmt), 1);
-                unsigned short vcount = source->field1a;
-                int stride = source->size10;
-                short usedTemp = 0;
-                if (colourOnly) {
-                    f.SeekCurrent((unsigned)vcount * stride);
-                    group->fc = 0;
-                    group->f10 = 0;
-                    vbuf = 0;
-                    usedTemp = 0;
+                cSourceVertexBuffer source;
+                file.Read(&source, sizeof(source), 1);
+                if (platformGeometry == 1) {
+                    file.SeekCurrent(source.GetVertexSize() * source.GetNumVertices());
+                    group->SetVertexBuffer(0);
+                    source.m_data = 0;
+                    source.m_ownsData = 0;
                 } else {
-                    vbuf = (char *)cMemorySystem::GetMemorySys()->GetMemory((unsigned)vcount * stride,
-                                                                           (char *)"Temporary vertex buffer");
-                    usedTemp = 0;
-                    f.Read(vbuf, (unsigned)vcount * stride, 1);
-                    unsigned vff = gpRenderer->GetAdditionalVertexFlags(group->m_textureBlends.m_mapTypes);
-                    unsigned short fmtFlag = source->flags18;
-                    unsigned char mask = group->m_textureBlends.m_b7;
-                    cVertexBuffer *vb = gpRenderer->CreateVertexBuffer(vff | fmtFlag, vcount, mask, colourFlag);
-                    group->fc = vb;
-                    vb->AddVertices(*source, 0);
-                    cMemorySystem::GetMemorySys()->FreeMemory(vbuf);
+                    cMemorySystem *vertexMemory = cMemorySystem::GetMemorySys();
+                    source.m_data = (char *)vertexMemory->GetMemory(source.GetVertexSize() * source.GetNumVertices(),
+                                                                    "Temporary vertex buffer");
+                    source.m_ownsData = 0;
+                    file.Read(source.m_data, source.GetVertexSize() * source.GetNumVertices(), 1);
+                    int flags = gpRenderer->GetAdditionalVertexFlags(blends.m_mapTypes);
+                    totalVertices += source.GetNumVertices();
+                    group->SetVertexBuffer(gpRenderer->CreateVertexBuffer(
+                        source.GetFlags() | flags, source.GetNumVertices(), (char)blends.m_b7, changes));
+                    group->GetVertexBuffer()->AddVertices(source, 0);
+                    cMemorySystem::GetMemorySys()->FreeMemory(source.m_data);
                 }
 
-                // Index count from the primitive type (two encodings by version).
-                int primType;
-                if (m_magic < 0x314c444d) {
-                    f.Read(&primType, 4, 1);
-                    switch (primType) {
-                    case 0: idxCount = (unsigned)group->f0 * 3;   break;
+                int type;
+                int numIndices;
+                if (m_magic >= 0x314c444d) {
+                    int header[3];
+                    file.Read(header, sizeof(header), 1);
+                    type = header[0];
+                    numIndices = header[1];
+                    switch (type) {
+                    case 0: group->SetNumPrimitives((numIndices / 3)); break;
                     case 1:
-                    case 2: idxCount = group->f0 + 2;             break;
-                    case 3: idxCount = (unsigned)group->f0 << 1;  break;
-                    case 4: idxCount = group->f0 + 1;             break;
-                    case 5: idxCount = group->f0;                  break;
+                    case 2: group->SetNumPrimitives((numIndices - 2)); break;
+                    case 3: group->SetNumPrimitives((numIndices / 2)); break;
+                    case 4: group->SetNumPrimitives((numIndices - 1)); break;
+                    case 5: group->SetNumPrimitives(numIndices); break;
                     }
                 } else {
-                    int hdr[3];
-                    f.Read(hdr, 0xc, 1);
-                    primType = hdr[0];
-                    int raw = hdr[1];   // OG 0x004a8be9: mov ebx,[esp+0x34] = hdr[1] (hdr base esp+0x30)
-                    idxCount = (unsigned)raw;
-                    switch (primType) {
-                    case 0: group->f0 = (unsigned short)(raw / 3);   break;
-                    case 1:
-                    case 2: group->f0 = (unsigned short)(raw - 2);   break;
-                    case 3: group->f0 = (unsigned short)(raw / 2);   break;  // SIGNED /2: OG 0x004a8c30 mov eax,ebx / cdq / sub eax,edx / sar eax,1
-                    case 4: group->f0 = (unsigned short)(raw - 1);   break;
-                    case 5: group->f0 = (unsigned short)raw;         break;
-                    }
+                    file.Read(&type, 4, 1);
+                    numIndices = GetNumIndices(*group, (ePrimitiveType)type);
                 }
 
-                if (colourOnly) {
-                    int ib = gpRenderer->GetPlatformSpecificGeometry(m_unknown1c, di, gi);
-                    f.SeekCurrent(idxCount << 1);
-                    cPS2PrimitiveBuffer *pbuf = gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)6, 0);
-                    group->f10 = pbuf;
-                    pbuf->indexBase = (unsigned short *)ib;
+                if (platformGeometry == 1) {
+                    int geometry = gpRenderer->GetPlatformSpecificGeometry(m_unknown1c, level, g);
+                    file.SeekCurrent(numIndices * 2);
+                    group->SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)6, 0));
+                    group->GetPrimitiveBuffer()->indexBase = (unsigned short *)geometry;
                 } else {
-                    cPS2PrimitiveBuffer *pbuf = gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)primType, idxCount);
-                    group->f10 = pbuf;
-                    if (pbuf->Open(0, idxCount, 1) == 1) {
-                        pbuf->AddIndicesFromFile(f, idxCount);
-                        pbuf->Close(1, 1);
+                    cPS2PrimitiveBuffer *primitives = gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)type, numIndices);
+                    group->SetPrimitiveBuffer(primitives);
+                    if (primitives->Open(0, numIndices, 1) == 1) {
+                        primitives->AddIndicesFromFile(file, numIndices);
+                        primitives->Close(1, 1);
                     }
                 }
                 gpRenderer->FinaliseRenderGroup(*group);
-                if ((group->m_textureBlends.m_mapTypes & 8) != 0)
-                    m_solidShadow = 1;     // @+0x04 — this model needs occluding
-                if (usedTemp != 0 && vbuf != 0)
-                    cMemorySystem::GetMemorySys()->FreeMemory(vbuf);
+                if (blends.m_mapTypes & 8)
+                    m_solidShadow = 1;
             }
         }
     }
-
-    // ---- Phase 8: pick the detail level whose type == 3 ----
-tail:
-    {
-        int i = 0;
-        if (m_detailCount > 0) {
-            cDetailLevel *dl = m_detailLevels;
-            do {
-                if (dl->f0 == 3) {
-                    m_fadeGroups = dl;
-                    return;
-                }
-                i++;
-                ++dl;
-            } while (i < m_detailCount);
-        }
-    }
-    m_fadeGroups = 0;
+    m_fadeGroups = GetDetailLevel(3);
 }
 
 // cModelTracker::DeleteModel(cModel*)  (OG 0x004a7a70, 0xaf bytes; PS2 0x0020a4b0) — find the model's entry,
@@ -1093,11 +1008,29 @@ void cModel::Render(cRenderObject &obj)
     }
 }
 
+// Expanded in RenderDirectly below; the copy other files call is 0x004e2730.
+inline cTextureBlend &cTextureBlend::operator=(const cTextureBlend &o)
+{
+    m_mapType = o.m_mapType;
+    m_state = o.m_state;
+    return *this;
+}
+
+// [inferred] cTextureBlends::AddBlend for a whole stage.
+static inline void AddBlend(cTextureBlends &blends, const cTextureBlend &blend)
+{
+    if (blends.m_count < 4) {
+        blends.m_blends[blends.m_count++] = blend;
+        blends.m_mapTypes |= 1 << blend.m_mapType;
+    }
+}
+
 // cModel::RenderDirectly(cRenderObject&) const -- PC 0x004a7510, PAL 0x00209e80.
 // Both twins cull before PreRenderFunc, choose the second detail level from shadow significance,
 // set the renderer's current object/world matrix, and prepare lights before walking the selected
 // groups. The group loop and fade-material save/restore follow the PS2 body; PC uses the same group
 // and material offsets with its +4 ABI shift.
+// Not matched (82 %): retail spills `object` over the texture-blend copy, this build spills the loop counter.
 void cModel::RenderDirectly(cRenderObject &object) const
 {
     int clipped = gCurrentCamera->m_cullingPlanes.IsSphereClipped(&object.m_position, m_radius);
@@ -1109,104 +1042,63 @@ void cModel::RenderDirectly(cRenderObject &object) const
     if (level >= m_detailCount)
         level = m_detailCount - 1;
 
-    cDetailLevel *detail = m_detailLevels + level;
+    cDetailLevel *detail = &m_detailLevels[level];
     gpRenderer->currentObject = &object;
     gpRenderer->SetWorldMatrix(&object.m_orientation, &object.m_position);
-    if (object.m_bbox == 0) {
-        gpRenderer->SetupLights(&object.m_position, m_radius, m_solidShadow, object.m_activeLights);
-    } else {
-        gpRenderer->SetupLights(object.GetCentreOffset(), m_boundingBox->m_unk70,
-                                m_solidShadow, object.m_activeLights);
-    }
+    if (object.m_bbox != 0)
+        gpRenderer->SetupLights(object.GetCentreOffset(), m_boundingBox->m_unk70, m_solidShadow, object.m_activeLights);
+    else
+        gpRenderer->SetupLights(&object.m_position, object.m_model->m_radius, m_solidShadow, object.m_activeLights);
 
-    union { float value; unsigned int bits; } fade;
-    fade.value = object.m_fadeAmount;
-    if (fade.bits == 0) {
-        cRenderGroup *group = detail->groups;
-        cRenderGroup *end = group + detail->groupCount;
-        if (group < end) {
-            do {
-                group->m_flags.m_flag8 = clipped == 0;
-                if ((object.m_flags & 0x10) == 0) {
-                    gpRenderer->ProcessAndRenderGeometry(*group);
-                } else {
-                    if ((object.m_flags & 0x20) != 0)
-                        gpRenderer->ProcessAndRenderGeometry(*group);
-
-                    cTextureBlends oldBlends;
-                    int forcedMaterial = object.m_forcedMaterial;
-                    short oldMaterial;
-                    if (forcedMaterial != -1) {
-                        oldMaterial = group->f4;
-                        group->f4 = (unsigned short)forcedMaterial;
-                    }
-
-                    if (object.m_forcedTexture.m_mapType != -1) {
-                        cTextureBlends *blends = &group->m_textureBlends;
-                        oldBlends.m_mapTypes = blends->m_mapTypes;
-                        oldBlends.m_count = blends->m_count;
-                        oldBlends.m_b6 = blends->m_b6;
-                        oldBlends.m_b7 = blends->m_b7;
-                        for (int i = 0; i < 4; ++i) {
-                            oldBlends.m_blends[i].m_mapType = blends->m_blends[i].m_mapType;
-                            oldBlends.m_blends[i].m_state = blends->m_blends[i].m_state;
-                        }
-
-                        blends->m_mapTypes = 0;
-                        blends->m_count = 0;
-                        blends->m_b7 = 1;
-                        if (blends->m_count < 4) {
-                            short slot = blends->m_count++;
-                            blends->m_blends[slot].m_mapType = object.m_forcedTexture.m_mapType;
-                            blends->m_blends[slot].m_state = object.m_forcedTexture.m_state;
-                            blends->m_mapTypes |= 1U << (object.m_forcedTexture.m_mapType & 0x1f);
-                        }
-                        gpRenderer->CreateRenderSetup(*group);
-                    }
-
-                    gpRenderer->ProcessAndRenderGeometry(*group);
-
-                    if (object.m_forcedTexture.m_mapType != -1) {
-                        cTextureBlends *blends = &group->m_textureBlends;
-                        blends->m_mapTypes = oldBlends.m_mapTypes;
-                        blends->m_count = oldBlends.m_count;
-                        blends->m_b6 = oldBlends.m_b6;
-                        blends->m_b7 = oldBlends.m_b7;
-                        for (int i = 0; i < 4; ++i) {
-                            blends->m_blends[i].m_mapType = oldBlends.m_blends[i].m_mapType;
-                            blends->m_blends[i].m_state = oldBlends.m_blends[i].m_state;
-                        }
-                    }
-                    if (forcedMaterial != -1)
-                        group->f4 = oldMaterial;
-                }
-                ++group;
-            } while (group < end);
-        }
-    } else {
+    if (*(int *)&object.m_fadeAmount != 0) { // both builds test the word, not the float
         if (m_fadeGroups != 0)
             detail = m_fadeGroups;
         cRenderGroup *group = detail->groups;
         cRenderGroup *end = group + detail->groupCount;
-        for (; group < end; ++group) {
+        for (; group < end; group++) {
             group->m_flags.m_flag8 = clipped == 0;
             cMaterial *material = gpRenderer->GetMaterial((short)group->f4);
-            int oldBlendMode = material->props.m_blendMode;
-            unsigned int oldAlphaBits = (unsigned int)material->props.w[17];
-            union { float value; unsigned int bits; } alpha;
-            alpha.bits = oldAlphaBits;
-
+            int blendMode = material->props.m_blendMode;
+            float alpha = material->props.m_unknown44;
             material->props.m_blendMode = 1;
-            if (oldBlendMode == 1)
-                alpha.value = 1.0f - (1.0f - alpha.value) * (1.0f - object.m_fadeAmount);
-            else
-                alpha.value = object.m_fadeAmount;
-            material->props.w[17] = (int)alpha.bits;
-
+            float newAlpha = object.m_fadeAmount;
+            if (blendMode == 1)
+                newAlpha = 1.0f - (1.0f - newAlpha) * (1.0f - alpha);
+            material->props.m_unknown44 = newAlpha;
             gpRenderer->ProcessAndRenderGeometry(*group);
+            material->props.m_blendMode = blendMode;
+            material->props.m_unknown44 = alpha;
+        }
+    } else {
+        cRenderGroup *group = detail->groups;
+        cRenderGroup *end = group + detail->groupCount;
+        for (; group < end; group++) {
+            group->m_flags.m_flag8 = clipped == 0;
+            if (!object.m_forcedOverride) {
+                gpRenderer->ProcessAndRenderGeometry(*group);
+            } else {
+                if (object.m_flag5 == 1)
+                    gpRenderer->ProcessAndRenderGeometry(*group);
 
-            material->props.w[17] = (int)oldAlphaBits;
-            material->props.m_blendMode = oldBlendMode;
+                cTextureBlends oldBlends;
+                int oldMaterial;
+                int forcedMaterial = object.m_forcedMaterial;
+                if (forcedMaterial != -1) {
+                    oldMaterial = (short)group->f4;
+                    group->f4 = (unsigned short)forcedMaterial;
+                }
+                if (object.m_forcedTexture.m_mapType != -1) {
+                    oldBlends = group->m_textureBlends;
+                    group->m_textureBlends.Clear();
+                    AddBlend(group->m_textureBlends, object.m_forcedTexture);
+                    gpRenderer->CreateRenderSetup(*group);
+                }
+                gpRenderer->ProcessAndRenderGeometry(*group);
+                if (object.m_forcedTexture.m_mapType != -1)
+                    group->m_textureBlends = oldBlends;
+                if (forcedMaterial != -1)
+                    group->f4 = (unsigned short)oldMaterial;
+            }
         }
     }
 }
