@@ -1,6 +1,5 @@
 // scPartitionerMobile.cpp — the mobile sweep-and-prune (PC reconstruction). PS2 oracle:
-// scPartitionerMobile.cpp. Not written yet: scTestList::AddNewTest 0x00507910, CanCollide 0x00507a00, Intersect
-// 0x00507a80 and the span lists' CanCollide 0x00507c20.
+// scPartitionerMobile.cpp. Not written yet: the span lists' CanCollide 0x00507c20.
 // See include/PartitionerMobile.h for layout/anchors. Backend: base.
 
 #include "PartitionerMobile.h"
@@ -33,7 +32,7 @@ template <class T> inline void Swap(T *&a, T *&b)
 void scXSpanList::Intersect(scTestList *tests)
 {
     tests->count = 0;
-    tests->head = 0xffff;
+    tests->head.next = 0xffff;
     for (scNodePtr *node = head; node != 0; node = node->next) {
         float max = GetXmax(node);
         for (scNodePtr *other = node->next; other != 0; other = other->next) {
@@ -52,7 +51,7 @@ void scXSpanList::Intersect(scTestList *tests)
 void scZSpanList::Intersect(scTestList *tests)
 {
     tests->count = 0;
-    tests->head = 0xffff;
+    tests->head.next = 0xffff;
     for (scNodePtr *node = head; node != 0; node = node->next) {
         float max = GetZmax(node);
         for (scNodePtr *other = node->next; other != 0; other = other->next) {
@@ -106,17 +105,70 @@ int scXSpanList::Intersect(scPartitionerInfo *info, int *out, int max)
     return dst - out;
 }
 
+// scTestList::AddNewTest(int, int)  (OG 0x00507910, 0xeb bytes) -- queue a pair if its groups may collide. 0 if the
+// list is full.
+int scTestList::AddNewTest(int first, int second)
+{
+    if (!CanCollide(first, second))
+        return 1;
+    scTest test(first, second);
+    int value = test.GetTest();
+    scNode32 *cursor = &head;
+    return InsertItem(value, cursor);
+}
+
+// scTestList::CanCollide(int, int)  (OG 0x00507a00, 0x77 bytes) -- may the groups of two master-list tags collide?
+int scTestList::CanCollide(int first, int second)
+{
+    return ((scPartitionerInfo *)GetInfo(first))->CanCollide((scPartitionerInfo *)GetInfo(second));
+}
+
+// scTestList::Intersect(const scTestList&) const  (OG 0x00507a80, 0x138 bytes; PS2 0x002cb3d0) -- hand every pair
+// that is in both sorted lists to the collision manager.
+void scTestList::Intersect(const scTestList &other) const
+{
+    if (IsEmpty() || other.IsEmpty())
+        return;
+    const scNode32 *node = &nodes[head.next];
+    const scNode32 *otherNode = &other.nodes[other.head.next];
+    scTest test;
+    scTest otherTest(otherNode->value);
+    while (node != sentinel) {
+        test.Reset(node->value);
+        if (test >= otherTest) {
+            if (test == otherTest) {
+                cCollisionObject *object0 = (cCollisionObject *)GetObject(test.GetObj0());
+                cCollisionObject *object1 = (cCollisionObject *)GetObject(test.GetObj1());
+                pCollisionManager->Intersect(object0, object1);
+            } else {
+                while (otherTest < test) {
+                    otherNode = &other.nodes[otherNode->next];
+                    if (otherNode == other.sentinel)
+                        return;
+                    otherTest.Reset(otherNode->value);
+                }
+                if (test == otherTest) {
+                    cCollisionObject *object0 = (cCollisionObject *)GetObject(test.GetObj0());
+                    cCollisionObject *object1 = (cCollisionObject *)GetObject(test.GetObj1());
+                    pCollisionManager->Intersect(object0, object1);
+                }
+            }
+        }
+        node = &nodes[node->next];
+    }
+}
+
 // scTestList::scTestList(int capacity, scInfoList *master)  (OG 0x005078c0, 0x49 bytes) — allocate the sorted
 // test-node buffer (capacity*8 bytes, "high" heap) and seed the list bookkeeping: head sentinel (0xffff), the
-// buffer + its top guard (@+0x7fff8), a null cursor/count, and the master back-pointer @+0x1c.
+// buffer + its top guard (@+0x7fff8), unique/count cleared, and the master back-pointer @+0x1c.
 scTestList::scTestList(int capacity, scInfoList *master)
 {
     this->capacity = capacity;
     cMemorySystem *sys = cMemorySystem::GetMemorySys();
     nodes = (scNode32 *)sys->GetMemoryHigh(this->capacity << 3, g_newScList32_54c0f0);
-    head = 0xffff;
-    top = nodes + 0xffff;
-    cursor = 0;
+    head.next = 0xffff;
+    sentinel = nodes + 0xffff;
+    unique = 0;
     count = 0;
     this->master = master;
 }

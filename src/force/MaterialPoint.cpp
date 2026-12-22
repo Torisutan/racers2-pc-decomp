@@ -12,17 +12,6 @@
                              // GetRotationMat (slot 6). The PS2 twins call the same three slots (+8/+0x1c/+0x20
                              // with its two-entry vtable header); the TU-local cAtomPhysicsBodyV view is retired.
 
-// The cross product of a and b; out may be one of them. Same shape as OBoxCrossOut in ScOBBox.cpp. Name [inferred].
-static inline void CrossProduct(Vector &out, const Vector &a, const Vector &b)
-{
-    float z = a.x * b.y - a.y * b.x;
-    float x = a.y * b.z - a.z * b.y;
-    float y = a.z * b.x - a.x * b.z;
-    out.z = z;
-    out.x = x;
-    out.y = y;
-}
-
 // PC 0x004cde60, PAL 0x00213da0.
 void cMaterialPoint::GetWorldPos(Vector &out)
 {
@@ -63,6 +52,29 @@ void cMaterialPoint::GetWorldVel(Vector &out) const
     out.x = velX;
     out.y = velY;
     out += body->m_vel;
+}
+
+// cMaterialPoint::CacheAccelVec()  (OG 0x004cdff0, 0x1c6 bytes; PS2 0x00213f60) -- the acceleration this point has
+// from the body's spin alone: w x (w x r), plus the torque-free angular acceleration (L x w through the inverse
+// inertia) x r. Zero while the record is off.
+void cMaterialPoint::CacheAccelVec()
+{
+    if (f28 != 0) {
+        m_accel = Vector(0.0f, 0.0f, 0.0f);
+    } else {
+        const cMobilePhysics *body = (const cMobilePhysics *)m_body;   // see GetWorldVel
+        Vector arm = m_relPos;
+        Vector centripetal;
+        centripetal.CrossProduct(body->m_angVel, arm);
+        centripetal.CrossProduct(body->m_angVel, centripetal);
+        m_accel = centripetal;
+        Vector angAccel;
+        angAccel.CrossProduct(body->m_angMomentum, body->m_angVel);
+        angAccel *= body->m_matD8;
+        Vector tangential;
+        tangential.CrossProduct(angAccel, arm);
+        m_accel += tangential;
+    }
 }
 
 // cMaterialPoint::GetWorldAcceleration(Vector&)  (OG 0x004ce1c0, 0x13f bytes; PS2

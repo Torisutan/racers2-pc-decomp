@@ -62,6 +62,8 @@ struct cCheckPointSupervisor : cObject {
     int   m_systemReset;                        // +0x5c  ResetCheckPointSystem raises it
     int   m_numLaps;                            // +0x60  copied into each record's +0x30; GetLapTimer arg
     int   m_wrapLaps;                           // +0x64  passed to IncrementLap
+    // [inferred], in place in cGameManager::LoadTrack 0x00409c56, which works out the second argument first.
+    void SetLaps(int numLaps, int wrapLaps) { m_numLaps = numLaps; m_wrapLaps = wrapLaps; }
     // +0x68: count of registered checkpoints, immediately followed by the checkpoint pointers -- ids are
     // 1-BASED and RegisterCheckPoint writes [this + 0x68 + id*4], i.e. m_checkPoints[id - 1].
     int   m_numCheckPoints;                     // +0x68

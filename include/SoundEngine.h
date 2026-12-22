@@ -13,6 +13,12 @@
 #include "String24.h"
 #include "FileName.h"         // sFileName
 
+// A vector of the sound code with its own length function, which only this side calls. Names [inferred]
+struct sSoundVector : Vector {
+    void Clear() { x = y = z = 0.0f; }
+    float GetLength() const;                                                                 // 0x004af2b0
+};
+
 class cObject;
 struct IDirectSound8;
 struct IDirectSoundBuffer;
@@ -102,6 +108,7 @@ struct cSoundSample {
     void Reset();                    // 0x004b0a40
     void Release();                  // 0x004b0a90
     void FreeData();                 // 0x004b0bd0
+    int  Load(sFileName fileName);   // 0x004b0ad0
 
     int                 m_refCount;  // +0x00
     sFileName           m_fileName;  // +0x04
@@ -109,7 +116,7 @@ struct cSoundSample {
     unsigned int        m_dataSize;  // +0x88
     char               *m_data;      // +0x8c
     IDirectSoundBuffer *m_buffer;    // +0x90
-    int                 m_unk94;     // +0x94
+    int                 m_frequency; // +0x94
 };
 
 struct cPS2SoundEffect : cSoundEffect {
@@ -134,19 +141,19 @@ struct cPS2SoundEffect : cSoundEffect {
     void Release();                  // 0x004b04e0
     void ReleaseBuffer();            // 0x004b0500
 
-    Vector              m_velocity;  // +0x04
-    Vector              m_position;  // +0x10
-    Vector              m_direction; // +0x1c
+    sSoundVector        m_velocity;  // +0x04
+    sSoundVector        m_position;  // +0x10
+    sSoundVector        m_direction; // +0x1c
     int                 m_index;     // +0x28
     int                 m_inUse;     // +0x2c
     int                 m_started;   // +0x30
     int                 m_stopped;   // +0x34
     int                 m_paused;    // +0x38
-    int                 m_unk3c;     // +0x3c  set by StartSound
-    int                 m_unk40;     // +0x40
+    int                 m_rewind;    // +0x3c  set by StartSound
+    int                 m_silent;    // +0x40  until the first update that could hear it
     void               *m_owner;     // +0x44
-    int                 m_unk48;     // +0x48
-    String24            m_unk4c;     // +0x4c
+    int                 m_hasOwner;  // +0x48  0 for the owner name NON C OBJECT
+    String24            m_ownerName; // +0x4c
     String24            m_name;      // +0x64
     float               m_pitch;     // +0x7c  0..4
     float               m_volLeft;   // +0x80
@@ -159,10 +166,10 @@ struct cPS2SoundEffect : cSoundEffect {
     float               m_onTimeB;   // +0x9c
     float               m_fadeTimeA; // +0xa0
     float               m_fadeTimeB; // +0xa4
-    int                 m_unka8;     // +0xa8
-    int                 m_unkac;     // +0xac
-    int                 m_unkb0;     // +0xb0
-    float               m_unkb4;     // +0xb4
+    float               m_duration;  // +0xa8  of the state below
+    float               m_timer;     // +0xac
+    int                 m_fadeState; // +0xb0  0 none, 1 out, 2 in
+    float               m_fadeLevel; // +0xb4  0..1
     unsigned int        m_flags;     // +0xb8  low four bits = priority
     cSoundSample       *m_sample;    // +0xbc
     IDirectSoundBuffer *m_buffer;    // +0xc0
@@ -170,7 +177,7 @@ struct cPS2SoundEffect : cSoundEffect {
     IUnknown           *m_unkc8;     // +0xc8  a second interface of the buffer
     int                 m_frequency; // +0xcc
     cPS2SoundEffect    *m_nextActive;    // +0xd0
-    int                 m_unkd4;     // +0xd4
+    float               m_distance;  // +0xd4  to the nearest listener
 };
 
 struct cSoundListener {
@@ -303,6 +310,9 @@ struct cSoundOutputBasic : cSoundOutput {
 struct cPS2SoundInterface : cSoundInterface {
     cPS2SoundInterface(int reverbType);        // 0x004af380
     virtual ~cPS2SoundInterface();             // 0x004af430, deleting destructor 0x004af410
+    virtual void Suspend();                                                  // 0x004b1020
+    virtual int  IsSuspended();                                              // 0x004b13d0
+    virtual void Restore();                                                  // 0x004b1150
     virtual void GetQuality(SoundQuality &q);                                // 0x004af6c0
     virtual void SetQuality(SoundQuality q);                                 // 0x004af6d0
     virtual void UpdateSoundSystem(int frames);                              // 0x004af810
@@ -354,6 +364,8 @@ struct cPS2SoundInterface : cSoundInterface {
     void ResetSamples();                       // 0x004b07c0 [inferred]
     cSoundSample *FindSample(const char *name);   // 0x004b0800 [inferred]
     cSoundSample *GetFreeSample();             // 0x004b0870 [inferred]
+    cSoundSample *LoadSample(sFileName *fileName);                       // 0x004b08a0 [inferred]
+    void MakeSampleName(sFileName *result, const sFileName *fileName);   // 0x004b09b0 [inferred]
     void ResetListeners();                     // 0x004b0d80 [inferred]
     cSoundListener *GetFreeListener();         // 0x004b0da0 [inferred]
     cSoundListener *FindListener(void *object);   // 0x004b0dc0 [inferred]
@@ -376,7 +388,7 @@ struct cPS2SoundInterface : cSoundInterface {
     int              m_noOutput;               // +0x00010 [inferred] no sound output could be made
     float            m_frameTime;              // +0x00014 [inferred]
     int              m_unk18;                  // +0x00018
-    int              m_unk1c;                  // +0x0001c
+    int              m_maxActive;              // +0x0001c [inferred]
     cPS2SoundEffect *m_firstActive;            // +0x00020 [inferred]
     float            m_masterVolLeft;          // +0x00024
     float            m_masterVolRight;         // +0x00028

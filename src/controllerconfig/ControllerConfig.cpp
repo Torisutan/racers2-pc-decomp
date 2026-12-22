@@ -288,6 +288,9 @@ static const int OptionStrings[15] = {   // 0x0052fa8c
     0xa9, 0x33d, 0xe8, 0xe9, 0x1e4, 0x1e5, 0xea, 0xeb, 0xec, 0xed, 0x338, 0x33e, 0x337, 0x39c, 6
 };
 
+// The questions the panel can show in place of the list. Name [inferred].
+static const int PromptStrings[4] = { 0xe5, 0xe4, 0xe6, 0xe7 };   // 0x0052facc
+
 // cControllerConfig::Initialise(cFont *)  (OG 0x004157f0, 0xb3 bytes; PS2 0x00329920)
 void cControllerConfig::Initialise(cFont *f)
 {
@@ -571,6 +574,60 @@ float cControllerConfig::GetMaxOptionStringWidth()
         if (i == 0)
             text->CatText((unsigned char *)"1", 1);
         float width = text->cachedWidth;
+        if (width > maxWidth)
+            maxWidth = width;
+    }
+    return maxWidth;
+}
+
+// cControllerConfig::GetMaxButtonStringWidth()  (OG 0x004167e0, 0x299 bytes; PS2 0x0032ac90) -- every name a button, key or
+// axis can have is measured in the last button's string, and the four questions with their margins.
+float cControllerConfig::GetMaxButtonStringWidth()
+{
+    cTextString *text = m_buttonTexts[10];
+    float maxWidth = 0.0f;
+    int i;
+    for (i = 0; i < 16; i++) {
+        unsigned short *string = JoypadLookupTable[i].GetString(m_current.m_device, i, 0);
+        if (*string != 0) {
+            text->SetText(string, 12, 0.0f);
+            float width = text->cachedWidth;
+            if (width > maxWidth)
+                maxWidth = width;
+        }
+    }
+    sButtonString *table = KeyboardLookupTable;
+    if (table != 0) {
+        for (i = 0; i < 256; i++) {
+            unsigned short *string = table[i].GetString(1, i, 0);
+            if (*string != 0) {
+                text->SetText(string, 8, 0.0f);
+                float width = text->cachedWidth;
+                if (width > maxWidth)
+                    maxWidth = width;
+            }
+        }
+    }
+    for (i = 0; i < 2; i++) {
+        unsigned short *string = AxisLookupTable[i].GetString(3, -1, 0);
+        if (*string != 0) {
+            text->SetText(string, 12, 0.0f);
+            float width = text->cachedWidth;
+            if (width > maxWidth)
+                maxWidth = width;
+        }
+    }
+
+    m_promptWidth = 0.0f;
+    for (i = 0; i < 4; i++) {
+        text->SetText(PromptStrings[i], 12, 0.0f);
+        if (i == 1)
+            text->CatText((unsigned char *)"1", 1);
+        float width = text->cachedWidth;
+        if (width > m_promptWidth)
+            m_promptWidth = width;
+        float margin = ControlsTextSize * 0.06f;
+        width += margin + margin;
         if (width > maxWidth)
             maxWidth = width;
     }

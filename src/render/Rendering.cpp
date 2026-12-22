@@ -212,6 +212,36 @@ void cPS2Renderer::SetProjectionMatrix(float scale, float fovX, float fovY, floa
     pDevice->SetTransform(D3DTS_PROJECTION, &transforms.projection);
 }
 
+// 0x004acfb0 [inferred name]. The write-only vertex buffers the renderer fills afresh every frame: for particles and,
+// in one of two formats, for terrain. They live in video memory, so they are made again after a device reset.
+int cPS2Renderer::CreateDynamicBuffers()
+{
+    pDevice->CreateVertexBuffer(2048 * sizeof(sParticleVertex), vertexBufferUsage | D3DUSAGE_DYNAMIC,
+                                D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1, D3DPOOL_DEFAULT, &particleVB);
+    pDevice->CreateVertexBuffer(field_c7edc * 36, vertexBufferUsage | D3DUSAGE_DYNAMIC,
+                                D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX1, D3DPOOL_DEFAULT, &terrainVB[0]);
+    if (UsingHardwareTransformation() == 0)
+        pDevice->CreateVertexBuffer(field_c7edc * 28, vertexBufferUsage | D3DUSAGE_DYNAMIC,
+                                    D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1, D3DPOOL_DEFAULT, &terrainVB[1]);
+    return 1;
+}
+
+// 0x004ad130 [inferred name]. The number of bits of a colour channel, from its mask shifted down; 0 for anything else.
+unsigned int cPS2Renderer::GetChannelBits(unsigned int mask)
+{
+    switch (mask) {
+    case 0x01: return 1;
+    case 0x03: return 2;
+    case 0x07: return 3;
+    case 0x0f: return 4;
+    case 0x1f: return 5;
+    case 0x3f: return 6;
+    case 0x7f: return 7;
+    case 0xff: return 8;
+    }
+    return 0;
+}
+
 // 0x004ad2c0 [inferred; PC-only, no PS2 symbol]. Fill adapterInfo with the display adapters whose HAL device has
 // every capability the renderer needs; Initialise picks one of them.
 int cPS2Renderer::EnumerateAdapters()
@@ -1098,6 +1128,40 @@ int cPS2Renderer::GetSurfaceDescription(D3DSURFACE_DESC *desc, IDirect3DSurface8
     return 1;
 }
 
+// The depth buffer formats to try, best first, for a display of up to 16 bits and for a deeper one. Names [inferred].
+D3DFORMAT gDepthFormats16[6] = {   // 0x00549e00
+    D3DFMT_D16, D3DFMT_D15S1, D3DFMT_D24S8, D3DFMT_D24X4S4, D3DFMT_D32, D3DFMT_D24X8
+};
+int gNumDepthFormats16 = 6;        // 0x00549e18
+D3DFORMAT gDepthFormats32[6] = {   // 0x00549e1c
+    D3DFMT_D24S8, D3DFMT_D24X4S4, D3DFMT_D32, D3DFMT_D24X8, D3DFMT_D16, D3DFMT_D15S1
+};
+int gNumDepthFormats32 = 6;        // 0x00549e34
+
+// 0x004aebb0 [inferred name]. Choose the format of the depth buffer: the first of the list that the adapter supports
+// with the display mode. 0 = none.
+int cPS2Renderer::ChooseDepthFormat()
+{
+    D3DFORMAT *formats = gDepthFormats32;
+    int count = gNumDepthFormats32;
+    if (field_808 <= 16) {
+        formats = gDepthFormats16;
+        count = gNumDepthFormats16;
+    }
+    ambientUnknown = 0;
+    field_24570 = 0;
+    for (int i = 0; i < count; i++) {
+        if (pD3D->CheckDeviceFormat(pCurObject->adapter, D3DDEVTYPE_HAL, displayMode.Format, D3DUSAGE_DEPTHSTENCIL,
+                                    D3DRTYPE_SURFACE, formats[i]) == D3D_OK) {
+            if (formats[i] == D3DFMT_D24S8)
+                field_24570 = 1;
+            presentParameters.AutoDepthStencilFormat = formats[i];
+            return 1;
+        }
+    }
+    return 0;
+}
+
 // FUN_004aeb50 (cRenderer vtable slot 68) [inferred -- PC-only, no PS2 twin] -- returns 0x10 only when
 // bit 3 of the argument is set AND the helper reports 1; otherwise 0. Does not use `this`.
 DWord cPS2Renderer::CheckArgBit3(int arg)
@@ -1124,16 +1188,7 @@ int cPS2Renderer::Predicate100()
 void cPS2Renderer::SetMapTypeTransform(eMapType idx, Matrix &mat, Vector &trans)
 {
     sXformSlot &slot = xformSlots[idx];
-    for (unsigned row = 0; row < 3; row++)
-        for (unsigned col = 0; col < 3; col++)
-            slot.matrix.m[row][col] = mat.m[col * 3 + row];
-    slot.matrix._41 = trans.x;
-    slot.matrix._42 = trans.y;
-    slot.matrix._43 = trans.z;
-    slot.matrix._34 = 0.0f;
-    slot.matrix._24 = 0.0f;
-    slot.matrix._14 = 0.0f;
-    slot.matrix._44 = 1.0f;
+    SetTransformMatrix(&slot.matrix, mat, trans);
     slot.active = 1;
     xformDirty = 1;
 }
@@ -1367,7 +1422,7 @@ cPS2Texture::cPS2Texture()
 // carries `gpRenderer` in .sdata owned by PS2 Rendering.cpp -- this TU is its PC twin, so the ONE
 // definition belongs here. It previously existed only as ~28 invented per-TU extern names
 // (gRenderer / g_renderer / gAIQuadRenderer / gSkyRenderer / ...), none of them oracle-attested.
-cRenderer *gpRenderer;                       // 0x00549dfc
+cRenderer *gpRenderer = &gMDRenderer;         // 0x00549dfc
 
 // ---------------------------------------------------------------------------------------------
 #include "FloatToInt.h"   // FloatToInt (attested header inline, fld/fistp)
@@ -1378,17 +1433,11 @@ cRenderer *gpRenderer;                       // 0x00549dfc
 void cPS2Renderer::SetAmbientColour(const float *rgba)
 {
     ambientColour = *(const D3DCOLORVALUE *)rgba;
-    float f;
-    f = rgba[0] * 255.0f; ambientBGRA.r = (unsigned char)(int)f;
-    f = rgba[1] * 255.0f; ambientBGRA.g = (unsigned char)(int)f;
-    f = rgba[2] * 255.0f; ambientBGRA.b = (unsigned char)(int)f;
-    f = rgba[3] * 255.0f; ambientBGRA.a = (unsigned char)(int)f;
-    DWord packed = field_24598;
-    DWord cached = rsShadow[D3DRS_AMBIENT];
-    if (cached != packed) {
-        rsShadow[D3DRS_AMBIENT] = packed;
-        pDevice->SetRenderState(D3DRS_AMBIENT, packed);
-    }
+    ambientBGRA.r = FloatToInt(rgba[0] * 255.0f);
+    ambientBGRA.g = FloatToInt(rgba[1] * 255.0f);
+    ambientBGRA.b = FloatToInt(rgba[2] * 255.0f);
+    ambientBGRA.a = FloatToInt(rgba[3] * 255.0f);
+    SetRenderState(D3DRS_AMBIENT, field_24598);
 }
 
 // ============================================================================================
@@ -2562,6 +2611,26 @@ int FindNumberAfter(const char *text, const char *key, int *number)
     return 0;
 }
 
+// 0x004db5c0 [inferred name]. The entry of a 256-colour palette closest to a colour, among those that are as opaque.
+unsigned char cPS2Renderer::FindNearestColour(const cBGRA *palette, cBGRA colour)
+{
+    unsigned int best = 0xffffffff;
+    int nearest;
+    colour.a = (colour.a & 0x80) ? 0xff : 0;
+    for (unsigned int i = 0; i < 256; i++, palette++) {
+        if (colour.a == palette->a) {
+            unsigned int distance = (colour.r - palette->r) * (colour.r - palette->r) +
+                                    (colour.g - palette->g) * (colour.g - palette->g) +
+                                    (colour.b - palette->b) * (colour.b - palette->b);
+            if (best > distance) {
+                best = distance;
+                nearest = i;
+            }
+        }
+    }
+    return nearest;
+}
+
 // 0x004db920. The format follows the bitmap depth; cards under 100 MB get at most 16 bits.
 void cPS2Texture::SelectFormat(cTGABitmap &bitmap, int videoMemory)
 {
@@ -2619,6 +2688,63 @@ void cPS2Renderer::ReleaseDeviceResources()
         particleVB->Release();
         particleVB = 0;
     }
+}
+
+// cPS2Renderer::SetLoadingState(eRendererLoadingState)  (OG 0x004dbab0, 0x121 bytes, slot 2; PS2 0x00224870). 0 = a
+// level is about to load, 1 = draw while it loads, 2 = it is loaded: put everything into video memory, giving up detail
+// until it fits.
+int cPS2Renderer::SetLoadingState(int state)
+{
+    if (field_c7ed4 == 0) {
+        switch (state) {
+        case 0:
+            ReleaseDeviceResources();
+            field_c7ecc = 1;
+            resourcesReady = 0;
+            break;
+        case 1:
+            field_c7ecc = 1;
+            resourcesReady = 1;
+            break;
+        case 2:
+            if (resourcesReady == 1)
+                ReleaseDeviceResources();
+            CopyDefaultSkyBox();
+            CreateDynamicBuffers();
+            while (!CreateDeviceResources()) {
+                ReleaseDeviceResources();
+                if (DegradeVideoRAMScheme() == 1) {
+                    if (pDevice->TestCooperativeLevel() == D3DERR_DEVICELOST)
+                        return 1;
+                    pDevice->Reset(&presentParameters);
+                    pDevice->TestCooperativeLevel();
+                    RestoreLights();
+                    FlushRenderStates();
+                }
+                if (GetVideoRAMScheme() == 8)
+                    return 0;
+                CreateDynamicBuffers();
+            }
+            resourcesReady = 1;
+            field_c7ecc = 0;
+            break;
+        }
+    }
+    return 1;
+}
+
+// [inferred] The face of a D3D cube map for a sky box side.
+static inline D3DCUBEMAP_FACES GetCubeFace(int face)
+{
+    switch (face) {
+    case 0: return D3DCUBEMAP_FACE_POSITIVE_X;
+    case 1: return D3DCUBEMAP_FACE_NEGATIVE_X;
+    case 2: return D3DCUBEMAP_FACE_POSITIVE_Y;
+    case 3: return D3DCUBEMAP_FACE_NEGATIVE_Y;
+    case 4: return D3DCUBEMAP_FACE_POSITIVE_Z;
+    case 5: return D3DCUBEMAP_FACE_NEGATIVE_Z;
+    }
+    return D3DCUBEMAP_FACE_POSITIVE_X;
 }
 
 // 0x004dc510 (slot 98).
@@ -2887,6 +3013,82 @@ void cPS2Texture::UpdateVideoTexture()
     }
 }
 
+// 0x004da5e0 (slot 54). Make the .MIP file of an image: the image with its smaller copies behind it, as many as the
+// .BIF file asks for (100 = all). The same goes into a .NOMIP file that says it holds one level only.
+int cPS2Renderer::CreateMipMaps(const char *name, const char *extension, cTGABitmap &source)
+{
+    cTGABitmap bitmap;
+    sBitmapInfo info;
+    char fileName[260];
+    int i;
+    strcpy(fileName, name);
+    for (i = strlen(fileName); i >= 0; i--) {
+        if (fileName[i] == '.') {
+            strcpy(&fileName[i], extension);
+            strupr(fileName);
+            break;
+        }
+    }
+    info.m_allowCompression = 1;
+    info.m_recommendCompression = 1;
+    info.m_mipMaps = 100;
+    ReadBitmapInfo(name, &info);
+
+    bitmap = source;
+    int size;
+    if (bitmap.m_width < bitmap.m_height)
+        size = bitmap.m_width;
+    else
+        size = bitmap.m_height;
+    int levels = 0;
+    while (size > 0) {
+        size >>= 1;
+        levels++;
+    }
+    bitmap.SetMipMaps(levels);
+    int wanted = info.m_mipMaps;
+    if (strstr(name, "_PACKED") && wanted == 100)
+        wanted = 0;
+    if (wanted != 100) {
+        if ((unsigned char)bitmap.colorMapType > wanted + 1)
+            bitmap.SetMipMaps(wanted + 1);
+    }
+    bitmap.SetAllowCompression(info.GetAllowCompression());
+    bitmap.SetRecommendCompression(info.GetRecommendCompression());
+    bitmap.SetAlphaChannel(info.GetAlphaChannel());
+
+    if (source.buf0 == 0) {
+        bitmap.buf0 = 0;
+    } else {
+        bitmap.buf0 = cMemorySystem::GetMemorySys()->GetMemory(256 * sizeof(cBGRA), "MipMap Palette");
+        fmemcpy(bitmap.buf0, source.buf0, 256 * sizeof(cBGRA));
+    }
+    bitmap.buf4 = cMemorySystem::GetMemorySys()->GetMemory(bitmap.GetSize(), "MipMap Bitmap");
+    fmemclear(bitmap.GetData(), bitmap.GetSize());
+    fmemcpy(bitmap.GetData(), source.GetPixels(), source.GetSize());
+
+    if (bitmap.m_bit0eb == 1 && bitmap.bitsPerPixel == 8) {
+        // The brightest channel becomes the alpha.
+        for (i = 0; i < 256; i++) {
+            cBGRA *colour = (cBGRA *)bitmap.buf0 + i;
+            unsigned char alpha = colour->r > colour->g ? colour->r : colour->g;
+            alpha = alpha > colour->b ? alpha : colour->b;
+            colour->a = alpha;
+        }
+    }
+    for (i = 1; i < (unsigned char)bitmap.colorMapType; i++)
+        CreateMipLevel(i, bitmap);
+    bitmap.SaveFile(fileName);
+
+    for (i = strlen(fileName); i > 0; i--)
+        if (fileName[i] == '.')
+            break;
+    bitmap.colorMapType = 1;
+    strcpy(&fileName[i], ".NOMIP");
+    bitmap.SaveFile(fileName);
+    return 1;
+}
+
 // 0x004da9f0 [inferred name]. Mip-map settings from "<name>.BIF", or from "ALL FILES.BIF" of its directory.
 int ReadBitmapInfo(const char *name, sBitmapInfo *info)
 {
@@ -2964,6 +3166,20 @@ void cPS2Renderer::ApplyMaterial(int index)
     pDevice->SetMaterial(&currentMaterial);
     SetRenderState(D3DRS_SPECULARENABLE, *(int *)&currentMaterial.Power == 0 ? 0 : specularEnabled);
     SetTransparency(material->props.m_blendMode);
+}
+
+// 0x004ddeb0. a = a * b
+void MultiplyMatrix(D3DMATRIX &a, const D3DMATRIX &b)
+{
+    D3DMATRIX product;
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++) {
+            product.m[i][j] = a.m[i][0] * b.m[0][j];
+            product.m[i][j] += a.m[i][1] * b.m[1][j];
+            product.m[i][j] += a.m[i][2] * b.m[2][j];
+            product.m[i][j] += a.m[i][3] * b.m[3][j];
+        }
+    fmemcpy(&a, &product, sizeof(product));
 }
 
 // 0x004de160 (slot 14; PS2 0x00226710). The camera's inverse as the view matrix, and its rotation, turned a

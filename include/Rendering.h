@@ -17,6 +17,10 @@ extern HRESULT gTextureResult; // 0x0067bb6c [inferred] result of the last textu
 void CreateRotation(const Vector &angles, D3DMATRIX *matrix);  // 0x004dddc0 [inferred]
 extern D3DCUBEMAP_FACES gCubeFaces[6];    // 0x0054acdc [inferred] D3DCUBEMAP_FACE_POSITIVE_X .. NEGATIVE_Z
 extern D3DMATRIX gEnvMapFlip;            // 0x0054add0 [inferred] identity with y negated
+extern D3DFORMAT gDepthFormats16[6]; // 0x00549e00 [inferred]
+extern int       gNumDepthFormats16; // 0x00549e18 [inferred]
+extern D3DFORMAT gDepthFormats32[6]; // 0x00549e1c [inferred]
+extern int       gNumDepthFormats32; // 0x00549e34 [inferred]
 extern IDirect3DSurface8 *gScreenTarget; // 0x0067bd68 [inferred] render target replaced by SetRenderTarget
 extern D3DVIEWPORT8 *gScreenViewport;    // 0x0067bd6c [inferred] its viewport
 extern D3DTRANSFORMSTATETYPE gTextureTransforms[8]; // 0x0054ae10 [inferred] D3DTS_TEXTURE0..7

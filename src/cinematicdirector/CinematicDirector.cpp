@@ -282,6 +282,42 @@ int cCinematicDirectorImp::RangeForDistanceSquared(float distSq)
     return 2;
 }
 
+// cCinematicDirectorImp::FindCameraForShot(sCinematicShot *)  (OG 0x0045bdd0, 0x1d2 bytes; PS2 0x00279590) -- the camera
+// nearest to the shot's target of those that can film it, now and one and a half seconds on. The two distances choose the
+// default zoom.
+cCinematicCamera *cCinematicDirectorImp::FindCameraForShot(sCinematicShot *shot)
+{
+    float nearest = cCinematicCamera::MAX_DISTANCE_TO_CAMERA;
+    float nearestAhead = cCinematicCamera::MAX_DISTANCE_TO_CAMERA;
+    cAtomPhysics *target = shot->target;
+    cCinematicCamera *best = 0;
+    for (int i = 0; i < m_numCameras; i++) {
+        Vector position = *target->GetPosition();
+        cCinematicCamera *camera = m_cameras[i];
+        if (camera->CanFilmPosition(position) == 0)
+            continue;
+        Vector ahead = position;
+        if (target->IsMobile(0) != 0) {
+            ahead.AddScaled(((cMobilePhysics *)target)->m_vel, 1.5f);
+            if (camera->CanFilmPosition(ahead) == 0)
+                continue;
+        }
+        Vector offset = camera->m_position;
+        offset -= position;
+        float distance = offset.GetLengthSquared();
+        if (distance < nearest) {
+            nearest = distance;
+            best = camera;
+            offset = camera->m_position;
+            offset -= ahead;
+            nearestAhead = offset.GetLengthSquared();
+        }
+    }
+    m_zoomRow = RangeForDistanceSquared(nearest);
+    m_zoomCol = RangeForDistanceSquared(nearestAhead);
+    return best;
+}
+
 // cCinematicDirectorImp::IsNewCamera(int,sCinematicShot*)  (OG 0x0045bda0, 0x25 bytes; inlined on PS2) -- a
 // shot cuts only when its camera is not the one the viewport is already filming through.
 int cCinematicDirectorImp::IsNewCamera(int viewport, sCinematicShot *shot)

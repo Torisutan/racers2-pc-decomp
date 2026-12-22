@@ -47,7 +47,7 @@ struct cHUDPositions {
     // cHUDManager::InitialiseObject calls it on `this + 0x64` -- i.e. on this embedded table.
     void InitialiseHUDPositions();          // 0x0042d9c0
     void GetHUDPosFileName(struct sFileName &name);                // 0x0042da00 (PS2 0x00336b20)
-    void ReadHUDPositionsFromFile(const struct sFileName &name);   // 0x0042db40 (PS2 0x00336c90) [declared-only]
+    void ReadHUDPositionsFromFile(const struct sFileName &name);   // 0x0042db40 (PS2 0x00336c90)
     float ConvertStringToFloat(const char *text);                  // 0x0042dcb0 (PS2 0x00336e60)
 };
 
@@ -218,7 +218,12 @@ struct cLegoRacer;   // forward (only its identity is compared)
 #include "OverlayTextures.h"   // cOverlayTextureManager + g_overlayTexMgr @0x00554488
 #include "Point.h"             // sPoint (cHUDManager::m_mapOrigin)
 
-struct sInitHUDManager;   // defined TU-locally (Hud.cpp, GameControl.cpp) until unified -- journal sinithudmanager-unify
+// cHUDManager's spawn descriptor (LR2.MAP __ct__11cHUDManagerFP15sInitHUDManager). The 13 dwords of the base are copied in
+// one piece in cGameManager::LoadFoyer 0x004096a7 and LoadTrack; the constructor is [inferred].
+struct sInitHUDManager : sInitCObject {
+    int mapMode;   // +0x34  -> cHUDManager::m_mapMode [name inferred]
+    sInitHUDManager(const sInitCObject &object, int mode) : sInitCObject(object), mapMode(mode) {}
+};
 
 struct cHUDManager : cObject {
     // RE-ATTRIBUTED 2026-08-01. This was declared as `cHUD::SetUpCarUpgrades` -- wrong CLASS and an

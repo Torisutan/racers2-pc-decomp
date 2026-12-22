@@ -35,6 +35,7 @@
 #include <stdlib.h>        // atoi
 #include <string.h>
 #include "FMemclear.h"     // fmemclear (owner-approved asm helper, LR2.MAP fmemclear__FPvi)
+#include "DebugHandling.h"  // MyPrintf
 #include "MathsConstants.h"
 #pragma intrinsic(strlen)   // the OG inlines strlen as repne scasb
 #pragma intrinsic(strcpy)   // and the strlen + rep-movs copy
@@ -50,6 +51,8 @@ struct cNetDeviceRecord {              // 0x90, m_devices: EnumerateDevices 0x00
 
 // One connection setting of a service provider ("port", "device", "baud", ...; 0x004b19f0 builds the tables).
 struct cNetProviderSetting {           // 0x204, stride at 0x004b211e
+    cNetProviderSetting(const WCHAR* settingName, int settingType) : type(settingType) { wcscpy(name, settingName); }
+
     WCHAR name[0x100];
     int   type;                        // 1 text, 2 number, 3 device index (SelectServiceProvider 0x004b20ac)
 };
@@ -120,6 +123,134 @@ int cNetworkManager::GetMessageSize(unsigned long messageId, int lobby)
         case DPN_MSGID_SEND_COMPLETE:
             return sizeof(DPNMSG_SEND_COMPLETE);
         }
+    }
+    return 0;
+}
+
+// A message from DirectPlay, from the queue or straight from its thread. (OG 0x004f3100)
+long cNetworkManager::ProcessMessage(sNetworkMessage* msg)
+{
+    if (msg->lobby == 1)
+        return 0;
+
+    switch (msg->messageId) {
+    case DPN_MSGID_CREATE_PLAYER: {
+        DPNMSG_CREATE_PLAYER *create = (DPNMSG_CREATE_PLAYER *)msg->data;
+        DWORD size = 0;
+        HRESULT result = m_pPeer->GetPeerInfo(create->dpnidPlayer, NULL, &size, 0);
+        if (result != DPN_OK && result != DPNERR_BUFFERTOOSMALL)
+            break;
+        cMemorySystem *ms = cMemorySystem::GetMemorySys();
+        DPN_PLAYER_INFO *info = (DPN_PLAYER_INFO *)ms->GetMemory(size, "DirectPlay peer info");
+        fmemclear(info, size);
+        info->dwSize = sizeof(DPN_PLAYER_INFO);
+        if (m_pPeer->GetPeerInfo(create->dpnidPlayer, info, &size, 0) != 0)
+            break;
+
+        cNetPlayerRecord *player = AllocatePlayer();
+        player->dpnid = create->dpnidPlayer;
+        if (info->pwszName)
+            WideCharToMultiByte(CP_ACP, 0, info->pwszName, -1, player->playerName, sizeof(player->playerName) - 1, NULL, NULL);
+        player->receivedCursor = 0;
+        player->sentCursor = 0;
+        for (unsigned int i = 0x40; i-- > 0;) {
+            player->sentFrames[i] = -1;
+            player->receivedFrames[i] = -1;
+        }
+        int gameId = m_nextGameId++;
+        player->gameId = gameId;
+        if (info->dwPlayerFlags & DPNPLAYER_HOST)
+            player->isHost = 1;
+        else
+            player->isHost = 0;
+        if (info->dwPlayerFlags & DPNPLAYER_LOCAL)
+            localPlayerIndex = create->dpnidPlayer;
+        else if (GetHostDpnid() == localPlayerIndex)
+            AnnouncePlayerGameID(create->dpnidPlayer, player->gameId);
+        cMemorySystem::GetMemorySys()->FreeMemory(info);
+        break;
+    }
+    case DPN_MSGID_DESTROY_PLAYER:
+        RemovePlayer(((DPNMSG_DESTROY_PLAYER *)msg->data)->dpnidPlayer);
+        break;
+    case DPN_MSGID_HOST_MIGRATE:
+        if (((DPNMSG_HOST_MIGRATE *)msg->data)->dpnidNewHost == localPlayerIndex)
+            MyPrintf("Asked to become the new host");
+        break;
+    case DPN_MSGID_TERMINATE_SESSION:
+        sessionState20 = 0;
+        break;
+    case DPN_MSGID_ENUM_HOSTS_QUERY:
+    case DPN_MSGID_INDICATE_CONNECT:
+        if (serverIsReady == 0)
+            return E_FAIL;
+        break;
+    case DPN_MSGID_ENUM_HOSTS_RESPONSE: {
+        DPNMSG_ENUM_HOSTS_RESPONSE *response = (DPNMSG_ENUM_HOSTS_RESPONSE *)msg->data;
+        cNetSessionRecord *session = 0;
+        while (m_sessionsLock == 1)
+            ;
+        m_sessionsLock = 1;
+        for (int i = 0; i < m_numSessions; i++) {
+            if (m_sessions[i].appDesc.guidInstance == response->pApplicationDescription->guidInstance) {
+                session = &m_sessions[i];
+                if (session->pHostAddr) {
+                    session->pHostAddr->Release();
+                    session->pHostAddr = 0;
+                }
+                if (session->pDeviceAddr) {
+                    session->pDeviceAddr->Release();
+                    session->pDeviceAddr = 0;
+                }
+                break;
+            }
+        }
+        if (session == 0)
+            session = AllocateSession();
+        if (session) {
+            if (response->pAddressSender->Duplicate(&session->pHostAddr) != 0) {
+                RemoveSession(session);
+                break;
+            }
+            if (response->pAddressDevice->Duplicate(&session->pDeviceAddr) != 0) {
+                RemoveSession(session);
+                break;
+            }
+            if (response->pApplicationDescription->pwszSessionName)
+                WideCharToMultiByte(CP_ACP, 0, response->pApplicationDescription->pwszSessionName, -1, session->name,
+                                    sizeof(session->name) - 1, NULL, NULL);
+            session->appDesc = *response->pApplicationDescription;
+            session->appDesc.pwszSessionName = 0;
+            session->appDesc.pwszPassword = 0;
+        }
+        m_sessionsLock = 0;
+        break;
+    }
+    case DPN_MSGID_CONNECT_COMPLETE: {
+        DPNMSG_CONNECT_COMPLETE *connect = (DPNMSG_CONNECT_COMPLETE *)msg->data;
+        m_connectHandle = 0;
+        sessionState20 = connect->hResultCode ? 0 : 2;
+        break;
+    }
+    case DPN_MSGID_SEND_COMPLETE: {
+        DPNMSG_SEND_COMPLETE *complete = (DPNMSG_SEND_COMPLETE *)msg->data;
+        msgTable.SetResult((unsigned short)complete->pvUserContext, complete->hResultCode);
+        pendingTable.ReleasePendingMessage((unsigned short)complete->pvUserContext, 1);
+        break;
+    }
+    case DPN_MSGID_RECEIVE: {
+        // Push has put the packet behind the record; the message follows the packet's header.
+        DPNMSG_RECEIVE *receive = (DPNMSG_RECEIVE *)msg->data;
+        cNetPlayerRecord *player = FindPlayer(receive->dpnidSender);
+        int *data = (int *)((cNetPacket *)(receive + 1) + 1);
+        if (player && m_messageHandler) {
+            if (data[0] < 0)
+                ProcessInternalMessage(data, receive->dwReceiveDataSize - sizeof(cNetPacket), player->gameId);
+            else
+                m_messageHandler(data, receive->dwReceiveDataSize - sizeof(cNetPacket), player->gameId);
+        }
+        break;
+    }
     }
     return 0;
 }
@@ -963,6 +1094,65 @@ void cNetworkManager::RemoveSession(cNetSessionRecord* session)
             return;
         }
     }
+}
+
+// cNetworkManager::EnumerateServiceProviders() [inferred]  (OG 0x004b19f0, 0x386 bytes) -- list the kinds of connection
+// DirectPlay offers, each with the settings SelectServiceProvider needs for it.
+int cNetworkManager::EnumerateServiceProviders()
+{
+    DWORD size = 0;
+    int count = 0;
+    HRESULT result = m_pPeer->EnumServiceProviders(NULL, NULL, NULL, &size, (DWORD *)&count, 0);
+    if (result != DPN_OK && result != DPNERR_BUFFERTOOSMALL)
+        return 0;
+    cMemorySystem *ms = cMemorySystem::GetMemorySys();
+    DPN_SERVICE_PROVIDER_INFO *buf = (DPN_SERVICE_PROVIDER_INFO *)ms->GetMemory(size, "DirectPlay service providers");
+    if (m_pPeer->EnumServiceProviders(NULL, NULL, buf, &size, (DWORD *)&count, 0) != 0) {
+        cMemorySystem::GetMemorySys()->FreeMemory(buf);
+        return 0;
+    }
+    if (count > m_maxProviders)
+        count = m_maxProviders;
+    m_numProviders = count;
+    cNetProviderRecord *provider = m_providers;
+    for (int i = 0; i < m_numProviders; i++, provider++) {
+        provider->guid = buf[i].guid;
+        WideCharToMultiByte(CP_ACP, 0, buf[i].pwszName, -1, provider->name, sizeof(provider->name) - 1, NULL, NULL);
+        if (buf[i].guid == CLSID_DP8SP_TCPIP) {
+            static cNetProviderSetting settings[] = {
+                cNetProviderSetting(L"port", 2)
+            };
+            provider->f90 = 0;
+            provider->numSettings = 1;
+            provider->settings = settings;
+        } else if (buf[i].guid == CLSID_DP8SP_IPX) {
+            provider->f90 = 1;
+            provider->numSettings = 0;
+            provider->settings = 0;
+        } else if (buf[i].guid == CLSID_DP8SP_SERIAL) {
+            static cNetProviderSetting settings[] = {
+                cNetProviderSetting(L"device", 3), cNetProviderSetting(L"baud", 2), cNetProviderSetting(L"flowcontrol", 1),
+                cNetProviderSetting(L"parity", 1), cNetProviderSetting(L"stopbits", 1)
+            };
+            provider->f90 = 2;
+            provider->numSettings = 5;
+            provider->settings = settings;
+        } else if (buf[i].guid == CLSID_DP8SP_MODEM) {
+            static cNetProviderSetting settings[] = {
+                cNetProviderSetting(L"device", 3), cNetProviderSetting(L"baud", 2), cNetProviderSetting(L"flowcontrol", 1),
+                cNetProviderSetting(L"parity", 1), cNetProviderSetting(L"stopbits", 1), cNetProviderSetting(L"phonenumber", 1)
+            };
+            provider->f90 = 3;
+            provider->numSettings = 6;
+            provider->settings = settings;
+        } else {
+            provider->f90 = 4;
+            provider->numSettings = 0;
+            provider->settings = 0;
+        }
+    }
+    cMemorySystem::GetMemorySys()->FreeMemory(buf);
+    return 1;
 }
 
 // cNetworkManager::EnumerateDevices(int)  (OG 0x004b1db0, 0x126 bytes, ret 4; PS2 stub 0x00321fb0 returns 1)

@@ -128,7 +128,7 @@ struct sUniqueBlockRotation {        // 0x28, four per record (one per 90-degree
 struct sUniqueBlockData {
     int    active;                  // +0x000 (AddName: 0) -> IsBlockActive
     char   name[0x80];              // +0x004 model path (AddName memcpy 0x80) -> GetName
-    int    _unk84;                  // +0x084 never written by AddName
+    int    index;                   // +0x084 the record's own number, InitialiseUniqueModelBlocks 0x00404c48 [inferred]
     int    type;                    // +0x088 brick-dir index -> GetName's outType
     sUniqueBlockRotation rot[4];    // +0x08c
     float  scale;                   // +0x12c GetBrickScale
@@ -143,14 +143,21 @@ class cLegoUniqueBlocks : public cObject {
 public:
     // LAYOUT 03.12.2026; sizeof 0x27a10 = GetObjectSize. Names [inferred].
     float  m_gridSize;              // +0x058 GetPointOnGridFromRenderGroup: grid pitch [inferred]
-    int    _unk5c;
+    float  m_gridHeight;            // +0x05c the same upwards: fdiv/fmul in GridAlignUniqueModel 0x004053b5, 0x00405531 [inferred]
     sFileName m_ubFileName;         // +0x060 the unique-bricks text file InitialiseObject opens [inferred type]
-    char   _unkE0[0x1f0 - 0xe0];
+    // +0xe0..+0x1ef and +0x279fc/+0x27a00, from InitialiseUniqueModelBlocks 0x00404a40. Names [inferred].
+    sFileName m_maskFile1;          // +0x0e0 two unique-block lists: every model named in them is loaded
+    sFileName m_maskFile2;          // +0x160
+    struct sBrickCreationWrapper **m_cars1;   // +0x1e0 cars whose unique blocks are loaded in the rotations they use
+    int    m_numCars1;              // +0x1e4
+    struct sBrickCreationWrapper **m_cars2;   // +0x1e8
+    int    m_numCars2;              // +0x1ec
     int    m_modelMode;             // +0x1f0 passed to InitialiseUniqueModelBlocks
     int    m_useCollision;          // +0x1f4 non-zero -> build the cBrickCollisionData
     int    m_numBlocks;             // +0x1f8
     sUniqueBlockData m_blocks[0x200];   // +0x1fc (0x200 records end at +0x279fc)
-    int    _unk279fc[2];
+    float  m_progressFrom;          // +0x279fc share of the loading bar the model load fills; negative = none
+    float  m_progressTo;            // +0x27a00
     cBrickCollisionData *m_collision;     // +0x27a04
     int    _unk27a08;
     int    m_numModelBlocks;        // +0x27a0c InitialiseUniqueModelBlocks snapshots m_numBlocks here (0x00404b9e);
@@ -204,6 +211,8 @@ public:
     void  InitialiseUniqueModelBlocks(int mode);   // 0x00404a40
     int   GetPointOnGridFromRenderGroup(struct cRenderGroup *rg, Vector &out);   // 0x00405ab0 (PS2 0x002bd360)
     void  CentreUniqueModel(sUniqueBlockData *data);   // 0x00405820 (PS2 CentreUniqueModel__17cLegoUniqueBlocksFP16sUniqueBlockData)
+    void  RotateUniqueModel(sUniqueBlockData *data, int rotation);   // 0x00404ff0 (PS2 0x002bc280)
+    void  GridAlignUniqueModel(sUniqueBlockData *data, int rotation);   // 0x00405330 (PS2 0x002bc750)
     void  ShutDownUniqueModelBlocks();    // 0x00404e00 (release the loaded unique-block models) [DONE base]
     // Dead-this member (never touches `this`, but still thiscall — the OG emits `ret 4` for the one arg).
     int   UniquePinTypeTextureExists(struct cRenderGroup *rg);   // 0x00405a00 (PS2 0x002bd260)

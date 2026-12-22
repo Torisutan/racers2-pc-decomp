@@ -77,29 +77,67 @@ int MergeMatchingValues(int *out, int *begin, int *end, int *otherBegin, int *ot
 // The per-frame candidate set an axis sweep collects. 0x20 bytes; fields not yet mapped. The name is
 // attested by the PS2 signature scXSpanList::Intersect(scTestList*) (0x002cb9b0). Two instances live
 // in scPartitionerMobile at +0x28 and +0x48, both built by the shared ctor 0x005078c0.
-// PS2 names the node type scNode32 (scList32::InsertItem(int, scNode32*&), PS2 0x002cb270); the scTestList
-// ctor inlines the scList32 setup ("New scList32." buffer of capacity*8 bytes). Contents [inferred].
+// PS2 names the node type scNode32 (scList32::InsertItem(int, scNode32*&), PS2 0x002cb270).
 struct scNode32 {
-    int value;    // +0x00 [inferred]
-    int link;     // +0x04 [inferred: 0xffff = end-of-chain index, see scTestList::head]
+    int value;    // +0x00
+    int next;     // +0x04  index of the next node; 0xffff = the end
 };
 
-// Field roles from the ctor 0x005078c0; names [inferred]. +0x00 is never written by the ctor.
-struct scTestList {
-    int         unk00;      // +0x00  [unattested: not touched by the ctor]
-    int         head;       // +0x04  0xffff = empty
-    scNode32   *nodes;      // +0x08  capacity nodes, "high" heap
-    scNode32   *top;        // +0x0c  &nodes[0xffff] (guard)
-    int         count;      // +0x10
-    int         capacity;   // +0x14
-    int         cursor;     // +0x18
+// A list of ints kept in ascending order in one node buffer: scList16 (ScMesh.h) with 32-bit links. The scTestList
+// ctor inlines its set-up ("New scList32."). Member names [inferred].
+struct scList32 {
+    scNode32  head;         // +0x00  only its link is used
+    scNode32 *nodes;        // +0x08  capacity nodes, "high" heap
+    scNode32 *sentinel;     // +0x0c  &nodes[0xffff]
+    int       count;        // +0x10
+    int       capacity;     // +0x14
+    int       unique;       // +0x18  InsertItem refuses a value the list already has
+
+    int IsEmpty() const { return count == 0; }
+    int IsFull() const { return count >= capacity; }
+    // Take the next free node and link it behind `previous`. [inferred]
+    void InsertAfter(scNode32 *previous, int value)
+    {
+        int next = previous->next;
+        previous->next = count;
+        nodes[count].next = next;
+        nodes[count].value = value;
+        count++;
+    }
+    // Insert a value in order, searching from the cursor on and leaving the cursor in front of it. 0 if a unique
+    // list already has the value or the list is full. PS2 InsertItem__8scList32FiRP8scNode32 0x002cb270; inlined
+    // in scTestList::AddNewTest.
+    int InsertItem(int value, scNode32 *&cursor)
+    {
+        if (IsEmpty()) {
+            if (IsFull())
+                return 0;
+            InsertAfter(&head, value);
+            return 1;
+        }
+        scNode32 *node = &nodes[cursor->next];
+        int found;
+        while (node != sentinel && (found = node->value) < value) {
+            cursor = &nodes[cursor->next];
+            node = &nodes[node->next];
+        }
+        if (found == value && unique)
+            return 0;
+        if (IsFull())
+            return 0;
+        InsertAfter(cursor, value);
+        return 1;
+    }
+};
+
+struct scTestList : scList32 {
     scInfoList *master;     // +0x1c  GetObject/GetInfo forward here
                             // sizeof = 0x20
     // 0x00507a80 (PS2 0x002cb3d0). Both lists are sorted by the packed pair; every pair found in both goes to
-    // the collision manager. [declared-only]
+    // the collision manager.
     void Intersect(const scTestList &other) const;
-    int  AddNewTest(int first, int second);         // 0x00507910 (LR2.MAP AddNewTest__10scTestListFii) [declared-only]
-    int  CanCollide(int first, int second);         // 0x00507a00 (LR2.MAP CanCollide__10scTestListFii) [declared-only]
+    int  AddNewTest(int first, int second);         // 0x00507910 (LR2.MAP AddNewTest__10scTestListFii)
+    int  CanCollide(int first, int second);         // 0x00507a00 (LR2.MAP CanCollide__10scTestListFii)
     scTestList(int capacity, scInfoList *master);   // 0x005078c0 [DONE base]  [inferred: arg roles from the
     // The two forwarders to the MASTER scInfoList held at +0x1c: each loads that pointer and passes
     // the index straight through (0x00507bc0 -> scInfoList::GetObject, 0x00507bd0 -> scInfoList::GetInfo).

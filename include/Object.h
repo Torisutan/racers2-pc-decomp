@@ -149,7 +149,9 @@ struct cObject {
             unsigned int editorSleepAll : 1;
             unsigned int layer : 8;
             unsigned int flags13_20 : 8;   // [inferred] extent: cLegoCarBrick::InitialiseObject stores 1 (PS2 mask 0xffe01fff)
-            unsigned int flags21_24 : 4;
+            unsigned int flag21 : 1;
+            unsigned int flag22 : 1;
+            unsigned int flags23_24 : 2;
             unsigned int flag25 : 1;       // set when SetSleepingRender clears sleepRender (wake request) [inferred]
             unsigned int flags26_31 : 6;
 
@@ -187,6 +189,10 @@ struct cObject {
             // chars (FiiiiUciUciii), the layer and this one. Stored through this member, cLegoCarBrick::InitialiseObject
             // 0x0043f920 is byte-identical; stored directly it is not.
             void SetFlags13_20(unsigned char value) { flags13_20 = value; }
+
+            // [inferred] name and inline form: cGameManager::LoadFoyer 0x004096e8 and cSecondaryManager::InitialiseObject
+            // 0x004272f8 form the address of the control word before they set the bit.
+            void SetFlag22(int value) { flag22 = value; }
         } m_control;
     };
     unsigned int   m_objSavedControl;// +0x0c  control word snapshot (InitialiseObject restores/saves it)

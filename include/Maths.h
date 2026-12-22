@@ -107,6 +107,26 @@ struct Vector {
         return v.z * z + v.y * y + v.x * x;
     }
 
+    // The cross product of a and b, written into this vector, which may be one of them. Name [inferred]. The four
+    // expansions in cMaterialPoint::CacheAccelVec 0x004cdff0 are byte-identical with this text. PC 0x004d5be0 is the
+    // out-of-line copy, laid out after its first caller cOcclusionDeterminer::IsPolygonBackFacing 0x004d5720; it is
+    // NOT matched yet (retail loads a.x first in a.x * b.z and a.x * b.y).
+    Vector &CrossProduct(const Vector &a, const Vector &b)
+    {
+        float left = a.y * b.z;
+        float right = a.z * b.y;
+        float cx = left - right;
+        left = a.z * b.x;
+        right = a.x * b.z;
+        float cy = left - right;
+        left = a.x * b.y;
+        right = a.y * b.x;
+        z = left - right;
+        x = cx;
+        y = cy;
+        return *this;
+    }
+
     // Grow a bounding box, one component at a time. Names [inferred]; cCarBrickManager::InitialiseObject and
     // cRenderObject::Initialise call them.
     void Min(const Vector &v);                               // 0x0043f1c0
@@ -150,10 +170,13 @@ struct Vector {
     Vector &TransposedMatMul(const Matrix &m);                                           // 0x004a4e50
     void LinearInterpolation(const Vector &from, const Vector &to, float t);            // 0x004a4ce0
 
-    // PAL 0x0028abe0 returns the sum of the three squared components in the float return register.
+    // PAL 0x0028abe0 returns the sum of the three squared components in the float return register. Written through Dot:
+    // most of Dot's out-of-line callers pass one vector as both operands (0x0046e491, 0x0048bf6a, 0x004a5983...), and a
+    // function that both calls and expands the length calls it first (0x00444a00, 0x00449750, 0x0044b3d0), as VC6 does
+    // with an inline nested in another one. The out-of-line GetLength 0x004403a0 comes out the same.
     float GetLengthSquared() const
     {
-        return y * y + z * z + x * x;
+        return Dot(*this);
     }
 
     // (Normalise was in this list until its return type was settled 2026-08-01; it IS declared below.

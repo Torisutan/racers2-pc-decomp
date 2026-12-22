@@ -1282,18 +1282,14 @@ void cCarShellManager::AttachBrick(int idx, cLegoCarBrick *brick)
 // this opening block is shared, so the twin guides the sleep test and nothing after it.
 int cLegoCar::UpdatePhysics()
 {
-    float drive = m_f18c;
     m_motionLock &= ~8;
-    if (drive == g_zero52f2f0 && (m_i1b4 & 0xf0) == 0xf0) {
-        float vz = m_vel.z;
-        float vy = m_vel.y;
-        float vx = m_vel.x;
-        if (vx * vx + vy * vy + vz * vz < g_pt15_52fa14) {
-            m_vel = Vector(0.0f, 0.0f, 0.0f);
-            m_linMomentum = Vector(0.0f, 0.0f, 0.0f);
-            m_accumFC = Vector(0.0f, 0.0f, 0.0f);
-            m_accum108 = Vector(0.0f, 0.0f, 0.0f);
-            m_angMomentum = Vector(0.0f, 0.0f, 0.0f);
+    if (m_f18c == 0.0f && (m_i1b4 & 0xf0) == 0xf0) {
+        if (m_vel.x * m_vel.x + m_vel.y * m_vel.y + m_vel.z * m_vel.z < 0.15f) {
+            GetVel() = Vector(0.0f, 0.0f, 0.0f);
+            SetMomentum(Vector(0.0f, 0.0f, 0.0f));
+            SetForce(Vector(0.0f, 0.0f, 0.0f));
+            SetTorque(Vector(0.0f, 0.0f, 0.0f));
+            SetAngMomentum(Vector(0.0f, 0.0f, 0.0f));
             m_angVel = Vector(0.0f, 0.0f, 0.0f);
             m_motionLock |= 8;
         }

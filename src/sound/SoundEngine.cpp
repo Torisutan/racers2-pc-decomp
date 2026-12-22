@@ -26,12 +26,20 @@ struct cSoundSystemBlock { cSoundInterface *Construct(void *arg); };   // FUN_00
 #include "MobilePhysics.h"
 #include "ReverbArea.h"         // EnsureGetcObject
 #include "FloatToInt.h"
+#include "CommentaryStream.h"
+#include "File.h"               // cFile
 #include "IntConstants.h"
 #include "MathsConstants.h"
 
 
 extern "C" void sound_atexit_thunk();      // 0x004af2e0
 extern "C" int  atexit(void (*func)());    // 0x00519f5e (CRT atexit)
+
+// OG 0x004af2b0
+float sSoundVector::GetLength() const
+{
+    return (float)sqrt(x * x + y * y + z * z);
+}
 
 // cSoundInterface::GetSoundSystem(int)  (OG FUN_004af2f0) -- return the singleton, constructing it on the
 // first call with quality==1.
@@ -101,7 +109,7 @@ cPS2SoundInterface::cPS2SoundInterface(int reverbType)
 // (OG 0x004af4e0)
 void cPS2SoundInterface::Initialise()
 {
-    m_unk1c = 12;
+    m_maxActive = 12;
     m_commentaryOpen = 0;
     m_useStreamingMusic = 0;
     m_musicStarted = 0;
@@ -238,10 +246,10 @@ void cPS2SoundInterface::UpdateActiveEffects()
     while (effect) {
         IDirectSoundBuffer *buffer = effect->m_buffer;
         int loop = (effect->m_flags >> 10) & 1;
-        if (effect->m_unk3c) {
+        if (effect->m_rewind) {
             if ((effect->m_flags & 0x400) == 0)
                 gpSoundOutput->Rewind(buffer);
-            effect->m_unk3c = 0;
+            effect->m_rewind = 0;
         }
         if (effect->m_frequency)
             gpSoundOutput->SetFrequency(buffer, FloatToInt(effect->m_frequency * effect->m_pitch));
@@ -329,6 +337,44 @@ cPS2SoundEffect *cPS2SoundInterface::GetFreeEffect()
 cPS2SoundEffect::cPS2SoundEffect()
 {
     Reset();
+}
+
+// OG 0x004b03b0
+void cPS2SoundEffect::Reset()
+{
+    m_nextActive = 0;
+    m_inUse = 0;
+    m_started = 0;
+    m_stopped = 0;
+    m_rewind = 0;
+    m_silent = 1;
+    m_hasOwner = 1;
+    m_owner = 0;
+    m_flags = 0;
+    m_ownerName = "";
+    m_name = "";
+    m_pitch = 1.0f;
+    m_volLeft = 1.0f;
+    m_volRight = 1.0f;
+    m_offTimeA = 0.0f;
+    m_offTimeB = 0.0f;
+    m_onTimeA = 0.0f;
+    m_onTimeB = 0.0f;
+    m_fadeTimeA = 0.0f;
+    m_fadeTimeB = 0.0f;
+    m_maxDistance = 150.0f;
+    m_minDistance = 30.0f;
+    m_sample = 0;
+    m_buffer = 0;
+    m_buffer3D = 0;
+    m_frequency = 0;
+    m_unkc8 = 0;
+    m_direction.Clear();
+    m_position.Clear();
+    m_velocity.Clear();
+    m_timer = 0.0f;
+    m_fadeState = 0;
+    m_fadeLevel = 1.0f;
 }
 
 // OG 0x004b04c0
@@ -441,7 +487,7 @@ void cPS2SoundEffect::StartSound()
     m_flags |= 0x10;
     m_stopped = 0;
     m_started = 1;
-    m_unk3c = 1;
+    m_rewind = 1;
 }
 
 // OG 0x004b0780
@@ -497,6 +543,48 @@ cSoundSample *cPS2SoundInterface::GetFreeSample()
     return 0;
 }
 
+// The sample of a file, loaded if no effect has it yet. (OG 0x004b08a0)
+cSoundSample *cPS2SoundInterface::LoadSample(sFileName *fileName)
+{
+    if (m_noOutput)
+        return 0;
+
+    sFileName name;
+    MakeSampleName(&name, fileName);
+    cSoundSample *sample = FindSample(name.name);
+    if (sample == 0) {
+        sample = GetFreeSample();
+        if (sample == 0)
+            return sample;
+        if (sample->Load(name) == 0) {
+            sample->Release();
+            return 0;
+        }
+        sample->m_buffer = gpSoundOutput->CreateBuffer(sample->m_data, sample->m_dataSize);
+        sample->m_frequency = gpSoundOutput->GetSampleRate(sample->m_data, sample->m_dataSize);
+        sample->FreeData();
+        sample->m_refCount = 0;
+        sample->m_inUse = 1;
+    }
+    return sample;
+}
+
+// Every sound file is an .aif file here, whatever the level files call it. (OG 0x004b09b0)
+void cPS2SoundInterface::MakeSampleName(sFileName *result, const sFileName *fileName)
+{
+    char *extension = 0;
+    *result = *fileName;
+    for (unsigned int i = 0; i < 0x7e; i++) {
+        if (result->name[i] == 0)
+            break;
+        if (result->name[i] == '.')
+            extension = &result->name[i + 1];
+    }
+    if (extension)
+        strcpy(extension, "aif");
+    _strlwr(result->name);
+}
+
 // OG 0x004b0a20
 cSoundSample::cSoundSample()
 {
@@ -512,7 +600,7 @@ void cSoundSample::Reset()
     m_dataSize = 0;
     m_data = 0;
     m_buffer = 0;
-    m_unk94 = 0;
+    m_frequency = 0;
 }
 
 // OG 0x004b0a80
@@ -530,6 +618,30 @@ void cSoundSample::Release()
     }
     FreeData();
     Reset();
+}
+
+// OG 0x004b0ad0
+int cSoundSample::Load(sFileName fileName)
+{
+    m_fileName = fileName;
+    int opened = 0;
+    cFile file(fileName.name, kFileRead, &opened);
+    if (!opened)
+        return 0;
+    int size = file.Size();
+    m_dataSize = size;
+    if (size <= 0)
+        return 0;
+
+    cMemorySystem::GetMemorySys()->engineShutdown = 1;
+    m_data = new char[m_dataSize];
+    cMemorySystem::GetMemorySys()->engineShutdown = 0;
+    if (m_data == 0)
+        return 0;
+    if (!file.Read(m_data, m_dataSize, 1))
+        return 0;
+    file.CloseFile();
+    return 1;
 }
 
 // The file's bytes live on the CRT heap. (OG 0x004b0bd0)
@@ -697,6 +809,120 @@ cSoundListener::~cSoundListener()
 void cSoundListener::Release()
 {
     Reset();
+}
+
+// Gives up everything that needs DirectSound, so another program can have it. (OG 0x004b1020)
+void cPS2SoundInterface::Suspend()
+{
+    if (m_suspended == 0 && m_noOutput == 0) {
+        if (m_commentaryOpen && m_commentary)
+            m_commentary->ReleasePlaybackBuffer();
+        if (m_useStreamingMusic && m_music)
+            m_music->ReleasePlaybackBuffer();
+
+        int i;
+        for (i = 0; i < 0x200; i++) {
+            cPS2SoundEffect *effect = &m_effects[i];
+            if (effect->m_inUse)
+                gpSoundOutput->ReleaseEffect(effect);
+        }
+        for (i = 0; i < 0x100; i++) {
+            cSoundSample *sample = &m_samples[i];
+            if (sample->m_inUse)
+                gpSoundOutput->ReleaseBuffer(&sample->m_buffer);
+        }
+
+        // Nothing may be left.
+        for (i = 0; i < 0x200; i++) {
+            cPS2SoundEffect *effect = &m_effects[i];
+            if (effect->m_buffer3D || effect->m_buffer)
+                MyPrintf("Monkeys on fire: %s", effect->m_ownerName.d);
+        }
+        for (i = 0; i < 0x100; i++) {
+            cSoundSample *sample = &m_samples[i];
+            if (sample->m_buffer)
+                MyPrintf("Monkeys exploding: %s %x", sample->m_fileName.name, sample->m_buffer);
+        }
+
+        cMemorySystem::GetMemorySys()->engineShutdown = 1;
+        if (gpSoundOutput) {
+            delete gpSoundOutput;
+            gpSoundOutput = 0;
+        }
+        cMemorySystem::GetMemorySys()->engineShutdown = 0;
+        m_suspended = 1;
+    }
+}
+
+// Makes the output again and gives every sample and effect a new buffer. (OG 0x004b1150)
+void cPS2SoundInterface::Restore()
+{
+    cMemorySystem::GetMemorySys()->engineShutdown = 1;
+    switch (m_quality) {
+    case 0:
+        gpSoundOutput = new cSoundOutputBasic((HWND)g_soundInit);
+        if (gpSoundOutput->m_status == 0) {
+            m_noOutput = 1;
+            if (gpSoundOutput) {
+                delete gpSoundOutput;
+                gpSoundOutput = 0;
+            }
+        }
+        break;
+    case 1:
+        gpSoundOutput = new cSoundOutputStereo((HWND)g_soundInit);
+        if (gpSoundOutput->m_status == 0)
+            SetQuality((SoundQuality)0);
+        break;
+    case 2:
+        gpSoundOutput = new cSoundOutput3D((HWND)g_soundInit);
+        if (gpSoundOutput->m_status == 0)
+            SetQuality((SoundQuality)1);
+        break;
+    case 3:
+        m_noOutput = 1;
+        if (gpSoundOutput) {
+            delete gpSoundOutput;
+            gpSoundOutput = 0;
+        }
+        break;
+    default:
+        gpSoundOutput = new cSoundOutputStereo((HWND)g_soundInit);
+        if (gpSoundOutput->m_status == 0)
+            SetQuality((SoundQuality)0);
+        break;
+    }
+    cMemorySystem::GetMemorySys()->engineShutdown = 0;
+
+    if (m_noOutput == 0) {
+        int i;
+        for (i = 0; i < 0x100; i++) {
+            cSoundSample *sample = &m_samples[i];
+            if (sample->m_inUse && sample) {
+                sample->Load(sample->m_fileName);
+                sample->m_buffer = gpSoundOutput->CreateBuffer(sample->m_data, sample->m_dataSize);
+                sample->FreeData();
+            }
+        }
+        for (i = 0; i < 0x200; i++) {
+            cPS2SoundEffect *effect = &m_effects[i];
+            if (effect->m_sample)
+                effect->m_buffer = gpSoundOutput->DuplicateBuffer(effect->m_sample->m_buffer);
+            if (effect->m_paused)
+                effect->StartSound();
+        }
+        if (m_commentaryOpen && m_commentary)
+            m_commentary->CreatePlaybackBuffer(gpSoundOutput->m_device, 22050, 1);
+        if (m_useStreamingMusic && m_music)
+            m_music->CreatePlaybackBuffer(gpSoundOutput->m_device, 22050, 2);
+        m_suspended = 0;
+    }
+}
+
+// OG 0x004b13d0
+int cPS2SoundInterface::IsSuspended()
+{
+    return m_suspended;
 }
 
 // Stop the CD track and the streamed file. (OG 0x004eec30)
@@ -1525,12 +1751,109 @@ int cSoundOutput3D::SetFrequency(IDirectSoundBuffer *buffer, int frequency)
     return result;
 }
 
+// Where a sound comes from: its own position unless a body carries it. [inferred], always inlined
+inline void GetEffectPosition(cPS2SoundEffect *effect, Vector *position)
+{
+    if (effect->m_hasOwner == 0)
+        *position = effect->m_position;
+    else if (SoundOwnerHasBody(effect->m_owner))
+        GetSoundOwnerPosition(effect->m_owner, position);
+    else
+        *position = effect->m_position;
+}
+
+// The position within the nearest listener's range, and the owner's velocity; an effect without its own place goes
+// where the first listener is. (OG 0x004efee0)
+static cPS2SoundInterface *effectSoundSystem;   // 0x006e47e8
+void cSoundOutput3D::UpdateEffect(cPS2SoundEffect *effect)
+{
+    IDirectSoundBuffer *buffer = effect->m_buffer;
+    if (buffer == 0)
+        return;
+    if (!effectSoundSystem)
+        effectSoundSystem = (cPS2SoundInterface *)cSoundInterface::GetSoundSystem(1);
+    if (effect->m_buffer3D == 0)
+        Create3DBuffer(effect);
+
+    IDirectSound3DBuffer *buffer3D = effect->m_buffer3D;
+    cSoundListener *listener = 0;
+    if (effect->m_flags & 0x80) {
+        if (buffer3D == 0)
+            return;
+        sSoundVector position;
+        GetEffectPosition(effect, &position);
+        effectSoundSystem->GetNearestListener(&position, &listener);
+        if (listener) {
+            sSoundVector listenerPosition;
+            if (listener->m_index == 0) {
+                buffer3D->SetPosition(position.x, position.y, position.z, DS3D_DEFERRED);
+                GetSoundOwnerPosition(listener->m_object, &listenerPosition);
+                position -= listenerPosition;
+                float farness = (position.GetLength() - effect->m_maxDistance) * 0.02f;
+                if (farness > 1.0f)
+                    farness = 1.0f;
+                else if (farness < 0.0f)
+                    farness = 0.0f;
+                effect->m_fadeLevel *= 1.0f - farness;
+            } else {
+                // DirectSound knows only the first listener: move the sound by the distance between the two.
+                sSoundVector otherPosition;
+                GetSoundOwnerPosition(effectSoundSystem->m_listeners[0].m_object, &listenerPosition);
+                GetSoundOwnerPosition(listener->m_object, &otherPosition);
+                position -= otherPosition;
+                position += listenerPosition;
+                buffer3D->SetPosition(position.x, position.y, position.z, DS3D_DEFERRED);
+                position -= listenerPosition;
+                float distance = position.GetLength();
+                float range = effect->m_minDistance + effect->m_maxDistance;
+                float nearness = (range - distance) / range;
+                if (nearness > 1.0f)
+                    nearness = 1.0f;
+                else if (nearness < 0.0f)
+                    nearness = 0.0f;
+                effect->m_fadeLevel *= nearness;
+            }
+
+            if (effect->m_hasOwner == 0) {
+                position = effect->m_velocity;
+                buffer3D->SetVelocity(position.x, position.y, position.z, DS3D_DEFERRED);
+            } else if (SoundOwnerHasBody(effect->m_owner)) {
+                if (effect->m_flags & 0x40) {
+                    GetSoundOwnerVelocity(effect->m_owner, &position);
+                    buffer3D->SetVelocity(position.x, position.y, position.z, DS3D_DEFERRED);
+                } else {
+                    listener = &effectSoundSystem->m_listeners[0];
+                    if (listener && listener->m_inUse) {
+                        GetSoundOwnerVelocity(listener->m_object, &position);
+                        buffer3D->SetVelocity(position.x, position.y, position.z, DS3D_DEFERRED);
+                    }
+                }
+            }
+        }
+    } else {
+        if (buffer3D == 0)
+            return;
+        listener = &effectSoundSystem->m_listeners[0];
+        if (listener && listener->m_inUse) {
+            sSoundVector place;
+            GetSoundOwnerPosition(listener->m_object, &place);
+            buffer3D->SetPosition(place.x, place.y, place.z, DS3D_DEFERRED);
+            GetSoundOwnerVelocity(listener->m_object, &place);
+            buffer3D->SetVelocity(place.x, place.y, place.z, DS3D_DEFERRED);
+        }
+    }
+
+    float volume = effectSoundSystem->m_masterVolRight * effect->m_fadeLevel * effect->m_volRight;
+    float power = VolumeToPower(volume);
+    buffer->SetVolume((long)((power * 10.0f - 10.0f) * 1000.0f));
+}
+
 // OG 0x004f02f0
 void cSoundOutput3D::Create3DBuffer(cPS2SoundEffect *effect)
 {
     if (effect->m_owner && effect->m_buffer->QueryInterface(IID_IDirectSound3DBuffer, (void **)&effect->m_buffer3D) == DS_OK) {
         if (effect->m_minDistance > effect->m_maxDistance || effect->m_maxDistance < 0.0f || effect->m_minDistance < 0.0f)
-            MyPrintf("Sound Distance weirdness: min %f \tmax %f OBJECT %s", effect->m_minDistance, effect->m_maxDistance, effect->m_unk4c.d);
+            MyPrintf("Sound Distance weirdness: min %f \tmax %f OBJECT %s", effect->m_minDistance, effect->m_maxDistance, effect->m_ownerName.d);
         effect->m_buffer3D->SetMinDistance(effect->m_minDistance, DS3D_DEFERRED);
         effect->m_buffer3D->SetMaxDistance(effect->m_maxDistance, DS3D_DEFERRED);
     }
@@ -1847,6 +2170,48 @@ int cSoundOutputBasic::Rewind(IDirectSoundBuffer *buffer)
     if (buffer == 0)
         return 0;
     return buffer->SetCurrentPosition(0) == DS_OK;
+}
+
+// DirectSound takes an attenuation in hundredths of a decibel. [inferred], always inlined
+inline void SetBufferVolume(IDirectSoundBuffer *buffer, float volume)
+{
+    long attenuation = (long)((VolumeToPower(volume) * 4.0f - 4.0f) * 1000.0f);
+    buffer->SetVolume(attenuation);
+}
+
+// Fades the effect with the distance to the nearest listener: silent from 200 units on. (OG 0x004f0fd0)
+static cPS2SoundInterface *basicSoundSystem;   // 0x006e4800
+void cSoundOutputBasic::UpdateEffect(cPS2SoundEffect *effect)
+{
+    IDirectSoundBuffer *buffer = effect->m_buffer;
+    if (buffer == 0)
+        return;
+    if (!basicSoundSystem)
+        basicSoundSystem = (cPS2SoundInterface *)cSoundInterface::GetSoundSystem(1);
+    if (effect->m_silent == 1) {
+        buffer->SetVolume(-8000);
+        return;
+    }
+
+    if (effect->m_flags & 0x80) {
+        sSoundVector position;
+        sSoundVector listenerPosition;
+        GetEffectPosition(effect, &position);
+
+        cSoundListener *listener = 0;
+        basicSoundSystem->GetNearestListener(&position, &listener);
+        if (listener)
+            GetSoundOwnerPosition(listener->m_object, &listenerPosition);
+        position -= listenerPosition;
+        float nearness = (200.0f - position.GetLength()) * 0.005f;
+        if (nearness > 1.0f)
+            nearness = 1.0f;
+        else if (nearness < 0.0f)
+            nearness = 0.0f;
+        SetBufferVolume(buffer, basicSoundSystem->m_masterVolRight * effect->m_fadeLevel * effect->m_volRight * nearness);
+    } else {
+        SetBufferVolume(buffer, basicSoundSystem->m_masterVolRight * effect->m_volRight);
+    }
 }
 
 // ---- the objects that make and hear sounds ----

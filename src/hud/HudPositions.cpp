@@ -14,10 +14,13 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "AsciiParser.h"
+#include "File.h"
 #include "FileName.h"   // sFileName
 #include "GameData.h"   // gpGameData, gpRaceData
 #include "Hud.h"        // cHUDPositions + sHUDPosition
 #include "MathsConstants.h"
+#include "MemorySystem.h"
 #include "Point.h"
 
 // Screen border a television may hide, as a fraction of the screen. Names of the two floats [inferred].
@@ -72,6 +75,53 @@ void cHUDPositions::GetHUDPosFileName(sFileName &name)
         break;
     }
     sprintf(name.name, "game data\\HUD\\Positions\\HUD Positions%s%s.txt", SplitScreen, Language);
+}
+
+// cHUDPositions::ReadHUDPositionsFromFile(const sFileName &)  (PC 0x0042db40, PAL 0x00336c90) -- one position to a line:
+// x, y and whether the entry keeps clear of the television's border ("POS"). A line without a number is no entry.
+void cHUDPositions::ReadHUDPositionsFromFile(const sFileName &name)
+{
+    cFile file(name.name, kFileRead, 0);
+    int size = file.Size();
+    char *buffer = (char *)cMemorySystem::GetMemorySys()->GetMemoryHigh(size, "HUD positions read-in");
+    file.Read(buffer, size, 1);
+
+    char *pos = buffer;
+    char *end = buffer + size - 1;
+    int entry = 0;
+    while (pos < end) {
+        char *text = pos;
+        if (cAsciiParser::LineChecker(pos, end) != 0)
+            continue;
+
+        char word[256];
+        int count = 0;
+        int done;
+        do {
+            done = 1;
+            word[0] = 0;
+            cAsciiParser::GetNextString(text, end, word, 0, 1, 1);
+            if (word[0] != 0 && (word[0] != '/' || word[1] != '/')) {
+                if (word[0] >= '0' && word[0] <= '9') {
+                    float value = ConvertStringToFloat(word);
+                    if (count == 0)
+                        m_positions[entry].x = value;
+                    else if (count == 1)
+                        m_positions[entry].y = value;
+                    count++;
+                    done = 0;
+                } else {
+                    m_overscan[entry] = strncmp(word, "POS", 3) == 0;
+                }
+            }
+        } while (!done);
+        if (count > 0) {
+            entry++;
+            if (entry >= NUM_HUD_POSITIONS)
+                break;
+        }
+    }
+    cMemorySystem::GetMemorySys()->FreeMemory(buffer);
 }
 
 // cHUDPositions::ConvertStringToFloat(const char *)  (PC 0x0042dcb0, PAL 0x00336e60) -- reads "123.456"; no sign

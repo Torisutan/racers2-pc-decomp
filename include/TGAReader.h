@@ -33,15 +33,29 @@ struct cBitmap {
         m_bit0ea = 1;
         m_unk10 = -1;
     }
+    // [inferred] LoadFile 0x004f54a0 and CreateMipMaps 0x004da5e0 pass whole ints to them.
+    void SetMipMaps(int count) { colorMapType = count; }
+    void SetRecommendCompression(int on) { m_bit0e9 = on; }
+    void SetAllowCompression(int on) { m_bit0ea = on; }
+    void SetAlphaChannel(int on) { m_bit0eb = on; }
+    void *GetData() const { return buf4; }   // [inferred]
+    // [inferred] The pixels, chosen by the number of levels with both arms alike (CreateMipMaps 0x004da8cd).
+    void *GetPixels() const
+    {
+        if ((unsigned char)colorMapType > 1)
+            return buf4;
+        else
+            return buf4;
+    }
     // [inferred] The size of one mip level, and of all of them: SaveFile 0x004f5bb4, PrepareBitmap 0x004d9b8f and
     // CreateMipMaps 0x004da7b9 carry the same loop, with the level narrowed to a short.
     int GetWidth(short level) const { return m_width >> level; }
     int GetHeight(short level) const { return m_height >> level; }
     int GetSize() const
     {
+        int size = 0;
         int levels = (unsigned char)colorMapType;
         int texelSize = bitsPerPixel >> 3;
-        int size = 0;
         for (int i = 0; i < levels; i++)
             size += GetWidth(i) * GetHeight(i) * texelSize;
         return size;
@@ -56,6 +70,9 @@ struct sBitmapInfo {
     int m_recommendCompression;   // +0x08
     int m_allowCompression;       // +0x0c
     int m_alphaChannel;           // +0x10
+    int GetRecommendCompression() const { return m_recommendCompression; }   // [inferred]
+    int GetAllowCompression() const { return m_allowCompression; }
+    int GetAlphaChannel() const { return m_alphaChannel; }
     // Both users (SaveFile 0x004f5a2b, CreateMipMaps 0x004da60d) store the same five values.
     sBitmapInfo() : m_magic('1FIA'), m_mipMaps(0), m_recommendCompression(0), m_allowCompression(1), m_alphaChannel(0) {}
 };

@@ -40,11 +40,13 @@ struct cScriptTrigger : cObject {
     int         m_fired;           // +0x174 Activate sets 1 (ctor 0)
     int         m_enabled;         // +0x178 init+0x144; 0 when the on-enter list has no valid trigger object
     int         m_showMarker;      // +0x17c Render draws the debug marker only when non-zero (ctor 0)
-    int         m_f180, m_f184;    // +0x180 not touched by ctor/bodies; roles unattested
+    float       m_restTime;        // +0x180 UpdateObject 0x0047eb83: time since the event ended [inferred]
+    int         m_f184;            // +0x184 not touched by any body
     cScriptTrigger(sInitScriptTrigger *init);   // 0x0047e8d0 (PS2 0x002d5e60)
     // 0x0047e9d0 (slot 4; PS2 InitialiseObject__14cScriptTriggerFv 0x2d6070) -- unless flagged out
     // (+0x8 bit 23), create the on-enter (+0x68 -> +0xe8) and fallback (+0xec -> +0x16c) event lists; then
     // the cObject base init; then three bitfield updates on the flags word at +0x8.
+    int  UpdateObject(float dt);  // 0x0047eab0 (PS2 0x002d61e0)
     void InitialiseObject();
     void ShutDownObject();       // 0x0047ea80 (slot 7): base teardown + destroy the two named event-lists
     void Activate();             // 0x0047ec70 (PS2 0x2d6420): activate the on-enter / fallback event list

@@ -337,6 +337,230 @@ struct cModel *cLegoUniqueBlocks::GetUniqueModel(int block, int rotation)
     return m_blocks[block].rot[rotation].model;
 }
 
+#include "FloatToInt.h"
+
+// cLegoUniqueBlocks::RotateUniqueModel(sUniqueBlockData*,int)  (OG 0x00404ff0, 0x335 bytes; PS2 0x002bc280) -- turn
+// the model of one rotation by that many quarter turns about y: positions and normals of every group, the texture
+// coordinates of the pin groups, and the bounds, which start from the unrotated model's and are sorted again.
+void cLegoUniqueBlocks::RotateUniqueModel(sUniqueBlockData *data, int rotation)
+{
+    cModel *model = data->rot[rotation].model;
+    int count = model->m_detailLevels->groupCount;
+    int i;
+    for (i = 0; i < count; i++) {
+        cVertexBuffer *vb = model->m_detailLevels->groups[i].fc;
+        vb->Open(0, vb->GetNumVertices(), 0, 0);
+        vb->SetVertex(0);
+        int n = vb->GetNumVertices();
+        for (int j = 0; j < n; j++) {
+            Vector *v = vb->GetVector();
+            Vector *normal = vb->GetNormal();
+            switch (rotation) {
+            case 1: {
+                float z = v->z;
+                v->z = -v->x;
+                v->x = z;
+                float nz = normal->z;
+                normal->z = -normal->x;
+                normal->x = nz;
+                break;
+            }
+            case 2:
+                v->x = -v->x;
+                v->z = -v->z;
+                normal->x = -normal->x;
+                normal->z = -normal->z;
+                break;
+            case 3: {
+                float z = v->z;
+                v->z = v->x;
+                v->x = -z;
+                float nz = normal->z;
+                normal->z = normal->x;
+                normal->x = -nz;
+                break;
+            }
+            }
+            vb->SetNextVertex();
+        }
+        vb->Close(1);
+    }
+    for (i = 0; i < count; i++) {
+        cRenderGroup *group = &model->m_detailLevels->groups[i];
+        if (UniquePinTypeTextureExists(group)) {
+            cTextureBlend *blend = group->m_textureBlends.GetBlend(0);
+            cVertexBuffer *vb = group->fc;
+            int stage = blend->m_state.m_b6 & 0xf;
+            vb->Open(0, vb->GetNumVertices(), 0, 0);
+            vb->SetVertex(0);
+            int n = vb->GetNumVertices();
+            for (int j = 0; j < n; j++) {
+                Vector *v = vb->GetVector();   // not used
+                cTextureUV *uv = vb->GetTextureCoord(stage);
+                switch (rotation) {
+                case 1: {
+                    float v = uv->v;
+                    uv->v = -uv->u;
+                    uv->u = v;
+                    break;
+                }
+                case 2:
+                    uv->u = -uv->u;
+                    uv->v = -uv->v;
+                    break;
+                case 3: {
+                    float v = uv->v;
+                    uv->v = uv->u;
+                    uv->u = -v;
+                    break;
+                }
+                }
+                vb->SetNextVertex();
+            }
+            vb->Close(1);
+        }
+    }
+
+    Vector low = data->rot[0].boundsMin;
+    Vector high = data->rot[0].boundsMax;
+    switch (rotation) {
+    case 1: {
+        float z = low.z;
+        low.z = -low.x;
+        low.x = z;
+        float highZ = high.z;
+        high.z = -high.x;
+        high.x = highZ;
+        break;
+    }
+    case 2:
+        low.x = -low.x;
+        low.z = -low.z;
+        high.x = -high.x;
+        high.z = -high.z;
+        break;
+    case 3: {
+        float z = low.z;
+        low.z = low.x;
+        low.x = -z;
+        float highZ = high.z;
+        high.z = high.x;
+        high.x = -highZ;
+        break;
+    }
+    }
+    Vector old = high;
+    if (low.x > high.x) {
+        high.x = low.x;
+        low.x = old.x;
+    }
+    if (low.z > high.z) {
+        high.z = low.z;
+        low.z = old.z;
+    }
+    data->rot[rotation].boundsMin = low;
+    data->rot[rotation].boundsMax = high;
+}
+
+// cLegoUniqueBlocks::GridAlignUniqueModel(sUniqueBlockData*,int)  (OG 0x00405330, 0x4e6 bytes; PS2 0x002bc750) --
+// place one rotation of the model on the brick grid. A pin group that lies on the grid gives the offset; without one
+// the model is centred, half a cell off for an odd size. The bounds then grow to whole cells around the model, and
+// the offset from the model's origin to the grid cell's is stored with them.
+void cLegoUniqueBlocks::GridAlignUniqueModel(sUniqueBlockData *data, int rotation)
+{
+    float cellsPerUnit = 1.0f / m_gridSize;
+    cModel *model = data->rot[rotation].model;
+    int count = model->m_detailLevels->groupCount;
+    Vector offset(0.0f, 0.0f, 0.0f);
+    Vector low = data->rot[rotation].boundsMin;
+    Vector size = data->rot[rotation].boundsMax;
+    float layersPerUnit = 1.0f / m_gridHeight;
+    size -= low;
+
+    int onGrid[2];
+    int i;
+    for (i = 0; i < 2; i++) {
+        float extent = i == 0 ? size.x : size.z;
+        if (FloatToInt(extent * cellsPerUnit) * m_gridSize != extent)
+            onGrid[i] = 0;
+    }
+
+    Vector centre = size;
+    centre *= 0.5f;
+    centre += low;
+    centre.y = low.y;
+
+    for (i = 0; i < count; i++) {
+        cRenderGroup *group = &model->m_detailLevels->groups[i];
+        Vector pin;
+        if (UniquePinTypeTextureExists(group) && GetPointOnGridFromRenderGroup(group, pin)) {
+            pin -= centre;
+            float cellX = pin.x * cellsPerUnit;
+            float cellY = pin.y * layersPerUnit;
+            float cellZ = pin.z * cellsPerUnit;
+            int nearestX = FloatToInt(cellX);
+            int nearestY = FloatToInt(cellY);
+            int nearestZ = FloatToInt(cellZ);
+            float x = cellX - nearestX;
+            float y = cellY - nearestY;
+            float z = cellZ - nearestZ;
+            if (x > 0.0f)
+                x -= 1.0f;
+            if (y > 0.4f)
+                y -= 1.0f;
+            if (y < -0.6f)
+                y += 1.0f;
+            if (z > 0.0f)
+                z -= 1.0f;
+            offset.x = x * m_gridSize;
+            offset.y = y * m_gridHeight;
+            offset.z = z * m_gridSize;
+            goto aligned;
+        }
+    }
+    if (FloatToInt(size.x * cellsPerUnit) & 1)
+        offset.x = -(m_gridSize * 0.5f);
+    if (FloatToInt(size.z * cellsPerUnit) & 1)
+        offset.z = -(m_gridSize * 0.5f);
+
+aligned:
+    Vector seat;
+    if (data->type == 0) {
+        if (FindSeatPosition(data->index, rotation, seat, 0)) {
+            float layers = (seat.y - low.y) * layersPerUnit;
+            offset.y = -((FloatToInt(layers + 0.49f) - layers) * m_gridHeight);
+        }
+    }
+
+    Vector gridLow = centre;
+    gridLow.x += offset.x;
+    gridLow.z += offset.z;
+    while (gridLow.x > data->rot[rotation].boundsMin.x + 0.01f)
+        gridLow.x -= m_gridSize;
+    while (gridLow.z > data->rot[rotation].boundsMin.z + 0.01f)
+        gridLow.z -= m_gridSize;
+    data->rot[rotation].boundsMin = gridLow;
+
+    Vector gridHigh = centre;
+    gridHigh.x += offset.x;
+    gridHigh.z += offset.z;
+    while (gridHigh.x < data->rot[rotation].boundsMax.x - 0.01f)
+        gridHigh.x += m_gridSize;
+    while (gridHigh.y < data->rot[rotation].boundsMax.y)
+        gridHigh.y += m_gridHeight;
+    while (gridHigh.z < data->rot[rotation].boundsMax.z - 0.01f)
+        gridHigh.z += m_gridSize;
+    data->rot[rotation].boundsMax = gridHigh;
+
+    int cellsX = FloatToInt((gridHigh.x - gridLow.x) * cellsPerUnit);
+    int cellsZ = FloatToInt((gridHigh.z - gridLow.z) * cellsPerUnit);
+    data->rot[rotation].seatOffset = gridLow;
+    data->rot[rotation].seatOffset.x += (cellsX >> 1) * m_gridSize;
+    data->rot[rotation].seatOffset.y += offset.y;
+    data->rot[rotation].seatOffset.z += (cellsZ >> 1) * m_gridSize;
+    data->rot[rotation].seatOffset *= -1.0f;
+}
+
 #include "File.h"          // cFile
 #include "MemorySystem.h"
 
@@ -421,7 +645,6 @@ void cLegoUniqueBlocks::CentreUniqueModel(sUniqueBlockData *data)
     data->rot[0].boundsMax = mx;
 }
 
-#include "FloatToInt.h"
 extern "C" double fabs(double);
 #pragma intrinsic(fabs)
 

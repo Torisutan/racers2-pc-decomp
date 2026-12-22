@@ -84,7 +84,7 @@ struct cControllerConfig : cMenuItem {
     void SetUpOptions();                                    // 0x00416210
     void HighlightOption(int option, int on);               // 0x00416700 (PS2 0x0032aaf0)
     float GetMaxOptionStringWidth();                        // 0x00416780 (PS2 0x0032ac00)
-    float GetMaxButtonStringWidth();                        // 0x004167e0 (PS2 0x0032ac90) [declared-only]
+    float GetMaxButtonStringWidth();                        // 0x004167e0 (PS2 0x0032ac90)
     // 0x004155b0 (PS2 0x003295d0) -- the name of a bound button, key or axis direction.
     static unsigned short *GetUnicodeStringFromMapping(int deviceType, const sLegoControllerMappings::sMapping &mapping);
     // 0x00416a80 (PS2 GetMapping__17cControllerConfigFR23sLegoControllerMappings)

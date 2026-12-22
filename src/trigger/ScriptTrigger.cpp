@@ -3,6 +3,11 @@
 #include "ScriptTrigger.h"
 #include "EventList.h"             // cEventList::Activate + the on-enter list's +0xad8 continuation-script id
 #include "ScriptTriggerManager.h"  // cTriggerManager::Instance() + the current racer @manager+0x5c
+#include "ControlInterface.h"      // g_controlInterface->ReadController
+#include "ControlData.h"
+#include "GenMobile.h"             // cGeneralMobile
+#include "LegoRacer.h"
+#include "Secondaries.h"           // cSecondaryManager::m_state
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
@@ -38,20 +43,11 @@ cScriptTrigger::cScriptTrigger(sInitScriptTrigger *init)
       m_enabled(init->enabled),
       m_showMarker(0)
 {
-    if ((TF & 8) != 0) {
-        TF = TF & 0xfffffff7;
-        if ((TF & 8) == 0)
-            TF = TF | 0x2000000;
-    }
-    if ((TF & 2) != 2)
-        TF = TF | 2;
+    m_control.SetSleepingRender(0);
+    m_control.SetFlag1(1);
     if (m_radiusSq < 0.1f)
         m_enabled = 0;
-    {
-        int b = (m_enabled == 0);
-        if ((int)((TF >> 2) & 1) != b)
-            TF = (TF & 0xfffffffb) | ((b & 1) << 2);
-    }
+    m_control.SetSleepingUpdate(m_enabled == 0);
 }
 
 // cScriptTrigger::InitialiseObject()  (OG 0x0047e9d0, 0xa1 bytes; PS2 0x2d6070, vtable slot 4) -- unless the
@@ -125,6 +121,61 @@ void cScriptTrigger::Activate()
         m_fired = 1;
         m_activeList = m_onEnter;
     }
+}
+
+const float TriggerRestTime = 3.0f;   // 0x00533258 [inferred] a trigger that has played waits this long
+
+// cScriptTrigger::UpdateObject(float)  (OG 0x0047eab0, 0x1bc bytes; PS2 0x002d61e0) -- while the player walks about in the
+// story: show the marker when he is near the trigger's object and play the event when he presses the action button. 1 when
+// something changed.
+int cScriptTrigger::UpdateObject(float dt)
+{
+    int result = 0;
+    cTriggerManager *manager = cTriggerManager::Instance();
+    if (manager->m_storyMode != 0 && cEventList::m_bAnyScriptActive == 0 && gTheGameManager.m_secondaryMgr->m_state == 9) {
+        cLegoRacer *racer = manager->m_racer;
+        if (racer->m_racerControl != 1)
+            return 0;
+        if (racer->m_i64 != 1)
+            return 0;
+
+        cGeneralMobile *mobile = racer->m_mobile;
+        Vector offset = m_pos;
+        offset -= *mobile->GetPosition();
+        int inside = offset.Dot(offset) < m_radiusSq;
+
+        switch (m_fired) {
+        case 2:
+            m_restTime += dt;
+            if (m_restTime > TriggerRestTime)
+                m_fired = 0;
+            result = 1;
+            break;
+        case 1:
+            if (m_activeList->IsRunning() == 0) {
+                m_fired = 2;
+                m_restTime = 0.0f;
+                result = 1;
+            }
+            break;
+        case 0: {
+            m_showMarker = 0;
+            cObject *object = (cObject *)m_onEnter->GetTriggerObject();
+            if (inside != 0 && object->IsVisible() != 0) {
+                cControlData data;
+                g_controlInterface->ReadController(racer, &data, 0, 1);
+                if (data.m_buttons[1] & 0x20) {
+                    Activate();
+                    result = 1;
+                } else {
+                    m_showMarker = 1;
+                }
+            }
+            break;
+        }
+        }
+    }
+    return result;
 }
 
 // The registration object; its inline ctor is the load-time initializer 0x0047ede0.

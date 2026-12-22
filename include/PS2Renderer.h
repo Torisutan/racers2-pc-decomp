@@ -128,13 +128,16 @@ typedef char _chk_pctransforms_valid[(offsetof(sPCTransforms, valid) == 0x24c) ?
 
 // [inferred] The channel layout of a D3D texture format, 0x20 bytes, filled from the D3DFORMAT.
 struct sPixelFormat {
-    int   unknown00[2];
+    unsigned char redLoss, redShift;       // +0x00  bits short of eight, bits below the channel [inferred]
+    unsigned char greenLoss, greenShift;   // +0x02
+    unsigned char blueLoss, blueShift;     // +0x04
+    unsigned char alphaLoss, alphaShift;   // +0x06
     DWord redMask;          // +0x08
     DWord greenMask;        // +0x0c
     DWord blueMask;         // +0x10
     DWord alphaMask;        // +0x14
     int   bitsPerPixel;     // +0x18
-    int   unknown1c;
+    int   bytesPerPixel;    // +0x1c [inferred]
     void Initialise(D3DFORMAT format);  // 0x004ae660 [inferred]
 };
 
@@ -408,13 +411,17 @@ struct cPS2Renderer : cRenderer {
     // Texture and device-resource helpers, PC-only; names [inferred].
     void AddTextureFormat(D3DFORMAT format);              // 0x004d8800
     int  InitialiseTextureFormats();                      // 0x004d8840
-    int  ChooseTextureFormat(int type, int compressed, int maximum); // 0x004da240
+    int  ChooseTextureFormat(int type, int compressed, int hasCompressed); // 0x004da240
     int  GetMipLevels(int width, int height);             // 0x004d9030
     int  CreateSystemTexture(cPS2Texture *texture, int useCompressed); // 0x004d9050
     int  CreateVideoTexture(cPS2Texture *texture);        // 0x004d9160
     int  UploadMipLevels(cPS2Texture *texture, struct cTGABitmap &bitmap, int face); // 0x004d92a0
     int  InitialiseTexture(cPS2Texture *texture, int width, int height, int mipLevels, int noSystemCopy, int bitsPerPixel, int cube); // 0x004d9970
     void ClampTextureSize(int *width, int *height, int cube); // 0x004d9ae0
+    void CreateMipLevel(int level, struct cTGABitmap &bitmap); // 0x004dac90 [inferred]
+    unsigned char FindNearestColour(const cBGRA *palette, cBGRA colour); // 0x004db5c0 [inferred]
+    unsigned int GetChannelBits(unsigned int mask);       // 0x004ad130 [inferred]
+    int  ChooseDepthFormat();                             // 0x004aebb0 [inferred]
     void PrepareBitmap(struct cTGABitmap &bitmap);        // 0x004d9b70
     void CopyBitmap(int convert, struct cTGABitmap &bitmap, sTextureFormat *format, D3DLOCKED_RECT &rect); // 0x004d8c90
     int  LockSurface(const RECT *area, IDirect3DSurface8 *surface, D3DLOCKED_RECT *rect); // 0x004aeac0
@@ -423,6 +430,7 @@ struct cPS2Renderer : cRenderer {
     void ReleaseDeviceResources();                        // 0x004db9c0
     int  CreateDynamicBuffers();                          // 0x004acfb0
     int  CreateDeviceResources();                         // 0x004dc000
+    void CopyDefaultSkyBox();                           // 0x004dbbe0 [inferred]
     void RestoreLights();                                 // 0x004bf6e0
     void ApplyTextureTransform(cTextureBlend *blend, int stage); // 0x004dfb60
     // [inferred] An inline read: DrawCommitGeometry 0x004e6063 has the device in a register before it works out the

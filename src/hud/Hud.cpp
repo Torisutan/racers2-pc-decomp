@@ -355,13 +355,6 @@ cHUD::~cHUD()   // 30.11.2026: real dtor -- compiler-emitted vptr restore + base
 }
 #pragma auto_inline(on)
 
-// sInitHUDManager -- cHUDManager's spawn descriptor (LR2.MAP __ct__11cHUDManagerFP15sInitHUDManager), as the
-// ctor reads it: the sInitCObject handed to the base, then the dword at +0x34 it copies into m_mapMode.
-// TU-LOCAL: src/gamecontrol/GameControl.cpp keeps its own (builder-side) view of the same descriptor.
-struct sInitHUDManager : sInitCObject {
-    int mapMode;   // +0x34  -> cHUDManager::m_mapMode [name inferred]
-};
-
 // cHUDManager::cHUDManager(sInitHUDManager*)  (OG 0x00432e40, 0x3a; PS2 0x0033de40) -- base cObject of
 // category 9, take the map mode from the descriptor, start with no HUDs.
 cHUDManager::cHUDManager(sInitHUDManager *init)

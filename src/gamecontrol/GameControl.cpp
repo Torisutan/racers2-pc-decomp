@@ -66,20 +66,6 @@ char LocalisationFileExtensions[9][4] = {   // 0x0053e3c4
 sGameData *gpGameData = &gTheGameManager.m_gameData;                       // 0x0053e3bc
 sRaceData *gpRaceData = &gTheGameManager.m_raceData;                       // 0x0053e3c0
 
-// [inferred] view of the RNG singleton (@0x00679e48) that ReinitialiseObjectsAndManagers reseeds: it restores
-// the running state (+0x10/+0x30) from the saved seed (+0x40/+0x44) and re-arms it (+0x48 = 1). Named locally
-// (cRandomWrapper is an [inferred] type owned by Secondaries.cpp — a second definition would trip the spine
-// dup ratchet).
-struct sRngReseedView {
-    char pad00[0x10];
-    int  f10;                // +0x10
-    char pad14[0x30 - 0x14];
-    int  f30;                // +0x30
-    char pad34[0x40 - 0x34];
-    int  f40;                // +0x40
-    int  f44;                // +0x44
-    int  f48;                // +0x48
-};
 #include "Random.h"   // cRandomWrapper::GetRandomWrapper() @0x004b99b0 -- the canonical static getter
 #include "StringConstants.h"
 
@@ -852,10 +838,10 @@ void cGameManager::ReinitialiseObjectsAndManagers()
 {
     cObjectList::GetpObjList()->ReInitialiseAllObjects();
     ResetInGameManagers();
-    sRngReseedView *rw = (sRngReseedView *)cRandomWrapper::GetRandomWrapper();
-    rw->f10 = rw->f40;
-    rw->f30 = rw->f44;
-    rw->f48 = 1;
+    cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+    random->a0.m_state = random->m_netSeed[0];
+    random->b0.m_state = random->m_netSeed[1];
+    random->m_randomEnabled = 1;
 }
 
 // cGameManager::DestroyCameras()  (OG 0x00409550, 0x5f bytes; PS2 0x2ba330) -- tear down each of the 3
@@ -894,28 +880,6 @@ void cGameManager::DestroyCameras()
 // g_loadingScreens5544cc: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 
-// sInitHUDManager -- the descriptor cHUDManager's ctor takes. NESTED, not flat, and the OG proves it:
-// it builds one local, copies only the 0x34 NAMES BLOCK into a second (`rep movsd ecx=0xd` starting at
-// +0x04, SKIPPING f00), and writes a `2` to a DIFFERENT field of each (+0x00 on the source, +0x38 on the
-// copy). ONE rep-movsd means ONE struct assignment; three separate member copies would emit three.
-struct sHUDNames      { String24 name; int f1c; String24 file; };   // 0x34
-struct sInitHUDManager { int f00; sHUDNames names; int f38; };      // 0x3c
-
-// The cHUDManager ctor as a TU-LOCAL view: include/Hud.h records the signature
-// `cHUDManager(sInitHUDManager*)` only in a COMMENT (0x00432e40), and adding a real declaration there
-// would be a shared-spine change requiring a re-gate of every Hud.h consumer for no codegen benefit.
-// The descriptor is passed BY POINTER (`lea ecx,[esp+0x58] / push ecx`).
-
-// Placement new: the shared inline in include/CollisionSystem.h, reached through ActorFactory.h ->
-// Minifigs.h since 06.12.2026 (the local copy that used to sit here became a redefinition).
-
-// The cHUDManager init vcall (slot 4, vtable +0x10) run on the freshly constructed manager.
-struct cGCHudInit { virtual void h0(); virtual void h1(); virtual void h2(); virtual void h3();
-                    virtual void Slot4(); };
-
-// The sound singleton's slot 14 (+0x38), kicked once the foyer is up. Cast-only positional view.
-
-
 // cGameManager::LoadFoyer()  (OG 0x004095e0, 0x296 bytes; PS2 0x2ba450) -- load the foyer world end to end,
 // posting loading-screen progress between each stage.
 //
@@ -927,35 +891,25 @@ struct cGCHudInit { virtual void h0(); virtual void h1(); virtual void h2(); vir
 // case, so the FALL-THROUGH is the NON-ZERO ("Explore") arm and the source tests non-zero first.
 void cGameManager::LoadFoyer()
 {
-    // The OG selects the layer NAME BY BRANCH and shares ONE ctor call site (test / jz else /
-    // push imm / jmp end / else push imm / end: call). A hoisted `char *layer` variable makes
-    // MSVC emit `mov eax,imm` in both arms plus one push instead -- measured shape diff. The
-    // ternary inside the argument is the spelling that reproduces the branch-selected push.
-    m_world->LoadLayerMask(
-        String24(m_foyerMgr->m_pending ? s_exploreLayer : s_foyerLayer), 1);
+    if (m_foyerMgr->m_pending != 0)
+        m_world->LoadLayerMask(String24("Explore"), 1);
+    else
+        m_world->LoadLayerMask(String24("Foyer"), 1);
 
     m_loadingScreensMgr->SetLoadingProgress(0.25f);
     m_loadingScreensMgr->Update(0);
     m_world->InitialiseGameObjects(0.25f, 0.8f);
 
-    sInitHUDManager init;
-    init.f00 = 2;
-    init.names.name = String24(s_hudManagerName);
-    init.names.file = String24(DAT_553888);
-    sInitHUDManager arg;
-    arg.names = init.names;
-    arg.f38 = 2;
-    void *mem = operator_new_4a4190(0x3f4);
-    cHUDManager *hud = mem ? new (mem) cHUDManager(&arg) : 0;
-    m_hudMgr = hud;
-    hud->InitialiseObject();   // InitialiseObject
-    m_hudMgr->m_objControl |= 0x400000;
+    sInitHUDManager init(sInitCObject(2, String24("HUD Manager")), 2);
+    m_hudMgr = new cHUDManager(&init);
+    m_hudMgr->InitialiseObject();
+    m_hudMgr->m_control.SetFlag22(1);
 
     m_loadingScreensMgr->SetLoadingProgress(0.9f);
     m_loadingScreensMgr->Update(0);
 
     gpRaceData->m_players[0].m_viewport = 0;
-    *(void **)&gpRaceData->m_racers[0] = cLegoRacer::CreateARacer(0);
+    gpRaceData->m_racers[0] = cLegoRacer::CreateARacer(0);
     m_foyerMgr->m_racer = gpRaceData->m_racers[0];
 
     m_loadingScreensMgr->SetLoadingProgress(0.95f);
@@ -974,7 +928,8 @@ void cGameManager::LoadFoyer()
     m_loadingScreensMgr->SetLoadingProgress(0.99f);
     m_loadingScreensMgr->Update(0);
 
-    m_effectsMgr->firework->SwitchFireWorks(m_storyMgr->ShouldFireworksBeOn());
+    cFireWorkManager *firework = m_effectsMgr->firework;
+    firework->SwitchFireWorks(m_storyMgr->ShouldFireworksBeOn());
 
     m_loadingScreensMgr->SetLoadingProgress(1.0f);
     m_loadingScreensMgr->Update(0);
@@ -997,23 +952,6 @@ void cGameManager::LoadFoyer()
 struct cLayerMask;   // pointer-only 3rd parameter of the named-object lookup below
 extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);   // 0x004a37f0
 
-// cHUDManager's descriptor AS THIS BODY BUILDS IT: it is sInitCObject plus one trailing int. The
-// 13-dword copy starts at the destination's +0x00 (a base subobject) and the int lands at +0x34, so
-// derivation -- not a flat struct -- is the spelling that reproduces the instruction stream. See
-// include/LapTimer.h for the same sInitCObject-derived family pattern.
-// TODO(CONFLICT, NOT MINE TO FIX): the sInitHUDManager modelled above for LoadFoyer puts its second
-// String24 at +0x20 (a 4-byte gap after the name) and copies from +0x04. THIS body puts the second
-// String24 at +0x1c (no gap, exactly sInitCObject's layout) and copies from +0x00. Both bodies call
-// the SAME ctor 0x00432e40, so one of the two models is wrong; the LoadFoyer row has no golden and is
-// NOT byte-verified, so it is the suspect. Left alone deliberately: changing sInitHUDManager moves
-// LoadFoyer's codegen, which is outside this row. Closing measurement: re-derive LoadFoyer's
-// descriptor offsets from its own listing.
-struct sTrackInitHUD : sInitCObject {
-    int f34;   // +0x34  0, or 1 when the mode field (+0x58) is 6
-    sTrackInitHUD(const sInitCObject &base) : sInitCObject(base), f34(0) {}
-};
-struct cGCTrackHudMgr { cGCTrackHudMgr(sTrackInitHUD *init); };   // 0x00432e40 (ret 4)
-
 // cGameManager::LoadTrack()  (OG 0x00409950, 0x4FA = 1274 bytes; PS2 0x002ba910) -- bring the race up:
 // reseed the RNG, build the race manager (+0x7c) when the mode is a track, load the Static and the
 // per-mode layer masks, initialise the game objects, build the HUD manager (+0x88), hook the AI and
@@ -1035,16 +973,15 @@ struct cGCTrackHudMgr { cGCTrackHudMgr(sTrackInitHUD *init); };   // 0x00432e40 
 //     unlike the AI-supervisor store at +0x68 two statements earlier, which IS guarded.
 void cGameManager::LoadTrack()
 {
-    sRngReseedView *rw = (sRngReseedView *)cRandomWrapper::GetRandomWrapper();
-    rw->f40 = rw->f10;
-    rw->f44 = rw->f30;
-    rw->f48 = 0;
+    cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+    random->m_netSeed[0] = random->a0.m_state;
+    random->m_netSeed[1] = random->b0.m_state;
+    random->m_randomEnabled = 0;
 
     if (m_gameMode == 4) {
         sInitRaceManager init(sInitCObject(2, String24(s_raceManagerName), String24(DAT_553888)));
-        void *mem = operator_new_4a4190(sizeof(cRaceManager));
-        m_raceMgr = mem ? new (mem) cRaceManager(&init) : 0;
-        m_raceMgr->m_objControl |= 0x400000;
+        m_raceMgr = new cRaceManager(&init);
+        m_raceMgr->m_control.SetFlag22(1);
         m_raceMgr->InitialiseObject();
     }
 
@@ -1069,15 +1006,12 @@ void cGameManager::LoadTrack()
     m_loadingScreensMgr->Update(0);
     m_world->InitialiseGameObjects(0.25f, 0.85f);
 
-    sInitCObject hudInit(2, String24(s_hudManagerName), String24(DAT_553888));
-    sTrackInitHUD hudArg(hudInit);
+    sInitHUDManager init(sInitCObject(2, String24("HUD Manager")), 0);
     if (m_gameMode == 6)
-        hudArg.f34 = 1;
-    void *hudMem = operator_new_4a4190(0x3f4);
-    cGCTrackHudMgr *hud = hudMem ? new (hudMem) cGCTrackHudMgr(&hudArg) : 0;
-    m_hudMgr = (cHUDManager *)hud;
-    ((cGCHudInit *)hud)->Slot4();                                        // cHUDManager vtable slot 4 (0x00432ec0)
-    m_hudMgr->m_objControl |= 0x400000;
+        init.mapMode = 1;
+    m_hudMgr = new cHUDManager(&init);
+    m_hudMgr->InitialiseObject();
+    m_hudMgr->m_control.SetFlag22(1);
 
     m_loadingScreensMgr->SetLoadingProgress(0.9f);
     m_loadingScreensMgr->Update(0);
@@ -1098,23 +1032,22 @@ void cGameManager::LoadTrack()
         sprintf((char *)&cpName, s_cpSupervisorFmt, gpRaceData->m_track);
         cCheckPointSupervisor *cp = (cCheckPointSupervisor *)EnsureGetcObject(cpName, 1, 0);
         m_raceMgr->m_checkPoints = cp;
-        cp->m_numLaps = gpRaceData->m_numLaps;
-        cp->m_wrapLaps = gpRaceData->m_gameMode == 5;
+        cp->SetLaps(gpRaceData->m_numLaps, gpRaceData->m_gameMode == 5);
 
         if (gpRaceData->m_gameMode == 6) {
             gTheGameManager.m_storyMgr->SetStoryRaceDifficulty();
         } else {
-            // Three SEPARATE assignments, not one ternary chain: a `?:` over float literals makes
-            // MSVC6 materialise the values in the constant pool and store them with fld/fstp, while
-            // the OG stores each one as an inline immediate (`mov dword ptr [reg+20h],imm32`). The
-            // if / else-if / else shape also puts 0.7 on the fall-through exactly where the OG has it.
-            int w = gpRaceData->m_world;
-            if (w == 0)
-                gpRaceData->m_difficulty = 0.35f;
-            else if (w == 2)
-                gpRaceData->m_difficulty = 0.5f;
-            else
+            switch (gpRaceData->m_world) {
+            default:
                 gpRaceData->m_difficulty = 0.7f;
+                break;
+            case 2:
+                gpRaceData->m_difficulty = 0.5f;
+                break;
+            case 0:
+                gpRaceData->m_difficulty = 0.35f;
+                break;
+            }
         }
     }
 
