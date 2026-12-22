@@ -9,9 +9,12 @@
 scTriangle *pTrianglesArray;   // 0x006ff018, PAL 0x003a292c (scTriangle.cpp)
 
 // PC 0x0050bfd0, PAL 0x0022b810.
+// Near match (98.7 %): four instructions differ, all in the first two Dots (one operand order, one load of normal.y
+// through the other base register). The last Dot is an out-of-line call in retail (0x0050c2f2) and here.
 int scTriangle::RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info) const
 {
-    float distance = planeK - normal.Dot(origin);
+    float dot = normal.Dot(origin);
+    float distance = planeK - dot;
     if (distance > 1.0e-7f)
         return 0;
     float denominator = normal.Dot(direction);
@@ -26,43 +29,22 @@ int scTriangle::RayIntersect(const Vector &origin, const Vector &direction, cCol
     hit.z += distance * direction.z;
     Vector edge = v1->m_a;
     Vector relative = v0->m_a;
-    edge.x -= relative.x;
-    edge.y -= relative.y;
-    edge.z -= relative.z;
-    relative.x -= hit.x;
-    relative.y -= hit.y;
-    relative.z -= hit.z;
+    edge -= relative;
+    relative -= hit;
     Vector cross;
-    cross.z = relative.x * edge.y - relative.y * edge.x;
-    cross.x = relative.y * edge.z - relative.z * edge.y;
-    cross.y = relative.z * edge.x - relative.x * edge.z;
-    if (normal.Dot(cross) < -1.0e-7f)
+    if (normal.Dot(cross.CrossProduct(relative, edge)) < -1.0e-7f)
         return 0;
     edge = v2->m_a;
     relative = v1->m_a;
-    edge.x -= relative.x;
-    edge.y -= relative.y;
-    edge.z -= relative.z;
-    relative.x -= hit.x;
-    relative.y -= hit.y;
-    relative.z -= hit.z;
-    cross.z = relative.x * edge.y - relative.y * edge.x;
-    cross.x = relative.y * edge.z - relative.z * edge.y;
-    cross.y = relative.z * edge.x - relative.x * edge.z;
-    if (normal.Dot(cross) < -1.0e-7f)
+    edge -= relative;
+    relative -= hit;
+    if (normal.Dot(cross.CrossProduct(relative, edge)) < -1.0e-7f)
         return 0;
     edge = v0->m_a;
     relative = v2->m_a;
-    edge.x -= relative.x;
-    edge.y -= relative.y;
-    edge.z -= relative.z;
-    relative.x -= hit.x;
-    relative.y -= hit.y;
-    relative.z -= hit.z;
-    cross.z = relative.x * edge.y - relative.y * edge.x;
-    cross.x = relative.y * edge.z - relative.z * edge.y;
-    cross.y = relative.z * edge.x - relative.x * edge.z;
-    if (normal.Dot(cross) < -1.0e-7f)
+    edge -= relative;
+    relative -= hit;
+    if (normal.Dot(cross.CrossProduct(relative, edge)) < -1.0e-7f)
         return 0;
     info.dist = distance;
     info.normal = normal;

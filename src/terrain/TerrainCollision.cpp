@@ -7,6 +7,7 @@
 
 #include "Maths.h"   // Vector - spine type (was a local POD copy; the OG Vector has ctors)
 #include "MathsConstants.h"
+#include "FloatToInt.h"
 
 #include "Terrain2.h"   // cTerrain2 spine (god-object split; this TU owns GetPmin/GetPmax)
 #include "scFileRead.h"  // scTerrain and its embedded scMesh
@@ -202,30 +203,22 @@ void cTerrain2::BuildCollisionTerrain(scTerrain &terrain, const Vector &centre, 
     }
 }
 
-// PC's FISTP rounds to nearest, with ties going to the even integer.
-static inline int RoundTerrainSample(float value)
-{
-    if (!(value >= (float)INT_MIN && value < 2147483648.0))
-        return INT_MIN;
-    int lo = (int)floor(value);
-    float fraction = value - lo;
-    if (fraction > 0.5f || (fraction == 0.5f && lo % 2 != 0))
-        ++lo;
-    return lo;
-}
-
+// PC 0x004c4d30.
 int cTerrain2::GetTerrainCoverage(const Vector &pos, float radius, int &minX, int &minZ,
                                    int &maxX, int &maxZ)
 {
-    float x = pos.x * m_invScale.x + m_centerX;
-    float z = pos.z * m_invScale.z + m_centerZ;
+    Vector centre = pos;
+    float x = centre.x * m_invScale.x;
+    x += m_centerX;
+    float z = centre.z * m_invScale.z;
+    z += m_centerZ;
     float rx = radius * m_invScale.x;
     float rz = radius * m_invScale.z;
-    minX = RoundTerrainSample(x - rx - 0.5f);
-    maxX = RoundTerrainSample(rx + x + 0.5f);
-    minZ = RoundTerrainSample(z - rz - 0.5f);
-    maxZ = RoundTerrainSample(rz + z + 0.5f);
-    bool outside = maxX < 1 || maxZ < 1;
+    minX = FloatToInt(x - rx - 0.5f);
+    maxX = FloatToInt(x + rx + 0.5f);
+    minZ = FloatToInt(z - rz - 0.5f);
+    maxZ = FloatToInt(z + rz + 0.5f);
+    int outside = maxX <= 0 || maxZ <= 0;
     if (minX < 0)
         minX = 0;
     if (minZ < 0)
@@ -234,17 +227,22 @@ int cTerrain2::GetTerrainCoverage(const Vector &pos, float radius, int &minX, in
         maxX = m_dimX - 1;
     if (maxZ >= m_dimZ)
         maxZ = m_dimZ - 1;
-    return minX < m_dimX - 1 && minZ < m_dimZ - 1 && !outside;
+    return !((minX >= m_dimX - 1 || minZ >= m_dimZ - 1) | outside);
 }
 
 // PC 0x004c4200, PAL 0x00310530.
+// [inferred] fabs on the bits of the float, as the other collision files do it.
+static inline float SupportFAbs(float value)
+{
+    int magnitude = *(int *)&value & 0x7fffffff;
+    return *(float *)&magnitude;
+}
+
+// PC 0x004c4200. Not matched (79.3 %): retail keeps one more float local (a stored 0.0f that it adds to support.x and .z).
 int cTerrain2::GetSupportPoint(const Vector &pos, Vector &support, Vector &normal)
 {
     Vector local = pos;
-    const Vector &origin = *m_physics->GetPosition();
-    local.x -= origin.x;
-    local.y -= origin.y;
-    local.z -= origin.z;
+    local -= *m_physics->GetPosition();
     local.TransposedMatMul(*m_physics->GetRotationMat());
     int x, z, maxX, maxZ;
     if (!GetTerrainCoverage(local, 0.0f, x, z, maxX, maxZ)) {
@@ -256,52 +254,50 @@ int cTerrain2::GetSupportPoint(const Vector &pos, Vector &support, Vector &norma
         return 0;
     }
 
-    Vector corner[2][2];
-    const sHMapPoint *points[2][2];
-    for (int i = 0; i < 2; ++i) {
-        for (int j = 0; j < 2; ++j) {
-            points[i][j] = (const sHMapPoint *)GetHeightmapPoint(x + i, z + j);
-            corner[i][j].x = ((float)(x + i) - m_centerX) * m_scale.x;
-            corner[i][j].y = (float)points[i][j]->height * m_scale.y;
-            corner[i][j].z = ((float)(z + j) - m_centerZ) * m_scale.z;
+    const sHMapPoint *points[4];
+    Vector corners[4];
+    const sHMapPoint **point = points;
+    Vector *corner = corners;
+    for (int i = x; i <= x + 1; i++) {
+        for (int j = z; j <= z + 1; j++) {
+            *point = (const sHMapPoint *)GetHeightmapPoint(i, j);
+            corner->x = ((float)i - m_centerX) * m_scale.x;
+            corner->y = (float)(*point)->height * m_scale.y;
+            corner->z = ((float)j - m_centerZ) * m_scale.z;
+            point++;
+            corner++;
         }
     }
-    if (!points[1][1]->hollow) {
-        const Vector &base = corner[0][0];
-        Vector a = corner[0][1];
-        Vector b = corner[1][1];
-        if (local.x - base.x <= 0.0001f ||
-            (local.z - base.z) / (local.x - base.x) <= (b.z - base.z) / (b.x - base.x)) {
-            a = b;
-            b = corner[1][0];
-        }
-        b.x -= a.x;
-        b.y -= a.y;
-        b.z -= a.z;
-        a.x -= base.x;
-        a.y -= base.y;
-        a.z -= base.z;
-        Vector plane(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z,
-                     a.x * b.y - a.y * b.x);
-        if (fabs(plane.y) < 0.00001f)
-            return 0;
-        float distance = ((plane.x * base.x + plane.z * base.z + plane.y * base.y)
-                        - (plane.x * local.x + plane.z * local.z + plane.y * local.y)) / plane.y;
+    if (points[3]->hollow) {
         support = local;
-        support.y += distance;
-        plane.Normalise();
-        normal = plane;
+        normal = Vector(0.0f, 1.0f, 0.0f);
         support *= *m_physics->GetRotationMat();
         support += *m_physics->GetPosition();
         normal *= *m_physics->GetRotationMat();
-        return 1;
+        return 0;
     }
+    float dx = local.x - corners[0].x;
+    if (dx > 0.0001f && (local.z - corners[0].z) / dx > (corners[3].z - corners[0].z) / (corners[3].x - corners[0].x))
+        corners[2] = corners[3];
+    else
+        corners[1] = corners[3];
+    Vector a = corners[1];
+    a -= corners[0];
+    Vector b = corners[2];
+    b -= corners[1];
+    Vector plane;
+    plane.CrossProduct(a, b);
+    if (SupportFAbs(plane.y) < 0.00001f)
+        return 0;
+    float distance = (plane.Dot(corners[0]) - plane.Dot(local)) / plane.y;
     support = local;
-    normal = Vector(0.0f, 1.0f, 0.0f);
+    support += Vector(0.0f, distance, 0.0f);
+    plane.Normalise();
+    normal = plane;
     support *= *m_physics->GetRotationMat();
     support += *m_physics->GetPosition();
     normal *= *m_physics->GetRotationMat();
-    return 0;
+    return 1;
 }
 
 

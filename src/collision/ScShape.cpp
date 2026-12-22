@@ -11,21 +11,18 @@ extern void operator delete(void *p);   // 0x004a41b0 engine op-delete
 // [inferred] PC clears the binary32 sign bit; PAL uses the scalar ABS operation.
 static inline float ShapeAbs(float value)
 {
-    union { float value; unsigned int bits; } number;
-    number.value = value;
-    number.bits &= 0x7fffffff;
-    return number.value;
+    int magnitude = *(int *)&value & 0x7fffffff;
+    return *(float *)&magnitude;
 }
 
 // PC 0x004fa2b0, PAL 0x00263420.
+// Near match (89.7 %): 243 instructions as in retail; the terms of the three extent sums are evaluated in another order.
 int scShape::ShapeBoxRayIntersect(scOBox &box, cCollisionInfo &contact)
 {
     int hit = 0;
-    float scale = box.m_halfExtent.x;
-    Vector direction = box.m_axis[0];
-    direction.x *= scale;
-    direction.y *= scale;
-    direction.z *= scale;
+    const Vector &axis = box.m_axis[0];
+    Vector direction = axis;
+    direction *= box.m_halfExtent.x;
     contact.dist = 1.0f;
     if (m_numSpheres) {
         scSphere *sphere = m_spheres;
@@ -42,16 +39,15 @@ int scShape::ShapeBoxRayIntersect(scOBox &box, cCollisionInfo &contact)
     }
     if (m_tree || m_terrain) {
         if (m_tree) {
-            float extentX, extentY, extentZ;
-            extentX = ShapeAbs(box.m_axis[0].x) * box.m_halfExtent.x +
-                       ShapeAbs(box.m_axis[2].x) * box.m_halfExtent.z +
-                       ShapeAbs(box.m_axis[1].x) * box.m_halfExtent.y;
-            extentY = ShapeAbs(box.m_axis[0].y) * box.m_halfExtent.x +
-                       ShapeAbs(box.m_axis[2].y) * box.m_halfExtent.z +
-                       ShapeAbs(box.m_axis[1].y) * box.m_halfExtent.y;
-            extentZ = ShapeAbs(box.m_axis[0].z) * box.m_halfExtent.x +
-                       ShapeAbs(box.m_axis[2].z) * box.m_halfExtent.z +
-                       ShapeAbs(box.m_axis[1].z) * box.m_halfExtent.y;
+            float extentX = ShapeAbs(axis.x) * box.m_halfExtent.x +
+                       ShapeAbs(box.m_axis[1].x) * box.m_halfExtent.y +
+                       ShapeAbs(box.m_axis[2].x) * box.m_halfExtent.z;
+            float extentY = ShapeAbs(axis.y) * box.m_halfExtent.x +
+                       ShapeAbs(box.m_axis[1].y) * box.m_halfExtent.y +
+                       ShapeAbs(box.m_axis[2].y) * box.m_halfExtent.z;
+            float extentZ = ShapeAbs(axis.z) * box.m_halfExtent.x +
+                       ShapeAbs(box.m_axis[1].z) * box.m_halfExtent.y +
+                       ShapeAbs(box.m_axis[2].z) * box.m_halfExtent.z;
             Vector max = box.m_centre;
             Vector min = box.m_centre;
             min.x -= extentX;
@@ -66,12 +62,11 @@ int scShape::ShapeBoxRayIntersect(scOBox &box, cCollisionInfo &contact)
         }
         if (m_terrain) {
             scSphere bounds;
-            bounds.radius = box.m_halfExtent.x * 0.5f;
             bounds.centre = box.m_centre;
-            bounds.centre.x += bounds.radius * box.m_axis[0].x;
-            bounds.centre.y += bounds.radius * box.m_axis[0].y;
-            bounds.centre.z += bounds.radius * box.m_axis[0].z;
-            bounds.radiusSquared = box.m_halfExtent.x * box.m_halfExtent.x;
+            bounds.radius = box.m_halfExtent.x * 0.5f;
+            bounds.centre.AddScaled(bounds.radius, axis);
+            float length = box.m_halfExtent.x;
+            bounds.radiusSquared = length * length;
             if (m_terrain->Intersect(bounds) &&
                 m_terrain->m_mesh.RayIntersect(box.m_centre, direction, contact))
                 hit = 1;
@@ -114,6 +109,7 @@ void scColl::RemoveSpuriousCollisions(cCollisionInfo *contacts, int &count)
 }
 
 // PC 0x004f97f0, PAL 0x00262280. Append primitive and mesh contacts for one sphere.
+// Not matched (62.0 %): here two of the record arrays keep their constructor calls; retail expands those and calls the last Dot instead.
 int scShape::Intersect(scSphere &sphere)
 {
     int hit = 0;
@@ -140,22 +136,18 @@ int scShape::Intersect(scSphere &sphere)
             intersects = m_terrain->Intersect(sphere, coll);
         if (intersects) {
             hit = 1;
-            scCollisionManager *manager = pCollisionManager;
-            int &count = manager->numContacts;
-            int total = coll.pointCount + coll.planeCount + coll.edgeCount;
+            cCollisionInfo *contacts = pCollisionManager->contacts;
+            int &count = pCollisionManager->numContacts;
+            int total = coll.edgeCount + coll.pointCount + coll.planeCount;
             if (total && count + total <= 256) {
                 int firstContact = count;
                 if (coll.planeCount) {
                     int visited = 0;
-                    scTriangle * *slot = coll.planes;
-                    cCollisionInfo *record = coll.planeRecords;
-                    for (int i = 0; visited < coll.planeCount && i < 16; ++i, ++slot, ++record) {
-                        if ((int)*slot > 16) {
-                            manager->contacts[count] = *record;
-                            cCollisionInfo &contact = manager->contacts[count];
-                            contact.normalSide =
-                                contact.hitPoint.z * contact.normal.z + contact.hitPoint.y * contact.normal.y + contact.hitPoint.x * contact.normal.x <
-                                sphere.centre.z * contact.normal.z + sphere.centre.y * contact.normal.y + sphere.centre.x * contact.normal.x;
+                    for (int i = 0; visited < coll.planeCount && i < 16; ++i) {
+                        if ((int)coll.planes[i] > 16) {
+                            contacts[count] = coll.planeRecords[i];
+                            cCollisionInfo &contact = contacts[count];
+                            contact.normalSide = sphere.centre.Dot(contact.normal) > contact.hitPoint.Dot(contact.normal);
                             ++count;
                             ++visited;
                         }
@@ -163,15 +155,11 @@ int scShape::Intersect(scSphere &sphere)
                 }
                 if (coll.pointCount) {
                     int visited = 0;
-                    scVertex * *slot = coll.points;
-                    cCollisionInfo *record = coll.pointRecords;
-                    for (int i = 0; visited < coll.pointCount && i < 32; ++i, ++slot, ++record) {
-                        if ((int)*slot > 32) {
-                            manager->contacts[count] = *record;
-                            cCollisionInfo &contact = manager->contacts[count];
-                            contact.normalSide =
-                                contact.hitPoint.z * contact.normal.z + contact.hitPoint.y * contact.normal.y + contact.hitPoint.x * contact.normal.x <
-                                sphere.centre.z * contact.normal.z + sphere.centre.y * contact.normal.y + sphere.centre.x * contact.normal.x;
+                    for (int i = 0; visited < coll.pointCount && i < 32; ++i) {
+                        if ((int)coll.points[i] > 32) {
+                            contacts[count] = coll.pointRecords[i];
+                            cCollisionInfo &contact = contacts[count];
+                            contact.normalSide = sphere.centre.Dot(contact.normal) > contact.hitPoint.Dot(contact.normal);
                             ++count;
                             ++visited;
                         }
@@ -179,16 +167,12 @@ int scShape::Intersect(scSphere &sphere)
                 }
                 if (coll.edgeCount) {
                     int visited = 0;
-                    scEdge *slot = coll.edges;
-                    cCollisionInfo *record = coll.edgeRecords;
-                    for (int i = 0; visited < coll.edgeCount && i < 32; ++i, ++slot, ++record) {
-                        if ((int)slot->v0 > 32) {
-                            if (slot->ComputeDepthAndNormal(coll.box, record)) {
-                                manager->contacts[count] = *record;
-                                cCollisionInfo &contact = manager->contacts[count];
-                                contact.normalSide =
-                                    contact.hitPoint.z * contact.normal.z + contact.hitPoint.y * contact.normal.y + contact.hitPoint.x * contact.normal.x <
-                                    sphere.centre.z * contact.normal.z + sphere.centre.y * contact.normal.y + sphere.centre.x * contact.normal.x;
+                    for (int i = 0; visited < coll.edgeCount && i < 32; ++i) {
+                        if ((int)coll.edges[i].v0 > 32) {
+                            if (coll.edges[i].ComputeDepthAndNormal(coll.box, &coll.edgeRecords[i])) {
+                                contacts[count] = coll.edgeRecords[i];
+                                cCollisionInfo &contact = contacts[count];
+                                contact.normalSide = sphere.centre.Dot(contact.normal) > contact.hitPoint.Dot(contact.normal);
                                 ++count;
                             }
                             ++visited;
@@ -196,7 +180,7 @@ int scShape::Intersect(scSphere &sphere)
                     }
                 }
                 int appended = count - firstContact;
-                coll.RemoveSpuriousCollisions(&manager->contacts[firstContact], appended);
+                coll.RemoveSpuriousCollisions(&contacts[firstContact], appended);
                 count = firstContact + appended;
             }
         }

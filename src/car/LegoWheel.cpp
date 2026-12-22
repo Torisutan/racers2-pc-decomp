@@ -114,6 +114,7 @@ cLegoWheel::cLegoWheel(sInitWheel &init)
 #include "RenderObject.h"
 #include "CollisionSystem.h"
 
+// Near match (98.7 %): one load of up.y is scheduled one slot early.
 // PC 0x0044bf50, PAL 0x003535f0. A wheel accepts one suitable static contact per physics frame.
 void cLegoWheel::StoreSpecialContact(cCollisionInfo *info)
 {
@@ -125,12 +126,11 @@ void cLegoWheel::StoreSpecialContact(cCollisionInfo *info)
             if (info->normal.y < 0.25f)
                 return;
         } else {
-            const Vector &up = car->racer->m_magnaTrack.m_up;
-            if (up.x * info->normal.x + up.z * info->normal.z + up.y * info->normal.y < 0.7f)
+            Vector up = car->racer->m_magnaTrack.m_up;
+            if (up.Dot(info->normal) < 0.7f)
                 return;
         }
-        Vector normal(info->normal.x, info->normal.y, info->normal.z);
-        m_contactNormal = normal;
+        m_contactNormal = info->normal;
         m_contactDistance = info->dist;
         m_lastContactFrame = cAtomPhysics::UniqueFrameID;
     }

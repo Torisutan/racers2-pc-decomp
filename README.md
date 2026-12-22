@@ -27,9 +27,9 @@ Byte-identical: **82.4 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,944 (82.4 %) | 653,658 (61.9 %) |
+| Byte-identical with the original | 5,945 (82.4 %) | 654,007 (61.9 %) |
 | Reimplemented, accepted near-match | 49 | 28,175 |
-| Written, not yet byte-identical | 133 | 160,090 |
+| Written, not yet byte-identical | 132 | 159,741 |
 | Not yet written | 1,089 | 214,703 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 7 / 0 / 16
-- PS2 functions paired with their PC counterpart: 3,431
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -291,7 +291,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/story/StoryControl.cpp` | 68/68 | 100.0 % |
 | `src/sunshine/Sunshine.cpp` | 11/11 | 100.0 % |
 | `src/surface/SurfaceManager.cpp` | 9/9 | 100.0 % |
-| `src/terrain/TerrainCollision.cpp` | 7/11 | 25.9 % |
+| `src/terrain/TerrainCollision.cpp` | 8/11 | 34.9 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 34/39 | 60.7 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 22/30 | 36.2 % |
