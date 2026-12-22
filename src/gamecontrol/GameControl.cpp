@@ -105,6 +105,7 @@ struct sGCWorldPath { char d[0x80]; sGCWorldPath(); };   // 128-byte path buffer
 // instructions); 0xdf -> OG 69 / 81.1 / CF 100.0; 0xdc -> OG 68 / 81.4 but CF falls to 96.6 because it
 // clips a real instruction. Only 0xdf keeps the control flow whole. The residual 81.1 is the genuine
 // REIMPL floor and is unaffected by any of this.
+// Byte-identical with one strcpy per case, as in the PS2 twin (0x002b8880); VC6 merges the five copies into one tail.
 // If a cmdline level-name override is set, use it; otherwise pick the world's base name by index (1..4 else the
 // default), then sprintf "Game_Data\Saved\Worlds\<name>.wrl" into a lazily-constructed static path buffer and
 // return it. The 128-byte sDirName static is guard-constructed (ctor 0x4a2360 + atexit dtor) on first use.
@@ -114,15 +115,13 @@ char *cGameManager::GetWorldName(int world)
     if (IsLevelNameOverridden(s_levelname) != 0) {
         GetLevelNameOverride(s_levelname, local, 0x40);
     } else {
-        char *s;
         switch (world) {
-        case 1: s = s_world1; break;
-        case 2: s = s_world2; break;
-        case 3: s = s_world3; break;
-        case 4: s = s_world4; break;
-        default: s = s_world0;
+        case 1: strcpy(local, s_world1); break;
+        case 2: strcpy(local, s_world2); break;
+        case 3: strcpy(local, s_world3); break;
+        case 4: strcpy(local, s_world4); break;
+        default: strcpy(local, s_world0);
         }
-        strcpy(local, s);
     }
     static sGCWorldPath worldPath;               // 0x0055e060 (guard 0x0055e108)
     sprintf(worldPath.d, s_worldFmt, local);

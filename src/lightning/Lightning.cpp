@@ -263,9 +263,10 @@ void cLightningThread::UpdateVertexBuffer()
 //      when the new sample is BELOW the threshold (27q's decode). The toggle itself is `^= 1`
 //      (immediate read at 0x004fdb04).
 //  (7) `dt` IS DEAD -- never read, only balanced by `ret 4`.
+//  Both draws take the scaled overload with 1.0: the PS2 twin (0x00371a90) keeps the `* 1.0`.
 int cLightning::UpdateObject(float dt)
 {
-    float scaled = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * descriptor.particleSize;
+    float scaled = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(1.0f) * descriptor.particleSize;
     float flicker = scaled + descriptor.particleSize;
 
     for (int i = 0; i < descriptor.threadCount; ++i)
@@ -281,7 +282,7 @@ int cLightning::UpdateObject(float dt)
     }
 
     if (descriptor.toggleChance != 1.0f) {
-        if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() < descriptor.toggleChance)
+        if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(1.0f) < descriptor.toggleChance)
             visible ^= 1;
     }
     return 0;

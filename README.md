@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **42.0 %** of game code bytes `#############.................`  
-Byte-identical: **72.9 %** of game functions `######################........`
+Byte-identical: **42.1 %** of game code bytes `#############.................`  
+Byte-identical: **73.0 %** of game functions `######################........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,261 (72.9 %) | 443,539 (42.0 %) |
+| Byte-identical with the original | 5,265 (73.0 %) | 444,442 (42.1 %) |
 | Reimplemented, accepted near-match | 109 | 29,291 |
-| Written, not yet byte-identical | 371 | 257,339 |
+| Written, not yet byte-identical | 367 | 256,436 |
 | Not yet written | 1,474 | 326,457 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -46,7 +46,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/actorfactory/ActorFactory.cpp` | 28/28 | 100.0 % |
 | `src/ai/AISystem.cpp` | 62/71 | 48.6 % |
 | `src/ai/BergAI.cpp` | 26/26 | 100.0 % |
-| `src/ai/CarAI.cpp` | 42/57 | 24.1 % |
+| `src/ai/CarAI.cpp` | 43/57 | 25.6 % |
 | `src/ai/MechAI.cpp` | 28/28 | 100.0 % |
 | `src/anim/AnimMaster.cpp` | 26/27 | 98.5 % |
 | `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |
@@ -148,7 +148,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/foyer/Foyer.cpp` | 39/42 | 82.3 % |
 | `src/foyer/FoyerCtor.cpp` | 6/7 | 40.8 % |
 | `src/foyer/Hotspots.cpp` | 7/8 | 66.6 % |
-| `src/gamecontrol/GameControl.cpp` | 54/59 | 71.5 % |
+| `src/gamecontrol/GameControl.cpp` | 55/59 | 73.9 % |
 | `src/gamedata/CarLockData.cpp` | 39/40 | 95.7 % |
 | `src/gamedata/GameData.cpp` | 5/5 | 100.0 % |
 | `src/genmobile/GenMobile.cpp` | 22/22 | 100.0 % |
@@ -169,7 +169,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/legoterrain/LegoTerrain.cpp` | 14/14 | 100.0 % |
 | `src/lighting/Lighting.cpp` | 26/26 | 100.0 % |
 | `src/lighting/PS2Lighting.cpp` | 12/13 | 91.2 % |
-| `src/lightning/Lightning.cpp` | 8/14 | 10.3 % |
+| `src/lightning/Lightning.cpp` | 9/14 | 17.1 % |
 | `src/list/IntrusiveList.cpp` | 9/10 | 67.6 % |
 | `src/loadingscreens/LoadingScreens.cpp` | 19/19 | 100.0 % |
 | `src/loadworld/Layers.cpp` | 6/6 | 100.0 % |
@@ -227,7 +227,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/race/RaceControl.cpp` | 33/35 | 42.0 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 43/47 | 73.6 % |
-| `src/racer/LegoRacer.cpp` | 42/49 | 34.3 % |
+| `src/racer/LegoRacer.cpp` | 43/49 | 36.5 % |
 | `src/rain/Rain.cpp` | 12/12 | 100.0 % |
 | `src/random/Random.cpp` | 5/5 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 6/6 | 100.0 % |

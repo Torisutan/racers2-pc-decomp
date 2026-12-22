@@ -49,6 +49,7 @@ Examples:
   python tools/match_function_2.py --og-va 0x004a41d0 --og-size 0x84 --dump-og
 """
 from __future__ import annotations
+import bisect
 import argparse, difflib, functools, hashlib, json, os, re, shutil, struct, subprocess, sys, tempfile
 
 try:
@@ -308,6 +309,7 @@ def _disp32_sign_fix(ops: str) -> str:
     return re.sub(r"\[([^\][]*?)\+\s*([0-9a-f]+)h\]", _fix, ops)
 
 
+@functools.lru_cache(maxsize=None)      # a pure function of the text; a sweep normalises the same lines many times
 def norm_insn(text: str) -> str:
     """Normalize one disassembled instruction to a STRICT skeleton line (byte-match proxy).
 
@@ -1589,7 +1591,17 @@ def reloc_verify(obj_path: str, func: str, ours_triples: list, og_pairs: list,
         got = retail_read(og_va + og_off[i], len(want) // 2)
         return got is not None and got.hex().startswith(want)
 
+    # The spans tile the function in address order, so the owner is found by bisection (peer_bases asks this for
+    # every pair of sites of one symbol). Any other layout keeps the plain scan.
+    span_starts = [s for s, _n in spans]
+    span_tiled = all(spans[k][0] + spans[k][1] == spans[k + 1][0] for k in range(len(spans) - 1))
+
     def insn_of_rva(rva):
+        if span_tiled:
+            i = bisect.bisect_right(span_starts, rva) - 1
+            if i >= 0 and rva < spans[i][0] + spans[i][1]:
+                return i, rva - spans[i][0]
+            return None, None
         for i, (s, n) in enumerate(spans):
             if s <= rva < s + n:
                 return i, rva - s

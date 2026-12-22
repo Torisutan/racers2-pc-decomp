@@ -8,6 +8,7 @@
 
 // cLegoRacer (flat) + cLegoRacerVT (primary-vtable placeholder view) — the spine types.
 #include "LegoRacer.h"
+#include "FMemcpy.h"   // fmemcpy (GhostLapChecker copies the whole record buffer)
 #include "GameControl.h"    // g_controlInterface @0x0054a330 + cGameManager::UnassignController
 #include "ControlGeneric.h"  // cController::GetRealDevice (0x004b7dd0)
 #include "WeaponsManager.h"   // cWeaponsManager::DoesRacerHaveAWeapon (0x490130) + g_weaponsManager @0x5544a4
@@ -232,17 +233,13 @@ void cRacerGhostCar::GhostLapChecker(int store)
         m_lap = m_frameCount % 3;
         if (m_lap == 0)
             m_lap = 3;
-        unsigned idx = m_writeIndex;
         cRacerGhostCar *ghost = gpRaceData->m_racers[m_raceIndex]->m_ghostCar;
-        if (idx < 18000) {
-            m_numRecords = idx;
-            sGhostRecord *rec = &m_records[idx];
-            rec->pos.x = m_samplePos.x;
-            rec->pos.y = m_samplePos.y;
-            rec->pos.z = m_samplePos.z;
+        if (m_writeIndex < 18000) {
+            m_numRecords = m_writeIndex;
+            m_records[m_writeIndex].pos = m_samplePos;
             m_records[m_writeIndex].dir = m_sampleDir;
             if (store == 1) {
-                memcpy(ghost->m_records, m_records, sizeof(m_records));
+                fmemcpy(ghost->m_records, m_records, sizeof(m_records));
                 ghost->m_numRecords = m_numRecords;
                 ghost->m_lap = m_lap;
             }

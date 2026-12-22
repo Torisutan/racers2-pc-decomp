@@ -1,1 +1,7 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["src/ai/CarAI.cpp", "lead-sib", null, "2026-12-22T00:51:31", "2026-12-22T03:21:31"]
+["src/car/LegoCar.cpp", "lead-sib", null, "2026-12-22T00:49:39", "2026-12-22T03:19:39"]
+["src/checkpoint/CheckPoint.cpp", "lead-sib", null, "2026-12-22T00:49:34", "2026-12-22T03:19:34"]
+["src/gamecontrol/GameControl.cpp", "lead-sib", null, "2026-12-22T00:49:47", "2026-12-22T03:19:47"]
+["src/lightning/Lightning.cpp", "lead-sib", null, "2026-12-22T00:49:43", "2026-12-22T03:19:43"]
+["src/racer/LegoRacer.cpp", "lead-sib", null, "2026-12-22T00:49:31", "2026-12-22T03:19:31"]

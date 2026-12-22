@@ -1967,12 +1967,12 @@ void cCarAIObject::StartSequenceInitiated()
         value = result.value - g_one52f2d0;
     }
     if (value < m_skill) {
-        random = cRandomWrapper::GetRandomWrapper();
+        cRandomWrapper *jitterRandom = cRandomWrapper::GetRandomWrapper();
         float jitter;
-        if (random->m_randomEnabled == 0) {
+        if (jitterRandom->m_randomEnabled == 0) {
             jitter = g_neg1_52f2d4;
         } else {
-            jitter = random->a0.GetScaledRand(2.0f) - g_one52f2d0;
+            jitter = jitterRandom->a0.GetScaledRand(2.0f) - g_one52f2d0;
         }
         m_stateTimer = g_startJitter532058 * jitter + base;
     } else {
