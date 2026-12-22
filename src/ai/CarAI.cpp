@@ -404,12 +404,12 @@ void cCarAIObject::BeginCutScene(Vector &from, Vector &to)
 void cCarAIObject::StandardProjectileUsage()
 {
     int numTargets = 0;
-    Matrix *m = m_mobile->GetRotationMat();
-    Vector dir(m->m[2], m->m[5], m->m[8]);
-    m = m_mobile->GetRotationMat();
-    Vector up(m->m[1], m->m[4], m->m[7]);
+    Vector to;
+    Vector dir;
+    m_mobile->GetRotationMat()->GetColumn(2, dir);
+    Vector up;
+    m_mobile->GetRotationMat()->GetColumn(1, up);
     cGeneralMobile *targets[8];
-    cGeneralMobile **next = targets;
     for (int i = 0; i < gpRaceData->m_numRacers; i++) {
         cGeneralMobile *mob = gpRaceData->m_racers[i]->m_mobile;
         Vector at = *mob->GetPosition();
@@ -419,43 +419,36 @@ void cCarAIObject::StandardProjectileUsage()
         if (racer->m_i64 != 4 && racer->m_i64 != 2)
             live = racer->m_i80;
         if (q == 0 && mob != m_mobile && live != 0) {
-            *next = mob;
-            next++;
-            numTargets++;
+            targets[numTargets++] = mob;
         }
     }
     if (numTargets != 0) {
-        m = m_mobile->GetRotationMat();
-        dir = Vector(m->m[2], m->m[5], m->m[8]);
+        m_mobile->GetRotationMat()->GetColumn(2, dir);
         dir.y = 0.0f;
         if (dir.GetLengthSquared() < 0.001f)
             dir = Vector(0.0f, 0.0f, 1.0f);
         else
             dir.Normalise();
         for (int j = 0; j < numTargets; j++) {
-            Vector to = *targets[j]->GetPosition();
-            Vector *me = m_mobile->GetPosition();
-            to.x = to.x - me->x;
-            to.y = to.y - me->y;
-            to.z = to.z - me->z;
+            to = *targets[j]->GetPosition();
+            to -= *m_mobile->GetPosition();
             if (to.GetLengthSquared() < 0.001f)
                 to = Vector(0.0f, 0.0f, 1.0f);
             else
                 to.Normalise();
-            float dot = dir.z * to.z + dir.x * to.x + dir.y * to.y;
+            float dot = to.Dot(dir);
             if (dot > 1.0f)
                 dot = 1.0f;
             else if (dot < -1.0f)
                 dot = -1.0f;
             if (dot > PickupMaxDotP) {
-                m_control.m_buttons[1] |= 8;
+                m_control.SetButton(8, 1);
                 m_weaponTimerBits = DAT_005320b4;
                 return;
             }
         }
     }
 }
-
 // cCarAIObject::DoWeaponUsage(cLegoWeapon *)  (OG 0x00458dc0, 0x78 bytes; PS2 0x00280620) -- when no weapon
 // use is pending (bit 3 of the button byte), dispatch on the held weapon's kind; the Use* helpers get
 // `m_skill > 0.6f`. Switch shape and case order from the PS2 twin.
@@ -954,6 +947,11 @@ static const sAIProfile AIProfiles[8] = {   // 0x005320d0
     { 0.6f, 0.9f, 0.8f, 0.8f, 0.8f },
 };
 
+static inline float GetProfileValue(const float &value)
+{
+    return value;
+}
+
 // cCarAIObject::ResetObject()  (OG 0x00455d80, 0x28f bytes; PS2 ResetObject__12cCarAIObjectFv 0x0027c6b0) --
 // vtable slot 20. Back to the start of the racing line with every timer, percept and control cleared; the
 // corner speed limit scales with the race difficulty, the personality comes from AIProfiles by racer slot,
@@ -968,8 +966,10 @@ void cCarAIObject::ResetObject()
         m_section = m_supervisor->m_sections[0];
         m_sectionNode = 0;
     }
-    const float halfSpeed = MaxCornerSpeed * 0.5f;
-    m_speedThreshold = halfSpeed * gpRaceData->m_difficulty + halfSpeed;
+    float halfSpeed = MaxCornerSpeed * 0.5f;
+    float speed = halfSpeed * gpRaceData->m_difficulty;
+    speed += halfSpeed;
+    m_speedThreshold = speed;
     m_state = 0;
     m_stateTimer = 10000.0f;
     m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);
@@ -1007,11 +1007,11 @@ void cCarAIObject::ResetObject()
         p->c = 0;
     }
     m_numTargets = 0;
-    m_f240 = AIProfiles[m_instanceIndex - 1].m_f240 * gpRaceData->m_difficulty;
-    m_targetDist = AIProfiles[m_instanceIndex - 1].m_targetDist;
-    m_f248 = AIProfiles[m_instanceIndex - 1].m_f248;
-    m_skill = AIProfiles[m_instanceIndex - 1].m_skill * gpRaceData->m_difficulty;
-    m_f250 = AIProfiles[m_instanceIndex - 1].m_f250;
+    m_f240 = GetProfileValue(AIProfiles[m_instanceIndex - 1].m_f240) * gpRaceData->m_difficulty;
+    m_targetDist = GetProfileValue(AIProfiles[m_instanceIndex - 1].m_targetDist);
+    m_f248 = GetProfileValue(AIProfiles[m_instanceIndex - 1].m_f248);
+    m_skill = GetProfileValue(AIProfiles[m_instanceIndex - 1].m_skill) * gpRaceData->m_difficulty;
+    m_f250 = GetProfileValue(AIProfiles[m_instanceIndex - 1].m_f250);
     m_control.m_axis[0] = 0;
     m_control.m_axis[1] = 0;
     m_control.SetButton(1, 0);
@@ -1022,7 +1022,6 @@ void cCarAIObject::ResetObject()
     m_pathOffsetStart = *pos;
     m_spawnOri = *m_mobile->GetQuaternion();
 }
-
 // cCarAIObject::DecideWhereToGo(float) (OG 0x00456a00, 0x852 bytes; PAL 0x0027d600).
 void cCarAIObject::DecideWhereToGo(float dt)
 {

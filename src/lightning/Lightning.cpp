@@ -126,8 +126,9 @@ void cLightningThread::UpdateBezier(int rebuild)
 {
     if (framesLeft == 0) {
         float t = 0.0f;
-        float step = 1.0f / (float)(init->pointCount - 1);
-        float inv = 1.0f / (float)interpolationFrames;
+        float inv, step;
+        step = 1.0f / (float)(init->pointCount - 1);
+        inv = 1.0f / (float)interpolationFrames;
         static Vector ControlPoints[8];
 
         float spread = init->spread;
@@ -142,24 +143,21 @@ void cLightningThread::UpdateBezier(int rebuild)
         Vector *next = bezier[curveIndex];
         Vector *prev = bezier[curveIndex ^ 1];
         if (rebuild == 1) {
-            for (int i = 0; i < init->pointCount; i++) {
+            for (int i = 0; i < init->pointCount; i++, prev++) {
                 GetBezierPoint(ControlPoints, 8, t, *prev);
                 t += step;
-                prev++;
             }
             prev = bezier[curveIndex ^ 1];
+            t = 0.0f;
         }
 
-        t = 0.0f;
-        for (int i = 0; i < init->pointCount; i++) {
+        for (int i = 0; i < init->pointCount; i++, next++, prev++) {
             GetBezierPoint(ControlPoints, 8, t, *next);
-            t += step;
             interpolated[i] = *prev;
             delta[i].x = inv * (next->x - prev->x);
             delta[i].y = 0.0f;
             delta[i].z = inv * (next->z - prev->z);
-            next++;
-            prev++;
+            t += step;
         }
         framesLeft = interpolationFrames;
     } else {
@@ -169,7 +167,6 @@ void cLightningThread::UpdateBezier(int rebuild)
         framesLeft--;
     }
 }
-
 // ---------------------------------------------------------------------------------------------
 #include "VertexBuffer.h"   // cVertexBuffer: Open/Close (1/2), GetVertexSize (11), GetVertexOffset (14), GetVectorOffset (15)
 

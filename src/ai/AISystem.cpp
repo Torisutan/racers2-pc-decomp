@@ -944,10 +944,8 @@ void cAISupervisor::AdvanceSection(cAISection *&sec, const Vector &a, Vector &di
 
     if (mode != 0) {
         links = sec->m_links;
-        n = 0;
-        while (links[n] != 0) {
-            n++;
-            if (n >= 8)
+        for (n = 0; n < 8; n++) {
+            if (links[n] == 0)
                 break;
         }
         if (n < 2) {
@@ -956,10 +954,8 @@ void cAISupervisor::AdvanceSection(cAISection *&sec, const Vector &a, Vector &di
         }
     } else {
         links = sec->m_links2;
-        n = 0;
-        while (links[n] != 0) {
-            n++;
-            if (n >= 8)
+        for (n = 0; n < 8; n++) {
+            if (links[n] == 0)
                 break;
         }
         if (n < 2) {
@@ -968,37 +964,24 @@ void cAISupervisor::AdvanceSection(cAISection *&sec, const Vector &a, Vector &di
         }
     }
 
-    // 8-float scratch pre-filled with -1.0f (the OG's `rep stosd` of 0xbf800000).
     float *score = m_scores;
     for (i = 0; i < 8; i++)
         score[i] = -1.0f;
 
-    if (mobile != 0) {
-        void *obj = GetAIObject(mobile);
-        if (obj != 0) {
-            cAISection *target = ((cAIObject *)obj)->m_section;
-            for (i = 0; i < 8; i++) {
-                if (links[i] != 0)
-                    score[i] = (float)RecurseDistToSection(
-                        m_sections[links[i] - 1], target, 0, 0);
-            }
-        }
-    } else {
+    if (mobile == 0) {
         for (i = 0; i < 8; i++) {
             if (links[i] != 0) {
                 cAISection *s = m_sections[links[i] - 1];
                 dir.Normalise();
-                float x, y, z;
+                Vector heading;
                 if (mode != 0) {
-                    x = s->m_nodes[0].dir.x;
-                    y = s->m_nodes[0].dir.y;
-                    z = s->m_nodes[0].dir.z;
+                    heading = s->m_nodes[0].dir;
                 } else {
-                    x = -s->m_nodes[7].dir.x;
-                    y =  s->m_nodes[7].dir.y;
-                    z = -s->m_nodes[7].dir.z;
+                    heading = s->m_nodes[7].dir;
+                    heading.x = -heading.x;
+                    heading.z = -heading.z;
                 }
-                float d = y * dir.y + z * dir.z + x * dir.x;
+                float d = heading.Dot(dir);
                 if (d < 0.0f)
                     d = 0.0f;
                 d = 1.0f - d;
@@ -1008,8 +991,8 @@ void cAISupervisor::AdvanceSection(cAISection *&sec, const Vector &a, Vector &di
                     d = 1.0f;
                 score[i] = d;
                 if (s->m_sA0 != 0 && found == 0) {
-                    score[i] = 10000.0f;
                     found = links[i];
+                    score[i] = 10000.0f;
                 }
             }
         }
@@ -1017,15 +1000,23 @@ void cAISupervisor::AdvanceSection(cAISection *&sec, const Vector &a, Vector &di
             sec = m_sections[found - 1];
             return;
         }
+    } else {
+        cAIObject *object = (cAIObject *)GetAIObject(mobile);
+        if (object != 0) {
+            cAISection *target = object->m_section;
+            for (i = 0; i < 8; i++) {
+                if (links[i] != 0)
+                    score[i] = (float)RecurseDistToSection(m_sections[links[i] - 1], target, 0, 0);
+            }
+        }
     }
 
-    // Min-scan: entries below zero are dead slots and are skipped.
-    float best = score[0];
-    int   win  = links[0];
+    float best = m_scores[0];
+    int win = links[0];
     for (i = 1; i < 8; i++) {
-        if (score[i] >= 0.0f && best > score[i]) {
-            win  = links[i];
-            best = score[i];
+        if (m_scores[i] >= 0.0f && best > m_scores[i]) {
+            win = links[i];
+            best = m_scores[i];
         }
     }
     sec = m_sections[win - 1];
