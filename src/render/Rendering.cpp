@@ -1546,28 +1546,24 @@ int  CmdLine_GetArgInt(char *arg);                         // 0x004b4b30 (src/pl
 // [inferred names] The last member of sScreenSize and two of its inlines. They stand here because one more member or
 // inline in Camera.h changes cLegoMechRacer::SetupFootsteps 0x00446790 or cLegoMiniFig::SetupLegodudeFootsteps 0x00450e70.
 struct sScreenSettings : sScreenSize {
+    // Expanded in PC 0x004ac130: the ten stores, then the pointer or 0 goes to g_screenSize. PS2 has them too.
+    sScreenSettings()
+    {
+        m_unknown10 = 0;
+        ditherEnable = 1;
+        antiAliasing = 0;
+        writeOnlyVBs = 1;
+        largeVertexStorage = 1;
+        hardwareTransformAndLighting = 1;
+        nVidia = 0;
+        vSync = 1;
+        tripleBuffer = 0;
+        adapter = 0;
+    }
     int adapter;            // +0x38  the adapter asked for on the command line
 };
 typedef char _chk_sScreenSettings_size[(sizeof(sScreenSettings) == 0x3c) ? 1 : -1];   // PC and PS2 allocate 0x3c
 
-// The ten stores follow the allocation in PC 0x004ac1da and on PS2.
-static inline sScreenSettings *CreateScreenSettings()
-{
-    sScreenSettings *settings = new sScreenSettings;
-    if (settings != 0) {
-        settings->m_unknown10 = 0;
-        settings->ditherEnable = 1;
-        settings->antiAliasing = 0;
-        settings->writeOnlyVBs = 1;
-        settings->largeVertexStorage = 1;
-        settings->hardwareTransformAndLighting = 1;
-        settings->nVidia = 0;
-        settings->vSync = 1;
-        settings->tripleBuffer = 0;
-        settings->adapter = 0;
-    }
-    return settings;
-}
 
 // Expanded three times in PC 0x004ac130 with one load of the pointer; PS2 repeats it too.
 static inline void SetScreenMode(sScreenSize *settings, int width, int height, int depth, int fullScreen)
@@ -1581,8 +1577,8 @@ static inline void SetScreenMode(sScreenSize *settings, int width, int height, i
 
 // cPS2Renderer::Initialise() -- PC 0x004ac130, renderer vtable slot 0; PS2 0x00224d00 (LR2.MAP). The screen settings are
 // shared with the PS2 twin, the Direct3D 8 part is PC-only, so its member names are [inferred].
-// Not matched (82 %): retail leaves through one shared `return 0` block, this build repeats it; the stack slots of
-// width, height, bpp and hz differ.
+// Not matched (93.5 %, 880 of 880 instructions): only the stack slots of height and hz are exchanged. This compiler
+// places the four by name, not by declaration order; the names here are [inferred].
 int cPS2Renderer::Initialise()
 {
     sAppGraphicsSettings settings = cApplication::GetApp()->GetGraphicsSettings();
@@ -1597,7 +1593,7 @@ int cPS2Renderer::Initialise()
     GlobalMemoryStatus(&memory);
     field_81c = memory.dwTotalPhys;
 
-    g_screenSize = CreateScreenSettings();
+    g_screenSize = new sScreenSettings;
     strcpy(DAT_0067a4ac, cApplication::GetApp()->GetAppName());
 
     if (CmdLine_HasArg("/width"))
@@ -1618,8 +1614,7 @@ int cPS2Renderer::Initialise()
         windowed = 1;
     else
         windowed = CmdLine_HasArg("/windowed");
-    int fullScreen = windowed == 0;
-    SetScreenMode(g_screenSize, width, height, bpp, fullScreen);
+    SetScreenMode(g_screenSize, width, height, bpp, windowed == 0);
     ((sScreenSettings *)g_screenSize)->adapter = deviceOrdinal;
     if (CmdLine_HasArg("/options"))
         cApplication::GetApp()->RenderingOptions();
@@ -1632,11 +1627,7 @@ int cPS2Renderer::Initialise()
     FPUSetLowPrecisionMode();
 
     pD3D = Direct3DCreate8(D3D_SDK_VERSION);
-    if (pD3D == 0)
-        return 0;
-    if (EnumerateAdapters() == 0)
-        return 0;
-    if (adapterCount < 1)
+    if (pD3D == 0 || EnumerateAdapters() == 0 || adapterCount < 1)
         return 0;
 
     // The first adapter with hardware transform and lighting, unless the command line names one.
@@ -1675,14 +1666,10 @@ int cPS2Renderer::Initialise()
         }
     }
 
-    if (pCurObject->caps.DevCaps & D3DDEVCAPS_HWTRANSFORMANDLIGHT) {
-        if (g_screenSize->hardwareTransformAndLighting == 1) {
-            field_7f0 = D3DCREATE_HARDWARE_VERTEXPROCESSING;
-            if (pCurObject->caps.DevCaps & D3DDEVCAPS_PUREDEVICE)
-                field_7f0 = D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_PUREDEVICE;
-        } else {
-            field_7f0 = D3DCREATE_SOFTWARE_VERTEXPROCESSING;
-        }
+    if ((pCurObject->caps.DevCaps & D3DDEVCAPS_HWTRANSFORMANDLIGHT) && g_screenSize->hardwareTransformAndLighting == 1) {
+        field_7f0 = D3DCREATE_HARDWARE_VERTEXPROCESSING;
+        if (pCurObject->caps.DevCaps & D3DDEVCAPS_PUREDEVICE)
+            field_7f0 = D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_PUREDEVICE;
     } else {
         field_7f0 = D3DCREATE_SOFTWARE_VERTEXPROCESSING;
     }
@@ -1694,10 +1681,10 @@ int cPS2Renderer::Initialise()
     presentParameters.EnableAutoDepthStencil = TRUE;
     presentParameters.hDeviceWindow = DAT_0067a4a4;
     presentParameters.SwapEffect = D3DSWAPEFFECT_DISCARD;
-    presentParameters.BackBufferFormat = displayMode.Format;
     presentParameters.MultiSampleType = D3DMULTISAMPLE_NONE;
     presentParameters.BackBufferWidth = displayMode.Width;
     presentParameters.BackBufferHeight = displayMode.Height;
+    presentParameters.BackBufferFormat = displayMode.Format;
     ChooseDepthFormat();
 
     if (windowed == 1) {
@@ -1737,7 +1724,7 @@ int cPS2Renderer::Initialise()
             g_hr = pD3D->CreateDevice(pCurObject->adapter, D3DDEVTYPE_HAL, DAT_0067a4a4, field_7f0, &presentParameters, &pDevice);
             if (g_hr != D3D_OK)
                 return 0;
-            SetScreenMode(g_screenSize, displayMode.Width, displayMode.Height, bpp, fullScreen);
+            SetScreenMode(g_screenSize, displayMode.Width, displayMode.Height, bpp, windowed == 0);
         }
     }
 
@@ -1774,12 +1761,12 @@ int cPS2Renderer::Initialise()
     stageTexPool[0] = LoadTexture(DAT_553888, 0, -1, 0, 1);
     CreateTexture(BITMAP_TYPE_1, stageTexPool[0], 4, 4, 1, hasAlpha, 0);
     unsigned char pixels[4 * 4 * 4];
+    bitmap.m_unk10 = 1;
     bitmap.m_numColours = 0;
-    bitmap.buf4 = pixels;
     bitmap.m_width = 4;
     bitmap.m_height = 4;
     bitmap.bitsPerPixel = 32;
-    bitmap.m_unk10 = 1;
+    bitmap.buf4 = pixels;
     fmemset(pixels, -1, sizeof(pixels));
     ((cPS2Texture *)GetTexture(stageTexPool[0]))->UploadBitmap((cTGABitmap &)bitmap);
 
