@@ -331,18 +331,18 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
     m_animStep = step;
     m_animWrap = (spin << 0x10) - 1;
     m_texHandle = count;
-    m_1c0 = 0;
-    m_1c8 = 0;
-    m_1d0 = 0;
+    m_age = 0;
+    m_nextPuff = 0;
+    m_time = 0;
     if (step != 0) {
-        m_1cc = 50.0f;
-        m_1d4 = -1;
-        m_1c4 = (float)cAtomPhysics::PhysicsFPS * g_20_531894;
+        m_puffInterval = 50.0f;
+        m_colour = 0xffffffff;
+        m_lifetime = (float)cAtomPhysics::PhysicsFPS * g_20_531894;
         m_sound->StartSound();   // cSoundEffect slot 13 (+0x34)
     } else {
-        m_1cc = 10.0f;
-        m_1d4 = 0xffff8000;
-        m_1c4 = (float)cAtomPhysics::PhysicsFPS * g_ten52f3e4;
+        m_puffInterval = 10.0f;
+        m_colour = 0xffff8000;
+        m_lifetime = (float)cAtomPhysics::PhysicsFPS * g_ten52f3e4;
     }
 
     float azim = CriticalRand(g_pi532d3c + g_pi532d3c);
@@ -1059,4 +1059,83 @@ void cBoulderObject::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &c
 void cBoulderObject::RenderDirectly(void *ctx)
 {
     m_renderObject->m_model->RenderDirectly(*m_renderObject);
+}
+
+// [inferred] All four channels of a colour scaled by an 8-bit fraction, in the order of cBGRA::operator*=.
+static inline void ScaleColour(cBGRA &colour, unsigned int scale)
+{
+    colour.r = (unsigned char)((colour.r * scale) >> 8);
+    colour.g = (unsigned char)((colour.g * scale) >> 8);
+    colour.b = (unsigned char)((colour.b * scale) >> 8);
+    colour.a = (unsigned char)((colour.a * scale) >> 8);
+}
+
+// cExplosionSmokingDebris::Update()  (OG 0x004721b0, 0x2d2; PS2 0x002ed460, slot 1) -- until the debris hits the ground, leave
+// a particle for every half unit it moves (textured) or every m_puffInterval. Fade the boulder over the last sixty steps and
+// each particle in and out over its thirty.
+int cExplosionSmokingDebris::Update()
+{
+    if (m_debris->m_hitGround == 0) {
+        if (m_animStep != 0) {
+            Vector here = *m_debris->GetPosition();
+            float dx = here.x - m_pos.x;
+            float dy = here.y - m_pos.y;
+            float dz = here.z - m_pos.z;
+            if (dz * dz + dy * dy + dx * dx > 0.25f) {
+                GetNewParticle();
+                m_pos = *m_debris->GetPosition();
+            }
+        } else {
+            m_time += cAtomPhysics::PhysicsDeltaMS;
+            while (m_time > m_nextPuff) {
+                GetNewParticle();
+                m_nextPuff += m_puffInterval;
+            }
+        }
+    }
+
+    float age = m_age + 1.0f;
+    m_age = age;
+    if (age >= m_lifetime) {
+        for (int i = 0; i < 110; i++) {
+            if (particles[i] != 0) {
+                gParticleManager.FreeParticle(particles[i]);
+                particles[i] = 0;
+            }
+        }
+        ToggleDebrisObject(0);
+        return 0;
+    }
+
+    float fadeStart = m_lifetime - 60.0f;
+    if (age > fadeStart)
+        m_debris->m_fadeAmount = (age - fadeStart) * (1.0f / 60.0f);
+
+    for (int i = 0; i < 110; i++) {
+        cParticle *p = particles[i];
+        if (p != 0) {
+            if (++p->m_age >= 30) {
+                gParticleManager.FreeParticle(particles[i]);
+                particles[i] = 0;
+            } else {
+                if (m_animStep == 0) {
+                    p->m_pos += p->m_vel;
+                    p->m_vel.y -= 0.001f;
+                } else {
+                    p->m_frame = (p->m_frame + p->m_visible) & m_animWrap;
+                }
+                int fade;
+                if (p->m_age < 3)
+                    fade = (p->m_age * ((256 / 3) << 8)) >> 8;
+                else if (p->m_age < 15)
+                    fade = 256;
+                else
+                    fade = 256 - (((p->m_age - 15) * ((256 / 15) << 8)) >> 8);
+                cBGRA colour = m_colour;
+                ScaleColour(colour, (p->m_live * fade) >> 8);
+                p->m_tint = colour;
+            }
+        }
+    }
+    return 1;
 }

@@ -333,7 +333,10 @@ inline cInputDevice *cLegoRacer::GetForceFeedbackDevice()
     cInputDevice *device = (cInputDevice *)controller->GetRealDevice();
     if (device == 0)
         return 0;
-    return device->IsAForceFeedbackDevice() ? device : 0;
+    if (device->IsAForceFeedbackDevice())
+        return device;
+    else
+        return 0;
 }
 
 #include <stddef.h>   // offsetof (layout guards)

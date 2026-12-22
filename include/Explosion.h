@@ -314,12 +314,12 @@ typedef char _chk_cBoulderObject[(sizeof(cBoulderObject) == 0x188) ? 1 : -1];
 struct cExplosionSmokingDebris : cExplosionRenderer {
     cParticle *particles[110];  // +0x08 .. +0x1c0
     // Burst state, names [inferred] from Initiate (0x004725d0) / RenderDirectly / SetupParticleTexture.
-    int    m_1c0;          // +0x1c0  Initiate: 0
-    float  m_1c4;          // +0x1c4  Initiate: PhysicsFPS * 20 (or * 10)
-    int    m_1c8;          // +0x1c8  Initiate: 0
-    float  m_1cc;          // +0x1cc  Initiate: 50.0f (or 10.0f)
-    int    m_1d0;          // +0x1d0  Initiate: 0
-    int    m_1d4;          // +0x1d4  Initiate: -1 (or 0xffff8000)
+    float  m_age;          // +0x1c0  physics steps since Initiate; Update 0x004721b0 ends the burst at m_lifetime
+    float  m_lifetime;     // +0x1c4  Initiate: PhysicsFPS * 20 (or * 10)
+    float  m_nextPuff;     // +0x1c8  Initiate: 0; Update makes a particle each time m_time passes it
+    float  m_puffInterval; // +0x1cc  Initiate: 50.0f (or 10.0f)
+    float  m_time;         // +0x1d0  milliseconds since Initiate
+    cBGRA  m_colour;       // +0x1d4  Initiate: -1 (or 0xffff8000)
     int    m_1d8;          // +0x1d8  Initiate: 0
     int    m_animStep;     // +0x1dc  16.16 step (0 = no textured particles; RenderDirectly/SetupParticleTexture test it)
     int    m_animWrap;     // +0x1e0  (spin << 16) - 1

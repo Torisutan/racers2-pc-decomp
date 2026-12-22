@@ -103,6 +103,26 @@ def move(src_rel, dst_rel):
             os.replace(src + ext, dst + ext)
 
 
+def drop_identical_copy(retired_rel, live_rel):
+    """fetch_repos.py rebuilds the live golden when another checkout re-promotes the row, but the registry entry and
+    the _retired copy stay (owner OK 22.12.2026). When every live file equals its retired one, drop the retired
+    duplicate and return True. Any difference or missing sidecar: False, and move() refuses."""
+    pairs = []
+    for ext in ('', '.bytes'):
+        old, live = (os.path.join(ROOT, r) + ext for r in (retired_rel, live_rel))
+        if ext and not os.path.exists(old) and not os.path.exists(live):
+            continue
+        if not (os.path.exists(old) and os.path.exists(live)):
+            return False
+        with open(old, 'rb') as f, open(live, 'rb') as g:
+            if f.read() != g.read():
+                return False
+        pairs.append(old)
+    for old in pairs:
+        os.remove(old)
+    return True
+
+
 def cmd_retire(a):
     key, row = find_row(a.pc)
     state = row.get('state')
@@ -140,7 +160,8 @@ def cmd_restore(a):
     if k not in reg:
         raise SystemExit('REFUSED: %s has no retired golden' % key)
     e = reg.pop(k)
-    move(e['retired_to'], e['golden'])
+    if not drop_identical_copy(e['retired_to'], e['golden']):
+        move(e['retired_to'], e['golden'])
     save_registry(reg)
     print('RESTORED %s (the gate checks it again; re-promote via match-record BYTE-OK + ledger-set DONE)'
           % e['golden'])

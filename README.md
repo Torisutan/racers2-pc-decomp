@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **64.7 %** of game code bytes `###################...........`  
+Byte-identical: **64.8 %** of game code bytes `###################...........`  
 Byte-identical: **83.1 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,994 (83.1 %) | 683,737 (64.7 %) |
+| Byte-identical with the original | 5,995 (83.1 %) | 684,459 (64.8 %) |
 | Reimplemented, accepted near-match | 64 | 49,775 |
 | Written, not yet byte-identical | 118 | 132,060 |
-| Not yet written | 1,039 | 191,054 |
+| Not yet written | 1,038 | 190,332 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -139,7 +139,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/events/ScriptActor.cpp` | 25/25 | 100.0 % |
 | `src/events/ScriptedEventList.cpp` | 45/48 | 84.1 % |
 | `src/events2/ScriptedEvents.cpp` | 56/56 | 100.0 % |
-| `src/explosion/ExplosionEffects.cpp` | 29/36 | 47.9 % |
+| `src/explosion/ExplosionEffects.cpp` | 30/37 | 52.6 % |
 | `src/explosion/ExplosionManager.cpp` | 27/29 | 46.5 % |
 | `src/file/FileSupport.cpp` | 22/22 | 100.0 % |
 | `src/file/FileSupportGeneric.cpp` | 28/30 | 96.4 % |
