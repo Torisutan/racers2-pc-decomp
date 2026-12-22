@@ -15,6 +15,8 @@
 #include "Random.h"
 #include "TerrainOcclusion.h"   // cOcclusionDeterminer
 #include "ReverbArea.h"         // cReverbAreaManager::IsOutsideAllAreas
+#include "MobilePhysics.h"      // cAtomPhysics
+#include "SoundEffect.h"        // cSoundEffect::StartSound
 #include "GameControl.h"        // gTheGameManager
 
 // PC 0x0046d2d0, PAL 0x002f3990. The two draw groups share a vertex buffer.
@@ -133,6 +135,139 @@ void *cRegisterWorldRain::MakeGameObj(int type, void *pInit)
     return new cWorldRainManager((sInitRain *)pInit);
 }
 
+
+// cWorldRain::Update()  (OG 0x0046c360, 0x765; PS2 0x002f2400) -- fade the rain in or out as the camera leaves or enters a
+// shelter, change the wind now and then, move the drops and keep them within 10 units of the origin, and run the drops on
+// the lens and the thunder.
+// OPEN: retail calls Vector::Dot 0x00431ef0 inside move.GetLength(), ours expands it.
+int cWorldRain::Update()
+{
+    Vector move;
+    int splash = 0;
+    Vector high = origin;
+    Vector low = origin;
+
+    if (cOcclusionDeterminer::pOcclusionDeter != 0)
+        outside = cOcclusionDeterminer::pOcclusionDeter->m_underground != 1;
+    if (outside == 1)
+        outside = ((cReverbAreaManager *)gTheGameManager.m_reverbAreaMgr)->IsOutsideAllAreas(camera);
+    if (outside == 1) {
+        if (intensity < 1.0f)
+            intensity += cAtomPhysics::Physics30FPSRatio * (1.0f / 120.0f);
+        if (intensity > 1.0f)
+            intensity = 1.0f;
+    } else {
+        if (intensity > 0.0f)
+            intensity -= cAtomPhysics::Physics30FPSRatio * (1.0f / 15.0f);
+        if (intensity < 0.0f)
+            intensity = 0.0f;
+    }
+
+    high.x += 10.0f;
+    high.y += 10.0f;
+    high.z += 10.0f;
+    low.x -= 10.0f;
+    low.y -= 10.0f;
+    low.z -= 10.0f;
+
+    if (windTimer == -300) {
+        if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() > 0.995f) {
+            windStep = Vector((cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 0.15f, -0.3f, (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 0.15f);
+            windStep -= wind;
+            windTimer = 400;
+            windStep *= 0.0025f;
+        }
+    } else {
+        windTimer--;
+        if (windTimer > 0)
+            wind += windStep;
+    }
+
+    Vector *drop = dropPositions;
+    for (int i = 0; i < dropCount; i++, drop++) {
+        if (drop->x > high.x)
+            drop->x -= 20.0f;
+        else if (drop->x < low.x)
+            drop->x += 20.0f;
+        if (drop->y > high.y)
+            drop->y -= 20.0f;
+        else if (drop->y < low.y)
+            drop->y += 20.0f;
+        if (drop->z > high.z)
+            drop->z -= 20.0f;
+        else if (drop->z < low.z)
+            drop->z += 20.0f;
+        *drop += wind;
+    }
+
+    if (camera != 0) {
+        move = *camera->GetPosition();
+        move -= cameraPosition;
+        cameraPosition = *camera->GetPosition();
+        cameraSpeed = move.GetLength();
+        Matrix rotation = *camera->GetRotationMat();
+        Vector forward;
+        rotation.GetColumn(2, forward);
+        if (cameraSpeed > 0.005f) {
+            if (forward.Dot(move) > 0.0f) {
+                float chance = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+                if (chance > 1.0f - (cameraSpeed < 1.0f ? cameraSpeed : 1.0f) * 0.5f)
+                    splash = 1;
+            }
+        } else if (forward.Dot(wind) < 0.0f) {
+            if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() > 0.95f)
+                splash = 1;
+        }
+    }
+
+    for (int j = 0; j < ScreenDropCount; j++) {
+        if (drops[j].visible == 1) {
+            if (drops[j].age++ >= 30) {
+                drops[j].targetSpeed = FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 8.0f) + 2;
+                drops[j].age = 0;
+            }
+            if (drops[j].speed < drops[j].targetSpeed)
+                drops[j].speed++;
+            else if (drops[j].speed > drops[j].targetSpeed)
+                drops[j].speed--;
+            sPoint fall(0.0f, drops[j].speed * 0.000125f);
+            sPoint position = drops[j].overlay1->props.corner[0];
+            sPoint slide((position.x - 0.5f) * (cameraSpeed * 0.012f), (position.y + 1.0f) * (cameraSpeed * 0.005f) + fall.y);
+            drops[j].overlay1->MovePosition(slide);
+            drops[j].overlay2->MovePosition(slide);
+            if (--drops[j].life <= 0)
+                drops[j].visible = 0;
+        } else if (splash == 1) {
+            splash = 0;
+            if (outside == 1) {
+                drops[j].Regenerate(aspect);
+                drops[j].visible = 1;
+            }
+        }
+        cBGRA colour;
+        colour.a = drops[j].life;
+        colour.b = drops[j].life;
+        colour.g = drops[j].life;
+        colour.r = drops[j].life;
+        drops[j].overlay1->SetColour(colour);
+        drops[j].overlay2->SetColour(colour);
+    }
+
+    thunderTimer--;
+    if (thunderTimer < -120 && outside == 1)
+        thunderTimer = FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * cAtomPhysics::PhysicsFPS * 30.0f);
+    if (thunderTimer == 0) {
+        flashEnabled = FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat());
+        thunder[flashEnabled]->StartSound();
+        if (flashEnabled == 1) {
+            if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 4.0f <= 2.5f)
+                flashEnabled = 0;
+        }
+    }
+    if (thunderTimer == -120)
+        thunder[2]->StartSound();
+    return 1;
+}
 
 // PC 0x0046cad0, PAL 0x002f3190.
 void cWorldRain::Render()

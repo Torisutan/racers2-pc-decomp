@@ -9,6 +9,7 @@
 struct cCamera;
 struct cOverlay;
 struct cRenderGroup;
+struct cSoundEffect;
 struct Vector;
 
 struct sInitRain : sInitCObject {
@@ -56,7 +57,11 @@ struct cWorldRain : cEffectRenderer {
     int dropTexture1;                    // +0x10, raindrop1.tga
     int dropTexture2;                    // +0x14, raindrop2.tga
     Vector origin;                       // +0x18
-    char pad24[0x50 - 0x24];
+    Vector cameraPosition;               // +0x24, the camera at the last update
+    Vector wind;                         // +0x30, how far every drop moves in one update
+    Vector windStep;                     // +0x3c, the change of the wind in one update
+    int windTimer;                       // +0x48, updates left of the change; -300 = a new one may start
+    float cameraSpeed;                   // +0x4c, distance the camera moved in the last update
     cScreenRain drops[ScreenDropCount];  // +0x50
     Vector *dropPositions;               // +0x3d0
     int dropCount;                       // +0x3d4
@@ -65,11 +70,11 @@ struct cWorldRain : cEffectRenderer {
     cRenderGroup *secondaryGroup;           // +0x3e0
     int thunderTimer;                    // +0x3e4
     int flashEnabled;                    // +0x3e8
-    char pad3ec[0x3f8 - 0x3ec];
+    cSoundEffect *thunder[3];            // +0x3ec, one is picked by flashEnabled; the last starts 120 updates later
     int outside;                         // +0x3f8
     char pad3fc[0x404 - 0x3fc];
     float intensity;                     // +0x404
-    char pad408[0x40c - 0x408];
+    float aspect;                        // +0x408, passed to cScreenRain::Regenerate
 };
 
 struct cWorldRainManager : cObject {

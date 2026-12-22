@@ -29,8 +29,8 @@ Byte-identical: **83.4 %** of game functions `#########################.....`
 |---|---:|---:|
 | Byte-identical with the original | 6,014 (83.4 %) | 692,151 (65.5 %) |
 | Reimplemented, accepted near-match | 76 | 56,394 |
-| Written, not yet byte-identical | 121 | 139,724 |
-| Not yet written | 1,004 | 168,357 |
+| Written, not yet byte-identical | 122 | 141,617 |
+| Not yet written | 1,003 | 166,464 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -240,7 +240,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 50/52 | 90.8 % |
 | `src/racer/LegoRacer.cpp` | 50/52 | 63.6 % |
-| `src/rain/Rain.cpp` | 12/14 | 61.2 % |
+| `src/rain/Rain.cpp` | 12/15 | 30.3 % |
 | `src/random/Random.cpp` | 6/6 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 7/8 | 54.7 % |
 | `src/render/AVIVideoFile.cpp` | 4/4 | 100.0 % |
