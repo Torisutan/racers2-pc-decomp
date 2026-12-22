@@ -429,7 +429,7 @@ Matrix &Matrix::operator+=(const Matrix &o)
 // vectors the axis is (0,1,0) x from, or (1,0,0) x from when that is too short.
 void Quaternion::CreateReorientationQuat(const Vector &from, const Vector &to)
 {
-    float d = from.x * to.x + from.y * to.y + from.z * to.z;
+    float d = from.y * to.y + (from.z * to.z + from.x * to.x);   // PS2 multiplies the y pair first
     float c = (d + 1.0f) * 0.5f;
     float cosHalf = (float)sqrt(c);
     float sinHalf = (float)sqrt(1.0f - c);
@@ -462,11 +462,14 @@ Matrix &Matrix::Invert(Matrix &src)
         invDet = 1.0f / det;
     int next[5] = { 0, 1, 2, 0, 1 };
     for (unsigned int i = 0; i < 3; i++) {
-        int a = next[i + 1] * 3;
-        int b = next[i + 2] * 3;
+        int a = next[i + 1];
+        int b = next[i + 2];
         for (unsigned int j = 0; j < 3; j++) {
-            m[j * 3 + i] = src.m[a + next[j + 1]] * src.m[b + next[j + 2]]
-                         - src.m[a + next[j + 2]] * src.m[b + next[j + 1]];
+            int c = next[j + 1];
+            int d = next[j + 2];
+            float left = src.m[a * 3 + c] * src.m[b * 3 + d];
+            float right = src.m[a * 3 + d] * src.m[b * 3 + c];
+            m[j * 3 + i] = left - right;
             m[j * 3 + i] *= invDet;
         }
     }
