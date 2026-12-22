@@ -109,10 +109,11 @@ static inline void SetNormalSide(cCollisionInfo &contact, const Vector &centre)
 }
 
 // PC 0x004f97f0, PAL 0x00262280. Append primitive and mesh contacts for one sphere.
-// Not matched (70.3 %): one record array still keeps its constructor loop, which retail drops, and retail calls the last Dot.
+// Not matched (72.8 %): one record array still keeps its constructor loop, which retail drops, and retail calls the last Dot.
 int scShape::Intersect(scSphere &sphere)
 {
     int hit = 0;
+    int i;
     if (m_numSpheres) {
         scSphere *item = m_spheres;
         scSphere *end = item + m_numSpheres;
@@ -143,7 +144,7 @@ int scShape::Intersect(scSphere &sphere)
                 int firstContact = count;
                 if (coll.planeCount) {
                     int visited = 0;
-                    for (int i = 0; visited < coll.planeCount && i < 16; ++i) {
+                    for (i = 0; visited < coll.planeCount && i < 16; ++i) {
                         if ((int)coll.planes[i] > 16) {
                             contacts[count] = coll.planeRecords[i];
                             SetNormalSide(contacts[count], sphere.centre);
@@ -154,7 +155,7 @@ int scShape::Intersect(scSphere &sphere)
                 }
                 if (coll.pointCount) {
                     int visited = 0;
-                    for (int i = 0; visited < coll.pointCount && i < 32; ++i) {
+                    for (i = 0; visited < coll.pointCount && i < 32; ++i) {
                         if ((int)coll.points[i] > 32) {
                             contacts[count] = coll.pointRecords[i];
                             SetNormalSide(contacts[count], sphere.centre);
@@ -165,7 +166,7 @@ int scShape::Intersect(scSphere &sphere)
                 }
                 if (coll.edgeCount) {
                     int visited = 0;
-                    for (int i = 0; visited < coll.edgeCount && i < 32; ++i) {
+                    for (i = 0; visited < coll.edgeCount && i < 32; ++i) {
                         if ((int)coll.edges[i].v0 > 32) {
                             if (coll.edges[i].ComputeDepthAndNormal(coll.box, &coll.edgeRecords[i])) {
                                 contacts[count] = coll.edgeRecords[i];
