@@ -214,295 +214,152 @@ void cSpline::AddStartVertices(int &idx) const
     AddVerticesForCrossSection(idx, pos, dir, m_sections[0].b);
 }
 
-// ================================================================================================
-// cSpline::MakeModel(cModel*)  --  OG 0x004d2670, extent 0x614 (1556 B, 501 instructions), the body
-// ends ret 4 at 0x004d2c81 and lands on the 0x90 pad at 0x004d2c84.
-//
-// NAME: ORACLE-ATTESTED, not inferred. LR2.MAP 13983 reads
-//     0021BFB0 00000868 .text cSpline::MakeModel(cModel*) (Splines.cpp)
-// which is a direct join (this compiland owns the row; the two statics below are in the same MAP
-// block). The MAP size 0x868 is the PS2 extent and is NOT the PC extent -- the PC extent is the
-// measured 0x614 (coordinator-verified; tools/function_census.json's 1600 is wrong).
-//
-// SIGNATURE (retail-proven): void __thiscall, one stack arg, ret 4. The arg is DEREFERENCED
-// unconditionally (no null check anywhere), and there is exactly ONE epilogue with TWO entries: the
-// +0x60 guard enters it at pop edi (0x004d2c7d) so the early-out does not pop the ebx/esi that are
-// pushed AFTER the guard.
-//
-// WHAT IT BUILDS: an MDL1 cModel with one cDetailLevel holding two cRenderGroups. Group 0 is the
-// line-strip geometry (0x20-stride section records from cSpline+0x58, n or n-1 of them), group 1 is
-// the per-section "resource" geometry with one vertex written per spline section.
-// ================================================================================================
-
-#include "Maths.h"                   // Vector -- the 3-float value class the resource loop sums (spine header)
-#include "ArrayConstruct.h" // ArrayConstruct 0x00401020 -- the array-new element ctor iterator
-#include "FMemcpy.h"         // fmemcpy -- the 0x18/0x04-byte index copies the OG inlines as rep movsd/movsb
-
-void *operator new[](unsigned int size);      // engine array op-new (aliases 0x004a4190, DONE in
-                                              //   src/memory/Memory.cpp, backend pack)
-void *operator new(unsigned int size);        // the SAME engine allocator, scalar form (0x004a4190).
-                                              //   AISystem.cpp:796 calls it the same way for the
-                                              //   sibling 0x14-byte detail-level block.
-void cDetailLevelCtor(void *self);            // 0x004a8ec0 -- the cSplDetailLevel element ctor,
-                                              //   spelled as a free function so it can be passed to
-                                              //   ArrayConstruct. Same symbol and spelling as
-                                              //   src/ai/AISystem.cpp:716 (same address).
-                                              //   src/ai/AISystem.cpp:704, defined in
-                                              //   src/data/PoolConstants.cpp:187. The ROLE is
-                                              //   oracle-attested: the PS2 twin stores
-                                              //   MAX_RADIUS__6cModel into cModel+0x08 here.
-#include "Renderer.h"                          // cRenderer::CreateVertexBuffer/CreatePrimitiveBuffer + gpRenderer 0x00549dfc
-class cModel;                                 // forward decl ONLY -- see MANGLING note below.
-                                              //   include/Models.h must NOT be included here: it
-                                              //   declares cModel as a STRUCT, which would mangle the
-                                              //   parameter as PAUcModel and mint a different label.
-
-// The material-index / texture-index pair this compiland keeps as class statics. LR2.MAP attests BOTH
-// names and both sizes: 23190 cSpline::MaterialIndex (.sbss, size 2) and 23191 cSpline::BitMapNum
-// (.sbss, size 2); their PC addresses are 0x0067b798 and 0x0067b7c4 (read straight out of the image at
-// 0x004d2725 / 0x004d2750 / 0x004d2a1a / 0x004d2688-0x004d2692).
-void LoadSplineMaterial(short &materialIndex, short &bitMapNum);   // 0x004d18c0, LR2.MAP 9322
-                                                                   //   LoadSplineMaterial(short&,short&)
-                                                                   //   -- __cdecl, caller pops (the
-                                                                   //   add esp,0Ch at 0x004d26b0
-                                                                   //   also cleans the new[] push)
-
+#include "Maths.h"
 #include "RenderGroup.h"
-// Existing PC-outlined writer, 0x4b5fd0; identity remains shared with AISystem.cpp.
-// This declaration preserves the unresolved helper until its owner is migrated.
-struct cSplTexStage { void Fn4b5fd0(unsigned a, int b, int c, int d); };
-
-struct cSplDetailLevel {                           // sizeof 0x14 (include/Models.h documents
-    cSplDetailLevel();                             //   groupCount@+8, groupRecs@+0x10, stride 0x14).
-                                                   //   ctor 0x004a8ec0 (ledger: cDetailLevel::cDetailLevel,
-                                                   //   DONE). NO destructor -- which is why the OG's block
-                                                   //   has NO cookie and the result is the raw pointer.
-    int                f00;                        // +0x00   written 1 here [meaning TODO]
-    char               pad04[4];
-    int                groupCount;                 // +0x08   written 2 here (mov [eax+8],2 @004d26da)
-    char               pad0c[4];                   // +0x0c
-    cRenderGroup   *groups;                     // +0x10   sizeof -> 0x14 (push 14h @004d26be)
-};
-
-struct cSplModel {                                 // the part of cModel this method writes
-    int                 magic;                     // +0x00   0x314c444d = MDL1 (bytes 4d 44 4c 31),
-                                                   //         which OVERWRITES the caller's MDL2
-    char                pad04[4];
-    float               radius;                    // +0x08   10000.0f
-    cSplDetailLevel    *detail;                    // +0x0c   mov [esi+0Ch],eax @004d26cc
-    char                pad10[0x10];
-    int                 detailCount;               // +0x20   1
-};
-
-// cSplSection (0x20-byte section record, cSpline::m_sections) lives in include/Spline.h.
-
-// --- renderer / resource vtable views -------------------------------------------------------------
-// Index buffer handed back by renderer slot +0x100. Same shape as AISystem's cAIIndexBuffer: Lock
-// reports success as 1, Unlock takes two flags, and +0x14 is a WRITE CURSOR (read, copied into, then
-// advanced). The cursor is reached by BYTE OFFSET only -- a data member would sit at +0x04 behind the
-// vptr.
-struct cSplIndexBuffer {
-    virtual void v00();
-    int  Lock(int a, int b, int c);                // +0x04   THREE args  (0, count, 1) at 0x004d2879
-    void Unlock(int a, int b);                     // +0x08   TWO args    (1, 1)     at 0x004d2a14
-};
-
-// Group 1's vertex buffer is the real cVertexBuffer (VertexBuffer.h; overload groups are reversed, so slot 30 =
-// SetVector(const Vector&), 32 = SetNormal(const Vector&), 36 = SetTextureCoord(int, const cTextureUV&)).
-// The cSplVertexTarget view was retired 2026-12-11.
 #include "VertexBuffer.h"
 
-
-// The OG re-navigates cModel -> detail[0] -> groups[0] before almost every group-0 access (a store
-// through a pointer invalidates its cached memory values), and MSVC6 really does re-emit those loads.
-// Writing the chain out per statement is what reproduces the instruction count -- same finding, same
-// idiom as src/ai/AISystem.cpp:764. Group 1 is DIFFERENT: from the add ebx,3Ch at 0x004d2a2a the
-// group pointer stays live in EBX for the rest of the function, so it IS a local there.
-#define SPL_G0 (m->detail->groups)
+// The preview material and texture, LR2.MAP 9322.
+void LoadSplineMaterial(short &materialIndex, short &bitMapNum);   // 0x004d18c0
 
 short cSpline::MaterialIndex;                      // 0x0067b798 (LR2.MAP 23190)
 short cSpline::BitMapNum;                          // 0x0067b7c4 (LR2.MAP 23191)
 
-void cSpline::MakeModel(cModel *pModel)
+// The stage writer 0x004b5fd0 belongs to AISystem.cpp, where it is described; its real name is not known.
+struct cSplTexStage { void Fn4b5fd0(unsigned a, int b, int c, int d); };
+
+// The helpers below are header inlines in the original. cAIQuad::MakeModel in AISystem.cpp and Models.cpp use the same
+// ones; LR2.MAP names GetNumIndices(ePrimitiveType) for this file, the other names are [inferred].
+static inline unsigned short NumPrimitives(const cRenderGroup &group)
 {
-    if (m_numSections < 2)                 // fewer than two sections: nothing to build
-        return;                                    // enters the shared epilogue at pop edi
-
-    LoadSplineMaterial(MaterialIndex, BitMapNum);  // the two class statics, by reference
-
-    cSplModel *m = (cSplModel *)pModel;
-    m->magic = 0x314c444d;                         // "MDL1"
-    m->detailCount = 1;
-    // The 0x14-byte detail-level block, spelled by hand. MEASURED TOOLCHAIN FLOOR (see the
-    // implementation packet, gap G-NEWARRAY): NO back-end of the vendored VC6 toolchain (sp5 / base /
-    // pack / pack5 / rtm) emits the OG's ArrayConstruct call for a new[] of an element type with no
-    // destructor -- every one of them inlines  mov ecx,p / call ctor. The established project spelling
-    // (src/ai/AISystem.cpp:796, src/clouds/Clouds.cpp:39, ...) reproduces the OG's 5-instruction call
-    // site instead; it costs the 3-instruction new[] phi (mov eax,p / jmp / xor eax,eax) but is strictly
-    // closer than the inlined form.
-    char *detBlock = (char *)::operator new(0x14);
-    if (detBlock != 0)
-        ArrayConstruct(detBlock, 0x14, 1, (void (*)())cDetailLevelCtor);
-    m->detail = (cSplDetailLevel *)detBlock;
-    m->detail->f00 = 1;                            // UNCONDITIONAL -- the OG does not re-check
-    m->detail->groupCount = 2;
-    m->detail->groups = new cRenderGroup[2];    // 0x7c = 4-byte cookie + 2 * 0x3c
-
-    SPL_G0[0].f4 = MaterialIndex;
-    SPL_G0[0].m_textureBlends.m_mapTypes = 0;
-    cTextureBlends *sb = &SPL_G0[0].m_textureBlends;
-    sb->m_count = 0;
-    sb->m_b7 = 1;
-
-    int stage = SPL_G0[0].m_textureBlends.m_count;
-    cTextureBlends *sb2 = &SPL_G0[0].m_textureBlends;
-    if (stage < 4) {                               // the max-FOUR texture-stage array
-        sb2->m_count = (short)(stage + 1);
-        ((cSplTexStage *)&sb2->m_blends[stage])->Fn4b5fd0(0, BitMapNum, 0, 3);
-        sb2->m_mapTypes |= 1;
+    return group.f0;
+}
+static inline cRenderGroup &RenderGroup(cModel *model, int level, int index)
+{
+    return model->m_detailLevels[level].groups[index];
+}
+static inline int GetNumIndices(const cRenderGroup &group, ePrimitiveType type)
+{
+    int numIndices;
+    switch (type) {
+    case 0: numIndices = group.f0 * 3; break;
+    case 1:
+    case 2: numIndices = group.f0 + 2; break;
+    case 3: numIndices = group.f0 * 2; break;
+    case 4: numIndices = group.f0 + 1; break;
+    case 5: numIndices = group.f0; break;
     }
-
-    // Section count: a closed spline (+0x5c != 0) uses all +0x60 sections, an open one drops the last.
-    int n = (m_closed != 0) ? m_numSections : m_numSections - 1;
-    int t = n * 8;
-    SPL_G0[0].f0 = (short)(t * 4);
-    SPL_G0[0].f2 = (short)(t * 8);
-    if (m_closed == 0)
-        SPL_G0[0].f2 = (short)(SPL_G0[0].f2 + 8);
-
-    SPL_G0[0].fc = (cVertexBuffer *)gpRenderer->CreateVertexBuffer(
-        0xb, SPL_G0[0].f2, 1, 1);
-
-    int idx = 0;
-    if (m_closed == 0)
-        AddStartVertices(idx);
-    for (int i = 0; i < m_numSections - 1; i++)
-        MakeSectionVertices(idx, i);               // 0x004d1980 (LR2.MAP 13976, ret 8)
-    if (m_closed != 0)
-        MakeSectionVertices(idx, m_numSections - 1);
-
-    SPL_G0[0].f10 = (cPrimitiveBuffer *)gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)0, (int)SPL_G0[0].f0 * 3);
-
-    if (((cSplIndexBuffer *)SPL_G0[0].f10)->Lock(0, (int)SPL_G0[0].f0 * 3, 1) == 1) {
-        int limit = n * 8;
-        if (m_closed != 0)
-            limit--;
-        unsigned short k = 0;
-        int v = 6;
-        for (k = 0; k < (unsigned short)limit; k++) {
-            unsigned short tri[12];                // two triangles per section, both windings
-            tri[0]  = (unsigned short)(v - 4);     // EMITTED ORDER == SOURCE ORDER here: the OG
-            tri[1]  = (unsigned short)(v + 2);     //   writes 0,1,4,5,6,7,8,9,10,2,3,11 and MSVC6
-            tri[4]  = (unsigned short)(v + 2);     //   does NOT reorder stores to distinct stack
-            tri[5]  = (unsigned short)(v + 6);     //   slots, so the source order is this order.
-            tri[6]  = (unsigned short)(v - 3);
-            tri[7]  = (unsigned short)(v + 1);
-            tri[8]  = (unsigned short)(v + 3);
-            tri[9]  = (unsigned short)(v + 3);
-            tri[10] = (unsigned short)(v + 1);
-            tri[2]  = (unsigned short)v;
-            tri[3]  = (unsigned short)v;
-            tri[11] = (unsigned short)(v + 7);
-            int   len = 0x18;
-            char *dst = (char *)SPL_G0[0].f10->nextIndex;
-            fmemcpy(dst, (char *)tri, len);
-            SPL_G0[0].f10->nextIndex += 12;            // 0x18 bytes
-            v += 8;
-        }
-
-        if (m_closed != 0) {          // closed spline: cap the last section round
-            unsigned short cap[12];
-            cap[1]  = 0;                           // emitted order 1,0,4,2,3,7,10,5,6,8,9,11
-            cap[0]  = (unsigned short)(k * 8 + 2);
-            cap[4]  = 0;
-            cap[2]  = (unsigned short)(k * 8 + 6);
-            cap[3]  = (unsigned short)(k * 8 + 6);
-            cap[7]  = (unsigned short)(k * 8 + 7);
-            cap[10] = (unsigned short)(k * 8 + 7);
-            cap[5]  = 4;
-            cap[6]  = (unsigned short)(k * 8 + 3);
-            cap[8]  = 1;
-            cap[9]  = 1;
-            cap[11] = 5;
-            int   len = 0x18;
-            char *dst = (char *)SPL_G0[0].f10->nextIndex;
-            fmemcpy(dst, (char *)cap, len);
-            SPL_G0[0].f10->nextIndex += 12;            // 0x18 bytes
-        }
-        ((cSplIndexBuffer *)SPL_G0[0].f10)->Unlock(1, 1);
+    return numIndices;
+}
+static inline unsigned short NumVertices(const cRenderGroup &group)
+{
+    return group.f2;
+}
+static inline void SetRadius(cModel *model, float radius) // retail passes the radius through the FPU (0x004d2c72)
+{
+    model->m_radius = radius;
+}
+// [inferred names] cTextureBlends::AddBlend with the stage written by 0x004b5fd0, which retail calls for the first group.
+static inline void AddBlend(cTextureBlends &blends, int mapType, int texture, int b6, int b7)
+{
+    if (blends.m_count < 4) {
+        ((cSplTexStage *)&blends.m_blends[blends.m_count++])->Fn4b5fd0(mapType, texture, b6, b7);
+        blends.m_mapTypes |= 1 << mapType;
     }
-
-    // ---- group 1 -------------------------------------------------------------------------
-    SPL_G0[1].f4 = MaterialIndex;            // folds to [g0 + 0x3c + 4] = mov word[ebx+40h],cx
-    cRenderGroup *g1 = SPL_G0 + 1;              // add ebx,3Ch -- live in EBX for the rest of the body
-    g1->m_textureBlends.m_mapTypes = 0;
-    g1->m_textureBlends.m_count = 0;
-    g1->m_textureBlends.m_b7 = 1;
-    if (g1->m_textureBlends.m_count < 4) {                      // the record is built INLINE here (group 0 calls the
-        int s = g1->m_textureBlends.m_count;                    //   shared writer instead) -- a real source difference,
-        g1->m_textureBlends.m_count = (short)(s + 1);           //   visible as folded +0x1c addressing vs group 0's
-        cTextureBlend *r = &g1->m_textureBlends.m_blends[s];          //   materialised +0x14 base
-        r->m_mapType = 0;
-        r->m_state.m_texture = -1;
-        r->m_state.m_b6 = 0;
-        r->m_state.m_b7 = 3;
-        g1->m_textureBlends.m_mapTypes |= 1;
-    }
-
-    g1->f0 = (short)m_numSections;
-    g1->f2 = (short)(m_numSections * 2);
-    cVertexBuffer *vt = gpRenderer->CreateVertexBuffer(
-        0xb, (unsigned short)(m_numSections * 2), 1, 0);   // 4th arg: OG `push 0` @0x004d2a67
-    g1->fc = vt;
-
-    if (vt->Open(0, 0, 1, 0) == 1) {
-        g1->fc->SetVertex(0);
-        for (unsigned short j = 0; j < (unsigned short)m_numSections; j++) {
-            cSplSection *sec = &m_sections[j];
-            g1->fc->SetVector(sec->a);
-            Vector up1(0.0f, 0.0f, 1.0f);
-            g1->fc->SetNormal(up1);
-            cTextureUV uv1;
-            uv1.u = 0.0f;
-            uv1.v = 0.0f;
-            g1->fc->SetTextureCoord(0, uv1);
-            g1->fc->SetNextVertex();
-            // The OG evaluates the three components right-to-left onto the FPU stack (z, y, x) and then
-            // stores x, y, z -- i.e. an explicit 3-arg Vector(...) temporary, NOT an operator+ (Maths.h
-            // declares no operator+ for Vector).
-            Vector sum(sec->a.x + sec->b.x, sec->a.y + sec->b.y, sec->a.z + sec->b.z);
-            g1->fc->SetVector(sum);
-            Vector up2(0.0f, 0.0f, 1.0f);
-            g1->fc->SetNormal(up2);
-            cTextureUV uv2;
-            uv2.u = 0.0f;
-            uv2.v = 0.0f;
-            g1->fc->SetTextureCoord(0, uv2);
-            g1->fc->SetNextVertex();
-        }
-        g1->fc->Close(1);
-    }
-
-    g1->f10 = (cPrimitiveBuffer *)gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)3, (int)g1->f0 * 2);
-    if (((cSplIndexBuffer *)g1->f10)->Lock(0, 0, 1) == 1) {
-        int pair0 = 0;
-        for (unsigned short q = 0; q < (unsigned short)m_numSections; q++) {
-            unsigned short rec[2];
-            rec[0] = (unsigned short)pair0;
-            rec[1] = (unsigned short)(pair0 + 1);
-            int   len = 4;
-            char *dst = (char *)g1->f10->nextIndex;
-            fmemcpy(dst, (char *)rec, len);
-            g1->f10->nextIndex += 2;                   // 4 bytes
-            pair0 += 2;
-        }
-        ((cSplIndexBuffer *)g1->f10)->Unlock(1, 1);
-    }
-
-    m->radius = g_10000_535458;                    // 10000.0f
 }
 
-#undef SPL_G0
+// cSpline::MakeModel(cModel *) -- PC 0x004d2670, PS2 0x0021bfb0. The preview model: group 0 is a tube with eight sides
+// around the spline, group 1 a line strip from every section to the end of its second vector.
+// Not matched (90 %): retail keeps the number of tube sections in its stack slot, this build the number of sides.
+void cSpline::MakeModel(cModel *pModel)
+{
+    if (m_numSections < 2)
+        return;
+
+    LoadSplineMaterial(MaterialIndex, BitMapNum);
+
+    pModel->m_magic = 0x314c444d;   // "MDL1"
+    pModel->AllocateDetailLevels(1);
+    pModel->DetailLevel(0).groupCount = 2;
+    pModel->DetailLevel(0).groups = new cRenderGroup[2];
+
+    RenderGroup(pModel, 0, 0).SetMaterial(MaterialIndex);
+    RenderGroup(pModel, 0, 0).m_textureBlends.Clear();
+    AddBlend(RenderGroup(pModel, 0, 0).m_textureBlends, 0, BitMapNum, 0, 3);
+
+    int numTubes = m_closed ? m_numSections : m_numSections - 1;
+    int numSides = numTubes * 8;
+    RenderGroup(pModel, 0, 0).SetNumPrimitives(numSides * 4);
+    RenderGroup(pModel, 0, 0).SetNumVertices(numSides * 8);
+    if (!m_closed)
+        RenderGroup(pModel, 0, 0).f2 += 8;
+    RenderGroup(pModel, 0, 0).SetVertexBuffer(gpRenderer->CreateVertexBuffer(0xb, NumVertices(RenderGroup(pModel, 0, 0)), 1, 1));
+
+    int vertex = 0;
+    if (!m_closed)
+        AddStartVertices(vertex);
+    for (int i = 0; i < m_numSections - 1; i++)
+        MakeSectionVertices(vertex, i);
+    if (m_closed)
+        MakeSectionVertices(vertex, m_numSections - 1);
+
+    RenderGroup(pModel, 0, 0).SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)0, GetNumIndices(RenderGroup(pModel, 0, 0), (ePrimitiveType)0)));
+    if (RenderGroup(pModel, 0, 0).GetPrimitiveBuffer()->Open(0, NumPrimitives(RenderGroup(pModel, 0, 0)) * 3, 1) == 1) {
+        int numQuads = numTubes * 8;
+        if (m_closed)
+            numQuads--;
+        unsigned short quad;
+        for (quad = 0; quad < numQuads; quad++) {
+            unsigned short indices[12] = {
+                quad * 8 + 2, quad * 8 + 8, quad * 8 + 6, quad * 8 + 6, quad * 8 + 8, quad * 8 + 12,
+                quad * 8 + 3, quad * 8 + 7, quad * 8 + 9, quad * 8 + 9, quad * 8 + 7, quad * 8 + 13
+            };
+            RenderGroup(pModel, 0, 0).GetPrimitiveBuffer()->AddIndices(indices, 12);
+        }
+        if (m_closed) {
+            unsigned short indices[12] = {
+                quad * 8 + 2, 0, quad * 8 + 6, quad * 8 + 6, 0, 4,
+                quad * 8 + 3, quad * 8 + 7, 1, 1, quad * 8 + 7, 5
+            };
+            RenderGroup(pModel, 0, 0).GetPrimitiveBuffer()->AddIndices(indices, 12);
+        }
+        RenderGroup(pModel, 0, 0).GetPrimitiveBuffer()->Close(1, 1);
+    }
+
+    cRenderGroup &line = RenderGroup(pModel, 0, 1);
+    line.SetMaterial(MaterialIndex);
+    line.m_textureBlends.Clear();
+    line.m_textureBlends.AddBlend(0, -1, 0, 3);
+    line.SetNumPrimitives(m_numSections);
+    line.SetNumVertices(m_numSections * 2);
+    line.SetVertexBuffer(gpRenderer->CreateVertexBuffer(0xb, NumVertices(line), 1, 0));
+    if (line.GetVertexBuffer()->Open(0, 0, 1, 0) == 1) {
+        line.GetVertexBuffer()->SetVertex(0);
+        for (unsigned short i = 0; i < m_numSections; i++) {
+            line.GetVertexBuffer()->SetVector(m_sections[i].a);
+            line.GetVertexBuffer()->SetNormal(Vector(0.0f, 0.0f, 1.0f));
+            line.GetVertexBuffer()->SetTextureCoord(0, cTextureUV(0.0f, 0.0f));
+            line.GetVertexBuffer()->SetNextVertex();
+            line.GetVertexBuffer()->SetVector(Vector(m_sections[i].a.x + m_sections[i].b.x, m_sections[i].a.y + m_sections[i].b.y,
+                                      m_sections[i].a.z + m_sections[i].b.z));
+            line.GetVertexBuffer()->SetNormal(Vector(0.0f, 0.0f, 1.0f));
+            line.GetVertexBuffer()->SetTextureCoord(0, cTextureUV(0.0f, 0.0f));
+            line.GetVertexBuffer()->SetNextVertex();
+        }
+        line.GetVertexBuffer()->Close(1);
+    }
+
+    line.SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)3, GetNumIndices(line, (ePrimitiveType)3)));
+    if (line.GetPrimitiveBuffer()->Open(0, 0, 1) == 1) {
+        for (unsigned short i = 0; i < m_numSections; i++) {
+            unsigned short indices[2] = { i * 2, i * 2 + 1 };
+            line.GetPrimitiveBuffer()->AddIndices(indices, 2);
+        }
+        line.GetPrimitiveBuffer()->Close(1, 1);
+    }
+
+    SetRadius(pModel, g_10000_535458);
+}
+
 
 static inline void Subtract(Vector &v, const Vector &other)   // [inferred]
 {
@@ -812,6 +669,6 @@ void cSpline::AddVerticesForCrossSection(int &idx, const Vector &pos, const Vect
     vb.SetVector(7, Vector(pos.x - side.x, pos.y - side.y, pos.z - side.z));
     vb.SetNormal(7, Vector(-up.x, -up.y, -up.z));
     vb.SetTextureCoord(7, 0, cTextureUV(0.88f, 0.89f));
-    ((cSplModel *)m_model)->detail->groups->fc->AddVertices(vb, idx);
+    m_model->DetailLevel(0).groups->fc->AddVertices(vb, idx);
     idx += 8;
 }
