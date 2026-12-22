@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **64.8 %** of game code bytes `###################...........`  
+Byte-identical: **65.1 %** of game code bytes `####################..........`  
 Byte-identical: **83.1 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,997 (83.1 %) | 685,070 (64.8 %) |
+| Byte-identical with the original | 5,999 (83.1 %) | 687,822 (65.1 %) |
 | Reimplemented, accepted near-match | 70 | 52,307 |
-| Written, not yet byte-identical | 113 | 130,806 |
+| Written, not yet byte-identical | 111 | 128,054 |
 | Not yet written | 1,035 | 188,443 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -44,7 +44,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | Source file | Functions byte-identical | Bytes byte-identical |
 |---|---:|---:|
 | `src/actorfactory/ActorFactory.cpp` | 29/29 | 100.0 % |
-| `src/ai/AISystem.cpp` | 70/72 | 83.3 % |
+| `src/ai/AISystem.cpp` | 71/72 | 96.3 % |
 | `src/ai/BergAI.cpp` | 27/27 | 100.0 % |
 | `src/ai/CarAI.cpp` | 51/57 | 50.3 % |
 | `src/ai/MechAI.cpp` | 28/28 | 100.0 % |
@@ -285,7 +285,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/spinner/cSpinner.cpp` | 9/10 | 68.6 % |
 | `src/splinelinker/SplineLinker.cpp` | 13/13 | 100.0 % |
 | `src/splines/SplineDefaults.cpp` | 8/8 | 100.0 % |
-| `src/splines/Splines.cpp` | 26/28 | 51.9 % |
+| `src/splines/Splines.cpp` | 27/28 | 74.8 % |
 | `src/splineskeleton/SplineSkeleton.cpp` | 13/13 | 100.0 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 9/9 | 100.0 % |
 | `src/story/StoryControl.cpp` | 68/68 | 100.0 % |

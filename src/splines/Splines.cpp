@@ -229,10 +229,6 @@ struct cSplTexStage { void Fn4b5fd0(unsigned a, int b, int c, int d); };
 
 // The helpers below are header inlines in the original. cAIQuad::MakeModel in AISystem.cpp and Models.cpp use the same
 // ones; LR2.MAP names GetNumIndices(ePrimitiveType) for this file, the other names are [inferred].
-static inline unsigned short NumPrimitives(const cRenderGroup &group)
-{
-    return group.f0;
-}
 static inline cRenderGroup &RenderGroup(cModel *model, int level, int index)
 {
     return model->m_detailLevels[level].groups[index];
@@ -269,7 +265,6 @@ static inline void AddBlend(cTextureBlends &blends, int mapType, int texture, in
 
 // cSpline::MakeModel(cModel *) -- PC 0x004d2670, PS2 0x0021bfb0. The preview model: group 0 is a tube with eight sides
 // around the spline, group 1 a line strip from every section to the end of its second vector.
-// Not matched (90 %): retail keeps the number of tube sections in its stack slot, this build the number of sides.
 void cSpline::MakeModel(cModel *pModel)
 {
     if (m_numSections < 2)
@@ -294,6 +289,7 @@ void cSpline::MakeModel(cModel *pModel)
         RenderGroup(pModel, 0, 0).f2 += 8;
     RenderGroup(pModel, 0, 0).SetVertexBuffer(gpRenderer->CreateVertexBuffer(0xb, NumVertices(RenderGroup(pModel, 0, 0)), 1, 1));
 
+    unsigned short k;
     int vertex = 0;
     if (!m_closed)
         AddStartVertices(vertex);
@@ -303,22 +299,21 @@ void cSpline::MakeModel(cModel *pModel)
         MakeSectionVertices(vertex, m_numSections - 1);
 
     RenderGroup(pModel, 0, 0).SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)0, GetNumIndices(RenderGroup(pModel, 0, 0), (ePrimitiveType)0)));
-    if (RenderGroup(pModel, 0, 0).GetPrimitiveBuffer()->Open(0, NumPrimitives(RenderGroup(pModel, 0, 0)) * 3, 1) == 1) {
-        int numQuads = numTubes * 8;
+    if (RenderGroup(pModel, 0, 0).GetPrimitiveBuffer()->Open(0, GetNumIndices(RenderGroup(pModel, 0, 0), (ePrimitiveType)0), 1) == 1) {
+        int numQuads = numTubes << 3;
         if (m_closed)
             numQuads--;
-        unsigned short quad;
-        for (quad = 0; quad < numQuads; quad++) {
+        for (k = 0; k < numQuads; k++) {
             unsigned short indices[12] = {
-                quad * 8 + 2, quad * 8 + 8, quad * 8 + 6, quad * 8 + 6, quad * 8 + 8, quad * 8 + 12,
-                quad * 8 + 3, quad * 8 + 7, quad * 8 + 9, quad * 8 + 9, quad * 8 + 7, quad * 8 + 13
+                k * 8 + 2, k * 8 + 8, k * 8 + 6, k * 8 + 6, k * 8 + 8, k * 8 + 12,
+                k * 8 + 3, k * 8 + 7, k * 8 + 9, k * 8 + 9, k * 8 + 7, k * 8 + 13
             };
             RenderGroup(pModel, 0, 0).GetPrimitiveBuffer()->AddIndices(indices, 12);
         }
         if (m_closed) {
             unsigned short indices[12] = {
-                quad * 8 + 2, 0, quad * 8 + 6, quad * 8 + 6, 0, 4,
-                quad * 8 + 3, quad * 8 + 7, 1, 1, quad * 8 + 7, 5
+                k * 8 + 2, 0, k * 8 + 6, k * 8 + 6, 0, 4,
+                k * 8 + 3, k * 8 + 7, 1, 1, k * 8 + 7, 5
             };
             RenderGroup(pModel, 0, 0).GetPrimitiveBuffer()->AddIndices(indices, 12);
         }
@@ -334,13 +329,13 @@ void cSpline::MakeModel(cModel *pModel)
     line.SetVertexBuffer(gpRenderer->CreateVertexBuffer(0xb, NumVertices(line), 1, 0));
     if (line.GetVertexBuffer()->Open(0, 0, 1, 0) == 1) {
         line.GetVertexBuffer()->SetVertex(0);
-        for (unsigned short i = 0; i < m_numSections; i++) {
-            line.GetVertexBuffer()->SetVector(m_sections[i].a);
+        for (k = 0; k < m_numSections; k++) {
+            line.GetVertexBuffer()->SetVector(m_sections[k].a);
             line.GetVertexBuffer()->SetNormal(Vector(0.0f, 0.0f, 1.0f));
             line.GetVertexBuffer()->SetTextureCoord(0, cTextureUV(0.0f, 0.0f));
             line.GetVertexBuffer()->SetNextVertex();
-            line.GetVertexBuffer()->SetVector(Vector(m_sections[i].a.x + m_sections[i].b.x, m_sections[i].a.y + m_sections[i].b.y,
-                                      m_sections[i].a.z + m_sections[i].b.z));
+            line.GetVertexBuffer()->SetVector(Vector(m_sections[k].a.x + m_sections[k].b.x, m_sections[k].a.y + m_sections[k].b.y,
+                                      m_sections[k].a.z + m_sections[k].b.z));
             line.GetVertexBuffer()->SetNormal(Vector(0.0f, 0.0f, 1.0f));
             line.GetVertexBuffer()->SetTextureCoord(0, cTextureUV(0.0f, 0.0f));
             line.GetVertexBuffer()->SetNextVertex();
@@ -350,8 +345,8 @@ void cSpline::MakeModel(cModel *pModel)
 
     line.SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)3, GetNumIndices(line, (ePrimitiveType)3)));
     if (line.GetPrimitiveBuffer()->Open(0, 0, 1) == 1) {
-        for (unsigned short i = 0; i < m_numSections; i++) {
-            unsigned short indices[2] = { i * 2, i * 2 + 1 };
+        for (k = 0; k < m_numSections; k++) {
+            unsigned short indices[2] = { k * 2, k * 2 + 1 };
             line.GetPrimitiveBuffer()->AddIndices(indices, 2);
         }
         line.GetPrimitiveBuffer()->Close(1, 1);

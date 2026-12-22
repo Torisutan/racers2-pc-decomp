@@ -684,8 +684,6 @@ void sAIRecord4::Fn4b5fd0(unsigned int a, int b, int c, int d)
 //     and reads them back with movsx.
 //
 // Every value is written through the model again, as on PS2 (which reloads all three pointers each time).
-// Not matched (95.0 %): the zero extension of the vertex count before CreateVertexBuffer, and retail keeps the 1
-// it compares Open with in a register.
 // -------------------------------------------------------------------------------------------------
 #include "Models.h"
 #include "RenderGroup.h"
@@ -700,11 +698,27 @@ static inline cRenderGroup &RenderGroup(cModel *model, int level, int index)
     return model->m_detailLevels[level].groups[index];
 }
 
-// [inferred] These three belong in RenderGroup.h, Models.h and TextureBlends.h, but new inlines there change the code of
+// The inlines below belong in RenderGroup.h, Models.h and TextureBlends.h, but new inlines there change the code of
 // cLegoMiniFig::SetupLegodudeFootsteps 0x00450e70 or cLegoMechRacer::SetupFootsteps 0x00446790.
-static inline unsigned short NumPrimitives(const cRenderGroup &group)
+// GetNumIndices(ePrimitiveType) is a cRenderGroup member that LR2.MAP lists for AI System.cpp; the other names are
+// [inferred].
+static inline int GetNumIndices(const cRenderGroup &group, ePrimitiveType type)
 {
-    return group.f0;
+    int numIndices;
+    switch (type) {
+    case 0: numIndices = group.f0 * 3; break;
+    case 1:
+    case 2: numIndices = group.f0 + 2; break;
+    case 3: numIndices = group.f0 * 2; break;
+    case 4: numIndices = group.f0 + 1; break;
+    case 5: numIndices = group.f0; break;
+    }
+    return numIndices;
+}
+
+static inline unsigned short NumVertices(const cRenderGroup &group)
+{
+    return group.f2;
 }
 
 static inline void SetRadius(cModel *model, float radius) // retail passes the radius through the FPU (0x004b5d8c)
@@ -738,12 +752,12 @@ void cAIQuad::MakeModel()
     m_model->AllocateDetailLevels(1);
     m_model->m_detailLevels[0].groupCount = 1;
     m_model->m_detailLevels[0].groups = new cRenderGroup[1];
-    RenderGroup(m_model, 0, 0).f4 = g_AIQuadMaterial;
+    RenderGroup(m_model, 0, 0).SetMaterial(g_AIQuadMaterial);
     RenderGroup(m_model, 0, 0).m_textureBlends.Clear();
     AddBlend(RenderGroup(m_model, 0, 0).m_textureBlends, 0, g_AIQuadTexture, 0, 0);
     RenderGroup(m_model, 0, 0).SetNumPrimitives(4);
     RenderGroup(m_model, 0, 0).SetNumVertices(4);
-    RenderGroup(m_model, 0, 0).fc = gpRenderer->CreateVertexBuffer(0xb, RenderGroup(m_model, 0, 0).f2, 1, 0);
+    RenderGroup(m_model, 0, 0).SetVertexBuffer(gpRenderer->CreateVertexBuffer(0xb, NumVertices(RenderGroup(m_model, 0, 0)), 1, 0));
 
     // Position, normal and one texture coordinate for each corner.
     cSourceVertexBuffer vertices(0xb, 4, 1, 4);
@@ -760,15 +774,15 @@ void cAIQuad::MakeModel()
     vertices.SetVector(3, m_corners[3]);
     vertices.SetNormal(3, up);
     vertices.SetTextureCoord(3, 0, cTextureUV(0.0f, 1.0f));
-    RenderGroup(m_model, 0, 0).fc->AddVertices(vertices, 0);
+    RenderGroup(m_model, 0, 0).GetVertexBuffer()->AddVertices(vertices, 0);
 
     SetRadius(m_model, g_10000_535458);
-    RenderGroup(m_model, 0, 0).f10 = gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)0, NumPrimitives(RenderGroup(m_model, 0, 0)) * 3);
-    if (RenderGroup(m_model, 0, 0).f10->Open(0, NumPrimitives(RenderGroup(m_model, 0, 0)) * 3, 1) == 1) {
+    RenderGroup(m_model, 0, 0).SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)0, GetNumIndices(RenderGroup(m_model, 0, 0), (ePrimitiveType)0)));
+    if (RenderGroup(m_model, 0, 0).GetPrimitiveBuffer()->Open(0, GetNumIndices(RenderGroup(m_model, 0, 0), (ePrimitiveType)0), 1) == 1) {
         // Two triangles, each wound both ways.
         unsigned short indices[12] = { 0, 1, 2,  0, 2, 1,  0, 2, 3,  0, 3, 2 };
-        RenderGroup(m_model, 0, 0).f10->AddIndices(indices, 12);
-        RenderGroup(m_model, 0, 0).f10->Close(1, 1);
+        RenderGroup(m_model, 0, 0).GetPrimitiveBuffer()->AddIndices(indices, 12);
+        RenderGroup(m_model, 0, 0).GetPrimitiveBuffer()->Close(1, 1);
     }
 }
 
