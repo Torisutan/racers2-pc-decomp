@@ -227,8 +227,8 @@ int cWheelTrack::GenerateStrip(sSkidQuad &quad, const Vector &a, const Vector &b
     quad.m_index = m_quadIndex;
     if (!CalculateDirections(a, b, side, step))
         return 0;
-    float aspect = owner->GetTextureAspectRatio();
-    float v = m_texV + step.GetLength() / m_width * aspect;
+    float length = step.GetLengthSquared();
+    float v = m_texV + (float)sqrt(length) / m_width * owner->GetTextureAspectRatio();
     quad.m_pos[0] = m_points[0];
     quad.m_pos[1] = m_points[1];
     quad.m_pos[2] = a;

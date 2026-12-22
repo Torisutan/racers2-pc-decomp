@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **48.4 %** of game code bytes `###############...............`  
-Byte-identical: **76.4 %** of game functions `#######################.......`
+Byte-identical: **48.6 %** of game code bytes `###############...............`  
+Byte-identical: **76.5 %** of game functions `#######################.......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,513 (76.4 %) | 511,778 (48.4 %) |
+| Byte-identical with the original | 5,517 (76.5 %) | 513,792 (48.6 %) |
 | Reimplemented, accepted near-match | 115 | 31,524 |
-| Written, not yet byte-identical | 261 | 217,129 |
+| Written, not yet byte-identical | 257 | 215,115 |
 | Not yet written | 1,326 | 296,195 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -46,7 +46,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/actorfactory/ActorFactory.cpp` | 28/28 | 100.0 % |
 | `src/ai/AISystem.cpp` | 65/71 | 60.4 % |
 | `src/ai/BergAI.cpp` | 26/26 | 100.0 % |
-| `src/ai/CarAI.cpp` | 47/57 | 37.8 % |
+| `src/ai/CarAI.cpp` | 48/57 | 41.2 % |
 | `src/ai/MechAI.cpp` | 28/28 | 100.0 % |
 | `src/anim/AnimMaster.cpp` | 26/27 | 98.5 % |
 | `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |
@@ -206,7 +206,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/network/Networking.cpp` | 3/3 | 100.0 % |
 | `src/npctext/NPCText.cpp` | 15/15 | 100.0 % |
 | `src/npctext/NPCTextCtor.cpp` | 3/3 | 100.0 % |
-| `src/object/AppMainLoop.cpp` | 1/2 | 2.3 % |
+| `src/object/AppMainLoop.cpp` | 2/2 | 100.0 % |
 | `src/object/ObjectControl.cpp` | 26/28 | 91.3 % |
 | `src/object/ObjectRendering.cpp` | 6/8 | 77.9 % |
 | `src/object/TimeController.cpp` | 1/1 | 100.0 % |
@@ -308,7 +308,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponOilslick.cpp` | 16/17 | 62.4 % |
 | `src/weapons/WeaponPickups.cpp` | 21/22 | 91.1 % |
 | `src/weapons/WeaponShockwave.cpp` | 26/29 | 55.8 % |
-| `src/weapons/WeaponSlizer.cpp` | 62/67 | 65.3 % |
+| `src/weapons/WeaponSlizer.cpp` | 64/67 | 78.5 % |
 | `src/weapons/WeaponStealth.cpp` | 30/30 | 100.0 % |
 | `src/weapons/WeaponThunderBall.cpp` | 17/19 | 61.4 % |
 | `src/weapons/WeaponsManager.cpp` | 38/38 | 100.0 % |

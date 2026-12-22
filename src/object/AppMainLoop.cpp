@@ -20,7 +20,6 @@ extern void  FPUSetLowPrecisionMode();                        // FUN_004e7b10
 // (0x4a34a0), UpdateAll=BroadcastFrameNotify (0x4a36c0), EditorRefresh=PrepareFrameObjects (0x4a3580).
 #include "ObjectList.h"   // cObjectList spine (Object Control.cpp)
 extern cObjectList *BeginFrameObjects();     // FUN_004a2dd0 (begins frame, returns the list)
-extern void StoreNetworkState(void *list);   // FUN_004e7ae0 (arg &g_frameCounter block)
 
 // --- fixed-timestep loop controller (WinMain frame pacing) ----------------------------------------
 #include "GameLoopTimeController.h"   // cGameLoopTimeController spine (ctor@0x4a3810 aliases ResetTimer)
@@ -52,11 +51,10 @@ void AppMainLoop()
 
     cObjectList *list = BeginFrameObjects();
     float delta = cAtomPhysics::PhysicsDeltaTime;
-    if (g_frameStarted == 0 && cApplication::GetApp()->IsEditor() == 0)
-        goto afterEditor;
-    list->PrepareFrameObjects();
-    list = BeginFrameObjects();
-afterEditor:;
+    if (g_frameStarted != 0 || cApplication::GetApp()->IsEditor()) {
+        list->PrepareFrameObjects();
+        list = BeginFrameObjects();
+    }
 
     cGameLoopTimeController &s_loopTimer = GetLoopTimeController();
     FPUSetLowPrecisionMode();
@@ -64,8 +62,7 @@ afterEditor:;
     unsigned int frameDelta;
     while (s_loopTimer.UpdateNewFrame(frameDelta)) {
         sTimeBarHandle *hMove = TimeBar_Start(String24("Move All Time"));
-        delta = cAtomPhysics::PhysicsDeltaTime;
-        StoreNetworkState(&g_frameCounter);
+        list->DoNetworkStoreRecall(g_frameCounter);
         if (cObjectList::PhysicalAndCollidablesValid != 1)
             list->ValidatePhysicalAndCollidables();
         list->StoreOldPQ();

@@ -29,6 +29,7 @@ const float SLIZER_PARTICLE_START_SIZE = 0.0125f;                             //
 static const float SlizerSpinRate = 1.0f / SLIZER_SPIN_TIME;                  // 0x00576218
 static const Vector SLIZER_CARRIED_OFFSET(0.0f, 1.5f, 0.0f);                  // 0x00576360
 static const cBGRA SLIZER_PARTICLE_COLOUR = 0xfff0e020;                       // 0x00576220  yellow
+const float SLIZER_HIT_STANDOFF = 1.2f;                                       // 0x00533bcc [inferred]
 const float SLIZER_TOP_SPEED = 80.0f;                                         // 0x00533bd4
 const float SLIZER_END_SPEED = 70.0f;                                         // 0x00533bd8
 static const float SlizerSpeedDrop = SLIZER_TOP_SPEED - SLIZER_END_SPEED;     // 0x00576358
@@ -381,47 +382,21 @@ int cWeaponSensor::PreparePhysics() { return 0; }
 int cWeaponSlizer::PreparePhysics()
 {
     if (state == 4) {
-        // VALUE-TYPE assignment from a Vector TEMPORARY, not twelve scalar stores. The OG's shape is
-        // unmistakable: `lea eax,[esi+352]` for the destination, then per component
-        // `mov [esp+N],imm / mov reg,[esp+N] / mov [eax+k],reg` through two stack scratch slots reused
-        // round-robin. That is exactly the pattern Overlay.h documents for sTextStringProps' float pairs.
-        // Twelve plain `*(int *)(t + off) = 0;` stores compile to twelve direct immediate stores and are
-        // 43 instructions short of the OG.
         m_accum108 = Vector(0.0f, 0.0f, 0.0f);
         m_angVel = Vector(0.0f, 0.0f, 0.0f);
         m_angMomentum = Vector(0.0f, 0.0f, 0.0f);
         m_accumFC = Vector(0.0f, 0.0f, 0.0f);
 
         cCollisionInfo info;
-        cWeaponSensor *sensor = m_sensor;
-        // **THE `!= 0` (HIT) ARM MUST COME FIRST -- DO NOT FLIP BACK TO `== 0 { fallback } else { ... }`.**
-        // The OG branches `jz`, i.e. its FALL-THROUGH is the hit path and the no-hit fallback is the jumped-to
-        // block. Testing `== 0` first emits `jnz` and puts the fallback in fall-through. Measured 25i, base:
-        // 64.9 -> 68.4 skeleton, 39.0 -> 41.6 reg-norm, and **control-flow 71.4 -> 100.0** (CONTROL_FLOW diff
-        // bucket 28 -> 4). Both arms are unique and non-empty, so the 24i/24o exclusions do not apply.
-        if (sensor->GetSensorInfo(&info) != 0) {
+        if (m_sensor->GetSensorInfo(&info) != 0) {
             m_sensorHit = info.normal;
-            // PS2 0x2fc730 shape: the distance term is formed before the GetPosition call (slot 5 of the
-            // +0x58 cMobilePhysics base, m_sensor re-read), the position is copied into a local Vector, the
-            // facing is read through m_sensor again, and m_pos is subtracted last.
-            float t = info.dist - 1.2f;   // UNEVIDENCED split (PS2 writes -(dist - 1.2) after the call; PC subtracts first)
+            float dist = info.dist - SLIZER_HIT_STANDOFF;
             Vector v = *m_sensor->GetPosition();
-            float d = -t;
-            Vector &f = m_sensor->m_facing;
-            v.x = v.x + d * f.x;
-            v.y = v.y + d * f.y;
-            v.z = v.z + d * f.z;
-            v.x = v.x - pos.x;
-            v.y = v.y - pos.y;
-            v.z = v.z - pos.z;
+            v.AddScaled(m_sensor->m_facing, -dist);
+            v -= pos;
             v.Normalise();
-            float k = m_spring;
-            m_v1c0.x = k * v.x;
-            m_v1c0.y = k * v.y;
-            m_v1c0.z = k * v.z;
+            m_v1c0.SetScaled(v, m_spring);
         } else {
-            // Vector assignment (07.12.2026: with the hit arm in PS2 shape this is +4 pts over scalar copies;
-            // the older "scalar is better" note predated that).
             m_v1c0 = m_vel;
         }
     }
@@ -497,53 +472,47 @@ void cWeaponSlizer::Render()
 {
     cObject::Render();
 
-    cParticle **pp = m_trailParticles;
-    int n = 0x30;
-    do {
-        cParticle *e = *pp;
+    int i;
+    for (i = 0; i < 0x30; i++) {
+        cParticle *e = m_trailParticles[i];
         if (e != 0 && e->m_visible != 0) {
             int z = gpRenderer->GetZOrder(&e->m_pos);
             gpRenderer->device->DrawBatch(2, 0, e, z);
         }
-        pp++;
-    } while (--n);
+    }
 
-    // The trail quads, typed (17.12.2026 raw cleanup): PS2 0x2fc4b0 walks m_segments and m_trailPolys with two
-    // cursors, copies the slot's edges into v[0]/v[1] and splats one alpha byte into both colours, then fills
-    // v[2]/v[3] from the previous slot (or repeats this slot's edges when that one is dead or is the slot being
-    // laid this frame -- a collapsed quad) and draws it.
+    // One quad per live trail slot: this slot's edges, joined to the previous slot's. When that one is dead, or is
+    // the slot being laid this frame, the quad repeats its own edges and collapses.
     sRenderQuad *seg = m_segments;
     sSlizerTrailPoly *poly = m_trailPolys;
-    int i = 0;
-    do {
+    for (i = 0; i < 0x40; i++, seg++, poly++) {
         if (poly->m_alpha > 0.0f) {
+            sQuadVertex *v = seg->v;
             unsigned char c = (unsigned char)(poly->m_alpha * 255.0f);
-            seg->v[0].pos = poly->m_edgeA;
-            seg->v[1].pos = poly->m_edgeB;
             cBGRA colour(c, c, c, c);
-            seg->v[0].colour = colour;
-            seg->v[1].colour = colour;
-            int prev = (i == 0) ? 0x3f : i - 1;
-            if (m_trailPolys[prev].m_alpha != 0.0f && prev != m_curTrailPoly) {
+            v[0].pos = poly->m_edgeA;
+            v[1].pos = poly->m_edgeB;
+            v[0].colour = colour;
+            v[1].colour = colour;
+            int prev = i != 0 ? i - 1 : 0x3f;
+            sSlizerTrailPoly &old = m_trailPolys[prev];
+            if (old.m_alpha != 0.0f && prev != m_curTrailPoly) {
                 unsigned char c2 = (unsigned char)(poly->m_alpha * 255.0f);
-                seg->v[2].pos = m_trailPolys[prev].m_edgeA;
-                seg->v[3].pos = m_trailPolys[prev].m_edgeB;
                 cBGRA colour2(c2, c2, c2, c2);
-                seg->v[2].colour = colour2;
-                seg->v[3].colour = colour2;
+                v[2].pos = old.m_edgeA;
+                v[3].pos = old.m_edgeB;
+                v[2].colour = colour2;
+                v[3].colour = colour2;
             } else {
-                seg->v[2].pos = poly->m_edgeA;
-                seg->v[3].pos = poly->m_edgeB;
-                seg->v[2].colour = colour;
-                seg->v[3].colour = colour;
+                v[2].pos = poly->m_edgeA;
+                v[3].pos = poly->m_edgeB;
+                v[2].colour = colour;
+                v[3].colour = colour;
             }
-            int z = gpRenderer->GetZOrder(&seg->v[0].pos);
+            int z = gpRenderer->GetZOrder(&v[0].pos);
             gpRenderer->device->DrawBatch(3, 0, seg, z);
         }
-        i++;
-        seg++;
-        poly++;
-    } while (i < 0x40);
+    }
 }
 
 // cWeaponSlizer::PreventCollisionImpulse(cCollisionInfo*)

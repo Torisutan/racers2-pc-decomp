@@ -871,60 +871,56 @@ int cCarAIObject::DoCheckpointInteraction()
 // -- note the final argument is 1 here where CheckpointTest passes 0, i.e. a different search mode.
 //
 // The steer itself: take the section node's tangent (+0xb4/+0xb8/+0xbc), negated when the wrong-way flag
-// (+0x2b0) is CLEAR, and cross it with world up (0,1,0) to get the lateral axis. The cross is written
-// longhand -- the *1.0 and *0.0 terms are what the twin shows and what MSVC then folds away. A degenerate
+// (+0x2b0) is CLEAR, and cross world up (0,1,0) with it to get the lateral axis. A degenerate
 // result (length squared under 0.001) falls back to a fixed axis rather than normalising.
 // Projecting the offset-to-pickup onto that axis gives the lateral distance, which is divided by whichever
 // of the node's two half-widths (+0xc0 / +0xc4) lies on that side -- the side selection depending on BOTH
 // the sign of the projection AND the wrong-way flag.
 int cCarAIObject::DoPowerupCollect()
 {
+    cLegoCar *car = (cLegoCar *)m_mobile;
+    if (gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(car->racer))
+        return 0;
+
+    cAISection *sec = m_section;
+    int idx = m_sectionNode;
     int ret = 0;
-    if (gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(((cLegoCar *)m_mobile)->racer) == 0) {
-        cAISection *sec = m_section;
-        int idx = m_sectionNode;
-        ret = 0;
-        Vector at = *m_tracked->GetPosition();
-        m_supervisor->FindWhereIAm(&sec, &idx, at);
-        if (m_supervisor->IsPointInFront(m_section, m_sectionNode, sec, idx, m_forwards, 1) != 0) {
-            cAISection::sAINode *node = &sec->m_nodes[idx];
-            Vector d = node->pos;
-            Vector t = node->dir;
-            d.x = d.x - at.x;
-            d.z = d.z - at.z;
-            if (m_forwards == 0) {
-                t.x = -t.x;
-                t.z = -t.z;
-            }
-            // t = cross(t, (0,1,0)) written longhand; MSVC folds the zero terms.
-            float cx = t.z * 1.0f - t.y * 0.0f;
-            float cy = t.x * 0.0f - t.z * 0.0f;
-            float cz = t.y * 0.0f - t.x * 1.0f;
-            t.x = cx;
-            t.y = cy;
-            t.z = cz;
-            if (t.x * t.x + t.y * t.y + t.z * t.z < g_thousandth530658) {
-                t.x = 0.0f;
-                t.y = 1.0f;
-                t.z = 0.0f;
-            } else {
-                t.Normalise();
-            }
-            float lateral = t.z * d.z + t.x * d.x + t.y * 0.0f;
-            if (lateral < g_zero52f2f0) {
-                if (m_forwards != 0)
-                    lateral = lateral / node->rightWidth;
-                else
-                    lateral = lateral / node->leftWidth;
-            } else if (m_forwards == 0) {
-                lateral = lateral / node->rightWidth;
-            } else {
-                lateral = lateral / node->leftWidth;
-            }
-            m_desiredPathOffset = lateral;
-            m_cutSceneState = 1;
-            ret = 1;
+    Vector at = *m_tracked->GetPosition();
+    m_supervisor->FindWhereIAm(&sec, &idx, at);
+    if (m_supervisor->IsPointInFront(m_section, m_sectionNode, sec, idx, m_forwards, 1)) {
+        cAISection::sAINode *node = &sec->m_nodes[idx];
+        Vector d = node->pos;
+        d.x -= at.x;
+        Vector dir = node->dir;
+        d.z -= at.z;
+        if (!m_forwards) {
+            dir.x = -dir.x;
+            dir.z = -dir.z;
         }
+        Vector up(0.0f, 1.0f, 0.0f);
+        Vector side;
+        CrossProduct(side, up, dir);
+        if (side.GetLengthSquared() < 0.001f)
+            side = Vector(0.0f, 1.0f, 0.0f);
+        else
+            side.Normalise();
+        float lateral = side.x * d.x + (side.y * 0.0f + side.z * d.z);
+        float left = node->leftWidth;
+        float right = node->rightWidth;
+        if (lateral >= 0.0f) {
+            if (m_forwards)
+                lateral /= left;
+            else
+                lateral /= right;
+        } else {
+            if (m_forwards)
+                lateral /= right;
+            else
+                lateral /= left;
+        }
+        m_desiredPathOffset = lateral;
+        ret = 1;
+        m_cutSceneState = ret;
     }
     return ret;
 }

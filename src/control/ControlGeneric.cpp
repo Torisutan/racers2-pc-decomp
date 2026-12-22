@@ -937,7 +937,7 @@ void cControlInterface::ReadController(void *obj, void *data, int mode, int forc
             out = controller->sample;
         } else {
             if (controller->f178 == 0) {
-                while ((unsigned int)field4 < frame || field4 == -1) {
+                while (frame > (unsigned int)field4 || field4 == -1) {
                     if (controller->deviceId != 1)
                         return;
                     PollInputDevices(0);
@@ -948,7 +948,9 @@ void cControlInterface::ReadController(void *obj, void *data, int mode, int forc
                     cControlData sample = *(const cControlData *)controller->GetData(frame);
                     gpNetworkManager->BroadcastControlData(controller, sample, frame);
                 }
-                if (frame >= (unsigned int)field1c)
+                if (frame < (unsigned int)field1c)
+                    out = neutral;
+                else
                     out = *(const cControlData *)controller->GetData(frame - field1c);
             } else {
                 out = *(const cControlData *)controller->GetData(frame);
