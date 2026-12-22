@@ -188,7 +188,8 @@ float cRandqfloat::rand()
 // -- while the brick is active: turn the shard ring by its per-frame step (renormalising every 0x2000 frames),
 // advance the bob angle, and for every elapsed sparkle interval recycle the next particle of the ring buffer
 // onto a random point of a 1.5-unit sphere round the brick; age every sparkle; then run the fade (3 = in,
-// 2 = out).
+// 2 = out). Statement order of the sparkle = the PS2 twin's. Open: retail builds both parts of the rectangle's second
+// corner together, before the first corner.
 int cGoldenBrick::UpdateObject(float dt)
 {
     if (m_state != 0) {
@@ -211,23 +212,22 @@ int cGoldenBrick::UpdateObject(float dt)
             cParticle *p = *slot;
             if (p != 0) {
                 cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-                float azimuth = (PI + PI) * random->a1.rand();
-                float elevation = (PI + PI) * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+                const float range = PI + PI;
+                float azimuth = random->a1.rand() * range;
+                random = cRandomWrapper::GetRandomWrapper();
+                float elevation = random->GetNonCriticalRandFloat(PI + PI);
                 float s = (float)sin(elevation);
                 Vector offset((float)sin(azimuth) * s * 1.5f, (float)cos(elevation) * -1.5f,
                               (float)cos(azimuth) * s * 1.5f);
                 offset += *GetPosition();
-                cTextureUV uvA(1.0f, 0.0f);
-                cTextureUV uvB(0.0f, 1.0f);
-                p->m_pos = offset;
                 p->m_f38 = 0.25f;
                 p->m_f3c = 0.25f;
                 p->m_size = 0.5f;
                 p->m_colour = cBGRA(0xffffff00u);
                 p->m_mode = (eTransparencyType)4;
-                cTextureRect tex(m_texture, uvB, uvA);
+                p->m_pos = offset;
+                p->m_tex = cTextureRect(m_texture, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
                 p->m_age = 0x800000;
-                p->m_tex = tex;
                 p->m_live = p->m_age / FloatToInt(cAtomPhysics::Physics30FPSRatio * 50.0f);
             }
         }
