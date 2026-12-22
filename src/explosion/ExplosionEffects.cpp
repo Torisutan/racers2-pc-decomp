@@ -302,7 +302,7 @@ static inline float CriticalRand(float range)
 // [inferred] The twin of cMobilePhysics::SetVel: retail keeps one physics pointer in edi over all four steps, and
 // RigidPhysics.cpp has the same sequence. Kept here because as a member in MobilePhysics.h it swaps two instructions of
 // cLegoMiniFig::SetupLegodudeFootsteps 0x00450e70, which is byte-identical without it.
-static inline void SetAngVel(cMobilePhysics *body, const Vector &angVel)
+static inline void SetAngVel(cBoulderObject *body, const Vector &angVel)
 {
     body->m_angMomentum = angVel;
     Matrix inverse;

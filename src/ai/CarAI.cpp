@@ -956,8 +956,7 @@ void cCarAIObject::DecideWhereToGo(float dt)
     if (m_state == 1) {
         Vector heading;
         if (m_velocity.x == 0.0f && m_velocity.z == 0.0f) {
-            const Matrix *matrix = m_mobile->GetRotationMat();
-            heading = Vector(matrix->m[2], matrix->m[5], matrix->m[8]);
+            m_mobile->GetRotationMat()->GetColumn(2, heading);
         } else {
             heading = m_velocity;
         }
@@ -971,8 +970,8 @@ void cCarAIObject::DecideWhereToGo(float dt)
         direction = m_steeringDirection;
     }
 
-    const Matrix *matrix = m_mobile->GetRotationMat();
-    Vector axis(matrix->m[2], matrix->m[5], matrix->m[8]);
+    Vector axis;
+    m_mobile->GetRotationMat()->GetColumn(2, axis);
     if (direction.GetLengthSquared() < 0.001f)
         direction = Vector(0.0f, 0.0f, 1.0f);
     if (axis.GetLengthSquared() < 0.001f)
@@ -987,9 +986,7 @@ void cCarAIObject::DecideWhereToGo(float dt)
         alignment = -1.0f;
     float steer = (float)sqrt(1.0f - alignment);
 
-    matrix = m_mobile->GetRotationMat();
-    Vector right(matrix->m[0], matrix->m[3], matrix->m[6]);
-    axis = right;
+    m_mobile->GetRotationMat()->GetColumn(0, axis);
     if (axis.GetLengthSquared() < 0.001f)
         axis = Vector(1.0f, 0.0f, 0.0f);
     axis.Normalise();
@@ -1003,22 +1000,17 @@ void cCarAIObject::DecideWhereToGo(float dt)
 
     if (m_state == 1 && node) {
         axis = node->pos;
-        const Vector *position = m_mobile->GetPosition();
-        axis.x -= position->x;
-        axis.y -= position->y;
-        axis.z -= position->z;
+        axis -= *m_mobile->GetPosition();
 
-        matrix = m_mobile->GetRotationMat();
-        Vector up(matrix->m[1], matrix->m[4], matrix->m[7]);
+        Vector up;
+        m_mobile->GetRotationMat()->GetColumn(1, up);
         Vector tangent = node->dir;
         if (!m_forwards) {
             tangent.x = -tangent.x;
             tangent.z = -tangent.z;
         }
         Vector lateral;
-        lateral.z = up.x * tangent.y - up.y * tangent.x;
-        lateral.x = up.y * tangent.z - up.z * tangent.y;
-        lateral.y = up.z * tangent.x - up.x * tangent.z;
+        lateral.CrossProduct(up, tangent);
         if (lateral.GetLengthSquared() < 0.001f)
             lateral = Vector(0.0f, 1.0f, 0.0f);
         else
@@ -1052,17 +1044,17 @@ void cCarAIObject::DecideWhereToGo(float dt)
         if (offset < 0.0f)
             offset = -offset;
         if (distanceFromLine < 10.0f && offset > 0.9f && m_speed > DefaultCoastSpeed) {
-            m_control.m_driving.brake = 1;
+            m_control.SetButton(2, 1);
             steer *= 1.0f + m_targetDist;
             m_stateTimer += dt;
         } else if (offset > 1.0f) {
-            m_control.m_driving.accelerate = 0;
+            m_control.SetButton(1, 0);
             steer *= 1.0f + m_targetDist;
             m_stateTimer += dt;
         } else {
-            m_control.m_driving.brake = 0;
-            m_control.m_driving.accelerate = 1;
-            m_control.m_driving.reverse = 0;
+            m_control.SetButton(2, 0);
+            m_control.SetButton(1, 1);
+            m_control.SetButton(4, 0);
             m_stateTimer = 0.0f;
         }
         if (offset > 0.5f)
@@ -1086,15 +1078,15 @@ void cCarAIObject::DecideWhereToGo(float dt)
             if (slowdown > 50)
                 m_aheadDist = 0.0f;
             if (brakeSpeed < m_speed)
-                m_control.m_driving.brake = 1;
+                m_control.SetButton(2, 1);
             else if (coastSpeed < m_speed)
-                m_control.m_driving.accelerate = 0;
+                m_control.SetButton(1, 0);
         }
         if ((unsigned char)(m_mobile->m_objControl >> 13) == 3 && coastSpeed < m_speed &&
             static_cast<cLegoCar *>(m_mobile)->bestSlip > 4.0f)
-            m_control.m_driving.accelerate = 0;
+            m_control.SetButton(1, 0);
         if (!m_control.m_driving.flag4 && m_speed > m_speedThreshold)
-            m_control.m_driving.accelerate = 0;
+            m_control.SetButton(1, 0);
 
         if (m_stateTimer > 1.5f) {
             m_prevSection = m_section;
@@ -1109,18 +1101,12 @@ void cCarAIObject::DecideWhereToGo(float dt)
             steer = 1.0f;
         else if (steer < -0.1f)
             steer = -1.0f;
-        m_control.m_driving.brake = 0;
-        m_control.m_driving.accelerate = 1;
+        m_control.SetButton(2, 0);
+        m_control.SetButton(1, 1);
         m_desiredPathOffset = 0.0f;
     }
 
-    // Both builds inline the clamp and scale used by cControlData::SetAxis.
-    float axisValue = steer;
-    if (steer < -1.0f)
-        axisValue = -1.0f;
-    else if (steer > 1.0f)
-        axisValue = 1.0f;
-    m_control.m_axis[0] = (signed char)(axisValue * 127.0f);
+    m_control.SetAxis(0, steer);
 }
 
 // cCarAIObject::Following(float) (OG 0x00457670, 0x140 bytes; PAL 0x0027e630).
@@ -1221,7 +1207,7 @@ int cCarAIObject::DoCarInteraction()
     float radius = m_tracked->m_owner->m_renderObject->m_model->m_radius;
     float t = ApproxCollisionPredict(at, radius);
     m_velocity = m_mobile->m_vel;
-    Vector myDir = m_mobile->m_vel;
+    Vector myDir = m_velocity;
     if (myDir.GetLengthSquared() > 0.001f)
         myDir.Normalise();
     Vector theirDir = ((cGeneralMobile *)m_tracked->m_owner)->m_vel;
@@ -1232,40 +1218,16 @@ int cCarAIObject::DoCarInteraction()
         Vector mp = *m_mobile->GetPosition();
         at -= mp;
         float dist = at.Normalise();
-        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-        float r;
-        if (random->m_randomEnabled == 0) {
-            r = 0.0f;
-        } else {
-            cRandqfloat *stream = &random->a0;
-            stream->m_state = stream->m_state * stream->m_mult + stream->m_inc;
-            union { unsigned int u; float f; } bits;
-            bits.u = (stream->m_mask & stream->m_state) | stream->m_biasBits;
-            r = bits.f - 1.0f;
-        }
-        if (!(r < m_f240)) {
+        if (!(cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() < m_f240)) {
             if ((closing > 26.0f && dist < 20.0f) || (closing > 10.0f && dist < 5.0f)) {
                 ret = DoObstacleAvoid();
-                if (ret)
-                    m_heldWeapon = 1;
             } else if (closing > 0.0f && closing < 10.0f && dist < LaneBlockDistance) {
                 if (m_desiredPathOffset > 0.05f) {
                     m_desiredPathOffset = g_pt3_532070;
                 } else if (m_desiredPathOffset < -0.05f) {
                     m_desiredPathOffset = -g_pt3_532070;
                 } else {
-                    cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-                    float r;
-                    if (random->m_randomEnabled == 0) {
-                        r = 0.0f;
-                    } else {
-                        cRandqfloat *stream = &random->a0;
-                        stream->m_state = stream->m_mult * stream->m_state + stream->m_inc;
-                        union { unsigned int u; float f; } bits;
-                        bits.u = (stream->m_mask & stream->m_state) | stream->m_biasBits;
-                        r = bits.f - 1.0f;
-                    }
-                    if (r > 0.5f)
+                    if (cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() > 0.5f)
                         m_desiredPathOffset = g_pt3_532070;
                     else
                         m_desiredPathOffset = -g_pt3_532070;
@@ -1275,6 +1237,8 @@ int cCarAIObject::DoCarInteraction()
     } else {
         m_desiredPathOffset = 0.0f;
     }
+    if (ret)
+        m_heldWeapon = 1;
     return ret;
 }
 
