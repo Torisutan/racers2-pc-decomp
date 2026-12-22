@@ -193,8 +193,8 @@ int cExplosionFireball::Update()
 //
 // Fade the full-screen flash overlay by the camera's distance from the blast.
 //
-// **BUILD VARIANT: /Oy- . The OG opens `push ebp` / `mov ebp,esp` / `sub esp,20` -- the 26d/28g
-// frame-pointer signature. 20 bytes is exactly the Vector copy (12) + the float temp + the int.**
+// The frame pointer comes from the inlined FloatToInt (0x00473092 fstp/fld/fistp), not from a build switch.
+// Residual: the OG tests a copy of the squared length (fld st(0) / fcomp), ours the value itself (fcom).
 //
 // SHAPES PINNED FROM --dump-og:
 //  (1) THE POSITION IS COPIED BY VALUE, not used through the returned pointer: the OG moves three
@@ -216,30 +216,22 @@ void cExplosionScreenFlash::Render()
 {
     if (gCurrentCamera->m_affectsWorld == 0) {
         overlay->SetVisibility(0);
-        return;
-    }
-    if (m_hasPos != 1)
-        return;
-
-    Vector p = *gCurrentCamera->GetPosition();
-    float dx = p.x - m_pos.x;
-    float dy = p.y - m_pos.y;
-    float dz = p.z - m_pos.z;
-    float d2 = dz * dz + dy * dy + dx * dx;
-
-    float dist;
-    if (d2 > 0.01f)
-        dist = (float)sqrt(d2);
-    else
-        dist = g_zero52f2f0;
-
-    float a = (g_one52f2d0 - dist / m_range) * m_level;
-    if (a > g_zero52f2f0) {
-        float t = a * 255.0f;
-        overlay->SetAlpha((int)t);
-        overlay->SetVisibility(1);
-    } else {
-        overlay->SetVisibility(0);
+    } else if (m_hasPos == 1) {
+        const Vector &p = *gCurrentCamera->GetPosition();
+        Vector d = p;
+        d -= m_pos;
+        float dist = d.GetLengthSquared();
+        if (dist > 0.01f)
+            dist = (float)sqrt(dist);
+        else
+            dist = 0.0f;
+        float a = (1.0f - dist / m_range) * m_level;
+        if (a > 0.0f) {
+            overlay->SetAlpha(FloatToInt(a * 255.0f));
+            overlay->SetVisibility(1);
+        } else {
+            overlay->SetVisibility(0);
+        }
     }
 }
 
@@ -647,6 +639,22 @@ void cExplosionScreenFlash::Init4730e0(cBGRA colour, float a, float fadeStep, co
 
 // --- cExplosionHotFragments small virtuals (particle-array variants of the template) ---
 
+
+// cExplosionHotFragments::Render()  (OG 0x004715d0, 0x108; PS2 0x002ec1a0) -- queue the burst when the sphere around
+// it is in view: distance from the centre to the first fragment plus that fragment's larger side.
+// Residual: the OG loads both sides before comparing them (fcompp), ours compares with memory.
+void cExplosionHotFragments::Render()
+{
+    if (count > 0) {
+        Vector d = m_pos;
+        d -= particles[0]->m_pos;
+        float radius = d.GetLength() + (particles[0]->m_f3c < particles[0]->m_f38 ? particles[0]->m_f38 : particles[0]->m_f3c);
+        if (IsSphereInside(gCurrentCamera->m_cullingPlanes, &m_pos, radius)) {
+            int v = gpRenderer->GetZOrder(&m_pos);
+            gpRenderer->device->DrawBatch(4, 0, this, v);
+        }
+    }
+}
 
 // cExplosionHotFragments::RenderDirectly(void*)  (OG 0x004716e0, 0x1d9; PS2 0x002ec270) -- draw every hot
 // fragment in one particle batch. Brightness envelope over the burst: the first quarter of `life` fades a

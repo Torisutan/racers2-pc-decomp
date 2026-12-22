@@ -7,7 +7,8 @@ line). fetch_repos.py hands this module the dump at the clone's OLD commit (base
   ours   == theirs         -> already have it
   ours   == base (or both absent)  -> APPLY theirs (insert/update)
   otherwise                -> CONFLICT (both changed the row): ours is kept, the row is reported
-Upstream deletions are reported, never applied. Local numbering is not compared and is reassigned on insert:
+Upstream deletions are reported, never applied, except the rows listed in ABSORBED: `lr2.py row-merge` joined them to
+their head row, and a collaborator who still has the old row would publish it back. Local numbering is not compared and is reassigned on insert:
 fn.ord (status.json order -> appended at the end), sibling.id (autoincrement).
 
 Returns the applied fn rows that are DONE but whose golden file is missing locally, so the caller can regenerate
@@ -27,6 +28,24 @@ TABLES = {
     "match": (("pc", "ts"), ()),
     "sibling": (("kind", "pc", "ps2"), ("id",)),
 }
+# absorbed row key -> (head row key, joined size). A wrong cut that `lr2.py row-merge` undid.
+ABSORBED = {
+    "0x0042acae": ("0x0042ac90", 0x295),   # cSecondaryManager::DoCDCheck(int) is one function (PS2 0x002a7a60)
+}
+
+
+def drop_absorbed(con, absorbed=None):
+    """Delete the ABSORBED rows whose head already has the joined size. A row somebody worked on (not IDENTIFIED, or
+    with a source or golden) stays, and the boundary check reports the overlap."""
+    gone = []
+    for key, (head, size) in (ABSORBED if absorbed is None else absorbed).items():
+        row = con.execute("SELECT state,src,golden FROM fn WHERE key=?", (key,)).fetchone()
+        top = con.execute("SELECT size FROM fn WHERE key=?", (head,)).fetchone()
+        if row and row[0] == "IDENTIFIED" and not row[1] and not row[2] and top and top[0] == size:
+            con.execute("DELETE FROM fn_field WHERE key=?", (key,))
+            con.execute("DELETE FROM fn WHERE key=?", (key,))
+            gone.append(key)
+    return gone
 
 
 def parse(text):
@@ -96,7 +115,10 @@ def merge(blobs, db=DB):
         for t in TABLES:
             if t in blobs:
                 out[t] = merge_table(con, t, *blobs[t])
-        if any(out[t]["applied"] for t in ("fn", "fn_field") if t in out):
+        gone = drop_absorbed(con)
+        if gone:
+            print(f"    ledger    dropped row(s) absorbed by row-merge: {', '.join(gone)}")
+        if gone or any(out[t]["applied"] for t in ("fn", "fn_field") if t in out):
             # fetch_repos syncs after the merge; export the merged ledger and its legacy siblings.
             con.execute("INSERT OR REPLACE INTO db_info VALUES('db_dirty','1')")
         for (key,) in out.get("fn", {}).get("applied_keys", []):
@@ -114,6 +136,7 @@ def selftest():
     con = sqlite3.connect(db)
     con.execute("CREATE TABLE db_info(key TEXT PRIMARY KEY, value TEXT)")
     con.execute("CREATE TABLE fn(key TEXT PRIMARY KEY, ord INT, pc INT, size INT, state TEXT, src TEXT, golden TEXT)")
+    con.execute("CREATE TABLE fn_field(key TEXT, field TEXT, json TEXT)")
     con.execute("CREATE TABLE sibling(id INTEGER PRIMARY KEY, kind TEXT, pc INT, ps2 INT, confidence TEXT, "
                 "method TEXT, ts TEXT)")
     con.executemany("INSERT INTO fn VALUES(?,?,?,?,?,?,?)", [("a", 1, 1, 4, "IDENTIFIED", "s", ""),
@@ -147,11 +170,16 @@ def selftest():
     sib = con.execute("SELECT id,pc,confidence FROM sibling ORDER BY pc").fetchall()
     clocks = dict(con.execute("SELECT pc,ts FROM sibling"))
     dirty = con.execute("SELECT value FROM db_info WHERE key='db_dirty'").fetchone()
+    con.execute("UPDATE fn SET src='' WHERE key IN ('c','d')")
+    # c: dropped; d: head size differs, kept; b: worked on, kept
+    dropped = drop_absorbed(con, {"c": ("a", 4), "d": ("a", 9), "b": ("a", 4)})
+    left = {k for k, in con.execute("SELECT key FROM fn")}
     con.close()
     ok = (got == {"a": "DONE", "b": "REIMPLEMENTED", "c": "IDENTIFIED", "d": "IDENTIFIED"} and ordd == 4
           and rep["fn"]["conflicts"] == [("b",)] and [m[0] for m in miss] == [1]
           and sib[0] == (7, 1, "confirmed") and sib[1][1:] == (2, "candidate")
           and clocks[3] == "here" and sib[3][2] == "confirmed" and clocks[4] == "there"
+          and dropped == ["c"] and left == {"a", "b", "d"}
           and rep["sibling"]["conflicts"] == [("func", 5, 50)] and dirty == ("1",))
     print("SELFTEST", "PASS" if ok else "FAIL", got, ordd, rep["fn"]["conflicts"], sib, [m[0] for m in miss])
     return 0 if ok else 1

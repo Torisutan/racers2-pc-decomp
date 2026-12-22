@@ -481,9 +481,10 @@ def cmd_row_split(a):
 
 def cmd_row_merge(a):
     """Undo a wrong cut: join a row and the row that starts exactly at its end into one (the reverse of row-split). Both
-    must be IDENTIFIED; the absorbed row may own no PS2 twin, source or golden. ledger_merge never applies upstream
-    deletions, so every collaborator runs the same command once."""
+    must be IDENTIFIED; the absorbed row may own no PS2 twin, source or golden. The pair must be listed in
+    ledger_merge.ABSORBED first, or the next fetch brings the row back from a collaborator who still has it."""
     import check_staged_sizes as CSS
+    import ledger_merge
     pc, at = addr(a.addr), addr(a.absorb)
     if len(a.evidence.strip()) < 20:
         raise SystemExit('REFUSED: give the evidence in --evidence (at least a sentence)')
@@ -502,6 +503,8 @@ def cmd_row_merge(a):
     if oc.terminator(end)[0] in ('noterm', 'uncl') or oc.boundary(end)[0] == 'other':
         raise SystemExit(f'REFUSED: no function end at {h(end)}')
     new = end - pc
+    if ledger_merge.ABSORBED.get(tkey) != (key, new):
+        raise SystemExit(f'REFUSED: add "{tkey}": ("{key}", 0x{new:x}) to ABSORBED in tools/ledger_merge.py first')
     with con:
         con.execute('DELETE FROM fn_field WHERE key=?', (tkey,))
         con.execute('DELETE FROM fn WHERE key=?', (tkey,))
