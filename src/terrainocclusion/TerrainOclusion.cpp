@@ -85,6 +85,28 @@ cOcclusionDeterminer::~cOcclusionDeterminer()
 
 #include <math.h>   // sqrt -- VC6's fsqrt intrinsic
 
+// LR2.MAP names both as inlines of scShape.cpp (GetMinVector__FR6VectorRC6Vector, GetMaxVector__FR6VectorRC6Vector): lower or
+// raise `a` to `b`, component by component. [inferred] that they are what SetupGridInformation 0x004d3590 expands.
+static inline void GetMinVector(Vector &a, const Vector &b)
+{
+    if (a.x > b.x)
+        a.x = b.x;
+    if (a.y > b.y)
+        a.y = b.y;
+    if (a.z > b.z)
+        a.z = b.z;
+}
+
+static inline void GetMaxVector(Vector &a, const Vector &b)
+{
+    if (a.x < b.x)
+        a.x = b.x;
+    if (a.y < b.y)
+        a.y = b.y;
+    if (a.z < b.z)
+        a.z = b.z;
+}
+
 // cOcclusionDeterminer::SetupGridInformation(cTerrain2&)  (OG 0x004d3590, 0x4c9; PS2 0x0030cec0) -- bound
 // every occlusion cell. Level 0: the box around the eight corners of each terrain grid the cell covers.
 // Each higher level: the box around the 2x2 cells below it. Then every box becomes centre, half-extent
@@ -94,7 +116,7 @@ void cOcclusionDeterminer::SetupGridInformation(cTerrain2 &terrain)
     int x, z, i, j, k, level;
     cOcclusionGridInfo *info = grids[0];
     for (z = 0; z < m_depth; z++) {
-        for (x = 0; x < m_width; x++) {
+        for (x = 0; x < m_width; x++, info++) {
             info->m_center.x = 2147483648.0f;
             info->m_center.y = 2147483648.0f;
             info->m_center.z = 2147483648.0f;
@@ -120,14 +142,13 @@ void cOcclusionDeterminer::SetupGridInformation(cTerrain2 &terrain)
                     }
                 }
             }
-            info++;
         }
     }
 
     for (level = 1; level < count; level++) {
         info = grids[level];
         for (z = 0; z < m_depth >> level; z++) {
-            for (x = 0; x < m_width >> level; x++) {
+            for (x = 0; x < m_width >> level; x++, info++) {
                 info->m_center.x = 2147483648.0f;
                 info->m_center.y = 2147483648.0f;
                 info->m_center.z = 2147483648.0f;
@@ -137,21 +158,10 @@ void cOcclusionDeterminer::SetupGridInformation(cTerrain2 &terrain)
                 for (j = 0; j < 2; j++) {
                     for (i = 0; i < 2; i++) {
                         cOcclusionGridInfo *child = GetGridInfo(level - 1, x * 2 + i, z * 2 + j);
-                        if (info->m_center.x > child->m_center.x)
-                            info->m_center.x = child->m_center.x;
-                        if (info->m_center.y > child->m_center.y)
-                            info->m_center.y = child->m_center.y;
-                        if (info->m_center.z > child->m_center.z)
-                            info->m_center.z = child->m_center.z;
-                        if (info->m_halfExtent.x < child->m_halfExtent.x)
-                            info->m_halfExtent.x = child->m_halfExtent.x;
-                        if (info->m_halfExtent.y < child->m_halfExtent.y)
-                            info->m_halfExtent.y = child->m_halfExtent.y;
-                        if (info->m_halfExtent.z < child->m_halfExtent.z)
-                            info->m_halfExtent.z = child->m_halfExtent.z;
+                        GetMinVector(info->m_center, child->m_center);
+                        GetMaxVector(info->m_halfExtent, child->m_halfExtent);
                     }
                 }
-                info++;
             }
         }
     }
@@ -159,7 +169,7 @@ void cOcclusionDeterminer::SetupGridInformation(cTerrain2 &terrain)
     for (level = 0; level < count; level++) {
         info = grids[level];
         for (z = 0; z < m_depth >> level; z++) {
-            for (x = 0; x < m_width >> level; x++) {
+            for (x = 0; x < m_width >> level; x++, info++) {
                 Vector half = info->m_halfExtent;
                 half -= info->m_center;
                 Vector centre = info->m_center;
@@ -167,8 +177,7 @@ void cOcclusionDeterminer::SetupGridInformation(cTerrain2 &terrain)
                 centre += half;
                 info->m_center = centre;
                 info->m_halfExtent = half;
-                info->m_radius = (float)sqrt(half.x * half.x + half.y * half.y + half.z * half.z);
-                info++;
+                info->m_radius = half.GetLength();
             }
         }
     }

@@ -889,8 +889,7 @@ void cTextString::Render(cTextureBlends &blends)
             break;
         default: {
             overlay.colour = colour;
-            overlay.corner[0].x = cursor.x;
-            overlay.corner[0].y = cursor.y;
+            overlay.corner[0] = cursor;
             if (props.styleFlags & 0x20) {
                 float jitter = (float)sin(animTime * props.charPeriod + (index << 2)) * 0.01f;
                 if (scaling)
