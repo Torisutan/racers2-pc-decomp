@@ -584,69 +584,36 @@ float cCheckPointSupervisor::CalculateLapLinePos(int from, int to, float t, int 
     return r;
 }
 
-// ---------------------------------------------------------------------------------------------
-// cCheckPointSupervisor::VisualiseCPLinks()  (OG 0x004bc860, 0x1c0 bytes; PS2
-// VisualiseCPLinks__21cCheckPointSupervisorFv @0x2655b0) -- body-confirmed against the twin.
-//
-// Editor-only debug draw: a yellow cylinder from each checkpoint to each of its (up to 4) linked
-// checkpoints. Both endpoints are lifted 3 units so the links float above the track surface. Links
-// closer than 0.1 units apart (0.01 squared) are skipped -- a degenerate cylinder would be invisible
-// anyway and Normalise would divide by ~0.
-//
-// NOTE the endpoint is built as a Vector COPY followed by a component-wise add of (0, 3, 0): the OG
-// stores x and z TWICE, once from the copy and once from the add whose `+ 0.0f` folded away. The
-// redundant stores survive /O2 only because the Vector is address-taken (it is passed by reference to
-// vizAddCylinder), which is what stops MSVC eliminating the self-assignment.
+// cCheckPointSupervisor::VisualiseCPLinks()  (OG 0x004bc860, 0x1c0; PS2 0x002655b0) -- in the editor, draw a yellow
+// cylinder three units above the ground from every check point to each of its (up to four) links. Links shorter than
+// 0.1 are skipped.
 void cCheckPointSupervisor::VisualiseCPLinks()
 {
     if (m_numCheckPoints != 0) {
         if (cApplication::GetApp()->IsEditor() != 0) {
-            cRGBA col;
-            col.b = 0;
-            col.r = 255;
-            col.g = 255;
-            col.a = 255;
-            vizSetColour(col);
+            vizSetColour(cRGBA(255, 255, 0, 255));
 
-            if (0 < m_numCheckPoints) {
-                cCheckPoint **slot = m_checkPoints;
-                int i = 1;
-                do {
-                    cCheckPoint *cp = *slot;
-                    Vector from = *cp->m_physics->GetPosition();
-                    from.x = from.x + 0.0f;
-                    from.y = from.y + 3.0f;
-                    from.z = from.z + 0.0f;
+            for (int i = 1; i <= m_numCheckPoints; i++) {
+                cCheckPoint *cp = m_checkPoints[i - 1];
+                Vector from = *cp->m_physics->GetPosition();
+                from += Vector(0.0f, 3.0f, 0.0f);
 
-                    int *link = cp->m_links;
-                    int k = 4;
-                    do {
-                        int id = *link;
-                        if (id != 0 && id <= m_numCheckPoints) {
-                            Vector to =
-                                *m_checkPoints[id - 1]->m_physics->GetPosition();
-                            to.x = to.x + 0.0f;
-                            to.y = to.y + 3.0f;
-                            to.z = to.z + 0.0f;
+                for (int k = 0; k < 4; k++) {
+                    int id = cp->m_links[k];
+                    if (id != 0 && id <= m_numCheckPoints) {
+                        Vector to = *m_checkPoints[id - 1]->m_physics->GetPosition();
+                        to += Vector(0.0f, 3.0f, 0.0f);
 
-                            float dx = from.x - to.x;
-                            float dy = from.y - to.y;
-                            float dz = from.z - to.z;
-                            float distSq = dz * dz + dy * dy + dx * dx;
-                            if (0.01f <= distSq) {
-                                to.x = to.x - from.x;
-                                to.y = to.y - from.y;
-                                to.z = to.z - from.z;
-                                to.Normalise();
-                                vizAddCylinder(from, to, 0.2f, (float)sqrt(distSq));
-                            }
+                        Vector diff = from;
+                        diff -= to;
+                        float distSq = diff.GetLengthSquared();
+                        if (distSq >= 0.01f) {
+                            to -= from;
+                            to.Normalise();
+                            vizAddCylinder(from, to, 0.2f, (float)sqrt(distSq));
                         }
-                        link++;
-                        k--;
-                    } while (k != 0);
-                    i++;
-                    slot++;
-                } while (i <= m_numCheckPoints);
+                    }
+                }
             }
         }
     }

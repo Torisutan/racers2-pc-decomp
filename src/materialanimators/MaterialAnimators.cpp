@@ -616,13 +616,13 @@ int TankTrackMaterialAnimator(cMaterial *material, int mode)
     if (mode == 0) {
         cRenderObject *obj = gpRenderer->currentObject;
         if (Update == 1) {
-            sTankTrackLink *link = TankTrackLinks;
-            for (int i = 0; i < NumTankTrackLinks; i++, link++) {
-                Vector vel = link->phys->m_vel;
+            for (int i = 0; i < NumTankTrackLinks; i++) {
+                cMobilePhysics *phys = TankTrackLinks[i].phys;
+                Vector vel = phys->m_vel;
                 float lenSq = vel.GetLengthSquared();
                 float speed;
                 if (lenSq > 0.001f) {
-                    Matrix *m = link->phys->GetRotationMat();
+                    Matrix *m = phys->GetRotationMat();
                     Vector fwd(m->m[2], m->m[5], m->m[8]);
                     float len = (float)sqrt(lenSq);
                     vel *= 1.0f / len;
@@ -634,7 +634,7 @@ int TankTrackMaterialAnimator(cMaterial *material, int mode)
                 } else {
                     speed = 0.0f;
                 }
-                link->f8 += FloatToInt(speed * 65536.0f);
+                TankTrackLinks[i].f8 += FloatToInt(speed * 65536.0f);
             }
             Update = 0;
         }

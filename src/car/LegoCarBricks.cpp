@@ -338,83 +338,33 @@ int cLegoCarBrick::UpdatePhysics()
 #include "PoolConstants.h"   // g_8000_5314b8 and friends
 #include "CollisionSystem.h" // cCollisionSystem::EnableCollisions
 
-// cCarBrickManager::DetatchBrickFromCar(int, float)  (OG 0x0043f560, 0x1af bytes; PS2
-// DetatchBrickFromCar__16cCarBrickManagerFif @0x293240) -- body-confirmed against the twin.
-//
-// Blow one brick off the car: play the sound, clear its attach bit and set the detaching bit, re-enable its
-// collision, push its render layer two above the car's, then fling it with a random impulse and hand it to
-// the detached-brick ring.
-//
-// **The impulse is deliberately asymmetric**: X and Z are centred (draw - 0.5) so bricks scatter sideways,
-// but Y is NOT -- the raw [0,1) draw means every brick always flies UP.
-//
-// The RNG is the shared cRandomWrapper's FIRST full stream, INLINED three times rather than called (the
-// house idiom -- see Random.h; the mantissa trick lands in [1,2), hence the - 1.0f). The `dt` parameter is
-// unused and the OG reuses its slot as float scratch.
+// cCarBrickManager::DetatchBrickFromCar(int, float)  (OG 0x0043f560, 0x1af; PS2 0x00293240) -- knock brick `idx` off the
+// car: it takes the car's velocity and a random push of up to 4000 sideways and 0..8000 upwards, leaves the shell and
+// joins the ring of detached bricks. `dt` is not used.
 void cCarBrickManager::DetatchBrickFromCar(int idx, float dt)
 {
     m_car->PlayDetatchBrickSound();
 
     cLegoCarBrick *b = m_bricks[idx];
+    b->m_state = (b->m_state & ~1) | 4;
     b->_unk1b4 = 0;
-    b->m_state = b->m_state & 0xfffffffe | 4;
     cCollisionSystem::EnableCollisions(b->m_collObj);
     b->m_physGroup = ((cLegoRacer *)m_car->racer)->m_i60 + 2;
 
-    cRandomWrapper *r = cRandomWrapper::GetRandomWrapper();
-    float x = g_zero52f2f0;
-    if (r->m_randomEnabled != 0) {
-        cRandqfloat &c = r->a0;
-        unsigned int s = c.m_state * c.m_mult + c.m_inc;
-        c.m_state = s;
-        union { unsigned int u; float f; } bits;
-        bits.u = (c.m_mask & s) | c.m_biasBits;
-        x = bits.f - g_one52f2d0;
-    }
-    x = x - g_half52f408;
+    Vector push;
+    push.x = cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() - 0.5f;
+    push.y = cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat();
+    push.z = cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() - 0.5f;
 
-    r = cRandomWrapper::GetRandomWrapper();
-    // NB the middle draw tests the guard the OTHER WAY UP in the OG (== 0 with the zero in the THEN arm),
-    // unlike the two either side of it. Normalising it to match them costs control-flow.
-    float y;
-    if (r->m_randomEnabled == 0) {
-        y = 0.0f;
-    } else {
-        cRandqfloat &c = r->a0;
-        unsigned int s = c.m_state * c.m_mult + c.m_inc;
-        c.m_state = s;
-        union { unsigned int u; float f; } bits;
-        bits.u = (c.m_mask & s) | c.m_biasBits;
-        y = bits.f - g_one52f2d0;
-    }
+    b->m_queuedVel = m_car->m_vel;
+    b->m_pendingMask |= 2;
+    push *= 8000.0f;
+    b->m_queuedPos = push;
+    b->m_pendingMask |= 1;
 
-    r = cRandomWrapper::GetRandomWrapper();
-    float z = g_zero52f2f0;
-    if (r->m_randomEnabled != 0) {
-        cRandqfloat &c = r->a0;
-        unsigned int s = c.m_state * c.m_mult + c.m_inc;
-        c.m_state = s;
-        union { unsigned int u; float f; } bits;
-        bits.u = (c.m_mask & s) | c.m_biasBits;
-        z = bits.f - g_one52f2d0;
-    }
-
-    cLegoCar *car = m_car;
-    z = z - g_half52f408;
-    x = x * g_8000_5314b8;
-    y = y * g_8000_5314b8;
-    b->m_queuedVel.x = car->m_vel.x;
-    b->m_queuedVel.y = car->m_vel.y;
-    b->m_queuedVel.z = car->m_vel.z;
-    z = z * g_8000_5314b8;
-    b->m_queuedPos.x = x;
-    b->m_queuedPos.y = y;
-    b->m_queuedPos.z = z;
-    b->m_pendingMask = b->m_pendingMask | 3;
-
-    car->shellManager->DetachBrick(idx);
+    m_car->shellManager->DetachBrick(idx);
     gDetachedBricksManager.AddBrick(b);
-    m_brickCount = m_brickCount - 1;
+    m_attachedCount--;
 }
 
 // cCarBrickManager::AttatchBrickToCar(int, float)  (OG 0x0043f710, 0x15a; PS2

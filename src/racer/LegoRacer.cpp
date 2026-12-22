@@ -503,7 +503,7 @@ cLegoRacer *cLegoRacer::CreateARacer(int idx)
     init->upgrades[1] = rec->m_upgrades[1];
     init->upgrades[2] = rec->m_upgrades[2];
 
-    cLegoRacer *racer = 0;
+    cLegoRacer *racer;
     switch (init->racerKind) {
     case 1:
     case 3:
@@ -523,19 +523,21 @@ cLegoRacer *cLegoRacer::CreateARacer(int idx)
             racer = new cLegoBergRacer(init);
         }
         break;
+    default:
+        racer = 0;
+        break;
     }
 
     racer->m_ghostCar = 0;
 
-    unsigned ghost = init->ghostHandle;
-    if (ghost != 0) {
-        racer->m_ghostCar = new cRacerGhostCar(ghost);
+    if (init->ghostHandle != 0) {
+        racer->m_ghostCar = new cRacerGhostCar(init->ghostHandle);
         if (racer->m_ghostCar != 0) {
             racer->m_ghostRaceIndex = racer->m_ghostCar->m_raceIndex;
             racer->m_ghostMode = racer->m_ghostCar->m_mode;
-            if ((ghost & 0x18) == 0x10) {
+            if (((init->ghostHandle >> 3) & 3) == 2) {
+                racer->m_i60 = gpRaceData->m_racers[init->ghostHandle & 3]->m_i60;
                 racer->m_f70 = 1.0f;
-                racer->m_i60 = gpRaceData->m_racers[ghost & 3]->m_i60;
             }
         }
     }

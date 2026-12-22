@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **47.9 %** of game code bytes `##############................`  
-Byte-identical: **76.2 %** of game functions `#######################.......`
+Byte-identical: **48.0 %** of game code bytes `##############................`  
+Byte-identical: **76.3 %** of game functions `#######################.......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,501 (76.2 %) | 506,202 (47.9 %) |
-| Reimplemented, accepted near-match | 114 | 31,073 |
-| Written, not yet byte-identical | 274 | 223,156 |
+| Byte-identical with the original | 5,503 (76.3 %) | 507,080 (48.0 %) |
+| Reimplemented, accepted near-match | 115 | 31,524 |
+| Written, not yet byte-identical | 271 | 221,827 |
 | Not yet written | 1,326 | 296,195 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -87,7 +87,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/Wheel.cpp` | 19/20 | 56.5 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 78/80 | 70.6 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 32/34 | 76.0 % |
-| `src/checkpoint/CheckPoint.cpp` | 27/34 | 36.3 % |
+| `src/checkpoint/CheckPoint.cpp` | 28/34 | 45.7 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 25/25 | 100.0 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 17/17 | 100.0 % |
 | `src/circularthing/CircularThing.cpp` | 29/31 | 48.0 % |
@@ -233,7 +233,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/race/RaceControl.cpp` | 33/35 | 42.0 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 47/51 | 73.6 % |
-| `src/racer/LegoRacer.cpp` | 44/50 | 36.5 % |
+| `src/racer/LegoRacer.cpp` | 45/50 | 40.5 % |
 | `src/rain/Rain.cpp` | 12/12 | 100.0 % |
 | `src/random/Random.cpp` | 5/5 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 6/6 | 100.0 % |
