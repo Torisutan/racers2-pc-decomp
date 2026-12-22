@@ -47,7 +47,7 @@ struct cCullingPlanes {
     int IsPointInside(const Vector *pos, int &planeMask) {
         const Vector *normal = m_normal;
         const Vector *point = m_point;
-        for (int i = 0; i < m_numPlanes; ++i) {
+        for (int i = 0; i < m_numPlanes; i++, normal++, point++) {
             union { float value; unsigned int bits; } distance;
             distance.value = (pos->x - point->x) * normal->x;
             distance.value += (pos->y - point->y) * normal->y;
@@ -56,8 +56,6 @@ struct cCullingPlanes {
                 planeMask = 1 << i;
                 return 0;
             }
-            ++normal;
-            ++point;
         }
         planeMask = 0;
         return 1;

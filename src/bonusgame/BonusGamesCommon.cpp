@@ -886,11 +886,8 @@ void cBonusGameManager::DropAllPickups()
 //       passenger), it reads `this+0x88` directly rather than a route entry, and it shows the marker
 //       with a LITERAL 1 where Sandy passes f94 itself.
 //
-// PI IS THIS TU'S OWN COPY AT 0x00534540 -- a per-TU pooled literal, exactly as the Sandy twin reads its
-// own at 0x0053473c and the shared `extern const float PI` sits at 0x0053708c. Same value, three
-// addresses, one per TU. The 0.5f is the SHARED pool object g_half52f408, and it has to be: if both were
-// literals VC6 would fold `PI * 0.5f` into one constant and the `fmul` would vanish.
-#include "PoolConstants.h"   // g_half52f408 (0x0052f408 = 0.5f), the SHARED pool object
+// PI is Maths.h's per-compiland constant (this file's copy is 0x00534540), so it stays a separate load and is not
+// folded with the 0.5.
 
 extern "C" double atan2(double y, double x);   // intrinsic under /O2 -- compiles to `fpatan`, no call
 
@@ -900,22 +897,20 @@ void cBonusGameManager::UpdateMapHUDItems()
     sPoint pt;
     Matrix m;
 
-    cBonusPickup **pp = (cBonusPickup **)m_pickups;
-    for (i = 0; i < m_numPickups; ++i, ++pp) {
-        cBonusPickup *p = *pp;
-        cOverlay *dot = ((cOverlay **)hud10c)[i];
-        if (p->state == 1) {
+    for (i = 0; i < m_numPickups; i++) {
+        if (((cBonusPickup *)m_pickups[i])->state == 1) {
+            cOverlay *dot = ((cOverlay **)hud10c)[i];
             dot->SetVisibility(1);
-            GetMapDotPosition(pt, *p->GetPosition());
+            GetMapDotPosition(pt, *((cBonusPickup *)m_pickups[i])->GetPosition());
             dot->SetPosition(pt);
         } else {
-            dot->SetVisibility(0);
+            ((cOverlay **)hud10c)[i]->SetVisibility(0);
         }
     }
 
     GetMapDotPosition(pt, *racer->GetPosition());
     m = *racer->GetOrientation();
-    ((cOverlay *)hud110)->SetAngle((float)(atan2(m.m[2], -m.m[8]) - 3.1415927f * g_half52f408));
+    ((cOverlay *)hud110)->SetAngle((float)(atan2(m.m[2], -m.m[8]) - PI * 0.5f));
     ((cOverlay *)hud110)->SetPosition(pt);
     ((cOverlay *)hud110)->SetVisibility(1);
 

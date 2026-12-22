@@ -972,42 +972,39 @@ unsigned cBrickManager::FindBestGridPos(int col, int flags, sBCDGridVector &pos,
     return score;
 }
 
-// ===========================================================================
-// ROW 0x00403060  size 0x172  state REIMPLEMENTED
-//   ps2_name : cBrickManager::StoreOutCarCreationData(int)  [PS2 0x2c...]
-//   golden   : (none)
-//   body LOST; nine file lines + all its externs survive
-// ===========================================================================
-// include/BrickBuilder.h carries this function's whole contract (quoting the header, which is intact):
-//   "0x00403060 (PS2 StoreOutCarCreationData__13cBrickManagerFi) -- pack the active bricks into the
-//    creation wrapper at +0x1a8; when `save` is non-zero also write it to
-//    "Game Data\Car Builder\saved.ccd" (0x0053e1cc) as 0x2f4 bytes. That write SIZES the record:
-//    sBrickCreationWrapper is 0x2f4 bytes, cross-confirmed by the PS2 bank stride of 0xbd ints."
-// Nine real source lines survive as grep hits. Line numbers are the ORIGINAL file's, so they also
-// prove this function sat at roughly file lines 895-1058 (i.e. AFTER CreateEscapeList, near the end):
-//    895:    char *name = uniqueBlocks->GetName(recs[*(int *)(t + 0x1a8) - 1].chassis, type);   [frag 969 / 3743379]
-//    905:    <the literal "Game Data\Car Builder\saved.ccd" is referenced here>                 [frag 863 / 3260095]
-//    906:    f.Write((                                                                           [frag 418 / 1307627]
-//    907:    f.CloseFile();                                                                      [frag 416 / 1302961]
-//    962:    // POD ON PURPOSE. Declaring these as real String24 / sDirectoryName MEMBERS makes VC6 emit their   [frag 408 / 1223517]
-//    968:    int nameA[6];       // +0x04  String24 constructed from 0x0053e178                   [frag 408]
-//    969:    int nameB[6];       // +0x1c  String24 constructed from 0x00553888                   [frag 408]
-//   1006:    sDirectoryName dir(DAT_553888);                                           [frag 717 / 2674878]
-//   1040:    *(String24 *)stageA.nameB = String24(DAT_553888);                          [frag 717]
-// The header comment at file lines 938-940 (frag 873 / 3341544) is the author's own caveat and must be
-// restored verbatim above the extern block -- it records what is NOT decoded:
-//   938: // actually decoded (the 1.0f, the 14, the two String24s, the name copy); the rest is left zeroed rather
-//   939: // than fabricated. THAT IS THE NAMED RESIDUAL.
-//   940: // [ADDRESS-NAMED, no rows: 0x00404f90, 0x00403fd0, 0x00401410 (eObjType), 0x004a3cd0.]
-// The five externs at file lines 942-946 survive COMPLETE (frag 874 / 3342091) -- restore them verbatim:
-// gLegoWheelModelFileNames is already declared in the tree (CarBuilderManager.h, sFileName[14] @0x0056d998); NOT redeclared here.
-// The 14 there independently cross-checks the literal 14 this function stores into the init block.
-/* TODO(0x00403060) -- no surviving body; golden target is NONE (floored REIMPLEMENTED) */
+// The unique-block id of the last brick, which is the chassis. [inferred] helper.
+static inline int GetChassisId(const sBrickCreationWrapper &car)
+{
+    return car.m_bricks[car.m_lead - 1].uniqueId;
+}
+
+// cBrickManager::StoreOutCarCreationData(int)  (OG 0x00403060, 0x172; PS2 0x002c09e0) -- pack the placed bricks into
+// m_creation, positions relative to the chassis (the last in the list), look up the chassis index and bounds, and
+// with `save` also write the record to a file.
 void cBrickManager::StoreOutCarCreationData(int save)
 {
-    /* TODO(0x00403060) -- body lost. The `stageA` struct at file lines ~962-969 (POD on purpose:
-     * int nameA[6] @+0x04, int nameB[6] @+0x1c) is only half-recovered -- its name and remaining
-     * members are LOST, and that POD-ness is load-bearing for the byte match. Read 0x00403060 fully. */
+    Vector base = *escapeList[escapeCount - 1]->GetPosition();
+    m_creation.m_lead = escapeCount;
+    m_creation.m_f04 = 0x13;
+    sBrickCreationBrick *rec = m_creation.m_bricks;
+    for (int i = 0; i < escapeCount; i++, rec++) {
+        cLegoBrickObject *brick = escapeList[i];
+        rec->pos = *brick->GetPosition();
+        rec->pos -= base;
+        rec->uniqueId = brick->m_uniqueId;
+        rec->rotation = brick->m_rotation;
+    }
+
+    int type;
+    sFileName name = *(sFileName *)uniqueBlocks->GetName(GetChassisId(m_creation), type);
+    m_creation.m_f08 = gTheGameManager.m_secondaryMgr->m_carBuilder->GetChassisIndexFromChassisName(name.name);
+    CalcCarBounds(&m_creation);
+
+    if (save != 0) {
+        cFile file("Game Data\\Car Builder\\saved.ccd", kFileWrite, 0);   // 0x0053e1cc
+        file.Write(&m_creation, sizeof(m_creation));
+        file.CloseFile();
+    }
 }
 
 // ===========================================================================

@@ -20,16 +20,16 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **46.1 %** of game code bytes `##############................`  
+Byte-identical: **46.3 %** of game code bytes `##############................`  
 Byte-identical: **75.6 %** of game functions `#######################.......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,451 (75.6 %) | 487,250 (46.1 %) |
-| Reimplemented, accepted near-match | 113 | 30,703 |
-| Written, not yet byte-identical | 303 | 232,976 |
+| Byte-identical with the original | 5,456 (75.6 %) | 489,051 (46.3 %) |
+| Reimplemented, accepted near-match | 114 | 31,073 |
+| Written, not yet byte-identical | 297 | 230,805 |
 | Not yet written | 1,348 | 305,697 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 20 / 0 / 19
-- PS2 functions paired with their PC counterpart: 3,433
+- PS2 functions paired with their PC counterpart: 3,434 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -58,7 +58,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/AdventurersBonusGame.cpp` | 14/14 | 100.0 % |
 | `src/bonusgame/ArcticBonusGame.cpp` | 16/17 | 53.1 % |
 | `src/bonusgame/BonusGamePickups.cpp` | 29/29 | 100.0 % |
-| `src/bonusgame/BonusGamesCommon.cpp` | 51/57 | 63.4 % |
+| `src/bonusgame/BonusGamesCommon.cpp` | 52/57 | 69.5 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
 | `src/bonusgame/BonusVortex.cpp` | 30/31 | 56.0 % |
 | `src/bonusgame/BonusgameAI.cpp` | 17/19 | 60.1 % |
@@ -140,7 +140,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/explosion/ExplosionEffects.cpp` | 25/35 | 29.1 % |
 | `src/explosion/ExplosionManager.cpp` | 27/29 | 46.5 % |
 | `src/file/FileSupport.cpp` | 22/22 | 100.0 % |
-| `src/file/FileSupportGeneric.cpp` | 25/30 | 44.4 % |
+| `src/file/FileSupportGeneric.cpp` | 26/30 | 57.2 % |
 | `src/file/IDXFileSystem.cpp` | 0/1 | 0.0 % |
 | `src/firework/FireWorks.cpp` | 18/20 | 30.3 % |
 | `src/flare/cFlare.cpp` | 10/12 | 53.9 % |
@@ -200,7 +200,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/mousecontrol/MouseControl.cpp` | 16/16 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 22/23 | 96.1 % |
 | `src/network/Network.cpp` | 72/72 | 100.0 % |
-| `src/network/NetworkControl.cpp` | 45/46 | 93.6 % |
+| `src/network/NetworkControl.cpp` | 46/46 | 100.0 % |
 | `src/network/NetworkHelper.cpp` | 20/20 | 100.0 % |
 | `src/network/NetworkMenu.cpp` | 11/11 | 100.0 % |
 | `src/network/Networking.cpp` | 3/3 | 100.0 % |
@@ -279,7 +279,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/terrain/TerrainCollision.cpp` | 6/10 | 15.4 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 27/37 | 41.6 % |
-| `src/terrainocclusion/TerrainOclusion.cpp` | 17/29 | 23.0 % |
+| `src/terrainocclusion/TerrainOclusion.cpp` | 19/29 | 28.6 % |
 | `src/text/WideString.cpp` | 3/4 | 76.7 % |
 | `src/textbox/TextBox.cpp` | 47/49 | 53.0 % |
 | `src/textures/Textures.cpp` | 39/40 | 86.9 % |

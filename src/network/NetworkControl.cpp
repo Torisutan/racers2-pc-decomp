@@ -276,49 +276,23 @@ void cNetworkControl::LoadingComplete()
 // ProcessServer's pre-race-wait state calls m_chat.Update() (cChatHandler::Update 0x004952b0) on the
 // embedded chat handler @+0xb74 (the former sB74View is retired: the real type is in NetworkHelper.h).
 
-// cNetworkControl::ProcessServer(float)  (OG 0x00493c40, 361B; PS2 0x00304430) — the per-frame server state
-// machine. When active (+0x60>=0) pump the network (MaintainPlayerData); age every armed player timer (table @+0xe74,
-// stride 0x334: if the +4 flag is set, add dt to the +0 timer). Then dispatch on the server state (+0x60):
-//   1 = waiting for our own id to appear -> refill our record, shut the provider's listen down (n15), advance
-//       to pre-race-wait (2), remember our id @+0xdb4;
-//   2 = pre-race wait -> tick the chat/handler sub-object @+0xb74;
-//   3 = loading -> when Fn4949a0 says everyone's ready, announce it (LoadingComplete) and advance to 4;
-//   4/6 = race-start / sync countdown -> once all present players (table @+0xe6c) match the expected count
-//       (+0x2800), run down the +0xe4c timer; when it expires, either broadcast a sync pulse (6) or start the
-//       race (4), and clear the 8 presence flags.
-//
-// REIMPLEMENTED (not blessed): operationally exact, 98.2% skel / 96.8% CF under the pack back-end (which
-// reproduces the OG's non-rotated find loop; base rotates it, dropping to 87%). The sole residual is one
-// instruction: the `+0xe4c < 0` float test. base emits the OG's ordered form (`test ah,1; jz`); pack emits the
-// NaN-aware `test ah,5; jp`. The OG needs pack's loop codegen AND base's ordered-compare model together, a
-// backend combination none of {base,sp5,pack,pack5,rtm,sp5fe-pack} produces -- a backend-cohort floor.
+// cNetworkControl::ProcessServer(float)  (OG 0x00493c40, 0x169; PS2 0x00304430) -- the server's state machine: wait
+// for the local player's record, chat in the lobby, wait for everyone's data, then count down (state 4 before the
+// race, 6 for a sync pulse) once every player has reported in.
 void cNetworkControl::ProcessServer(float dt)
 {
     if (m_serverState >= 0)
         MaintainPlayerData(dt);
 
-    sNetPlayer *rec = m_players;
-    int n = 8;
-    do {
-        if (rec->m_timerArmed != 0)
-            rec->m_timer = dt + rec->m_timer;
-        rec++;
-        n--;
-    } while (n != 0);
+    int i;
+    for (i = 0; i < 8; i++) {
+        if (m_players[i].m_timerArmed != 0)
+            m_players[i].m_timer += dt;
+    }
 
     switch (m_serverState) {
     case 1: {
-        int localId = gpNetworkManager->GetLocalPlayerGameID();
-        int idx = 0;
-        sNetPlayer *id = m_players;
-        do {
-            if (id->m_id == localId)
-                goto found;
-            idx++;
-            id++;
-        } while (idx < 8);
-        return;
-    found:
+        int idx = FindPlayer(gpNetworkManager->GetLocalPlayerGameID());
         if (idx != -1) {
             GetMyDataFromGameManager();
             gpNetworkManager->ServerIsReady(1);
@@ -340,13 +314,12 @@ void cNetworkControl::ProcessServer(float dt)
     case 4:
     case 6: {
         int cnt = 0;
-        int i;
         for (i = 0; i < 8; i++) {
             if (m_players[i].m_finished != 0)
                 cnt++;
         }
         if (cnt == m_numPlayers)
-            m_timer = m_timer - dt;
+            m_timer -= dt;
         if (m_timer < 0.0f) {
             if (m_serverState == 6)
                 BroadcastSyncPulse();

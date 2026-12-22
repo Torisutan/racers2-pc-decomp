@@ -266,10 +266,7 @@ void cFileCat::SetMounted(int a, int b)
 // dword-by-dword. On a hit, fill the cFile's archive slice (offset/size from record +0x80/+0x84)
 // and set `slot`. Skips (returns 0, meaning "not handled here") for the catalog's own files or when
 // the archive is disabled.
-// FUNCTIONAL FLOOR (59.8%, behaviorally exact, 130/131 insns): the OG keeps `this` in ebx (no spill)
-// while our compile puts it in esi and spills it, which cascades through every member access; plus
-// the inner name compare rotates like FileExists. Whole-function register allocation + loop rotation,
-// not source-controllable (verified across all 5 backends). Same floor class as ReadData/FileExists.
+// The search starts one record before the last hit, since files are read in catalogue order.
 int cFileCat::OpenReleaseFile(const char *name, int &slot, cFile *f)
 {
     if (state < 2)
@@ -290,35 +287,23 @@ int cFileCat::OpenReleaseFile(const char *name, int &slot, cFile *f)
         start--;
     PathToUpper(tmp.path);
 
-    int count = field24;
-    if (count > 0) {
-        sFileCatEntry *records = field20;
-        for (int i = 0; i < count; i++) {
-            int   idx   = (i + start) % count;
-            sFileCatEntry *rec = &records[idx];
-            int *p = (int *)tmp.path;
-            int *q = (int *)rec->name.path;
-            while (1) {
-                if (*p != *q)
-                    break;
-                p++;
-                q++;
-                if ((char *)p >= tmp.path + 0x80) {
-                    field28 = idx;
-                    if (rec != 0) {
-                        f->field04 = rec->size;
-                        f->field08 = rec->offset;
-                        f->field0c = 0;
-                        slot = 1;
-                        return 1;
-                    }
-                    goto notfound;
-                }
-            }
+    sFileCatEntry *rec = 0;
+    for (int i = 0; i < field24; i++) {
+        int idx = (i + start) % field24;
+        if (tmp == field20[idx].name) {
+            field28 = idx;
+            rec = &field20[idx];
+            break;
         }
     }
-notfound:
-    slot = 0;
+    if (rec == 0) {
+        slot = 0;
+        return 1;
+    }
+    f->field04 = rec->size;
+    f->field08 = rec->offset;
+    f->field0c = 0;
+    slot = 1;
     return 1;
 }
 

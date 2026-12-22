@@ -50,11 +50,6 @@ static float                *pOcclusionDistance;  // 0x0067b864
 static Vector               *pOcclusionNormal;    // 0x0067b848
 static Vector               *pOcclusionPosition;  // 0x0067b84c
 static int                   Occluded;            // 0x0067ba68
-// CompareGridToFrustum 0x004d4520 keeps its own FUNCTION-LOCAL statics (PS2 Corners$1979, init$1980,
-// pCorner$1982, pCornerEnd$1983, ClipFlags$1986, ClipFlagsOr$1987, ClipFlagsAnd$1988); they belong inside
-// that body, not here. PC: Corners 0x0067ba80 (8 Vectors, 0x60), init flag byte 0x0067b860, pCorner
-// 0x0067ba74, pCornerEnd 0x0054ab80 (.data, constant-initialised to Corners + 0x54), ClipFlags 0x0067ba78,
-// ClipFlagsOr 0x0067bae8, ClipFlagsAnd 0x0067b850.
 
 // cOcclusionDeterminer::~cOcclusionDeterminer()  (OG 0x004d34d0, 0xbc; PS2 __dt__20cOcclusionDeterminerFv) --
 // tear down + free the render group (+0x1a0), return every live grid buffer (+0x68 array, [count-1..0]) plus the
@@ -482,6 +477,33 @@ void cOcclusionDeterminer::SetupVisibleGridList(const Vector &viewer)
 #include "FloatToInt.h"   // FloatToInt -- the approved round-to-nearest helper (the OG's fld/fistp pair)
 #include "Camera.h"       // cCamera -- m_eyePos / m_eyeQuat / m_cameraPlanes (CreateViewingFrustumInformation)
 
+// cOcclusionDeterminer::CompareGridToFrustum(cOcclusionGridInfo*)  (OG 0x004d4520, 0x165; PS2 0x0030e190) -- a cell
+// against the five view planes: 4 = outside (its sphere, or all its corners behind one plane), 0 = inside, 8 = part
+// of it is in view. The statics are the function's own on PS2 too (Corners$1979 ... ClipFlagsAnd$1988).
+int cOcclusionDeterminer::CompareGridToFrustum(cOcclusionGridInfo *grid)
+{
+    if (!IsSphereInside(m_frustum, &grid->m_center, grid->m_radius))
+        return 4;
+
+    static Vector  Corners[8];                  // 0x0067ba80
+    static Vector *pCorner;                     // 0x0067ba74
+    static Vector *pCornerEnd = &Corners[7];    // 0x0054ab80
+    static int     ClipFlags;                   // 0x0067ba78
+    static int     ClipFlagsOr;                 // 0x0067bae8
+    static int     ClipFlagsAnd;                // 0x0067b850
+    ClipFlagsOr = 0;
+    ClipFlagsAnd = -1;
+    grid->SetupCorners(Corners);
+    for (pCorner = Corners; pCorner <= pCornerEnd; pCorner++) {
+        m_frustum.IsPointInside(pCorner, ClipFlags);
+        ClipFlagsOr |= ClipFlags;
+        ClipFlagsAnd &= ClipFlags;
+    }
+    if (ClipFlagsOr == 0)
+        return 0;
+    return ClipFlagsAnd ? 4 : 8;
+}
+
 // cOcclusionDeterminer::CreateViewingFrustumInformation(cCamera&)  (OG 0x004d46a0, 0x236; PS2 0x0030e3f0) --
 // bring the camera's five view planes into the determiner's frame (rotate normals and points by the camera
 // orientation times the inverse placement, then offset the points by the eye, itself moved into the frame), then
@@ -522,6 +544,48 @@ int cOcclusionDeterminer::CreateViewingFrustumInformation(cCamera &cam)
         }
     }
     return 1;
+}
+
+// cOcclusionDeterminer::CreateViewingFrustumInformation(int, int, int)  (OG 0x004d48e0, 0x16f; PS2 0x0030e6b0) --
+// classify the four children on `level` of cell (x, z) one level up, going down into those that are partly in view.
+void cOcclusionDeterminer::CreateViewingFrustumInformation(int level, int x, int z)
+{
+    x <<= 1;
+    z <<= 1;
+    int nextLevel = level - 1;
+    int x1 = x + 1;
+    int z1 = z + 1;
+    cOcclusionGridInfo *info = GetGridInfo(level, x, z);
+    if (nextLevel >= 0) {
+        int result;
+        result = CompareGridToFrustum(info);
+        info->m_state = result;
+        if (result == 8)
+            CreateViewingFrustumInformation(nextLevel, x, z);
+        info++;
+        result = CompareGridToFrustum(info);
+        info->m_state = result;
+        if (result == 8)
+            CreateViewingFrustumInformation(nextLevel, x1, z);
+        info += (m_width >> level) - 1;
+        result = CompareGridToFrustum(info);
+        info->m_state = result;
+        if (result == 8)
+            CreateViewingFrustumInformation(nextLevel, x, z1);
+        info++;
+        result = CompareGridToFrustum(info);
+        info->m_state = result;
+        if (result == 8)
+            CreateViewingFrustumInformation(nextLevel, x1, z1);
+    } else {
+        info->m_state = CompareGridToFrustum(info);
+        info++;
+        info->m_state = CompareGridToFrustum(info);
+        info += (m_width >> level) - 1;
+        info->m_state = CompareGridToFrustum(info);
+        info++;
+        info->m_state = CompareGridToFrustum(info);
+    }
 }
 
 // cOcclusionDeterminer::GetOcclusionLink(const Vector&,float,cOcclusionLink&)  (OG 0x004d40a0, 0x233; PS2
