@@ -1,7 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x50a470", "claude-lead", null, "2026-12-22T22:26:05", "2026-12-23T00:56:05"]
-["0x50a8b0", "claude-lead", null, "2026-12-22T22:26:09", "2026-12-23T00:56:09"]
-["0x50b090", "claude-lead", null, "2026-12-22T22:26:13", "2026-12-23T00:56:13"]
-["hdr:scFileRead.h", "claude-lead", null, "2026-12-22T22:25:54", "2026-12-23T00:55:54"]
-["src/collision/ScAABBtreeAABBoxIntersection.cpp", "claude-lead", null, "2026-12-22T22:25:58", "2026-12-23T00:55:58"]
-["src/collision/ScAABBtreeRayIntersection.cpp", "claude-lead", null, "2026-12-22T22:26:01", "2026-12-23T00:56:01"]
