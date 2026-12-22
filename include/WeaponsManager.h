@@ -52,6 +52,7 @@ extern float gWeaponPercentagesFourRacers[4][7];   // 0x005340e0
 // One spinning, hue-cycling layer around a weapon pickup: the band itself and the shell outside it. Update
 // 0x00490e50 runs the same steps over both at stride 0x68. All names [inferred].
 struct sPickupBandLayer {
+    sPickupBandLayer() : m_material(-1), m_texture(-1), m_renderGroup(0) {}   // expanded in the manager's constructor 0x0048fdd0
     int           m_material;       // +0x00  (ctor -1)
     int           m_texture;        // +0x04  (ctor -1)
     int           m_hue;            // +0x08  degrees, 16.16; wraps at 360
@@ -80,6 +81,7 @@ struct cBonusPickupRenderer : cEffectRenderer {
     virtual void Render() {}      // slot 2
     virtual void RenderDirectly(void *ctx);   // slot 3  0x00491650
     virtual void Shutdown();      // slot 4  0x00491460
+    cBonusPickupRenderer() : m_material(-1), m_texture(-1), m_renderGroup(0) {}   // expanded in the same constructor
     int           m_material;       // +0x04  (ctor -1)
     int           m_texture;        // +0x08  (ctor -1)
     // Names from here on [inferred]; the shell turns the other way and half the hue circle behind.
@@ -106,6 +108,7 @@ struct cWeaponsManager : cObject {
     int            m_numPickups;          // +0x394
     cWeaponPickup *m_pickups[0x40];       // +0x398
 
+    cWeaponsManager(struct sInitWeaponsManager *init);   // 0x0048fdd0 (PS2 0x2e12d0)
     virtual ~cWeaponsManager();           // 0x0048fe90 (??_G 0x0048fe70 is compiler-emitted)
     // 0x004911e0. ORACLE-ATTESTED by the PS2 twin of cWeaponPickup::Render, which calls it as
     // RenderPickupBand__15cWeaponsManagerFP13cWeaponPickup -- the mangling also fixes the parameter type.
@@ -163,9 +166,5 @@ typedef char _chk_cWeaponsManager_pick[(offsetof(cWeaponsManager, m_numPickups) 
 typedef char _chk_cWeaponsManager_size[(sizeof(cWeaponsManager) == 0x498) ? 1 : -1];
 
 void operator delete(void *p);           // 0x004a41b0
-
-// Sub-object vtables the ctor stores as plain values (addresses only; [inferred] names).
-extern int g_wmSubAVtable[];   // 0x005341b8
-extern int g_wmSubBVtable[];   // 0x005341a4
 
 #endif // LR2_WEAPONSMANAGER_H

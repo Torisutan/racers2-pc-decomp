@@ -155,8 +155,9 @@ struct cTextString {
     void  SetFont(cFont &f);                               // 0x004b3e40
     void  SetScale(float scale);                           // 0x004b3e50
     float GetScale() const;                                // 0x004b3ea0
+    // [inferred] name and form: cLobbyDetailsDisplay::Update 0x00425eaa loads the width before the member it is added to.
+    float GetStringWidth() const { return cachedWidth; }
     float GetStringHeight() const;                         // 0x004b3ec0
-    float GetStringWidth() const { return cachedWidth; }   // [inferred] header inline
     int   GetNumChars() const;                             // 0x004b3f10
     void  GetStringBounds(sPoint &mn, sPoint &mx) const;   // 0x004b3f30
     void  SetLayer(int layer);                             // 0x004b3e10

@@ -137,12 +137,9 @@ extern "C" double sin(double);
 // +0x4e -> [ebp-24] = col[0], +0x4f -> [ebp-21] = col[3]: first three REVERSED, fourth straight. This
 // source previously wrote cfg+0x4c into col[1] and cfg+0x4d into col[0] - a silent channel bug a green
 // golden would NOT have caught. Correcting it COSTS 1.1 (53.8 -> 52.7) because our block burns three
-// scratch registers where the OG alternates two, which no C++ construct can name (23z/24b). **CORRECTNESS
-// WINS; DO NOT REVERT THE MAPPING TO BUY THE POINT BACK.**
-// 07.12.2026, PS2 0x35b860 shape: FloatToInt for the detail-scaled count (the OG fistp + EBP frame),
-// m_handles[i] indexed (no walking pointer), init.pos = cfg->centre copied whole then x/z offset, angle
-// stepped after StartFlare. NEAR-OK 93.8; residual: the effects-manager load is scheduled before the
-// arg push, and the angle fadd operand order.
+// scratch registers where the OG alternates two.
+// PS2 0x35b860 shape: FloatToInt for the detail-scaled count, init.pos = cfg->centre copied whole then x/z offset, the
+// step before the angle, the angle stepped after StartFlare.
 void cFlareCircle::InitialiseObject()
 {
     if (m_handles[0] == -1) {
@@ -159,14 +156,15 @@ void cFlareCircle::InitialiseObject()
         if (gpRenderer->m_detailLevel < 7)
             m_count = FloatToInt((float)(gpRenderer->m_detailLevel + 3)
                                  * (float)count * g_pt1_531104);
-        float a = 0.0f;
         float step = (PI + PI) / (float)m_count;
+        float a = 0.0f;
         for (int i = 0; i < m_count; i++) {
                 init.pos = cfg->centre;
-                init.pos.x = (float)cos(a) * cfg->radius + init.pos.x;
-                init.pos.z = (float)sin(a) * cfg->radius + init.pos.z;
-                m_handles[i] = ((cFlareMgr *)gTheGameManager.m_effectsMgr)->flares->StartFlare(init);
-                a = a + step;
+                init.pos.x += cosf(a) * cfg->radius;
+                init.pos.z += sinf(a) * cfg->radius;
+                cEffectFlares *fx = ((cFlareMgr *)gTheGameManager.m_effectsMgr)->flares;
+                m_handles[i] = fx->StartFlare(init);
+                a += step;
         }
     }
     cObject::InitialiseObject();
@@ -288,48 +286,9 @@ cRegisterFlareCircle gRegisterFlareCircle;   // 0x0056ccd0
 // cRegisterFlareCircle::MakeGameObj(int, void*)  (OG 0x0043c750, 0x4e bytes; terminator at 0x0043c79e,
 // then two `90`).
 //
-// The INLINED-CTOR factory shape again (cRegisterFlare's 0x42 above, cRegisterReverbInit's 0x3b in
-// src/reverb), plus one extra statement: a `rep stosd` that fills the handle ARRAY with -1.
-//
-// **THE FILL PROVES THE ARRAY'S EXACT EXTENT, INDEPENDENTLY OF THE HEADER'S NOTE.** `lea edi,[esi+0x5c]`
-// / `mov ecx,0x80` / `or eax,-1` / `rep stosd` writes 0x80 dwords = 0x200 bytes starting at +0x5c, and
-// 0x5c + 0x200 == 0x25c == sizeof(cFlareCircle) EXACTLY. So the array is 0x80 int handles and it runs to
-// the very end of the object. (`or eax,-1` is VC6's 3-byte way to load 0xffffffff.)
-//
-// **NOTE WHAT IS *NOT* WRITTEN: the count at +0x58.** cObject's ctor covers +0 .. +0x58 and the fill
-// starts at +0x5c, so nothing in this body touches +0x58. That is a real observation about the OG, not a
-// gap in the reconstruction.
-//
-// The vtable store `mov [esi],0x005310b4` is SCHEDULED BETWEEN the memset setup and the `rep stosd` --
-// MSVC filling a slot in the intrinsic's expansion.
-//
-// **REIMPLEMENTED FLOOR, 96.7% skeleton / 96.7% register-normalized / 100.0% CONTROL FLOW, 30 vs 30
-// instructions EXACT (tick 37d). The ENTIRE residual is ONE instruction's POSITION: the OG emits
-// `lea edi,[esi+0x5c]` BEFORE the vtable store, we emit it after. Everything else is byte-identical.**
-// STATEMENT ORDER IS A REAL LEVER AND IT PAID ONCE HERE: writing the memset first scored 93.3% (two
-// instructions out of place); moving the vtable store ABOVE the memset took it to 96.7%. What did NOT
-// work was a named `void *handles = (char *)obj + 0x5c;` local to pin the address computation ahead of
-// the store -- **MEASURED INERT, byte-for-byte the same output**, which is the 36g rule (a named local
-// does not always pin evaluation order) confirmed a second time. RESIDUAL = OBSERVATION; the remaining
-// gap is where MSVC chose to sink the `lea` inside the intrinsic's expansion, and NO source construct
-// has been found that moves it. NO further hypothesis.
-//
-// `ret 8` = two arguments, `version` DEAD. `add esp,4` after the allocator confirms operator new is
-// __cdecl. Both exit tails are separate (`pop edi` / `xor eax,eax` / `pop esi` / `ret 8` at 0x0043c797).
-//
-// **NOT CLAIMED: the calls to 0x00401410 and 0x004a2e20 and the vtable address are masked relocs.**
-
-extern "C" void *memset(void *, int, unsigned int);
-#pragma intrinsic(memset)
-
+// The constructor (cFlare.h) is expanded here: 0x80 handles set to -1 from +0x5c to the end of the object; the count at
+// +0x58 stays unset.
 void *cRegisterFlareCircle::MakeGameObj(int version, void *initData)
 {
-    cFlareCircle *obj = (cFlareCircle *)::operator new(0x25c);
-    if (obj != 0) {
-        new ((cObject *)obj) cObject(9, (sInitCObject *)initData, 0);
-        *(int *)obj = (int)&cFlareCircle_vt;
-        memset(obj->m_handles, 0xff, sizeof(obj->m_handles));
-        return obj;
-    }
-    return 0;
+    return new cFlareCircle((sInitCObject *)initData);
 }

@@ -656,35 +656,6 @@ void cExplosionHotFragments::RenderDirectly(void *)
 // cExplosionHotFragments::Update()  (OG 0x004714d0, 0xf3; vtable slot 1) -- age the burst; when it
 // outlives its lifetime free every particle and report dead, otherwise integrate each particle and
 // advance the fade. Returns 0 when the effect is finished, 1 while it is live.
-//
-// SHAPES PINNED FROM THE LISTING:
-//  (1) THE AGE IS COMPARED IN THE REGISTER: `fld [+0xfb8]` / `fadd [1.0]` / **`fst`** (not `fstp`)
-//      / `fcomp [+0xfbc]`. That is the 41s/42i tell for a NAMED LOCAL that is also stored.
-//  (2) `test ah,1` is C0, so `jnz` means LESS -- and it jumps to the INTEGRATE path, which makes the
-//      FALL-THROUGH arm the free-everything one. The `if` body is therefore `age >= life`.
-//  (3) THE FREE LOOP IS cExplosionHotFragments::Reinitialise's LOOP, VERBATIM (that function is
-//      byte-matched above): guard `count > 0`, do/while over an induction pointer, count re-read
-//      after the call because the call may clobber it.
-//  (4) 0x005309d4 = 0x3f7d70a4 = 0.99f and 0x00532d4c = 0x3a03126f = 0.0005f. Both are spelled as
-//      LITERALS, not extern floats -- see the 42l commutation lever recorded on
-//      cExplosionFireball::Update: an `extern float` on the right of a commutative x87 op gets
-//      COMMUTED and mirrors the OG's operand order.
-//  (5) THE GRAVITY ADD IS COMPONENT-WISE ON ALL THREE AXES. The OG adds 0.0f to x and to z, which
-//      appears as a plain GP `mov edi,[eax]` / `mov [eax],edi` round trip -- writing only the y
-//      update would be semantically identical and could never byte-match.
-//
-// **NOT A MATCH: 87.1%% skeleton / 100.0%% control flow, 71 vs 76 instructions (42m).** Two shapes
-// are unsolved and THREE spellings of the gravity block have been measured:
-//   (a) `g->vx = g->vx + 0.0f;`  -> VC6 FOLDS IT AWAY ENTIRELY (85.9%%, 73 insns)
-//   (b) `g->vx = g->vx;`         -> ALSO ELIMINATED, but one instruction tighter elsewhere (87.1%%)
-//   (c) a `Vector` local round trip (`Vector nv = *g; nv.y -= 0.0005f; *g = nv;`) -> allocates a
-//       12-byte frame and collapses to 74.0%% / CF 93.3%%. WORST OF THE THREE -- do not retry.
-// The OG's four GP moves for the x and z components therefore come from a spelling that VC6 cannot
-// prove is a self-store, and none of the three tried is it.
-//   The second residual is the FIRST position add: the OG emits `fld [eax+16]` / `fadd [eax]`
-// (DESCENDING displacement) while the other two components come out ASCENDING, which is what VC6
-// canonicalises member+member to -- and it canonicalises ours the same way. So the OG's first
-// statement is NOT a plain `px = px + vx`.
 int cExplosionHotFragments::Update()
 {
     float t = age + 1.0f;
@@ -704,17 +675,11 @@ int cExplosionHotFragments::Update()
         return 0;
     }
 
-    int j = 0;
-    cParticle **q = particles;
-    if (count > 0) {
-        do {
-            cParticle *m = *q;
-            j++;
-            q++;
-            m->m_pos += m->m_vel;
-            q[-1]->m_vel *= 0.99f;
-            q[-1]->m_vel += Vector(0.0f, -0.0005f, 0.0f);   // PS2: the x/z + 0.0 survive as self-moves
-        } while (j < count);
+    cParticle **particle = particles;
+    for (int j = 0; j < count; j++, particle++) {
+        (*particle)->Move();
+        (*particle)->m_vel *= 0.99f;
+        (*particle)->m_vel += Vector(0.0f, -0.0005f, 0.0f);
     }
     fade = fadeRate + fade;
     return 1;

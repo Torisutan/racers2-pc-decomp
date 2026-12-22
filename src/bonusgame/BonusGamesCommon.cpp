@@ -11,10 +11,13 @@
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
 #include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
-#include "PoolConstants.h"   // this TU's pooled floats (g_1_534558, g_pt5_53456c, g_10_534570, g_pt01_534564)
+#include "PoolConstants.h"   // this TU's pooled floats (g_pt5_53456c, g_10_534570, g_pt01_534564)
 #include "BonusGamesCommon.h"   // TimeGateValues + the intro-script name strings
 
 // Every bonus game manager is built from the same spawn record.
+const float BonusFadeTime = 1.0f;       // 0x00534558  [inferred]
+const float BonusEndPauseTime = 5.0f;   // 0x0053455c  [inferred]
+
 static sInitCObject init(2, String24("NoName"), String24(DAT_553888));   // 0x00578218
 
 // Tints of the three kinds of dot on the bonus game's map: all opaque white. Names from LR2.MAP.
@@ -338,10 +341,11 @@ void cBonusGameManager::LoadTextures()
 // Body-confirmed vs PS2 0x314d00: same timer/threshold, same blink, same branch tree, same menus and phases.
 // The two event names were READ from the exe: 0x005494b4 = "bonus_win", 0x005494a8 = "bonus_lose"; the two
 // float constants likewise (0x0053455c = 5.0f, 0x0052f440 = 3.0f).
+
 int cBonusGameManager::StateEndPause(float dt)
 {
-    stateTimer = dt + stateTimer;
-    if (stateTimer < 5.0f) {
+    stateTimer += dt;
+    if (stateTimer < BonusEndPauseTime) {
         textString->SetVisibility(((int)(stateTimer * 3.0f)) & 1);
         return 1;
     }
@@ -385,10 +389,7 @@ int cBonusGameManager::StateEndPause(float dt)
 #include "ScreenFades.h"             // cEffectScreenFades::ScreenFade(int,float) 0x00478dd0 (PS2 ScreenFade__18cEffectScreenFadesFif)
 #include "GameLoopTimeController.h"   // cGameLoopTimeController spine (ctor@0x4a3810 ALIASES ResetTimer)
 
-// 0x00534558 -- a float READ FROM MEMORY (`fld [0x534558]` / `fstp [esp]`) and passed as DoFade's time
-// argument. Contrast the -1.0f two calls later, which is pushed as the integer immediate 0xbf800000:
-// a float LITERAL becomes an immediate, so an fld-from-memory means a real named constant. Nothing in
-// the tree or the oracle attests it; address-named (g_1_534558, PoolConstants.h). TODO name it when a writer turns up.
+// The fade time is a named constant of this file, BonusFadeTime: retail loads it from 0x00534558.
 
 // Begin/Restart reach the sound system through cSoundInterface (slot 11 MasterPauseSounds, slot 20 vp20(int):
 // PS2 Restart vcalls +0x58 with 2) and the HUD through cHUDManager 0x00433050 (declared in Hud.h, placeholder
@@ -409,16 +410,10 @@ extern "C" void GetLevelNameOverride(char *opt, char *dst, int n);    // 0x004b4
 // activate its camera and freeze it, then resolve the intro script -- "bonus_intro_1" or "bonus_intro_2"
 // by the arg, overridden by the "-script" command line if one is set. With a script, activate it; without
 // one, fall straight through to the NPC-text prompt and arm the phase. Finally reset the frame pacer.
-//
-// THE MIRROR IS Restart() DIRECTLY BELOW, and nearly every idiom here is lifted from it verbatim: the
-// `double fadeTime` narrowing that makes DoFade take the OG's `fld [0x534558] / push ecx / fstp [esp]`
-// FPU path, the cBGSoundSys / cBGHudScan cast-only views, `racer = *(cLegoRacer **)(gpRaceData + 0x28)`,
-// the camera-through-+0xa8 vcall, and the function-local-static timer with its guard byte. Reading the
-// sibling replaced essentially all of the construct guessing.
 void cBonusGameManager::Begin(int arg)
 {
-    double fadeTime = g_1_534558;
-    gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, (float)fadeTime);
+    float fadeTime = BonusFadeTime;
+    gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, fadeTime);
     cSoundInterface::GetSoundSystem(1)->MasterPauseSounds(0);
     stateTimer = 0.0f;
     m_dropTimer = 0.0f;
@@ -457,8 +452,7 @@ void cBonusGameManager::Begin(int arg)
         field158 = 0;
     }
 
-    static cGameLoopTimeController s_timer(0);
-    s_timer.ResetTimer(0);
+    GetLoopTimeController().ResetTimer(0);
 }
 
 // cBonusGameManager::Restart()  (OG 0x00497090, 0x132 bytes; PS2 0x00314290, 364B) -- vtable slot 22.
@@ -476,11 +470,8 @@ void cBonusGameManager::Restart()
 {
     gTheGameManager.StopMusic();
     gTheGameManager.m_hudMgr->ClearAllHUDs();
-    // The fade time reaches DoFade as a DOUBLE-typed expression narrowed on the push: the OG does
-    // `fld dword [0x534558]` / `push ecx` / `fstp dword [esp]`. Passing the float global directly lets
-    // MSVC take its one-instruction bitwise shortcut (`mov eax,[m]` / `push eax`) and skip the FPU.
-    double fadeTime = g_1_534558;
-    gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, (float)fadeTime);
+    float fadeTime = BonusFadeTime;
+    gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, fadeTime);
     cSoundInterface::GetSoundSystem(1)->FlushCache(2);
     stateTimer = 0.0f;
     m_dropTimer = 0.0f;
@@ -492,13 +483,7 @@ void cBonusGameManager::Restart()
     gTheGameManager.m_hudMgr->StartHUDOfMode7(racer);
     racer->m_camera->SetCameraActive();
     racer->FreezePlayer(1);
-    // VC6 function-local static: the guard byte at 0x006ff500 bit 0 gates the ctor + atexit(0x004038d0)
-    // registration, then the object at 0x006ff520 is reset unguarded. The ctor(int) ALIASES ResetTimer
-    // at 0x004a3810 (an ICF fold documented in GameLoopTimeController.h), so both calls target the same
-    // address -- and the matcher masks call reloc operands, so a green score does NOT prove the two
-    // relocs resolve where the OG's do. The construct, not the target, is what is being matched here.
-    static cGameLoopTimeController s_timer(0);
-    s_timer.ResetTimer(0);
+    GetLoopTimeController().ResetTimer(0);
     gTheGameManager.ReinitialiseObjectsAndManagers();
     InitMapHUDItems();
     InitScoreHUDItems();

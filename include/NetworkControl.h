@@ -130,6 +130,8 @@ public:
         return &m_players[idx].m_name;
     }
     int  GetPlayerName(int idx);       // 0x00494cd0
+    // [inferred] name: the PS2 cLobbyDetailsDisplay::Update makes the answer first and tests it afterwards.
+    int  ChatIsOpen() const { return (m_serverState == 2 || m_clientState == 4) && m_unk2a84 != 0; }
     void GetMyDataFromGameManager();   // 0x00494b20 (PS2 0x305980)
     void NeitherServerNorClient();     // 0x00493970
     void UpdateServerList();           // 0x00493990

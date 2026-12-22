@@ -15,6 +15,8 @@
 #include "Lighting.h"      // sBuilderLightDesc + cAmbientLight/cDirectionalLight SetLightInfo, cLight::SwitchLight
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
+#include "SecondaryControls.h"
+#include "SoundEffect.h"
 
 // The descriptor of the builder's own minifig.
 static sInitLegoMiniFig fig_init(0, 5, 0, 0, 0, NoName);   // 0x00570d00
@@ -124,17 +126,10 @@ void cCharacterBuilderManager::InitScrollingState(int a, float b)
 // cCharacterBuilderManager::cCharacterBuilderManager()  (OG 0x00463ec0, 0x5b bytes; PS2 0x00270c60) — build the
 // embedded static-overlay manager (@+0xc) and the scrolling body-part menu (@+0x410, 0x28 items), then reset the
 // borrowed-resource id slots to -1 (minifig/camera/ambient @+0x2720/+0x2728/+0x2730, 2 light ids @+0x273c/+0x2740)
-// and clear the 4 scroll-state words (@+0x2798..+0x27a4). First word (@+0) = -1 (no active mode).
+// and clear the figure (+0x2798..+0x27a4, its own constructor). First word (@+0) = -1 (no active mode).
 cCharacterBuilderManager::cCharacterBuilderManager()
-    : m_mode(-1), m_menu(0x28)
+    : m_mode(-1), m_menu(0x28), m_miniFigId(-1), m_cameraId(-1), m_ambientId(-1)
 {
-    m_miniFigId = -1;
-    m_cameraId = -1;
-    m_ambientId = -1;
-    m_2798[0] = 0;
-    m_2798[1] = 0;
-    m_2798[2] = 0;
-    m_2798[3] = 0;
     for (int i = 0; i < 2; i++)
         m_lightIds[i] = -1;
 }
@@ -591,25 +586,25 @@ void cCharacterBuilderManager::ApplyBodyPart(sScrollingMenuItem &item)
         id = m_faceBase + item.value;
         m_miniFig->PickFace(id);
         m_miniFig->PickExpression(0);
-        m_2798[1] = id;
-        _unk27a8 = (item.value < 5);
+        m_character.face = id;
+        m_characterId = (item.value < 5);
         break;
     case 1:
         id = m_headBase + item.value;
         m_miniFig->PickHead(id);
-        m_miniFig->PickFace(m_2798[1]);
+        m_miniFig->PickFace(m_character.face);
         m_miniFig->PickExpression(0);
-        m_2798[0] = id;
+        m_character.head = id;
         break;
     case 2:
         id = m_torsoBase + item.value;
         m_miniFig->PickTorso(id, 0);
-        m_2798[2] = id;
+        m_character.torso = id;
         break;
     case 3:
         id = m_legsBase + item.value;
         m_miniFig->PickLegs(id);
-        m_2798[3] = id;
+        m_character.legs = id;
         break;
     }
 }
@@ -673,12 +668,103 @@ int cCharacterBuilderManager::SelectBodyPart(sScrollingMenuItem &item)
         case 0:
             result = 0;
             m_miniFig->SetNextBuilderAnim("CB_FINISHED", 1.0f, 0);
-            _unk27b0 = 0;
+            m_finishTime = 0.0f;
             m_mode++;
             break;
         }
         break;
     }
     gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)2, -1.0f, m_world);
+    return result;
+}
+
+// cCharacterBuilderManager::Update(float, cSecondaryControls *)  (OG 0x00464240, 0x28f bytes; PS2 0x00271100) -- one
+// frame of the character builder: move through the menu or take a part, and once every part is picked (mode 5) store the
+// figure for the race and the game data. Returns 1 when the figure is done, -1 to leave, otherwise 0.
+int cCharacterBuilderManager::Update(float dt, cSecondaryControls *controls)
+{
+    int result = 0;
+    int sound = -1;
+    sEdgeControlData edge;
+    edge.analogEdge = 0;
+    edge.analog = 0;
+    edge.buttonEdge = 0;
+    edge.buttons = 0;
+    if (controls) {
+        for (int i = 0; i <= 2; i++) {
+            if (controls->IsControllerActive(i))
+                edge.MergeControlData(*(sEdgeControlData *)controls->GetEdgeControlData(i));
+        }
+    }
+
+    cMouseControl *mouse = gTheGameManager.m_secondaryMgr->m_mouse;
+    if (mouse)
+        mouse->SetCursorActive(0);
+    DrawPartOverlays(dt);
+
+    if (m_mode != 5) {
+        if (m_menu.Update(dt)) {
+            sScrollingMenuItem item;
+            m_menu.GetCurrentSelection(item);
+            if (m_dirty) {
+                m_dirty = 0;
+                ApplyBodyPart(item);
+            }
+
+            int accept = edge.buttonEdge & 1;
+            int move = 0;
+            if (!accept) {
+                if (edge.analog & 1) {
+                    move = -1;
+                } else if (edge.analog & 2) {
+                    move = 1;
+                } else if (mouse && mouse->m_active) {
+                    switch (m_menu.CheckMouseActivation(mouse)) {
+                    case 1: move = -1;  break;
+                    case 2: move = 1;   break;
+                    case 3: accept = 1; break;
+                    }
+                }
+            }
+
+            if (move == -1) {
+                if (m_menu.MoveLeft()) {
+                    InitScrollingState(1, cScrollingMenu::LEFT_RIGHT_TIME);
+                    sound = 3;
+                }
+            } else if (move == 1) {
+                if (m_menu.MoveRight()) {
+                    InitScrollingState(2, cScrollingMenu::LEFT_RIGHT_TIME);
+                    sound = 3;
+                }
+            } else if (accept) {
+                sound = SelectBodyPart(item);
+            } else if (edge.buttonEdge & 0x202) {
+                sound = 2;
+                if (item.type) {
+                    m_menu.MoveUp();
+                    InitScrollingState(3, g_pt4_5326c4);
+                    m_mode--;
+                    gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)2, -1.0f, m_world);
+                } else {
+                    result = -1;
+                }
+            }
+        }
+    } else {
+        m_finishTime += dt;
+        if (m_finishTime > 5.0f || (edge.buttonEdge & 1)) {
+            result = 1;
+            sRacePlayerRecord &player = gpRaceData->m_players[m_world];
+            player.m_character = m_character;
+            player.m_characterId = m_characterId;
+            int miniFig = m_world;
+            gpGameData->m_characters[miniFig] = m_character;
+            miniFig += 8;
+            gpGameData->m_curMiniFig[m_world] = miniFig;
+        }
+    }
+    if (sound != -1 && gTheGameManager.m_secondaryMgr->m_sounds[sound])
+        gTheGameManager.m_secondaryMgr->m_sounds[sound]->StartSound();
     return result;
 }

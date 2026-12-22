@@ -318,6 +318,17 @@ struct cAISection : cObject {
         unsigned short slowdown;     // +0x20  [inferred] percent used to lower the corner speed limits
         unsigned short _unk22;       // +0x22
     } m_nodes[8];                    // +0xa8..+0x1c7
+
+    // [inferred] name and inline form: the links in use, the list ends at the first 0.
+    int GetNumLinks() const
+    {
+        int n;
+        for (n = 0; n < 8; n++)
+            if (m_links[n] == 0)
+                break;
+        return n;
+    }
+
     cAISection(sInitAISection &init);            // 0x004b5680
     int GetObjectSize();                         // 0x004b56d0 (PS2 cAISection::GetObjectSize) -- return 0x1c8
     // 0x004b56e0, 0xee bytes (re-derived 06.12.2026): ends at the `c3` at 0x004b57cd. The `jmp` at

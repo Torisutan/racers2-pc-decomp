@@ -10,9 +10,6 @@
   "src/dinput/DInputFormat.cpp": {
    "ASM": 6
   },
-  "src/events2/ScriptedEvents.cpp": {
-   "OFFSET": 1
-  },
   "src/memory/Memory.cpp": {
    "OFFSET": 1
   },
@@ -27,9 +24,6 @@
   },
   "src/partitioner/scPartitionerInfo.cpp": {
    "RAWCAST": 4
-  },
-  "src/render/Renderer.cpp": {
-   "ASM": 3
   },
   "src/render/Rendering.cpp": {
    "ASM": 3,

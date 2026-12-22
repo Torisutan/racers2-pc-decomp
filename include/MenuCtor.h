@@ -116,8 +116,7 @@ struct cMenuManager : cObject {
     int        m_unk214;                     // +0x214  SelectMenuItem state (0/1/2; role not attested)
     int        m_activePlayers;              // +0x218
     int        m_nextActivePlayers;          // +0x21c  one-shot override for the next PushMenu
-    float      m_unk220;                     // +0x220  ctor -1.0f (role not attested)
-    float      m_unk224;                     // +0x224  ctor -1.0f (role not attested)
+    sPoint     m_cursor;                     // +0x220  mouse cursor position at the last look [name inferred]
     int        m_highlight;                  // +0x228  CreateMenu resets to -1
     int        m_numMenuOptions;             // +0x22c  FindNumMenuOptions
     union {
@@ -195,6 +194,9 @@ struct cMenuManager : cObject {
     void RestartMenu(int ctrl, int type);                  // 0x0041ddb0
     int  GetNameEntryString(int a, unsigned short **out);  // 0x00423940
     int  GetControllerConfigMapping(int a, struct sLegoControllerMappings &out);  // 0x00423980 (PS2 ...FiR23sLegoControllerMappings)
+    // The one player whose menu this is: 0 if player 1 is among the active players, else 1. Name [inferred]; expanded in
+    // cMenuBox::GetNextMenuType 0x00418fe4.
+    int  GetActivePlayer() const { return ~m_activePlayers & 1; }
     int  GetMiniFigInfo(int key, struct sCharacterInfo &info);  // 0x004238a0 (PS2 ...FiR14sCharacterInfo)
     int  GetCCData(int key, CCWrap756 &out);               // 0x004238e0
     void SaveMenuData();                                   // 0x00422710

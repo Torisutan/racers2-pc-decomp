@@ -1,11 +1,19 @@
 #ifndef LR2_POINT_H
 #define LR2_POINT_H
 
+#include "PoolConstants.h"
+
 // sPoint — the engine's 2-float UI/overlay point (position, size, clip corner). PS2 oracle: appears
 // only as a parameter type (0 methods), e.g. cOverlay::SetPosition(const sPoint&) /
 // cTextString::SetPosition(const sPoint&,int) / cMessageBox::Begin(int,const sPoint&,float) — a pure
 // value type. SPINE HEADER: previously defined identically in BuilderCommon.h, MenuItems.h,
 // NetworkControl.h and Overlay.cpp; unified here.
+static inline float PointAbs(float value)   // [inferred]
+{
+    int bits = *(int *)&value & 0x7fffffff;
+    return *(float *)&bits;
+}
+
 struct sPoint {
     float x, y;
 
@@ -26,6 +34,12 @@ struct sPoint {
         x -= p.x;
         y -= p.y;
         return *this;
+    }
+    // [inferred] name. Equal to within 0.0001: the PS2 cLeagueTracks::Update and cLobbyDetailsDisplay::Update make the answer first
+    // and test it afterwards.
+    int operator==(const sPoint &p) const
+    {
+        return PointAbs(x - p.x) <= gRepeatWidthThreshold && PointAbs(y - p.y) <= gRepeatWidthThreshold;
     }
     sPoint &operator*=(float s)
     {

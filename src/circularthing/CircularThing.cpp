@@ -10,6 +10,7 @@
 #include "MenuCtor.h"   // cMenuManager -- m_nextMenu / m_depth / m_stack[].item
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
+#include "FloatToInt.h"
 
 // The overlay/text-string manager singleton (gOverlayManager @0x00655228; see Overlay.h). Declared locally
 // so this TU does not force a spine edit to Overlay.h. GrabOverlays claims its icon overlays through it.
@@ -25,19 +26,26 @@
 // whole ring; their names are [inferred].
 static const float CircularThingScale = 1.0f;   // 0x0052fa30
 static const float CircularThingTop = 0.0f;     // 0x0052fa34
-sPoint CircularThingPos(0.425f, CircularThingTop + 0.554f);                                   // 0x0055e610
-sPoint CircularThingSize(CircularThingScale * 0.684f, CircularThingScale * 0.703f);           // 0x0055e618
-sPoint CircularThingIconSize(CircularThingScale * 0.125f, CircularThingScale * 0.167f);       // 0x0055e648
-sPoint CircularThingCentreOffset(0.0205f, -0.0169f);                                          // 0x0055e630
+static const sPoint CircularThingPos(0.425f, CircularThingTop + 0.554f);                                   // 0x0055e610
+static const sPoint CircularThingSize(CircularThingScale * 0.684f, CircularThingScale * 0.703f);           // 0x0055e618
+static const sPoint CircularThingIconSize(CircularThingScale * 0.125f, CircularThingScale * 0.167f);       // 0x0055e648
+static const sPoint CircularThingCentreOffset(0.0205f, -0.0169f);                                          // 0x0055e630
 // The ring's two axes: it is tilted 40 degrees.
-sPoint CircularThingXAxis(CircularThingScale * 0.6428f, CircularThingScale * 0.766f);         // 0x0055e628
-sPoint CircularThingYAxis(CircularThingScale * 0.766f, CircularThingScale * -0.6428f);        // 0x0055e640
+static const sPoint CircularThingXAxis(CircularThingScale * 0.6428f, CircularThingScale * 0.766f);         // 0x0055e628
+static const sPoint CircularThingYAxis(CircularThingScale * 0.766f, CircularThingScale * -0.6428f);        // 0x0055e640
 
 // Phase offset of the ring, and its spin speed in radians per second. Names [inferred].
 float g_ctPhase55e63c = PI * 0.5f;      // 0x0055e63c
 float g_ctSpinSpeed55e650 = PI * 1.5f;  // 0x0055e650
-sPoint CircularThingShadowOffsetMult(0.015f, 0.04f);  // 0x0055e620
+static const sPoint CircularThingShadowOffsetMult(0.015f, 0.04f);  // 0x0055e620
 
+
+// The absolute value by clearing the sign bit, as in Menu.cpp and MenuItems.cpp. [inferred]
+static inline float FloatAbs(float value)
+{
+    int magnitude = *(int *)&value & 0x7fffffff;
+    return *(float *)&magnitude;
+}
 
 // cCircularThing::ReturnOverlays(int,int,int)  (OG 0x004126e0, 0x8b bytes; PS2 0x00317af0) — hand the
 // icon overlays back to the overlay manager. The first flag releases the two 7th elements (b[6]@+0x34,
@@ -336,9 +344,8 @@ void cCircularThing::SetUpFadeIcons(int menu)
     }
 }
 
-// [inferred] Three small inlines of GrabOverlays: with them the sOverlayProps constructor calls
+// [inferred] Two small inlines of GrabOverlays: with them the sOverlayProps constructor calls
 // cTextureRect::cTextureRect out of line, as retail does.
-static inline sPoint operator*(sPoint a, const sPoint &b) { a.x *= b.x; a.y *= b.y; return a; }
 static inline const sOverlayTexture &TextureOf(const cOverlayTextureManager *m, int slot) { return m->m_tex[slot]; }
 static inline void SetOverlayTexture(cOverlay *o, const sOverlayTexture &t) { o->props.texture = t; }
 
@@ -403,7 +410,10 @@ void cCircularThing::GrabOverlays(int which)
             b[6] = gOverlayManager.GetOverlay(props);
             b[6]->SetLayer(1);
             sPoint pos = CircularThingPos;
-            pos += CircularThingSize * CircularThingShadowOffsetMult;
+            sPoint shadow = CircularThingSize;
+            shadow.x *= CircularThingShadowOffsetMult.x;
+            shadow.y *= CircularThingShadowOffsetMult.y;
+            pos += shadow;
             b[6]->SetPosition(pos);
             b[6]->SetSize(CircularThingSize);
             b[6]->SetColour(cBGRA(0, 0, 0, 0x80));
@@ -424,163 +434,138 @@ void cCircularThing::GrabOverlays(int which)
 // angle, +0x98 current menu, +0x9c pulsing-icon index, +0xa0 pulse timer, +0xa4 fade-active flag,
 // +0xa8 fade timer; e[i] = +0x68 + i*4. Overlays: a[i]=+0x00, b[i]=+0x1c, c[i]=+0x38, d[i]=+0x50,
 // centre a[6]=+0x18, b[6]=+0x34. Menu + selection come from the cMENU manager singleton (g_menuManager).
-//
-// This is the TU's largest function (1320B) and it floors: x87 angle wrapping, an fistp-rounded alpha
-// ramp, and byte alpha arithmetic (`~x` = -x-1, then `>>1` for each shadow) put it in the large-fn FP
-// class where byte-matching is not reachable. Reconstructed for functional equivalence.
 void cCircularThing::Update(float dt)
 {
-    if (m_on != 0 && m_texturesLoaded != 0) {
-        cMenuManager *mm = gTheGameManager.m_menuMgr;
-        int newMenu = mm->m_nextMenu;
-        int sel;
-        if (mm->m_depth == 0)
-            sel = -1;
-        else
-            sel = mm->m_stack[mm->m_depth - 1].item;
+    if (m_on == 0 || m_texturesLoaded == 0)
+        return;
 
-        int cur = sel;
-        if (newMenu != m_menu) {
-            m_fading = 1;
-            m_fadeTimer = g_pt5_52fa2c;
-            SetUpFadeIcons(m_menu);
-            m_prevIconCount = m_iconCount;
-            m_iconCount = SetUpIconsForMenu(newMenu);
-            m_angle = e[cur];
-            m_pulseTimer = 0;
-            m_menu = newMenu;
+    cMenuManager *menus = gTheGameManager.m_menuMgr;
+    int menu = menus->m_nextMenu;
+    int icon;
+    if (menus->m_depth == 0)
+        icon = -1;
+    else
+        icon = menus->m_stack[menus->m_depth - 1].item;
+
+    if (menu != m_menu) {
+        m_fading = 1;
+        m_fadeTimer = g_pt5_52fa2c;
+        SetUpFadeIcons(m_menu);
+        m_prevIconCount = m_iconCount;
+        m_iconCount = SetUpIconsForMenu(menu);
+        m_angle = e[icon];
+        m_pulseTimer = 0.0f;
+        m_menu = menu;
+    }
+
+    unsigned char fadeAlpha = 0;
+    if (m_fading != 0) {
+        m_fadeTimer -= dt;
+        if (m_fadeTimer <= 0.0f) {
+            m_fading = 0;
+            int centre = 0;
+            if (m_iconCount == 0)
+                centre = 1;
+            ReturnOverlays(centre, 0, 1);
         }
+        fadeAlpha = (unsigned char)FloatToInt(1.0f / g_pt5_52fa2c * m_fadeTimer * 255.0f);
+        for (int i = 0; i < 6; i++) {
+            if (c[i] != 0)
+                c[i]->SetAlpha(fadeAlpha);
+            if (d[i] != 0)
+                d[i]->SetAlpha(fadeAlpha >> 1);
+        }
+        if (m_prevIconCount > 0 && m_iconCount == 0) {
+            if (a[6] != 0)
+                a[6]->SetAlpha(fadeAlpha);
+            if (b[6] != 0)
+                b[6]->SetAlpha(fadeAlpha >> 1);
+        }
+    }
 
-        unsigned char fadeAlpha = 0;
-        int alpha = 0;
-        if (m_fading != 0) {   // cross-fade running
-            float ft = m_fadeTimer - dt;
-            m_fadeTimer = ft;
-            if (ft <= g_zero52f2f0) {
-                m_fading = 0;
-                ReturnOverlays(m_iconCount == 0, 0, 1);
+    if (m_iconCount == 0)
+        return;
+
+    if (icon >= 0 && icon <= 5) {
+        int next = icon;
+        while (e[next] < 0.0f) {
+            if (++next > 5)
+                next = 0;
+            if (next == icon)
+                break;
+        }
+        icon = next;
+        if (e[icon] >= 0.0f)
+            m_targetAngle = e[icon];
+    }
+
+    float distance = FloatAbs(m_targetAngle - m_angle);
+    if (distance > g_pi52fa20)
+        distance = g_pi52fa20 + g_pi52fa20 - distance;
+    int spinning = distance > 0.01f ? 1 : 0;
+    if (spinning) {
+        float step = g_ctSpinSpeed55e650 * dt;
+        if (distance < FloatAbs(step)) {
+            m_angle = m_targetAngle;
+        } else {
+            float target = m_targetAngle;
+            while (target < m_angle)
+                target += g_pi52fa20 + g_pi52fa20;
+            m_angle += (target - m_angle < g_pi52fa20 ? 1.0f : -1.0f) * step;
+            if (m_angle < 0.0f)
+                m_angle += g_pi52fa20 + g_pi52fa20;
+            if (m_angle > g_pi52fa20 + g_pi52fa20)
+                m_angle -= g_pi52fa20 + g_pi52fa20;
+        }
+    }
+
+    m_pulseTimer -= dt;
+    if (m_pulseTimer <= 0.0f) {
+        if (spinning) {
+            m_highlight = -1;
+            m_pulseTimer = 0.0f;
+        } else {
+            m_highlight = icon;
+            m_pulseTimer = g_pt30000001_52fa48 + g_pt30000001_52fa48;
+        }
+    }
+
+    for (int i = 0; i < 6; i++) {
+        if (e[i] >= 0.0f) {
+            sPoint pos;
+            float scale;
+            CalcIconPos(m_angle - e[i], pos, scale);
+            a[i]->SetPosition(pos);
+            if (i == m_highlight) {
+                float pulse = m_pulseTimer > g_pt30000001_52fa48 ? g_pt30000001_52fa48 + g_pt30000001_52fa48 - m_pulseTimer
+                                                                 : m_pulseTimer;
+                scale *= (g_1pt10000002_52fa4c - 1.0f) / g_pt30000001_52fa48 * pulse + 1.0f;
             }
-            float r = (g_one52f2d0 / g_pt5_52fa2c) * m_fadeTimer * g_255_52f89c;
-            if (r > g_zero52f2f0)
-                r = r + g_minusTen52f8a0;
+            sPoint size = CircularThingIconSize;
+            size *= scale;
+            a[i]->SetSize(size);
+            unsigned char alpha;
+            if (m_fading != 0)
+                alpha = 0xff - fadeAlpha;
             else
-                r = r - g_minusTen52f8a0;
-            alpha = (int)r;
-            fadeAlpha = (unsigned char)alpha;
-
-            for (int j = 0; j < 6; j++) {
-                if (c[j] != 0)
-                    c[j]->SetAlpha((unsigned char)alpha);
-                if (d[j] != 0)
-                    d[j]->SetAlpha(fadeAlpha >> 1);
-            }
-
-            cur = sel;
-            if (m_prevIconCount > 0 && m_iconCount == 0) {
-                if (a[6] != 0)
-                    a[6]->SetAlpha((unsigned char)alpha);
-                if (b[6] != 0)
-                    b[6]->SetAlpha(fadeAlpha >> 1);
-            }
+                alpha = 0xff;
+            a[i]->SetAlpha(alpha);
+            sPoint offset = size;
+            offset.x *= CircularThingShadowOffsetMult.x;
+            offset.y *= CircularThingShadowOffsetMult.y;
+            pos += offset;
+            b[i]->SetPosition(pos);
+            b[i]->SetSize(size);
+            b[i]->SetAlpha(alpha >> 1);
         }
+    }
 
-        if (m_iconCount != 0) {
-            int idx = cur;
-            if (cur > -1 && cur < 6) {
-                float ang = e[cur];
-                while (ang < g_zero52f2f0) {
-                    idx = idx + 1;
-                    if (idx > 5)
-                        idx = 0;
-                    if (idx == cur)
-                        break;
-                    ang = e[idx];
-                }
-                if (e[idx] >= g_zero52f2f0)
-                    m_targetAngle = e[idx];
-            }
-
-            float diff = m_targetAngle - m_angle;
-            float ad = (diff < g_zero52f2f0) ? -diff : diff;
-            if (g_pi52fa20 < ad)
-                ad = (g_pi52fa20 + g_pi52fa20) - ad;
-            int spinning;
-            if (ad <= g_pt01_52f3bc) {
-                spinning = 0;
-            } else {
-                float step = g_ctSpinSpeed55e650 * dt;
-                spinning = 1;
-                float as = (step < g_zero52f2f0) ? -step : step;
-                if (as <= ad) {
-                    float t = m_targetAngle;
-                    if (t < m_angle) {
-                        do {
-                            t = g_pi52fa20 + g_pi52fa20 + t;
-                        } while (t < m_angle);
-                    }
-                    float dir = g_neg1_52f2d4;
-                    if (t - m_angle < g_pi52fa20)
-                        dir = g_one52f2d0;
-                    float na = dir * step + m_angle;
-                    m_angle = na;
-                    if (na < g_zero52f2f0)
-                        m_angle = g_pi52fa20 + g_pi52fa20 + na;
-                    if (g_pi52fa20 + g_pi52fa20 < m_angle)
-                        m_angle = m_angle - (g_pi52fa20 + g_pi52fa20);
-                } else {
-                    m_angle = m_targetAngle;
-                }
-            }
-
-            float pt = m_pulseTimer - dt;
-            m_pulseTimer = pt;
-            if (pt <= g_zero52f2f0) {
-                if (spinning) {
-                    m_highlight = -1;
-                    m_pulseTimer = 0;
-                } else {
-                    m_highlight = idx;
-                    m_pulseTimer = g_pt30000001_52fa48 + g_pt30000001_52fa48;
-                }
-            }
-
-            int i = 0;
-            do {
-                if (e[i] >= g_zero52f2f0) {
-                    sPoint pos;
-                    CalcIconPos(m_angle - e[i], pos, dt);
-                    a[i]->SetPosition(pos);
-                    if (i == m_highlight) {
-                        float p = m_pulseTimer;
-                        if (p > g_pt30000001_52fa48)
-                            p = (g_pt30000001_52fa48 + g_pt30000001_52fa48) - p;
-                        dt = (((g_1pt10000002_52fa4c - g_one52f2d0) / g_pt30000001_52fa48) * p + g_one52f2d0) * dt;
-                    }
-                    sPoint size;
-                    size.x = CircularThingIconSize.x * dt;
-                    size.y = CircularThingIconSize.y * dt;
-                    a[i]->SetSize(size);
-                    unsigned int alphaA = 0xff;
-                    if (m_fading != 0)
-                        alphaA = (0xff - (unsigned int)fadeAlpha) & 0xff;
-                    a[i]->SetAlpha((unsigned char)alphaA);
-                    pos.x = pos.x + size.x * CircularThingShadowOffsetMult.x;
-                    pos.y = pos.y + size.y * CircularThingShadowOffsetMult.y;
-                    b[i]->SetPosition(pos);
-                    b[i]->SetSize(size);
-                    b[i]->SetAlpha((unsigned char)(alphaA >> 1));
-                }
-                i = i + 1;
-            } while (i < 6);
-
-            if (m_fading != 0 && m_prevIconCount == 0) {
-                unsigned char inv = (unsigned char)(-(int)fadeAlpha - 1);
-                a[6]->SetAlpha(inv);
-                b[6]->SetAlpha(inv >> 1);
-                return;
-            }
-            a[6]->SetAlpha(0xff);
-            b[6]->SetAlpha(0x80);
-        }
+    if (m_fading != 0 && m_prevIconCount == 0) {
+        unsigned char alpha = 0xff - fadeAlpha;
+        a[6]->SetAlpha(alpha);
+        b[6]->SetAlpha(alpha >> 1);
+    } else {
+        a[6]->SetAlpha(0xff);
+        b[6]->SetAlpha(0x80);
     }
 }

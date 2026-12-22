@@ -108,86 +108,86 @@ static inline float RandWobble(float k)
 // Any other phase restarts the grow. The weapon's own m_vel serves as the per-shard step (both builds).
 int cWeaponIcespikes::UpdateObject(float dt)
 {
-    cLegoWeapon::UpdateObject(dt);
-    if (state >= 4) {
-        m_spikePos = m_basePos;
-        m_spikePos.y += m_height;
-        switch (f188) {
-        case 2:
-            timer += dt;
-            m_height = m_MaxHeight * (1.0f / m_RiseTime * timer);
-            if (timer > m_RiseTime) {
-                timer = 0.0f;
-                f188 = 3;
-                m_height = m_MaxHeight;
-            }
-            m_basePos.x += RandWobble(0.05f);
-            m_basePos.z += RandWobble(0.05f);
-            break;
-        case 3:
-            timer += dt;
-            if (timer > m_HoldTime) {
-                timer = 0.0f;
-                f188 = 4;
-            }
-            break;
-        case 4:
-            timer += dt;
-            m_height = m_MaxHeight * (1.0f - 1.0f / m_MeltTime * timer);
-            if (timer > m_MeltTime)
-                DeactivateWeapon();
-            break;
-        case 5: {
-            timer += dt;
-            m_height = m_MaxHeight * (1.0f - 2.0f / m_MeltTime * timer);
-            if (m_height < 0.0f)
-                m_height = 0.0f;
-            if (timer > m_ShatterTime)
-                DeactivateWeapon();
-            float fade = 2.0f - 2.0f / m_MeltTime * timer;
-            if (fade > 1.0f)
-                fade = 1.0f;
-            unsigned char c = (unsigned char)FloatToInt(fade * 255.0f);
-            cBGRA col;
-            col.a = c;
-            col.b = c;
-            col.g = c;
-            col.r = c;
-            m_colour = col;
-
-            for (int n = 0; n < 0x10; n++) {
-                sIceShard *shard = &m_shards[n];
-                m_vel = shard->m_velocity;
-                m_vel *= dt;
-                Vector centre = shard->m_centre;
-                float cosA = shard->m_spinCos;
-                float sinA = shard->m_spinSin;
-                for (int i = 0; i < 3; i++) {
-                    Vector p = shard->m_triangle.v[i].pos;
-                    p -= shard->m_centre;
-                    float y = p.y;
-                    p.y = p.y * cosA - p.z * sinA;
-                    p.z = p.z * cosA + y * sinA;
-                    p += centre;
-                    p += m_vel;
-                    shard->m_triangle.v[i].pos = p;
-                }
-                shard->m_centre += m_vel;
-                shard->m_velocity.y += cMobilePhysics::AccelDueToGravity * dt;
-                cBGRA colour = m_colour;
-                shard->m_triangle.v[0].colour = colour;
-                shard->m_triangle.v[1].colour = colour;
-                shard->m_triangle.v[2].colour = colour;
-            }
-            break;
-        }
-        default:
+    int active = cLegoWeapon::UpdateObject(dt);
+    if (state < 4)
+        return active;
+    m_spikePos = m_basePos;
+    m_spikePos.y += m_height;
+    switch (f188) {
+    case 2:
+        timer += dt;
+        m_height = m_MaxHeight * (1.0f / m_RiseTime * timer);
+        if (timer > m_RiseTime) {
             timer = 0.0f;
-            f188 = 2;
-            break;
+            f188 = 3;
+            m_height = m_MaxHeight;
         }
-        SetPosition(m_spikePos);
+        m_basePos.x += RandWobble(0.05f);
+        m_basePos.z += RandWobble(0.05f);
+        break;
+    case 3:
+        timer += dt;
+        if (timer > m_HoldTime) {
+            timer = 0.0f;
+            f188 = 4;
+        }
+        break;
+    case 4:
+        timer += dt;
+        m_height = m_MaxHeight * (1.0f - 1.0f / m_MeltTime * timer);
+        if (timer > m_MeltTime)
+            DeactivateWeapon();
+        break;
+    case 5: {
+        timer += dt;
+        m_height = m_MaxHeight * (1.0f - 2.0f / m_MeltTime * timer);
+        if (m_height < 0.0f)
+            m_height = 0.0f;
+        if (timer > m_ShatterTime)
+            DeactivateWeapon();
+        float fade = 2.0f - 2.0f / m_MeltTime * timer;
+        if (fade > 1.0f)
+            fade = 1.0f;
+        unsigned char c = (unsigned char)FloatToInt(fade * 255.0f);
+        cBGRA col;
+        col.a = c;
+        col.b = c;
+        col.g = c;
+        col.r = c;
+        m_colour = col;
+
+        for (int n = 0; n < 0x10; n++) {
+            sIceShard *shard = &m_shards[n];
+            m_vel = shard->m_velocity;
+            m_vel *= dt;
+            Vector centre = shard->m_centre;
+            float cosA = shard->m_spinCos;
+            float sinA = shard->m_spinSin;
+            for (int i = 0; i < 3; i++) {
+                Vector p = shard->m_triangle.v[i].pos;
+                p -= shard->m_centre;
+                float y = p.y;
+                p.y = p.y * cosA - p.z * sinA;
+                p.z = p.z * cosA + y * sinA;
+                p += centre;
+                p += m_vel;
+                shard->m_triangle.v[i].pos = p;
+            }
+            shard->m_centre += m_vel;
+            shard->m_velocity.y += cMobilePhysics::AccelDueToGravity * dt;
+            cBGRA colour = m_colour;
+            shard->m_triangle.v[0].colour = colour;
+            shard->m_triangle.v[1].colour = colour;
+            shard->m_triangle.v[2].colour = colour;
+        }
+        break;
     }
+    default:
+        timer = 0.0f;
+        f188 = 2;
+        break;
+    }
+    SetPosition(m_spikePos);
     return 1;
 }
 

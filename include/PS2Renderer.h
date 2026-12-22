@@ -488,7 +488,7 @@ struct cPS2Renderer : cRenderer {
     void *GetResourceSlot(int idx);               // slot 69 (0xa0-stride pool @+0x38d8)
     float GetC7a2c();                             // slot 74
     void  SetC7a2c(DWord v);                      // slot 75
-    int   SunIsVisibleAt(int a, int b, int c);    // slot 43 (stub -> 0)
+    int   SunIsVisibleAt(float x, float y, int &visible);    // slot 43 (stub -> 0)
     HRESULT EndScene();                           // slot 4  (pDevice->EndScene forwarder)
     int  PresentAndInvalidate();                  // slot 9  (Present + invalidate sampler cache)
     int  Get814Shr20();                           // slot 101 (field_814 >> 0x14)

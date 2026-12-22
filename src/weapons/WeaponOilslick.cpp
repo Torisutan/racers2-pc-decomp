@@ -125,44 +125,14 @@ void cWeaponOilslick::InitialiseObject()
     c.g = v;
     c.r = v;
 
-    // The four records at +0x1b4/+0x1cc/+0x1e4/+0x1fc are a textured quad -- stride 0x18, each
-    // `{ cRGBA colour; float u; float v; }`, UVs (0,0) (1,0) (0,1) (1,1). WRITING THEM IN THAT NATURAL
-    // PER-VERTEX ORDER SCORES 82.4%: it defeats the zero register and the shared 1.0f constant, costing
-    // seven extra instructions. VC6 only groups by value when the source already groups by value, so the
-    // stores have to be written grouped -- zeros together, 1.0f together. Measured both ways.
-    m_decal.m_material = m_texture;
-    m_decal.v[0].m_uv[0].u = 0;
-    m_decal.v[1].m_uv[0].u = 1.0f;
-    m_decal.v[3].m_uv[0].u = 1.0f;
-    m_decal.v[2].m_uv[0].v = 1.0f;
-    m_decal.v[3].m_uv[0].v = 1.0f;
-    m_decal.v[2].m_uv[0].u = 0;
-    m_decal.v[0].m_uv[0].v = 0;
-    m_decal.v[1].m_uv[0].v = 0;
+    cTextureRect texture(m_texture, cTextureUV(0.0f, 0.0f), cTextureUV(1.0f, 1.0f));
+    m_decal.SetTexture(texture);
     m_decal.m_mode = 5;
-    m_decal.v[0].m_colour = c;
-    m_decal.v[1].m_colour = c;
-    m_decal.v[2].m_colour = c;
-    m_decal.v[3].m_colour = c;
+    m_decal.SetColour(c);
 
-    unsigned int *pf = &m_objControl;
-    unsigned int fl = *pf;
-    if ((fl & 8) != 8) {
-        fl |= 8;
-        *pf = fl;
-        if ((fl & 8) == 0)
-            *pf = fl | 0x2000000;
-    }
-    fl = *pf;
-    if ((fl & 4) != 4) {
-        fl |= 4;
-        *pf = fl;
-    }
-    fl = *pf;
-    if ((fl & 2) != 2) {
-        fl |= 2;
-        *pf = fl;
-    }
+    m_control.SetSleepingRender(1);
+    m_control.SetSleepingUpdate(1);
+    m_control.SetFlag1(1);
 }
 
 // cWeaponOilslick::UseWeapon()  (OG 0x00488b20, 0x4f; PS2 0x003613a0) -- wake the object and leave the slick

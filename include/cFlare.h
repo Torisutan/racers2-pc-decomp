@@ -61,6 +61,13 @@ typedef char _chk_cFlare[(sizeof(cFlare) == 0x5c) ? 1 : -1];
 // cFlareCircle — sibling in cFlare.cpp (PC vtable 0x005310b4, object size 0x25c); holds a handle ARRAY @+0x5c
 // (count @+0x58). ShutDownObject stops every active flare in the array.
 struct cFlareCircle : cObject {
+    // Inline like cFlare's: both MakeGameObj twins expand it. The loop is PS2 0x35ba68.
+    cFlareCircle(sInitCObject *init) : cObject(9, init, 0)
+    {
+        for (int i = 0; i < 0x80; i++)
+            m_handles[i] = -1;
+    }
+
     void ShutDownObject();       // 0x0043c8d0 (slot 7) base + stop each flare in the @+0x5c array + reset handles
     void InitialiseObject();     // 0x0043c7a0 (slot 4) place the ring of flares (PS2 0x35b860)
 

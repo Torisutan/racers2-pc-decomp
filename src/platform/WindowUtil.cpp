@@ -17,8 +17,6 @@ int  Window_SetWidth(HWND hwnd, int width);          // FUN_004b4c40 (defined be
 int  Window_SetHeight(HWND hwnd, int height);        // FUN_004b4cd0 (defined below)
 
 
-#define MAIN_WINDOW_CLASS "Saracen II"
-
 // Called by main first. (OG 0x004b4690)
 int InitialiseWindows(HINSTANCE instance, WNDPROC procedure, char *commandLine)
 {
@@ -178,11 +176,6 @@ BOOL CALLBACK Window_EnumChildProc(HWND child, LPARAM lp)
 }
 
 // FUN_004b4de0 -- resize the window so its client area exactly bounds all direct child windows.
-// NEAR-MATCH FLOOR (95.5% skel / 100% CF): off by ONE instruction — the OG computes the height
-// (bottom-top) before Window_SetWidth and preserves it in edi (`mov edi,eax`) across that call; our
-// MSVC proves `acc` is unmodified by SetWidth and defers the subtraction, saving the preserve. A
-// scheduling difference the source can't force. (Inlining GetMenu fixed the separate menu!=0 bool
-// idiom -> neg/sbb/neg, 62%->95.5%.)
 void Window_ResizeClient(HWND hwnd)
 {
     RECT acc;
@@ -194,10 +187,12 @@ void Window_ResizeClient(HWND hwnd)
     if (EnumChildWindows(hwnd, Window_EnumChildProc, (LPARAM)&acc)) {
         DWORD style = GetWindowLongA(hwnd, GWL_STYLE);
         DWORD exStyle = GetWindowLongA(hwnd, GWL_EXSTYLE);
-        AdjustWindowRectEx(&acc, style, GetMenu(hwnd) != 0, exStyle);
-        int h = acc.bottom - acc.top;
-        Window_SetWidth(hwnd, acc.right - acc.left);
-        Window_SetHeight(hwnd, h);
+        BOOL hasMenu = GetMenu(hwnd) ? TRUE : FALSE;
+        AdjustWindowRectEx(&acc, style, hasMenu, exStyle);
+        int width = acc.right - acc.left;
+        int height = acc.bottom - acc.top;
+        Window_SetWidth(hwnd, width);
+        Window_SetHeight(hwnd, height);
     }
 }
 

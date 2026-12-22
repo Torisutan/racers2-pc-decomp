@@ -287,6 +287,7 @@ struct cCollisionObject {
     int                m_numChildren;  // +0x90
     int                m_score;        // +0x94  100000000*(terrain) + 100000*(tree) + spheres + 8*boxes [name inferred]
 
+    float GetRadius();                                // header inline below (LR2.MAP GetRadius__16cCollisionObjectFv)
     void CalculateScore();                            // header inline below; name [inferred]
     cCollisionObject(cCollisionShell *shell, cAtomPhysics *atom); // OG 0x004d7eb0
     ~cCollisionObject();                              // OG 0x004d7fa0 [non-virtual]
@@ -406,6 +407,8 @@ typedef char _chk_scShape[(sizeof(scShape) == 0x18) ? 1 : -1];
 typedef char _chk_scChilds[(sizeof(scChilds) == 0x14) ? 1 : -1];
 typedef char _chk_cCollisionShell[(sizeof(cCollisionShell) == 0x50) ? 1 : -1];
 typedef char _chk_cCollisionObject[(sizeof(cCollisionObject) == 0x98) ? 1 : -1];
+
+inline float cCollisionObject::GetRadius() { return m_shell->m_bound.radius; }
 
 // How costly the shell is to test against. Header inline, name [inferred]: the ctor 0x004d7eb0 and SetupAsRay
 // 0x004d8460 both expand it, with the same second store of 0 for a ray.

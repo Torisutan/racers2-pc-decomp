@@ -18,7 +18,7 @@ struct cLobbyDetailsDisplay : cMenuItem {
     cLobbyDetailsDisplay();      // 0x004258d0 (PS2 __ct__20cLobbyDetailsDisplayFv 0x0032cdf0)
     void FindMenuItemBounds();   // 0x00426330 (PS2 0x0032dc20)
     void End();                  // 0x00425d70 (PS2 0x0032d480)
-    int  Update(int &result, const sEdgeControlData &ec);   // 0x00425dc0 [declared-only]
+    int  Update(int &result, const sEdgeControlData &ec);   // 0x00425dc0 (PS2 0x0032d500)
     void FindRaceDetailsTabBounds(sPoint &mn, sPoint &mx);  // 0x00426130 (PS2 0x0032d990) [declared-only]
 };
 

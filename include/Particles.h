@@ -64,7 +64,15 @@ struct cParticle {
     // Inline, name [inferred]: InitTrailParticles 0x0048c910 loads the same constant twice and stores the pair, which is
     // what two by-value arguments give.
     void SetSize(float width, float height) { m_f38 = width; m_f3c = height; }
+    // [inferred] name and inline form: cExplosionHotFragments::Update 0x004714d0.
+    void Move() { m_pos += m_vel; }
+    // [inferred] Getters: cGoldenBrick::RenderDirectly 0x0043bf28 passes both values on through the FPU, which a plain
+    // member does not give.
+    float GetWidth() const { return m_f38; }
+    float GetSize() const { return m_size; }
     void SetTint(cBGRA tint);   // 0x0048b0c0 [inferred] name; defined in Weapon Shockwave.cpp (owner ruling 21.12)
+    // [inferred] cEffectDustPuffs::MakeDustParticle 0x00470b19; the PS2 copies the colour once more, as for a by-value argument.
+    void SetColour(cBGRA colour) { m_colour = colour; }
 };
 typedef char _chk_cParticle_user58[(sizeof(Vector) == 0xc && (unsigned)&((cParticle *)0)->m_user58 == 0x58) ? 1 : -1];
 typedef char _chk_cParticle_size[(sizeof(cParticle) == 0x68) ? 1 : -1];

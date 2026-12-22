@@ -106,6 +106,9 @@ struct cShockwaveParticles : cEffectRenderer {
     Vector     m_lastMove;              // +0x40c  what RenderDirectly added to the particles last time [inferred]
     char       _pad418[0x41c - 0x418];  // +0x418
 
+    // [inferred] name and inline form: InitialiseObject 0x00489b9c loads the argument of the next call between the two
+    // texture stores.
+    void SetTexture(int texture) { m_texture = texture; }
     // 0x0048b2e0 (PS2 Render__19cShockwaveParticlesFR6Vector @0x2e7610) -- non-virtual overload.
     void Render(Vector &pos);
 };

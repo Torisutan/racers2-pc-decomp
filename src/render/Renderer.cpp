@@ -26,6 +26,7 @@ extern void *operator new(unsigned int size);
 #include "MathsConstants.h"   // TWO_PI: start-up code 0x004bd5e0 -> 0x0067a3cc
 #include <new>
 #include "FMemclear.h"
+#include "VertexBuffer.h"
 
 // cPrimitiveBuffer::AddIndicesFromFile(cFile&, int) (OG 0x004be020) -- read `count` 16-bit indices
 // behind the ones already in the buffer.
@@ -253,6 +254,82 @@ void cRenderer::InitialiseProjectedShadows()
         FinaliseRenderGroup(*m_shadowGroup);
     }
     m_shadowRefCount++;
+}
+
+// [inferred] One row of the strip: pairs of vertices from two rings, onwards (step 1) or back (step -1), and the last one
+// again to turn round. The same code twice, 0x004beb51 and 0x004beb77, apart from the direction.
+static inline void AddIndexRow(unsigned short *&index, unsigned short &first, unsigned short &second, int count,
+                               unsigned short step)
+{
+    for (int i = 0; i < count; i++) {
+        *index++ = first;
+        first += step;
+        *index++ = second;
+        second += step;
+    }
+    *index = index[-1];
+    index++;
+}
+
+// cRenderer::MakeSphere(cRenderGroup*&, int, int, int, float, float)  (OG 0x004be8d0, 0x353 bytes; PS2 0x002f79a0)
+// Build a sphere of `detail` rings (made even) and twice as many columns as one strip that runs back and forth.
+void cRenderer::MakeSphere(cRenderGroup *&group, int material, int texture, int detail, float radius, float tiling)
+{
+    int columns = detail * 2;
+    int rings = detail & ~1;
+    int numIndices = rings * (columns * 2 + 3);
+    int rowVertices = columns + 1;
+    int numVertices = (rings + 1) * rowVertices;
+    group = new cRenderGroup;
+    group->SetMaterial(material);
+    group->SetNumPrimitives(numIndices - 3);
+    group->SetNumVertices(numVertices);
+    group->SetVertexBuffer(gpRenderer->CreateVertexBuffer(0xb, numVertices, 1, 0));
+    group->SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_1, numIndices));
+    group->m_textureBlends.Clear();
+    group->m_textureBlends.AddBlend(0, texture, 0, 3);
+    cVertexBuffer *vertices = group->GetVertexBuffer();
+    if (vertices->Open(0, numVertices, 1, 0) == 1) {
+        float columnStep = (PI + PI) / (float)columns;
+        float ringStep = PI / (float)rings;
+        vertices->SetVertex(0);
+        for (int ring = 0; ring <= rings; ring++) {
+            float ringAngle = ring * ringStep;
+            float ringRadius = (float)sin(ringAngle) * radius;
+            for (int column = 0; column <= columns; column++) {
+                float columnAngle = column * columnStep;
+                Vector pos;
+                pos.x = (float)sin(columnAngle) * ringRadius;
+                pos.y = -((float)cos(ringAngle) * radius);
+                pos.z = -((float)cos(columnAngle) * ringRadius);
+                vertices->SetVector(pos);
+                pos.Normalise();
+                vertices->SetNormal(pos);
+                vertices->SetTextureCoord(0, cTextureUV((float)column / (float)columns * tiling, (float)ring / (float)rings));
+                vertices->SetNextVertex();
+            }
+        }
+        cPrimitiveBuffer *primitives = group->GetPrimitiveBuffer();
+        if (primitives->Open(0, numIndices, 1) == 1) {
+            unsigned short *indices = (unsigned short *)cMemorySystem::GetMemorySys()->GetMemory(numIndices * sizeof(unsigned short), "Temp indices");
+            unsigned short *index = indices;
+            unsigned short upper = 0;
+            unsigned short lower = columns + 1;
+            for (int i = 0; i < rings >> 1; i++) {
+                AddIndexRow(index, upper, lower, rowVertices, 1);
+                upper = lower - 1;
+                lower = upper + columns + 1;
+                AddIndexRow(index, upper, lower, rowVertices, -1);
+                upper = lower + 1;
+                lower = upper + columns + 1;
+            }
+            primitives->AddIndices(indices, numIndices);
+            cMemorySystem::GetMemorySys()->FreeMemory(indices);
+            vertices->Close(1);
+            primitives->Close(1, 1);
+        }
+    }
+    gpRenderer->FinaliseRenderGroup(*group);
 }
 
 void cRenderer::ShutdownProjectedShadows()

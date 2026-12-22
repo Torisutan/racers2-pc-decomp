@@ -113,16 +113,16 @@ Quaternion &Quaternion::operator*=(const Quaternion &q)
 // PC 0x004a4d30, PAL 0x002e39f0.
 Matrix &Matrix::operator=(const Quaternion &q)
 {
-    float xx = q.x * q.x * 2.0f;
-    float yy = q.y * q.y * 2.0f;
-    float zz = q.z * q.z * 2.0f;
-    float w2 = q.w * 2.0f;
-    float wx = w2 * q.x;
-    float wy = w2 * q.y;
-    float wz = w2 * q.z;
-    float xy = q.x * q.y * 2.0f;
-    float xz = q.x * q.z * 2.0f;
-    float yz = q.y * q.z * 2.0f;
+    float xx = 2.0f * (q.x * q.x);
+    float yy = 2.0f * (q.y * q.y);
+    float zz = 2.0f * (q.z * q.z);
+    float w2 = 2.0f * q.w;
+    float wx = q.x * w2;
+    float wy = q.y * w2;
+    float wz = q.z * w2;
+    float xy = 2.0f * (q.x * q.y);
+    float xz = 2.0f * (q.x * q.z);
+    float yz = 2.0f * (q.y * q.z);
     m[0] = 1.0f - yy - zz;
     m[1] = xy - wz;
     m[2] = xz + wy;
@@ -320,15 +320,23 @@ float Vector::Normalise()
 // order is stack discipline (row 0 was pushed deepest), NOT a source-level choice. What IS
 // a source-level choice is the term order within each dot: the OG emits
 // `fld m[2]; fmul z; fld m[1]; fmul y; faddp; fld m[0]; fmul x; faddp`, i.e. the z term
-// FIRST. Written x-term-first this compiles to the same arithmetic in the wrong order.
-void Vector::operator*=(const Matrix &mat)
+// FIRST, as in TransposedMatMul, and the updated vector is returned (PS2 returns it too).
+Vector &Vector::operator*=(const Matrix &mat)
 {
-    float nx = mat.m[2] * z + mat.m[1] * y + mat.m[0] * x;
-    float ny = mat.m[5] * z + mat.m[4] * y + mat.m[3] * x;
-    float nz = mat.m[8] * z + mat.m[7] * y + mat.m[6] * x;
+    const float *m = mat.m;
+    float nx = m[2] * z;
+    nx += m[1] * y;
+    nx += m[0] * x;
+    float ny = m[5] * z;
+    ny += m[4] * y;
+    ny += m[3] * x;
+    float nz = m[8] * z;
+    nz += m[7] * y;
+    nz += m[6] * x;
     z = nz;
     y = ny;
     x = nx;
+    return *this;
 }
 
 // Matrix::Transpose(const Matrix&) -- PS2 0x2e3dc0, PC 0x004a5040 (0x32 bytes). 3x3 transpose into this;

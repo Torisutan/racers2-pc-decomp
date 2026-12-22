@@ -22,25 +22,11 @@
 // The overlay-texture manager singleton (@0x00554488); ShutDown asks it to drop this widget's textures.
 #include "OverlayTextures.h"   // cOverlayTextureManager + g_overlayTexMgr (0x00554488)
 
-// FILE-SCOPE LAYOUT TABLES, ORACLE-NAMED. LR2.MAP lists all seven as `(object,local) found in
-// Circular Thing.cpp`, and the GrabOverlays twin USES three of them by name in one expression
-// (`CircularThingPos + CircularThingSize * CircularThingShadowOffsetMult`), which is what pins the PC
-// addresses below. They are sPoints (two floats); the PC lays Pos/Size/ShadowOffsetMult out contiguously
-// but puts IconSize further along, so the PC order is NOT the PS2 order -- address each by its own symbol.
-// NAMED 2026-08-01. TODO: CircularThingCentreOffset / XAxis / YAxis are attested by the map but their PC
-// addresses are not yet pinned (Update 0x00412770 is where they will show up).
+// The seven layout points (CircularThingPos and the others) are constants of Circular Thing.cpp itself: LR2.MAP lists all
+// seven as local objects in .rodata. They are defined at the top of that file with their PC addresses.
+// 0x0055e638 is an unnamed pair; its .y (0x0055e63c) is the phase offset CalcIconPos adds to the angle before every sin.
 #include "Point.h"   // sPoint
 
-extern sPoint CircularThingPos;               // 0x0055e610  centre of the ring
-extern sPoint CircularThingSize;              // 0x0055e618  centre-icon size
-extern sPoint CircularThingShadowOffsetMult;  // 0x0055e620  shadow offset as a multiple of Size
-extern sPoint CircularThingXAxis;             // 0x0055e628  ring basis vector, horizontal
-extern sPoint CircularThingCentreOffset;      // 0x0055e630  offset applied after Pos
-extern sPoint CircularThingYAxis;             // 0x0055e640  ring basis vector, vertical
-extern sPoint CircularThingIconSize;          // 0x0055e648  size of each ring icon
-// 0x0055e638 is an unnamed pair; its .y (0x0055e63c) is the phase offset CalcIconPos adds to the angle
-// before every sin. LR2.MAP names exactly SEVEN tables for this TU and all seven are now pinned, so this
-// pair is an EIGHTH object the map does not name -- do NOT assume it belongs to one of the seven.
 extern float g_ctPhase55e63c;                 // 0x0055e63c
 
 

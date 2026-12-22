@@ -541,25 +541,25 @@ void cPS2Renderer::SetBlendMode(int mode)
         SetRenderState(0x13, 5);
         SetRenderState(0x14, 6);
         break;
-    case 2:
-        SetRenderState(0x13, 2);
-        goto lab_dest4;
     case 3:
         SetRenderState(0x13, 5);
         SetRenderState(0x14, 2);
+        break;
+    case 2:
+        SetRenderState(0x13, 2);
+        SetRenderState(0x14, 4);
         break;
     case 4:
         SetRenderState(0x13, 2);
         SetRenderState(0x14, 2);
         break;
+    case 6:
+        SetRenderState(0x13, 1);
+        SetRenderState(0x14, 4);
+        break;
     case 5:
         SetRenderState(0x13, 1);
         SetRenderState(0x14, 6);
-        break;
-    case 6:
-        SetRenderState(0x13, 1);
-    lab_dest4:
-        SetRenderState(0x14, 4);
         break;
     }
 
@@ -575,69 +575,49 @@ void cPS2Renderer::SetBlendMode(int mode)
 // 3->INCRSAT(4), 4->DECRSAT(5), 5->INVERT(6), 6->INCR(7), 7->DECR(8)). Gated on field_24570==1.
 void cPS2Renderer::SetStencilOp(int which, int mode, int ref)
 {
-    int v;
-
     if (field_24570 != 1)
         return;
 
-    if (which == 0)      which = 0x35;
-    else if (which == 1) which = 0x36;
-    else if (which == 2) which = 0x37;
+    D3DRENDERSTATETYPE state;
+    switch (which) {
+    case 0:
+        state = D3DRS_STENCILFAIL;
+        break;
+    case 1:
+        state = D3DRS_STENCILZFAIL;
+        break;
+    case 2:
+        state = D3DRS_STENCILPASS;
+        break;
+    }
 
     switch (mode) {
     case 0:
-        if (rsShadow[which] == 1)
-            return;
-        rsShadow[which] = 1;
-        pDevice->SetRenderState((D3DRENDERSTATETYPE)which, 1);
-        return;
+        SetRenderState(state, D3DSTENCILOP_KEEP);
+        break;
     case 1:
-        v = 2;
-        if (rsShadow[which] == 2)
-            return;
+        SetRenderState(state, D3DSTENCILOP_ZERO);
         break;
     case 2:
-        if (rsShadow[which] != 3) {
-            rsShadow[which] = 3;
-            pDevice->SetRenderState((D3DRENDERSTATETYPE)which, 3);
-        }
-        if (rsShadow[0x39] == (DWord)ref)
-            return;
-        rsShadow[0x39] = ref;
-        pDevice->SetRenderState((D3DRENDERSTATETYPE)0x39, ref);
-        return;
+        SetRenderState(state, D3DSTENCILOP_REPLACE);
+        SetRenderState(D3DRS_STENCILREF, ref);
+        break;
     case 3:
-        v = 4;
-        if (rsShadow[which] == 4)
-            return;
+        SetRenderState(state, D3DSTENCILOP_INCRSAT);
         break;
     case 4:
-        v = 5;
-        if (rsShadow[which] == 5)
-            return;
+        SetRenderState(state, D3DSTENCILOP_DECRSAT);
         break;
     case 5:
-        v = 6;
-        if (rsShadow[which] == 6)
-            return;
+        SetRenderState(state, D3DSTENCILOP_INVERT);
         break;
     case 6:
-        if (rsShadow[which] == 7)
-            return;
-        rsShadow[which] = 7;
-        pDevice->SetRenderState((D3DRENDERSTATETYPE)which, 7);
-        return;
-    case 7:
-        v = 8;
-        if (rsShadow[which] == 8)
-            return;
+        SetRenderState(state, D3DSTENCILOP_INCR);
         break;
-    default:
-        return;
+    case 7:
+        SetRenderState(state, D3DSTENCILOP_DECR);
+        break;
     }
-
-    rsShadow[which] = v;
-    pDevice->SetRenderState((D3DRENDERSTATETYPE)which, v);
 }
 
 // cPS2Renderer::SetStencilTestOp(eStencilTestOp)  (0x004deed0, slot 36; PS2 0x2275b0 is a void stub) --
@@ -1027,7 +1007,7 @@ Vector *cPS2Renderer::GetGlobalLightDirection()
 }
 
 // FUN_004abdd0 (slot 43) -- default virtual, always 0 (3 args cleaned).
-int cPS2Renderer::SunIsVisibleAt(int, int, int)
+int cPS2Renderer::SunIsVisibleAt(float, float, int &)
 {
     return 0;
 }
@@ -1384,15 +1364,10 @@ DWord cPS2Renderer::GetAdapterModeCount()
 }
 
 // FUN_004ac0a0 (slot 77) -- forward to the current render object (this+0x820) and return the smaller
-// of its two dimension fields (+0x45c / +0x460), capped at 0x400. The unsigned min is materialised
-// twice (once to test against 0x400, once as the return value) -- the OG does not CSE it.
+// of its two dimension fields (+0x45c / +0x460), capped at 0x400. The nested __min macros compare twice.
 DWord cPS2Renderer::GetClampedObjMin()
 {
-    DWord a = pCurObject->caps.MaxTextureWidth;
-    DWord b = pCurObject->caps.MaxTextureHeight;
-    if ((b < a ? b : a) < 0x400)
-        return b < a ? b : a;
-    return 0x400;
+    return __min(__min(pCurObject->caps.MaxTextureWidth, pCurObject->caps.MaxTextureHeight), 0x400);
 }
 
 // FUN_004ac0d0 (slot 86) -- int getter for the field at this+0xc7eec.

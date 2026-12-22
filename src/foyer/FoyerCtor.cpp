@@ -22,9 +22,7 @@ struct cFoyerManager : cObject {
     int    field64;             // +0x64
     void  *m_hotSpots[13];      // +0x68
     void  *m_startPos[13];      // +0x9c
-    int    m_targetX;           // +0xd0
-    int    m_targetY;           // +0xd4
-    int    m_targetZ;           // +0xd8
+    Vector m_targetPos;         // +0xd0
     int    m_hasTarget;         // +0xdc
     int    m_targetWorld;       // +0xe0
     int    fielde4;             // +0xe4
@@ -55,28 +53,15 @@ struct cFoyerStartPos : cObject {
 
 // cFoyerManager::cFoyerManager(sInitFoyerManager*)  (OG FUN_0043a2f0, 0x0043a2f0, 0x9d bytes)
 // Construct with object type tag 9, seed the state fields, then zero the three child-object arrays.
-// **THE FLOOR NOTE HERE WAS STALE AND ITS DIAGNOSIS IS DEAD (tick 20x).** It read: "FUNCTIONAL FLOOR
-// (~74.7%, INVARIANT across base/sp5/rtm; pack worse): identical residual to the cNPCTextManager ctor --
-// the OG push-allocates the by-value cObjectType arg slot while our toolchain reserves a frame local ...
-// Not source-steerable." (1) The eObjType-byval half died at tick 20d (declared-only copy ctor) and the
-// MEASURED baseline is 85.7%, not 74.7%. (2) The cNPCTextManager ctor it points at reached BYTE-IDENTICAL
-// in 20w by moving its field stores into the mem-initializer list, so the two are no longer the same case.
-// The thirteen scalar stores are now in the init list here too (they precede the vptr store in the OG, and
-// declaration order already matches the OG's ascending-offset store order); the three arrays are cleared by counted
-// loops in the body (PS2 0x294a70), after the vptr store.
-// **REMAINING RESIDUAL, 92.9%:** the OG emits `mov [esi+0x58],9` and `mov [esi+0x5c],9` immediately after
-// the base-ctor call, but VC6 sinks both IMMEDIATE stores past the edi-register stores and the first
-// `lea edi,[esi+0x68]`. Same mechanism as cWeaponShockwave 0x00489ae0 (tick 20v) -- VC6 clusters the
-// register stores and sinks intervening immediates -- and there, reordering the source made it WORSE.
+// The scalars are member initializers (they are stored before the vtable pointer), the target position is built by
+// the Vector constructor, the three arrays are cleared by loops in the body.
 cFoyerManager::cFoyerManager(sInitFoyerManager *init)
     : cObject(9, (sInitCObject *)init, 0)
     , m_state(9)
     , m_stateParam(9)
     , field60(-1)
     , field64(0)
-    , m_targetX(0)
-    , m_targetY(0)
-    , m_targetZ(0)
+    , m_targetPos(0.0f, 0.0f, 0.0f)
     , m_hasTarget(0)
     , m_targetWorld(-1)
     , fielde4(0)

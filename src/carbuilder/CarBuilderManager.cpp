@@ -110,7 +110,13 @@ sWheelData::sWheelData()
 }
 
 // Car heading slider: right end of its travel, and the limit just short of it. Names [inferred].
+static const float CarHeadingY1 = 0.009f;                        // 0x00532900
+static const float CarHeadingY2 = 0.055f;                        // 0x00532904
 const float CarHeadingRight = 0.9f;                              // 0x00532908
+static const float CarHeadingRoom = 0.5f;                        // 0x0053290c
+static const float CarHeadingShadow = 0.005f;                    // 0x00532910
+static const float CarHeadingScale = 0.71428573f;                // 0x00532914
+static const float BricksLeftScale = 0.3f;                       // 0x00532918
 static const float CarHeadingLimit = CarHeadingRight - 0.05f;    // 0x00571480
 // The two camera windows in fractions of the screen: the top-down view of the car and the 3D view beside it. The
 // text stands at the right-hand edge of the 3D window. Names [inferred].
@@ -447,6 +453,79 @@ void cCarBuilderManager::LoadPreBuiltCars()
             m_numGarageCars++;
         }
     }
+}
+
+// cCarBuilderManager::Begin(int, int, int)  (OG 0x00467ff0, 0x35c bytes; PS2 0x0026da20) -- open the builder for one
+// player: enable the car entries of the menu, show the screen, borrow cameras, lights and minifig, then lay out the
+// two headings (label and drop shadow each), the 3D caption and the bricks-left counter.
+void cCarBuilderManager::Begin(int player, int world, int c)
+{
+    m_world = world;
+    m_i14 = c;
+    m_state = 0;
+    m_player = player;
+    m_subState = 0;
+    m_i30 = -1;
+    m_i18 = 0;
+    int list = (m_mode == -1) ? m_world : 0;
+    LoadPreBuiltCars();
+
+    int i;
+    int numSlots = m_numPreBuiltCars + 8;
+    int numCars = m_numPreBuiltCars + m_numGarageCars;
+    for (i = 0; i < numSlots; i++)
+        m_menu.SetItemEnabled(1, i, i < numCars, list);
+    for (i = 1; i <= 8; i++) {
+        if (i != 2)
+            m_menu.SetCurrList(i, list);
+    }
+    m_menu.SetCurrList(0xb, list);
+    m_overlays.Show();
+    m_menu.Show(m_iconTexture, 1);
+    m_menu.HideText();
+    m_menu.HideIcons();
+    DisableMenuItems();
+    SetUpCameras();
+    SetUpLights();
+    SetUpMiniFig();
+
+    sTextStringProps props;
+    props.font = m_font;
+    props.scale = CarHeadingScale;
+    for (i = 0; i < 4; i++) {
+        int text = 0x394;
+        if (i > 1)
+            text = 0x395;
+        m_texts[i] = gOverlayManager.GetTextString(props, -1);
+        m_texts[i]->SetText(text, 10, 0.0f);
+        m_texts[i]->SetLayer((i & 1) ? 5 : 6);
+        if (i & 1)
+            m_texts[i]->SetColour(cBGRA(0, 0, 0, 0x80));
+    }
+
+    float width = m_texts[0]->cachedWidth;
+    float width2 = m_texts[2]->cachedWidth;
+    float x = (CarHeadingRight - width2) + width * 0.5f;
+    if (x > CarHeadingLimit)
+        x = CarHeadingLimit;
+    if (x < width + CarHeadingRoom)
+        x = width + CarHeadingRoom;
+
+    m_texts[0]->SetPosition(sPoint(x, CarHeadingY1), -1);
+    m_texts[1]->SetPosition(sPoint(x + CarHeadingShadow, CarHeadingY1 + CarHeadingShadow), -1);
+    m_texts[2]->SetPosition(sPoint(CarHeadingRight, CarHeadingY2), -1);
+    m_texts[3]->SetPosition(sPoint(CarHeadingRight + CarHeadingShadow, CarHeadingY2 + CarHeadingShadow), -1);
+
+    props.scale = 1.0f;
+    m_texts[4] = gOverlayManager.GetTextString(props, -1);
+    m_texts[4]->SetPosition(CarBuilderString3DPos, -1);
+    m_texts[4]->SetLayer(6);
+    m_texts[4]->SetText(0x61, 2, 0.0f);
+    m_texts[5] = gOverlayManager.GetTextString(props, -1);
+    m_texts[5]->SetPosition(CarBuilderStringBricksLeftPos, -1);
+    m_texts[5]->SetLayer(6);
+    m_texts[5]->SetScale(BricksLeftScale);
+    SetBricksLeftText();
 }
 
 // cCarBuilderManager::ClearPreBuiltCars()  (OG 0x00467f50, 0x23 bytes, `ret` at 0x00467f72 then THIRTEEN

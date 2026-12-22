@@ -362,20 +362,13 @@ cCinematicEvent::cCinematicEvent(sInitCinematicEvent &init)
 // as in MakePath below. Body-confirmed 1:1 against the twin, which names all three callees: __nw__FUi,
 // Normalise__10QuaternionFv (PC 0x004a5310) and __as__6MatrixFRC10Quaternion (PC 0x004a4d30, already in
 // the spine). Note the owner's position is loaded BEFORE the allocation in both builds.
-int cCinematicEvent::MakePhysics(void *obj)
+int cCinematicEvent::MakePhysics(cObject *obj)
 {
-    if (obj == 0)
-        return 0;
-    sInitAtomPhysics init;
-    init.quat.x = 0.0f;
-    init.quat.y = 0.0f;
-    init.quat.z = 0.0f;
-    init.quat.w = 1.0f;
-    init.pos = *(Vector *)((char *)obj + 0x58);
-    init.f50 = 0;
-    init.m_restitution = 0;
-    init.f58 = 0;
-    return (int)new cAtomPhysics((cObject *)obj, &init);
+    if (obj != 0) {
+        sInitAtomPhysics init(((cCinematicTarget *)obj)->m_position, Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.0f, 0.0f, 0);
+        return (int)new cAtomPhysics(obj, &init);
+    }
+    return 0;
 }
 
 // cCinematicEvent::MakePath(void *obj)  (OG 0x004807d0, 0x28 bytes; PS2 MakePath__15cCinematicEventFP7cObject) —

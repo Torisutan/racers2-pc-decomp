@@ -263,42 +263,38 @@ int cKillSphereSupervisor::TestPosition(const Vector &pos)
 // the same byte (0x5c + (id-1)*4 == 0x58 + id*4) — so each form is reproduced where the PC uses it.
 int cAISupervisor::RecurseDistToSection(cAISection *cur, cAISection *target, int dist, int depth)
 {
-    cAISection *sec = cur;
-    if (sec == target)
+    if (cur == target)
         return dist;
-    while (1) {
-        int n;
-        for (n = 0; n < 8; n++)
-            if (sec->m_links[n] == 0)
-                break;
-        if (n < 2) {
-            dist++;
-            if (sec == target)
-                return dist;
-            sec = m_sections[sec->m_links[0] - 1];
-            if (sec == cur)
-                return 10000;
-            continue;
-        }
-        if (dist > 10)
+
+    int distance = dist;
+    cAISection *section = cur;
+    while (section->GetNumLinks() < 2) {
+        int next = section->m_links[0] - 1;
+        distance++;
+        if (section == target)
+            return distance;
+        section = m_sections[next];
+        if (section == cur)
             return 10000;
-        if (depth > 2)
-            return 10000;
-        int d[8];
-        int i;
-            for (i = 0; i < 8; i++) {
-                int id = sec->m_links[i] - 1;
-                if (id >= 0)
-                    d[i] = RecurseDistToSection(m_sections[id], target, dist, depth + 1);
-                else
-                    d[i] = 10000;
-            }
-        int best = 10000;
-        for (i = 0; i < 8; i++)
-            if (d[i] < best)
-                best = d[i];
-        return best;
     }
+    if (distance > 10 || depth > 2)
+        return 10000;
+
+    int distances[8];
+    int i;
+    for (i = 0; i < 8; i++) {
+        int next = section->m_links[i] - 1;
+        if (next >= 0)
+            distances[i] = RecurseDistToSection(m_sections[next], target, distance, depth + 1);
+        else
+            distances[i] = 10000;
+    }
+
+    int best = 10000;
+    for (i = 0; i < 8; i++)
+        if (distances[i] < best)
+            best = distances[i];
+    return best;
 }
 
 // cAISupervisor::InitialiseObject()  (OG 0x004b6060, 0x53 bytes) — run the cObject base init, copy four fields

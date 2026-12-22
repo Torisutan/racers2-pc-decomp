@@ -17,6 +17,7 @@
 #include "Textures.h"          // cMaterial::SetLightColour (RenderDirectly)
 #include "Lighting.h"          // sColour
 #include "ActiveLights.h"      // cActiveLights (RenderDirectly's SetupLights argument)
+#include "PrimitiveBuffer.h"
 
 const float cWeaponShockwave::m_ShockBuildTime = 3.0f;   // 0x00533aac
 const float cWeaponShockwave::m_ShockFireTime = 4.0f;    // 0x00533ab0
@@ -41,18 +42,10 @@ cWeaponShockwave::cWeaponShockwave(sInitLegoWeapon *init)
 // cWeaponShockwave::UseWeapon()  (OG 0x0048a260, 0x4a bytes) — set the fire state (@+0x184 = 5); if flag bit 3
 // @+8 is set, clear it and set bit 25; mark active (@+0x188 = 1); zero the shock counters (@+0x6a4/6a8/6ac);
 // then tail-call the sub-object's @+0x6b0 kick (vtable slot 13).
-// REIMPLEMENTED NEAR-MATCH 94.4% (all 5 backends), behaviorally exact. Sole residual = a store/load schedule:
-// the OG emits `mov [ecx+0x184],5` (state store) before `mov eax,[ecx+8]` (flags load), but MSVC hoists the
-// flags load ahead of the store (latency-hiding for the branch) regardless of source order. Not source-controllable.
 void cWeaponShockwave::UseWeapon()
 {
     state = 5;
-    unsigned int sleep = 0;
-    if (m_control.sleepRender != sleep) {
-        m_control.sleepRender = sleep;
-        if (m_control.sleepRender == 0)
-            m_objControl |= 0x2000000;
-    }
+    m_control.SetSleepingRender(0);
     f188 = 1;
     m_f6a4 = 0;
     m_f6a8 = 0;
@@ -140,6 +133,53 @@ void cShockwaveParticles::Shutdown()
     m_numParticles = 0;
 }
 
+// cShockwaveRing::Initialise()  (OG 0x0048a7a0, 0x260 bytes; PS2 0x002e66a0) -- the ring's material, texture and render
+// group: 33 columns of three vertices, two bands of triangles between neighbouring columns.
+void cShockwaveRing::Initialise()
+{
+    cMaterialProps material;
+    m_counter = 0;
+    material.props.m_colour0     = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    material.props.m_colour10    = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    material.props.m_colour20    = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    material.props.m_lightColour = sColour(1.0f, 1.0f, 1.0f, 1.0f);
+    material.props.m_unknown40   = 0.0f;
+    material.props.m_unknown44   = 0.0f;
+    material.props.m_blendMode   = 4;
+    m_material = gpRenderer->LoadMaterial(&material, 0);
+    m_texture = gpRenderer->LoadTexture("Game Data\\Common\\Effects\\Common\\Textures\\shockwave\\shock0001.tga", 0, -1, 1, 1);
+
+    m_renderGroup = new cRenderGroup;
+    m_renderGroup->SetNumVertices(0x63);
+    m_renderGroup->SetNumPrimitives(0x80);
+    m_renderGroup->SetMaterial(m_material);
+    m_renderGroup->SetFlag5(1);
+    m_renderGroup->m_textureBlends.Clear();
+    m_renderGroup->m_textureBlends.AddBlend(0, m_texture, 0, 3);
+    m_renderGroup->SetVertexBuffer(gpRenderer->CreateVertexBuffer(9, 0x63, 1, 1));
+    m_renderGroup->SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_0, 0x180));
+    FillRingVertexBuffer(m_renderGroup->fc, 1.0f, 1.0f, 0, 0);
+
+    if (m_renderGroup->GetPrimitiveBuffer()->Open(0, 0, 1) == 1) {
+        int vertex = 0;
+        unsigned short *index = m_renderGroup->GetPrimitiveBuffer()->indexBase;
+        for (int segment = 0; segment < 32; segment++) {
+            for (int band = 0; band < 2; band++) {
+                *index++ = vertex;
+                *index++ = vertex + 1;
+                *index++ = vertex + 3;
+                *index++ = vertex + 1;
+                *index++ = vertex + 4;
+                *index++ = vertex + 3;
+                vertex++;
+            }
+            vertex++;
+        }
+        m_renderGroup->GetPrimitiveBuffer()->Close(1, 1);
+    }
+    gpRenderer->FinaliseRenderGroup(*m_renderGroup);
+}
+
 // cShockwaveRing::Update()  (OG 0x0048aa00, 0xd bytes) — reset the ring's per-frame counter @+0x10 and report
 // still-alive (return 1). PS2 twin Update__14cShockwaveRing (identical).
 int cShockwaveRing::Update()
@@ -218,10 +258,9 @@ void cWeaponShockwave::InitialiseObject()
         cShockwaveRing *ring = &m_ring;
         ring->Initialise();
 
-        int tex = gpRenderer->LoadTexture(
+        m_texture = gpRenderer->LoadTexture(
             "game data\\arctic\\textures\\snowflakes\\snowflake2.tga", 0, -1, 1, 1);
-        m_texture = tex;
-        m_particles.m_texture = tex;
+        m_particles.SetTexture(m_texture);
 
         cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
 
@@ -258,22 +297,8 @@ void cWeaponShockwave::InitialiseObject()
 
     cLegoWeapon::InitialiseObject();
 
-    // Two flag read-modify-write blocks; the bit-3 block carries the never-taken 0x02000000 re-test arm
-    // (the same redundant construct DeactivateWeapon byte-matches).
-    unsigned int *pf = &m_objControl;
-    unsigned int f = *pf;
-    if ((f & 8) != 8) {
-        f |= 8;
-        *pf = f;
-        if ((f & 8) == 0)
-            *pf = f | 0x2000000;
-    }
-    f = *pf;
-    if ((f & 4) != 4) {
-        f |= 4;
-        *pf = f;
-    }
-
+    m_control.SetSleepingRender(1);
+    m_control.SetSleepingUpdate(1);
     m_shockCount = 0;
 }
 
@@ -393,7 +418,8 @@ void cShockwaveParticles::Render(Vector &pos)
 {
     m_position = pos;
     int z = gpRenderer->GetZOrder(&m_position);
-    gpRenderer->device->DrawBatch(4, 0, this, z);
+    cRenderer *renderer = gpRenderer;
+    renderer->device->DrawBatch(4, 0, this, z);
 }
 
 // cWeaponShockwave::CalculateRingColour(float)  (OG 0x0048ada0, 0x77 bytes; PS2 0x002e6e10) -- the ring's

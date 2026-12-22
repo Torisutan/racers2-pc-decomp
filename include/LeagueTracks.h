@@ -39,6 +39,7 @@ struct cLeagueTracks : cMenuItem {
     cLeagueTracks();                                                 // 0x00416b20
     void Begin(int item, const sPoint &position, int wrap);          // 0x00416b90 (PS2 0x00334f60)
     void End();                                                      // 0x00416da0 (PS2 0x00335220)
+    int  Update(int &result, const sEdgeControlData &ec);            // 0x00416df0 (PS2 0x003352a0)
     void SetClipWindow(const sPoint &mn, const sPoint &mx);          // 0x00417300 (PS2 0x00335970)
     void FindMenuItemBounds();                                       // 0x00417350 (PS2 0x00335a00)
     void SetNewPosition(const sPoint &position);                     // 0x00417450 (PS2 0x00335b70)

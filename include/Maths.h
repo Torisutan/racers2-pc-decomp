@@ -142,10 +142,8 @@ struct Vector {
     // In-place transform by a matrix. PC ADDRESS LOCATED 2026-07-31 from
     // cReactiveForceObject::GetWorldForceToProduceAccelerationInDirection (0x004cdc60), whose PS2 twin
     // renders this exact call as `__amu__6VectorFRC6Matrix` — i.e. Vector::operator*=(const Matrix&).
-    // Declared `void` DELIBERATELY: LR2.MAP demangles parameters only, so the return type is unattested,
-    // and every call site found so far discards it — a discarding caller is identical either way, so
-    // `void` commits to nothing that is not evidenced. [declared-only; masked reloc]
-    void operator*=(const Matrix &m);
+    // Returns the vector it updates: the PS2 twin returns its first argument, the PC body keeps `this` in eax.
+    Vector &operator*=(const Matrix &m);
     // NOTE the sibling on Matrix: 0x004a5150 is `Invert__6MatrixFR6Matrix (func,global) found in
     // maths.cpp` -- Matrix::Invert(Matrix &out), declared on Matrix below. NAMED 2026-08-01.                                                    // 0x004a4e00
 

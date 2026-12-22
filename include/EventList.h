@@ -75,7 +75,8 @@ struct cEventList : cObject {
     // HIGH INDEX FIRST, and the ctor does so in the member-construction phase (before the +0xa40 copy), so it
     // is a member with its own clearing ctor. [type name inferred]
     struct sYesNoScratch {
-        sYesNoScratch() { v[0] = v[1] = v[2] = v[3] = 0; }
+        sYesNoScratch() { Clear(); }
+        void Clear() { v[0] = v[1] = v[2] = v[3] = 0; }   // [inferred], both writers expand it
         int &operator[](int i) { return v[i]; }
         int v[4];
     } m_yesNo;

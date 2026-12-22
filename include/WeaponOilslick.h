@@ -19,6 +19,27 @@
 struct sOilslickQuad : sRenderPolyHeader {
     sOilslickQuad() : sRenderPolyHeader(2) {}
     cPolygonVertex v[4];      // +0x10
+
+    // [inferred] names and inline form; the store order is PS2 cWeaponOilslick::InitialiseObject's.
+    void SetTexture(const cTextureRect &rect)
+    {
+        m_material = rect.m_handle;
+        v[0].m_uv[0].u = rect.m_uv[0].u;
+        v[1].m_uv[0].u = rect.m_uv[1].u;
+        v[2].m_uv[0].u = rect.m_uv[0].u;
+        v[3].m_uv[0].u = rect.m_uv[1].u;
+        v[0].m_uv[0].v = rect.m_uv[0].v;
+        v[1].m_uv[0].v = rect.m_uv[0].v;
+        v[2].m_uv[0].v = rect.m_uv[1].v;
+        v[3].m_uv[0].v = rect.m_uv[1].v;
+    }
+    void SetColour(cBGRA colour)
+    {
+        v[0].m_colour = colour;
+        v[1].m_colour = colour;
+        v[2].m_colour = colour;
+        v[3].m_colour = colour;
+    }
 };
 
 // 04.12.2026: a real cLegoWeapon subclass (base 0x194, as cWeaponStealth). Own data from InitialiseObject /

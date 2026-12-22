@@ -441,6 +441,13 @@ int cWeaponsManager::RacerDemandsAWeapon(cLegoRacer* racer, int type)
     return 1;
 }
 
+// cWeaponsManager::cWeaponsManager(sInitWeaponsManager*)  (OG 0x0048fdd0, 0x86 bytes; PS2 0x2e12d0) -- the two embedded
+// renderers set their own handles to -1 and their render groups to 0.
+cWeaponsManager::cWeaponsManager(sInitWeaponsManager *init)
+    : cObject(7, (sInitCObject *)init, 0), m_numWeapons(0), m_numActive(0), m_numPickups(0)
+{
+}
+
 // cWeaponsManager::~cWeaponsManager()  (OG 0x0048fe90, 0x0b bytes) — restore the vtable (0x00534150) @+0
 // then tail-call (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps the body out-of-line so
 // the ??_G thunk emits a real masked-reloc CALL.

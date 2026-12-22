@@ -22,6 +22,7 @@
 // cCBScrollingMenuCtor::Ctor). // cScrollingMenu::cScrollingMenu(int) 0x004609e0 (@+0x410)
 
 #include "Overlay.h"   // cTextString and cOverlay
+#include "CharacterInfo.h"   // sCharacterInfo
 #include "NPCText.h"   // cNPCTextManager::RemoveNPCText
 
 struct cDirectionalLight;
@@ -60,10 +61,10 @@ struct cCharacterBuilderManager {
     int                    m_legsBase;        // +0x278c
     int                    m_headBase;        // +0x2790
     int                    m_faceBase;        // +0x2794
-    int                    m_2798[4];         // +0x2798  ctor: 0
-    int                    _unk27a8;          // +0x27a8
+    sCharacterInfo         m_character;       // +0x2798  the parts picked so far (Update copies all four words)
+    int                    m_characterId;     // +0x27a8  Update -> sRacePlayerRecord::m_characterId [inferred]
     int                    m_dirty;           // +0x27ac  InitScrollingState/Begin: 1
-    int                    _unk27b0;          // +0x27b0
+    float                  m_finishTime;      // +0x27b0  seconds since the last part was accepted (fadd 0x464415) [inferred]
 
     cCharacterBuilderManager();   // 0x00463ec0 (build 2 sub-objects + init borrowed-resource slots to -1/0)
     // 0x00463f20 (PS2 `~cCharacterBuilderManager` 0x270cf0, 100B) -- added 40e. Tears the two embedded
@@ -94,6 +95,7 @@ struct cCharacterBuilderManager {
     void InitScrollingState(int a, float b);  // 0x00465210  seed the part-scroll animation state fields
     void ApplyBodyPart(struct sScrollingMenuItem &item);  // 0x004653b0 (PS2 ApplyBodyPart__24cCharacterBuilderManagerFR18sScrollingMenuItem @0x272860)
     void End();             // 0x00464700 (PS2 0x00271710)
+    int  Update(float dt, struct cSecondaryControls *controls);   // 0x00464240 (PS2 0x00271100)
 };
 typedef char _chk_cCharacterBuilderManager_size[(sizeof(cCharacterBuilderManager) == 0x27b4) ? 1 : -1];
 typedef char _chk_cCharacterBuilderManager_menu[((unsigned)&((cCharacterBuilderManager *)0)->m_miniFig == 0x271c) ? 1 : -1];

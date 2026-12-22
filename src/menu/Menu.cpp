@@ -511,12 +511,10 @@ void cMenuManager::RestartMenu(int ctrl, int type)
     m_fadePhase = 1;
     m_fadeTime = 0;
     if (m_depth > 0) {
-        int m = m_stack[m_depth - 1].type;
-        m_selection = 0;
-        m_nextMenu = m;
-        return;
+        m_nextMenu = m_stack[m_depth - 1].type;
+    } else {
+        m_nextMenu = -1;
     }
-    m_nextMenu = -1;
     m_selection = 0;
 }
 
@@ -1864,13 +1862,6 @@ void cMenuManager::SetMenuClipWindow(const sPoint &mn, const sPoint &mx)
 #include "SecondaryControls.h"
 #include "MessageBox.h"
 
-// The absolute value by clearing the sign bit, as in MenuBox.cpp and NameEntry.cpp. [inferred]
-static inline float FloatAbs(float value)
-{
-    int magnitude = *(int *)&value & 0x7fffffff;
-    return *(float *)&magnitude;
-}
-
 // cMenuManager::UpdateMenu(float, eMenuControllers, sEdgeControlData *, cSecondaryControls *)  (OG 0x0041caf0, 0x605;
 // PS2 0x00297210) -- one frame of the menu for the controllers it belongs to: the yes/no question if there is one, else
 // moving, changing, choosing and cancelling with the pad or the mouse. Returns the action the menu asks for, 0 = none.
@@ -2005,11 +1996,10 @@ int cMenuManager::UpdateMenu(float dt, int controllers, sEdgeControlData *contro
             }
             sPoint position;
             mouse->GetCursorPosition(position);
-            if (FloatAbs(m_unk220 - position.x) > 0.0001f || FloatAbs(m_unk224 - position.y) > 0.0001f) {
+            if (!(m_cursor == position)) {
                 if (m_highlight != -1)
                     step = m_highlight - item;
-                m_unk220 = position.x;
-                m_unk224 = position.y;
+                m_cursor = position;
             }
             if (leftClick && m_highlight != -1)
                 step = m_highlight - item;
