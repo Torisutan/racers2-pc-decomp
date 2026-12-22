@@ -1414,6 +1414,9 @@ struct sRacerShieldView {
 extern "C" double sqrt(double x);   // CRT; intrinsic under /O2 -- compiles to a bare FSQRT, no call
 #pragma intrinsic(sqrt)
 
+// Read at run time by the divide in CollisionCallBack below, so it is a named const and not a literal.
+static const float MinCollisionImpact = 20.0f;   // 0x005315a0 [inferred]
+
 // cLegoCar::CollisionCallBack(cCollisionInfo*, cPhysicsCollInfo&)  (OG 0x00444a00, 0x32f;
 // PS2 CollisionCallBack__8cLegoCarFP14cCollisionInfoR16cPhysicsCollInfo 0x00286f60, 0x494)
 //
@@ -1435,28 +1438,17 @@ extern "C" double sqrt(double x);   // CRT; intrinsic under /O2 -- compiles to a
 //    hit is then scored against the car's own +0xc0 axis, and either the bonus game is told about it or
 //    a damage effect is latched into +0x1d8/+0x1d4/+0x1dc.
 //
-// THE INCOMING ARGUMENT SLOTS ARE BOTH REUSED AS LOCALS (the 17y/18h lever, paid a third time). The
-// frame is `sub esp,0x18` + four pushes = six local dwords, and those six are ALL consumed by the two
-// Vectors in the tail. `mag` and `impact` live at [esp+0x30] and [esp+0x2c], which are the caller's arg2
-// and arg1 slots -- dead the moment ebx and eax have been loaded from them.
-//
 // THE GAME-MODE GLOBAL IS READ DIRECTLY, NOT CACHED. It is re-loaded from 0x00554450 after the vcall at
 // 0x00444c2d, and re-loaded from the GLOBAL rather than from a stack slot -- so this is CSE across a
 // call-free region, not a local. Writing it as a local would add a spill the OG does not have.
 void cLegoCar::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &coll)
 {
-    int   flagged = 0;
-
-    // `[edi-4]` is cObject::m_physics (+0x54) seen from the +0x58 subobject: this car's own body.
+    int flagged = 0;
     cAtomPhysics *other = info->bodyA;
     if (other == m_physics)
         other = info->bodyB;
 
-    // TWO STATEMENTS, NOT ONE. Written as `1.0f / *(float *)(...)` VC6 loads the CONSTANT first and
-    // emits `fld [1.0]; fdiv [eax+0x30]`; the OG has `fld [eax+0x30]; fdivr [1.0]`. Loading the field
-    // into the local first puts it in st0 and turns the divide into the reverse form. (Contrast the
-    // `1.0f / len` below, where the divisor is a stack slot needing no address register and the OG DOES
-    // load the constant first -- so this is not a blanket rule about reciprocals.)
+    // Two statements: retail loads the field first and divides in the reverse form.
     float s = shellManager->m_shellSize;
     s = 1.0f / s;
     if (s > 1.0f)
@@ -1464,91 +1456,43 @@ void cLegoCar::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &coll)
     else if (s < 0.2f)
         s = 0.2f;
 
-    // DECLARED IN THIS ORDER ON PURPOSE. Both of these land in the caller's argument slots (dead once
-    // ebx and eax hold them), and VC6 hands those slots out in declaration order: declaring `mag` first
-    // put it in arg1's slot at [esp+0x2c] where the OG has arg2's at [esp+0x34/+0x30].
-    float impact;
     float mag = 1.0f;
-    coll.v14.x *= s;
-    coll.v14.y *= s;
-    coll.v14.z *= s;
-    coll.v20.x *= s;
-    coll.v20.y *= s;
-    coll.v20.z *= s;
+    coll.v14 *= s;
+    coll.v20 *= s;
 
     if (other->IsMobile(0)) {
-        // THE OG BUILDS A STACK TEMP FOR other->+0x120 AND WE DO NOT, AND THAT IS THE WHOLE RESIDUAL.
-        // It copies the field's bits through a GP register BEFORE any FP work -- `mov eax,[esi+0x120];
-        // fld [edi+0x120]; mov [esp+0x2c],eax; fadd [esp+0x2c]` -- and the divide reads that same slot.
-        // Ours emits `fld [edi+0x120]; fadd [esi+0x120]` and re-reads `[esi+0x120]` for the divide, so
-        // it allocates ONE argument-area slot where the OG allocates TWO, and every later reference to
-        // `mag` sits four bytes low for the rest of the body.
-        //
-        // FOUR SOURCE SHAPES MEASURED (18l/18m), none reproduces it:
-        //   `float ow = *(float *)(other+0x120);`   -> x87 forwarding (fld; fld st(0); fadd; fxch),
-        //                                              plus an extra jmp/fstp st(0) at the join
-        //   the read spelled out TWICE (below)      -> VC6 does not CSE it; no temp at all.  85.1%
-        //   `int owBits = ...; *(float *)&owBits`   -> a REAL frame local: sub esp,0x1c.       72.9%
-        //   `float ow; *(int *)&ow = ...;`          -> identical, 242 insns, same frame.        72.9%
-        // The last two are the informative pair: taking the address of a local forces it into the
-        // sub-esp frame, so the OG's slot is a COMPILER-MANAGED temp in the argument overflow area,
-        // NOT a source-level variable. No source spelling of a named variable can land there; the next
-        // attempt has to make VC6 *want* a second temp, not declare one.
-        // The other body is mobile here, so it is a cMobilePhysics (retail: cMobilePhysics : cAtomPhysics,
-        // not yet modelled as inheritance -- hence the cast).
         float sum = m_mass + ((cMobilePhysics *)other)->m_mass;
         if (sum > 0.1f)
             mag = ((cMobilePhysics *)other)->m_mass / sum;
     }
 
-    impact = (float)sqrt(info->impulse.Dot(info->impulse)) * mag;
+    float impact = info->impulse.GetLength() * mag;
 
-    if (((cLegoRacer *)racer)->m_shieldTexture != -1 &&
-        other->IsMobile(0) &&
-        impact > 20.0f)
+    if (((cLegoRacer *)racer)->m_shieldTexture != -1 && other->IsMobile(0) && impact > MinCollisionImpact)
         ((cLegoRacer *)racer)->TriggerShield(5.0f);
 
-    info->bodyA->GetPosition();     // slot 5; result unused -- retail makes the call anyway
+    info->bodyA->GetPosition(); // slot 5; result unused -- retail makes the call anyway
     other->GetSurfaceProps();
 
-    if (gTheGameManager.m_gameMode != 6 && impact < 20.0f)
+    if (gTheGameManager.m_gameMode != 6 && impact < MinCollisionImpact)
         return;
     if (gTheGameManager.m_gameMode == 3)
         return;
     if (f_22c != 0.0f)
         return;
 
-    // ebx is advanced IN PLACE (`add ebx,0xc`), so the record base is dead from here on: everything
-    // below uses only the vector at info+0x0c.
-    const Vector *n = &info->normal;
+    Vector dir = info->normal;
     Vector nrm = m_vel;
-    Vector dir = *n;
-
-    // TWO NAMED COMPONENTS, ONE STREAMED -- the CinematicOperator::SetZoom shape (that TU's byte-matched
-    // `(float)sqrt(dz*dz + dy*dy + dx*dx)` over three named deltas). The OG preloads z and y as x87
-    // values, squares them with `fld st(0)` / `fmul st,st(1)` / `fld st(2)` / `fmul st,st(3)`, and only
-    // then streams x from memory twice -- and the two preloaded copies are left dangling and popped by
-    // `fstp st(2)` / `fstp st(0)` after the FSQRT. Three plain member reads compile to three independent
-    // fld/fmul pairs instead, in an order VC6 picks for itself. Loads run in reverse of expression order.
-    float ny = nrm.y;
-    float nz = nrm.z;
-    float len = (float)sqrt(ny * ny + nz * nz + nrm.x * nrm.x);
+    float len = nrm.GetLength();
     if (len < 0.001f)
         return;
 
     dir.Normalise();
-
-    float inv = 1.0f / len;
-    nrm.x *= inv;
-    nrm.y *= inv;
-    nrm.z *= inv;
-    // The z term comes FIRST because `nrm.z *= inv` leaves its value live in st0 and VC6 consumes it
-    // rather than storing it back -- the store is dead-eliminated, and the leftover copy is what the
-    // bare `fstp st(0)` after the last FMUL discards.
-    float r = (dir.z * nrm.z + dir.y * nrm.y + dir.x * nrm.x) * impact * -1.0f;
+    nrm *= 1.0f / len;
+    float r = dir.Dot(nrm) * impact * -1.0f;
 
     if (!other->IsMobile(0)) {
-        if (r < 20.0f)
+        if (r < MinCollisionImpact)
             return;
         impact = r;
     } else {
@@ -1563,18 +1507,15 @@ void cLegoCar::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &coll)
         else
             gTheGameManager.m_bonusGameMgr->StaticCollision(impact);
     } else if (gTheGameManager.m_gameMode != 6) {
-        // The `else if` is not cosmetic: it is what produces the redundant `cmp ecx,6; jz <return>` at
-        // 0x00444cbf that the mode==6 / +0x68!=1 path falls into, while the mode!=6 entry jumps straight
-        // past it. A plain `else` would drop that test.
         int st = RaceData()->m_gameMode;
         if (st == 5)
             return;
-        float v = 1.0f / 20.0f * impact;
+        float v = 1.0f / MinCollisionImpact * impact;
         if (st == 6 || st == 7)
-            v = v * (1.0f - f_220 * 0.9f);
+            v *= 1.0f - f_220 * 0.9f;
         f_230 = v;
         f_22c = 0.2f;
-        v_234 = *n;
+        v_234 = info->normal;
     }
 }
 
