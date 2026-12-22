@@ -72,7 +72,7 @@ void cExplosionFireball::Init4712c0(const Vector &pos, float scale, int count, i
     field1c = FloatToInt(((count * scale) * 0.001f) * cAtomPhysics::PhysicsFPS);
     field20 = 0;
     int step;
-    if (scale > g_zero52f2f0)
+    if (scale > 0.0f)
         step = FloatToInt(cAtomPhysics::PhysicsDeltaMS / scale * g_65536_5325a4);
     else
         step = 0;
@@ -1028,6 +1028,10 @@ void cExplosionBlastRing::Initiate(const Vector &pos, float radius, float width,
 // whole-struct assignment, so it is modelled as a struct rather than five separate stores.
 
 // cExplosionSmokingDebris::SetupParticleTexture(cParticle*)  OG 0x00472b70 size 0x104; oracle
+// [inferred] A random value within +-range: the six draws of GetNewParticle are one expression, evaluated z, y, x (PS2
+// 0x2edffc..0x2ee120); PC `lea ecx,[eax+20]` before each rand() call needs the wrapper passed to an inline.
+static inline float RandomSpread(cRandomWrapper *random, float range) { return random->a1.rand() * (range + range) - range; }
+
 // cExplosionSmokingDebris::GetNewParticle()  (OG 0x00472900, 0x26e; PS2 0x002edf70) -- claim a free slot and a
 // pool particle, scatter it around the debris object (+-0.4 when textured, +-0.3 otherwise), give it a slow
 // random rise, a random 1..255 fade start, and point it at its atlas cell.
@@ -1047,29 +1051,18 @@ cParticle *cExplosionSmokingDebris::GetNewParticle()
 
     Vector off;
     if (m_animStep != 0) {
-        cRandomWrapper *rw = cRandomWrapper::GetRandomWrapper();
-        float y = cRandomWrapper::GetRandomWrapper()->a1.rand() * 0.8f - 0.4f;
-        float x = cRandomWrapper::GetRandomWrapper()->a1.rand() * 0.8f - 0.4f;
-        off = Vector(x, y, rw->a1.rand() * 0.8f - 0.4f);
-        p->m_f38 = p->m_f3c = 1.0f;
+        off = Vector(RandomSpread(cRandomWrapper::GetRandomWrapper(), 0.4f), RandomSpread(cRandomWrapper::GetRandomWrapper(), 0.4f), RandomSpread(cRandomWrapper::GetRandomWrapper(), 0.4f));
+        p->SetSize(1.0f, 1.0f);
     } else {
-        cRandomWrapper *rw = cRandomWrapper::GetRandomWrapper();
-        float y = cRandomWrapper::GetRandomWrapper()->a1.rand() * 0.6f - 0.3f;
-        float x = cRandomWrapper::GetRandomWrapper()->a1.rand() * 0.6f - 0.3f;
-        off = Vector(x, y, rw->a1.rand() * 0.6f - 0.3f);
-        p->m_f38 = p->m_f3c = 0.25f;
+        off = Vector(RandomSpread(cRandomWrapper::GetRandomWrapper(), 0.3f), RandomSpread(cRandomWrapper::GetRandomWrapper(), 0.3f), RandomSpread(cRandomWrapper::GetRandomWrapper(), 0.3f));
+        p->SetSize(0.25f, 0.25f);
     }
     off += *m_debris->GetPosition();
-    cBGRA black;
-    black.b = 0;
-    black.g = 0;
-    black.r = 0;
-    black.a = 0;
-    p->m_pos = off;
-    p->m_tint = black;
     p->m_size = 0.5f;
+    p->m_tint = cBGRA(0, 0, 0, 0);
+    p->m_pos = off;
     p->m_mode = (eTransparencyType)4;
-    p->m_vel = Vector(0.0f, -cRandomWrapper::GetRandomWrapper()->a1.GetScaledRand(0.03f), 0.0f);
+    p->m_vel = Vector(0.0f, -(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 0.03f), 0.0f);
     p->m_age = 0;
     p->m_live = FloatToInt(cRandomWrapper::GetRandomWrapper()->a1.GetScaledRand(127.0f) + 128.0f);
     p->m_frame = 0;
