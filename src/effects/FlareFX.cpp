@@ -105,6 +105,13 @@ void cEffectFlares::LoadFlareTexture(int type, int load)
     }
 }
 
+// [inferred] The colour goes through a by-value argument, as in cParticle::SetColour. Retail expands it here; the copy at
+// 0x0048b0c0 (cParticle::SetTint) is called elsewhere.
+static inline void SetTint(cParticle *particle, cBGRA tint)
+{
+    particle->m_tint = tint;
+}
+
 // cEffectFlares::StartFlare(sInitFlare&)  (OG 0x00477170, 0x1d7; PS2 StartFlare__13cEffectFlaresFR10sInitFlare
 // @0x32f660) -- claim a free flare slot and arm a particle for it; returns the slot index, or -1 if the bank
 // is full or the global particle pool is empty.
@@ -136,11 +143,10 @@ int cEffectFlares::StartFlare(sInitFlare &init)
     if (textures[init.type] == -1)
         LoadFlareTexture(init.type, 1);
 
-    p->m_tint = *(cBGRA *)init.col;
+    SetTint(p, *(cBGRA *)init.col);
     slot->colour = *(cBGRA *)init.col;
     p->m_mode = (eTransparencyType)2;
-    p->m_f38 = init.size;
-    p->m_f3c = init.size;
+    p->SetSize(init.size, init.size);
     p->m_size = 1.0f;
 
     p->m_tex = cTextureRect(textures[init.type], cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));

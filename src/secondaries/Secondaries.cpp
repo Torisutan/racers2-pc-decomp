@@ -278,9 +278,9 @@ void cSecondaryManager::ChooseCars()
             player.m_carData = *m_carCreationData[cars[i]];
             player.m_character = characters[i];
         } else if (player.m_control == 4) {
-            sRacePlayerRecord &source = gpRaceData->m_players[player.m_unk18 & 3];
-            player.m_carData = source.m_carData;
-            player.m_character = source.m_character;
+            int source = player.m_unk18 & 3; // retail reads gpRaceData again for the second copy
+            player.m_carData = gpRaceData->m_players[source].m_carData;
+            player.m_character = gpRaceData->m_players[source].m_character;
         }
     }
 }
