@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **47.6 %** of game code bytes `##############................`  
-Byte-identical: **76.1 %** of game functions `#######################.......`
+Byte-identical: **47.8 %** of game code bytes `##############................`  
+Byte-identical: **76.2 %** of game functions `#######################.......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,492 (76.1 %) | 502,674 (47.6 %) |
+| Byte-identical with the original | 5,498 (76.2 %) | 504,993 (47.8 %) |
 | Reimplemented, accepted near-match | 114 | 31,073 |
-| Written, not yet byte-identical | 283 | 226,684 |
+| Written, not yet byte-identical | 277 | 224,365 |
 | Not yet written | 1,326 | 296,195 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 20 / 0 / 19
-- PS2 functions paired with their PC counterpart: 3,434 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -71,7 +71,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 4/4 | 100.0 % |
 | `src/brick/LegoBricks.cpp` | 20/21 | 82.6 % |
-| `src/builder/BuilderCommon.cpp` | 76/82 | 65.0 % |
+| `src/builder/BuilderCommon.cpp` | 78/82 | 71.4 % |
 | `src/builder/CarDisplay.cpp` | 12/12 | 100.0 % |
 | `src/camera/Camera.cpp` | 42/44 | 79.5 % |
 | `src/camera/CinematicCamera.cpp` | 23/23 | 100.0 % |
@@ -173,7 +173,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/legoterrain/LegoTerrain.cpp` | 14/14 | 100.0 % |
 | `src/lighting/Lighting.cpp` | 26/26 | 100.0 % |
 | `src/lighting/PS2Lighting.cpp` | 12/13 | 91.2 % |
-| `src/lightning/Lightning.cpp` | 9/14 | 17.1 % |
+| `src/lightning/Lightning.cpp` | 10/14 | 28.4 % |
 | `src/list/IntrusiveList.cpp` | 9/10 | 67.6 % |
 | `src/loadingscreens/LoadingScreens.cpp` | 19/19 | 100.0 % |
 | `src/loadworld/Layers.cpp` | 6/6 | 100.0 % |
@@ -186,10 +186,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
 | `src/maths/Maths.cpp` | 20/30 | 39.9 % |
 | `src/mech/StomperMech.cpp` | 15/15 | 100.0 % |
-| `src/memory/Memory.cpp` | 16/20 | 67.0 % |
+| `src/memory/Memory.cpp` | 17/20 | 90.9 % |
 | `src/menu/Menu.cpp` | 86/92 | 25.2 % |
 | `src/menu/MenuCtor.cpp` | 5/6 | 52.3 % |
-| `src/menu_box/MenuBox.cpp` | 54/56 | 91.5 % |
+| `src/menu_box/MenuBox.cpp` | 55/56 | 97.3 % |
 | `src/menu_items/MenuItems.cpp` | 60/62 | 92.8 % |
 | `src/messagebox/MessageBox.cpp` | 6/6 | 100.0 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 13/13 | 100.0 % |
@@ -247,7 +247,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/scfilewrite/scFileWrite.cpp` | 8/8 | 100.0 % |
 | `src/screenfades/ScreenFades.cpp` | 7/7 | 100.0 % |
 | `src/screenprint/ScreenPrint.cpp` | 10/10 | 100.0 % |
-| `src/sea/Sea.cpp` | 9/14 | 10.7 % |
+| `src/sea/Sea.cpp` | 10/14 | 17.4 % |
 | `src/secondaries/Secondaries.cpp` | 63/74 | 45.5 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 10/10 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 8/8 | 100.0 % |

@@ -167,29 +167,10 @@ void cSea::FlushVertexBatch()
     idxWriteCursor = indexBuffer->indexBase;
 }
 
-// cSea::RenderDirectly(void*)  (OG 0x004fe480, 0x17b; PS2 RenderDirectly__4cSeaFPv 0x36a890) -- vtable
-// slot 13. Open both buffers, walk the grid array at +0x1b4, submit every cell the occlusion determiner
-// does not reject, flush, then close both buffers.
-//
-// IDENTITY IS VTABLE-ANCHORED (tick 173): slot 13 of the cSea vtable at 0x005372b0, with the table pinned
-// to the cObject layout by BOTH anchor slots (slot1 cObject::StoreSubFrameState 0x004a3010, slot18
-// cObject::LinkToOcclusion 0x004a30e0) BEFORE the index was read.
-//
-// **The `void *` argument is NEVER READ** -- nothing in the body touches the incoming stack slot. The
-// signature is still (void*) because the terminator is `ret 4` and slot 13 is RenderDirectly(void*).
-//
-// The occlusion determiner is fetched ONCE at the top, from the resource block at +0x248 (+0x4a84 within
-// it), and kept in a callee-saved register across every call below -- which is why it is a named local
-// here rather than re-read at the `if`. The null test is `cmp ebp,ebx` against the zero already in ebx.
-//
-// The re-read of the count `*(int *)(t + 0x1c8)` in BOTH loop conditions is deliberate and matches the
-// OG: it reloads the member at the bottom of every iteration (`mov ecx,[esi+456]`) instead of hoisting it,
-// so the source must put the member -- not a local -- in the condition.
+// cSea::RenderDirectly(void*)  (OG 0x004fe480, 0x17b; PS2 0x0036a890) -- open the vertex and index buffers, write every
+// sea grid that the terrain's occlusion determiner does not hide (its four corner cells all hidden), and flush.
 void cSea::RenderDirectly(void *)
 {
-    // FALSIFIED 2026-09-02 (tick 174): moving these two stores ABOVE the `det` local, to try to make the
-    // zero constant the earlier allocation candidate, scored 79.1% vs 79.8% and took INSERT 1 -> 5.
-    // Declaration order does NOT steer which callee-saved register holds the zero here. Do not re-try.
     cSeaOcclusionView *det = (cSeaOcclusionView *)terrain->m_occlusion;
 
     vertexCount = 0;
@@ -198,43 +179,28 @@ void cSea::RenderDirectly(void *)
     indexBuffer->SetDirectAccess(1);
     vertexBuffer->Open(0, 0, 1, 0);
     indexBuffer->Open(0, 0, 1);
-
     vertexWriteCursor = vertexBuffer->GetVertexOffset(0) + vertexBuffer->GetVectorOffset();
     idxWriteCursor = indexBuffer->indexBase;
 
-    // The grid pointer is read SEPARATELY IN EACH ARM because the OG reads it separately in each arm
-    // (`mov ebp,[esi+436]` appears twice). FALSIFIED 2026-09-02 (tick 174): hoisting it to a single
-    // declaration above the `if` scored 69.0% against 79.8% -- LOGIC 24 -> 39, INSERT 1 -> 6, and the
-    // instruction count moved AWAY from the OG's 130 (128 -> 125), because the single read deletes a block
-    // the OG has. Its control flow reached 100%, which is exactly the trap: THE CF GAIN WAS BOUGHT BY
-    // DELETING REAL WORK. Do not re-try, and do not trust CF alone.
     if (det != 0) {
         cSeaGrid *g = buffer;
-        for (int i = 0; i < gridCount; i++) {
-            // `or ebx,-1` then AND of the four corner answers: any corner that reports bits 1|2 vetoes
-            // the cell. The flag gate is `test al,32` on the byte at +27.
-            //
-            // FALSIFIED 2026-09-02 (tick 174): hoisting this to function scope as `int vis = 0;` -- to test
-            // whether the OG's `xor ebx,ebx` at [#5] is a SOURCE-LEVEL zero that would claim ebx -- was
-            // completely INERT: 79.8%, and byte-for-byte the same DIFF COMPOSITION (LOGIC 24 / INSERT 1 /
-            // DELETE 3). VC6 folds a source zero straight into its own zero-constant web. That is the
-            // POSITIVE result of the experiment: [#5] is the compiler materialising a constant, not a
-            // variable, so no source placement can steer which register holds it. Do not re-try.
+        for (int i = 0; i < gridCount; i++, g++) {
+            int visible = 1;
             int vis = -1;
-            if ((g->flags & 0x20) != 0) {
+            if (g->flags & 0x20) {
                 for (int j = 0; j < 4; j++)
                     vis &= det->GetTerrainGridVisibility(g->gx + (j & 1), g->gz + (j >> 1));
+                if (vis & 6)
+                    visible = 0;
             }
-            if ((vis & 6) == 0)
+            if (visible)
                 RenderGrid(g);
-            g++;
         }
     } else {
-        cSeaGrid *g = buffer;
-        for (int i = 0; i < gridCount; i++) {
+        int i;
+        cSeaGrid *g;
+        for (i = 0, g = buffer; i < gridCount; i++, g++)
             RenderGrid(g);
-            g++;
-        }
     }
 
     FlushVertexBatch();

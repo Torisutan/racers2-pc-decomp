@@ -173,71 +173,41 @@ void cLightningThread::UpdateBezier(int rebuild)
 // ---------------------------------------------------------------------------------------------
 #include "VertexBuffer.h"   // cVertexBuffer: Open/Close (1/2), GetVertexSize (11), GetVertexOffset (14), GetVectorOffset (15)
 
-// cLightningThread::UpdateVertexBuffer()  (OG 0x004fd400, 0x17c; PS2 @0x371570) -- scale the two offset
-// vectors by the emitter width, lock the vertex buffer, and write FOUR vertices per spine point
-// (point +/- offsetA, then point +/- offsetB), walking the output by the runtime stride.
-//
-// SIZE 0x17c CONFIRMED: bare `ret` at 0x004fd57b, FOUR `90` bytes, next function at 0x004fd580.
-// BARE `ret` = ZERO stack args, `this` in ECX.
-//
-// *** TRIAGE: THIS ONE GENUINELY TRIPS A STANDING CRITERION -- `FLD ST0` (`d9 c0`) FOUR TIMES, at
-// 0x004fd428 / 0x43c / 0x45f / 0x46d. The width is kept on the FP stack and DUPLICATED for each
-// component instead of being reloaded. That is FLD STn, one of the three real reject criteria.
-// The row rejected it for being "the render/FP class that has floored throughout" -- a CLASS
-// EXPECTATION, not a criterion, and the same invalid kind that 15i/15j/15k/15l all overturned. So the
-// reject is right for a reason the row did not give. It is written out here anyway BECAUSE the FLD STn
-// criterion has never once been tested by a measurement, and every inherited criterion that has been
-// tested turned out wrong. ***
-//
-// OPERAND ORDER IS TRANSCRIBED LITERALLY, as the row's notes insist: the twelve adds are NOT uniform.
-// v0.y is `a.y + q[1]` while v0.x/v0.z are `q + a`; v2.y and v2.z are `b + q` while v2.x is `q + b`.
-// Those are commutative sums, so the asymmetry is the fld order and nothing else.
+// cLightningThread::UpdateVertexBuffer()  (OG 0x004fd400, 0x17c; PS2 0x00371570) -- once per change: scale both side
+// offsets to the thread's width and write four vertices per point, one each side of it along both offsets.
 void cLightningThread::UpdateVertexBuffer()
 {
-    if (verticesUpdated != 0)
-        return;
-
-    cVertexBuffer *vb = renderGroup->fc;
-
-    float w = init->width;
-    offsetA.x = offsetA.x * w;
-    offsetA.y = offsetA.y * w;
-    offsetA.z = offsetA.z * w;
-    w = init->width;
-    offsetB.x = offsetB.x * w;
-    offsetB.y = offsetB.y * w;
-    offsetB.z = offsetB.z * w;
-
-    if (vb->Open(0, 0, 1, 0) == 1) {
-        char *p = vb->GetVertexOffset(0);
-        p = p + vb->GetVectorOffset();
-        int stride = vb->GetVertexSize();
-        int n = init->pointCount;
-        Vector *q = points;
-        if (n > 0) {
-            do {
+    if (verticesUpdated == 0) {
+        cVertexBuffer *vb = renderGroup->fc;
+        offsetA *= init->width;
+        offsetB *= init->width;
+        if (vb->Open(0, 0, 1, 0) == 1) {
+            char *p = vb->GetVertexOffset(0) + vb->GetVectorOffset();
+            int stride = vb->GetVertexSize();
+            int n = init->pointCount;
+            Vector *q = points;
+            for (int i = 0; i < n; i++, q++) {
                 ((Vector *)p)->x = q->x + offsetA.x;
-                q++;                          // advanced EARLY, mid-vertex, as the OG does
-                ((Vector *)p)->y = offsetA.y + q[-1].y;
-                ((Vector *)p)->z = q[-1].z + offsetA.z;
+                ((Vector *)p)->y = q->y + offsetA.y;
+                ((Vector *)p)->z = q->z + offsetA.z;
                 p += stride;
-                ((Vector *)p)->x = q[-1].x - offsetA.x;
-                ((Vector *)p)->y = q[-1].y - offsetA.y;
-                ((Vector *)p)->z = q[-1].z - offsetA.z;
+                ((Vector *)p)->x = q->x - offsetA.x;
+                ((Vector *)p)->y = q->y - offsetA.y;
+                ((Vector *)p)->z = q->z - offsetA.z;
                 p += stride;
-                ((Vector *)p)->x = q[-1].x + offsetB.x;
-                ((Vector *)p)->y = offsetB.y + q[-1].y;
-                ((Vector *)p)->z = offsetB.z + q[-1].z;
+                ((Vector *)p)->x = q->x + offsetB.x;
+                ((Vector *)p)->y = q->y + offsetB.y;
+                ((Vector *)p)->z = q->z + offsetB.z;
                 p += stride;
-                ((Vector *)p)->x = q[-1].x - offsetB.x;
-                ((Vector *)p)->y = q[-1].y - offsetB.y;
-                ((Vector *)p)->z = q[-1].z - offsetB.z;
+                ((Vector *)p)->x = q->x - offsetB.x;
+                ((Vector *)p)->y = q->y - offsetB.y;
+                ((Vector *)p)->z = q->z - offsetB.z;
                 p += stride;
-            } while (--n);
+            }
+            vb->Close(1);
         }
-        vb->Close(1);
+        verticesUpdated = 1;
     }
-    verticesUpdated = 1;
 }
 
 // cLightning::UpdateObject(float)  (OG 0x004fda30, 0xe3; PS2 0x00371a90, vtable slot 6) -- tick every

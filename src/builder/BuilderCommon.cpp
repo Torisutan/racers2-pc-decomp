@@ -1076,30 +1076,9 @@ const float cScrollingMenu::LEFT_RIGHT_TIME = 0.3f;            // 0x005326c0
 const float cScrollingMenu::ENLARGED_ICON_SIZE = 0.115f;        // 0x005326a8
 const float cScrollingMenu::ICON_Y_POSITION = 0.19f;            // 0x005326bc
 
-// cScrollingMenu::MoveLeft()  (OG 0x00461410, 0x187 bytes; PS2 name attested MAP:6752, address block ABSENT)
-// -- scroll the carousel one step LEFT.
-//
-// GUARD: an active move (@+0x1ed0 != 0) means "already scrolling": arm the pending direction (@+0x1ed4) with
-// 1 (left) only when nothing is pending yet, and return 0 either way. No active move -> do the work and
-// return 1. THE RETURN VALUE IS REAL: the OG materialises 0 in the guard epilogue (xor eax,eax between the
-// pops) and keeps eax = 1 live from BEFORE the store to +0x1ed0 into both tail epilogues, so the PC signature
-// is int, not void (MSVC mangling does not encode a return type, so LR2.MAP neither confirms nor denies it).
-//
-// THE WALK: row = this + index*0x74 (the triple-LEA 8x- - + *4 = 29 dwords = 0x74, four independent
-// sightings in this band). Column = row+0x2c. prev-link = item+col*4, next-link = item+0x14+col*4 (MoveLeft
-// walks prev, MoveRight next -- the ONLY list-field difference between the twins). Candidate test: its
-// enable bit (1<<col @+0x44) is set AND its per-column value @+0x60+col*4 is >= 0; a candidate with a
-// non-negative @+0x60 also raises the "moved" flag. BOTH the mask and the moved flag are MEMORY-RESIDENT
-// in the sub-esp-8 frame (3 stores / 2 reloads across the calls) -- a register-only translation loses 5 ops.
-//
-// THE CAPTION CROSS-FADE: the item's text id is @+0x38 with -1 = "no caption", in which case the row's
-// fallback id @row+0x6c is used instead -- but ONLY if the item we scrolled AWAY from also had a caption;
-// if both are -1 neither caption is touched. The caption slot toggles via sete on @+0x1ef4 and is RE-READ
-// from memory for the second (SetVisibility) call.
-//
-// THE COMMIT: active move @+0x1ed0 = 1, duration @+0x1ed8 = 0.3f (copied by an int MOV pair, exactly like
-// ShowText @+0x1ed8), rate @+0x1edc = 1.0f/0.3f, and the speed scale @+0x1ee0 = 2.0f when an item actually
-// changed the caption, else 1.0f (inline immediates, NOT pool reads).
+// cScrollingMenu::MoveLeft()  (OG 0x00461410, 0x187; PS2 0x00273e70) -- start a move to the next enabled item on the left, or queue it
+// while another move is running. Items with a column of their own are stepped over, and the menu then moves at double
+// speed. The caption that is not on screen takes the new item's text, or the tier's text when the item has none.
 int cScrollingMenu::MoveLeft()
 {
     if (m_activeMove != 0) {
@@ -1107,53 +1086,50 @@ int cScrollingMenu::MoveLeft()
             m_pendingMove = 1;
         return 0;
     }
+
     sMenuItemInternal *from = m_curItem;
     int moved = 0;
     int col = m_tiers[m_curTier].curCol;
     sMenuItemInternal *item = from;
-    int v;
+    int found = 0;
     do {
         item = item->prev[col];
         if (item == 0)
             break;
-        v = item->colIds[col];
+        int v = item->colIds[col];
         if (v >= 0)
             moved = 1;
-    } while ((item->enableMask & (1 << col)) == 0 || v >= 0);
+        if ((item->enableMask & (1 << col)) && v < 0)
+            found = 1;
+    } while (!found);
+
     if (item != 0) {
         m_curItem = item;
-            if (m_curItem->textId != -1) {
-                m_curText = (m_curText == 0);
-                m_text[m_curText]->SetText(m_curItem->textId, 0, 0.0f);
-                m_text[m_curText]->m_textString->SetVisibility(1);
-            } else if (from->textId != -1) {
-                m_curText = (m_curText == 0);
-                m_text[m_curText]->SetText(m_tiers[m_curTier].textId, 0, 0.0f);
-                m_text[m_curText]->m_textString->SetVisibility(1);
-            }
-            m_arrows[0]->SetTexturePage(m_arrowPage[1]);
-            m_activeMove = 1;
-            m_moveTime = LEFT_RIGHT_TIME;
-            m_moveRate = 1.0f / LEFT_RIGHT_TIME;
-            if (moved)
-                m_moveSpeed = 2.0f;
-            else
-                m_moveSpeed = 1.0f;
+        if (m_curItem->textId != -1) {
+            m_curText = (m_curText == 0);
+            m_text[m_curText]->SetText(m_curItem->textId, 0, 0.0f);
+            m_text[m_curText]->m_textString->SetVisibility(1);
+        } else if (from->textId != -1) {
+            m_curText = (m_curText == 0);
+            m_text[m_curText]->SetText(m_tiers[m_curTier].textId, 0, 0.0f);
+            m_text[m_curText]->m_textString->SetVisibility(1);
+        }
+        m_arrows[0]->SetTexturePage(m_arrowPage[1]);
+        m_activeMove = 1;
+        m_moveTime = LEFT_RIGHT_TIME;
+        m_moveRate = 1.0f / LEFT_RIGHT_TIME;
+        if (moved)
+            m_moveSpeed = 2.0f;
+        else
+            m_moveSpeed = 1.0f;
         return 1;
     }
     return 0;
 }
 
-// cScrollingMenu::MoveRight()  (OG 0x004615a0, 0x192 bytes; PS2 name attested MAP:6754, address block ABSENT)
-// -- the mirror of MoveLeft. NOT a fold and not one shared helper: four measured divergences, each with both
-// addresses. (1) direction 2 vs 1: 0x004615bd / 0x0046142d, and the commit stores the IMMEDIATE 2 at +0x1ed0
-// (0x004616da) where MoveLeft reuses its live eax = 1; (2) next-link +0x14 vs prev-link +0x00:
-// 0x004615f5 + 0x00461628 / 0x00461465 + 0x00461497; (3) the overlay it re-pages is +0x1eb0 (0x004616c9), not
-// +0x1eac (0x00461537); (4) eax = 1 is materialised PER EPILOGUE (0x00461711 and 0x00461728) because the
-// committed value 2 is a different constant -- the direct consequence of (1), which is why writing the two
-// bodies from one shape reproduces both schedules. Pool reads are the SAME two slots by ADDRESS (0x0052f2d0,
-// 0x005326c0), which per rule 12 proves nothing; PS2 sizes are equal (0x238) while both PC size and PS2
-// address differ.
+// cScrollingMenu::MoveRight()  (OG 0x004615a0, 0x192; PS2 0x002740b0) -- start a move to the next enabled item on the right, or queue it
+// while another move is running. Items with a column of their own are stepped over, and the menu then moves at double
+// speed. The caption that is not on screen takes the new item's text, or the tier's text when the item has none.
 int cScrollingMenu::MoveRight()
 {
     if (m_activeMove != 0) {
@@ -1161,38 +1137,42 @@ int cScrollingMenu::MoveRight()
             m_pendingMove = 2;
         return 0;
     }
+
     sMenuItemInternal *from = m_curItem;
     int moved = 0;
     int col = m_tiers[m_curTier].curCol;
     sMenuItemInternal *item = from;
-    int v;
+    int found = 0;
     do {
         item = item->next[col];
         if (item == 0)
             break;
-        v = item->colIds[col];
+        int v = item->colIds[col];
         if (v >= 0)
             moved = 1;
-    } while ((item->enableMask & (1 << col)) == 0 || v >= 0);
+        if ((item->enableMask & (1 << col)) && v < 0)
+            found = 1;
+    } while (!found);
+
     if (item != 0) {
         m_curItem = item;
-            if (m_curItem->textId != -1) {
-                m_curText = (m_curText == 0);
-                m_text[m_curText]->SetText(m_curItem->textId, 0, 0.0f);
-                m_text[m_curText]->m_textString->SetVisibility(1);
-            } else if (from->textId != -1) {
-                m_curText = (m_curText == 0);
-                m_text[m_curText]->SetText(m_tiers[m_curTier].textId, 0, 0.0f);
-                m_text[m_curText]->m_textString->SetVisibility(1);
-            }
-            m_arrows[1]->SetTexturePage(m_arrowPage[1]);
-            m_activeMove = 2;
-            m_moveTime = LEFT_RIGHT_TIME;
-            m_moveRate = 1.0f / LEFT_RIGHT_TIME;
-            if (moved)
-                m_moveSpeed = 2.0f;
-            else
-                m_moveSpeed = 1.0f;
+        if (m_curItem->textId != -1) {
+            m_curText = (m_curText == 0);
+            m_text[m_curText]->SetText(m_curItem->textId, 0, 0.0f);
+            m_text[m_curText]->m_textString->SetVisibility(1);
+        } else if (from->textId != -1) {
+            m_curText = (m_curText == 0);
+            m_text[m_curText]->SetText(m_tiers[m_curTier].textId, 0, 0.0f);
+            m_text[m_curText]->m_textString->SetVisibility(1);
+        }
+        m_arrows[1]->SetTexturePage(m_arrowPage[1]);
+        m_activeMove = 2;
+        m_moveTime = LEFT_RIGHT_TIME;
+        m_moveRate = 1.0f / LEFT_RIGHT_TIME;
+        if (moved)
+            m_moveSpeed = 2.0f;
+        else
+            m_moveSpeed = 1.0f;
         return 1;
     }
     return 0;

@@ -387,90 +387,56 @@ void cMenuBox::Fn418230()
     }
 }
 
-// cMenuBox::Begin(eMenuBoxMode mode, void *arg)  (OG 0x00417e40, 0x188 bytes; PS2 0x00318a30, 420B)
-// -- open the box in one of three modes, then hand the resulting (grab, param) pair to GrabOverlays and
-// clip. Body-confirmed 1:1 against the twin, which names both previously-unrowed callees outright:
-// 0x00419090 = GetMenuBoxPosAndSize (6 args, exact type pattern) and 0x004187f0 = SetClipWindow.
-//
-// ARM ORDER IS 3, 2, 1 -- the twin's source order, and it is also the PC's BODY LAYOUT order (case 3 is
-// the dispatch fall-through, then 2, then 1). The PC dispatch is a `dec edx / jz` chain testing 1, 2, 3
-// in ASCENDING order purely because `dec` is one byte; that test order is NOT the source order. Reading
-// the chain as a switch(1,2,3) would have inverted the arms.
-//
-// `grab` and `param` are the two locals zeroed in the prologue (`xor eax,eax` / `xor ecx,ecx` before any
-// call) and consumed by the single shared tail -- a mode outside 1..3 falls straight through with (0,0).
-// Each arm sets `grab = 1` at its END (after SetUpShrinkGrow), which is why it materialises as a scratch
-// `mov eax,1` per arm rather than one callee-saved register; the twin hoists it, MSVC duplicates it.
+// cMenuBox::Begin(eMenuBoxMode, void*)  (OG 0x00417e40, 0x188; PS2 0x00318a30) -- open the box for a menu item (1) or
+// in one of the two fixed styles (2, 3): pick style, tab and layer, start the shrink/grow fade and take the overlays.
 void cMenuBox::Begin(int mode, void *arg)
 {
-    // The two field stores come FIRST: the OG's `mov [esi+0x4c],edx` precedes its three zeroing xors,
-    // and only then does it store +0x50. Declaring the locals ahead of the stores instead makes MSVC
-    // read arg2 before arg1 and collapse the two zeros onto one register.
     boxMode = mode;
     owner = arg;
-    int param = 0;
     int grab = 0;
-    // The twin re-reads the field it just stored rather than using the parameter; MSVC CSEs it back to
-    // the incoming register, so both forms produce the same `dec edx` chain.
+    int param = 0;
     switch (boxMode) {
-    case 3: {
+    case 3:
         pendingStyle = 0;
         tabEnabledTarget = 0;
-        GetMenuBoxPosAndSize(pendingStyle,
-                             posTarget,
-                             sizeTarget,
-                             tabOriginTarget,
-                             tabSizeTarget,
-                             intTarget);
+        GetMenuBoxPosAndSize(pendingStyle, posTarget, sizeTarget, tabOriginTarget, tabSizeTarget, intTarget);
         timer = g_flt5611a0;
         fadeMode = 3;
         SetUpShrinkGrow(3);
         grab = 1;
         param = 0;
         break;
-    }
-    case 2: {
+    case 2:
         pendingStyle = 0;
         tabEnabledTarget = 0;
         overlayLayerForBankA = 10;
-        GetMenuBoxPosAndSize(pendingStyle,
-                             posTarget,
-                             sizeTarget,
-                             tabOriginTarget,
-                             tabSizeTarget,
-                             intTarget);
+        GetMenuBoxPosAndSize(pendingStyle, posTarget, sizeTarget, tabOriginTarget, tabSizeTarget, intTarget);
         timer = g_flt5611a0;
         fadeMode = 3;
         SetUpShrinkGrow(3);
         grab = 1;
         param = 0;
         break;
-    }
     case 1: {
         int a = ((cMenuItem *)arg)->f24;
+        cMenuManager *menu = gTheGameManager.m_menuMgr;
         if (a == 0)
             pendingStyle = 3;
-        // The OG loads the WHOLE dword, complements it, then tests bit 0 (`mov ecx,[ecx+0x218]` /
-        // `not ecx` / `test cl,1`). Writing the equivalent `(x & 1) == 0` folds to a single
-        // `test byte ptr [ecx+0x218],1` and loses three instructions -- the `~` is really in the source.
-        // Fall-through arm is the 0 store, so `== 0` (not `!= 0`) is the tested form.
-        else if ((~gTheGameManager.m_menuMgr->m_activePlayers & 1) == 0)
+        else if ((~menu->m_activePlayers & 1) == 0)
             pendingStyle = 0;
         else
             pendingStyle = 1;
         tabEnabledTarget = ((cMenuItem *)arg)->f20;
-        overlayLayerForBankA = (a == 0) ? 7 : 6;
-        GetMenuBoxPosAndSize(pendingStyle,
-                             posTarget,
-                             sizeTarget,
-                             tabOriginTarget,
-                             tabSizeTarget,
-                             intTarget);
+        int layer = 6;
+        if (a == 0)
+            layer = 7;
+        overlayLayerForBankA = layer;
+        GetMenuBoxPosAndSize(pendingStyle, posTarget, sizeTarget, tabOriginTarget, tabSizeTarget, intTarget);
         timer = g_flt5611a0;
         fadeMode = 3;
         SetUpShrinkGrow(3);
-        param = tabEnabledTarget;
         grab = 1;
+        param = tabEnabledTarget;
         break;
     }
     }

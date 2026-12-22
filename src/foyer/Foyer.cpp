@@ -556,7 +556,6 @@ static Vector Hidden(0.0f, 0.0f, 0.0f);   // 0x0056cb80
 
 void cFoyerManager::SetChallengePositions(int mode)
 {
-    int slot = 0;
     const int *sel = AllStates[mode];
 
     for (int i = 0; i < 4; i++) {
@@ -564,9 +563,9 @@ void cFoyerManager::SetChallengePositions(int mode)
             (cFoyerChallengeChar *)EnsureGetcObject(String24(Racers[i]), 1, 0);
         cObject *trigger = EnsureGetcObject(String24(Triggers[i]), 1, 0);
 
-        int s = sel[0];
+        int s = sel[i * 2];
         if (s != 0) {
-            String24 nm(Positions[slot + s - 1]);
+            String24 nm(Positions[i * 2 + s - 1]);
             cDirectionalObj *marker = (cDirectionalObj *)EnsureGetcObject(nm, 1, 0);
             cFoyerCharNode *node = &character->m_node;
             node->SetPosition(&marker->m_position);
@@ -575,19 +574,16 @@ void cFoyerManager::SetChallengePositions(int mode)
             character->m_node.SetPosition(&Hidden);
         }
 
-        unsigned int want = (sel[1] == 0);
+        unsigned int want = (sel[i * 2 + 1] == 0);
         unsigned int *f = &trigger->m_objControl;
         if (((*f >> 2) & 1) != want)
             *f = (*f & 0xfffffffb) | ((want & 1) << 2);
-
-        slot += 2;
-        sel += 2;
     }
 
     if (mode == 1
         && gTheGameManager.m_storyMgr->m_current.m_trackLock.HasWorldBeenVisited(0)) {
-        cFoyerChallengeChar *sparky =
-            (cFoyerChallengeChar *)cEventList::GetEventList("intro")->GetActorSkeleton(1);
+        cEventList *events = cEventList::GetEventList("intro");
+        cFoyerChallengeChar *sparky = (cFoyerChallengeChar *)events->GetActorSkeleton(1);
         cDirectionalObj *marker = (cDirectionalObj *)EnsureGetcObject(String24("intro2_sparkypos"), 1, 0);
         cFoyerCharNode *node = &sparky->m_node;
         node->SetPosition(&marker->m_position);

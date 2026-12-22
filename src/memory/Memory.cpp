@@ -65,8 +65,8 @@ cMemorySystem::cMemorySystem()
     InternalBlockInit((unsigned char *)heapStart, (unsigned char *)heapEnd, heapSize);
 
     header *h = (header *)heapStart;
-    gpHighHeaders = h;
     gpHeaders = h;
+    gpHighHeaders = h;
     gpCurr = h;
     h->link0 = 0;
     h->link1 = 0;
@@ -132,10 +132,10 @@ void operator delete(void *ptr)
     cMemorySystem::GetMemorySys()->FreeMemory(ptr);
 }
 
-// cMemorySystem::FindBestBlock  (OG FUN_004a44f0, 0x004a44f0, 25 bytes)
+// cMemorySystem::FindBestBlockHigh  (OG FUN_004a44f0, 0x004a44f0, 25 bytes)
 // Walk the free list from *ppList via link1, return the first block whose size
 // is >= want (unsigned), or null if the list ends first.  `this` is unused.
-header *cMemorySystem::FindBestBlock(header **ppList, unsigned want)
+header *cMemorySystem::FindBestBlockHigh(header **ppList, unsigned want)
 {
     header *p = *ppList;
     do {
@@ -146,15 +146,15 @@ header *cMemorySystem::FindBestBlock(header **ppList, unsigned want)
     return p;   // null
 }
 
-// cMemorySystem::FindBestBlockHigh  (OG FUN_004a44c0, 0x004a44c0, 42 bytes)
+// cMemorySystem::FindBestBlock  (OG FUN_004a44c0, 0x004a44c0, 42 bytes)
 // Walk the high free list from *ppList via link0 (header+0), wrapping back to
-// gpHighHeaders at the end, until a block of size >= want is found or the walk
+// gpHeaders at the end, until a block of size >= want is found or the walk
 // returns to the starting node (full circle => null).  `this` unused.
 //
-// Byte-match under pack/8943 /O2 (17/17). NOTE: reference gpHighHeaders DIRECTLY in the wrap
+// Byte-match under pack/8943 /O2 (17/17). NOTE: reference gpHeaders DIRECTLY in the wrap
 // branch (no explicit `wrap` local) — that lets the compiler hoist it into esi with `want` in
 // edx, matching the OG's register allocation. Forcing a `wrap` local reverses esi/edx.
-header *cMemorySystem::FindBestBlockHigh(header **ppList, unsigned want)
+header *cMemorySystem::FindBestBlock(header **ppList, unsigned want)
 {
     header *head = *ppList;
     header *p = head;
@@ -163,14 +163,14 @@ header *cMemorySystem::FindBestBlockHigh(header **ppList, unsigned want)
             return p;
         p = p->link0;
         if (p == 0)
-            p = gpHighHeaders;
+            p = gpHeaders;
     } while (p != head);
     return 0;
 }
 
 // cMemorySystem::InternalFixgpCurr  (OG FUN_004a4480, 0x004a4480, 57 bytes)
 // Re-seat gpCurr onto a valid node of the address-ordered high free list. Walk from
-// gpHighHeaders via link0; snap gpCurr to the node it falls at/after, or to the last
+// gpHeaders via link0; snap gpCurr to the node it falls at/after, or to the last
 // node if it runs off the end.  void / no args; `this` unused.
 //
 // Snaps gpCurr onto the address-ordered high free list. Behaviorally exact.
@@ -180,7 +180,7 @@ header *cMemorySystem::FindBestBlockHigh(header **ppList, unsigned want)
 // pack always over-merges the branches. A code-generator layout choice not controllable from C.
 void cMemorySystem::InternalFixgpCurr()
 {
-    header *node = gpHighHeaders;
+    header *node = gpHeaders;
     header *cur  = gpCurr;
     header *prev;
     do {
@@ -240,88 +240,80 @@ void cMemorySystem::ExitFunction()
     inFunction = 0;
 }
 
-// cMemorySystem::InternalMalloc  (OG FUN_004a41d0, 0x004a41d0, 375 bytes)
-// Allocate `size` bytes from the low (high==0) or high (high!=0) free list. `n` is the
-// block-unit count including the 16-byte header. FindBest{Block,BlockHigh} locates a fit;
-// then either the whole block is unlinked (exact fit, leftover <= 1) or the block is split.
-// Blocks are threaded on two lists via link0/link1 with heads gpHighHeaders / gpHeaders and
-// a rolling cursor gpCurr. Returns the user pointer (block + 16).
-void *cMemorySystem::InternalMalloc(unsigned size, unsigned high)
+// cMemorySystem::InternalMalloc(unsigned int, unsigned int)  (OG 0x004a41d0, 0x177; PS2 0x00200740) -- take `size`
+// bytes, plus a header, off the free list. low != 0 (GetMemory's path on PS2) searches upwards from gpCurr and hands
+// out the start of the block it finds; low == 0 searches down from gpHighHeaders and hands out the end. Fewer than two
+// spare units: the whole block leaves the list. Returns the memory behind the header, or 0.
+void *cMemorySystem::InternalMalloc(unsigned size, unsigned low)
 {
     unsigned n = ((size + 15) >> 4) + 1;
 
     header *block;
-    if (high)
-        block = FindBestBlockHigh(&gpCurr, n);
+    if (low)
+        block = FindBestBlock(&gpCurr, n);
     else
-        block = FindBestBlock(&gpHeaders, n);
+        block = FindBestBlockHigh(&gpHighHeaders, n);
     if (block == 0)
         return 0;
 
-    size = block->size;                 // dead param reused as the block-size cache (homes in its arg slot)
-    unsigned leftover = size - n;
-    if (leftover <= 1) {
-        // Exact fit: take the whole block out of both lists.
-        if (high) {
-            header *nx = gpCurr->link0;
-            gpCurr = nx;
-            if (nx == 0)
-                gpCurr = gpHighHeaders;
+    unsigned total = block->size;
+    unsigned rest = total - n;
+    if (rest <= 1) {
+        if (low) {
+            gpCurr = gpCurr->link0;
+            if (gpCurr == 0)
+                gpCurr = gpHeaders;
         } else {
             InternalFixgpCurr();
         }
         if (block->link1 != 0)
             block->link1->link0 = block->link0;
         else
-            gpHighHeaders = block->link0;
+            gpHeaders = block->link0;
         if (block->link0 != 0)
             block->link0->link1 = block->link1;
         else
-            gpHeaders = block->link1;
+            gpHighHeaders = block->link1;
         block->link0 = 0;
         block->link1 = 0;
         if (block == gpCurr)
             InternalFixgpCurr();
         blockCount--;
-        freeSpace -= size;
+        freeSpace -= total;
         return block + 1;
     }
 
-    if (high) {
-        // High split: carve the remainder at block+n and re-thread the lists to it;
-        // the head (block) becomes the allocation.
-        header *rem = block + n;
-        rem->size = block->size - n;
-        rem->link0 = block->link0;
-        rem->link1 = block->link1;
-        block->size = n;
-        block->link0 = 0;
-        block->link1 = 0;
-        if (rem->link1 != 0)
-            rem->link1->link0 = rem;
+    header *ret;
+    if (low) {
+        ret = block;
+        block += n;
+        block->size = ret->size - n;
+        block->link0 = ret->link0;
+        block->link1 = ret->link1;
+        ret->size = n;
+        ret->link0 = 0;
+        ret->link1 = 0;
+        if (block->link1 == 0)
+            gpHeaders = block;
         else
-            gpHighHeaders = rem;
-        if (rem->link0 != 0)
-            rem->link0->link1 = rem;
+            block->link1->link0 = block;
+        if (block->link0 != 0)
+            block->link0->link1 = block;
         else
-            gpHeaders = rem;
-        gpCurr = rem;
-        header *nx = rem->link0;
-        gpCurr = nx;
-        if (nx == 0)
-            gpCurr = gpHighHeaders;
-        freeSpace -= n;
-        return block + 1;
+            gpHighHeaders = block;
+        gpCurr = block;
+        gpCurr = gpCurr->link0;
+        if (gpCurr == 0)
+            gpCurr = gpHeaders;
     } else {
-        // Low split: shrink the block to the remainder; carve the tail as the allocation.
-        block->size = leftover;
-        header *tail = block + leftover;
-        tail->size = n;
-        tail->link0 = 0;
-        tail->link1 = 0;
-        freeSpace -= n;
-        return tail + 1;
+        ret = block + rest;
+        block->size = rest;
+        ret->size = n;
+        ret->link0 = 0;
+        ret->link1 = 0;
     }
+    freeSpace -= n;
+    return ret + 1;
 }
 
 // cMemorySystem::FreeMemory  (OG FUN_004a4150, 0x004a4150, 57 bytes)
@@ -372,14 +364,14 @@ done:
 
 // cMemorySystem::InternalFree  (OG FUN_004a4350, 0x004a4350, 301 bytes)
 // Return a block (ptr-0x10) to the address-ordered doubly-linked free list (link0=next,
-// link1=prev, head gpHighHeaders/gpHeaders) and coalesce with an adjacent predecessor
+// link1=prev, head gpHeaders/gpHighHeaders) and coalesce with an adjacent predecessor
 // (`node`) and/or successor (`next`). Blocks are sized in 16-byte units at header+8.
 void cMemorySystem::InternalFree(void *ptr)
 {
     header *block = (header *)ptr - 1;
-    header *node = gpHighHeaders;
+    header *node = gpHeaders;
     header *next = node->link0;
-    header **pp = &gpHighHeaders;
+    header **pp = &gpHeaders;
     freeSpace += block->size;
 
     // Find the insertion point: `node` is the last header below `block` in address order.
@@ -398,7 +390,7 @@ void cMemorySystem::InternalFree(void *ptr)
         if (next != 0)
             next->link1 = block;
         else
-            gpHeaders = block;
+            gpHighHeaders = block;
     } else {
         block->link1 = node->link1;
         block->link0 = node;
@@ -417,7 +409,7 @@ void cMemorySystem::InternalFree(void *ptr)
         node->size += block->size + next->size;
         blockCount -= 2;
         if (node->link0 == 0)
-            gpHeaders = node;
+            gpHighHeaders = node;
         InternalFixgpCurr();
     } else if (nodeEnd == block) {
         node->link0 = block->link0;
@@ -426,14 +418,14 @@ void cMemorySystem::InternalFree(void *ptr)
         node->size += block->size;
         blockCount--;
         if (node->link0 == 0)
-            gpHeaders = node;
+            gpHighHeaders = node;
         InternalFixgpCurr();
     } else if (blockEnd == next) {
         block->link0 = next->link0;
         if (next->link0 != 0)
             next->link0->link1 = block;
         else
-            gpHeaders = block;
+            gpHighHeaders = block;
         block->size += next->size;
         blockCount--;
         InternalFixgpCurr();
@@ -442,7 +434,7 @@ void cMemorySystem::InternalFree(void *ptr)
         if (node->link0 != 0)
             node->link0->link1 = block;
         else
-            gpHeaders = block;
+            gpHighHeaders = block;
         block->size += node->size;
         blockCount--;
         InternalFixgpCurr();

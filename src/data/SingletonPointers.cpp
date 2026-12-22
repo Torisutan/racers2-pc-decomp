@@ -30,7 +30,7 @@ sScreenSize *g_screenSize = 0;   // 0x0065307c   (declared include\Camera.h:28)
 cSoundInterface *g_soundSystem = 0;   // 0x0065312c   (declared src\sound\SoundEngine.cpp:19)
 cTriggerManager *g_triggerManager = 0;   // 0x00572d08   (declared include\ScriptTriggerManager.h:50)
 header *gpCurr = 0;   // 0x00578c98   (declared include\MemorySystem.h:30)
-header *gpHeaders = 0;   // 0x00578c5c   (declared include\MemorySystem.h:29)
-header *gpHighHeaders = 0;   // 0x00578c58   (declared include\MemorySystem.h:28)
+header *gpHeaders = 0;   // 0x00578c58   (declared include\MemorySystem.h:28)
+header *gpHighHeaders = 0;   // 0x00578c5c   (declared include\MemorySystem.h:29)
 // 0x0067bafc is NOT defined here: it is the static member cOcclusionDeterminer::pOcclusionDeter, defined in
 // its LR2.MAP compiland (src/terrainocclusion/TerrainOclusion.cpp).
