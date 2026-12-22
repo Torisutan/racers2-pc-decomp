@@ -427,9 +427,8 @@ void cEffectFlameTrails::ExtendTrail(Vector &pos, Vector &dir, int half, sFlameT
 // its arm needs no fixup and both false exits share `xor eax,eax / ret 0xC` at 0x00476dc1.
 // The absolute value is an integer sign-bit clear through the d.x slot (fabs() would emit the x87 `fabs`), i.e. an
 // inlined by-value helper as in Car.cpp and ScOBBox.cpp.
-// IDENTIFIED, 82.4% (21.12.2026): the sum x + z + y and the literal constants match; the OG also keeps the three
-// normalised components it never reads again (`fld / fmul st(1) / fstp` x3), and VC6 folds them away here. Tried
-// without effect: operator*=, by-reference and by-pointer scale helpers, a Vector copy, a union in the abs helper.
+// The test is the dot product with the up vector: PS2 0x0035b5c8 multiplies y by 1 and x, z by 0 before the abs. That
+// is what keeps the three normalised components stored on the PC.
 static inline float FlameFAbs(float x)   // [inferred]
 {
     int i = *(int *)&x & 0x7fffffff;
@@ -438,10 +437,12 @@ static inline float FlameFAbs(float x)   // [inferred]
 
 int cEffectFlameTrails::IsFlameVertical(Vector d)
 {
-    float len2 = d.x * d.x + d.z * d.z + d.y * d.y;
+    float len2 = d.GetLengthSquared();
     if (len2 > 0.0001f) {
         d *= 1.0f / (float) sqrt(len2);
-        if (FlameFAbs(d.y) > 0.75f)
+        Vector up(0.0f, 1.0f, 0.0f);
+        float dot = up.Dot(d);
+        if (FlameFAbs(dot) > 0.75f)
             return 1;
     }
     return 0;

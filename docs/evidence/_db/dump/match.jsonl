@@ -6734,6 +6734,7 @@
 [4680336, "src/effects/FlameTrail.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T09:00:03", null]
 [4681024, null, "base", null, null, 75.8, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T2 length |delta|<=1, T3 changed<=5, T5 skeleton>=90"]
 [4681024, "src/effects/FlameTrail.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 82.4, 100.0, "REQUEUE", "match_function_2", "2026-12-21T22:48:05", null]
+[4681024, "src/effects/FlameTrail.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-22T09:56:45", null]
 [4681168, null, "base", null, null, 56.5, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T2 length |delta|<=1, T3 changed<=12, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4681168, "src/effects/FlameTrail.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-22T03:02:29", null]
 [4681488, "src/effects/FlareFX.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:30:18", null]

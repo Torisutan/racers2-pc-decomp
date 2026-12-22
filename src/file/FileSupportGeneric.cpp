@@ -226,9 +226,9 @@ int cFile::SeekCurrent(int offset)
 // cFileCat::SeekCurrent  (OG FUN_004a2d20, 0x004a2d20, 0x5e bytes)
 // Loose files seek their OS handle directly; archive files advance the shared GAMEDATA.GTC file's
 // position (skipping the seek when it is already there) and track the cursor + cached position.
-// FUNCTIONAL FLOOR (85.7%, behaviorally exact): head/loose-path/seek all match; the final
-// field0c/field44 update differs by tail register allocation (OG copies the new cursor via edx +
-// LEA; ours re-reads) -- 1-insn / reg-naming residual, same class as cFileCat::ReadData's tail.
+// Returns the file's new cursor, not the archive position: retail ends with eax = the value stored to +0x0c
+// (0x004a2d64 lea eax), and PS2 0x002021f4 leaves the same sum in v0. IDENTIFIED: the same 39 instructions, but the
+// tail and the two loads of the position sum come out in other registers.
 int cFileCat::SeekCurrent(cFile *f, int offset)
 {
     if (f->field04 == -1)
@@ -236,9 +236,9 @@ int cFileCat::SeekCurrent(cFile *f, int offset)
     int pos = f->field0c + offset + f->field08;
     if (pos != field44 && m_archive.isArchive == 0)
         m_archive.Seek(pos);
-    f->field0c = f->field0c + offset;
+    f->field0c += offset;
     field44 = f->field0c + f->field08;
-    return field44;
+    return f->field0c;
 }
 
 // cFileCat::SetMounted  (OG FUN_004a2d80, 0x004a2d80, 0x28 bytes, ends 0x004a2da8 then EIGHT `90`)
