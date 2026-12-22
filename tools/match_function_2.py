@@ -2406,7 +2406,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--src", help="reconstructed source file to compile")
     ap.add_argument("--func", help="dumpbin label of our function (e.g. _MEM_Alloc)")
-    ap.add_argument("--backend", choices=["rtm", "sp5", "base", "pack", "pack5", "sp5fe-pack"], default="base",
+    ap.add_argument("--backend", choices=["rtm", "sp5", "base", "pack", "pack5", "sp5fe-pack"], default="sp5",
                     help="C++ back-end: rtm=VC6 RTM (8168), sp5=SP5 (8966, OG dominant), "
                          "base=SP6 (9782), pack=Vcpp (8943), pack5=vcpp5 (9044); "
                          "sp5fe-pack=DIAGNOSTIC mix (sp5 front-end + pack c2)")

@@ -950,7 +950,7 @@ def pinned_variants() -> dict:
         for (be, _fl), n in c.items():
             if be:
                 be_votes[be] += n
-        default_be = be_votes.most_common(1)[0][0] if be_votes else "base"
+        default_be = be_votes.most_common(1)[0][0] if be_votes else "sp5"
         # The historical variant (file-majority backend + DEFAULT_FLAGS) is ALWAYS included, first.
         # status.json's per-function `flags` is sometimes STALE -- every function in
         # src/racer/LegoRacer.cpp records `/O1` yet all 17 goldens are byte-identical under `/O2`.
@@ -973,7 +973,7 @@ def variants_for(src: str, ROOT_=None, forced_be=None, forced_flags=None, _cache
         _cache["v"] = pinned_variants()
         _cache["b"] = pinned_backends()
     rel = os.path.relpath(os.path.abspath(src), ROOT)
-    vs = _cache["v"].get(rel) or [(_cache["b"].get(rel, "base"), M.DEFAULT_FLAGS)]
+    vs = _cache["v"].get(rel) or [(_cache["b"].get(rel, "sp5"), M.DEFAULT_FLAGS)]
     if forced_be:
         vs = [(forced_be, fl) for _be, fl in vs]
     if forced_flags:

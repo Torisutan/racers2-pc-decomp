@@ -510,7 +510,7 @@ def config_from_db(pc: int) -> dict:
     import verify_tu as VT
     import match_function_2 as M
     return dict(src=r[0].replace("/", os.sep), og_va=f"0x{pc:x}", og_size=f"0x{r[1]:x}",
-                backend=VT.clean_backend(r[2]) or "base", flags=VT.clean_flags(r[3]) or M.DEFAULT_FLAGS)
+                backend=VT.clean_backend(r[2]) or "sp5", flags=VT.clean_flags(r[3]) or M.DEFAULT_FLAGS)
 
 
 def stored_label(pc: int) -> str | None:
@@ -692,7 +692,7 @@ def main() -> int:
         if getattr(a, k):
             cfg[k] = getattr(a, k)
     cfg["inc"] = [os.path.abspath(i) for i in a.inc]
-    cfg.setdefault("backend", "base")
+    cfg.setdefault("backend", "sp5")
     cfg.setdefault("flags", "/nologo /c /O2 /Gd /Gy- /GF- /Zl")
     if not all(cfg.get(k) for k in ("src", "og_va", "og_size")):
         ap.error("need --pc, or --src --og-va --og-size")

@@ -110,7 +110,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", action="append", default=[])
     ap.add_argument("--dir")
-    ap.add_argument("--backend", default="base")
+    ap.add_argument("--backend", default="sp5")
     ap.add_argument("--flags", default=LINK_FLAGS)
     ap.add_argument("--inc", action="append", default=[])
     ap.add_argument("--recursive", action="store_true",

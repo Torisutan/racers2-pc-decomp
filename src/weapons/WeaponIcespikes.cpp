@@ -260,11 +260,7 @@ int cWeaponIcespikes::PreventCollisionImpulse(cCollisionInfo *info)
     return 0;
 }
 
-// ShatterSpike's three spreads and its two +/-k draws. The binary has the constants in .rdata; names and the two
-// helpers are [inferred].
-static const float ShardJitter = 0.2f;    // 0x00533754
-static const float ShardSpeed = 3.0f;     // 0x00533758
-static const float ShardSpin = 0.08f;     // 0x0053375c
+// ShatterSpike's two +/-k draws over the class's m_Shard* constants (LR2.MAP); the two helpers are [inferred].
 static inline float Jitter(const float &k)
 {
     cRandomWrapper *w = cRandomWrapper::GetRandomWrapper();
@@ -311,16 +307,16 @@ void cWeaponIcespikes::ShatterSpike()
                 c = shape[0];
                 break;
             }
-            c.x += Jitter(ShardJitter);
-            c.y += Jitter(ShardJitter);
-            c.z += Jitter(ShardJitter);
+            c.x += Jitter(m_ShardSizeRandom);
+            c.y += Jitter(m_ShardSizeRandom);
+            c.z += Jitter(m_ShardSizeRandom);
             c += m_spikePos;
             shard->m_triangle.v[i].pos = c;
         }
-        shard->m_velocity.x = Spread(ShardSpeed, 1.0f);
-        shard->m_velocity.y = Spread(ShardSpeed, 2.0f);
-        shard->m_velocity.z = Spread(ShardSpeed, 1.0f);
-        float a = Spread(ShardSpin, 1.0f);
+        shard->m_velocity.x = Spread(m_ShardVelMax, 1.0f);
+        shard->m_velocity.y = Spread(m_ShardVelMax, 2.0f);
+        shard->m_velocity.z = Spread(m_ShardVelMax, 1.0f);
+        float a = Spread(m_ShardMaxRot, 1.0f);
         shard->m_spinSin = sinf(a);
         shard->m_spinCos = cosf(a);
     }
