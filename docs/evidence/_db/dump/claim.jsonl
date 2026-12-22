@@ -1,7 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:Maths.h", "claude-lead", null, "2026-12-22T21:07:44", "2026-12-22T23:37:44"]
-["hdr:RenderObject.h", "claude-lead", null, "2026-12-22T21:07:40", "2026-12-22T23:37:41"]
-["hdr:Spline.h", "claude-lead", null, "2026-12-22T21:07:37", "2026-12-22T23:37:37"]
-["src/car/LegoCarBricks.cpp", "claude-lead", null, "2026-12-22T21:07:22", "2026-12-22T23:37:22"]
-["src/renderobject/RenderObject.cpp", "claude-lead", null, "2026-12-22T21:07:15", "2026-12-22T23:37:15"]
-["src/splines/Splines.cpp", "claude-lead", null, "2026-12-22T21:07:19", "2026-12-22T23:37:19"]
