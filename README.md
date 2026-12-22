@@ -27,10 +27,10 @@ Byte-identical: **82.4 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,945 (82.4 %) | 654,007 (61.9 %) |
-| Reimplemented, accepted near-match | 49 | 28,175 |
+| Byte-identical with the original | 5,946 (82.4 %) | 654,512 (61.9 %) |
+| Reimplemented, accepted near-match | 50 | 28,644 |
 | Written, not yet byte-identical | 132 | 159,741 |
-| Not yet written | 1,089 | 214,703 |
+| Not yet written | 1,087 | 213,729 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -125,12 +125,12 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/dinput/DInputKeyboard.cpp` | 4/4 | 100.0 % |
 | `src/dinput/DInputMouse.cpp` | 6/6 | 100.0 % |
 | `src/dinput/ForceEffect.cpp` | 11/11 | 100.0 % |
-| `src/effects/CarSmoke.cpp` | 8/8 | 100.0 % |
+| `src/effects/CarSmoke.cpp` | 9/9 | 100.0 % |
 | `src/effects/DustPuffs.cpp` | 14/14 | 100.0 % |
 | `src/effects/EffectsManager.cpp` | 9/9 | 100.0 % |
 | `src/effects/FlameTrail.cpp` | 21/21 | 100.0 % |
 | `src/effects/FlareFX.cpp` | 10/11 | 66.5 % |
-| `src/effects/Skidmark.cpp` | 18/21 | 66.0 % |
+| `src/effects/Skidmark.cpp` | 18/22 | 54.6 % |
 | `src/effects/Sparkles.cpp` | 7/8 | 64.5 % |
 | `src/effects/Wind.cpp` | 3/4 | 20.4 % |
 | `src/engine/EngineLinking.cpp` | 3/3 | 100.0 % |

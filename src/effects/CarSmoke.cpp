@@ -62,10 +62,16 @@ int cEffectCarSmoke::Update()
     return 1;
 }
 
+// [inferred] One draw of 0 to 1 from the second stream, through cRandqfloat::rand: the OG passes the stream as
+// `lea ecx,[eax+14h]` at the first draw below.
+static inline float NonCriticalRand(cRandomWrapper *random)
+{
+    return random->a1.rand();
+}
+
 // cEffectCarSmoke::StartSmokeParticle(Vector&,float,unsigned int)  (OG 0x00470430, 0x1f9; PS2 0x002d05f0) -- one puff of
 // random size, already fading. A life of 0 means the default: up to six of three seconds. Returns 0 when no slot or
 // particle is free.
-// Residual: register choice around the wind lookup.
 int cEffectCarSmoke::StartSmokeParticle(Vector &pos, float life, unsigned int colour)
 {
     if (count == 256)
@@ -75,8 +81,8 @@ int cEffectCarSmoke::StartSmokeParticle(Vector &pos, float life, unsigned int co
         return 0;
     particles[count] = p;
     count++;
-    cRandqfloat &stream = cRandomWrapper::GetRandomWrapper()->a1;
-    float size = stream.rand() * 0.5f;
+    float draw = NonCriticalRand(cRandomWrapper::GetRandomWrapper());
+    float size = draw * 0.5f;
     size += 0.5f;
     p->m_tint = colour;
     p->m_colour = colour;
@@ -86,7 +92,8 @@ int cEffectCarSmoke::StartSmokeParticle(Vector &pos, float life, unsigned int co
     p->m_f3c = size;
     p->m_size = 1.0f / 3.0f;
     p->m_tex = cTextureRect(tex, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
-    const Vector &gust = gTheGameManager.m_effectsMgr->wind->GetGust(3.0f);
+    cEffectsManager *effects = gTheGameManager.m_effectsMgr;
+    const Vector &gust = effects->wind->GetGust(3.0f);
     Vector vel = gust;
     vel.y += 0.01f;
     p->m_vel = vel;

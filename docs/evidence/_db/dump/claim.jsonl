@@ -1,1 +1,8 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x004196a8", "claude-lead", null, "2026-12-22T14:26:45", "2026-12-22T16:56:45"]
+["0x004b7c70", "claude-lead", null, "2026-12-22T14:17:17", "2026-12-22T16:47:17"]
+["hdr:Waterfalls.h", "claude-lead", null, "2026-12-22T14:19:24", "2026-12-22T16:49:24"]
+["src/effects/CarSmoke.cpp", "claude-lead", null, "2026-12-22T14:19:11", "2026-12-22T16:49:11"]
+["src/effects/Skidmark.cpp", "claude-lead", null, "2026-12-22T14:19:14", "2026-12-22T16:49:14"]
+["src/snow/Snow.cpp", "claude-lead", null, "2026-12-22T14:19:21", "2026-12-22T16:49:21"]
+["src/waterfalls/Waterfalls.cpp", "claude-lead", null, "2026-12-22T14:19:17", "2026-12-22T16:49:17"]

@@ -90,10 +90,10 @@ struct cWaterFall : cObject {
     // and record+0x08. The slot table was ONE DWORD off, so +0x08 looked never-addressed. See the
     // appended correction at the end of that packet (append-only; lines 151-155 were NOT edited).
     struct sWaterfallEdge {
-        float x, y, z;      // +0x00 position    [inferred: Vector, rotated in place by the holder]
-        float nx, ny, nz;   // +0x0c unit normal [inferred: Vector, rotated in place]
+        Vector m_pos;       // +0x00 position    [inferred name], rotated in place by the holder
+        Vector m_normal;    // +0x0c unit normal [inferred name], rotated in place
         float dist;         // +0x18 gap to the previous record; 0.0f for record 0 [inferred]
-    };                      // 7 dwords = 0x1c, no padding -- POD ON PURPOSE (rep movsd swaps)
+    };                      // 7 dwords = 0x1c, no padding; still copied with rep movsd
     sWaterfallEdge edges[16];                  // +0x2dc, stride 0x1c, 16 * 0x1c = 0x1c0
     int   recordCount;               // +0x49c capped at 0x10 [CONFIRMED]
     int   textureHandleA;            // +0x4a0 LoadTexture 0x004c0b70 / UnloadTexture 0x004c0ee0

@@ -213,6 +213,32 @@ int sSkidQuad::SetQuad(cRenderGroup *group)
     buffer->Close(1);
     return 1;
 }
+// cWheelTrack::CalculateDirections(const Vector&,const Vector&,Vector&,Vector&)  (OG 0x00479ca0, 0x1d5; PS2 0x002fa3f0) --
+// the step from the last point to a, and half the track width across it (at right angles to b). The first step of a trail
+// also gives the start edge its width. Returns 0 when there is no step.
+// Residual: operand order in the first scaling and in the last sum.
+int cWheelTrack::CalculateDirections(const Vector &a, const Vector &b, Vector &side, Vector &step)
+{
+    step = a;
+    step -= m_dirA;
+    side.CrossProduct(step, b);
+    float length = side.GetLength();
+    if (length < 0.0001f)
+        return 0;
+    side *= 1.0f / length;
+    side *= m_width * 0.5f;
+    if (m_dirB.GetLengthSquared() < 0.00001f) {
+        m_points[0] = m_dirA;
+        m_points[1] = m_dirA;
+        m_points[0] -= side;
+        m_points[1] += side;
+    }
+    m_dirA = a;
+    m_dirB = side;
+    m_dirC = step;
+    return 1;
+}
+
 // cWheelTrack::GenerateStrip(sSkidQuad&, const Vector&, const Vector&, const cBGRA&, cEffectSkidmarks*)
 // (OG 0x0047a000, 0x1fd; PS2 0x2fa6e0) -- build the next quad of this trail: from the last edge (points and
 // colour, texture V) to the new edge a -/+ side in colour c, its V advanced by the step length over the track

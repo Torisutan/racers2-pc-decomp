@@ -11,6 +11,8 @@
 #include "Particles.h"     // cParticleManager::FreeParticle (0x4bd590) + gParticleManager
 #include "MemorySystem.h"  // cMemorySystem::GetMemorySys / FreeMemory (0x4a3ed0 / 0x4a4150)
 #include "MathsConstants.h"
+#include "Random.h"
+#include "FloatToInt.h"
 // FindWaterfallEdges only: Vector / Matrix / Quaternion (Vector::Normalise 0x004a4c80,
 // Vector::operator*= 0x004a4e00, Matrix::operator=(const Quaternion&) 0x004a4d30).
 #include "Maths.h"
@@ -271,6 +273,51 @@ void cSteamPoint::RenderDirectly(void *ctx)
 #include "Particles.h"   // gParticleManager (VALUE global) + cParticleManager::FreeParticle 0x004bd590
 
 // The per-tick downward velocity bleed applied to a falling water drop.
+
+// [inferred] One draw of 0 to 1 from the second stream, through cRandqfloat::rand: the OG passes the stream as
+// `lea ecx,[eax+14h]` at the first four draws of CreateWaterDrops.
+static inline float NonCriticalRand(cRandomWrapper *random)
+{
+    return random->a1.rand();
+}
+
+// cWaterFall::CreateWaterDrops()  (OG 0x004cf900, 0x276; PS2 0x003276b0) -- fill every free drop slot: a random spot on a
+// random piece of the edge, thrown outwards along the edge's normal with some spread, faster on a larger fall.
+// OPEN (94%): the order of the last stores.
+void cWaterFall::CreateWaterDrops()
+{
+    float range = (float)(recordCount - 2);
+    float speed = m_init.scale * 0.5f;
+    speed += 0.5f;
+    cParticle **slot = particlesC;
+    for (int i = 0; i < spawnCountC; i++, slot++) {
+        if (*slot == 0) {
+            *slot = gParticleManager.GetParticle();
+            if (*slot != 0) {
+                cParticle *p = *slot;
+                int edge = FloatToInt(NonCriticalRand(cRandomWrapper::GetRandomWrapper()) * range);
+                float along = NonCriticalRand(cRandomWrapper::GetRandomWrapper());
+                Vector pos = edges[edge + 1].m_pos;
+                pos -= edges[edge].m_pos;
+                pos *= along;
+                pos += edges[edge].m_pos;
+                Vector vel;
+                float spread = NonCriticalRand(cRandomWrapper::GetRandomWrapper()) * 0.05f;
+                vel.x = edges[edge].m_normal.x * 0.15f + (spread - 0.025f);
+                vel.y = NonCriticalRand(cRandomWrapper::GetRandomWrapper()) * 0.25f + 0.2f;
+                vel.z = edges[edge].m_normal.z * 0.15f + (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 0.05f - 0.025f);
+                vel *= speed;
+                p->m_tex = cTextureRect(textureHandleA, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
+                p->m_pos = pos;
+                p->m_vel = vel;
+                p->m_tint = m_splashColour;
+                p->m_size = 0.005f;
+                p->SetSize(0.1f, 0.1f);
+                p->m_user58 = pos.y;
+            }
+        }
+    }
+}
 
 // cWaterFall::UpdateWaterDrops()  (OG 0x004cfb80, 0x75; PS2 UpdateWaterDrops__10cWaterFallFv
 // 0x327b40) -- body-confirmed. Walk the water-drop particle slots (+0x1dc, count +0x4c4): a live
@@ -567,15 +614,14 @@ void cSteamPoint::UpdatePosAndOri()
 }
 
 // The edge record is NOT defined in this TU any more. include/Waterfalls.h now carries
-// sWaterfallEdge { x, y, z, nx, ny, nz, dist } -- 7 dwords = 0x1c, no padding -- and types
+// sWaterfallEdge { m_pos, m_normal, dist } -- 7 dwords = 0x1c, no padding -- and types
 // cWaterFall::edges[16] with it, so this file has no private view of the record and no cast.
 // The access census, the stride proof and the [inferred]-name caveat live on the header record.
 // History: this TU grew its own duplicate view while the header still claimed a 16-byte interior.
 // That contradiction was escalated as E1, adjudicated 2026-10-20 in
 // docs/evidence/Waterfalls.cpp/adjudicate-waterfalls-h-record-plus08-2026-10-20.md, and the header
 // was corrected 2026-10-20 under the build lock -- escalation E1 is CLOSED.
-// sWaterfallEdge must STAY POD: MSVC6 only emits the OG's `mov ecx,7` + `rep movsd` whole-record
-// swaps for a bitwise-copiable struct, so it must NOT grow a Vector member or a ctor.
+// The whole-record swaps are `mov ecx,7` + `rep movsd`; Vector has no copy constructor of its own, so they stay that way.
 // WFREC indexes the member rather than going through a named pointer local -- the OG materialises
 // `lea edi,[ebx+000002DCh]` inline at each site and has no spare slot for a pointer.
 #define WFREC(k) (this->edges[k])
@@ -588,9 +634,9 @@ void cSteamPoint::UpdatePosAndOri()
 // spills the three differences into the shared temp area at [ebp-18h..-10h] and keeps no dx/dy/dz
 // local, so MSVC6 must be allowed to CSE them the same way here.
 // NOTE the x,y,z term order matches the OG product order in pass D (dx^2, then dy^2, then dz^2).
-#define WFDIFF2(a, b) ((WFREC(a).x - WFREC(b).x) * (WFREC(a).x - WFREC(b).x) \
-                     + (WFREC(a).y - WFREC(b).y) * (WFREC(a).y - WFREC(b).y) \
-                     + (WFREC(a).z - WFREC(b).z) * (WFREC(a).z - WFREC(b).z))
+#define WFDIFF2(a, b) ((WFREC(a).m_pos.x - WFREC(b).m_pos.x) * (WFREC(a).m_pos.x - WFREC(b).m_pos.x) \
+                     + (WFREC(a).m_pos.y - WFREC(b).m_pos.y) * (WFREC(a).m_pos.y - WFREC(b).m_pos.y) \
+                     + (WFREC(a).m_pos.z - WFREC(b).m_pos.z) * (WFREC(a).m_pos.z - WFREC(b).m_pos.z))
 
 // This TU's absolute-value helper. The OG does NOT call fabs(): it type-puns the float in its own
 // stack slot and clears bit 31 (`mov ecx,[ebp-4]` / `and ecx,7FFFFFFFh` / `mov [ebp-4],ecx`), which
@@ -680,25 +726,25 @@ void cWaterFall::FindWaterfallEdges(int edge)
             if (WFAbs(this->minYAccumulator - v->y) >= 0.05f)
                 continue;
             for (j = 0; j < this->recordCount; j++) {
-                if (WFAbs(v->x - WFREC(j).x) >  1e-4f) continue;
-                if (WFAbs(v->y - WFREC(j).y) >  1e-4f) continue;
-                if (WFAbs(v->z - WFREC(j).z) <= 1e-4f) break;   // coincides with record j
+                if (WFAbs(v->x - WFREC(j).m_pos.x) >  1e-4f) continue;
+                if (WFAbs(v->y - WFREC(j).m_pos.y) >  1e-4f) continue;
+                if (WFAbs(v->z - WFREC(j).m_pos.z) <= 1e-4f) break;   // coincides with record j
             }
             if (j != this->recordCount)
                 continue;                                       // a duplicate of a record already kept
 
-            WFREC(this->recordCount).x = v->x;
-            WFREC(this->recordCount).y = v->y;
-            WFREC(this->recordCount).z = v->z;
+            WFREC(this->recordCount).m_pos.x = v->x;
+            WFREC(this->recordCount).m_pos.y = v->y;
+            WFREC(this->recordCount).m_pos.z = v->z;
             normal = *source->GetNormal(i);
             normal.y = 0.0f;                                    // flatten to XZ before unitising
             if (normal.x * normal.x + normal.z * normal.z > 0.01f)
                 normal.Normalise();
             else
                 normal = Vector(0.0f, 1.0f, 0.0f);
-            WFREC(this->recordCount).nx = normal.x;
-            WFREC(this->recordCount).ny = normal.y;
-            WFREC(this->recordCount).nz = normal.z;
+            WFREC(this->recordCount).m_normal.x = normal.x;
+            WFREC(this->recordCount).m_normal.y = normal.y;
+            WFREC(this->recordCount).m_normal.z = normal.z;
             this->recordCount++;
         }
 
@@ -706,8 +752,8 @@ void cWaterFall::FindWaterfallEdges(int edge)
         // The squared length is a repeated subexpression, NOT a local: the OG keeps it on the FPU
         // stack (`fcomp st(1)` then `fstp [ebp-3Ch]`) and never reserves a slot for it.
         for (i = 0; i < this->recordCount; i++) {
-            if (bestDist < WFREC(i).x * WFREC(i).x + WFREC(i).z * WFREC(i).z + WFREC(i).y * WFREC(i).y) {
-                bestDist  = WFREC(i).x * WFREC(i).x + WFREC(i).z * WFREC(i).z + WFREC(i).y * WFREC(i).y;
+            if (bestDist < WFREC(i).m_pos.x * WFREC(i).m_pos.x + WFREC(i).m_pos.z * WFREC(i).m_pos.z + WFREC(i).m_pos.y * WFREC(i).m_pos.y) {
+                bestDist  = WFREC(i).m_pos.x * WFREC(i).m_pos.x + WFREC(i).m_pos.z * WFREC(i).m_pos.z + WFREC(i).m_pos.y * WFREC(i).m_pos.y;
                 bestIndex = i;
             }
         }
@@ -737,8 +783,8 @@ void cWaterFall::FindWaterfallEdges(int edge)
         minBound = Vector(2147483648.0f, 2147483648.0f, 2147483648.0f);
         maxBound = Vector(-2147483648.0f, -2147483648.0f, -2147483648.0f);
         for (i = 0; i < this->recordCount; i++) {
-            Vector *pos = (Vector *)&WFREC(i).x;      // in place, exactly like the OG (`mov ecx,edi`)
-            Vector *nrm = (Vector *)&WFREC(i).nx;
+            Vector *pos = &WFREC(i).m_pos;      // in place, exactly like the OG (`mov ecx,edi`)
+            Vector *nrm = &WFREC(i).m_normal;
             *pos *= orientation;                      // 0x004A4E00 Vector::operator*=(const Matrix&)
             *nrm *= orientation;
             pos->x = pos->x + base.x;
@@ -749,12 +795,12 @@ void cWaterFall::FindWaterfallEdges(int edge)
                 WFREC(i).dist = (float)sqrt(WFDIFF2(i, i - 1));
                 this->totalEdgeLength = this->totalEdgeLength + WFREC(i).dist;
             }
-            if (minBound.x > WFREC(i).x) minBound.x = WFREC(i).x;
-            if (minBound.y > WFREC(i).y) minBound.y = WFREC(i).y;
-            if (minBound.z > WFREC(i).z) minBound.z = WFREC(i).z;
-            if (maxBound.x < WFREC(i).x) maxBound.x = WFREC(i).x;
-            if (maxBound.y < WFREC(i).y) maxBound.y = WFREC(i).y;
-            if (maxBound.z < WFREC(i).z) maxBound.z = WFREC(i).z;
+            if (minBound.x > WFREC(i).m_pos.x) minBound.x = WFREC(i).m_pos.x;
+            if (minBound.y > WFREC(i).m_pos.y) minBound.y = WFREC(i).m_pos.y;
+            if (minBound.z > WFREC(i).m_pos.z) minBound.z = WFREC(i).m_pos.z;
+            if (maxBound.x < WFREC(i).m_pos.x) maxBound.x = WFREC(i).m_pos.x;
+            if (maxBound.y < WFREC(i).m_pos.y) maxBound.y = WFREC(i).m_pos.y;
+            if (maxBound.z < WFREC(i).m_pos.z) maxBound.z = WFREC(i).m_pos.z;
         }
 
         // ---- the padded bounding sphere. The half-extents are stored BACK INTO maxBound's slots.

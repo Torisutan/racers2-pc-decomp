@@ -306,6 +306,39 @@ void sSnowFlake::Reset(float aspect)
     m_i0c = 0;
 }
 
+// cWorldSnow::RenderDirectly(void*)  (OG 0x0046e3a0, 0x21f; PS2 0x0026c4b0; slot 3) -- keep the snow 25 units ahead of the
+// camera, scatter it again when the camera has jumped more than half of that, and draw both halves, one texture each.
+// OPEN (47%): the OG calls Vector::Dot out of line for the length of the jump, ours expands it; the frame differs with it.
+void cWorldSnow::RenderDirectly(void *pView)
+{
+    if (fieldc > 0) {
+        Vector ahead;
+        camera->MobilePhysics()->GetRotationMat()->GetColumn(2, ahead);
+        ahead *= 25.0f;
+        Vector centre = *camera->MobilePhysics()->GetPosition();
+        centre += ahead;
+        Vector move = m_centre;
+        move -= centre;
+        m_centre = centre;
+        if (move.GetLength() > 12.5f)
+            SetupParticles();
+        if (m_fade > 0.0f) {
+            gpRenderer->SetWorldMatrix(&Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), &Vector(0.0f, 0.0f, 0.0f));
+            cParticle **p = m_particles;
+            gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
+            for (int i = 0; i < 2; i++) {
+                int texture = i == 0 ? field10 : field14;
+                cParticle **end = p + (fieldc >> 1);
+                cParticle *first = *m_particles;
+                gpRenderer->SetupParticleRendering(texture, first->m_mode, first->m_f38, first->m_size);
+                for (; p < end; p++)
+                    gpRenderer->RenderParticle(**p);
+            }
+            gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);
+        }
+    }
+}
+
 // cWorldSnow::SetupParticles()  (OG 0x0046e770, 0x1a5 bytes; PS2 0x26c7b0) -- find out whether the camera is in the
 // open, then scatter all the particles round the centre again, half with each texture.
 void cWorldSnow::SetupParticles()
