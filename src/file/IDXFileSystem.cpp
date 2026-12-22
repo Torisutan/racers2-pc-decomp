@@ -57,35 +57,31 @@ extern "C" unsigned char *Decompress(unsigned char *src, unsigned char *dst, int
             CONSUME();                    // eat the backref-flag bit
             if (cmd & 1) {
                 // ---- multi-byte backref ----
-                unsigned short w = (unsigned short)(src[0] + (src[1] << 8));
-                src += 2;
-                size = (unsigned short)(w & 7);
-                ref = dst + ((w >> 3) | 0xffffe000);        // -8192 + (w>>3)
+                size = *src++;
+                size += *src++ << 8;
+                ref = dst + ((size >> 3) | 0xffffe000);     // -8192 + (size >> 3)
+                size &= 7;
                 if (size == 0) {
-                    unsigned char b = *src++;
-                    if (b & 0x80)
+                    size = *src++;
+                    if (size & 0x80)
                         ref -= 0x2000;                      // window another -8192
-                    size = (unsigned short)(b & 0x7f);
+                    size &= 0x7f;
                     if (size == 1)
                         return dst;                         // end-of-stream sentinel
                     if (size == 0) {
-                        size = (unsigned short)(src[0] + (src[1] << 8));
-                        src += 2;
+                        size = *src++;
+                        size += *src++ << 8;
                     } else {
-                        size = (unsigned short)(size + 2);
+                        size += 2;
                     }
                 } else {
-                    size = (unsigned short)(size + 2);
+                    size += 2;
                 }
-                if (size != 0) {
-                    do {
-                        *dst++ = *ref++;
-                    } while (--size);
-                }
+                while (size--)
+                    *dst++ = *ref++;
             } else {
                 // ---- single-byte backref (min length 2) ----
-                int b = *src++;
-                ref = dst + (b | 0xffffff00);               // -256 + b
+                ref = dst + (*src++ | 0xffffff00);          // -256 + b
                 *dst++ = *ref++;
                 *dst++ = *ref++;
                 CONSUME();

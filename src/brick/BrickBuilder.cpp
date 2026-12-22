@@ -150,10 +150,79 @@ void cBrickManager::ShutDownObject()
 //   golden   : (none)
 //   only the NAME survives (obj-label list + LR2.MAP dumps); no body, no comment block
 // ===========================================================================
-/* TODO(0x00401490) -- no surviving body; golden target is NONE (floored REIMPLEMENTED) */
+#include "GameControl.h"       // gTheGameManager.m_secondaryMgr
+#include "Secondaries.h"       // cSecondaryManager::m_sounds
+#include "EdgeControlData.h"
+#include "SoundEffect.h"
+
+// cBrickManager::Update(float, sEdgeControlData&)  (OG 0x00401490, 0x222; PS2 0x2be020) -- move the selected brick one
+// cell with the analog edges or turn it with the buttons, let FindBestGridPos settle it, restart its wireframe effect
+// and play the front-end sound that fits (2 = refused, 1 = turned, 3 = moved).
 void cBrickManager::Update(float dt, struct sEdgeControlData &edge)
 {
-    /* TODO(0x00401490) -- body lost. nothing survived -- full re-derivation from 0x00401490, 0x222 bytes */
+    if (currentBrickIndex < 0 || currentBrickIndex == fadingBrickIdx)
+        return;
+
+    int dx = 0;
+    int dz = 0;
+    int rot = 0;
+    if (edge.analogEdge) {
+        if (edge.analogEdge & 1)
+            dz = -1;
+        else if (edge.analogEdge & 2)
+            dz = 1;
+        if (edge.analogEdge & 4)
+            dx = -1;
+        else if (edge.analogEdge & 8)
+            dx = 1;
+    } else if (edge.buttonEdge & 0x120) {
+        rot = 1;
+    } else if (edge.buttonEdge & 0x90) {
+        rot = 3;
+    }
+    if ((rot | dz | dx) == 0)
+        return;
+
+    sBCDGridVector old = brickGrid[currentBrickIndex];
+    sBCDGridVector pos = old;
+    if (dz | dx) {
+        int x = pos.x + dx;
+        int z = pos.z + dz;
+        if (x >= 0 && z >= 0 && x < dims.x && z < dims.z) {
+            pos.x = x;
+            pos.z = z;
+        }
+    }
+    int rotation = currentBrick->m_rotation + rot;
+    if (rotation >= 4)
+        rotation -= 4;
+
+    int sound = 2;
+    int score = FindBestGridPos(currentBrick->m_uniqueId, rotation, pos, 0);
+    if (score >= 2) {
+        int moveX = pos.x - old.x;
+        int moveY = pos.y - old.y;
+        int moveZ = pos.z - old.z;
+        MoveSelectedBrick(moveX, moveY, moveZ);
+        if (rot) {
+            sound = 1;
+            RotateSelectedBrick(rot);
+        }
+        if (moveZ | moveX)
+            sound = 3;
+        if (rot | moveZ | moveX) {
+            sBCDGridVector grid = pos;
+            score = FindBestGridPos(currentBrick->m_uniqueId, currentBrick->m_rotation, grid, 1);
+            Vector world;
+            GetWorldPosFromGridPos(world, grid);
+            currentBrick->SetNewWireframeEffectPos(*currentBrick->GetPosition(), world, score == 4);
+        }
+    }
+    if (sound != -1) {
+        cSoundEffect *effect = gTheGameManager.m_secondaryMgr->m_sounds[sound];
+        if (effect != 0)
+            effect->StartSound();
+    }
 }
 
 // ===========================================================================

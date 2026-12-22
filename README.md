@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **48.8 %** of game code bytes `###############...............`  
+Byte-identical: **48.9 %** of game code bytes `###############...............`  
 Byte-identical: **76.5 %** of game functions `#######################.......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,520 (76.5 %) | 515,364 (48.8 %) |
-| Reimplemented, accepted near-match | 115 | 31,524 |
-| Written, not yet byte-identical | 254 | 213,543 |
+| Byte-identical with the original | 5,522 (76.5 %) | 516,431 (48.9 %) |
+| Reimplemented, accepted near-match | 116 | 32,078 |
+| Written, not yet byte-identical | 251 | 211,922 |
 | Not yet written | 1,326 | 296,195 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -140,8 +140,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/explosion/ExplosionEffects.cpp` | 27/35 | 42.5 % |
 | `src/explosion/ExplosionManager.cpp` | 27/29 | 46.5 % |
 | `src/file/FileSupport.cpp` | 22/22 | 100.0 % |
-| `src/file/FileSupportGeneric.cpp` | 26/30 | 57.2 % |
-| `src/file/IDXFileSystem.cpp` | 0/1 | 0.0 % |
+| `src/file/FileSupportGeneric.cpp` | 27/30 | 76.2 % |
+| `src/file/IDXFileSystem.cpp` | 1/1 | 100.0 % |
 | `src/firework/FireWorks.cpp` | 18/20 | 30.3 % |
 | `src/flare/cFlare.cpp` | 10/12 | 53.9 % |
 | `src/font/Font.cpp` | 6/6 | 100.0 % |

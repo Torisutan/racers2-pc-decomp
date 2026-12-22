@@ -144,7 +144,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     sHMapPoint    *m_heightMap;                   // +0x4a78  one point per heightmap sample
     sGridInfo    **m_gridList;                    // +0x4a7c m_numGrids pointers into m_grids (WriteTerrainData stores
                                                   //         them relative to m_grids) [inferred name]; heap block
-    void          *m_collShell;                   // +0x4a80 collision shell (must exist at shutdown; cCollisionSystem frees it by ref)
+    struct cCollisionShell *m_collShell;                   // +0x4a80 collision shell (must exist at shutdown; cCollisionSystem frees it by ref)
     struct cOcclusionDeterminer *m_occlusion;     // +0x4a84 owned occlusion determiner
     short         *m_heightOffsets;               // +0x4a88  signed ModData.hmd samples
     unsigned short *m_preOffsetHeights;           // +0x4a8c  heights before applying ModData.hmd

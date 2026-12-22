@@ -323,6 +323,25 @@ struct sCatalogEntry {
     int            size;   // +0x84  file size in bytes
 };
 
+// Case-insensitive compare of two names. Name [inferred]; PS2 cFileCat::RegisterFileForReading 0x00201880 shows the
+// inlined result flag, PC 0x004a2810 the byte loop. No other user is known, so it lives here and not in FileName.h.
+static inline int MatchesNoCase(const sDirectoryName &x, const sDirectoryName &y)
+{
+    for (int i = 0; i < 128; i++) {
+        char a = x.path[i];
+        char b = y.path[i];
+        if (a >= 'a' && a <= 'z')
+            a &= 0xdf;
+        if (b >= 'a' && b <= 'z')
+            b &= 0xdf;
+        if (a != b)
+            return 0;
+        if (x.path[i] == 0)
+            return 1;
+    }
+    return 1;
+}
+
 // cFileCat::RegisterFileForReading  (OG FUN_004a2810, 0x004a2810, 0x213 bytes)
 // Add a loose file `f` (opened as `name`) into the GAMEDATA archive + its catalog, while the catalog
 // is being built (state == 1). Steps: (1) skip the archive/catalog's own files; (2) if `name` is
@@ -332,75 +351,58 @@ struct sCatalogEntry {
 // 2048-aligned, 0xC7-padded transfer buffer and append that to the archive, advancing field14.
 // NOTE: the two trailing CloseFile() calls run in reverse open order (arcFile then catFile),
 // matching the OG's scope-exit teardown (0x4a22d0 == the ICF-folded twin of cFile::CloseFile).
-// FUNCTIONAL FLOOR (77.2% skeleton / 91.2% control-flow, behaviorally exact): the inner name
-// compare is written instruction-for-instruction like the OG (a=key[j]; b=rec[j]; toupper both;
-// cmp; test key; inc/cmp/jge) yet MSVC strength-reduces it into walking pointers (the FileExists
-// `delta` shape) while the OG keeps the edx-indexed byte loop (mov bl,[esp+edx+#]; mov cl,[esi+edx]).
-// This is a whole-function register-pressure decision, not a source shape: pack/pack5 are WORSE
-// (45.7%), ruling out loop-peel. Same floor class as OpenReleaseFile (this-in-ebx vs esi spill) and
-// GetFileExtension in this TU. Secondary residual: the state guard emits test/cmp vs the OG's
-// sub eax,0 / dec eax. The loop divergence cascades the diff alignment through the append half.
 void cFileCat::RegisterFileForReading(const char *name, cFile *f)
 {
     Initialise(0);
-    if (state != 0 && state == 1 && name != archiveName && name != catalogName) {
-        strcpy(DAT_00578908, name);
-        sDirectoryName dir(DAT_00578908);
+    switch (state) {
+    case 0:
+        return;
+    case 1:
+        if (name != archiveName && name != catalogName) {
+            strcpy(DAT_00578908, name);
+            sDirectoryName dir(DAT_00578908);
 
-        // Case-insensitive search of the RAM name list (0x80-byte records at field18).
-        int i = 0;
-        if (field1c > 0) {
-            sDirectoryName *rec = field18;
-            do {
-                int j = 0;
-                for (;;) {
-                    unsigned char a = (unsigned char)dir.path[j];
-                    unsigned char b = (unsigned char)rec->path[j];
-                    unsigned char ua = a;
-                    if ((char)a >= 'a' && (char)a <= 'z') ua = (unsigned char)(a & 0xdf);
-                    if ((char)b >= 'a' && (char)b <= 'z') b  = (unsigned char)(b & 0xdf);
-                    if (ua != b) break;               // mismatch -> next record
-                    if (a == 0) goto searched;        // both terminated -> already present
-                    if (++j >= 0x80) goto searched;   // whole name equal -> already present
-                }
-                i++;
-                rec++;
-            } while (i < field1c);
+            // Case-insensitive search of the RAM name list (0x80-byte records at field18).
+            int i;
+            for (i = 0; i < field1c; i++)
+                if (MatchesNoCase(dir, field18[i]))
+                    break;
+            if (i == field1c) {                           // not present -> register it
+                if (field1c >= 0x8000)
+                    Fatal("cFileCat: Too many files");
+                field18[field1c] = dir;
+                field1c++;
+
+                int size = f->Size();
+
+                // Append the catalog record for the new file.
+                sCatalogEntry entry;
+                entry.name = dir;
+                entry.offset = field14;
+                entry.size = size;
+                cFile catFile(catalogName, kFileAppend, 0);
+                catFile.Write(&entry, 0x88);
+
+                // Copy the file's bytes into a 2048-aligned, 0xC7-padded buffer and append to the archive.
+                int paddedSize = (size + 0x7ff) & ~0x7ff;
+                unsigned char *buffer = (unsigned char *)
+                    cMemorySystem::GetMemorySys()->GetMemoryHigh(paddedSize, "cFileCat: File transfer buffer");
+                for (int n = 0; n < paddedSize; n++)
+                    buffer[n] = 0xc7;
+
+                int pos = f->SeekCurrent(0);
+                f->Read(buffer, size, 1);
+                f->Seek(pos);
+
+                cFile arcFile(archiveName, kFileAppend, 0);
+                arcFile.Write(buffer, paddedSize);
+
+                cMemorySystem::GetMemorySys()->FreeMemory(buffer);
+                field14 += paddedSize;
+                // arcFile/catFile teardown is the scope-exit ~cFile (reverse order: arcFile then catFile).
+            }
         }
-    searched:
-        if (i == field1c) {                           // not present -> register it
-            if (field1c >= 0x8000)
-                Fatal("cFileCat: Too many files");
-            field18[field1c] = dir;
-            field1c++;
-
-            int size = f->Size();
-
-            // Append the catalog record for the new file.
-            sCatalogEntry entry;
-            entry.name = dir;
-            entry.offset = field14;
-            entry.size = size;
-            cFile catFile(catalogName, kFileAppend, 0);
-            catFile.Write(&entry, 0x88);
-
-            // Copy the file's bytes into a 2048-aligned, 0xC7-padded buffer and append to the archive.
-            int paddedSize = (size + 0x7ff) & ~0x7ff;
-            unsigned char *buffer = (unsigned char *)
-                cMemorySystem::GetMemorySys()->GetMemoryHigh(paddedSize, "cFileCat: File transfer buffer");
-            memset(buffer, 0xc7, paddedSize);
-
-            int pos = f->SeekCurrent(0);
-            f->Read(buffer, size, 1);
-            f->Seek(pos);
-
-            cFile arcFile(archiveName, kFileAppend, 0);
-            arcFile.Write(buffer, paddedSize);
-
-            cMemorySystem::GetMemorySys()->FreeMemory(buffer);
-            field14 += paddedSize;
-            // arcFile/catFile teardown is the scope-exit ~cFile (reverse order: arcFile then catFile).
-        }
+        break;
     }
 }
 

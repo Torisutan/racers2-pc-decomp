@@ -103,8 +103,9 @@ struct cRegisterTerrain2 : cClassRegistration {
 
 
 extern void *operator new(unsigned int size);     // engine op-new wrapper (OG 0x004a4190)
-inline void *operator new(unsigned int, void *p) { return p; } // placement new
 void operator delete(void *p);                    // @0x004a41b0
+#include "CollisionSystem.h"   // cCollisionSystem::Delete / FreeMemory, placement new
+#include "TerrainOcclusion.h"  // cOcclusionDeterminer
 
 // cRegisterTerrain2::MakeGameObj(int, void*)  (OG 0x004c81b0, 0x25 bytes) — allocate a cTerrain2 (0x4af0) and
 // construct from init data; null on alloc fail. Size 0x4af0 collides with cLegoTerrain; disambiguated by the
@@ -1023,8 +1024,6 @@ int cTerrain2::DataFileExists()
 // --- cTerrain2::ShutDownObject teardown callee views (declared-only, reloc-masked) ---
 #include "Renderer.h"   // cRenderer spine + gpRenderer (0x00549dfc): UnloadTexture /
                        // UnloadMaterial / RemoveTerrainFromShadowList
-struct cTerrObjBase { void DeleteRenderObject(); }; // 0x004a2fe0 / 0x004aa530
-struct cTerrOccDtor { void Dtor(); };                  // 0x004d34d0 cOcclusionDeterminer::~
 #include "VertexBuffer.h"   // cVertexBuffer::Delete (slot 0)
 #include "PrimitiveBuffer.h"   // cPrimitiveBuffer::Delete (slot 0)
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
@@ -1034,8 +1033,6 @@ struct cTerrOccDtor { void Dtor(); };                  // 0x004d34d0 cOcclusionD
 // DEFINED in src/memory/Memory.cpp, so the view was pure duplicate mangling. Note GetMemorySys is a
 // STATIC MEMBER, not a free function. Collapsed 2026-07-30 (alias closure).
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys 0x004a3ed0 / ::FreeMemory 0x004a4150
-struct cTerrCollSys { static void Delete(void *objRef); static void FreeMemory(void *shellRef); }; // 0x004b9870/0x004b9890
-extern void TerrFatal(const char *msg);                // 0x004ab2a0 (assert/fatal)
 
 // cTerrain2::ShutDownObject()  (OG 0x004c8fe0, 0x22a bytes; PS2 0x307840, vtable slot 7) — free every terrain
 // resource: base ShutDownObject, remove from the renderer shadow list, delete the occlusion determiner, tear
@@ -1049,16 +1046,15 @@ void cTerrain2::ShutDownObject()
     cObject::ShutDownObject();
     if ((m_objControl & 1) == 0) {
         gpRenderer->RemoveTerrainFromShadowList(this);
-        cOcclusionDeterminer *occ = m_occlusion;
-        if (occ != 0) {
-            ((cTerrOccDtor *)occ)->Dtor();
-            operator delete(occ);
+        if (m_occlusion != 0) {
+            delete m_occlusion;
             m_occlusion = 0;
         }
         if (m_collShell == 0)
-            TerrFatal(g_terrNoCollShell54a858);
-        cTerrCollSys::Delete(&m_physics->m_collObj);
-        cTerrCollSys::FreeMemory(&m_collShell);
+            Fatal(g_terrNoCollShell54a858);
+        cCollisionSystem::Delete(m_physics->m_collObj);
+        cCollisionSystem::FreeMemory(m_collShell);
+
         int i;
         for (i = 1; i < 0x100; i++)
             m_mips[i].m_group.f10 = 0;
@@ -1069,61 +1065,40 @@ void cTerrain2::ShutDownObject()
         gpRenderer->UnloadMaterial(m_baseMaterial);
         m_mips[0].m_group.f10->Delete();
         m_mips[0].m_group.f10 = 0;
-        int ic = m_numGridBufsA - 1;
-        if (ic >= 0) {
-            int off = ic * 0x20;
-            do {
-                int base = (int)m_grids;
-                cMemorySystem *ms = cMemorySystem::GetMemorySys();
-                ms->FreeMemory(*(void **)(off + base + 0x98));
-                off -= 0x20;
-                --ic;
-            } while (ic >= 0);
+
+        for (i = m_numGridBufsA - 1; i >= 0; i--) {
+            sMapGrid &grid = m_grids->mip[i];
+            cMemorySystem *memory = cMemorySystem::GetMemorySys();
+            memory->FreeMemory((void *)grid.src);
         }
-        int nd = m_numGridBufsB - 1;
-        if (nd > 0) {
-            int off = nd * 0x20;
-            do {
-                void *v = *(void **)(off + 0x90 + (int)m_grids);
-                cMemorySystem *ms = cMemorySystem::GetMemorySys();
-                ms->FreeMemory(v);
-                off -= 0x20;
-                --nd;
-            } while (nd != 0);
-        }
-        { cMemorySystem *ms = cMemorySystem::GetMemorySys(); ms->FreeMemory(m_gridList); }
-        { cMemorySystem *ms = cMemorySystem::GetMemorySys(); ms->FreeMemory(m_buf4ae4); }
-        operator delete(m_grids);
-        int ne = m_numTextures;
-        if (ne - 1 >= 0) {
-            int *pe = &m_textures[ne - 1];
-            do {
-                gpRenderer->UnloadTexture(*pe, 1);
-                --pe;
-                --ne;
-            } while (ne != 0);
-        }
+        for (i = m_numGridBufsB - 1; i >= 1; i--)
+            cMemorySystem::GetMemorySys()->FreeMemory((void *)m_grids->mip[i].points);
+        cMemorySystem *memory = cMemorySystem::GetMemorySys();
+        memory->FreeMemory(m_gridList);
+        memory = cMemorySystem::GetMemorySys();
+        memory->FreeMemory(m_buf4ae4);
+        delete[] m_grids;
+
+        for (i = m_numTextures - 1; i >= 0; i--)
+            gpRenderer->UnloadTexture(m_textures[i], 1);
         gpRenderer->UnloadTexture(m_debrisTexture, 1);
+
         if (m_preOffsetHeights != 0) {
             if (m_editDirty != 0)
                 eWriteDataToDisk(0);
-            cMemorySystem *ms = cMemorySystem::GetMemorySys();
-            ms->FreeMemory(m_preOffsetHeights);
+            cMemorySystem *memory = cMemorySystem::GetMemorySys();
+            memory->FreeMemory(m_preOffsetHeights);
             m_preOffsetHeights = 0;
         }
         if (m_heightOffsets != 0) {
-            cMemorySystem *ms = cMemorySystem::GetMemorySys();
-            ms->FreeMemory(m_heightOffsets);
+            cMemorySystem *memory = cMemorySystem::GetMemorySys();
+            memory->FreeMemory(m_heightOffsets);
             m_heightOffsets = 0;
         }
-        cRenderGroup *rg = m_renderGroup;
-        if (rg != 0) {
-            rg->~cRenderGroup();
-            operator delete(rg);
-        }
+        delete m_renderGroup;
         gpRenderer->UnloadMaterial(m_groupMaterial);
     }
-    ((cTerrObjBase *)this)->DeleteRenderObject();
+    DeleteRenderObject();
 }
 
 extern "C" double sqrt(double);

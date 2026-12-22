@@ -74,58 +74,46 @@ void cRenderSkin::ProcessBlendVertices()
         Vector trans[64];
         Matrix rots[64];
 
-        // The bone walk is biased to &bone->pos (+0x3c) and reaches the quaternion at -0x10, which is what
-        // the OG does: the translation is the field driving the loop, the rotation is the side effect.
         cBone *b = skel->m_animBuf;
-        Vector *t = trans;
         Matrix *r = rots;
-        for (int n = skel->m_animBufSize; 0 < n; n--) {
+        Vector *tr = trans;
+        int n;
+        for (n = skel->m_animBufSize; n > 0; n--) {
             *r = b->rot;
-            r++;
-            t->x = b->pos.x;
-            t->y = b->pos.y;
-            t->z = b->pos.z;
+            *tr = b->pos;
             b++;
-            t++;
+            r++;
+            tr++;
         }
 
-        // x/y/z/w are declared ONCE here and reused by both the outer transform and the accumulation loop.
-        // That is not a stylistic choice: the OG reserves 3100 bytes of frame against 3072 of array, i.e.
-        // 28 bytes = SEVEN float slots (ox, oy, oz, x, y, z, w). Re-reading v->inf[k].pos.* inline instead
-        // spills only three and leaves the frame 16 bytes short.
         sBlendVertex *v = verts;
-        for (int i = vertexCount; 0 < i; i--) {
-            int   k  = v->inf[0].bone;
-            float ox = rots[k].m[0] * v->inf[0].pos.x + rots[k].m[1] * v->inf[0].pos.y
-                     + rots[k].m[2] * v->inf[0].pos.z + trans[k].x;
-            float oy = rots[k].m[3] * v->inf[0].pos.x + rots[k].m[4] * v->inf[0].pos.y
-                     + rots[k].m[5] * v->inf[0].pos.z + trans[k].y;
-            float oz = rots[k].m[6] * v->inf[0].pos.x + rots[k].m[7] * v->inf[0].pos.y
-                     + rots[k].m[8] * v->inf[0].pos.z + trans[k].z;
-
-            if (1 < v->count) {
+        for (n = vertexCount; n > 0; n--) {
+            sBlendInfluence *p = v->inf;
+            int k = p->bone;
+            Matrix &m = rots[k];
+            Vector &t = trans[k];
+            Vector out;
+            out.x = m.m[0] * p->pos.x + m.m[1] * p->pos.y + m.m[2] * p->pos.z + t.x;
+            out.y = m.m[3] * p->pos.x + m.m[4] * p->pos.y + m.m[5] * p->pos.z + t.y;
+            out.z = m.m[6] * p->pos.x + m.m[7] * p->pos.y + m.m[8] * p->pos.z + t.z;
+            if (v->count > 1) {
                 int c = v->count;
-                float w = (float)v->inf[0].weight * 0.00390625f;
-                ox = ox * w;
-                oy = oy * w;
-                oz = oz * w;
-                sBlendInfluence *p = v->inf;
-                while (c = c - 1, 0 < c) {
-                    int j = p[1].bone;
-                    float u = (float)p[1].weight * 0.00390625f;
-                    ox = (rots[j].m[0] * p[1].pos.x + rots[j].m[1] * p[1].pos.y
-                        + rots[j].m[2] * p[1].pos.z + trans[j].x) * u + ox;
-                    oy = (rots[j].m[3] * p[1].pos.x + rots[j].m[4] * p[1].pos.y
-                        + rots[j].m[5] * p[1].pos.z + trans[j].y) * u + oy;
-                    oz = (rots[j].m[6] * p[1].pos.x + rots[j].m[7] * p[1].pos.y
-                        + rots[j].m[8] * p[1].pos.z + trans[j].z) * u + oz;
+                float w = p->weight * 0.00390625f;
+                out *= w;
+                while (--c > 0) {
                     p++;
+                    int k = p->bone;
+                    Matrix &m = rots[k];
+                    Vector &t = trans[k];
+                    Vector add;
+                    add.x = m.m[0] * p->pos.x + m.m[1] * p->pos.y + m.m[2] * p->pos.z + t.x;
+                    add.y = m.m[3] * p->pos.x + m.m[4] * p->pos.y + m.m[5] * p->pos.z + t.y;
+                    add.z = m.m[6] * p->pos.x + m.m[7] * p->pos.y + m.m[8] * p->pos.z + t.z;
+                    w = p->weight * 0.00390625f;
+                    out.AddScaled(add, w);
                 }
             }
-
-            v->out.x = ox;
-            v->out.y = oy;
-            v->out.z = oz;
+            v->out = out;
             v++;
         }
     }
