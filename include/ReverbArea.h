@@ -87,11 +87,13 @@ inline cReverbGateway::cReverbGateway(sInitReverbGateway *init)
 {
     Matrix m;
     m = init->orient;
-    Vector side(m.m[0], m.m[3], m.m[6]);
+    Vector side;
+    m.GetColumn(0, side);
     side *= init->width * 0.5f;
-    Vector up(m.m[1], m.m[4], m.m[7]);
+    Vector up;
+    m.GetColumn(1, up);
     up *= init->height * 0.5f;
-    m_normal = Vector(m.m[2], m.m[5], m.m[8]);
+    m.GetColumn(2, m_normal);
     m_normal *= -1.0f;
     m_corners[0] = m_position;
     m_corners[0] += up;
@@ -106,10 +108,10 @@ inline cReverbGateway::cReverbGateway(sInitReverbGateway *init)
     Vector reach = m_corners[0];
     reach -= m_position;
     reach *= 1.5f;
-    m_maxDistanceSquared = reach.Dot(reach) + 5.0f;
+    m_maxDistanceSquared = reach.GetLengthSquared() + 5.0f;
     if (init->owner.d[0] != 0) {
-        cLayerMask layer((unsigned char)init->control.m_layer);
-        cReverbArea *area = (cReverbArea *)EnsureGetcObject(init->owner, 1, &layer);
+        unsigned char layer = (unsigned char)init->control.m_layer;
+        cReverbArea *area = (cReverbArea *)EnsureGetcObject(init->owner, 1, &cLayerMask(layer));
         area->m_gateways[area->m_numGateways] = this;
         area->m_numGateways++;
     }

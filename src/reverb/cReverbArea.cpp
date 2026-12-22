@@ -117,10 +117,7 @@ void *cRegisterReverbGateway::MakeGameObj(int version, void *initData)
     sInitReverbGateway *init = (sInitReverbGateway *)initData;
     if (init->control.m_bit2 != 1)
         init->control.m_bit2 = 1;
-    void *mem = ::operator new(0xa8);
-    if (mem != 0)
-        return new (mem) cReverbGateway(init);
-    return 0;
+    return new cReverbGateway(init);
 }
 
 // cRegisterReverbInit::MakeGameObj(int, void*)  (OG 0x0043dd20, 0x3b bytes, ends 0x0043dd5b then FOUR `90`;
