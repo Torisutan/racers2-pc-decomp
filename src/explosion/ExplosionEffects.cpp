@@ -21,7 +21,7 @@
 #include "FloatToInt.h"   // FloatToInt (attested header inline; LR2.MAP lists a copy for Explosion Effects.cpp)
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 #include "Explosion.h"
-#include "Overlay.h"      // sOverlayUV: two floating-point texture coordinates
+#include "Overlay.h"      // cTextureRect
 #include "MenuItems.h"    // gOverlayManager (0x00655228) -- cExplosionScreenFlash::Initialise grabs its overlay
 #include "GenMobile.h"     // cGeneralMobileFadable -- the debris boulder @+0x1f4 (GetPosition = cMobilePhysics slot 5)
 #include "MobilePhysics.h"  // cAtomPhysics::PhysicsDeltaMS
@@ -92,12 +92,7 @@ void cExplosionFireball::Init4712c0(const Vector &pos, float scale, int count, i
         tint.r = c;
         particle->m_tint = tint;
         particle->m_pos = m_pos;
-        sOverlayUV corners[2] = { {0.0f, 1.0f}, {1.0f, 0.0f} };
-        sParticleTex uv;
-        uv.handle = -1;
-        uv.m_uv[0] = corners[0];
-        uv.m_uv[1] = corners[1];
-        particle->m_tex = uv;
+        particle->m_tex = cTextureRect(-1, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
         particle->m_mode = TRANSPARENCY_ADDITIVE;
         particle->m_vel = Vector(0.0f, 0.0f, 0.0f);
         particle->m_depthBias = -0.005f;
@@ -160,15 +155,14 @@ struct sFireballUV {
 //      READING BACK u0/v0 from the local (`fld [esp+0x10]` / `fld [esp+0x14]`), not from the x87
 //      stack -- so they are member reads in the source, not shared subexpressions.
 //  (6) **THE 0.25f MUST BE A LITERAL, NOT AN `extern float`.** Written as
-//      `uv.u1 = uv.u0 + g_quarter52f49c;` VC6 COMMUTES the addition and emits `fld [global]` /
+//      `uv.m_uv[1].u = uv.m_uv[0].u + g_quarter52f49c;` VC6 COMMUTES the addition and emits `fld [global]` /
 //      `fadd [esp+16]` -- the mirror of the OG's `fld [esp+16]` / `fadd [global]`. Writing the
 //      operands the other way round in the source changes NOTHING (measured: identical output), so
 //      it is a canonicalisation, not source order. With a LITERAL the source order survives. The
 //      subtractions never showed it because `-` does not commute.
 int cExplosionFireball::Update()
 {
-    sParticleTex uv;
-    uv.handle = 0;
+    cTextureRect uv;
 
     cParticle *p = particle;
     if (p == 0)
@@ -184,12 +178,12 @@ int cExplosionFireball::Update()
     if (field20 >= field28)
         field20 -= field28;
 
-    uv.handle = field2c;
+    uv.m_handle = field2c;
     int c = field20;
-    uv.u0 = (float)((c >> 16) & 3) * 0.25f;
-    uv.v0 = g_one52f2d0 - (float)(c >> 18) * 0.25f;
-    uv.u1 = uv.u0 + 0.25f;
-    uv.v1 = uv.v0 - 0.25f;
+    uv.m_uv[0].u = (float)((c >> 16) & 3) * 0.25f;
+    uv.m_uv[0].v = g_one52f2d0 - (float)(c >> 18) * 0.25f;
+    uv.m_uv[1].u = uv.m_uv[0].u + 0.25f;
+    uv.m_uv[1].v = uv.m_uv[0].v - 0.25f;
     p->m_tex = uv;
     return 1;
 }
@@ -720,7 +714,7 @@ void cExplosionHotFragments::RenderDirectly(void *)
     }
     gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
     cParticle **p = particles;
-    gpRenderer->SetupParticleRendering((*p)->m_tex.handle, (*p)->m_mode, ((*p)->m_f38), ((*p)->m_size));
+    gpRenderer->SetupParticleRendering((*p)->m_tex.m_handle, (*p)->m_mode, ((*p)->m_f38), ((*p)->m_size));
     for (int j = 0; j < count; j++, p++) {
         (*p)->m_tint = tints[j & 15];
         gpRenderer->RenderParticle(**p);
@@ -864,12 +858,7 @@ void cExplosionHotFragments::Initiate(const Vector &pos, float speed, float life
         (*slot)->m_f3c = size;
         (*slot)->m_size = 0.05f;
         (*slot)->m_pos = m_pos;
-        sOverlayUV corners[2] = { {0.0f, 1.0f}, {1.0f, 0.0f} };
-        sParticleTex uv;
-        uv.handle = host;
-        uv.m_uv[0] = corners[0];
-        uv.m_uv[1] = corners[1];
-        (*slot)->m_tex = uv;
+        (*slot)->m_tex = cTextureRect(host, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
         (*slot)->m_mode = TRANSPARENCY_ADDITIVE;
         float azim = (g_pi532d3c + g_pi532d3c) * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
         float polar = (g_pi532d3c + g_pi532d3c) * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
@@ -1156,25 +1145,25 @@ cParticle *cExplosionSmokingDebris::GetNewParticle()
 // x87 into that sentence.
 void cExplosionSmokingDebris::SetupParticleTexture(cParticle *p)
 {
-    sParticleTex uv;
+    cTextureRect uv;
     if (m_animStep != 0) {
-        uv.handle = m_texHandle;
+        uv.m_handle = m_texHandle;
 
         int frame = p->m_frame;
         int col = (frame >> 16) & 3;
         int row = frame >> 18;
 
-        uv.u0 = (float)col * 0.25f;
-        uv.v0 = 1.0f - (float)row * 0.5f;
-        uv.u1 = uv.u0 + 0.25f;
-        uv.v1 = uv.v0 - 0.5f;
+        uv.m_uv[0].u = (float)col * 0.25f;
+        uv.m_uv[0].v = 1.0f - (float)row * 0.5f;
+        uv.m_uv[1].u = uv.m_uv[0].u + 0.25f;
+        uv.m_uv[1].v = uv.m_uv[0].v - 0.5f;
 
         p->m_tex = uv;
         p->m_f3c = p->m_f38 = 1.5f - (float)p->m_age * (1.0f / 60.0f);
         return;
     } else {
-        sOverlayUV corners[2] = { {0.0f, 1.0f}, {1.0f, 0.0f} };
-        uv.handle = m_texHandle;
+        cTextureUV corners[2] = { cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f) };
+        uv.m_handle = m_texHandle;
         uv.m_uv[0] = corners[0];
         uv.m_uv[1] = corners[1];
         p->m_tex = uv;

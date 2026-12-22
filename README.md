@@ -20,16 +20,16 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **41.9 %** of game code bytes `#############.................`  
-Byte-identical: **72.8 %** of game functions `######################........`
+Byte-identical: **72.9 %** of game functions `######################........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,254 (72.8 %) | 442,281 (41.9 %) |
+| Byte-identical with the original | 5,257 (72.9 %) | 442,931 (41.9 %) |
 | Reimplemented, accepted near-match | 109 | 29,291 |
-| Written, not yet byte-identical | 378 | 258,597 |
+| Written, not yet byte-identical | 375 | 257,947 |
 | Not yet written | 1,474 | 326,457 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 21 / 2 / 19
-- PS2 functions paired with their PC counterpart: 3,434
+- PS2 functions paired with their PC counterpart: 3,434 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -125,7 +125,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/effects/FlameTrail.cpp` | 15/20 | 28.4 % |
 | `src/effects/FlareFX.cpp` | 9/11 | 50.7 % |
 | `src/effects/Skidmark.cpp` | 18/21 | 66.0 % |
-| `src/effects/Sparkles.cpp` | 6/7 | 50.1 % |
+| `src/effects/Sparkles.cpp` | 7/7 | 100.0 % |
 | `src/effects/Wind.cpp` | 3/4 | 20.4 % |
 | `src/engine/EngineLinking.cpp` | 3/3 | 100.0 % |
 | `src/engine/EnsureObjectsLinked.cpp` | 3/3 | 100.0 % |
@@ -209,7 +209,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/parser/AsciiParser.cpp` | 7/8 | 65.9 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 13/13 | 100.0 % |
 | `src/parser/ScriptParsing.cpp` | 34/34 | 100.0 % |
-| `src/particles/Particles.cpp` | 13/15 | 62.7 % |
+| `src/particles/Particles.cpp` | 14/15 | 82.1 % |
 | `src/partitioner/scPartitioner.cpp` | 17/17 | 100.0 % |
 | `src/partitioner/scPartitionerInfo.cpp` | 10/11 | 93.3 % |
 | `src/partitioner/scPartitionerList.cpp` | 22/24 | 79.9 % |
@@ -297,7 +297,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponOilslick.cpp` | 16/17 | 62.4 % |
 | `src/weapons/WeaponPickups.cpp` | 19/20 | 91.1 % |
 | `src/weapons/WeaponShockwave.cpp` | 24/29 | 42.1 % |
-| `src/weapons/WeaponSlizer.cpp` | 61/67 | 62.6 % |
+| `src/weapons/WeaponSlizer.cpp` | 62/67 | 65.3 % |
 | `src/weapons/WeaponStealth.cpp` | 26/26 | 100.0 % |
 | `src/weapons/WeaponThunderBall.cpp` | 17/19 | 61.4 % |
 | `src/weapons/WeaponsManager.cpp` | 37/38 | 98.9 % |

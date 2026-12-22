@@ -174,18 +174,15 @@ int cGoldenBrick::UpdateObject(float dt)
                 Vector offset((float)sin(azimuth) * s * 1.5f, (float)cos(elevation) * -1.5f,
                               (float)cos(azimuth) * s * 1.5f);
                 offset += *GetPosition();
-                sOverlayUV uvA = { 1.0f, 0.0f };
-                sOverlayUV uvB = { 0.0f, 1.0f };
+                cTextureUV uvA(1.0f, 0.0f);
+                cTextureUV uvB(0.0f, 1.0f);
                 p->m_pos = offset;
                 p->m_f38 = 0.25f;
                 p->m_f3c = 0.25f;
                 p->m_size = 0.5f;
                 p->m_colour = cBGRA(0xffffff00u);
                 p->m_mode = (eTransparencyType)4;
-                sParticleTex tex;
-                tex.handle = m_texture;
-                tex.m_uv[0] = uvB;
-                tex.m_uv[1] = uvA;
+                cTextureRect tex(m_texture, uvB, uvA);
                 p->m_age = 0x800000;
                 p->m_tex = tex;
                 p->m_live = p->m_age / FloatToInt(cAtomPhysics::Physics30FPSRatio * 50.0f);

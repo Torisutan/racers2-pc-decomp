@@ -202,7 +202,7 @@ struct cExplosionFireball : cExplosionRenderer {
     int   field20;   // +0x20
     int   field24;   // +0x24
     int   field28;   // +0x28
-    int   field2c;   // +0x2c  copied into the particle's texture handle (cParticle::m_tex.handle)
+    int   field2c;   // +0x2c  copied into the particle's texture handle (cParticle::m_tex.m_handle)
 
     void Initialise();     // 0x00471180  particle = 0
     void Reinitialise();   // 0x00471190  gParticleManager.FreeParticle(particle); particle = 0

@@ -49,13 +49,9 @@ struct cFireWork {
     // array. What IS attested: the extent, the element width, and that all five are StopSound arguments.
     int   m_sounds[5];           // +0x3c  (role: sound handles; name ours)
     cParticle *m_trail[256];     // +0x50 .. +0x44f  (object is 0x470)
-    // +0x450 the 0x14-byte sParticleTex every trail particle receives at +0x20 (GetParticles copies it WHOLE;
-    // Initialise builds it as {ember texture, 0, 1, 1, 0}). m_field450 is the ctor's view of its first dword --
-    // the ctor's init-list store is what orders it before the vptr store (see cFireWork::cFireWork).
-    union {
-        int          m_field450;  // +0x450  ctor 0
-        sParticleTex m_trailTex;  // +0x450..+0x463
-    };
+    // +0x450 the 0x14-byte cTextureRect every trail particle receives at +0x20 (GetParticles copies it WHOLE;
+    // Initialise builds it as {ember texture, 0, 1, 1, 0}). Its default constructor zeroes the handle.
+    cTextureRect m_trailTex;     // +0x450..+0x463
     int   m_texture;             // +0x464  handle passed to cRenderer::UnloadTexture(h, 1) by Shutdown (39q).
                                  //         DESCRIPTIVE ROLE ONLY -- the name is ours, not attested.
     int   m_active;              // +0x468  in use; the manager picks a slot with 0 here, SwitchFireWorks sets it to bool(enable) [inferred name]
@@ -99,7 +95,7 @@ void cFireWork::RenderDirectly(void *ctx)
         if (*p != 0 && (*p)->m_live != 0) {
             float b = (*p)->m_size;
             float a = (*p)->m_f38;
-            gpRenderer->SetupParticleRendering((*p)->m_tex.handle, (eTransparencyType)(*p)->m_mode, a, b);
+            gpRenderer->SetupParticleRendering((*p)->m_tex.m_handle, (eTransparencyType)(*p)->m_mode, a, b);
             break;
         }
     }
@@ -158,7 +154,7 @@ void cFireWork::Shutdown()
 
     gpRenderer->UnloadTexture(m_texture, 1);
 }
-// The 20-byte block at cFireWork+0x450 (m_trailTex) is an sParticleTex, copied WHOLE into each trail particle
+// The 20-byte block at cFireWork+0x450 (m_trailTex) is a cTextureRect, copied WHOLE into each trail particle
 // (VC6 emits `rep movsd` ecx=5 for the 20-byte struct assignment).
 
 // cFireWork::GetParticles(const Vector &)  (OG 0x004759a0, 0xa4 bytes; PS2 `GetParticles__9cFireWorkFRC6Vector`
@@ -224,14 +220,8 @@ struct cFireWorkStorage { cFireWork *Construct(); };
 // is 0x00474350, which this TU already attributes to cFireWork::Initialise, and the four dwords in front
 // of it are cRegisterFireWork's 4-slot registry vtable (slot 1 == MakeGameObj 0x00474300, the banked one).
 // No base-class ctor call and no other stores, so this is the most-derived class's own ctor.
-// **THE INITIALISER LIST IS LOAD-BEARING, AND IT IS THE OPPOSITE OF WHAT 38g NEEDED.** In the OG the
-// member store comes BEFORE the vptr store. Measured in a scratch TU this tick, on all five backends:
-// an init list `: m_field450(0)` emits the member store FIRST, then the vptr; a ctor BODY assignment
-// `{ m_field450 = 0; }` emits the vptr first and mismatches (75% skeleton, one transposed instruction).
-// So the pair of levers is: init list vs body decides MEMBER-vs-VPTR order, while (38g) a body decides
-// the order AMONG several member stores. Do not "tidy" this into an assignment.
+// The +0x450 store is the default constructor of the cTextureRect member, so it comes before the vptr store.
 cFireWork::cFireWork()
-    : m_field450(0)
 {
 }
 
@@ -616,7 +606,7 @@ extern "C" void *memset(void *, int, unsigned int);
 
 // The sound handles are cSoundEffect (SoundEffect.h; slots attested by the PAL cPS2SoundEffect vtable),
 // the system is cSoundInterface (SfxAddSound slot 13, SfxGetSound slot 17; LR2.MAP Sound Engine.cpp).
-// The 20-byte payload stamped into every trail particle at +0x20 is cParticle's sParticleTex (Particles.h):
+// The 20-byte payload stamped into every trail particle at +0x20 is cParticle's cTextureRect (Particles.h):
 // Initialise builds it as {ember texture handle, u0 0.0f, v0 1.0f, u1 1.0f, v1 0.0f} (measured), staged in
 // a local and copied whole into cFireWork::m_trailTex @+0x450.
 void cFireWork::Initialise()
@@ -710,18 +700,7 @@ void cFireWork::Initialise()
 
     // The four payload floats are NAMED LOCALS because the OG stores each one to its own slot and then
     // READS IT BACK into the staged block -- a literal would fold and the reload would disappear.
-    float a0 = 0.0f;
-    float a1 = 1.0f;
-    float b0 = 1.0f;
-    float b1 = 0.0f;
-
-    sParticleTex blk;
-    blk.handle = m_texture;
-    blk.u0 = a0;
-    blk.v0 = a1;
-    blk.u1 = b0;
-    blk.v1 = b1;
-    m_trailTex = blk;
+    m_trailTex = cTextureRect(m_texture, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
 
     // The spawn position this firework was armed with, reset to the origin. THREE plain `mov`s, not a
     // string op -- VC6 only uses rep movsd for the 20-byte aggregate above.

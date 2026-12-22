@@ -55,7 +55,7 @@ void cEffectDustPuffs::RenderDirectly(void *ctx)
             // `fld`/`fstp` pair (the float-local lever).
             float b = p->m_size;
             float a = p->m_f38;
-            gpRenderer->SetupParticleRendering(p->m_tex.handle, (eTransparencyType)p->m_mode, a, b);
+            gpRenderer->SetupParticleRendering(p->m_tex.m_handle, (eTransparencyType)p->m_mode, a, b);
             break;
         }
     }
@@ -222,7 +222,7 @@ cParticle *cEffectDustPuffs::MakeDustParticle(const Vector &pos, const cBGRA &co
     if (gpRenderer->m_detailLevel > 3) {
         cParticle *p = GetFreeParticle();
         if (p != 0) {
-            sOverlayUV uv[2];
+            cTextureUV uv[2];
             uv[0].v = 0.0f;
             uv[0].u = 0.0f;
             uv[1].v = 1.0f;
@@ -235,10 +235,7 @@ cParticle *cEffectDustPuffs::MakeDustParticle(const Vector &pos, const cBGRA &co
             uv[1].u = 1.0f;
             p->m_f4c = 0.0f;
             p->m_mode = (eTransparencyType)2;
-            sParticleTex quad;
-            quad.handle = tex;
-            quad.m_uv[0] = uv[0];
-            quad.m_uv[1] = uv[1];
+            cTextureRect quad(tex, uv[0], uv[1]);
             p->m_tex = quad;
             return p;
         }

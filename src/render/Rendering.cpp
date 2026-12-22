@@ -2113,7 +2113,7 @@ void cPS2Renderer::RenderParticleSetup(cParticle &particle)
 {
     float width = particle.m_f38;
     float height = particle.m_size;
-    SetupParticleRendering(particle.m_tex.handle, particle.m_mode, width, height);
+    SetupParticleRendering(particle.m_tex.m_handle, particle.m_mode, width, height);
     RenderParticle(particle);
 }
 

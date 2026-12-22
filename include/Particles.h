@@ -14,36 +14,22 @@ struct cEffectRenderer;   // opaque; only pointers are stored
 #include "BGRA.h"    // cBGRA (m_tint)
 #include "Maths.h"   // Vector (cParticle velocity / position)
 #include "RenderEnums.h"
-#include "Overlay.h" // sOverlayUV: the texture rectangle's two coordinate pairs
+#include "Overlay.h" // cTextureRect
 
 // LAYOUT 03.12.2026 (Waterfalls.cpp raw cleanup). Pool stride 0x68 (cParticleManager::InitialiseObject).
 // Names [inferred]: cWaterFall::UpdateWaterDrops (PS2 0x327b40) integrates +0x10..+0x18 += +0x00..+0x08
 // and bleeds +0x04, and GetParticle zeroes +0x00..+0x08 -- a velocity/position pair. +0x58 is a
 // per-effect word (the waterfall stores the drop's floor Y there; Geyser zeroes it).
-// The 20-byte texture/UV block every effect writes into a particle at +0x20 in ONE struct assignment
-// (`rep movsd`, ecx = 5): FireWorks, Sparkles, FlareFX, WeaponSlizer, and both explosion effects. The
-// first dword is the batch texture handle (Sparkles/FireWorks hand +0x20 to BeginBatch's `handle`
-// argument); the rest is a UV rectangle. Names [inferred].
-struct sParticleTex {
-    int   handle;   // +0x00  batch texture handle
-    union {
-        struct {
-            float u0, v0;   // +0x04 / +0x08
-            float u1, v1;   // +0x0c / +0x10
-        };
-        // PS2 SetupParticleTexture (0x2ee2e0) constructs two 8-byte values;
-        // PC 0x472c10 copies the two local coordinate pairs into this block.
-        sOverlayUV m_uv[2];
-    };
-};
-typedef char _chk_sParticleTex[(sizeof(sParticleTex) == 0x14) ? 1 : -1];
+// The 20-byte block at +0x20 is a cTextureRect: the pool build 0x004bd2e0 runs its default constructor for every
+// slot (handle = 0, array helper over the two corners), PS2 0x002ee2e0 / 0x002fcb20 construct two 8-byte corners,
+// and every effect writes it in one struct assignment (`rep movsd`, ecx = 5).
 
 struct cParticle {
     Vector     m_vel;          // +0x00  [inferred] (GetParticle: 0)
     cBGRA      m_colour;       // +0x0c  [inferred] (GetParticle: -1; PS2 Geyser GetParticles 0x32e9f0 copies its cBGRA tint here byte-wise)
     Vector     m_pos;          // +0x10  [inferred]
     cBGRA      m_tint;         // +0x1c  byte colour: PS2 cStartLights::Update/SetupLights 0x2b32e0/0x2b3970 store its four bytes
-    sParticleTex m_tex;        // +0x20  [inferred]
+    cTextureRect m_tex;        // +0x20  texture handle + UV corners
     float      m_size;         // +0x34  [inferred] (Geyser GetParticles: 5.0f)
     float      m_f38;          // +0x38  SetupLights stores 1.2f; RenderDirectly batch argument
     float      m_f3c;          // +0x3c  SetupLights stores 1.2f
@@ -74,6 +60,10 @@ struct cParticle {
     cParticle *prev;   // +0x60
     cParticle *next;   // +0x64
 
+    cParticle() : prev(0), next(0) {}   // inline: the pool build 0x004bd2e0 is the only user
+    // Inline, name [inferred]: InitTrailParticles 0x0048c910 loads the same constant twice and stores the pair, which is
+    // what two by-value arguments give.
+    void SetSize(float width, float height) { m_f38 = width; m_f3c = height; }
     void SetTint(cBGRA tint);   // 0x0048b0c0 [inferred] name; defined in Weapon Shockwave.cpp (owner ruling 21.12)
 };
 typedef char _chk_cParticle_user58[(sizeof(Vector) == 0xc && (unsigned)&((cParticle *)0)->m_user58 == 0x58) ? 1 : -1];
@@ -112,9 +102,5 @@ struct cParticleManager : cObject {
 
 // The single global particle manager (the effects register as renderers + return particles through it).
 extern cParticleManager gParticleManager;   // 0x0067a318
-
-// Pool-build helpers: the shared generic array-element construct helper (0x00401020) and trivial element
-// ctor (0x00409190). (0x004a2f10, once modelled here as a free `ParticlePoolPreInit`, is cObject::InitialiseObject.)
-#include "ArrayConstruct.h"   // ArrayConstruct (0x00401020), TrivialElementCtor (0x00409190)
 
 #endif // LR2_PARTICLES_H

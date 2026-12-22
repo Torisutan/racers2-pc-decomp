@@ -54,7 +54,7 @@ void cEffectCarSmoke::RenderDirectly(void *ctx)
 {
     cParticle **p = particles;
     gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
-    gpRenderer->SetupParticleRendering((*p)->m_tex.handle, (*p)->m_mode, ((*p)->m_f38), ((*p)->m_size));
+    gpRenderer->SetupParticleRendering((*p)->m_tex.m_handle, (*p)->m_mode, ((*p)->m_f38), ((*p)->m_size));
     for (int i = 0; i < count; i++, p++)
         gpRenderer->RenderParticle(**p);
     gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);

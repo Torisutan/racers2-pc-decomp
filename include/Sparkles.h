@@ -18,13 +18,6 @@
 
 #include "Maths.h"   // Vector — StartSparkle takes the spawn position by reference and assigns it by VALUE
 
-// The two VALUE aggregates StartSparkle writes into a fresh cParticle. Evidence that they are value types
-// rather than loose fields: the PC build materialises each on the stack and copies it in (a 3-dword move
-// for the velocity Vector, a 5-dword `rep movsd` for the block at particle+0x20), where the PS2 twin
-// scalarises the same stores. Field names [inferred]; only the layout is evidence.
-struct sSparkleUVs  { int a; float u; float v; int b; };   // 4 dwords -> particle+0x24..0x30
-struct sSparkleQuad { int tex; sSparkleUVs uv; };          // 5 dwords -> particle+0x20..0x30
-
 // cEffectSparkles : cEffectRenderer (converted 08.12.2026 from a flat view with a hand vptr store; same lever
 // as cEffectCarSmoke). 500 live-sparkle slots. Vtable 0x00532d14: [0] 0x0047a9e0 [1] 0x0047aa60
 // [2] 0x0047aba0 [3] 0x0047abc0 [4] 0x0047aa10 (re-read from .rdata at 39t).

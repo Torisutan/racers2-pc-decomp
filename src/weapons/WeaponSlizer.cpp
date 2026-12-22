@@ -587,15 +587,6 @@ void cWeaponSlizer::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &)
     }
 }
 
-// The 20-byte block InitTrailParticles copies into every trail particle at +0x20 (the OG moves it with
-// `mov ecx,5` / `rep movsd`, which is a 5-dword STRUCT ASSIGNMENT, not five stores).
-// The trailing FOUR dwords arrive as a STRUCT COPIED FROM A TEMPORARY: the OG writes each literal into
-// one stack slot, reads it straight back into a register, and stores it into the descriptor -- the
-// write-then-read-back tell. Only the texture handle is written into the descriptor directly.
-struct sSlizerTrailTail { int a; float b; float c; int d; };
-struct sSlizerTrailDesc { int tex; sSlizerTrailTail t; };
-
-
 // cWeaponSlizer::InitTrailParticles()  (OG 0x0048c910, 0xd2 bytes; declared-only in WeaponSlizer.h) --
 // seed the 0x30 trail particles at +0x1e0. Each is pulled from gParticleManager and, when the pool
 // returns one, stamped with the shared descriptor plus a few per-particle constants; the slot is written
@@ -603,41 +594,19 @@ struct sSlizerTrailDesc { int tex; sSlizerTrailTail t; };
 // The float at 0x00533bb4 READS 0.0125f (Ghidra, 2026-09-03).
 void cWeaponSlizer::InitTrailParticles()
 {
-    sSlizerTrailDesc d;
-    sSlizerTrailTail t;
-
-    // MEASURED ORDERINGS (skeleton / reg-norm, OG 51 insns):
-    //   this form (temp first, then d.tex, then the copy) .......... 49.0 / 15.7, ours 51
-    //   d.tex hoisted above the temp writes ......................... 47.1 / 25.5, ours 51
-    //   no temp at all -- five direct field stores .................. 54.2 / 29.2, ours 45
-    // The no-temp form scores highest but is STRUCTURALLY WRONG: it emits six fewer instructions and
-    // omits the write-then-read-back the OG plainly performs. The temp form reproduces the exact
-    // instruction COUNT, so it is the one kept; the residual is slot/register assignment, and our frame
-    // is `sub esp,44` against the OG's `sub esp,40` -- one extra 4-byte spill.
-    t.a = 0;
-    t.b = 1.0f;
-    t.c = 1.0f;
-    t.d = 0;
-    d.tex = m_ParticleTextureIndex;
-    d.t = t;
-
-    cParticle **p = m_trailParticles;
-    int i = 0x30;
-    do {
-        cParticle *q = gParticleManager.GetParticle();
-        if (q != 0) {
-            q->m_mode = (eTransparencyType)2;
-            q->m_colour = SLIZER_PARTICLE_COLOUR;
-            q->m_f38 = 0.0125f;
-            q->m_f3c = 0.0125f;
-            *(sSlizerTrailDesc *)&q->m_tex = d;
-            q->m_visible = 0;
-            q->m_fade = 1.0f;
+    cTextureRect tex(m_ParticleTextureIndex, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
+    for (int i = 0; i < 0x30; i++) {
+        cParticle *p = gParticleManager.GetParticle();
+        if (p) {
+            p->m_colour = SLIZER_PARTICLE_COLOUR;
+            p->m_mode = (eTransparencyType)2;
+            p->SetSize(SLIZER_PARTICLE_START_SIZE, SLIZER_PARTICLE_START_SIZE);
+            p->m_tex = tex;
+            p->m_visible = 0;
+            p->m_fade = 1.0f;
         }
-        *p = q;
-        p++;
-        i--;
-    } while (i != 0);
+        m_trailParticles[i] = p;
+    }
     m_i2a0 = 0;
 }
 

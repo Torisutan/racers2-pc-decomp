@@ -129,39 +129,21 @@ extern void *operator new(unsigned int);  // engine op-new (OG FUN_004a4190)
 // cParticleManager::InitialiseObject()  (OG 0x004bd2e0, ~0x9a bytes) — allocate the 4000-slot
 // particle pool (0x68 bytes/slot), construct each slot's inner array, then thread every slot onto the
 // free list (prev/next @ +0x60/+0x64) with the tail's next nulled. Name [inferred].
-// FUNCTIONAL FLOOR (34.6%/CF-93, behaviorally exact, all 5 backends): whole-function register
-// COLORING differs -- OG parks `prev` in ebp and `this` in ebx; MSVC assigns them otherwise. Same
-// class as the LoadNPCs ebp/ebx coloring floor. Logic verified against the OG disassembly.
 void cParticleManager::InitialiseObject()
 {
     cParticle *prev = 0;
-    cObject::InitialiseObject();          // 0x004a2f10 (real base init)
-    char *pool = (char *)::operator new(0x65900);
-    if (pool != 0) {
-        cParticle *p = (cParticle *)pool;
-        int n = 4000;
-        do {
-            p->m_tex.handle = 0;
-            ArrayConstruct(p->m_tex.m_uv, 8, 2, TrivialElementCtor);
-            p->prev = 0;
-            p->next = 0;
-            p++;
-            n--;
-        } while (n != 0);
-    }
-    poolBase = pool;
+    cObject::InitialiseObject();
+    poolBase = new cParticle[4000];
     activeHead = 0;
-    freeHead = (cParticle *)pool;
+    freeHead = (cParticle *)poolBase;
 
     cParticle *cur = (cParticle *)poolBase;
-    int i = 0;
-    do {
+    for (int i = 0; i < 4000; i++) {
         cur->prev = prev;
         cur->next = cur + 1;
-        i++;
         prev = cur;
         cur++;
-    } while (i < 4000);
+    }
     ((cParticle *)poolBase)[3999].next = 0;
 }
 

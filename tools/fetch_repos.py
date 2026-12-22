@@ -21,7 +21,7 @@ Applied changes journal themselves (journal.py) and are followed by `lr2db sync`
   python tools/fetch_repos.py            fetch + apply
   python tools/fetch_repos.py --dry      fetch + show what would be applied (clones not moved)
 """
-import argparse, os, subprocess, sys  # noqa
+import argparse, os, re, subprocess, sys  # noqa
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -287,6 +287,32 @@ def golden_code_bytes(path):
     return None
 
 
+def golden_v2_insns(path):
+    """[(stored hex, full length in hex digits)] of a v2 golden, or None. The listing keeps at most the first six bytes
+    of an instruction, so a longer one stores a prefix and its real length is the |N column."""
+    lines = open(path, encoding="utf-8", errors="replace").read().split("\n")
+    if lines[0].strip() != "#match-v2":
+        return None
+    out = []
+    for ln in lines[1:]:
+        if ln.strip():
+            m = re.match(r"([0-9a-fA-F]+)\s.*\|(\d+)\s*$", ln)
+            if not m:
+                return None
+            out.append((m.group(1).lower(), int(m.group(2)) * 2))
+    return out or None
+
+
+def v2_pins_code(insns, code):
+    """True if `code` (the whole function as hex) has exactly these instructions: every stored prefix, every length."""
+    pos = 0
+    for stored, n in insns:
+        if len(stored) > n or code[pos:pos + len(stored)] != stored:
+            return False
+        pos += n
+    return pos == len(code)
+
+
 def retire_orphan_goldens():
     """Every-fetch sweep (05.12.2026): retire_replaced_goldens only sees rows re-pointed in THIS fetch, so an orphan
     whose replacement did not exist yet, or that was re-pointed in an earlier fetch, stayed (gate NOINFO:
@@ -313,6 +339,14 @@ def retire_orphan_goldens():
         if rel in owned or rel.lower() in exempt:
             continue
         twin = by_content.get(norm(open(p, "rb").read())) or by_code.get(golden_code_bytes(p))
+        if not twin and os.path.exists(p + ".bytes"):
+            code = golden_code_bytes(p)
+            for g in sorted(owned):
+                if os.path.dirname(g) == os.path.dirname(rel) and os.path.exists(os.path.join(ROOT, g)):
+                    insns = golden_v2_insns(os.path.join(ROOT, g))
+                    if code and insns and v2_pins_code(insns, code):
+                        twin = g
+                        break
         if twin:
             os.remove(p)
             if os.path.exists(p + ".bytes"):

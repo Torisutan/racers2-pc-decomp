@@ -1,7 +1,7 @@
 // FlareFX.cpp — cEffectFlares. PS2 twin FlareFX.cpp / cEffectFlares. Backend base.
 
 #include "FlareFX.h"
-#include "Sparkles.h"   // sSparkleQuad + sSparkleUVs -- the particle tex/UV block, first modelled there
+#include "Sparkles.h"
 #include "Maths.h"      // Vector -- position and the zero velocity move as whole Vectors, not scalars
 #include "Object.h"       // cObject::m_renderObject (+0x48) -- a flare's parent object
 #include "RenderObject.h" // cRenderObject::m_orientation (+0x8c) / m_position (+0x9c)
@@ -145,14 +145,7 @@ int cEffectFlares::StartFlare(sInitFlare &init)
     p->m_size = 1.0f;
     p->m_f3c = init.size;
 
-    // The particle's texture + UV quad (5 dwords @+0x20). Same block cEffectSparkles::StartSparkle fills;
-    // its types are modelled in Sparkles.h.  [TODO(promote): this is a cParticle-level block, not a
-    // sparkle-specific one -- it belongs in Particles.h once something else needs it.]
-    sSparkleQuad quad;
-    sSparkleUVs uv = { 0, 1.0f, 1.0f, 0 };
-    quad.tex = textures[init.type];
-    quad.uv = uv;
-    *(sSparkleQuad *)&p->m_tex = quad;
+    p->m_tex = cTextureRect(textures[init.type], cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
 
     // Whole-Vector assignments, not scalar stores: the OG builds the zero velocity in a stack temp and
     // copies it out (three 0-stores followed by three reloads), and moves each position as a lea + 3 dwords.

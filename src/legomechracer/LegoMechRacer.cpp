@@ -428,8 +428,8 @@ int cLegoMechRacer::UpdateObject(float dt)
 }
 
 // cLegoMechRacer::SetupFootsteps()  (OG 0x00446790, 0x927; PS2 0x00330930) -- load the foot, piston and swivel sounds
-// of both legs and lay out the six steps of the walk. Twin of cLegoBergRacer::SetupFootsteps; the descriptor names
-// follow its PS2 static BergSound1 and are [inferred].
+// of both legs and lay out the six steps of the walk. Twin of cLegoBergRacer::SetupFootsteps; the
+// descriptor names are the PS2 statics BlueSound1..BlueSound6.
 void cLegoMechRacer::SetupFootsteps()
 {
     sWalkerFootsteps *fs = &m_skeleton->m_footsteps;
@@ -438,19 +438,19 @@ void cLegoMechRacer::SetupFootsteps()
     cSoundInterface *sfx = cSoundInterface::GetSoundSystem(1);
 
     String24 &name = m_skeleton->m_objName;
-    static sInitSoundEffect MechSound1("Thud", "game data\\sounds\\mars\\bluemech\\foot.vag", name, 1);
-    static sInitSoundEffect MechSound2("Piston", "game data\\sounds\\mars\\bluemech\\pressure.vag", name, 1);
-    static sInitSoundEffect MechSound3("Swivel", "game data\\sounds\\mars\\bluemech\\turner.vag", name, 1);
-    static sInitSoundEffect MechSound4("Thud2", "game data\\sounds\\mars\\bluemech\\foot.vag", name, 1);
-    static sInitSoundEffect MechSound5("Piston2", "game data\\sounds\\mars\\bluemech\\pressure.vag", name, 1);
-    static sInitSoundEffect MechSound6("Swivel2", "game data\\sounds\\mars\\bluemech\\turner.vag", name, 1);
+    static sInitSoundEffect BlueSound1("Thud", "game data\\sounds\\mars\\bluemech\\foot.vag", name, 1);
+    static sInitSoundEffect BlueSound2("Piston", "game data\\sounds\\mars\\bluemech\\pressure.vag", name, 1);
+    static sInitSoundEffect BlueSound3("Swivel", "game data\\sounds\\mars\\bluemech\\turner.vag", name, 1);
+    static sInitSoundEffect BlueSound4("Thud2", "game data\\sounds\\mars\\bluemech\\foot.vag", name, 1);
+    static sInitSoundEffect BlueSound5("Piston2", "game data\\sounds\\mars\\bluemech\\pressure.vag", name, 1);
+    static sInitSoundEffect BlueSound6("Swivel2", "game data\\sounds\\mars\\bluemech\\turner.vag", name, 1);
 
-    sfx->SfxAddSound(&MechSound1, m_skeleton, 0);
-    sfx->SfxAddSound(&MechSound2, m_skeleton, 0);
-    sfx->SfxAddSound(&MechSound3, m_skeleton, 0);
-    sfx->SfxAddSound(&MechSound4, m_skeleton, 0);
-    sfx->SfxAddSound(&MechSound5, m_skeleton, 0);
-    sfx->SfxAddSound(&MechSound6, m_skeleton, 0);
+    sfx->SfxAddSound(&BlueSound1, m_skeleton, 0);
+    sfx->SfxAddSound(&BlueSound2, m_skeleton, 0);
+    sfx->SfxAddSound(&BlueSound3, m_skeleton, 0);
+    sfx->SfxAddSound(&BlueSound4, m_skeleton, 0);
+    sfx->SfxAddSound(&BlueSound5, m_skeleton, 0);
+    sfx->SfxAddSound(&BlueSound6, m_skeleton, 0);
 
     fs->sounds[0] = sfx->SfxGetSound(m_skeleton, &String24("Thud"));
     fs->sounds[1] = sfx->SfxGetSound(m_skeleton, &String24("Piston"));

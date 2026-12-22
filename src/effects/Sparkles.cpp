@@ -51,7 +51,7 @@ void cEffectSparkles::RenderDirectly(void *ctx)
     cParticle *p = slot[0];
     float b = p->m_size;
     float a = p->m_f38;
-    gpRenderer->SetupParticleRendering(p->m_tex.handle, (eTransparencyType)p->m_mode, a, b);
+    gpRenderer->SetupParticleRendering(p->m_tex.m_handle, (eTransparencyType)p->m_mode, a, b);
 
     int n = count;
     if (n > 0) {
@@ -103,11 +103,7 @@ void cEffectSparkles::StartSparkle(Vector &pos)
             p->m_f38 = 0.2f;
             p->m_f3c = 0.2f;
             p->m_size = 0.1f;
-            sSparkleQuad quad;
-            sSparkleUVs uv = { 0, 1.0f, 1.0f, 0 };
-            quad.tex = tex;
-            quad.uv = uv;
-            *(sSparkleQuad *)&p->m_tex = quad;
+            p->m_tex = cTextureRect(tex, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
             p->m_age = 0;
         }
     }

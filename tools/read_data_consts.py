@@ -12,7 +12,8 @@ Only reads. Prints `name value` pairs; feed them to whatever writes the definiti
 """
 import argparse, json, os, struct, sys
 
-EXE = os.path.join(r"C:\Games\decompLR2.rep", "docs", "reference", "LR2", "LEGO Racers 2.exe")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EXE = os.environ.get("LR2_EXE") or os.path.join(ROOT, "docs", "reference", "LR2", "LEGO Racers 2.exe")
 
 
 def load_sections(buf):

@@ -516,12 +516,7 @@ void cStartLights::SetupLights()
         offset *= rotation;
         cParticle *particle = m_particles[i];
         if (particle != 0) {
-            sParticleTex sprite;
-            sprite.handle = material;
-            sprite.u0 = 0.0f;
-            sprite.v0 = 1.0f;
-            sprite.u1 = 1.0f;
-            sprite.v1 = 0.0f;
+            cTextureRect sprite(material, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
             cBGRA black;            // four byte stores, then one dword copy (PC 0x0040f0e0; PS2 stores the bytes)
             black.b = 0;
             black.g = 0;
@@ -550,7 +545,7 @@ void cStartLights::RenderDirectly(void *)
         cParticle *lead = *slot;
         float size = lead->m_size;
         float scale = lead->m_f38;
-        gpRenderer->SetupParticleRendering(lead->m_tex.handle, lead->m_mode,
+        gpRenderer->SetupParticleRendering(lead->m_tex.m_handle, lead->m_mode,
                                            scale, size);
         for (int i = 0; i < m_numParticles; ++i, ++slot) {
             if (*slot != 0)
