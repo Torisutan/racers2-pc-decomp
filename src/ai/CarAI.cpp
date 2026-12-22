@@ -1274,6 +1274,7 @@ void cCarAIObject::Following(float dt)
 // steer away from it: take the racing-line curve (or the car's heading off the line), rotate it about the
 // up axis by 25..50 degrees -- more the sooner the hit -- to the side away from the obstacle, and hold that
 // for 0.21 s (state 2, or 10 from the lock-on state 9). At speed, ease off / brake as the hit gets closer.
+static const float AvoidTurnAngle = 50.0f;   // 0x0053206c  degrees [name inferred]
 static const float AvoidSteerTime = 0.21f;   // 0x00532078 [name inferred]
 
 int cCarAIObject::DoObstacleAvoid()
@@ -1298,16 +1299,16 @@ int cCarAIObject::DoObstacleAvoid()
         curve = heading;
     Vector up(0.0f, 1.0f, 0.0f);
     Vector side;
-    side.z = up.x * delta.y - up.y * delta.x;
-    side.y = up.z * delta.x - up.x * delta.z;
-    side.x = up.y * delta.z - up.z * delta.y;
+    CrossProduct(side, up, delta);
     if (side.GetLengthSquared() < 0.001f)
         side = Vector(0.0f, 1.0f, 0.0f);
     else
         side.Normalise();
-    float angle = (side.x * curve.x + curve.y * side.y + curve.z * side.z < 0.0f) ? -(PI * (1.0f / 180.0f) * 50.0f)
-                                                                                 : PI * (1.0f / 180.0f) * 50.0f;
-    RotVectorAroundAnAxis(curve, up, angle * (0.5f + urgency / 2.0f), 0);
+    float angle = (side.x * curve.x + curve.y * side.y + curve.z * side.z < 0.0f) ? -(AvoidTurnAngle * (PI * (1.0f / 180.0f)))
+                                                                                 : AvoidTurnAngle * (PI * (1.0f / 180.0f));
+    float turn = urgency * 0.5f;
+    turn += 0.5f;
+    RotVectorAroundAnAxis(curve, up, turn * angle, 0);
     m_steeringDirection = curve;
     m_state = (m_state == 9) ? 10 : 2;
     m_stateTimer = AvoidSteerTime;
@@ -1512,18 +1513,7 @@ void cCarAIObject::ExaminePerception()
                 if (type == PerceptPriority[p]) {
                     switch (type) {
                     case 4: {
-                        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-                        float r;
-                        if (random->m_randomEnabled == 0) {
-                            r = 0.0f;
-                        } else {
-                            cRandqfloat *stream = &random->a0;
-                            stream->m_state = stream->m_mult * stream->m_state + stream->m_inc;
-                            union { unsigned int u; float f; } bits;
-                            bits.u = (stream->m_mask & stream->m_state) | stream->m_biasBits;
-                            r = bits.f - 1.0f;
-                        }
-                        if (r < m_f250 && m_targets[i].m_distance < m_perceptionRange / 2.0f)
+                        if (cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() < m_f250 && m_targets[i].m_distance < m_perceptionRange / 2.0f)
                             done = DoObstacleAvoid();
                         break;
                     }
@@ -1568,18 +1558,7 @@ void cCarAIObject::ExaminePerception()
         } else if (m_tracked != saved) {
             m_m328 = 0;
             if ((unsigned char)(m_targets[found].c->m_owner->m_objControl >> 13) == 3) {
-                cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-                float r;
-                if (random->m_randomEnabled == 0) {
-                    r = 0.0f;
-                } else {
-                    cRandqfloat *stream = &random->a0;
-                    stream->m_state = stream->m_state * stream->m_mult + stream->m_inc;
-                    union { unsigned int u; float f; } bits;
-                    bits.u = (stream->m_mask & stream->m_state) | stream->m_biasBits;
-                    r = bits.f - 1.0f;
-                }
-                if (r < m_f250)
+                if (cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() < m_f250)
                     m_m328 = (cGeneralMobile *)m_tracked->m_owner;
             }
         }

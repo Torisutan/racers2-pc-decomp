@@ -424,6 +424,61 @@ void cCharacterBuilderManager::DrawPartOverlays(float dt)
     }
 }
 
+// cCharacterBuilderManager::ClipOverlayToViewport(cOverlay*)  (OG 0x00464ff0, 0x214; PS2 0x00272320) -- a sliding part
+// picture shows only inside the preview window: cut off what sticks out on one side in each direction, texture and
+// all, and hide a picture that is outside altogether. The literals are the window's left, right, top and bottom.
+void cCharacterBuilderManager::ClipOverlayToViewport(cOverlay *ov)
+{
+    cTextureUV topLeft(0.0f, 1.0f);
+    cTextureUV bottomRight(1.0f, 0.0f);
+    sPoint pos = ov->props.corner[0];
+    sPoint size(0.25f, cScrollingMenu::ASPECT_RATIO * 0.25f);
+
+    float cut;
+    if (pos.x < 0.585f) {
+        cut = 0.585f - pos.x;
+        if (cut > 0.25f) {
+            ov->SetVisibility(0);
+            return;
+        }
+        topLeft.u = cut * 4.0f;
+        size.x = (1.0f - topLeft.u) * 0.25f;
+        pos.x += cut;
+    } else if (pos.x > 0.575f) {
+        cut = pos.x - 0.575f;
+        if (cut > 0.25f) {
+            ov->SetVisibility(0);
+            return;
+        }
+        bottomRight.u = 1.0f - cut * 4.0f;
+        size.x = bottomRight.u * 0.25f;
+    }
+
+    if (pos.y < 0.338f) {
+        cut = 0.338f - pos.y;
+        if (cut > cScrollingMenu::ASPECT_RATIO * 0.25f) {
+            ov->SetVisibility(0);
+            return;
+        }
+        topLeft.v = 1.0f - 1.0f / (cScrollingMenu::ASPECT_RATIO * 0.25f) * cut;
+        size.y *= topLeft.v;
+        pos.y += cut;
+    } else if (pos.y > 0.762f - cScrollingMenu::ASPECT_RATIO * 0.25f) {
+        cut = pos.y - (0.762f - cScrollingMenu::ASPECT_RATIO * 0.25f);
+        if (cut > cScrollingMenu::ASPECT_RATIO * 0.25f) {
+            ov->SetVisibility(0);
+            return;
+        }
+        bottomRight.v = 1.0f / (cScrollingMenu::ASPECT_RATIO * 0.25f) * cut;
+        size.y *= 1.0f - bottomRight.v;
+    }
+
+    ov->SetPosition(pos);
+    ov->SetSize(size);
+    ov->SetTexture(topLeft, bottomRight, -1);
+    ov->SetVisibility(1);
+}
+
 // Initialise() collaborators: the shared array-construct helper 0x00401020 (ArrayConstruct) and its trivial
 // element ctor 0x00409190 (TrivialElementCtor), used here to build the two 8-byte UV-pair members inside a
 // local sOverlayProps.

@@ -88,6 +88,10 @@ void cWalkerSkeleton::ProcessFootsteps(int leg)
 #include "Maths.h"   // Matrix (row-major 3x3) + Matrix::operator=(const Quaternion&) @0x004a4d30
 #include "MobilePhysics.h"   // cMobilePhysics::DeltaTime / PhysicsDampingConst / AccelDueToGravity
 #include "LegoRacer.h"   // cLegoRacer::m_flags / m_magnaTrack (PreparePhysics)
+#include "GameControl.h"      // gTheGameManager.m_screenPrint (PreventCollisionImpulse)
+#include "RaceData.h"         // gpRaceData->m_terrain
+#include "Terrain2.h"         // cTerrain2::GetSupportPoint
+#include "CollisionSystem.h"  // cCollisionInfo
 #include <math.h>   // sin / cos
 
 void cWalkerSkeleton::SetForwardDirFromQuat(const Quaternion &q)
@@ -155,6 +159,59 @@ void cWalkerSkeleton::SteerWalkerSkeletonByAngle(float angle)
     m_forwardDir *= m;
 }
 
+// cWalkerSkeleton::PreventCollisionImpulse(cCollisionInfo*)  (OG 0x00452b30, 0x29a; PS2 0x0034b5a0) -- secondary slot 13:
+// a walker never bounces. Note what it stands on: on the terrain the ground's normal and surface, elsewhere the contact
+// normal of a walkable (surface 100) object, and how steep the ground is against the walker's own up.
+int cWalkerSkeleton::PreventCollisionImpulse(cCollisionInfo *info)
+{
+    cAtomPhysics *body = info->bodyA;
+    if (body == m_physics)
+        body = info->bodyB;
+    cObject *other = body->m_owner;
+    _unk300 = other;
+    _unk2a8 |= 1;
+    m_surfaceNormal = Vector(0.0f, 1.0f, 0.0f);
+
+    if (m_msgTarget) {
+        sPhysicalSurfaceProps &surface = m_msgTarget->m_surfaceFX;
+        gTheGameManager.m_screenPrint->PrintSpec(0, "");
+        if (other == gpRaceData->m_terrain) {
+            Vector at = *GetPosition();
+            Vector support, normal;
+            ((cTerrain2 *)gpRaceData->m_terrain)->GetSupportPoint(at, support, normal);
+            m_surfaceNormal = normal;
+            _unk2a8 |= 2;
+            if (m_flag2ec)
+                m_unk2c4 = m_surfaceNormal;
+            else
+                m_unk2c4 = Vector(0.0f, 1.0f, 0.0f);
+            ((cTerrain2 *)gpRaceData->m_terrain)->GetSurfacePropsAtPos(surface, pos, 2.0f);
+        } else if (other->m_physics) {
+            sPhysicalSurfaceProps *props = other->m_physics->GetSurfaceProps();
+            if (props && props->m_surfaceId == 100) {
+                m_unk2c4 = info->normal;
+                m_surfaceNormal = info->normal;
+                _unk2a8 |= 2;
+                if (m_msgTarget)
+                    surface = *props;
+            }
+        }
+    }
+
+    m_lastContact = *GetPosition();
+    Vector up(0.0f, 1.0f, 0.0f);
+    if (m_msgTarget && (m_msgTarget->m_flags & 4))
+        up = m_surfaceNormal;
+    float slope = up.Dot(m_surfaceNormal);
+    if (slope < 0.2f) {
+        _unk2f8 = 0.5f;
+        if (slope < 0.0f)
+            slope = 0.0f;
+    }
+    _unk2f4 = slope;
+    return 0;
+}
+
 // cWalkerSkeleton::UpdatePhysics()  (OG 0x00452fc0, 0x24b bytes; PS2 0x0034b9f0) -- secondary slot 11.
 // PS2 shape: consume the "drop the force" (0x40000) and external-force (0x20000) flags, stop a slow walker
 // (+0x2a8 bit 8) dead, run the footstep latch (+0x2a8 bits 0/1 -> bit 2 for five steps), then blend the up
@@ -163,19 +220,17 @@ int cWalkerSkeleton::UpdatePhysics()
 {
     if (m_skelFlags & 0x40000) {
         m_skelFlags &= ~0x40000;
-        m_accumFC.x = 0.0f;
-        m_accumFC.y = 0.0f;
-        m_accumFC.z = 0.0f;
+        m_accumFC.Set(0.0f, 0.0f, 0.0f);
     }
     if (m_skelFlags & 0x20000) {
-        Vector force = m_accumFC;
+        Vector force = GetForce();
         force += m_externalForce;
-        m_accumFC = force;
+        SetForce(force);
         m_skelFlags &= ~0x20000;
     }
     if ((_unk2a8 & 8) && m_vel.x * m_vel.x + m_vel.y * m_vel.y + m_vel.z * m_vel.z < 0.1f) {
         m_vel = Vector(0.0f, 0.0f, 0.0f);
-        m_linMomentum = Vector(0.0f, 0.0f, 0.0f);
+        SetMomentum(Vector(0.0f, 0.0f, 0.0f));
     }
     _unk2a8 &= ~4;
     if (m_footstepFx != 0)
@@ -188,13 +243,14 @@ int cWalkerSkeleton::UpdatePhysics()
     if (_unk300 != 0) {
         m_unk2d0 = m_unk2c4;
         _unk2f0 = 0.0f;
-    } else {
-        _unk2f0 += cMobilePhysics::DeltaTime;
-        float t = _unk2f0;
-        if (t > 1.0f)
-            t = 1.0f;
-        m_unk2c4.LinearInterpolation(Vector(0.0f, 1.0f, 0.0f), m_unk2d0, t);
+        _unk300 = 0;
+        return StandardUpdatePhysics();
     }
+    _unk2f0 += cMobilePhysics::DeltaTime;
+    float t = _unk2f0;
+    if (t > 1.0f)
+        t = 1.0f;
+    m_unk2c4.LinearInterpolation(Vector(0.0f, 1.0f, 0.0f), m_unk2d0, t);
     _unk300 = 0;
     return StandardUpdatePhysics();
 }
@@ -205,23 +261,20 @@ int cWalkerSkeleton::UpdatePhysics()
 // vector by `grip` of its weight, the remainder straight down; everything else takes the standard step.
 int cWalkerSkeleton::PreparePhysics()
 {
-    m_accum108 = Vector(0.0f, 0.0f, 0.0f);
+    SetTorque(Vector(0.0f, 0.0f, 0.0f));
     m_angVel = Vector(0.0f, 0.0f, 0.0f);
-    m_angMomentum = Vector(0.0f, 0.0f, 0.0f);
+    SetAngMomentum(Vector(0.0f, 0.0f, 0.0f));
     if (_unk2a8 & 2) {
         m_skelFlags |= 0x40000;
         return 0;
     }
     {
-        if (m_msgTarget != 0 && (m_msgTarget->m_flags & 4) != 0) {
-            m_accumFC = Vector(0.0f, 0.0f, 0.0f);
-            float grip = m_msgTarget->m_magnaTrack.m_strength;
-            m_accum108.x = cMobilePhysics::PhysicsDampingConst * m_angMomentum.x;
-            m_accum108.y = cMobilePhysics::PhysicsDampingConst * m_angMomentum.y;
-            m_accum108.z = cMobilePhysics::PhysicsDampingConst * m_angMomentum.z;
-            m_accumFC.x = cMobilePhysics::PhysicsDampingConst * m_linMomentum.x;
-            m_accumFC.y = cMobilePhysics::PhysicsDampingConst * m_linMomentum.y;
-            m_accumFC.z = cMobilePhysics::PhysicsDampingConst * m_linMomentum.z;
+        cLegoRacer *racer = m_msgTarget;
+        if (racer != 0 && (racer->m_flags & 4) != 0) {
+            SetForce(Vector(0.0f, 0.0f, 0.0f));
+            float grip = racer->m_magnaTrack.m_strength;
+            m_accum108.SetScaled(m_angMomentum, PhysicsDampingConst);
+            m_accumFC.SetScaled(m_linMomentum, PhysicsDampingConst);
             float g = cMobilePhysics::AccelDueToGravity * m_mass;
             Vector up = m_unk2c4;
             up *= g * grip;

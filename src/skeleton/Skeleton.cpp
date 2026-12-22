@@ -238,6 +238,41 @@ cSkeleton::cSkeleton(sInitSkeleton &init)
     // two mem-initializers plus one body store; all three in the list (or all in the body) reorder them.
 }
 
+// cSkeleton::UpdatePhysics()  (OG 0x004c24e0, 0x1d6; PS2 0x0021ffe0) -- secondary slot 11. A skeleton driven by its
+// animation (bit 0x400) is moved by the animation's root vector, turned into the body's direction; any other runs the
+// standard physics step, with the accumulator reset (bit 0x40000) and the external force (bit 0x20000) applied first.
+int cSkeleton::UpdatePhysics()
+{
+    if ((m_skelFlags & 0x400) == 0) {
+        if (m_skelFlags & 0x40000) {
+            m_skelFlags &= ~0x40000;
+            m_accumFC = Vector(0.0f, 0.0f, 0.0f);
+        }
+        if (m_skelFlags & 0x20000) {
+            Vector force = GetForce();
+            force += m_externalForce;
+            SetForce(force);
+            m_skelFlags &= ~0x20000;
+        }
+        return StandardUpdatePhysics();
+    }
+
+    if ((m_skelFlags & 0x10000) == 0) {
+        m_skelFlags |= 0x10000;
+        m_rootMoveStart = *m_physics->GetPosition();
+        m_rootMoveTime = 0.0f;
+    }
+    Vector pos = *GetPosition();
+    Vector move = m_rootMove;
+    Matrix mat;
+    mat = *GetQuaternion();
+    move *= mat;
+    move *= DeltaTime;
+    pos += move;
+    m_physics->SetPosition(pos);
+    return 1;
+}
+
 // cSkeleton::PreparePhysics()  (OG 0x004c26c0, 0x16 bytes; PS2 PreparePhysics__9cSkeletonFv) -- vtable
 // slot 9. Unless bit 0x400 of the flags dword at +0x18c is set, hand off to the physics sub-object at
 // +0x58; otherwise report nothing prepared.
@@ -403,4 +438,37 @@ void cSkeleton::CalculateHeadPoint(float dt)
         head->CalcBonePos();
         m_headLastLook = m_headLook = headRot;
     }
+}
+
+// cSkeleton::GetHeadPosAndOrient(Vector&, Quaternion&)  (OG 0x004c2b60, 0x1f7; PS2 0x00220790) -- where the head bone is
+// and how it is turned in the world. The bone's own axes differ from the head model's: X and Y change places and Z is
+// turned round.
+void cSkeleton::GetHeadPosAndOrient(Vector &pos, Quaternion &orient)
+{
+    Quaternion bodyRot = *GetQuaternion();
+    cBone *head = &m_animBuf[m_headBone];
+    Quaternion boneRot = head->rot;
+    Quaternion rot = bodyRot;
+    rot *= boneRot;
+
+    Vector headPos = head->pos;
+    Matrix bodyMat;
+    bodyMat = bodyRot;
+    headPos *= bodyMat;
+    headPos += *GetPosition();
+
+    Matrix mat;
+    mat = rot;
+    Vector right, up, forward;
+    mat.GetColumn(0, right);
+    mat.GetColumn(1, up);
+    mat.GetColumn(2, forward);
+    forward *= -1.0f;
+    mat.SetColumn(0, up);
+    mat.SetColumn(1, right);
+    mat.SetColumn(2, forward);
+    Quaternion headRot;
+    headRot = mat;
+    pos = headPos;
+    orient = mat;
 }

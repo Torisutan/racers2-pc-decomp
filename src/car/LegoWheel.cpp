@@ -11,20 +11,18 @@
 
 static inline float LegoWheelAbs(float value)
 {
-    *(int *)&value &= 0x7fffffff;
-    return value;
+    int bits = *(int *)&value & 0x7fffffff;
+    return *(float *)&bits;
 }
 
 // PC 0x0044c750, PAL 0x00354400. LEGO wheels take motor torque only with a live contact.
 void cLegoWheel::MoveTheWheel(float length, float roadTorque)
 {
+    float brake = 0.0f;
     float engine = 0.0f;
     cCar *car = GetpCar();
-    float brake;
     if (car)
         brake = car->GetBrakeTorqueMagnitude(m_brakeTorqueScale);
-    else
-        brake = 0.0f;
     brake = brake + LegoWheelAbs(m_f260) + 100.0f;
     float speed = m_f260;
     if (speed < 0.0f)
@@ -35,38 +33,33 @@ void cLegoWheel::MoveTheWheel(float length, float roadTorque)
         engine = -car->GetEngineTorque(m_engineTorqueScale, speed);
     if (m_grounded == 1)
         m_f260 = m_f260 + cMobilePhysics::DeltaTime * m_invWheelInertia * engine;
-    speed = m_f260;
-    float spin = speed + cMobilePhysics::DeltaTime * m_invWheelInertia * frictionTorque;
-    if (speed >= 0.001f) {
+    float spin = m_f260 + cMobilePhysics::DeltaTime * m_invWheelInertia * frictionTorque;
+    if (m_f260 >= 0.001f) {
         if (spin < 0.001f)
             spin = -0.001f;
-    } else if (speed <= -0.001f && spin > -0.001f) {
+    } else if (m_f260 <= -0.001f && spin > -0.001f) {
         spin = 0.001f;
     }
     m_f260 = spin;
 
-    float angle = m_wheelAngle + spin * cMobilePhysics::DeltaTime;
-    m_wheelAngle = angle;
-    if (angle > PI + PI)
-        m_wheelAngle = angle - (PI + PI);
+    m_wheelAngle += spin * cMobilePhysics::DeltaTime;
+    if (m_wheelAngle > PI + PI)
+        m_wheelAngle -= PI + PI;
     if (m_wheelAngle < 0.0f)
         m_wheelAngle += PI + PI;
-    angle = m_wheelAngle;
+    float angle = m_wheelAngle;
     if (m_i238 & 0x50)
-        angle = PI + PI - angle;
+        angle = PI + PI - m_wheelAngle;
 
-    Vector offset = m_suspensionAxis;
     m_suspensionLength += (length - m_suspensionLength) * 0.125f;
     float displacement = -(m_suspensionLength - m_radius);
-    offset.x *= displacement;
-    offset.y *= displacement;
-    offset.z *= displacement;
+    Vector offset = m_suspensionAxis;
+    offset *= displacement;
     offset += m_wheelOffset;
     m_relPos = offset;
 
     angle *= 0.5f;
-    Vector wheelSpin((float)sin(angle), 0.0f, 0.0f);
-    Quaternion roll(wheelSpin, (float)cos(angle));
+    Quaternion roll(Vector((float)sin(angle), 0.0f, 0.0f), (float)cos(angle));
     Quaternion direction;
     GetWheelDirection(direction, 1);
     direction *= roll;
@@ -401,39 +394,20 @@ void cLegoTyreMarks::StopIceCracks()
 void cLegoTyreMarks::AddSkidding(const Vector &pos, const Vector &vel, const cBGRA &colour, float t)
 {
     float ratio = FadeRatio(t);
-    if (!(ratio > 0.0f)) {
+    if (ratio <= 0.0f) {
         StopSkidding();
         return;
     }
 
-    cBGRA in = colour;
-    int scale = (int)(ratio * 255.0f);
-    if (scale < 0)
-        scale = 0;
-    if (scale > 255)
-        scale = 255;
-
-    Vector p;
-    p.x = pos.x;
-    p.y = pos.y;
-    p.z = pos.z;
-
+    Vector p = pos;
+    cRGBA faded(colour);
+    faded *= ratio;
+    p.AddScaled(vel, 0.1f);
     cEffectSkidmarks *fx = gTheGameManager.m_effectsMgr->skidmarks;
-
-    p.x = vel.x * 0.1f + p.x;
-    p.y = vel.y * 0.1f + p.y;
-    p.z = vel.z * 0.1f + p.z;
-
-    cBGRA out;
-    out.b = (unsigned char)((in.b * scale) >> 8);
-    out.g = (unsigned char)((in.g * scale) >> 8);
-    out.r = (unsigned char)((in.r * scale) >> 8);
-    out.a = (unsigned char)((in.a * scale) >> 8);
-
     if (handle == -1)
-        handle = fx->StartSkidmark(width, p, vel, out);
+        handle = fx->StartSkidmark(width, p, vel, cBGRA(faded));
     else
-        fx->AddSkidmark(handle, p, vel, out);
+        fx->AddSkidmark(handle, p, vel, cBGRA(faded));
 }
 
 #include "CollisionSystem.h"   // cCollisionInfo (spine): +0xc contact vector, +0x24 dist, +0x28/+0x2c parties

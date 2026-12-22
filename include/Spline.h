@@ -41,7 +41,7 @@ struct sInitSpline : sInitCObject {
 };
 
 struct cSpline : cObject {
-    cSpline(sInitSpline *init);                   // 0x004d0c80 (PS2 0x00219f90) [declared-only]
+    cSpline(sInitSpline *init);                   // 0x004d0c80 (PS2 0x00219f90)
     virtual ~cSpline();                           // 0x004d0ee0, deleting 0x004d0e70 (PS2 0x0021a3a0)
     void  InitialiseObject();                     // 0x004d0e90 (PS2 0x0021a2e0) -- overrides cObject slot 4
     float CalculateSplineLength();                // 0x004d1a20 (PS2 0x0021b0f0)

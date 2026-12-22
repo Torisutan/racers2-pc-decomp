@@ -12,19 +12,17 @@
                              // GetRotationMat (slot 6). The PS2 twins call the same three slots (+8/+0x1c/+0x20
                              // with its two-entry vtable header); the TU-local cAtomPhysicsBodyV view is retired.
 
-// cMaterialPoint::GetWorldVel(Vector&) const  (OG 0x004cdf10, 0xd5; PS2
-// GetWorldVel__14cMaterialPointFR6Vector 0x213ec0) -- body-confirmed.
-// The world-space velocity of this contact point: the owner body's angular velocity (+0xcc..+0xd4) CROSSED
-// with the point's body-relative offset (+0x1c..+0x24), plus the body's linear velocity (+0xc0..+0xc8).
-// A detached point (+0x28 != 0) reports zero.
-// **THE ZERO BRANCH MUST USE A LOCAL Vector AND COPY IT OUT - DO NOT WRITE `out.x = 0.0f;` DIRECTLY.**
-// The OG stores 0 into three stack locals and reads each BACK before storing to out
-// (`mov [esp+4],0` / `mov ecx,[esp+4]` / `mov [eax],ecx` per component). Writing the zeros straight to
-// `out` emits one store each and scores 34.0 against 57.1 for this form (measured 24v, base).
-// A pointer-based read of the +0x1c offset triple (`const float *r = ...; rx = r[0];`) was ALSO tried and
-// is INERT - MSVC folds the pointer away and still emits `fld [ecx+28]` where the OG has `lea edx,[ecx+28]`.
-// NOTE the component ORDER: both builds compute and store Z FIRST, then X, then Y, and only afterwards add
-// the linear velocity in X, Y, Z order -- and the Z add has its operands the other way round from X and Y.
+// The cross product of a and b; out may be one of them. Same shape as OBoxCrossOut in ScOBBox.cpp. Name [inferred].
+static inline void CrossProduct(Vector &out, const Vector &a, const Vector &b)
+{
+    float z = a.x * b.y - a.y * b.x;
+    float x = a.y * b.z - a.z * b.y;
+    float y = a.z * b.x - a.x * b.z;
+    out.z = z;
+    out.x = x;
+    out.y = y;
+}
+
 // PC 0x004cde60, PAL 0x00213da0.
 void cMaterialPoint::GetWorldPos(Vector &out)
 {

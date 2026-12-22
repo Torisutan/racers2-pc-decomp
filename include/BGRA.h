@@ -46,6 +46,21 @@ struct cBGRA {
     }
 };
 
+// [inferred] The cBGRA scaling in cRGBA's channel order; inlined in cLegoTyreMarks::AddSkidding 0x0044c3a1.
+inline cRGBA &cRGBA::operator*=(float f)
+{
+    unsigned v = FloatToInt(f * 255.0f);
+    if (v & 0x80000000)
+        v = 0;
+    else if (v > 0xff)
+        v = 0xff;
+    r = (unsigned char)((r * v) >> 8);
+    g = (unsigned char)((g * v) >> 8);
+    b = (unsigned char)((b * v) >> 8);
+    a = (unsigned char)((a * v) >> 8);
+    return *this;
+}
+
 inline cRGBA::cRGBA(const cBGRA &c)   // [inferred], inlined in ShieldMaterialAnimator 0x0045e6d9
 {
     r = c.r;

@@ -82,6 +82,22 @@ struct Vector {
         return *this;
     }
 
+    // [inferred] Another vector scaled, written straight into this one: the damping steps of
+    // cMobilePhysics::StandardPreparePhysics 0x004a6620 and cWalkerSkeleton::PreparePhysics 0x00452dd0.
+    void SetScaled(const Vector &v, float s)
+    {
+        x = s * v.x;
+        y = s * v.y;
+        z = s * v.z;
+    }
+    // [inferred] The accumulating twin: the integration steps of cMobilePhysics::StandardUpdatePhysics 0x004a67b0.
+    void AddScaled(const Vector &v, float s)
+    {
+        x += s * v.x;
+        y += s * v.y;
+        z += s * v.z;
+    }
+
     // Header inline (name [inferred]). PC 0x00431ef0 is its one out-of-line COMDAT copy, laid out after
     // cHUD::UpdateCPArrow: big callers (cSpline::AddVerticesForCrossSection and ~20 other sites) call it
     // once VC6's inline budget is spent, small ones inline it -- the operator+= pattern. Owner OK
@@ -194,6 +210,19 @@ struct Quaternion : Vector {
     void LinearInterpolatation(const Quaternion &from, const Quaternion &to, float t);   // 0x004a5780
     // Both PC 0x004a5500 and PAL 0x002e44f0 return the updated quaternion.
     Quaternion &operator*=(const Quaternion &q);                                        // 0x004a5500
+    // [inferred] Component-wise, the Vector pattern: cMobilePhysics::StandardUpdatePhysics 0x004a68e6 and 0x004a69e2.
+    Quaternion &operator*=(float s)
+    {
+        Vector::operator*=(s);
+        w *= s;
+        return *this;
+    }
+    Quaternion &operator+=(const Quaternion &q)
+    {
+        Vector::operator+=(q);
+        w += q.w;
+        return *this;
+    }
     // The rotation taking `from` onto `to` (LR2.MAP CreateReorientationQuat__10QuaternionFRC6VectorRC6Vector;
     // PS2 0x002e4cb0). [declared-only; return type unattested, void here]
     void CreateReorientationQuat(const Vector &from, const Vector &to);                // 0x004a5b90
@@ -250,6 +279,15 @@ struct Matrix {
         v.x = Get(0, column);
         v.y = Get(1, column);
         v.z = Get(2, column);
+    }
+
+    // [inferred] The writing halves: cSkeleton::GetHeadPosAndOrient 0x004c2b60 puts three axes in through the FPU.
+    void Set(int row, int column, float value) { m[row * 3 + column] = value; }
+    void SetColumn(int column, const Vector &v)
+    {
+        Set(0, column, v.x);
+        Set(1, column, v.y);
+        Set(2, column, v.z);
     }
 
     // 0x004a4d30. The attested name is operator=(const Quaternion&) (PS2 0x002e39f0); an earlier

@@ -12,8 +12,10 @@ void operator delete(void *p);                    // 0x004a41b0 (DONE in src/mem
 #include "Splines.h"
 #include "SplinePoint.h"
 #include "Application.h"       // cApplication::IsEditor
+#include "DebugHandling.h"     // Fatal
 #include "RenderObject.h"
 #include "Renderer.h"
+#include "Models.h"            // cModel -- the preview model
 #include "Textures.h"          // cShadeProps
 
 // cRegisterSpline - the object-registry factory for cSpline. Its identity is measured, not guessed: the
@@ -57,7 +59,7 @@ cCubicSpline gMySpline(3, 1.2f);                  // 0x0067b710 (MAP, 0x88 bytes
 Quaternion DefaultOrientation(Vector(0.0f, 0.0f, 0.0f), 1.0f);   // 0x0067b700
 
 // Model shown for a control point in the editor (PS2 DummyFilename).
-sDirectoryName DummyFilename(
+sFileName DummyFilename(
     "Game Data\\Editor Only\\Control Point\\Models\\1 meter white diamond.MD2");   // 0x0067b7c8
 
 // PC 0x004d0ee0, deleting destructor 0x004d0e70, PAL 0x0021a3a0. Only the editor shows splines as models.
@@ -71,6 +73,29 @@ cSpline::~cSpline()
     }
     delete m_cubic;
     delete m_sections;
+}
+
+// cSpline::cSpline(sInitSpline*)  (OG 0x004d0c80, 0x1e7; PS2 0x00219f90) -- take the control points and the basis from
+// the spawn record. In the editor every spline also gets a marker object and a model of its own.
+cSpline::cSpline(sInitSpline *init)
+    : cObject(7, init, 0), m_sections(0), m_closed(init->closed), m_numSections(init->numSections),
+      m_tension(init->tension), m_model(0)
+{
+    m_unk70 = -1;
+    m_unk6c = -1;
+    m_sections = new cSplSection[m_numSections];
+    m_cubic = new cCubicSpline(3, m_tension);
+    for (int i = 0; i < m_numSections; i++)
+        m_sections[i] = init->sections[i];
+    CalculateSplineLength();
+    if (cApplication::GetApp()->IsEditor()) {
+        if (m_numSections < 2)
+            Fatal("Not enough control points");
+        CreateRenderObject(DummyFilename, &Vector(0.0f, 0.0f, 0.0f), &DefaultOrientation, 1);
+        m_model = new cModel;
+        MakeModel(m_model);
+        m_renderObject->m_model = m_model;
+    }
 }
 
 // cSpline::InitialiseObject()  (OG 0x004d0e90, 0x4b bytes; PS2 0x0021a2e0) -- base init, copy the spawn

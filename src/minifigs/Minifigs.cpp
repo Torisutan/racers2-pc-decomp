@@ -1060,8 +1060,7 @@ void cLegoMiniFig::ModeInitBuilder()
     am->SetManualParameters(1, 1.0f, 1.0f, 0.0f);
     am->SetManualBlend(0.0f);
 
-    Vector v(0.0f, 0.0f, 0.0f);
-    skeleton->SetPosition(v);
+    skeleton->SetPosition(Vector(0.0f, 0.0f, 0.0f));
     PositionFigHead();
 
     _unk148 = 0;
@@ -1077,14 +1076,8 @@ void cLegoMiniFig::ModeInitBuilder()
     lookTimer = 0.0f;
     lookTime = 1.3f;
 
-    float r1 = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
-    float r2 = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
-    cLegoSkeleton *sk = skeleton;
-    v.x = r2 * 0.5f - 0.25f;
-    v.y = r1 * 0.3f - 0.25f;
-    v.z = 1.0f;
-    sk->m_headTarget = v;
-    sk->m_headBlend = 1.0f;
+    skeleton->SetHeadTarget(Vector(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.5f) - 0.25f,
+                                   cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.3f) - 0.25f, 1.0f));
     cCollisionSystem::DisableCollisions(skeleton->m_collObj);
 }
 
@@ -1098,6 +1091,46 @@ void cLegoMiniFig::ModeCarBuilder(float dt)
     pos += Vector(0.0f, 0.16f, -0.1f);
     skeleton->SetPosition(pos);
     PositionFigHead();
+}
+
+// cLegoMiniFig::ModeInitOnFoot()  (OG 0x00450500, 0x214; PS2 0x00290300) -- thrown out of the car: stand on the car's
+// roof, face the way the car does, and take off straight up at rest otherwise.
+void cLegoMiniFig::ModeInitOnFoot()
+{
+    mode = 2;
+    cAnimMaster *am = skeleton->m_animMaster;
+    am->m_mode = 1;
+    am->InitAnimIntoSlot("IDLE_LOOP", 0);
+    am->InitAnimIntoSlot("INAIR_LOOP", 1);
+    am->SetManualParameters(0, 1.0f, 1.0f, 0.0f);
+    am->SetManualParameters(1, 1.0f, 0.0f, 0.0f);
+    am->SetManualBlend(0.0f);
+
+    _unk11c[0] = 1;
+    _unk11c[1] = 0;
+    _unk11c[3] = 0;
+
+    Vector pos = *racer->GetPosition();
+    pos.y += 1.0f;
+    skeleton->SetPosition(pos);
+
+    Quaternion orient = *racer->GetOrientation();
+    Matrix rotation;
+    rotation = orient;
+    Vector forward;
+    rotation.GetColumn(2, forward);
+    forward.y = 0.0f;
+    if (forward.x == 0.0f && forward.z == 0.0f)
+        forward.z = 1.0f;
+    forward.Normalise();
+    skeleton->m_forwardDir = forward;
+
+    skeleton->m_skelFlags |= 0x60000;
+    Vector lift(0.0f, 20000.0f, 0.0f);
+    skeleton->SetExternalForce(lift);
+    skeleton->GetVel() = Vector(0.0f, 0.0f, 0.0f);
+    skeleton->SetMomentum(Vector(0.0f, 0.0f, 0.0f));
+    cCollisionSystem::EnableCollisions(skeleton->m_collObj);
 }
 
 // cLegoSkeleton::cLegoSkeleton(sInitSkeleton&) -- DOCUMENTED FLOOR, models no reconstructed OG body.

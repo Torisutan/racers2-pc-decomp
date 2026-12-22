@@ -1209,18 +1209,13 @@ float cAIObject::ApproxCollisionPredict(Vector &at, float radius)
     float theirs = radius * 0.5f;
     float reach = mine + theirs;
     Vector off = at;
-    Vector *pos = m_mobile->GetPosition();
-    off.x = off.x - pos->x;
-    off.y = off.y - pos->y;
-    off.z = off.z - pos->z;
+    off -= *m_mobile->GetPosition();
     if (off.x == 0.0f && off.z == 0.0f)
         return 255.0f;
     Vector vel = m_mobile->m_vel;
-    if (vel.x == 0.0f && vel.z == 0.0f)
+    if ((vel.x == 0.0f && vel.z == 0.0f) || vel.Normalise() < 1.0f)
         return 255.0f;
-    if (vel.Normalise() < 1.0f)
-        return 255.0f;
-    float along = vel.x * off.x + vel.y * off.y + vel.z * off.z;
+    float along = vel.Dot(off);
     float dist = off.Normalise();
     if (along < 0.0f)
         return 255.0f;

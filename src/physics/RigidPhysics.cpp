@@ -67,20 +67,12 @@ int cMobilePhysics::StandardPreparePhysics()
 {
     if (m_parentPhysics)
         return AttachedPreparePhysics();
-    Vector *force = &m_accumFC;
-    Vector *torque = &m_accum108;
-    float damping = PhysicsDampingConst;
-    torque->x = damping * m_angMomentum.x;
-    torque->y = damping * m_angMomentum.y;
-    torque->z = damping * m_angMomentum.z;
-    damping = PhysicsDampingConst;
-    force->x = damping * m_linMomentum.x;
-    force->y = damping * m_linMomentum.y;
-    force->z = damping * m_linMomentum.z;
-    force->y += AccelDueToGravity * m_mass;
-    if (flags & 1) {
-        *torque = Vector(0.0f, 0.0f, 0.0f);
-        *force = Vector(0.0f, 0.0f, 0.0f);
+    m_accum108.SetScaled(m_angMomentum, PhysicsDampingConst);
+    m_accumFC.SetScaled(m_linMomentum, PhysicsDampingConst);
+    m_accumFC.y += AccelDueToGravity * m_mass;
+    if (m_immobile) {
+        m_accum108 = Vector(0.0f, 0.0f, 0.0f);
+        m_accumFC = Vector(0.0f, 0.0f, 0.0f);
     }
     return 0;
 }
@@ -96,39 +88,23 @@ void cMobilePhysics::StoreCurrentInvI()
 // PC 0x004a64c0, PAL 0x002148f0.
 void cMobilePhysics::UpdateVelAndw()
 {
-    float invMass = m_invMass;
-    m_vel.x = invMass * m_linMomentum.x;
-    m_vel.y = invMass * m_linMomentum.y;
-    m_vel.z = invMass * m_linMomentum.z;
+    m_vel.SetScaled(m_linMomentum, m_invMass);
     m_angVel = m_angMomentum;
     m_angVel *= m_matD8;
 
-    float vz = m_vel.z;
-    float vy = m_vel.y;
-    float vx = m_vel.x;
-    float speedSquared = vx * vx + vy * vy + vz * vz;
-    if (MaxPhysicsSpeedSq < speedSquared) {
+    float speedSquared = m_vel.x * m_vel.x + m_vel.y * m_vel.y + m_vel.z * m_vel.z;
+    if (speedSquared > MaxPhysicsSpeedSq) {
         float factor = (float)sqrt(MaxPhysicsSpeedSq / speedSquared);
-        m_linMomentum.x *= factor;
-        m_linMomentum.y *= factor;
-        m_linMomentum.z *= factor;
-        m_vel.x *= factor;
-        m_vel.y *= factor;
-        m_vel.z *= factor;
+        m_linMomentum *= factor;
+        m_vel *= factor;
     }
-    float wz = m_angVel.z;
-    float wy = m_angVel.y;
-    float wx = m_angVel.x;
-    speedSquared = wx * wx + wy * wy + wz * wz;
+    Vector &angVel = GetAngVel();
+    speedSquared = angVel.x * angVel.x + angVel.y * angVel.y + angVel.z * angVel.z;
     if (speedSquared <= MaxPhysicsAngSpeedSq)
         return;
     float factor = (float)sqrt(MaxPhysicsAngSpeedSq / speedSquared);
-    m_angMomentum.x *= factor;
-    m_angMomentum.y *= factor;
-    m_angMomentum.z *= factor;
-    m_angVel.x *= factor;
-    m_angVel.y *= factor;
-    m_angVel.z *= factor;
+    m_angMomentum *= factor;
+    angVel *= factor;
 }
 
 // PC 0x004a67b0, PAL 0x00214b50.
@@ -137,53 +113,28 @@ int cMobilePhysics::StandardUpdatePhysics()
     if (m_parentPhysics)
         return AttachedUpdatePhysics();
     CheckIfObjectCanSleepNow();
-    unsigned control = m_owner->m_objControl;
-    if ((control & 0x10) || (control & 2) || (flags & 1))
+    if (m_owner->m_control.IsSleeping())
+        return 0;
+    if (m_immobile)
         return 0;
 
-    float dt = DeltaTime;
-    pos.x += dt * m_vel.x;
-    pos.y += dt * m_vel.y;
-    pos.z += dt * m_vel.z;
-    dt = DeltaTime;
-    m_linMomentum.x += dt * m_accumFC.x;
-    m_linMomentum.y += dt * m_accumFC.y;
-    m_linMomentum.z += dt * m_accumFC.z;
-    dt = DeltaTime;
-    m_angMomentum.x += dt * m_accum108.x;
-    m_angMomentum.y += dt * m_accum108.y;
-    m_angMomentum.z += dt * m_accum108.z;
+    pos.AddScaled(m_vel, DeltaTime);
+    m_linMomentum.AddScaled(m_accumFC, DeltaTime);
+    m_angMomentum.AddScaled(m_accum108, DeltaTime);
 
     Quaternion spin(m_angVel, 0.0f);
     spin *= quat;
-    float halfTime = DeltaTime * 0.5f;
+    spin *= DeltaTime * 0.5f;
     float halfTimeSquared = DeltaTime * DeltaTime * 0.5f;
-    spin.x *= halfTime;
-    spin.y *= halfTime;
-    spin.z *= halfTime;
-    spin.w *= halfTime;
-    float accelerationTime = m_invMass * halfTimeSquared;
-    pos.x += accelerationTime * m_accumFC.x;
-    pos.y += accelerationTime * m_accumFC.y;
-    pos.z += accelerationTime * m_accumFC.z;
+    pos.AddScaled(m_accumFC, halfTimeSquared * m_invMass);
 
     Vector angular = m_accum108;
     angular *= m_matD8;
     Quaternion spinChange(angular, 0.0f);
     spinChange *= quat;
-    float spinTime = halfTimeSquared * 0.5f;
-    spinChange.x *= spinTime;
-    spinChange.y *= spinTime;
-    spinChange.z *= spinTime;
-    spinChange.w *= spinTime;
-    quat.x += spinChange.x;
-    quat.y += spinChange.y;
-    quat.z += spinChange.z;
-    quat.w += spinChange.w;
-    quat.x += spin.x;
-    quat.y += spin.y;
-    quat.z += spin.z;
-    quat.w += spin.w;
+    spinChange *= halfTimeSquared * 0.5f;
+    quat += spinChange;
+    quat += spin;
     quat.Normalise();
     mat = quat;
     StoreCurrentInvI();
@@ -216,27 +167,16 @@ void cMobilePhysics::CheckIfObjectCanSleepNow()
 void cMobilePhysics::TryToSleep()
 {
     if (CanBePutToSleep() != 0) {
-        float vz = m_vel.z;
-        float vy = m_vel.y;
-        float vx = m_vel.x;
-        if (vx * vx + vy * vy + vz * vz <= 0.2f) {
-            float wz = m_angVel.z;
-            float wy = m_angVel.y;
-            float wx = m_angVel.x;
-            float speed = wx * wx + wy * wy + wz * wz;
+        if (m_vel.x * m_vel.x + m_vel.y * m_vel.y + m_vel.z * m_vel.z <= 0.2f) {
+            float speed = m_angVel.x * m_angVel.x + m_angVel.y * m_angVel.y + m_angVel.z * m_angVel.z;
             if (speed < 5.0f) {
                 flags |= 2;
                 return;
             }
             if (speed < 50.0f) {
-                Vector noTorque(0.0f, 0.0f, 0.0f);
-                m_angMomentum.x *= 0.7f;
-                m_angMomentum.y *= 0.7f;
-                m_angMomentum.z *= 0.7f;
-                m_angVel.x *= 0.5f;
-                m_angVel.y *= 0.5f;
-                m_angVel.z *= 0.5f;
-                m_accum108 = noTorque;
+                m_angMomentum *= 0.7f;
+                m_angVel *= 0.5f;
+                m_accum108 = Vector(0.0f, 0.0f, 0.0f);
             }
         }
     }

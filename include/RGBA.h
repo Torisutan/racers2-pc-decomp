@@ -15,6 +15,7 @@ struct cRGBA {
     cRGBA(unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha)
         : r(red), g(green), b(blue), a(alpha) {}
     cRGBA(const cBGRA &c);   // inline in BGRA.h
+    cRGBA &operator*=(float f);   // inline in BGRA.h
 };
 
 #endif // LR2_RGBA_H

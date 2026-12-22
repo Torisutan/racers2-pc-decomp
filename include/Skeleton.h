@@ -45,8 +45,8 @@ struct sSkeletonData {
 // @88@__dt__9cSkeletonFv on PS2; the PC build folds it onto the base's.)
 struct cSkeleton : cGeneralMobileFadable {
     // slots 11/12 -> the `@88@` thunks 0x00493420 / 0x00493430, attested by LR2.MAP as
-    // @88@UpdatePhysics__9cSkeletonFv / @88@PreparePhysics__9cSkeletonFv. Declared-only: the real bodies
-    // are not reconstructed and each thunk's jmp operand is a masked reloc.
+    // @88@UpdatePhysics__9cSkeletonFv / @88@PreparePhysics__9cSkeletonFv (bodies 0x004c24e0 / 0x004c26c0);
+    // each thunk's jmp operand is a masked reloc.
     virtual int UpdatePhysics();        // slot 11 -> @88@ thunk 0x00493420
     virtual int PreparePhysics();       // slot 12 -> @88@ thunk 0x00493430
     cSkeleton(sInitSkeleton &init);   // 0x004c1ee0 [declared-only ctor; masked reloc]
@@ -54,6 +54,13 @@ struct cSkeleton : cGeneralMobileFadable {
     int GetObjectSize();   // 0x004c1f40 (PS2 cSkeleton::GetObjectSize) -- return 0x2a4
     void HeadOverride(int i);   // 0x004c26e0 (thiscall)
     void SetHeadMaxViewAngle(float degrees);   // 0x004c2770
+    // [inferred] name and inline form: the target and the full blend weight are always set together, through one
+    // skeleton pointer (cLegoMiniFig::ModeInitBuilder 0x00450009, MakeTheMiniFigLookSomewhereInteresting 0x00450d9b).
+    void SetHeadTarget(const Vector &target)
+    {
+        m_headTarget = target;
+        m_headBlend = 1.0f;
+    }
     void SetExternalForce(Vector &f);   // 0x004c24b0  store f @+0x288 + set flag bit 0x20000 @+0x18c
     // [inferred] name and inline form: cAnimMaster::UpdateObject 0x004c5340 has the code of an inlined call here
     // (written out in place, the clear gets other registers). PreRenderFunc sets the bit.
@@ -67,7 +74,7 @@ struct cSkeleton : cGeneralMobileFadable {
     int  UpdateObject(float dt);        // 0x004c1da0 (PS2 0x21f640, vtable slot 6)
     void RefreshSkeletonForNewFrame();  // 0x004c22c0 [declared-only]
     void CalculateHeadPoint(float dt);  // 0x004c2790 (PS2 0x00220330)
-    // 0x004c2b60 [declared-only] -- ORACLE-NAMED: PS2 cLegoMiniFig::PositionFigHead 0x0028f170 calls
+    // 0x004c2b60 -- ORACLE-NAMED: PS2 cLegoMiniFig::PositionFigHead 0x0028f170 calls
     // GetHeadPosAndOrient__9cSkeletonFR6VectorR10Quaternion. ADDED 27.11.2026, non-virtual: no layout change.
     void GetHeadPosAndOrient(Vector &pos, struct Quaternion &orient);
 
@@ -98,7 +105,8 @@ struct cSkeleton : cGeneralMobileFadable {
     sFileName m_skeletonFile;       // +0x204  copied from sInitSkeleton::skeletonFile by the ctor
     cRenderSkin    *m_attachment;   // +0x284  model skin updated before rendering
     Vector         m_externalForce; // +0x288  SetExternalForce
-    char           _unk294[0x2a4 - 0x294];  // +0x294
+    float          m_rootMoveTime;  // +0x294  [inferred] cleared by UpdatePhysics when the animation takes over the movement
+    Vector         m_rootMoveStart; // +0x298  [inferred] the position at that moment
 };
 
 typedef char cSkeleton_size_is_0x2a4[(sizeof(cSkeleton) == 0x2a4) ? 1 : -1];

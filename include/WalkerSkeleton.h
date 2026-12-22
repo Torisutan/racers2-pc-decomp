@@ -59,10 +59,11 @@ struct sWalkerFootsteps {
 
 
 struct cWalkerSkeleton : cSkeleton {
-    // Secondary slots 11/12 -> the `@88@` thunks. Declared-only: the real bodies are not reconstructed and
+    // Secondary slots 11/12 -> the `@88@` thunks (bodies 0x00452fc0 / 0x00452dd0);
     // each thunk's jmp operand is a masked reloc.
     virtual int UpdatePhysics();            // secondary slot 11 -> @88@ thunk 0x0043e9d0
     virtual int PreparePhysics();           // secondary slot 12 -> @88@ thunk 0x0043e9e0
+    int PreventCollisionImpulse(struct cCollisionInfo *info);   // 0x00452b30, secondary slot 13, `this` = the +0x58 subobject
     cWalkerSkeleton(sInitSkeleton &init);   // 0x00452460 (PS2 __ct__15cWalkerSkeletonFR13sInitSkeleton)
     int GetObjectSize();   // 0x004524b0 (PS2 cWalkerSkeleton::GetObjectSize) -- return 0x39c
     // 0x004524c0 (PS2 InitialiseWalkingValues__15cWalkerSkeletonFP10cLegoRaceri 0x0034afd0)
@@ -92,9 +93,9 @@ struct cWalkerSkeleton : cSkeleton {
     int            m_flag2ec;       // +0x2ec (the flag argument of InitialiseWalkingValues)
     float          _unk2f0;         // +0x2f0  float: UpdatePhysics adds DeltaTime to it and clamps it to 1 as the lerp factor
     float          _unk2f4;         // +0x2f4 (set to 1.0f by InitialiseWalkingValues)
-    int            _unk2f8;         // +0x2f8
+    float          _unk2f8;         // +0x2f8  PreventCollisionImpulse sets 0.5f (PC 0x00452da2) on a steep slope
     int            m_footstepFx;    // +0x2fc  non-zero: footstep emitters fire
-    int            _unk300;         // +0x300
+    struct cObject *_unk300;        // +0x300  PreventCollisionImpulse: the object standing under or against the walker
     sWalkerFootsteps m_footsteps;   // +0x304..+0x39b
 };
 

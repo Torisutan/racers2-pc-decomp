@@ -316,8 +316,15 @@ struct cMobilePhysics : cAtomPhysics {
     // Physics.cpp`. Recompute the derived velocity/angular-velocity after the raw vectors at
     // +0xa8/+0xb4 have been written directly. NAMED 2026-08-01.
     void UpdateVelAndw();
-    // LR2.MAP GetVel__14cMobilePhysicsFv (func,multidef): a header inline; PS2 body eturn this + 0xc0.
+    // LR2.MAP GetVel__14cMobilePhysicsFv (func,multidef): a header inline; PS2 body return this + 0xc0.
     Vector &GetVel() { return m_vel; }
+    Vector &GetAngVel() { return m_angVel; }   // [inferred]
+    // [inferred] The same pair for the force accumulator; inlined in cSkeleton::UpdatePhysics 0x004c24e0.
+    Vector &GetForce() { return m_accumFC; }
+    void SetForce(const Vector &force) { m_accumFC = force; }
+    void SetTorque(const Vector &torque) { m_accum108 = torque; }
+    void SetAngMomentum(const Vector &momentum) { m_angMomentum = momentum; }
+    void SetMomentum(const Vector &momentum) { m_linMomentum = momentum; }   // cWalkerSkeleton::UpdatePhysics 0x00452fc0
     void SetVel(const Vector &vel)   // [inferred] name; the twin of GetVel
     {
         m_linMomentum = vel;

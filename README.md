@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **42.8 %** of game code bytes `#############.................`  
-Byte-identical: **74.5 %** of game functions `######################........`
+Byte-identical: **43.6 %** of game code bytes `#############.................`  
+Byte-identical: **74.7 %** of game functions `######################........`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,375 (74.5 %) | 451,787 (42.8 %) |
+| Byte-identical with the original | 5,393 (74.7 %) | 460,976 (43.6 %) |
 | Reimplemented, accepted near-match | 110 | 29,690 |
-| Written, not yet byte-identical | 349 | 251,948 |
-| Not yet written | 1,381 | 323,201 |
+| Written, not yet byte-identical | 337 | 245,949 |
+| Not yet written | 1,375 | 320,011 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -44,9 +44,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | Source file | Functions byte-identical | Bytes byte-identical |
 |---|---:|---:|
 | `src/actorfactory/ActorFactory.cpp` | 28/28 | 100.0 % |
-| `src/ai/AISystem.cpp` | 62/71 | 48.6 % |
+| `src/ai/AISystem.cpp` | 63/71 | 52.9 % |
 | `src/ai/BergAI.cpp` | 26/26 | 100.0 % |
-| `src/ai/CarAI.cpp` | 44/57 | 27.3 % |
+| `src/ai/CarAI.cpp` | 45/57 | 32.5 % |
 | `src/ai/MechAI.cpp` | 28/28 | 100.0 % |
 | `src/anim/AnimMaster.cpp` | 26/27 | 98.5 % |
 | `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |
@@ -81,10 +81,10 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/Car.cpp` | 14/14 | 100.0 % |
 | `src/car/LegoCar.cpp` | 59/78 | 24.5 % |
 | `src/car/LegoCarBricks.cpp` | 40/44 | 75.9 % |
-| `src/car/LegoWheel.cpp` | 25/29 | 30.9 % |
-| `src/car/Wheel.cpp` | 18/20 | 38.4 % |
+| `src/car/LegoWheel.cpp` | 27/29 | 50.2 % |
+| `src/car/Wheel.cpp` | 19/20 | 56.5 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 78/80 | 70.6 % |
-| `src/characterbuilder/CharacterBuilder.cpp` | 30/33 | 65.3 % |
+| `src/characterbuilder/CharacterBuilder.cpp` | 31/34 | 68.6 % |
 | `src/checkpoint/CheckPoint.cpp` | 27/34 | 36.3 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 24/24 | 100.0 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 17/17 | 100.0 % |
@@ -191,7 +191,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/menu_items/MenuItems.cpp` | 59/61 | 92.4 % |
 | `src/messagebox/MessageBox.cpp` | 6/6 | 100.0 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 13/13 | 100.0 % |
-| `src/minifigs/Minifigs.cpp` | 67/72 | 87.8 % |
+| `src/minifigs/Minifigs.cpp` | 69/73 | 92.1 % |
 | `src/misc/Misc.cpp` | 4/4 | 100.0 % |
 | `src/models/Models.cpp` | 32/37 | 35.2 % |
 | `src/motion/ObjectMotion.cpp` | 10/12 | 17.2 % |
@@ -222,7 +222,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/patches/Patches.cpp` | 9/9 | 100.0 % |
 | `src/pause/Pause.cpp` | 21/21 | 100.0 % |
 | `src/pause/PauseMode.cpp` | 18/18 | 100.0 % |
-| `src/physics/RigidPhysics.cpp` | 47/51 | 65.1 % |
+| `src/physics/RigidPhysics.cpp` | 51/51 | 100.0 % |
 | `src/pits/ThePits.cpp` | 19/19 | 100.0 % |
 | `src/platform/CmdLine.cpp` | 2/4 | 39.9 % |
 | `src/platform/PlatformSpecificAccelerator.cpp` | 5/5 | 100.0 % |
@@ -254,8 +254,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/shadows/Shadows.cpp` | 7/11 | 14.2 % |
 | `src/shootingstars/ShootingStars.cpp` | 8/11 | 31.5 % |
 | `src/skeleton/Bone.cpp` | 4/4 | 100.0 % |
-| `src/skeleton/Skeleton.cpp` | 21/21 | 100.0 % |
-| `src/skeleton/WalkerSkeleton.cpp` | 19/22 | 38.6 % |
+| `src/skeleton/Skeleton.cpp` | 23/23 | 100.0 % |
+| `src/skeleton/WalkerSkeleton.cpp` | 22/23 | 93.7 % |
 | `src/skinprocess/SkinProcess.cpp` | 4/6 | 33.3 % |
 | `src/skybox/Skybox.cpp` | 11/11 | 100.0 % |
 | `src/snow/Snow.cpp` | 15/15 | 100.0 % |
@@ -268,7 +268,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/spinner/cSpinner.cpp` | 9/9 | 100.0 % |
 | `src/splinelinker/SplineLinker.cpp` | 13/13 | 100.0 % |
 | `src/splines/SplineDefaults.cpp` | 8/8 | 100.0 % |
-| `src/splines/Splines.cpp` | 25/27 | 48.2 % |
+| `src/splines/Splines.cpp` | 26/28 | 51.9 % |
 | `src/splineskeleton/SplineSkeleton.cpp` | 12/13 | 81.6 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 9/9 | 100.0 % |
 | `src/story/StoryControl.cpp` | 63/68 | 84.4 % |

@@ -291,7 +291,7 @@ void PickHead(int index);           // 0x0044f570  (PS2 PickHead 0x0028eb70; Get
     void SetupLegodudeFootsteps();      // 0x00450e70 (PS2 0x00290f70)
     void ModeInitCarBuilder();          // 0x004503e0 (PS2 ModeInitCarBuilder__12cLegoMiniFigFv 0x002900f0)
     void ModeCarBuilder(float dt);      // 0x004504a0 (PS2 ModeCarBuilder__12cLegoMiniFigFf)
-    void ModeInitOnFoot();              // 0x00450500 [declared-only] (PS2 ModeInitOnFoot 0x00290300)
+    void ModeInitOnFoot();              // 0x00450500 (PS2 ModeInitOnFoot 0x00290300)
     void ModeInitBuilder();             // 0x0044fec0 (PS2 ModeInitBuilder 0x0028f9d0)
     void ModeInitNoAnimation();         // 0x00450c10 (PS2 ModeInitNoAnimation 0x00290bb0) sets mode=5, DisableCollisions
     void ModeInitStanding();            // 0x00450c30 (PS2 ModeInitStanding 0x00290be0) sets mode=6, IDLE_LOOP

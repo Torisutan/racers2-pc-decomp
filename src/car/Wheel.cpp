@@ -262,8 +262,8 @@ void cWheel::GetWheelDirection(Quaternion &direction, int relative)
 // PC 0x004cd3e0, PAL 0x002229c0. Advance the spring travel, steer, and wheel spin.
 static inline float WheelAbs(float value)
 {
-    *(int *)&value &= 0x7fffffff;
-    return value;
+    int bits = *(int *)&value & 0x7fffffff;
+    return *(float *)&bits;
 }
 
 void cWheel::MoveTheWheel(float length, float roadTorque)
@@ -273,44 +273,41 @@ void cWheel::MoveTheWheel(float length, float roadTorque)
     cCar *car = GetpCar();
     if (car)
         brake = car->GetBrakeTorqueMagnitude(m_brakeTorqueScale);
+    brake = brake + WheelAbs(m_f260) + 100.0f;
     float speed = m_f260;
-    brake = brake + WheelAbs(speed) + 100.0f;
     if (speed < 0.0f)
         brake = -brake;
 
     float frictionTorque = roadTorque - brake;
     if (car)
         engine = -car->GetEngineTorque(m_engineTorqueScale, speed);
-    speed = m_f260 + cMobilePhysics::DeltaTime * m_invWheelInertia * engine;
-    m_f260 = speed;
-    float spin = speed + cMobilePhysics::DeltaTime * m_invWheelInertia * frictionTorque;
-    if (speed >= 0.001f && spin < 0.001f)
+    float driven = m_f260 + cMobilePhysics::DeltaTime * m_invWheelInertia * engine;
+    m_f260 = driven;
+    float spin = driven + cMobilePhysics::DeltaTime * m_invWheelInertia * frictionTorque;
+    if (driven >= 0.001f && spin < 0.001f)
         spin = -0.001f;
-    if (speed <= -0.001f && spin > -0.001f)
+    if (driven <= -0.001f && spin > -0.001f)
         spin = 0.001f;
     m_f260 = spin;
 
-    float angle = m_wheelAngle + spin * cMobilePhysics::DeltaTime;
-    m_wheelAngle = angle;
-    if (angle > PI + PI)
-        m_wheelAngle = angle - (PI + PI);
+    m_wheelAngle += spin * cMobilePhysics::DeltaTime;
+    if (m_wheelAngle > PI + PI)
+        m_wheelAngle -= PI + PI;
     if (m_wheelAngle < 0.0f)
         m_wheelAngle += PI + PI;
-    angle = m_wheelAngle;
+    float angle = m_wheelAngle;
     if (m_i238 & 0x50)
-        angle = PI + PI - angle;
+        angle = PI + PI - m_wheelAngle;
 
     m_suspensionLength += (length - m_suspensionLength) * 0.125f;
     float displacement = -(m_suspensionLength - m_radius);
     Vector offset = m_suspensionAxis;
-    offset.x *= displacement;
-    offset.y *= displacement;
-    offset.z *= displacement;
+    offset *= displacement;
     offset += m_wheelOffset;
     m_relPos = offset;
 
-    float halfAngle = angle * 0.5f;
-    Quaternion roll(Vector((float)sin(halfAngle), 0.0f, 0.0f), (float)cos(halfAngle));
+    angle *= 0.5f;
+    Quaternion roll(Vector((float)sin(angle), 0.0f, 0.0f), (float)cos(angle));
     Quaternion direction;
     GetWheelDirection(direction, 1);
     direction *= roll;

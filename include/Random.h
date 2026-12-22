@@ -78,6 +78,18 @@ struct cRandomWrapper {
         b.u = (r.m_mask & r.m_state) | r.m_biasBits;
         return b.f - 1.0f;
     }
+    // [inferred] The draw behind the race's decisions: the FIRST full stream (a0), always 0 while m_randomEnabled is
+    // clear. Inlined at both draws of cCarAIObject::ExaminePerception 0x004577b0.
+    float GetCriticalRandFloat()
+    {
+        if (m_randomEnabled == 0)
+            return 0.0f;
+        cRandqfloat &r = a0;
+        r.m_state = r.m_mult * r.m_state + r.m_inc;
+        union { unsigned int u; float f; } b;
+        b.u = (r.m_mask & r.m_state) | r.m_biasBits;
+        return b.f - 1.0f;
+    }
     // [inferred] overload: 0 up to `scale`; inlined in cWaterSheet::Drop 0x004f7690.
     float GetNonCriticalRandFloat(float scale) { return a1.GetScaledRand(scale); }
 };
