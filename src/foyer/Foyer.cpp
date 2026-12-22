@@ -743,10 +743,7 @@ void cFoyerManager::SetChallengePositions(int mode)
             character->SetPosition(Hidden);
         }
 
-        unsigned int want = (sel[i * 2 + 1] == 0);
-        unsigned int *f = &trigger->m_objControl;
-        if (((*f >> 2) & 1) != want)
-            *f = (*f & 0xfffffffb) | ((want & 1) << 2);
+        trigger->m_control.SetSleepingUpdate(sel[i * 2 + 1] == 0);
     }
 
     if (mode == 1
