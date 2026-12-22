@@ -380,6 +380,8 @@ struct scOBox {
     // Separating-axis test against `box` (PS2 0x0034ecf0). Fills the 15 candidate axes and their
     // overlaps; returns 0 at the first separating axis. Return type unattested (MAP gives params only).
     int Overlap(const scOBox &box, Vector &offset, Vector *axes, float *overlaps) const; // OG 0x00505ae0
+    // LR2.MAP FindMinBoxOverlap__6scOBoxCFRC6scOBoxR6VectorR6VectorRfRi (PS2 0x0034f7a0); parameter names [inferred].
+    int FindMinBoxOverlap(const scOBox &box, Vector &offset, Vector &axis, float &depth, int &axisIndex) const; // OG 0x00506580
 };
 
 struct cCollisionShell {

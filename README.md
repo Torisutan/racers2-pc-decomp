@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **65.2 %** of game code bytes `####################..........`  
+Byte-identical: **65.0 %** of game code bytes `###################...........`  
 Byte-identical: **83.2 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,005 (83.2 %) | 689,000 (65.2 %) |
+| Byte-identical with the original | 6,005 (83.2 %) | 686,547 (65.0 %) |
 | Reimplemented, accepted near-match | 74 | 54,642 |
-| Written, not yet byte-identical | 109 | 128,721 |
+| Written, not yet byte-identical | 109 | 131,174 |
 | Not yet written | 1,027 | 184,263 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -105,7 +105,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScInterface.cpp` | 14/14 | 100.0 % |
 | `src/collision/ScInterfaceImplementation.cpp` | 17/17 | 100.0 % |
 | `src/collision/ScMesh.cpp` | 11/11 | 100.0 % |
-| `src/collision/ScOBBox.cpp` | 11/15 | 38.6 % |
+| `src/collision/ScOBBox.cpp` | 12/15 | 44.6 % |
 | `src/collision/ScPhysics.cpp` | 3/3 | 100.0 % |
 | `src/collision/ScShape.cpp` | 11/12 | 68.8 % |
 | `src/collision/ScShell.cpp` | 13/16 | 50.9 % |
@@ -257,7 +257,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/screenfades/ScreenFades.cpp` | 7/7 | 100.0 % |
 | `src/screenprint/ScreenPrint.cpp` | 10/10 | 100.0 % |
 | `src/sea/Sea.cpp` | 13/15 | 37.0 % |
-| `src/secondaries/Secondaries.cpp` | 71/76 | 77.6 % |
+| `src/secondaries/Secondaries.cpp` | 70/76 | 58.5 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 11/11 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 8/8 | 100.0 % |
 | `src/selectcar/SelectCar.cpp` | 42/42 | 100.0 % |

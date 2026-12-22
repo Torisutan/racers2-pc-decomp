@@ -259,6 +259,37 @@ int scOBox::Overlap(const scOBox &box, Vector &offset, Vector *axes, float *over
 }
 
 
+// scOBox::FindMinBoxOverlap(const scOBox&, Vector&, Vector&, float&, int&) const  (OG 0x00506580, 0x170 bytes; PS2
+// 0x0034f7a0) -- the axis of Overlap along which the boxes overlap least, made unit length and pointing against
+// `offset`, how deep, and its number. Edge pairs that are nearly parallel give no axis.
+int scOBox::FindMinBoxOverlap(const scOBox &box, Vector &offset, Vector &axis, float &depth, int &axisIndex) const
+{
+    Vector axes[15];
+    float overlaps[15];
+    if (!Overlap(box, offset, axes, overlaps))
+        return 0;
+
+    depth = 1000000.0f;
+    float minLength = 1.0f;
+    for (int i = 0; i < 15; i++) {
+        float lengthSquared = axes[i].GetLengthSquared();
+        if (lengthSquared >= 1.0e-7f) {
+            float length = (float)sqrt(lengthSquared);
+            overlaps[i] /= length;
+            if (overlaps[i] < depth) {
+                depth = overlaps[i];
+                axisIndex = i;
+                minLength = length;
+            }
+        }
+    }
+    axis = axes[axisIndex];
+    axis *= (float)(1.0f / minLength);
+    if (offset.Dot(axis) > 0.0f)
+        axis *= -1.0f;
+    return 1;
+}
+
 // scOBox::GetPmin() const  (OG 0x00506a30, 0x159 bytes; PS2 0x003504a0) -- the minimum corner of the box's
 // axis-aligned bound: the centre less the half extents projected onto each axis.
 Vector scOBox::GetPmin() const
