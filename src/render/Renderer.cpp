@@ -41,44 +41,35 @@ void cPrimitiveBuffer::AddIndicesFromFile(cFile &file, int count)
 // `width` vertex pairs, then a degenerate join, then `width` more pairs walking back, then another join.
 void cPrimitiveBuffer::SetRectangleStripIndices(int width, int height)
 {
-    int rowCount = height - 1;
-    int needed = (2 * width + 1) * rowCount;
-    int used = nextIndex - indexBase;
-    int top = 0;
-    int bot = width;
-    if (used < needed) {
-        nextIndex = indexBase + needed;
-    }
-
+    int rows = height - 1;
     unsigned short *p = indexBase;
-    int rows = rowCount >> 1;
-    if (rows > 0) {
-        int n = rows;
-        do {
-            if (width > 0) {
-                int m = width;
-                do {
-                    *p++ = (unsigned short)top++;
-                    *p++ = (unsigned short)bot++;
-                } while (--m);
-            }
-            p[0] = p[-1];
-            p++;
+    unsigned short top = 0;
+    unsigned short bottom = width;
+    int needed = (2 * width + 1) * rows;
+    int used = nextIndex - p;
+    if (used < needed)
+        nextIndex = p + needed;
 
-            int lo = bot - 1;
-            top = width + lo;
-            if (width > 0) {
-                bot = width;
-                do {
-                    *p++ = (unsigned short)lo--;
-                    *p++ = (unsigned short)top--;
-                } while (--bot);
-            }
-            p[0] = p[-1];
-            p++;
-            top++;
-            bot = width + top;
-        } while (--n);
+    // The counters are 16 bits wide on both targets (PC `add cx-reg,0ffffh`, PS2 `andi 0xffff`), and the row that walks
+    // back has its own pair. Open: retail has the operands of `low + width` the other way round in one lea.
+    int j;
+    for (int i = 0; i < rows >> 1; i++) {
+        for (j = 0; j < width; j++) {
+            *p++ = top++;
+            *p++ = bottom++;
+        }
+        *p = p[-1];
+        p++;
+        unsigned short low = bottom - 1;
+        unsigned short high = low + width;
+        for (j = 0; j < width; j++) {
+            *p++ = low--;
+            *p++ = high--;
+        }
+        *p = p[-1];
+        p++;
+        top = high + 1;
+        bottom = top + width;
     }
 }
 

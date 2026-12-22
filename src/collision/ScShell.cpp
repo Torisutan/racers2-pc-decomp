@@ -467,44 +467,6 @@ void cCollisionObject::SetupAsRay(const Vector &origin, const Vector &dir, float
     m_isRay = 1;
 }
 
-// =====================================================================================
-// cCollisionObject::GetOBox(scOBox&) const  (OG 0x004d8330, 0x12b bytes)  and
-// cCollisionObject::RayIntersect(const Vector&, const Vector&, cCollisionInfo&)  (OG 0x004d81b0,
-// 0x14b bytes). Oracle names (LR2.MAP / PS2 twins GetOBox__16cCollisionObjectCFR6scOBox @0x00229ee0
-// and RayIntersect__16cCollisionObjectFRC6VectorT1R14cCollisionInfo @0x00229c90, both scShell.cpp).
-//
-// NEITHER IS DECLARED in include/CollisionSystem.h, which is FROZEN this cycle, so both are written
-// as out-of-line members of a local declared-only view -- the established tree idiom
-// (src/control/ControlGeneric.cpp cRandSeedView::ReadSysClock, src/models/Models.cpp
-// sROCullView::Helper4a9680). No header is touched, so no other TU has to be re-gated.
-// =====================================================================================
-
-// The cCollisionObject surface these two bodies touch. EVERY OFFSET IS EVIDENCE (each one is named
-// below by the instruction that reads or writes it); NO FIELD NAME IS ATTESTED, and the offsets stop
-// short of the scPartitionerInfo record already pinned at +0x3c.
-
-// The axis-aligned pair 0x004d8330 reads out of the shell at shell+0x20 / shell+0x2c. The ROLE is
-// read off the arithmetic, which is the textbook AABB-to-OBB conversion: the two are SUMMED and
-// scaled by 0.5 to make the centre, and [+0x2c] is the MINUEND of the difference scaled by 0.5 to
-// make the half-extent -- so +0x2c is the max and +0x20 the min. Only that ROLE is inferred;
-// NEITHER NAME IS ATTESTED, and no other row in this TU touches either offset.
-struct scShellMinMaxView {
-    char   pad[0x20];
-    Vector min;                  // +0x20 -- the fadd addend and the fsub subtrahend
-    Vector max;                  // +0x2c -- the block-copied base and the fsub minuend
-};
-
-// The sub-layout 0x004d8330 writes into the caller's scOBox. include/CollisionSystem.h:165 defines
-// scOBox as a bare `float raw[15]` (with the layout evidence recorded there), so a second VIEW is
-// needed to spell the fields -- this adds no offsets of its own, it only names the ones that header
-// already documents: centre, the 3x3 row-major rotation, half-extent. 12 + 36 + 12 = 60 = 0x3c, the
-// size that header corroborates three ways.
-struct sOBoxWriteView {
-    sVec3Raw pos;                // +0x00 raw[0..2]
-    float    rot[3][3];          // +0x0c raw[3..11] -- three row-vectors, each scaled by the Matrix
-    sVec3Raw half;               // +0x30 raw[12..14]
-};
-
 // cCollisionShell::RayIntersect(const Vector&, const Vector&, cCollisionInfo&)  (OG 0x004d8190, 0x1a bytes).
 unsigned cCollisionShell::RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci)
 {
@@ -525,47 +487,18 @@ unsigned cCollisionShell::RayIntersect(const Vector &a, const Vector &b, cCollis
 // Either way nothing is redefined here: src/data/PoolConstants.cpp keeps both definitions.
 
 // cCollisionObject::GetOBox(scOBox&) const  (OG 0x004d8330, 0x12b bytes; PS2 0x00229ee0).
-// Frameless: `push ebp / mov ebp,ecx`, NO sub esp, and ONE epilogue shared by the guard -- the early
-// `jz` at 0x004d8338 lands on the `pop ebp` at 0x004d8457, ONE BYTE before `ret 4` at 0x004d8458, so the null check
-// must be a single-return shape; a second `return` in the middle of the body splits the epilogue and
-// cannot byte-match.
+// The shell's own axis-aligned box as an oriented box, taken out to the world: the centre is turned and moved, the three
+// axes are only turned. Open: retail adds the y and z of `low` and of the position the other way round (operand order).
 void cCollisionObject::GetOBox(scOBox &box) const
 {
-    const scShellMinMaxView *sh = (const scShellMinMaxView *)m_shell;
-    if (sh == 0)
-        return;
-    sOBoxWriteView *ob = (sOBoxWriteView *)&box;
-    const sVec3Raw *mn = (const sVec3Raw *)&sh->min;
-    sVec3Raw &ce = ob->pos;
-    ce = *(const sVec3Raw *)&sh->max;
-    ce.x = mn->x + ce.x;
-    ce.y = mn->y + ce.y;
-    ce.z = sh->min.z + ce.z;
-    ce.x = ce.x * 0.5f;
-    ce.y = ce.y * 0.5f;
-    ce.z = ce.z * 0.5f;
-    sVec3Raw *hf = &ob->half;
-    *hf = *(const sVec3Raw *)&sh->max;
-    hf->x = hf->x - mn->x;
-    hf->y = hf->y - mn->y;
-    hf->z = hf->z - mn->z;
-    hf->x = hf->x * 0.5f;
-    hf->y = hf->y * 0.5f;
-    hf->z = hf->z * 0.5f;
-    float (*basis)[3] = (float (*)[3])ob->rot;
-    for (unsigned row = 0; row < 3; ++row)
-        for (unsigned col = 0; col < 3; ++col)
-            if (row == col)
-                basis[row][col] = 1.0f;
-            else
-                basis[row][col] = 0.0f;
-    (*(Vector *)&ob->pos) *= m_physics.mat;
-    ce.x = ce.x + m_physics.pos.x;
-    ce.y = ce.y + m_physics.pos.y;
-    ce.z = ce.z + m_physics.pos.z;
-    (*(Vector *)&ob->rot[0][0]) *= m_physics.mat;
-    (*(Vector *)&ob->rot[1][0]) *= m_physics.mat;
-    (*(Vector *)&ob->rot[2][0]) *= m_physics.mat;
+    if (m_shell != 0) {
+        box.SetCorners(m_shell->m_bound.min, m_shell->m_bound.max);
+        box.m_centre *= m_physics.mat;
+        box.m_centre += m_physics.pos;
+        box.m_axis[0] *= m_physics.mat;
+        box.m_axis[1] *= m_physics.mat;
+        box.m_axis[2] *= m_physics.mat;
+    }
 }
 
 // [inferred] A point from the frame of `p` out to the world.
