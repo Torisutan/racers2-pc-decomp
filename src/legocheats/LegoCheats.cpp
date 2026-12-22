@@ -98,37 +98,44 @@ void cLegoCheatDetector::CheckForCheatsActivated()
     float now = GetCurrentTimeInSeconds();
     for (int c = 0; c < 16; c++) {
         const sCheatCodeRec *first = m_ranges[c].start;
-        if (first == 0)
-            continue;
-        const sCheatCodeRec *rec = m_ranges[c].end - 1;
-        float last = now;
-        int idx = tail;
-        int repeat = 0;
-        int left = rec->count;
-        for (;;) {
-            const sCheatButtonRec &press = ring[idx];
-            if (press.button != rec->button || press.player != rec->player)
-                break;
-            float t = press.time;
-            if (now - t > 10.0f)
-                break;
-            if (last - t > (repeat ? 0.3f : 2.0f))
-                break;
-            last = t;
-            if (--left > 0) {
-                repeat = 1;
-            } else {
-                if (--rec < first) {
-                    ActivateCheat(c);
-                    return;
+        if (first != 0) {
+            const sCheatCodeRec *rec = m_ranges[c].end - 1;
+            int idx = tail;
+            int repeat = 0;
+            float last = now;
+            int left = rec->count;
+            int found = 0;
+            while (1) {
+                const sCheatButtonRec &press = ring[idx];
+                if (press.button != rec->button || press.player != rec->player)
+                    break;
+                float t = press.time;
+                if (now - t > 10.0f)
+                    break;
+                if (last - t > (repeat ? 0.3f : 2.0f))
+                    break;
+                last = t;
+                if (--left <= 0) {
+                    rec--;
+                    if (rec < first) {
+                        found = 1;
+                        break;
+                    }
+                    left = rec->count;
+                    repeat = 0;
+                } else {
+                    repeat = 1;
                 }
-                left = rec->count;
-                repeat = 0;
+                if (idx == head)
+                    break;
+                idx--;
+                if (idx < 0)
+                    idx = 19;
             }
-            if (idx == head)
-                break;
-            if (--idx < 0)
-                idx = 19;
+            if (found) {
+                ActivateCheat(c);
+                return;
+            }
         }
     }
 }

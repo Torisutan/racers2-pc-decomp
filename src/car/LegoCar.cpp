@@ -1689,30 +1689,20 @@ struct sMaterialName { char _pad[0x4c]; char name[1]; };
 // string literal; the comparison that follows is an INLINED strcmp, not a call.
 void cLegoCar::ManageTextureAnimation(int on, cRenderObject *obj)
 {
+    int count = obj->m_model->m_detailCount;
     cModel *grp = obj->m_model;
-    int   count = grp->m_detailCount;
-    int   i = 0;
-    // A char[7] INITIALIZER, not seven element assignments. MSVC copies a 7-byte string literal as
-    // dword + word + byte straight out of .rdata (`mov eax,[0x542ae4]` / `mov ax,[0x542ae8]` /
-    // `mov al,[0x542aea]`), which is exactly what the OG does and what made 18n misread this as a
-    // "descriptor". Assigning the characters one at a time gives seven byte stores instead.
-    char  want[7] = "TRACKS";
+    char want[7] = "TRACKS";
 
-    if (count <= 0)
-        return;
-
-    do {
+    for (int i = 0; i < count; i++) {
         cDetailLevel *entry = &grp->m_detailLevels[i];
-        int   n     = entry->groupCount;
+        int n = entry->groupCount;
         cRenderGroup *elem = entry->groups;
 
         while (n > 0) {
             sMaterialName *m = (sMaterialName *)gpRenderer->GetMaterial((short)elem->f4);
             if (m != 0 && strcmp(m->name, want) == 0) {
                 if (on == 1) {
-                    // The null-guarded upcast IS the explicit cast: VC6 emits a null test for an explicit
-                    // MI base conversion even of `this` (MEASURED 2026-12-10, identical to the old
-                    // hand-written `self ? self + 0x58 : 0`). An implicit inherited call does not.
+                    // The explicit cast keeps VC6's null test on the base conversion, as in retail.
                     gTheGameManager.AddToTankTrackAnimator(
                         obj,
                         (cMobilePhysics *)this,
@@ -1725,9 +1715,7 @@ void cLegoCar::ManageTextureAnimation(int on, cRenderObject *obj)
             n--;
             elem++;
         }
-
-        i++;
-    } while (i < count);
+    }
 }
 
 // The global tick counter. ONE writer, 0x004e6823 in the DirectInput update path, which reads it,

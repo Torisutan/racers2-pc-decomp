@@ -41,9 +41,6 @@
   },
   "src/timing/Timing.cpp": {
    "ASM": 3
-  },
-  "src/weapons/WeaponBloodhound.cpp": {
-   "RAWCAST": 1
   }
  },
  "note": "ratchet baseline for tools/audit_no_asm_raw.py - counts may only go DOWN"

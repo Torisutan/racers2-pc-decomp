@@ -257,15 +257,13 @@ void sStoryData::SetDefaultValues()
     int i;
     for (i = 0; i < m_numCharacters; i++)
         SetPlayerName(gpGameData->m_names[i], i);
-    // FLOOR (reg-alloc, ~88% skeleton): the OG borrows its persistent zero-register (EBP) as the store
-    // base here (mov ebp,eax; add eax,0x10; store [ebp+n]) and materialises 3 more zeroed registers for
-    // the 16-byte clear; the vendored VC6 keeps one zero reg and stores indexed off the walking pointer.
-    // Semantically identical; not source-controllable. Everything else in this function byte-matches.
     for (i = 0; i < m_numCharacters; i++) {
-        m_characters[i].head = 0;
-        m_characters[i].face = 0;
-        m_characters[i].torso = 0;
-        m_characters[i].legs = 0;
+        sCharacter character;
+        character.head = 0;
+        character.face = 0;
+        character.torso = 0;
+        character.legs = 0;
+        m_characters[i] = character;
     }
     for (i = 0; i < m_numCharacters; i++)
         m_characterIds[i] = 1;

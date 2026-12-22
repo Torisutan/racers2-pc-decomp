@@ -688,16 +688,33 @@ def _va_index(lines: list[str]):
     return ent
 
 
+def _extract_va_range_linear_index(lines: list[str], va: int, size: int) -> list:
+    """The indexed slice of the whole-exe listing, exactly as the sweep decoded it."""
+    import bisect
+    _, _, parsed, order, addrs = _va_index(lines)
+    lo, hi = bisect.bisect_left(addrs, va), bisect.bisect_left(addrs, va + size)
+    return [(parsed[i][0], parsed[i][1].replace(" ", "").lower(), parsed[i][2])
+            for i in sorted(order[lo:hi])]
+
+
+_REDECODED: dict = {}
+
+
+def redecode_va_range(va: int, size: int) -> list:
+    """extract_va_range's result for one retail function, decoded from its own start address."""
+    key = (va, size)
+    if key not in _REDECODED:
+        import og_reslice
+        _REDECODED[key] = _extract_va_range_linear(og_reslice.reslice(va, size), va, size)
+    return list(_REDECODED[key])
+
+
 def extract_va_range(lines: list[str], va: int, size: int) -> list:
     """Returns (addr, hex_bytes, text) per instruction in [va, va+size)."""
     if len(lines) < _VA_INDEX_MIN_LINES:
         out = _extract_va_range_linear(lines, va, size)
     else:
-        import bisect
-        _, _, parsed, order, addrs = _va_index(lines)
-        lo, hi = bisect.bisect_left(addrs, va), bisect.bisect_left(addrs, va + size)
-        out = [(parsed[i][0], parsed[i][1].replace(" ", "").lower(), parsed[i][2])
-               for i in sorted(order[lo:hi])]
+        out = _extract_va_range_linear_index(lines, va, size)
     if not out:
         fail(f"no instructions found in OG range 0x{va:x}..0x{va + size:x}")
     # SLICE-DESYNC GUARD (added 2026-07-29, mass-pivot iteration 71). The whole-exe disassembly is a LINEAR
@@ -707,6 +724,10 @@ def extract_va_range(lines: list[str], va: int, size: int) -> list:
     # This cost a full misdiagnosis on cCarBuilderManager::End 0x00468e30, where the sweep ate `push ebx;
     # push esi` and a genuinely BYTE-IDENTICAL function was reported as a 94% FAIL with two phantom pushes.
     # A correct slice ALWAYS begins exactly at va, so say so loudly instead of producing a wrong verdict.
+    # REDECODE (22.12.2026): such a slice is decoded again from va itself (og_reslice.py: the same bytes, the same
+    # dumpbin), so the function is really compared instead of being warned about. tools/selftest_va_index.py checks it.
+    if out[0][0] != va and len(lines) >= _VA_INDEX_MIN_LINES:
+        return redecode_va_range(va, size)
     if out[0][0] != va:
         sys.stderr.write(
             f"WARNING: OG SLICE DESYNC -- requested 0x{va:x} but the cached linear-sweep disassembly's "

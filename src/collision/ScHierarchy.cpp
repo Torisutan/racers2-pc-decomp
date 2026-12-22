@@ -140,46 +140,32 @@ int scChilds::Read(int base)
 // locals at [ebp-4]/[ebp-8]) which /O2 alone cannot produce -- the same conclusion as the sibling
 // cCollisionShell::Write 0x004fab00, whose row pins /Oy- for the same reason.
 //
-// NOT BYTE-MATCHED -- see the row's match note. The OG wraps BOTH halves of every one of the three copies
-// with a zero-guard (`e3 02` JECXZ between `shr ecx,2` and `rep movsd`, `74 02` JZ between `and ecx,3` and
-// `rep movsb`); the vendored toolchain emits the guard-free expansion of a variable-length memcpy at every
-// optimisation level, backend and spelling tried, so the strict skeleton cannot align. Banked as the
-// functional-equivalence floor, in the same class as its measured siblings 0x004fad40 / 0x004facd0 /
-// 0x004fab80 / 0x004fab00.
-
-// cCollisionShell::Write is declared `void` on the cCollisionShell spine (include/CollisionSystem.h:194),
-// but this caller CONSUMES its return -- the OG stores EAX after the call as the new cursor, and the
-// callee ends in a TAIL call to scChilds::Write, which returns the advanced cursor. Rather than edit the
-// spine (a shared header, 1 TU family re-gate) for one call site, this TU reaches the same address through
-// a cast-only declared-only view with the return type this call site needs -- the idiom scFileWrite.cpp
-// (scChildsWriteView) and ScShell.cpp (scShapeDelView) already use. A cast-only view adds no symbol and no
-// layout. TODO(coordinator): the spine's `void` on cCollisionShell::Write is arguable -- its own body
-// returns scChilds::Write's cursor.
-
+// The three copies are fmemcpy (FMemcpy.h, the jecxz-guarded rep movs helper). As on PS2, the last block's size
+// variable is reused as the out parameter of each shell's Write.
 char *scChilds::Write(char *buf, int &total, int mode)
 {
-    char *cur = buf;                      // the early-out path hands the INCOMING buffer back
-    if (m_numShells != 0) {
-        int size = m_numPhysics * sizeof(scPhysics);  // physics records, stride 0x30
-        fmemcpy(cur, m_physics, size);
-        cur = buf + size;
-        total += size;
+    char *cur = buf;
+    if (m_numShells == 0)
+        return cur;
 
-        size = m_numPhysics * sizeof(int);        // index array, stride 4
-        fmemcpy(cur, m_index, size);
-        cur += size;
-        total += size;
+    int size = m_numPhysics * sizeof(scPhysics);
+    fmemcpy(cur, m_physics, size);
+    cur += size;
+    total += size;
 
-        size = m_numShells * sizeof(cCollisionShell *);   // the shell pointer array itself
-        fmemcpy(cur, m_shells, size);
-        cur += size;
-        total += size;
+    size = m_numPhysics * sizeof(int);
+    fmemcpy(cur, m_index, size);
+    cur += size;
+    total += size;
 
-        for (int i = 0; i < m_numShells; i++) {
-            int made;
-            cur = m_shells[i]->Write(cur, made, mode);
-            total += made;
-        }
+    size = m_numShells * sizeof(cCollisionShell *);
+    fmemcpy(cur, m_shells, size);
+    cur += size;
+    total += size;
+
+    for (int i = 0; i < m_numShells; i++) {
+        cur = m_shells[i]->Write(cur, size, mode);
+        total += size;
     }
     return cur;
 }

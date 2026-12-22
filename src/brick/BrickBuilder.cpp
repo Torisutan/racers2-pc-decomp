@@ -874,34 +874,24 @@ void cBrickManager::FlagCoveredBricks(int a, int b, const sBCDGridVector &g, int
 {
     int delta = add != 0 ? 1 : -1;
 
-    // Both AABBs are function-scope locals. Which one lands in the higher frame slot is MSVC's choice and
-    // did NOT follow declaration order here: the OG puts this brick's bounds at [esp+44] and the candidate's
-    // lower, while both orderings tried put ours the other way round. Left in the order that reads best.
     sBrickBounds mine;
     sBrickBounds other;
     GetBrickBounds(a, b, g, mine);
 
     cLegoBrickObject **p = brickList;
-    int i = 0;
-    if (0 < brickListCount) {
-        sBCDGridVector *gp = brickGrid;
-        do {
-            if (i != currentBrickIndex) {
-                cLegoBrickObject *br = *p;
-                if (((unsigned char)br->m_stateFlags & 0x10) != 0) {
-                    int u = br->m_uniqueId;
-                    int v = br->m_rotation;
-                    GetBrickBounds(u, v, *gp, other);
-                    if (other.minX <= mine.maxX && mine.minX <= other.maxX
-                        && other.minZ <= mine.maxZ && mine.minZ <= other.maxZ
-                        && BricksCoincideInXZ(a, b, g, u, v, *gp) != 0)
-                        br->m_coveredCount = br->m_coveredCount + delta;
-                }
+    for (int i = 0; i < brickListCount; i++, p++) {
+        if (i != currentBrickIndex) {
+            cLegoBrickObject *br = *p;
+            if (br->m_stateFlags & 0x10) {
+                int u = br->m_uniqueId;
+                int v = br->m_rotation;
+                GetBrickBounds(u, v, brickGrid[i], other);
+                if (other.minX <= mine.maxX && other.maxX >= mine.minX
+                    && other.minZ <= mine.maxZ && other.maxZ >= mine.minZ
+                    && BricksCoincideInXZ(a, b, g, u, v, brickGrid[i]) != 0)
+                    br->m_coveredCount += delta;
             }
-            gp++;
-            p++;
-            i++;
-        } while (i < brickListCount);
+        }
     }
 }
 

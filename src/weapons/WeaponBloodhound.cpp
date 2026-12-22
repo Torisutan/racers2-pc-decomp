@@ -39,22 +39,8 @@ sInitLegoWeapon DefaultLWBloodhoundInit = sInitGeneralMobile(   // 0x00573580
 // the first one that is not the launcher, is targettable (+0xdc==1) and is not stealthy becomes the new target
 // (+0x4cc). Bounded by two counters so it never loops past the racer count.
 //
-// REIMPLEMENTED (not blessed): behaviourally exact and BYTE-IDENTICAL for the ~37-instruction prologue+filter
-// (verified by hand: dumpbin of our obj matches the Ghidra listing 0x4827c0..0x482852 exactly). The residual is
-// a register-COLOURING cascade in the lane-scan loop: the OG keeps the outer countdown in ECX and the reloaded
-// player-count in EAX; MSVC here colours the countdown into EAX and the count into EDX (reordering `lane+=a`
-// ahead of the count read already flipped the direction reg `a` into EDX to match).
-// TOOL-VERIFIABLE SINCE 2026-10-20 -- this paragraph's earlier "CANNOT be tooling-verified" claim is
-// SUPERSEDED. The whole-exe sweep slice for this entry IS still misaligned (the switch table at 0x004827a8
-// eats the entry byte 0x83), but the sanctioned NON-SWEEP slice source now exists:
-// src/weapons/goldens/cWeaponBloodhound.CheckForTargettingChange.og.lst -- 94 insns, 0x004827c0..0x004828e7,
-// retail bytes, re-phased by nop-filling the DATA gap OUTSIDE the body. Measured against it at the pinned
-// base + "/nologo /c /O2 /Gd /Gy- /GF- /Zl": og=94 ours=90 counts-agree=no, skeleton 78.3%,
-// register-normalized 78.3%, control-flow 90.2%, FIRST DIVERGENCE = OG #43 `mov ecx,eax`. Read that pair
-// together: the register-normalized score does NOT beat the skeleton score, so the residual is NOT pure
-// register colouring -- the countdown/player-count register ROLES and the lane-scan loop SHAPE both differ.
-// No golden, no bless. Packet:
-// docs/evidence/Weapon Bloodhound.cpp/evidence-004827c0-og-lst-slice-2026-10-20.md
+// The lane scan is the PS2 for loop. The whole-exe sweep is misaligned here (switch table at 0x004827a8); the
+// matcher decodes the retail bytes again from the entry address.
 void cWeaponBloodhound::CheckForTargettingChange(int a)
 {
     int dir;
@@ -65,7 +51,7 @@ void cWeaponBloodhound::CheckForTargettingChange(int a)
         if (a == 0 && gpRaceData->m_numRacers <= 2)
             return;
     }
-    int flags = *(int *)((char *)m_target->GetEdgeControlData(0) + 4);
+    unsigned int flags = ((sEdgeControlData *)m_target->GetEdgeControlData(0))->buttonEdge;
     if (dir != 0 || (flags & 0x80))
         a = -1;
     else if ((flags & 0x100) == 0)
@@ -79,34 +65,27 @@ void cWeaponBloodhound::CheckForTargettingChange(int a)
     else
         lane = m_target->m_checkPointInfo->m_i3c;
 
-    int local_c = gpRaceData->m_numRacers;
+    int left = gpRaceData->m_numRacers;
     int cnt = gpRaceData->m_numRacers;
     do {
         lane += a;
-        int pc = gpRaceData->m_numRacers;
         if (lane < 1)
-            lane = pc;
-        else if (lane > pc)
+            lane = gpRaceData->m_numRacers;
+        else if (lane > gpRaceData->m_numRacers)
             lane = 1;
         cnt--;
-        int i = 0;
-        if (pc > 0) {
-            cLegoRacer **racers = gpRaceData->m_racers;
-            do {
-                cLegoRacer *racer = racers[i];
-                if (racer->m_checkPointInfo->m_i3c == lane) {
-                    if (racer != m_target && racer->m_cameraMode == 1
-                        && racer->IsStealthy() == 0) {
-                        m_huntTarget = racer;
-                        return;
-                    }
-                    local_c--;
-                    break;
+        for (int i = 0; i < gpRaceData->m_numRacers; i++) {
+            cLegoRacer *racer = gpRaceData->m_racers[i];
+            if (racer->m_checkPointInfo->m_i3c == lane) {
+                if (racer != m_target && racer->m_cameraMode == 1 && !racer->IsStealthy()) {
+                    m_huntTarget = racer;
+                    return;
                 }
-                i++;
-            } while (i < pc);
+                left--;
+                break;
+            }
         }
-    } while (local_c >= 0 && cnt >= 0);
+    } while (left >= 0 && cnt >= 0);
 }
 
 // cWeaponBloodhound::ActivateWeapon(cLegoRacer*)  (OG 0x00482180, 0x47 bytes; PS2 0x00322d80) — run the

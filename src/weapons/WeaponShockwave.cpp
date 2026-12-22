@@ -164,12 +164,8 @@ void cShockwaveRing::RenderDirectly(void *ctx)
     FillRingVertexBuffer(m_renderGroup->fc, seg->m_radius, seg->m_height, 1, seg->m_phase);
     float c = seg->m_halfColour;
     gpRenderer->GetMaterial(m_material)->SetLightColour(sColour(c, c, 0.0f, c));
-    Quaternion orient(Vector(0.0f, 0.0f, 0.0f), 1.0f);
-    gpRenderer->SetWorldMatrix(&orient, &seg->m_position);
-    {
-        Vector centre(0.0f, 0.0f, 0.0f);
-        gpRenderer->SetupLights(&centre, 0.0f, 0, lights);
-    }
+    gpRenderer->SetWorldMatrix(&Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), &seg->m_position);
+    gpRenderer->SetupLights(&Vector(0.0f, 0.0f, 0.0f), 0.0f, 0, lights);
     gpRenderer->ProcessAndRenderGeometry(*m_renderGroup);
 }
 
