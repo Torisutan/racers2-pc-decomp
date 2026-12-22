@@ -7023,6 +7023,7 @@
 [4633344, "src/rain/Rain.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T20:57:23", null]
 [4633344, "src/rain/Rain.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T05:06:27", null]
 [4633344, "src/rain/Rain.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T19:40:25", null]
+[4633360, "src/rain/Rain.cpp", "sp5", null, null, 93.5, 100.0, "REQUEUE", null, "2026-12-22T23:14:41", "same instruction count; operand order in the inlined random draws"]
 [4639440, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/rain/Rain.cpp:131 char *e = (char *)this;"]
 [4639440, "src/rain/Rain.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T00:23:12", null]
 [4641488, "src/rain/Rain.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/rain/Rain.cpp:33 cWorldRain::Shutdown", "2026-11-27T09:05:49", null]

@@ -64,6 +64,23 @@ void cWorldRain::SetupRainDrops()
     }
 }
 
+// cScreenRain::Regenerate(float)  (OG 0x0046b310, 0x15b; PS2 expands it in cWorldRain::Update 0x002f2400) -- start a new drop
+// on the lens: random size and place, 100 to 200 updates to live. `aspect` stretches it for the shape of the screen.
+// OPEN (93.5%): the order of a few loads and one add in the inlined random draws.
+void cScreenRain::Regenerate(float aspect)
+{
+    float size = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.01f) + 0.015f;
+    sPoint position((cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.1f) * 1.2f, (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.1f) * 1.2f);
+    overlay1->SetPosition(position);
+    overlay1->SetSize(sPoint(size, size * aspect));
+    overlay2->SetPosition(position);
+    overlay2->SetSize(sPoint(size, size * aspect));
+    life = FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 100.0f + 100.0f);
+    speed = 0;
+    age = 0;
+    targetSpeed = 0;
+}
+
 // PC 0x0046b470, PAL 0x002f0e70. Each screen drop constructs its two overlays as null.
 cWorldRain::cWorldRain(sInitRain *pInit, cCamera *cam)
     : dropPositions(0), flashOverlay(0), rainGroup(0), secondaryGroup(0)

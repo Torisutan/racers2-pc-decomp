@@ -29,6 +29,7 @@ struct cScreenRain {
     int visible;
 
     cScreenRain() : overlay1(0), overlay2(0) {}
+    void Regenerate(float aspect);   // 0x0046b310 (LR2.MAP Rain.cpp)
 };
 
 // cEffectRenderer: the ONE shared abstract base (EffectRenderer.h, vtable 0x00532a3c; default RenderDirectly
