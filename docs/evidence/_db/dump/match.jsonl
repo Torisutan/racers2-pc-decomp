@@ -12383,6 +12383,7 @@
 [5152128, "src/render/VertexBuffers.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T17:09:18", "18/18 SP5; PC vertex compiland boundary and call-site ownership evidence in VertexBufferSpine.md; PAL counterparts are platform stubs where present."]
 [5152176, "src/render/VertexBuffers.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-18T10:52:52", null]
 [5152240, "src/render/VertexBuffers.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T17:09:17", "8/8 SP5; PC vertex compiland boundary and call-site ownership evidence in VertexBufferSpine.md; PAL counterparts are platform stubs where present."]
+[5152272, "src/render/VertexBuffers.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-22T21:24:25", null]
 [5152496, "src/render/VertexBuffers.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T21:20:08", null]
 [5152544, "src/render/VertexBuffers.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-18T15:14:55", "existing VertexBuffers.cpp body (owning TU per DONE neighbour 0x4e9db0); ledger src was stale"]
 [5152576, "src/render/VertexBuffers.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-22T13:00:09", null]

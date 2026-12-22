@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x4e9e10", "claude-lead", null, "2026-12-22T21:22:38", "2026-12-22T23:52:38"]
+["hdr:PrimitiveBuffer.h", "claude-lead", null, "2026-12-22T21:23:58", "2026-12-22T23:53:58"]
+["src/render/VertexBuffers.cpp", "claude-lead", null, "2026-12-22T21:22:35", "2026-12-22T23:52:35"]

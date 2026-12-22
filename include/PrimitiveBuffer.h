@@ -55,6 +55,14 @@ struct cPrimitiveBuffer {
                         int strideBytes, int reverseWinding); // 0x00502a90
     void SetRectangleStripIndices(int width, int height);       // 0x004bdf80 (PS2 0x2f6da0) [declared-only]
     void AddIndicesFromFile(cFile &, int);                     // LR2.MAP: Renderer.cpp
+    // [inferred] The common part of cPS2Renderer::CreatePrimitiveBuffer 0x004e9e10 (0x004e9ea8..0x004e9eb5). PS2 0x226850
+    // stores the same four fields in this order in its inlined base constructor, before the cPS2PrimitiveBuffer part.
+    void Setup(ePrimitiveType type, int count, unsigned short *indices)
+    {
+        m_type = type;
+        numIndices = count;
+        indexBase = nextIndex = indices;
+    }
     // [inferred] Both are expanded in cRenderGroup::CopyWithOffset (0x004a94e7 and 0x004a94ff; 0x004a950a, which loads
     // the buffer once for both statements).
     ePrimitiveType GetType() const { return m_type; }

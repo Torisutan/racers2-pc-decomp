@@ -72,6 +72,46 @@ void cPS2VertexBuffer::SetModifiable(int value)
         m_modifiable = value;
 }
 
+// 0x004e9e10; PS2 0x226850 takes the next free entry of its own pool. On PC the indices share 512 KB storages:
+// use one with enough room, else set up a new one, then fill in the first free buffer.
+cPS2PrimitiveBuffer *cPS2Renderer::CreatePrimitiveBuffer(ePrimitiveType type, int numIndices)
+{
+    int bytes = numIndices * 2;
+    sPCBufferAllocation *storage;
+    int i;
+    for (i = 0, storage = indexStorage; i < 64; i++, storage++) {
+        if (storage->data != 0 && storage->freeBytes >= bytes)
+            break;
+    }
+    if (i == 64) {
+        for (i = 0, storage = indexStorage; i < 64; i++, storage++) {
+            if (storage->data == 0) {
+                storage->Initialise(0x80000);
+                break;
+            }
+        }
+        if (i == 64)
+            return 0;
+    }
+    char *indices;
+    storage->Reserve(bytes, &indices);
+    cPS2PrimitiveBuffer *buffer;
+    for (i = 0, buffer = indexBuffers; i < 5000; i++, buffer++) {
+        if (buffer->IsFree() == 1) {
+            buffer->Setup(type, numIndices, (unsigned short *)indices);
+            buffer->m_d3dBuffer = 0;
+            buffer->m_allocation = storage;
+            buffer->m_allocated = 1;
+            buffer->m_directAccess = 0;
+            buffer->m_directAccessEnabled = 0;
+            if (field_c7ed4 == 1)
+                buffer->CreateHardwareBuffer();
+            return buffer;
+        }
+    }
+    return 0;
+}
+
 // 0x004e9d80; PAL 0x227870 is a platform stub.
 void cPS2VertexBuffer::SetDirectAccess(int value)
 {
