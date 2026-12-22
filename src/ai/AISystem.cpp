@@ -1140,7 +1140,7 @@ void cAIObject::PerceiveEnvironment()
 
 // cAISupervisor::FindNextPoint(cAISection**, int*, const Vector&, Vector&, int, int, cGeneralMobile*)  (OG
 // 0x004b6230, 0x219; PS2 0x002c3f10) -- move (*sec, *idx) along the racing line to the node `pos` should head
-// for. Step node by node (crossing sections through AdvanceSection) for at most 100 steps. While `pos` is
+// for. Step node by node (crossing sections through AdvanceSection); only nodes that fail the direction test count to 100. While `pos` is
 // outside the last node's narrower half-width (+40) and the next node is closer, keep going; otherwise stop at
 // the first node whose direction (reversed when running backwards) points back at `pos`.
 void cAISupervisor::FindNextPoint(cAISection **sec, int *idx, const Vector &pos, Vector &dir,
@@ -1150,7 +1150,8 @@ void cAISupervisor::FindNextPoint(cAISection **sec, int *idx, const Vector &pos,
     cAISection *section = *sec;
     cAISection *lastSec;
     int lastNode;
-    for (int i = 0; i < 100; i++) {
+    int i = 0;
+    while (i < 100) {
         lastSec = section;
         lastNode = node;
         if (forwards) {
@@ -1173,27 +1174,22 @@ void cAISupervisor::FindNextPoint(cAISection **sec, int *idx, const Vector &pos,
         if (width > last.rightWidth)
             width = last.rightWidth;
         Vector off = pos;
-        off.x = off.x - last.pos.x;
-        off.y = off.y - last.pos.y;
-        off.z = off.z - last.pos.z;
-        float dist = off.z * off.z + off.y * off.y + off.x * off.x;
+        off -= last.pos;
+        float dist = off.GetLengthSquared();
         if (dist > width * width + 40.0f) {
             cAISection::sAINode &next = section->m_nodes[node];
             Vector toNext = pos;
-            toNext.x = toNext.x - next.pos.x;
-            toNext.y = toNext.y - next.pos.y;
-            toNext.z = toNext.z - next.pos.z;
-            if (toNext.z * toNext.z + toNext.y * toNext.y + toNext.x * toNext.x < dist)
+            toNext -= next.pos;
+            float nextDist = toNext.GetLengthSquared();
+            if (nextDist < dist)
                 continue;
         }
         Vector along = last.dir;
-        if (!forwards) {
-            along.x = along.x * -1.0f;
-            along.y = along.y * -1.0f;
-            along.z = along.z * -1.0f;
-        }
-        if (along.z * off.z + along.y * off.y + along.x * off.x < 0.0f)
+        if (!forwards)
+            along.SetScaled(along, -1.0f);
+        if (off.Dot(along) < 0.0f)
             break;
+        i++;
     }
     *sec = lastSec;
     *idx = lastNode;

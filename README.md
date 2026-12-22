@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **48.6 %** of game code bytes `###############...............`  
+Byte-identical: **48.8 %** of game code bytes `###############...............`  
 Byte-identical: **76.5 %** of game functions `#######################.......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,517 (76.5 %) | 513,792 (48.6 %) |
+| Byte-identical with the original | 5,520 (76.5 %) | 515,364 (48.8 %) |
 | Reimplemented, accepted near-match | 115 | 31,524 |
-| Written, not yet byte-identical | 257 | 215,115 |
+| Written, not yet byte-identical | 254 | 213,543 |
 | Not yet written | 1,326 | 296,195 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -44,7 +44,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | Source file | Functions byte-identical | Bytes byte-identical |
 |---|---:|---:|
 | `src/actorfactory/ActorFactory.cpp` | 28/28 | 100.0 % |
-| `src/ai/AISystem.cpp` | 65/71 | 60.4 % |
+| `src/ai/AISystem.cpp` | 66/71 | 66.4 % |
 | `src/ai/BergAI.cpp` | 26/26 | 100.0 % |
 | `src/ai/CarAI.cpp` | 48/57 | 41.2 % |
 | `src/ai/MechAI.cpp` | 28/28 | 100.0 % |
@@ -71,7 +71,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 4/4 | 100.0 % |
 | `src/brick/LegoBricks.cpp` | 20/21 | 82.6 % |
-| `src/builder/BuilderCommon.cpp` | 79/82 | 75.0 % |
+| `src/builder/BuilderCommon.cpp` | 80/82 | 79.2 % |
 | `src/builder/CarDisplay.cpp` | 12/12 | 100.0 % |
 | `src/camera/Camera.cpp` | 42/44 | 79.5 % |
 | `src/camera/CinematicCamera.cpp` | 23/23 | 100.0 % |
@@ -163,7 +163,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/hud/HudPositions.cpp` | 11/11 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 18/18 | 100.0 % |
 | `src/laser/Laser.cpp` | 18/18 | 100.0 % |
-| `src/leaguetracks/LeagueTracks.cpp` | 11/12 | 74.8 % |
+| `src/leaguetracks/LeagueTracks.cpp` | 12/12 | 100.0 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 33/33 | 100.0 % |
 | `src/legocheats/LegoCheats.cpp` | 13/13 | 100.0 % |
 | `src/legomechracer/LegoMechRacer.cpp` | 40/40 | 100.0 % |

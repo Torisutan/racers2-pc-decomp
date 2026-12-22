@@ -407,8 +407,9 @@ int cSecondaryManager::ChooseAIPlayers(sCharacterInfo *characters, int *cars)
     int i;
     int *generic = GenericRacerNPCs;
     int *xalax = XalaxRacerNPCs;
+    int *car = cars;
 
-    for (i = 0; i < gpRaceData->m_numRacers; i++, generic++, xalax++) {
+    for (i = 0; i < gpRaceData->m_numRacers; i++, generic++, xalax++, car++) {
         if (gpRaceData->m_players[i].m_control != 2)
             continue;
         int npc;
@@ -443,9 +444,9 @@ int cSecondaryManager::ChooseAIPlayers(sCharacterInfo *characters, int *cars)
             break;
         }
         bodyparts->GetCharacterInfo(NPCInfo[npc].name, characters[i]);
-        cars[i] = NPCInfo[npc].field_10;
-        if (cars[i] == -2)
-            cars[i] = firstCar + i % numCars;
+        *car = NPCInfo[npc].field_10;
+        if (*car == -2)
+            *car = firstCar + i % numCars;
     }
 
     if (gpRaceData->m_world == 3 && (m_cheatDetector->activeCheats & 0x200)) {

@@ -1007,21 +1007,15 @@ void cStaticOverlayManager::Build(sInitOverlayProps *init, int count)
 
     sOverlayProps props;
     for (int i = 0; i < count; i++, init++) {
-        cTextureUV uv0(init->u0, init->v0);
-        cTextureUV uv1(init->u1, init->v1);
-        cBGRA colour(init->b, init->g, init->r, init->a);
-        props.texture.m_uv[0] = uv0;
-        props.texture.m_uv[1] = uv1;
-        props.colour = colour;
+        props.colour = cBGRA(init->b, init->g, init->r, init->a);
+        props.texture.m_uv[0] = cTextureUV(init->u0, init->v0);
+        props.texture.m_uv[1] = cTextureUV(init->u1, init->v1);
         props.texture.m_handle = gpRenderer->LoadTexture(init->texName, 0, -1, 1, 1);
-        sPoint topLeft(init->left, init->top);
-        sPoint bottomRight(init->right, init->bottom);
-        sPoint tileSize(init->tileX, init->tileY);
-        props.corner[0] = topLeft;
-        props.corner[1] = bottomRight;
-        props.tileSize = tileSize;
         props.angle = init->angle;
         props.i44 = init->mode;
+        props.corner[0] = sPoint(init->left, init->top);
+        props.corner[1] = sPoint(init->right, init->bottom);
+        props.tileSize = sPoint(init->tileX, init->tileY);
         props.flags = init->flags;
 
         m_overlays[m_count] = gOverlayManager.GetOverlay(props);

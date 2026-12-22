@@ -413,8 +413,8 @@ void cRenderer::InitialiseProjectedShadows()
         m_shadowMaterial = LoadMaterial(&props, 0);
         m_shadowTexture = LoadTexture("game data\\common\\effects\\shadow\\shadow.tga", 0, -1, 1, 1);
         m_shadowGroup = new cRenderGroup;
-        m_shadowGroup->fc = CreateVertexBuffer(0xd, 0x400, 1, 1);
-        m_shadowGroup->f10 = CreatePrimitiveBuffer(PRIMITIVE_TYPE_0, 0x1686);
+        m_shadowGroup->SetVertexBuffer(CreateVertexBuffer(0xd, 0x400, 1, 1));
+        m_shadowGroup->SetPrimitiveBuffer(CreatePrimitiveBuffer(PRIMITIVE_TYPE_0, 0x1686));
         m_shadowGroup->m_flag6 = 1;
         m_shadowGroup->SetMaterial(m_shadowMaterial);
         m_shadowGroup->m_textureBlends.Clear();

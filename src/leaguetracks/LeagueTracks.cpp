@@ -128,12 +128,12 @@ void cLeagueTracks::SetTrackStrings()
 {
     int count = gpRaceData->m_numLeagueRaces;
 
-    // Whole-struct copies: the OG copies pos (x and y, integer movs) into p1, subtracts in the slot
-    // (fsubr from [esp+32]), then copies p1 into p2 before adding.
     sPoint p1 = pos;
-    p1.x = p1.x - nameWidth * 0.5f;
+    float half = nameWidth * 0.5f;
+    p1.x -= half;
     sPoint p2 = p1;
-    p2.x = lapWidth * 0.5f + p1.x;
+    half = lapWidth * 0.5f;
+    p2.x += half;
 
     // Assigned then conditionally overwritten -- the OG stores [this+0x4c] first and only replaces it
     // with -1 when [this+0x48] is zero. A ternary emits the branch the other way round.
