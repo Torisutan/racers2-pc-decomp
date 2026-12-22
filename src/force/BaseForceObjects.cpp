@@ -7,6 +7,7 @@
 #include "Object.h"   // cObject::m_objControl -- the contacted body owner's control word
 #include "MathsConstants.h"
 
+const float cPassiveForceObject::m_MaxContactDepth = 0.03f;         // 0x005368d8 (PS2 0x003878e8)
 const float cPassiveForceObject::m_MaxContactNormalSpeed = 0.3f;   // 0x005368dc (PS2 0x003878f0)
 
 // PC 0x004cdb00, PAL 0x002127e0. Lift each contact through its attachment chain.

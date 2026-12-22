@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **65.4 %** of game code bytes `####################..........`  
-Byte-identical: **83.3 %** of game functions `#########################.....`
+Byte-identical: **65.5 %** of game code bytes `####################..........`  
+Byte-identical: **83.4 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,013 (83.3 %) | 691,208 (65.4 %) |
+| Byte-identical with the original | 6,014 (83.4 %) | 692,151 (65.5 %) |
 | Reimplemented, accepted near-match | 75 | 55,447 |
-| Written, not yet byte-identical | 118 | 136,871 |
-| Not yet written | 1,009 | 173,100 |
+| Written, not yet byte-identical | 119 | 137,788 |
+| Not yet written | 1,007 | 171,240 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -136,7 +136,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/engine/EngineLinking.cpp` | 3/3 | 100.0 % |
 | `src/engine/EnsureObjectsLinked.cpp` | 3/3 | 100.0 % |
 | `src/engine/InitEngine.cpp` | 4/4 | 100.0 % |
-| `src/events/ScriptActor.cpp` | 25/25 | 100.0 % |
+| `src/events/ScriptActor.cpp` | 26/26 | 100.0 % |
 | `src/events/ScriptedEventList.cpp` | 45/48 | 84.1 % |
 | `src/events2/ScriptedEvents.cpp` | 56/56 | 100.0 % |
 | `src/explosion/ExplosionEffects.cpp` | 30/37 | 52.6 % |
@@ -149,7 +149,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/font/Font.cpp` | 6/6 | 100.0 % |
 | `src/fonts/Fonts.cpp` | 6/6 | 100.0 % |
 | `src/force/BaseForceObjects.cpp` | 11/11 | 100.0 % |
-| `src/force/ForceObjects.cpp` | 11/11 | 100.0 % |
+| `src/force/ForceObjects.cpp` | 11/12 | 38.2 % |
 | `src/force/MaterialPoint.cpp` | 9/10 | 79.4 % |
 | `src/foyer/Foyer.cpp` | 42/43 | 90.8 % |
 | `src/foyer/FoyerCtor.cpp` | 7/7 | 100.0 % |

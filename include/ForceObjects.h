@@ -20,7 +20,7 @@
 struct cForceContact : cReactiveForceObject {
     virtual int IsContact() { return 1; }   // slot 1 (0x00403920, folded)  [inferred] name
     virtual int PreparePhysics();           // slot 2  0x004fba30
-    virtual int UpdatePhysics();            // slot 3  0x004fbab0 [declared-only]
+    virtual int UpdatePhysics();            // slot 3  0x004fbab0
     Vector normal;             // +0xc0 [inferred name], whole contact normal copied by AddContacts
 };                              // 0xcc
 

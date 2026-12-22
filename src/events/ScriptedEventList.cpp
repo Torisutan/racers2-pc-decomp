@@ -781,9 +781,6 @@ void OnFootHack(cLegoRacer *racer)
 #include "ScreenFades.h"            // cEffectScreenFades (the fader's real class; m_speed @+0x14)
 #include "ScriptedEvents.h"         // cScriptedEvent (m_time, Stretch): the objects in events[]
 
-// The global replay-speed scalar the event list publishes for other systems to read.
-float g_replaySpeed572b58 = 0.0f;   // 0x00572b58
-
 // [inferred] declared-only view of cSplineLinker: this TU drives its velocity, and StartSplineLinker
 // starts/stops one of the two linkers (@+0xa1c/+0xa20).
 struct cSpline;          // opaque spline (passed straight through)
@@ -802,7 +799,7 @@ void cEventList::SetSpeed(float speed)
     m_speed = speed;
     int viewport = RaceData()->m_players[m_racer->m_playerSlot].m_viewport;
     cCinematicDirector::Instance()->SetViewportReplaySpeed(viewport, speed);
-    g_replaySpeed572b58 = speed;
+    cScriptActor::m_Speed = speed;
     for (int i = 0; i < m_numSounds; i++)
         m_sounds[i].emitter->SetPitch(speed);
     cTriggerManager::Instance()->SetFFSoundPitch(speed);

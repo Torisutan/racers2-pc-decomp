@@ -11,6 +11,7 @@
 #include "CheckPoint.h"       // cCheckPointObjectInfo::m_i3c (race position)
 #include "SplineSkeleton.h"   // cSplineSkeleton::StopMotion 0x004d65a0 (attested)
 #include "MathsConstants.h"
+#include <float.h>   // FLT_MAX
 #include "MiniFigConstants.h"
 
 // Global bodypart-manager singleton pointer (PS2 twin caches iRam0043268c into the CacheFace `this`; PC reads
@@ -21,6 +22,8 @@
 // Anim blend window in seconds (SetNextAnim) and its inverse.  [inferred] names
 const float ActorBlendTime = 0.4f;                     // 0x005331b8
 const float ActorBlendScale = 1.0f / ActorBlendTime;   // 0x00572b30
+
+float cScriptActor::m_Speed = 0.0f;   // 0x00572b58
 
 
 #include "ObjectControlWord.h"   // cObjectControl
@@ -308,6 +311,83 @@ void cScriptActor::SetFaceTexturesRequired()
 // trick (state & mask@+0x20) | bias@+0x1c reinterpreted as a float to land in [1,2).
 #include "Random.h"   // canonical cRandomWrapper / cRandqfloat (owner src/random/Random.cpp)
 
+
+// cScriptActor::Update(float)  (OG 0x0047c3d0, 0x3af; PS2 0x2ea8a0) -- one frame of a scripted actor: blend in the
+// current anim, stop the old slot and start a queued anim once the blend is over, start the actor's own anim again
+// at the end of the current one, retime both slots, run the facial expression and follow the linked mobile.
+// Expressions 8 and 9 switch between a neutral and an open face at random moments: 8 shows face 1 or 6, 9 shows
+// face 2 and, in between, 3 or 6. The locals for the random draws are [inferred]; they set the operand order.
+void cScriptActor::Update(float dt)
+{
+    cSkeleton *skeleton = m_skeleton;
+    cAnimMaster *am = skeleton->m_animMaster;
+    skeleton->m_skelFlags |= 0x4000;
+    m_anim4c += dt;
+    if (m_anim4c < ActorBlendTime) {
+        float blend = m_anim4c * ActorBlendScale;
+        float amount = m_anim54 == 1 ? blend : 1.0f - blend;
+        am->SetManualBlend(amount);
+    } else if (m_anim4c < m_anim50) {
+        am->StopAnim(m_anim54);
+        if (m_anim48 != 0) {
+            m_anim48 = 0;
+            SetNextAnim(m_queuedName, m_queuedSpeed, m_queuedDuration);
+        }
+    } else {
+        SetNextAnim(m_animName, 1.0f, FLT_MAX);
+    }
+    am->SetManualSpeed(0, m_Speed * m_animSpeed[0]);
+    am->SetManualSpeed(1, m_Speed * m_animSpeed[1]);
+
+    if (m_expression != 10) {
+        m_expr6c += dt;
+        if (m_expr6c < m_exprTime) {
+            if (m_expression == 8) {
+                if (m_expr6c > m_expr78) {
+                    m_expr74 = m_expr74 == 0;
+                    cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+                    int expression = random->GetNonCriticalRandFloat() < 0.65f ? 1 : 6;
+                    m_minifig->PickExpression(m_expr74 * expression);
+                    if (m_expr74 != 0) {
+                        float draw = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+                        m_expr78 += draw * 0.2f + 0.1f;
+                    } else {
+                        float draw = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+                        m_expr78 += draw * 0.2f + 0.05f;
+                    }
+                }
+            } else if (m_expression == 9) {
+                if (m_expr6c > m_expr78) {
+                    m_expr74 = m_expr74 == 0;
+                    cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+                    int expression = random->GetNonCriticalRandFloat() < 0.65f ? 1 : 4;
+                    m_minifig->PickExpression(m_expr74 != 0 ? 2 : expression + 2);
+                    if (m_expr74 != 0) {
+                        float draw = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+                        m_expr78 += draw * 0.2f + 0.1f;
+                    } else {
+                        float draw = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+                        m_expr78 += draw * 0.2f + 0.05f;
+                    }
+                }
+            }
+        } else {
+            m_expression = 10;
+            m_minifig->PickExpression(0);
+        }
+    }
+
+    if (m_linked != 0) {
+        const Quaternion *orientation = m_linkMobile->GetQuaternion();
+        Vector position = *(const Vector *)m_linkOffset;
+        Matrix rotation;
+        rotation = *orientation;
+        position *= rotation;
+        position += *m_linkMobile->GetPosition();
+        m_skeleton->SetPosition(position);
+        m_skeleton->SetOrientation(*orientation);
+    }
+}
 
 // cScriptActor::SetNextExpression(int, float)  (OG 0x0047c870, 0x89 bytes; PS2 0x002eafd0) -- queue the
 // actor's next facial expression: record it (@+0x68), clear the elapsed timer (@+0x6c), stash the hold time

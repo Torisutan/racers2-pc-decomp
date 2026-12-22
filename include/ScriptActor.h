@@ -18,6 +18,7 @@ struct cScriptActor {
     // cEventList::ShutDownObject's `delete[] m_actors` frees through the new[] count cookie (PC: arr-4).
     ~cScriptActor() {}
     cScriptActor();                 // 0x0047c060 (PS2 0x2ea350)
+    static float m_Speed;           // 0x00572b58  the replay speed cEventList::SetSpeed publishes (LR2.MAP m_Speed__12cScriptActor)
     cSkeleton *m_skeleton;          // +0x00  SetSkeleton; cEventList::GetActorSkeleton
     int   m_actorType;              // +0x04  factory actor id (Initialise NewActor / Shutdown DeleteActor;
                                     //        7/8 = podium actors, StartScript/SetupPodiumActor)
@@ -35,7 +36,7 @@ struct cScriptActor {
     float m_manualSpeed0;           // +0x60  SetManualSpeed(0, ..)
     float m_manualSpeed1;           // +0x64  SetManualSpeed(1, ..)
     int   m_expression;             // +0x68  SetNextExpression (Initialise 10)
-    int   m_expr6c;                 // +0x6c  SetNextExpression 0
+    float m_expr6c;                 // +0x6c  seconds the expression has been on; SetNextExpression 0
     float m_exprTime;               // +0x70  SetNextExpression t
     int   m_expr74;                 // +0x74  SetNextExpression 0
     float m_expr78;                 // +0x78
@@ -73,7 +74,7 @@ struct cScriptActor {
     // SetPosition above: LR2.MAP lists SetOrientation(const Quaternion&) 0x2eb150 between SetPosition
     // 0x2eb100 and LinkToMobile 0x2eb1b0, matching the PC 1:1, and `ret 4` fixes the single argument.
     void SetOrientation(const Quaternion &ori);   // 0x0047c970 (PS2 0x2eb150)
-    void Update(float dt);    // 0x0047c3d0 (PS2 cScriptActor::Update 0x2ea8a0) [declared-only]
+    void Update(float dt);    // 0x0047c3d0 (PS2 cScriptActor::Update 0x2ea8a0)
     void SetupPodiumActor();  // 0x0047ca00 (PS2 cScriptActor::SetupPodiumActor 0x2eb1e0)
     void SetNextExpression(int expr, float t);   // 0x0047c870 (PS2 0x002eafd0)
     void SetNextAnim(struct String24 &name, float speed, float duration);   // 0x0047c780 (PS2 0x2eae70)

@@ -58,6 +58,80 @@ int cForceContact::PreparePhysics()
     return 0;
 }
 
+// cForceContact::UpdatePhysics()  (OG 0x004fbab0, 0x395 bytes; PS2 0x002134e0) -- one contact's force for this step.
+// While the bodies touch, ask for the acceleration along the normal that cancels an approach, pushes the depth back
+// to half of m_MaxContactDepth and slows the normal speed (limited to m_MaxContactNormalSpeed). Then turn it into a
+// force and take friction against the slip direction off it: the smaller f50 of the two bodies times the force.
+// OPEN, 99.3 %: the same 283 instructions; retail spreads the three zero stores of `accel` between the copy of the
+// normal, ours come in a row. About 1000 spellings and all six back-ends give the same.  [inferred] local names
+int cForceContact::UpdatePhysics()
+{
+    if (ForceObjectIsSleeping())
+        return 0;
+    if (m_bc == 0)
+        ApplyForce(1);
+    m_bc = 0;
+
+    float depth;
+    {
+        Vector offset;
+        GetWorldPositionDiff(offset);
+        depth = normal.Dot(offset);
+    }
+    if (depth < 0.0f)
+        return 0;
+
+    Vector slip;
+    GetWorldVelocityDiff(slip);
+    float speed = slip.Dot(normal);
+    Vector normalVel = normal;
+    normalVel *= speed;
+    slip -= normalVel;
+    Vector accel(0.0f, 0.0f, 0.0f);
+
+    if (speed < m_MaxContactNormalSpeed) {
+        Vector relAccel;
+        GetWorldAccelDiff(relAccel);
+        float approach = normal.Dot(relAccel);
+        if (approach < 0.0f) {
+            accel = normal;
+            accel *= -approach;
+        }
+    }
+
+    float maxSpeed = m_MaxContactNormalSpeed;
+    {
+        float target = m_MaxContactDepth * 0.5f;
+        Vector push = normal;
+        push *= (target - depth) * -16.0f;
+        accel += push;
+    }
+    {
+        Vector push;
+        if (speed < maxSpeed) {
+            push = normalVel;
+            push *= -7.0f;
+        } else {
+            push = normal;
+            push *= maxSpeed * -7.0f;
+        }
+        accel += push;
+    }
+    GetWorldForceToProduceAccelerationInDirection(m_force, accel, normal);
+
+    float other = pts[1].m_body->f50;
+    float friction = pts[0].m_body->f50;
+    if (other < friction)
+        friction = other;
+    float slipSquared = slip.GetLengthSquared();
+    if (slipSquared >= 0.001f) {
+        slip *= friction * (float)sqrt(m_force.GetLengthSquared() / slipSquared);
+        m_force -= slip;
+    }
+    ApplyForce(0);
+    return 0;
+}
+
 // cContactForceController::PreparePhysics()  (OG 0x004fbf50, 0x37 bytes; PS2 0x002139e0)
 int cContactForceController::PreparePhysics()
 {
