@@ -1,11 +1,17 @@
 {
  "counts": {
+  "src/bonusgame/SandyBonusGame.cpp": {
+   "OFFSET": 2
+  },
   "src/car/LegoCar.cpp": {
    "OFFSET": 2,
    "RAWCAST": 1
   },
   "src/dinput/DInputFormat.cpp": {
    "ASM": 10
+  },
+  "src/effects/FlameTrail.cpp": {
+   "RAWCAST": 2
   },
   "src/events2/ScriptedEvents.cpp": {
    "OFFSET": 1

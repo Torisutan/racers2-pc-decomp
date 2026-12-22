@@ -20,7 +20,7 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-21 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **46.1 %** of game code bytes `##############................`  
 Byte-identical: **75.6 %** of game functions `#######################.......`
@@ -36,8 +36,8 @@ Byte-identical: **75.6 %** of game functions `#######################.......`
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 20 / 0 / 17
-- PS2 functions paired with their PC counterpart: 3,434 of 5,646 (60.8 %)
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 20 / 0 / 19
+- PS2 functions paired with their PC counterpart: 3,433
 
 <details><summary>Per source file</summary>
 
