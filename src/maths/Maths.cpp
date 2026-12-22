@@ -117,25 +117,25 @@ Quaternion &Quaternion::operator*=(const Quaternion &q)
 // PC 0x004a4d30, PAL 0x002e39f0.
 Matrix &Matrix::operator=(const Quaternion &q)
 {
-    float oneMinusXX = 1.0f - q.x * q.x * 2.0f;
+    float xx = q.x * q.x * 2.0f;
     float yy = q.y * q.y * 2.0f;
     float zz = q.z * q.z * 2.0f;
     float w2 = q.w * 2.0f;
-    float xy = q.x * q.y * 2.0f;
-    float xz = q.x * q.z * 2.0f;
-    float yz = q.y * q.z * 2.0f;
     float wx = w2 * q.x;
     float wy = w2 * q.y;
     float wz = w2 * q.z;
+    float xy = q.x * q.y * 2.0f;
+    float xz = q.x * q.z * 2.0f;
+    float yz = q.y * q.z * 2.0f;
     m[0] = 1.0f - yy - zz;
     m[1] = xy - wz;
     m[2] = xz + wy;
     m[3] = xy + wz;
-    m[4] = oneMinusXX - zz;
+    m[4] = 1.0f - xx - zz;
     m[5] = yz - wx;
     m[6] = xz - wy;
     m[7] = yz + wx;
-    m[8] = oneMinusXX - yy;
+    m[8] = 1.0f - xx - yy;
     return *this;
 }
 
@@ -187,19 +187,14 @@ Quaternion &Quaternion::operator=(const Matrix &matrix)
 void Quaternion::LinearInterpolatation(const Quaternion &from, const Quaternion &to, float t)
 {
     Quaternion end = to;
-    if (end.w * from.w + end.x * from.x + end.y * from.y + end.z * from.z < 0.0f) {
+    if (end.Dot(from) + end.w * from.w < 0.0f) {
         end.x *= -1.0f;
         end.y *= -1.0f;
         end.z *= -1.0f;
         end.w *= -1.0f;
     }
-
-    Vector axis;
-    axis.LinearInterpolation(Vector(from.x, from.y, from.z), Vector(end.x, end.y, end.z), t);
-    x = axis.x;
-    y = axis.y;
-    z = axis.z;
-    w = t * from.w + (1.0f - t) * end.w;
+    Vector::LinearInterpolation(from, end, t);
+    w = (1.0f - t) * end.w + t * from.w;
     Normalise();
 }
 

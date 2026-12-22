@@ -523,42 +523,35 @@ void cObjectControl::AdjustStateForGame()
 // object with a parent (+0x40) whose order (+0x04) is <= its own is preceded by that parent: skip if the
 // parent is already earlier in the list, otherwise find it later and swap it to just before the child
 // (re-examining that slot); error if missing ("failed to find the parent object in the list!" @0x00549a04). Then clear the
-// cache flag. Confirmed name (PS2 body + string). goto-structured to match the OG branch spine.
-// REIMPLEMENTED FLOOR: behaviorally exact, but the OG keeps a parallel element-index + byte-offset induction
-// pair live across 5 callee-saved regs, which MSVC won't reproduce from index-based source (reg-alloc floor).
+// cache flag. Confirmed name (PS2 body + string). Counted loops with a found flag, as in the PS2 twin.
 void cObjectList::EnsureHeirarchyOrder()
 {
-    int i = 0;
-    if ((int)cObjectList::NumOfWorldObjects <= 0) {
-        cObjectList::PhysicalAndCollidablesValid = 0;
-        return;
-    }
-    do {
-        cObject *obj = cObjectList::MainpObjectList[i];
+    for (int i = 0; i < (int)NumOfWorldObjects; i++) {
+        cObject *obj = MainpObjectList[i];
         cObject *parent = obj->m_objParent;
-        int k;
-        if (parent != 0 && (unsigned)parent->m_objType <= (unsigned)obj->m_objType) {
-            if (i >= 1) {
-                for (int j = 0; j < i; j++)
-                    if (cObjectList::MainpObjectList[j] == parent)
-                        goto next;                 // parent already earlier -> ordered
+        if (parent && (unsigned)parent->m_objType <= (unsigned)obj->m_objType) {
+            int found = 0;
+            for (int j = 0; j < i; j++)
+                if (MainpObjectList[j] == parent) {
+                    found = 1;
+                    break;
+                }
+            if (!found) {
+                int k;
+                for (k = i + 1; k < (int)NumOfWorldObjects; k++)
+                    if (MainpObjectList[k] == parent) {
+                        found = 1;
+                        break;
+                    }
+                if (!found)
+                    Fatal(g_parentMissing549a04);
+                MainpObjectList[i] = parent;
+                MainpObjectList[k] = obj;
+                i--;
             }
-            k = i + 1;
-            if (k < (int)cObjectList::NumOfWorldObjects) {
-                for (; k < (int)cObjectList::NumOfWorldObjects; k++)
-                    if (cObjectList::MainpObjectList[k] == parent)
-                        goto reorder;
-            }
-            Fatal(g_parentMissing549a04);
-        reorder:
-            i--;
-            cObjectList::MainpObjectList[i + 1] = parent;
-            cObjectList::MainpObjectList[k] = obj;
         }
-    next:;
-        i++;
-    } while (i < (int)cObjectList::NumOfWorldObjects);
-    cObjectList::PhysicalAndCollidablesValid = 0;
+    }
+    PhysicalAndCollidablesValid = 0;
 }
 
 // cObjectList::RemoveObjectFromList(const cObject*)  (OG 0x004a3350, 0x72 bytes) — linear search for

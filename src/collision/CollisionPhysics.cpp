@@ -134,24 +134,16 @@ float ComputeDisplacementAmount(float speed)
 // PC 0x004fc680, PAL 0x002132b0 (Collision Physics.cpp).
 void cCollisionPhysics::MoveEmbeddedObject(cMobilePhysics *body, cCollisionInfo &contact)
 {
-    if (!(contact.flags & 2)) {
-        const Vector &normal = contact.normalCopy;
-        float alignment = contact.normal.z * normal.z;
-        alignment += contact.normal.y * normal.y;
-        alignment += contact.normal.x * normal.x;
-        if (alignment >= 0.0f) {
-            const Vector &velocity = contact.impulse;
-            float speed = velocity.z * normal.z;
-            speed += velocity.y * normal.y;
-            speed += velocity.x * normal.x;
-            speed = -speed;
-            float scale = ComputeDisplacementAmount(speed);
-            Vector position = *body->GetPosition();
-            float displacement = scale * contact.dist;
-            position.x += displacement * normal.x;
-            position.y += displacement * normal.y;
-            position.z += displacement * normal.z;
-            body->SetPosition(position);
-        }
+    if (contact.flags & 2)
+        return;
+    if (contact.normal.Dot(contact.normalCopy) >= 0.0f) {
+        float speed = -contact.impulse.Dot(contact.normalCopy);
+        float displacement = ComputeDisplacementAmount(speed);
+        Vector position = *body->GetPosition();
+        displacement *= contact.dist;
+        position.x += displacement * contact.normalCopy.x;
+        position.y += displacement * contact.normalCopy.y;
+        position.z += displacement * contact.normalCopy.z;
+        body->SetPosition(position);
     }
 }

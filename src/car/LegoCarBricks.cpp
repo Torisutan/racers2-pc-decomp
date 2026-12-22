@@ -311,31 +311,26 @@ int cCarBrickManager::AttatchNextBrick(float dt)
 // (+0x194..+0x19c -> +0x154..+0x15c) and bit 1 latches the queued velocity (+0x1a0..+0x1a8 ->
 // +0x118..+0x120) while ALSO storing it scaled by the mass at +0x178 into +0x100..+0x108; the mask
 // is then cleared. Finally the cGeneralMobile base physics runs.
-// Written in the PS2 twin's shape (plain field tests; the base call's result is returned). NOT YET MATCHED
-// (44% sp5): the OG RE-READS m_pendingMask for the `& 2` test (`test byte ptr [ecx+1ach],2`) after the
-// m_accumFC copy, where VC6 here reuses the register. That reload is what a USER-DECLARED inline
-// Vector::operator=(const Vector&) (LR2.MAP attests one, PS2 0x00261f30) would force -- per-component
-// stores through `this` that VC6 cannot disambiguate -- whereas the implicit copy is a known-extent block
-// move. Declaring it is a Maths.h spine change (open item vector-user-assign).
+// Written in the PS2 twin's shape. The two references are what makes VC6 re-read m_pendingMask [unevidenced lever].
 int cLegoCarBrick::UpdatePhysics()
 {
-    if ((m_state & 4) == 0)
+    if (!(m_state & 4))
         return 0;
-    if (m_pendingMask != 0) {
-        if (m_pendingMask & 1)
-            m_accumFC = m_queuedPos;   // +0x154 = cMobilePhysics +0xfc
+    if (m_pendingMask) {
+        if (m_pendingMask & 1) {
+            Vector &position = m_accumFC;   // +0x154 = cMobilePhysics +0xfc
+            position = m_queuedPos;
+        }
         if (m_pendingMask & 2) {
             Vector v = m_queuedVel;
-            m_vel = v;
-            float m = m_mass;
-            v.x *= m;
-            v.y *= m;
-            v.z *= m;
+            Vector &velocity = m_vel;
+            velocity = v;
+            v *= m_mass;
             m_linMomentum = v;
         }
         m_pendingMask = 0;
     }
-    return this->cGeneralMobile::UpdatePhysics();
+    return cGeneralMobile::UpdatePhysics();
 }
 
 

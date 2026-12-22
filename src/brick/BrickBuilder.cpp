@@ -585,39 +585,28 @@ void cBrickManager::ClearBrickManager()
 }
 
 // ===========================================================================
-// ROW 0x00401f80  size 0xc2  state REIMPLEMENTED
-//   ps2_name : cBrickManager::GetCurrentChassisSeatPos(Vector&,int)  [PS2 0x2bf020]
-//   golden   : (none)
-//   PARTIAL body only -- head survived, the middle and tail did not
-// ===========================================================================
-// Authored comment [VERBATIM, 11 lines] -- corpus frag 285 abs_off 969185:
 // cBrickManager::GetCurrentChassisSeatPos(Vector&, int)  (OG 0x00401f80, 0xc2 bytes; PS2 0x2bf020
-// GetCurrentChassisSeatPos__13cBrickManagerFR6Vectori) -- resolve the currently-selected chassis/seat pair
-// to a world seat position. Which record is "current" depends on escapeReady (+0x49c): when it is clear the
-// fading-brick index (+0x198) must be valid and the record comes from +0x19c; when set, it is read out of
-// the escape list, indexed by its own count (+0x4a0). The pair (+0xcc chassis, +0xd0 seat) then goes to
-// cLegoUniqueBlocks::FindSeatPosition on the table @+0x1a0; when `addOffset` is set and that succeeded, the
-// record's own seat delta (@table + chassis*0x13c + seat*0x28 + 0x2a4) is added to the result.
-// BODY-CONFIRMED vs the PS2 twin: same escapeReady branch, same +0xcc/+0xd0 pair, same table strides
-// (0x13c per chassis, 0x28 per seat, +0x2a4 base), same guard on the add. The twin is also what named the
-// callee -- it renders it as FindSeatPosition__17cLegoUniqueBlocksFiiR6Vectori (now declared, 0x00405cf0).
-// The OG reads the y and z deltas into temps BEFORE the three adds; reproduced.
-// [PARTIAL] -- the body's opening is verbatim (corpus frag 285 abs_off 969185; shorter copies at
-// 1005295 / 1009508 / 1155947). Everything after the quoted block comment is LOST.
+// GetCurrentChassisSeatPos__13cBrickManagerFR6Vectori) -- the seat position of the current chassis: the last
+// entry of the escape list once that is built, otherwise the settled brick. With addOffset the block record's
+// own seat offset is added. The PS2 twin has the same two arms and the same guard on the add.
 int cBrickManager::GetCurrentChassisSeatPos(Vector &out, int addOffset)
 {
-    int rec;
-    // **THE `!= 0` ARM MUST COME FIRST -- DO NOT FLIP THIS BACK TO `if (escapeReady == 0)`.**
-    // The OG branches `jz` and falls through into the +0x4a0 table lookup, i.e. the escapeReady!=0 arm is
-    // the fall-through; writing the `== 0` test first emits `jnz` and swaps the blocks. Measured 25g, base:
-    // 70.3 -> 73.4 skeleton, 37.5 -> 40.6 reg-norm, and **control-flow 75.0 -> 100.0** -- the whole
-    // CONTROL_FLOW diff bucket (11 instructions) went to zero. The 24i/24o precondition holds here because
-    // the other arm is UNIQUE and NON-EMPTY (the three-instruction table lookup), not a [TEXT CUT HERE]
-    /* TODO(0x00401f80) -- no surviving body past this point; golden target is NONE (floored
-     * REIMPLEMENTED, best measured 73.4 skel / 40.6 reg / 100 CF, 65 OG vs 63 ours; the row also
-     * records that a Vector struct-copy (`sub esp,0x12` + one copy) was worth 43.0 -> 70.3 skeleton,
-     * so re-declare the local Vector rather than copying field by field). */
-    return 0;   /* PLACEHOLDER -- not evidence, keeps the brace balanced. DELETE. */
+    int block, rotation;
+    if (escapeReady) {
+        block = escapeList[escapeCount - 1]->m_uniqueId;
+        rotation = escapeList[escapeCount - 1]->m_rotation;
+    } else {
+        if (fadingBrickIdx < 0)
+            return 0;
+        block = field_19c->m_uniqueId;
+        rotation = field_19c->m_rotation;
+    }
+    int found = uniqueBlocks->FindSeatPosition(block, rotation, out, 0);
+    if (addOffset && found) {
+        Vector offset = uniqueBlocks->m_blocks[block].rot[rotation].seatOffset;
+        out += offset;
+    }
+    return found;
 }
 
 // ===========================================================================

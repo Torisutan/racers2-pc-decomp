@@ -209,24 +209,19 @@ struct sScriptEventSound { char data[0x14]; sScriptEventSound(void *); };
 // 24-char name match, and on hit create a sound event carrying the found index.
 void cEventList::KeywordSound()
 {
-    cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 0, 1, 1);
-    sName name(cEventList::m_Keyword);                          // FUN_004a2130 (zero + copy)
-    int count = m_numSounds;
-    sEventListSound *entry = m_sounds;
-    for (int i = 0; i < count; i++) {
-        int j = 0;
-        while (entry->name.d[j] == name.d[j]) {
-            if (name.d[j] == '\0' || ++j >= 0x18) {
-                struct { cEventList *owner; float time; int index; } init;
-                init.owner = this;
-                init.time = cEventList::m_TimeStamp;
-                init.index = i;
-                __NewEvent(new sScriptEventSound(&init));
-                return;
-            }
+    cAsciiParser::GetNextString(m_pCurrent, m_pEnd, m_Keyword, 0, 1, 1);
+    String24 name(m_Keyword);
+    sEventListSound *sound = m_sounds;
+    int i;
+    for (i = 0; i < m_numSounds; i++, sound++)
+        if (name == sound->name) {
+            struct { cEventList *owner; float time; int index; } init;
+            init.time = m_TimeStamp;
+            init.owner = this;
+            init.index = i;
+            __NewEvent(new sScriptEventSound(&init));
+            return;
         }
-        entry++;
-    }
 }
 
 // $subtitle event init block (matches ctor FUN_00480880's reads): owner,time,keyword, embedded name, float.

@@ -614,6 +614,18 @@ static inline bool ComponentsDiffer(float first, float second)
     return fabsf(first - second) > 0.0001f;
 }
 
+// The sign bit is cleared through an int, the CarFAbs shape of Car.cpp. Both names [inferred].
+static inline float TargetFAbs(float x)
+{
+    int i = *(int *)&x & 0x7fffffff;
+    return *(float *)&i;
+}
+
+static inline bool TargetComponentsDiffer(float first, float second)
+{
+    return TargetFAbs(first - second) > 0.0001f;
+}
+
 // 0x0045d5c0 (PAL 0x0027b480). Start the target history at its current position.
 void cCinematicOperator::InitializeCamTargetPosition()
 {
@@ -622,8 +634,8 @@ void cCinematicOperator::InitializeCamTargetPosition()
         m_targetFollowRate = m_shot.f38;
 
         const Vector &offset = m_shot.targetOffset;
-        m_hasTargetOffset = ComponentsDiffer(0.0f, offset.x) ||
-                            ComponentsDiffer(0.0f, offset.y) ||
-                            ComponentsDiffer(0.0f, offset.z);
+        m_hasTargetOffset = TargetComponentsDiffer(0.0f, offset.x) ||
+                            TargetComponentsDiffer(0.0f, offset.y) ||
+                            TargetComponentsDiffer(0.0f, offset.z);
     }
 }

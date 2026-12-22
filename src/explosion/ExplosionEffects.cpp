@@ -968,26 +968,25 @@ void cExplosionSmokingDebris::RenderDirectly(void *ctx)
 
     int i = 0;
     cParticle **slot = particles;
-    for (; i < 0x6e; i++, slot++) {
+    for (; i < 110; i++, slot++) {
         if (*slot != 0) {
-            gpRenderer->SetupParticleRendering(m_texHandle, (*slot)->m_mode,
-                                       (*slot)->m_f38, (*slot)->m_size);
+            float width = (*slot)->m_f38;
+            float size = (*slot)->m_size;
+            gpRenderer->SetupParticleRendering(m_texHandle, (*slot)->m_mode, width, size);
             break;
         }
     }
 
     if (m_animStep == 0) {
-        for (; i < 0x6e; i++, slot++) {
-            if (*slot != 0)
+        for (; i < 110; i++, slot++)
+            if (*slot)
                 gpRenderer->RenderParticle(**slot);
-        }
     } else {
-        for (; i < 0x6e; i++, slot++) {
-            if (*slot != 0) {
+        for (; i < 110; i++, slot++)
+            if (*slot) {
                 SetupParticleTexture(*slot);
                 gpRenderer->RenderParticle(**slot);
             }
-        }
     }
 
     gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);
