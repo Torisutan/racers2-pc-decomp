@@ -552,3 +552,41 @@ int cWeaponBloodhound::UpdateObject(float dt)
     m_newBurst = 1;
     return 1;
 }
+
+// cWeaponBloodhound::TrackTarget()  (OG 0x00482de0, 0x24d; PS2 0x00323d90) -- follow the racing line, two units above it
+// and two ahead of its next node. Returns 1 once the hunted racer is within the attack range.
+int cWeaponBloodhound::TrackTarget()
+{
+    cAISupervisor *supervisor = (cAISupervisor *)gTheGameManager.m_raceMgr->m_aiSupervisor;
+    cGeneralMobile *prey = 0;
+    if (m_huntTarget != 0) {
+        if (m_huntTarget->m_flags & 0x80)
+            m_huntTarget = 0;
+        else
+            prey = m_huntTarget->m_mobile;
+    }
+    Vector where = *GetPosition();
+    Vector ahead;
+    int column = 2;   // the forward axis; the local is [inferred], it only decides the order of the loads
+    mat.GetColumn(column, ahead);
+    supervisor->FindNextPoint(&m_section, &m_sectionNode, where, ahead, 1, 0, prey);
+    const cAISection::sAINode &node = m_section->m_nodes[m_sectionNode];
+    Vector aim = node.pos;
+    ahead = node.dir;
+    Vector side;
+    side.CrossProduct(m_launchDir, ahead);
+    side.Normalise();
+    m_launchDir.CrossProduct(ahead, side);
+    m_launchDir.Normalise();
+    aim.AddScaled(2.0f, m_launchDir);
+    aim.AddScaled(2.0f, ahead);
+    FlyTowardsPoint(aim, 0);
+    if (prey != 0) {
+        Vector gap = *prey->GetPosition();
+        gap -= *GetPosition();
+        float distance = gap.GetLengthSquared();
+        if (distance < m_AttackRangeSquared)
+            return 1;
+    }
+    return 0;
+}

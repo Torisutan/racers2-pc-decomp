@@ -391,3 +391,62 @@ int cWeaponIcespikes::DropASpike()
     SetOrientation(stand);
     return 1;
 }
+
+#include <math.h>   // sin / cos, expanded in place
+
+// cWeaponIcespikes::InitialiseObject()  (OG 0x00485d40, 0x24f; PS2 0x00362f40, slot 4) -- white, textured shards; the first
+// spike also works out the shape table: sixteen slices of a cone, each with its middle in the fourth entry. The object
+// sleeps until the weapon is used.
+void cWeaponIcespikes::InitialiseObject()
+{
+    if (!(m_objControl & 0x800000)) {
+        m_texture = gpRenderer->LoadTexture("game data\\arctic\\textures\\icecrystal.tga", 0, -1, 1, 1);
+        unsigned char c = (unsigned char)FloatToInt(255.0f);
+        cBGRA white;
+        white.a = c;
+        white.b = c;
+        white.g = c;
+        white.r = c;
+        cTextureUV uv0(0.0f, 1.0f);
+        cTextureUV uv1(1.0f, 1.0f);
+        cTextureUV uv2(1.0f, 0.0f);
+        for (int i = 0; i < 16; i++) {
+            sRenderTriangle &triangle = m_shards[i].m_triangle;
+            triangle.v[0].uv = uv0;
+            triangle.v[1].uv = uv1;
+            triangle.v[2].uv = uv2;
+            triangle.m_mode = 2;
+            triangle.v[0].colour = white;
+            triangle.v[1].colour = white;
+            triangle.v[2].colour = white;
+            triangle.m_material = m_texture;
+        }
+        if (m_PositionsSet == 0) {
+            m_PositionsSet = 1;
+            Vector top(0.0f, m_MaxHeight, 0.0f);
+            Vector left(0.0f, 0.0f, 0.0f);
+            Vector right(0.0f, 0.0f, 0.0f);
+            Vector middle(0.0f, m_MaxHeight * 0.5f, 0.0f);
+            float step = (PI + PI) / 16.0f;
+            float angle = 0.0f;
+            Vector *shape = m_ShardPositions[0];
+            for (int j = 0; j < 16; j++, shape += 4) {
+                left.x = (float)cos(angle) * m_ShardBaseRadius;
+                right.x = (float)cos(angle + step) * m_ShardBaseRadius;
+                left.z = (float)sin(angle) * m_ShardBaseRadius;
+                right.z = (float)sin(angle + step) * m_ShardBaseRadius;
+                middle.x = (float)cos(angle + step * 0.5f) * (m_ShardBaseRadius * 0.5f);
+                middle.z = (float)sin(angle + step * 0.5f) * (m_ShardBaseRadius * 0.5f);
+                shape[0] = top;
+                shape[1] = left;
+                shape[2] = right;
+                shape[3] = middle;
+                angle += step;
+            }
+        }
+    }
+    cLegoWeapon::InitialiseObject();
+    m_control.SetSleepingRender(1);
+    m_control.SetSleepingUpdate(1);
+    m_control.SetFlag1(1);
+}

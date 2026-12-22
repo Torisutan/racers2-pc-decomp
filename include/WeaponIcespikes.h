@@ -9,6 +9,7 @@ struct cLegoRacer;
 
 #include "LegoWeapon.h"   // real base: cLegoWeapon (replaces the Base* forwarders)
 #include "RenderQuad.h"   // sQuadVertex
+#include "TextureUV.h"
 
 // The head of a DrawBatch(3) record, as in sRenderQuad but with the kind passed in (0x00485d00). Names [inferred].
 struct sRenderPrimitive {
@@ -21,9 +22,18 @@ struct sRenderPrimitive {
     sRenderPrimitive(int kind);   // 0x00485d00, in Weapon Icespikes.cpp: called, never inlined
 };
 
+// A shard's corner: sQuadVertex with its texture coordinate as one cTextureUV, which InitialiseObject 0x00485d40 copies whole.
+// Name [inferred].
+struct sTriangleVertex {
+    Vector     pos;            // +0x00
+    cBGRA      colour;         // +0x0c
+    cTextureUV uv;             // +0x10
+};
+typedef char _chk_sTriangleVertex[(sizeof(sTriangleVertex) == 0x18) ? 1 : -1];
+
 // A triangle: the cWeaponIcespikes ctor 0x00485c90 builds kind 0 and three vertices. Name [inferred].
 struct sRenderTriangle : sRenderPrimitive {
-    sQuadVertex v[3];          // +0x10
+    sTriangleVertex v[3];      // +0x10
 
     sRenderTriangle() : sRenderPrimitive(0) {}
 };
@@ -55,6 +65,7 @@ struct cWeaponIcespikes : cLegoWeapon {
     cWeaponIcespikes(struct sInitLegoWeapon *init);
     int   GetObjectSize();             // 0x00485d20 (PS2 cWeaponIcespikes::GetObjectSize) -- return 0x9f8
     float GetTotalWeaponEffectTime();  // 0x00485d30 (PS2 cWeaponIcespikes::GetTotalWeaponEffectTime) -- return 1.0f
+    void  InitialiseObject();                  // 0x00485d40 (PS2 0x00362f40) slot 4
     void  ActivateWeapon(cLegoRacer *racer);   // 0x00488b00 (PS2 0x003632c0)
     void  UseWeapon();                         // 0x00485fb0 (PS2 0x003632f0)
     int   DropASpike();                        // 0x00486510 (PS2 0x00363ae0)
