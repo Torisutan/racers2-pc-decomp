@@ -155,10 +155,7 @@ int cLegoCar::UpdateObject(float dt)
         ZeroKineticEnergy();
     } else {
         cControlData controls = *racer->GetControlData(0);
-        unsigned char buttons = controls.m_buttons[1];
-        double speedSquared = (double)(m_vel.z * m_vel.z) + (double)(m_vel.y * m_vel.y)
-                            + (double)(m_vel.x * m_vel.x);
-        float speed = (float)sqrt(speedSquared);
+        float speed = GetVel().GetLength();
         float lowSpeed = 0.0f;
         if (speed < 28.0f)
             lowSpeed = (28.0f - speed) * (1.0f / 28.0f);
@@ -175,8 +172,8 @@ int cLegoCar::UpdateObject(float dt)
             float speedLimit = lowSpeed * 10000.0f;
             m_driveLimit = speedLimit + 10000.0f;
             float limit = m_driveLimit * (f_1f4 + 1.0f);
-            float drive = (float)(buttons & 1) * -0.1f;
-            drive += (float)((buttons >> 2) & 1) * 0.1f;
+            float drive = (float)(controls.m_buttons[1] & 1) * -0.1f;
+            drive += (float)((controls.m_buttons[1] >> 2) & 1) * 0.1f;
             float rage = racer->m_rageStrength;
             float driveScale = m_driveScale;
             float power = f_218 + 1.0f;
@@ -213,7 +210,7 @@ int cLegoCar::UpdateObject(float dt)
         if ((m_motionLock & 4) == 4)
             m_f194 = m_brakeScale;
         else
-            m_f194 = (float)((buttons >> 1) & 1) * m_brakeScale;
+            m_f194 = (float)((controls.m_buttons[1] >> 1) & 1) * m_brakeScale;
         if (m_f194 != 0.0f)
             m_f18c = 0.0f;
 
@@ -284,7 +281,6 @@ cLegoCar *cLegoCar::CreateALegoCar(cLegoRacer *racer, char *name, const Vector &
 }
 
 // PC 0x00443cd0, PAL 0x00285eb0. Dampen and align the chassis when it has fewer than four contacts.
-// Not matched (99.1 %): one instruction short; the up-axis dot product leaves the FPU stack in another order.
 void cLegoCar::SendThatCarToTheFudgeFactory()
 {
     if (racer->m_flags & 4)
@@ -292,12 +288,12 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
 
     int grounded = 0;
     Vector contactNormal(0.0f, 0.0f, 0.0f);
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 4; i++) {
         cLegoWheel *wheel = wheels[i];
         if (wheel->m_contactOwner) {
             Vector normal = wheel->m_contactNormal;
             contactNormal += normal;
-            ++grounded;
+            grounded++;
         }
     }
     m_groundedWheels = grounded;
@@ -307,6 +303,7 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
     rotation->GetColumn(2, forward);
     Quaternion target(Vector(0.0f, 0.0f, 0.0f), 1.0f);
     Quaternion orientation = *MobilePhysics()->GetQuaternion();
+
     int reversing = 0;
     Vector direction = forward;
     Vector velocity = m_vel;
@@ -316,7 +313,7 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
 
     if (grounded == 4) {
         if (i_1dc == 1) {
-            ++i_1e0;
+            i_1e0++;
         } else {
             i_1dc = 1;
             i_1e0 = 0;
@@ -332,7 +329,7 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
         if (i_1dc == -1)
             return;
         if (i_1dc == 0) {
-            ++i_1e0;
+            i_1e0++;
             direction = m_airborneForward;
         } else {
             i_1dc = 0;
@@ -348,6 +345,7 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
                 direction *= -1.0f;
             m_airborneForward = direction;
         }
+
         if (racer->m_flags & 4) {
             up = racer->m_magnaTrack.m_up;
         } else if (gpRaceData->m_terrain) {
@@ -358,6 +356,7 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
                 up = normal;
         }
         target.CreateLineOfSightOri(direction, Vector(0.0f, 0.0f, 0.0f), up, 0);
+
         Vector carUp;
         rotation->GetColumn(1, carUp);
         float alignment = carUp.Dot(up);
@@ -366,14 +365,15 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
         orientation.LinearInterpolatation(target, orientation, (1.0f - alignment) * 0.08f);
     } else {
         if (i_1dc == 1) {
-            ++i_1e0;
+            i_1e0++;
         } else {
             i_1dc = 1;
             i_1e0 = 0;
         }
-        if (forward.Dot(m_vel) < 0.3f)
+        if (m_vel.Dot(forward) < 0.3f)
             return;
-        float length = contactNormal.GetLength();
+        float lengthSquared = contactNormal.GetLengthSquared();
+        float length = (float)sqrt(lengthSquared);
         if (length < 0.01f)
             return;
         contactNormal *= 1.0f / length;

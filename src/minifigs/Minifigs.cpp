@@ -1194,6 +1194,52 @@ void cLegoMiniFig::ModeInitBuilder()
     cCollisionSystem::DisableCollisions(skeleton->m_collObj);
 }
 
+// cLegoMiniFig::ModeBuilder(float)  (OG 0x00450070, 0x28b bytes; PS2 0x0028fc10) -- in the character builder: blend
+// into the queued animation and back to the idle one, blink, and look somewhere else now and then.
+void cLegoMiniFig::ModeBuilder(float dt)
+{
+    cAnimMaster *am = skeleton->m_animMaster;
+    builderFade += dt;
+    if (builderFade <= MF_ShortBlendTime) {
+        float in = builderFade * MF_ShortBlend;
+        float blend;
+        if (builderSlot == 1)
+            blend = in;
+        else
+            blend = 1.0f - in;
+        am->SetManualBlend(blend);
+    } else if (builderFade < builderFadeRate) {
+        if (pendingAnim) {
+            char *anim = pendingAnim;
+            pendingAnim = 0;
+            SetNextBuilderAnim(anim, 1.0f, 0);
+        }
+    } else {
+        SetNextBuilderAnim("IDLE_LOOP", 1.0f, 1);
+    }
+
+    blinkTimer += dt;
+    if (blinkTimer > blinkTime) {
+        blinkTimer = 0.0f;
+        blinkState = !blinkState;
+        PickExpression(blinkState);
+        if (blinkState == 1)
+            blinkTime = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.5f) + 0.25f;
+        else
+            blinkTime = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(2.0f) + 1.0f;
+    }
+
+    lookTimer += dt;
+    if (lookTimer > lookTime) {
+        lookTimer = 0.0f;
+        Vector target(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.5f) - 0.25f,
+                      cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.3f) - 0.25f, 1.0f);
+        skeleton->SetHeadTarget(target);
+        lookTime = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(1.5f) + 0.5f;
+    }
+    PositionFigHead();
+}
+
 // cLegoMiniFig::ModeCarBuilder(float)  (OG 0x004504a0, 0x5b; PS2 ModeCarBuilder__12cLegoMiniFigFf) -- the
 // mode-4 tick: sit the figure at the car builder's driver seat, nudged up 0.16 and back 0.1, then re-seat
 // the head (PS2 inlines PositionFigHead; the PC calls it).

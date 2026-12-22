@@ -41,11 +41,301 @@ typedef unsigned long DWord;
 #include "MemorySystem.h"  // cMemorySystem::GetMemorySys()->GetMemoryHigh (shadow face/edge tables)
 #include <string.h>      // memcpy -- the two variable-length shadow-table copies the OG inlines
 #include "FMemcpy.h"     // fmemcpy -- sShadowInfo::operator=
+#include "RenderGroup.h"   // cRenderGroup
+#include "PrimitiveBuffer.h"
+#include "VertexBuffer.h"
 
 extern void *operator new(unsigned int size);   // engine op-new (0x004a4190)
 
 // The global is gpRenderer (from Renderer.h, included above). `gRendererShadow` was a second symbol
 // on 0x00549dfc; the VIEW TYPE stays, reached by cast (alias collapse 2026-07-30).
+
+// Work tables of cModel::ProduceShadowInfo ("Temp shadow faces", "Temp shadow edges"). Names [inferred]; sizes and
+// offsets from the allocations and strides in 0x004c5bb0.
+struct sTempShadowFace {
+    int    live;                // +0x00
+    short  vertex[3];           // +0x04
+    Vector normal;              // +0x0c
+};
+
+struct sTempShadowEdge {
+    unsigned short vertex[2];   // +0x00
+    short face[16];             // +0x04  at most 8 are used
+    short reversed[8];          // +0x24
+    int   unused;               // +0x34
+    int   count;                // +0x38
+};
+
+// One entry of sShadowInfo's edge table (PS2 sShadowEdge). Member names [inferred].
+struct sShadowEdge {
+    Vector point[2];            // +0x00
+    short  reversed[2];         // +0x18
+    short  face[2];             // +0x1c
+    int    count;               // +0x20
+};
+
+static inline float ShadowAbs(float value)   // [inferred]
+{
+    int bits = *(int *)&value & 0x7fffffff;
+    return *(float *)&bits;
+}
+
+static inline int SameVector(const Vector &a, const Vector &b)   // [inferred]
+{
+    if (ShadowAbs(b.x - a.x) > 0.0001f)
+        return 0;
+    if (ShadowAbs(b.y - a.y) > 0.0001f)
+        return 0;
+    if (ShadowAbs(b.z - a.z) > 0.0001f)
+        return 0;
+    return 1;
+}
+
+// cModel::ProduceShadowInfo (0x004c5bb0, PS2 0x00265fb0): the shadow volume tables of a model, from its triangles.
+void cModel::ProduceShadowInfo(int flag, const char *name)
+{
+    int bad = 0;
+    int level = 2;
+
+    gpRenderer->InitialiseProjectedShadows();
+    if (m_shadowInfo == 0)
+        m_shadowInfo = new sShadowInfo;
+    int instance = m_shadowInfo->m_refCount;
+    m_shadowInfo->m_refCount = instance + 1;
+
+    if (name != 0) {
+        m_shadowInfo->m_texture = gpRenderer->LoadTexture(name, 0, -1, 1, 1);
+        if (instance < 32)
+            m_shadowInfo->m_texMask |= 1 << instance;
+    }
+
+    if (flag != 0) {
+        if (m_shadowInfo->m_faces == 0) {
+            int i, j;
+
+            if (GetDetailLevel(level) == 0)
+                level = 1;
+            int numFaces;
+            for (i = 0, numFaces = 0; i < GetNumRenderGroups(level); i++)
+                numFaces += GetRenderGroups(level)[i].f0;
+            if (numFaces > 1000)
+                return;
+
+            sTempShadowFace *faces = (sTempShadowFace *)cMemorySystem::GetMemorySys()->GetMemory(
+                1000 * sizeof(sTempShadowFace), "Temp shadow faces");
+            sTempShadowEdge *edges = (sTempShadowEdge *)cMemorySystem::GetMemorySys()->GetMemory(
+                3000 * sizeof(sTempShadowEdge), "Temp shadow edges");
+            Vector *vectors = (Vector *)cMemorySystem::GetMemorySys()->GetMemory(
+                3000 * sizeof(Vector), "Temp shadow vectors");
+            int numEdges, numVectors;
+
+            do {
+                numEdges = 0;
+                numFaces = 0;
+                numVectors = 0;
+                int base = 0;
+                for (int group = 0; group < GetNumRenderGroups(level); group++) {
+                    cVertexBuffer *vertices = GetRenderGroups(level)[group].GetVertexBuffer();
+                    cPrimitiveBuffer *primitives = GetRenderGroups(level)[group].GetPrimitiveBuffer();
+                    int numTriangles = GetRenderGroups(level)[group].f0;
+                    int count = vertices->GetNumVertices();
+                    if (primitives->GetType() == 0) {
+                        if (vertices->Open(0, count, 0, 0) == 1) {
+                            vertices->SetVertex(0);
+                            for (int j = 0; j < count; j++) {
+                                vectors[numVectors++] = *vertices->GetVector();
+                                vertices->SetNextVertex();
+                            }
+                            vertices->Close(0);
+                        }
+                        if (primitives->Open(0, primitives->GetNumIndicesUsed(), 0) == 1) {
+                            for (int j = 0; j < numTriangles; j++) {
+                                faces[numFaces].vertex[0] = primitives->GetIndices()[j * 3] + base;
+                                faces[numFaces].vertex[1] = primitives->GetIndices()[j * 3 + 1] + base;
+                                faces[numFaces].vertex[2] = primitives->GetIndices()[j * 3 + 2] + base;
+                                const Vector &v0 = vectors[faces[numFaces].vertex[0]];
+                                const Vector &v1 = vectors[faces[numFaces].vertex[1]];
+                                const Vector &v2 = vectors[faces[numFaces].vertex[2]];
+                                Vector a = v0;
+                                a -= v1;
+                                Vector b = v1;
+                                b -= v2;
+                                faces[numFaces].normal.CrossProduct(a, b);
+                                faces[numFaces].normal.Normalise();
+                                faces[numFaces].live = 1;
+                                numFaces++;
+                            }
+                            primitives->Close(0, 1);
+                        }
+                        base += count;
+                    }
+                }
+
+                // Weld the vertices that share a place.
+                if (bad == 0) {
+                    for (i = 0; i < numVectors; i++) {
+                        for (int j = i + 1; j < numVectors; j++) {
+                            if (SameVector(vectors[i], vectors[j])) {
+                                for (int f = 0; f < numFaces; f++)
+                                    for (int k = 0; k < 3; k++)
+                                        if (faces[f].vertex[k] == j)
+                                            faces[f].vertex[k] = i;
+                            }
+                        }
+                    }
+                }
+
+                // Drop a face that covers another one and looks the same way.
+                for (i = 0; i < numFaces; i++) {
+                    if (faces[i].live) {
+                        for (int j = i + 1; j < numFaces; j++) {
+                            if (faces[j].live) {
+                                int k;
+                                for (k = 0; k < 3; k++) {
+                                    int m;
+                                    for (m = 0; m < 3; m++)
+                                        if (faces[i].vertex[k] == faces[j].vertex[m])
+                                            break;
+                                    if (m == 3)
+                                        break;
+                                }
+                                if (k == 3 && faces[j].normal.Dot(faces[i].normal) > 0.0f)
+                                    faces[j].live = 0;
+                            }
+                        }
+                    }
+                }
+
+                // Every edge once, with the faces that meet in it.
+                for (i = 0; i < numFaces; i++) {
+                    if (faces[i].live) {
+                        for (int j = 0; j < 3; j++) {
+                            int next = (j + 1) % 3;
+                            int k;
+                            for (k = 0; k < numEdges; k++) {
+                                if (((edges[k].vertex[0] == faces[i].vertex[j] &&
+                                      edges[k].vertex[1] == faces[i].vertex[next]) ||
+                                     (edges[k].vertex[0] == faces[i].vertex[next] &&
+                                      edges[k].vertex[1] == faces[i].vertex[j])) &&
+                                    edges[k].count < 8) {
+                                    edges[k].reversed[edges[k].count] = edges[k].vertex[0] != faces[i].vertex[j];
+                                    edges[k].face[edges[k].count] = i;
+                                    edges[k].count++;
+                                    break;
+                                }
+                            }
+                            if (k == numEdges) {
+                                edges[numEdges].reversed[0] = 0;
+                                edges[numEdges].vertex[0] = faces[i].vertex[j];
+                                edges[numEdges].vertex[1] = faces[i].vertex[next];
+                                edges[numEdges].face[0] = i;
+                                edges[numEdges].count = 1;
+                                numEdges++;
+                            }
+                        }
+                    }
+                }
+
+                // An edge with more than two faces: once more, without the weld.
+                if (bad != 0)
+                    break;
+                for (i = 0; i < numEdges; i++)
+                    if (edges[i].count > 2)
+                        bad++;
+            } while (bad != 0);
+
+            // An edge between faces of one plane throws no shadow.
+            for (i = 0; i < numEdges; i++) {
+                for (j = 1; j < edges[i].count; j++)
+                    if (!SameVector(faces[edges[i].face[0]].normal, faces[edges[i].face[j]].normal))
+                        break;
+                if (j == edges[i].count && edges[i].count > 1) {
+                    edges[i] = edges[numEdges - 1];
+                    numEdges--;
+                    i--;
+                }
+            }
+
+            // Keep each normal that an edge uses once.
+            int numNormals = 0;
+            for (i = 0; i < numFaces; i++) {
+                if (faces[i].live == 1) {
+                    int used = 0;
+                    for (j = 0; j < numEdges; j++)
+                        for (int k = 0; k < edges[j].count; k++)
+                            if (edges[j].face[k] == i)
+                                used = 1;
+                    if (used == 1) {
+                        int index;
+                        for (j = 0; j < numNormals; j++)
+                            if (i != j && SameVector(faces[i].normal, faces[j].normal))
+                                break;
+                        if (j >= numNormals) {
+                            faces[numNormals] = faces[i];
+                            index = numNormals++;
+                        } else {
+                            index = j;
+                        }
+                        if (i != index) {
+                            for (j = 0; j < numEdges; j++)
+                                for (int k = 0; k < edges[j].count; k++)
+                                    if (edges[j].face[k] == i)
+                                        edges[j].face[k] = index;
+                        }
+                    }
+                }
+            }
+
+            int total = 0;
+            for (i = 0; i < numEdges; i++) {
+                if (edges[i].count > 2)
+                    total += edges[i].count;
+                else
+                    total++;
+            }
+
+            m_shadowInfo->m_faces = cMemorySystem::GetMemorySys()->GetMemoryHigh(numNormals * sizeof(Vector),
+                                                                                 "Shadow face info");
+            Vector *normal = (Vector *)m_shadowInfo->m_faces;
+            m_shadowInfo->m_edges = cMemorySystem::GetMemorySys()->GetMemoryHigh(total * sizeof(sShadowEdge),
+                                                                                 "Shadow edge info");
+            sShadowEdge *edge = (sShadowEdge *)m_shadowInfo->m_edges;
+            m_shadowInfo->m_numEdges = total;
+            m_shadowInfo->m_numFaces = numNormals;
+
+            for (i = 0; i < numNormals; i++)
+                *normal++ = faces[i].normal;
+
+            for (i = 0; i < numEdges; i++) {
+                if (edges[i].count > 2) {
+                    for (j = 0; j < edges[i].count; j++) {
+                        for (int k = 0; k < 2; k++)
+                            edge->point[k] = vectors[edges[i].vertex[k]];
+                        edge->face[0] = edges[i].face[j];
+                        edge->reversed[0] = edges[i].reversed[j];
+                        edge->count = 1;
+                        edge++;
+                    }
+                } else {
+                    for (j = 0; j < 2; j++)
+                        edge->point[j] = vectors[edges[i].vertex[j]];
+                    for (j = 0; j < edges[i].count; j++) {
+                        edge->face[j] = edges[i].face[j];
+                        edge->reversed[j] = edges[i].reversed[j];
+                    }
+                    edge->count = edges[i].count;
+                    edge++;
+                }
+            }
+
+            cMemorySystem::GetMemorySys()->FreeMemory(vectors);
+            cMemorySystem::GetMemorySys()->FreeMemory(edges);
+            cMemorySystem::GetMemorySys()->FreeMemory(faces);
+        }
+        if (instance < 32)
+            m_shadowInfo->m_allocMask |= 1 << instance;
+    }
+}
 
 // cModel::ReadShadowInfo(cFile&, tag, size)  (OG 0x004c6e80, 0x15e bytes; PS2 cModel::ReadShadowInfo 0x267a60) —
 // consume a SHA0 chunk. Only when the renderer reports shadow volumes available (slot 100 == 1): build the shared

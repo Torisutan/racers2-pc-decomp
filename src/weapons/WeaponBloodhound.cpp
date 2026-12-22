@@ -230,6 +230,66 @@ void cWeaponBloodhound::ShutDownObject()
 #include "LegoObjectMessages.h"   // LRMSG_* message-name globals
 
 
+// [inferred] Turn a vector by an orientation.
+static inline void Rotate(Vector &v, const Quaternion &q)
+{
+    Matrix rot;
+    rot = q;
+    v *= rot;
+}
+
+// cWeaponBloodhound::Render()  (OG 0x00482b00, 0x2de bytes; PS2 0x003238b0) -- the hound, its flare and, while the
+// engine runs, eight triangles from the nozzle rim to a point behind it. Neighbouring triangles share a rim point.
+void cWeaponBloodhound::Render()
+{
+    if (state < 4 || f188 <= 1)
+        return;
+    cObject::Render();
+    Vector where = m_renderObject->m_position;
+    Quaternion facing = m_renderObject->m_orientation;
+    cBGRA colour = m_EngineColour;
+    colour *= m_flicker;
+    if (m_flareSlot != -1)
+        ((cEffectFlares *)gTheGameManager.m_effectsMgr->flares)->SetBrightness(m_flareSlot, m_flicker);
+    if (m_enginePower > 0.0f) {
+        sRenderTri *tri = m_burst;
+        sRenderTri *previous = &m_burst[7];
+        int i;
+        for (i = 0; i < 8; i++, tri++) {
+            Vector rim;
+            rim.x = m_burstCos[i];
+            rim.y = m_burstCos[i + 2];
+            rim.z = m_FlareOffset.z;
+            rim.y += m_FlareOffset.y;
+            Vector tip = rim;
+            tip.x = 0.0f;
+            tip.y = m_FlareOffset.y;
+            tip.z -= m_flicker * 3.0f;
+            Rotate(rim, facing);
+            Rotate(tip, facing);
+            rim += where;
+            tip += where;
+            tri->v[0].colour = colour;
+            tri->v[1].colour = colour;
+            tri->v[2].colour = colour;
+            tri->v[0].pos = rim;
+            tri->v[2].pos = tip;
+            previous->v[1].pos = rim;
+            if (m_newBurst) {
+                int texture = FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(3.0f));
+                if (texture > 2)
+                    texture = 0;
+                tri->m_material = m_textures[texture];
+            }
+            previous = tri;
+        }
+        tri = m_burst;
+        for (i = 0; i < 8; i++, tri++)
+            gpRenderer->AddSorted(3, 0, tri, 0x64);
+    }
+    m_newBurst = 0;
+}
+
 // cWeaponBloodhound::AttackTarget()  (OG 0x00483030, 0xd2; PS2 AttackTarget__17cWeaponBloodhoundFv
 // 0x3240a0) -- body-confirmed. With no target, report done (1). Otherwise aim 1.5 units above the
 // target's position, steer there via FlyTowardsPoint, and if the bloodhound is now within a squared
@@ -249,6 +309,63 @@ int cWeaponBloodhound::AttackTarget()
         m_huntTarget->ProcessMessage(LRMSG_HitByBloodhound, this);
     }
     return 0;
+}
+
+// cWeaponBloodhound::FlyTowardsPoint(Vector&, int)  (OG 0x00483110, 0x34e bytes; PS2 0x003241b0) -- turn the hound
+// towards a point, by at most four degrees a step (eight when attacking), and fly on: slower while it points away.
+void cWeaponBloodhound::FlyTowardsPoint(Vector &to, int attacking)
+{
+    Quaternion facing;
+    Vector heading;
+    GetRotationMat()->GetColumn(2, heading);
+    m_flyTarget = to;
+    Vector direction = to;
+    direction -= *GetPosition();
+    direction.Normalise();
+    float dot = direction.Dot(heading);
+    float turnDot, turnRemainder;
+    if (attacking) {
+        turnDot = m_FastAngleDot;
+        turnRemainder = m_FastAngleRemainder;
+    } else {
+        turnDot = m_BestAngleDot;
+        turnRemainder = m_BestAngleRemainder;
+    }
+    if (dot < turnDot) {
+        Vector side;
+        side.CrossProduct(heading, direction);
+        side.Normalise();
+        Vector across;
+        across.CrossProduct(side, heading);
+        across.Normalise();
+        heading *= turnDot;
+        across *= turnRemainder;
+        heading += across;
+        direction = heading;
+    }
+    Vector up(0.0f, 1.0f, 0.0f);
+    facing.CreateLineOfSightOri(direction, Vector(0.0f, 0.0f, 0.0f), up, 0);
+    SetOrientation(facing);
+    mat = quat;
+
+    float slowDot = 0.7f;
+    float fastDot = 0.85f;
+    if (attacking) {
+        slowDot = 0.99f;
+        fastDot = 0.99f;
+    }
+    float step = m_Acceleration * DeltaTime;
+    if (dot < slowDot) {
+        m_speed -= step * 2.0f;
+        if (m_speed < m_MinSpeed)
+            m_speed = m_MinSpeed;
+    } else if (dot > fastDot) {
+        m_speed += step;
+        if (m_speed > m_MaxSpeed)
+            m_speed = m_MaxSpeed;
+    }
+    direction *= m_speed;
+    GetVel() = direction;
 }
 
 

@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **63.4 %** of game code bytes `###################...........`  
+Byte-identical: **63.5 %** of game code bytes `###################...........`  
 Byte-identical: **82.8 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,974 (82.8 %) | 669,471 (63.4 %) |
-| Reimplemented, accepted near-match | 51 | 28,365 |
-| Written, not yet byte-identical | 131 | 152,825 |
-| Not yet written | 1,059 | 205,965 |
+| Byte-identical with the original | 5,977 (82.8 %) | 671,056 (63.5 %) |
+| Reimplemented, accepted near-match | 55 | 36,665 |
+| Written, not yet byte-identical | 128 | 145,812 |
+| Not yet written | 1,055 | 203,093 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-22)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 7 / 0 / 14
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,431
 
 <details><summary>Per source file</summary>
 
@@ -130,7 +130,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/effects/EffectsManager.cpp` | 9/9 | 100.0 % |
 | `src/effects/FlameTrail.cpp` | 21/21 | 100.0 % |
 | `src/effects/FlareFX.cpp` | 10/11 | 66.5 % |
-| `src/effects/Skidmark.cpp` | 18/22 | 54.6 % |
+| `src/effects/Skidmark.cpp` | 19/22 | 62.3 % |
 | `src/effects/Sparkles.cpp` | 7/8 | 64.5 % |
 | `src/effects/Wind.cpp` | 3/4 | 20.4 % |
 | `src/engine/EngineLinking.cpp` | 3/3 | 100.0 % |
@@ -195,7 +195,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/menu_items/MenuItems.cpp` | 62/62 | 100.0 % |
 | `src/messagebox/MessageBox.cpp` | 6/6 | 100.0 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 13/13 | 100.0 % |
-| `src/minifigs/Minifigs.cpp` | 75/75 | 100.0 % |
+| `src/minifigs/Minifigs.cpp` | 75/76 | 95.2 % |
 | `src/misc/Misc.cpp` | 4/4 | 100.0 % |
 | `src/models/Models.cpp` | 34/38 | 46.4 % |
 | `src/motion/ObjectMotion.cpp` | 12/13 | 41.2 % |
@@ -316,8 +316,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/waterfalls/Waterfalls.cpp` | 25/28 | 70.6 % |
 | `src/waveforms/Waveforms.cpp` | 16/16 | 100.0 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
-| `src/weapons/WeaponBloodhound.cpp` | 37/38 | 88.8 % |
-| `src/weapons/WeaponCorkScrew.cpp` | 42/42 | 100.0 % |
+| `src/weapons/WeaponBloodhound.cpp` | 38/40 | 76.2 % |
+| `src/weapons/WeaponCorkScrew.cpp` | 43/43 | 100.0 % |
 | `src/weapons/WeaponIcespikes.cpp` | 26/27 | 76.6 % |
 | `src/weapons/WeaponNemesis.cpp` | 32/32 | 100.0 % |
 | `src/weapons/WeaponOilslick.cpp` | 17/17 | 100.0 % |

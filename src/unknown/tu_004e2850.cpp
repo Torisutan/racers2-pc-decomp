@@ -962,7 +962,7 @@ void cRenderSetupCache::Initialise()
     m_mapStages[0].flags = 0;
     if (!(gMDRenderer.pCurObject->caps.DevCaps & D3DDEVCAPS_SEPARATETEXTUREMEMORIES)) {
         m_mapStages[4].alphaOp = D3DTOP_SELECTARG2;
-        m_mapStages[4].colourOp = D3DTOP_ADDSIGNED;
+        m_mapStages[4].colourOp = D3DTOP_ADD;
         m_mapStages[4].colourArg1 = D3DTA_TEXTURE;
         m_mapStages[4].colourArg2 = D3DTA_CURRENT;
         m_mapStages[4].alphaArg1 = D3DTA_TEXTURE;
@@ -987,7 +987,7 @@ void cRenderSetupCache::Initialise()
         m_mapStages[1].alphaArg2 = D3DTA_CURRENT;
         m_mapStages[1].flags = 2;
         if (!AreMapOperationsAvailable(1))
-            m_mapStages[1].colourOp = D3DTOP_ADDSIGNED;
+            m_mapStages[1].colourOp = D3DTOP_ADD;
         if (AreMapOperationsAvailable(1))
             m_mapCapabilities[1].available = 1;
         m_mapStages[2].colourOp = D3DTOP_MODULATEALPHA_ADDCOLOR;

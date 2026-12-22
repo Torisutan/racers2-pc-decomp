@@ -473,3 +473,37 @@ void cWeaponCorkScrew::UseWeapon()
     m_engineFrame = 0;
     m_i1a8 = 0;
 }
+
+// cWeaponCorkScrew::PreparePhysics()  (OG 0x00485520, 0x281 bytes; PS2 0x0031d6b0) -- while drilling, clear the
+// accumulated physics state and head for a point held just off the ground the sensor sees, leaving the furrow at the
+// ground itself; with no ground ahead, close the furrow and carry on as before.
+int cWeaponCorkScrew::PreparePhysics()
+{
+    if (m_phase == 3) {
+        m_accum108 = Vector(0.0f, 0.0f, 0.0f);
+        m_angVel = Vector(0.0f, 0.0f, 0.0f);
+        m_angMomentum = Vector(0.0f, 0.0f, 0.0f);
+        m_accumFC = Vector(0.0f, 0.0f, 0.0f);
+
+        cCollisionInfo info;
+        if (sub208->GetSensorInfo(&info) != 0) {
+            m_groundUp = info.normal;
+            float height = info.dist - 1.2f;
+            Vector way = *sub208->GetPosition();
+            way.AddScaled(-height, sub208->m_facing);
+            way -= pos;
+            way.Normalise();
+            m_wantedVel.SetScaled(way, m_driveSpeed);
+
+            Vector ground = *sub208->GetPosition();
+            ground.AddScaled(-info.dist, sub208->m_facing);
+            m_furrowUp = m_groundUp;
+            UpdateFurrow(ground, 0);
+        } else {
+            StopFurrow();
+            m_collided = 1;
+            m_wantedVel = m_vel;
+        }
+    }
+    return 0;
+}

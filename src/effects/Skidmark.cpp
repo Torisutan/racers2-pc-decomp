@@ -194,10 +194,8 @@ int cEffectSkidmarks::StartSkidmark(float t, const Vector &a, const Vector &b, c
 // (the new right corner within 0.01 of the old left one) is skipped. Returns 0 when nothing was written.
 int sSkidQuad::SetQuad(cRenderGroup *group)
 {
-    float dx = m_pos[3].x - m_pos[0].x;
-    float dy = m_pos[3].y - m_pos[0].y;
-    float dz = m_pos[3].z - m_pos[0].z;
-    if (dx * dx + dy * dy + dz * dz < 0.0001f)
+    Vector gap(m_pos[3].x - m_pos[0].x, m_pos[3].y - m_pos[0].y, m_pos[3].z - m_pos[0].z);
+    if (gap.GetLengthSquared() < 0.0001f)
         return 0;
     cVertexBuffer *buffer = group->fc;
     int first = m_index * 4;
