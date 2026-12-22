@@ -53,14 +53,6 @@ int scAABBtree::Intersect(scSphere &sphere, scColl &coll)
     return m_mesh.Intersect(sphere, TriList, coll);
 }
 
-// Add the triangles of a leaf, a count followed by the ascending indices. [inferred]  (OG 0x0050a300, 0x167 bytes)
-inline void AddLeafTriangles(const unsigned short *leaf, scList16 &list)
-{
-    int num = *leaf;
-    const unsigned short *triangles = leaf + 1;
-    list.InsertSortedArray(triangles, num);
-}
-
 // scAABBtree::Intersect1D(float, float, float) -- inlined into the three one-axis cases of Intersect.
 inline int scAABBtree::Intersect1D(float min, float max, float centre) const
 {

@@ -168,7 +168,7 @@ struct scAABBtree {
     int Intersect(scSphere &sphere, scColl &coll); // 0x00509c40 (PS2 0x0036e9d0)
     int Intersect(const Vector &min, const Vector &max) const; // 0x00509d00
     // Gather the triangles of every branch the ray passes into TriList.
-    void Intersect(const Vector &origin, const Vector &direction, cCollisionInfo &info); // 0x0050b090 [declared-only]
+    void Intersect(const Vector &origin, const Vector &direction, cCollisionInfo &info); // 0x0050b090 (PS2 0x00370030)
     int RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info); // 0x0050ad20 (PS2 0x0036fbc0)
     void FindBranchScale(float scale, Vector &out) const; // 0x0050b380 (PS2 0x00370340)
     // Does the box reach into the tree's? [inferred] name; PS2 Intersect 0x0036ed80 tests its 0 or 1 result.
@@ -208,6 +208,15 @@ struct scAABBtree {
     static scList16 TriList; // 0x006fdfd8, PAL 0x00425c60 (scAABBtree.cpp)
 };
 typedef char scAABBtree_size[(sizeof(scAABBtree) == 0x100) ? 1 : -1];
+
+// Add the triangles of a leaf, a count followed by the ascending indices. [inferred]  (OG 0x0050a300, 0x167 bytes)
+inline void AddLeafTriangles(const unsigned short *leaf, scList16 &list)
+{
+    int num = *leaf;
+    const unsigned short *triangles = leaf + 1;
+    list.InsertSortedArray(triangles, num);
+}
+
 // Members 2026-12-04 (raw cleanup): same layout as src/collision/ScTerrain.cpp's owner definition --
 // source cTerrain2* @+0, the owned scMesh BY VALUE @+4 (Read/Write forward to it).
 struct cTerrain2;

@@ -55,6 +55,53 @@ int RayCubeIntersect(const Vector &origin, const Vector &direction, float &dista
     return 1;
 }
 
+// scAABBtree::Intersect(const Vector&, const Vector&, cCollisionInfo&)  (OG 0x0050b090, 0x2e6 bytes; PS2 0x00370030) --
+// gather the triangles of every branch the ray passes, up to the distance in `info`, into TriList.
+// NOT matched yet: retail calls Push in Start and expands the second InsertSortedArray, ours does the reverse.
+void scAABBtree::Intersect(const Vector &origin, const Vector &direction, cCollisionInfo &info)
+{
+    static scStack StackSpace; // 0x006fe000
+    TriList.Clear();
+    float distance = info.dist;
+    if (IsLeaf(0)) {
+        AddLeafTriangles(&m_nodes[1], TriList);
+        return;
+    }
+    StackSpace.Start(m_box.m_centre.x, m_box.m_centre.y, m_box.m_centre.z);
+    const scBranch *branch = StackSpace.Front();
+    while (!StackSpace.IsEmpty()) {
+        if (IsLeaf(branch->m_node))
+            AddLeafTriangles(&m_nodes[branch->m_node + 1], TriList);
+        else if (StackSpace.IsFull())
+            return;
+        else {
+            const Vector &from = *(const Vector *)branch->m_pos;
+            int children = m_nodes[branch->m_node];
+            const unsigned short *child = &m_nodes[branch->m_node + 1];
+            int scale = branch->m_scale * 2;
+            float step = 1.0f / scale;
+            const Vector *corner = m_corners;
+            Vector halfSize;
+            FindBranchScale(step, halfSize);
+            scBranch *top = StackSpace.Top();
+            for (int bit = 1, n = m_numCorners; n > 0; n--, bit <<= 1, corner++) {
+                if (children & bit) {
+                    Vector &to = *(Vector *)top->m_pos;
+                    to = from;
+                    to.AddScaled(step, *corner);
+                    if (RayCubeIntersect(origin, direction, distance, to, halfSize)) {
+                        top->m_scale = scale;
+                        top->m_node = branch->m_node + *child;
+                        top = StackSpace.Push();
+                    }
+                    child++;
+                }
+            }
+        }
+        branch = StackSpace.Pop();
+    }
+}
+
 // scAABBtree::FindBranchScale(float, Vector&) const  (OG 0x0050b380, 0xd1 bytes; PS2 0x00370340) -- the half size of
 // a branch: `scale` applies only to the axes the tree splits.
 void scAABBtree::FindBranchScale(float scale, Vector &out) const

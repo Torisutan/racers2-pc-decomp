@@ -13403,6 +13403,7 @@
 [5287200, "src/collision/ScAABBtreeRayIntersection.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:53:25", null]
 [5287264, "src/collision/ScAABBtreeRayIntersection.cpp", "base", null, null, 99.3, 100.0, "NEAR-OK", "accept_near", "2026-12-22T21:51:29", "NEAR-OK policy 27.11.2026: skel 99.3 regnorm 99.3 cf 100.0 changed 2/269 comp {'REGISTER_ALLOC': 2, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
 [5287264, "src/collision/ScAABBtreeRayIntersection.cpp", "sp5", null, null, 99.3, 100.0, "NEAR-OK", null, "2026-12-22T22:08:37", "accept_near 2026-12-22, swap wording unified with Raytracing.cpp, score unchanged"]
+[5288080, "src/collision/ScAABBtreeRayIntersection.cpp", "sp5", null, null, 48.2, 76.2, "REQUEUE", null, "2026-12-22T22:19:00", "inline pattern: retail calls Push in Start and expands the second InsertSortedArray"]
 [5288832, "src/collision/ScAABBtreeRayIntersection.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:53:25", null]
 [5289088, "src/collision/ScTriangle.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T04:11:17", null]
 [5289104, "src/collision/ScTriangle.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T04:11:17", null]
