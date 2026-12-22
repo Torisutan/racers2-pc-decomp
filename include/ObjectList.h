@@ -71,7 +71,7 @@ public:
     // FUN_004e67c0 is really MoveAllObjects(float) (PS2 0x217930); the arg is a float delta reinterpreted as
     // bits by the caller. Name/type reattribution to MoveAllObjects(float) is a TODO (562B REIMPL).
     void MoveAllObjects(float dt);                      // FUN_004e67c0 (PS2 MoveAllObjects__11cObjectListFf 0x217930)
-    void RenderAll(unsigned int delta);                 // FUN_004aa8e0 [inferred]
+    void RenderAllObjects(float subFrame);              // 0x004aa8e0 (PS2 0x00218e40, LR2.MAP RenderAllObjects__11cObjectListFf)
 };
 
 void ShutDownAllObjects();   // 0x004a3ca0 [inferred], ShutDownAllObjects on the master list (engine shutdown 0x004f6360)

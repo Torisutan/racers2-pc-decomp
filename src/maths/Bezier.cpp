@@ -19,7 +19,9 @@ void GetBezierPoint(const Vector *points, int count, float t, Vector &out)
     int n = count - 1;
     out = Vector(0.0f, 0.0f, 0.0f);
     for (int i = 0; i < n + 1; i++) {
-        float weight = Factorial(n) / Factorial(i) / Factorial(n - i);
+        float weight = Factorial(n);
+        weight /= Factorial(i);
+        weight /= Factorial(n - i);
         weight *= (float)pow(t, i);
         weight *= (float)pow(1.0f - t, n - i);
         out.x += points[i].x * weight;

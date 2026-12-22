@@ -59,7 +59,7 @@ void AppMainLoop()
     cGameLoopTimeController &s_loopTimer = GetLoopTimeController();
     FPUSetLowPrecisionMode();
 
-    unsigned int frameDelta;
+    float frameDelta;
     while (s_loopTimer.UpdateNewFrame(frameDelta)) {
         sTimeBarHandle *hMove = TimeBar_Start(String24("Move All Time"));
         list->DoNetworkStoreRecall(g_frameCounter);
@@ -84,7 +84,7 @@ void AppMainLoop()
     g_pauseMode.UpdatePauseMode();
     if (cObjectList::PhysicalAndCollidablesValid != 1)
         list->ValidatePhysicalAndCollidables();
-    list->RenderAll(frameDelta);
+    list->RenderAllObjects(frameDelta);
     cApplication::GetApp()->EndAppMainLoop();
     g_frameStarted = 0;
     TimeBar_Stop(hTotal);

@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **57.3 %** of game code bytes `#################.............`  
+Byte-identical: **57.4 %** of game code bytes `#################.............`  
 Byte-identical: **79.5 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,734 (79.5 %) | 605,257 (57.3 %) |
+| Byte-identical with the original | 5,738 (79.5 %) | 606,700 (57.4 %) |
 | Reimplemented, accepted near-match | 111 | 33,582 |
 | Written, not yet byte-identical | 160 | 169,755 |
-| Not yet written | 1,210 | 248,032 |
+| Not yet written | 1,206 | 246,589 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -182,7 +182,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/magnatrack/MagnaTrack.cpp` | 17/17 | 100.0 % |
 | `src/main/main.cpp` | 9/9 | 100.0 % |
 | `src/materialanimators/MaterialAnimators.cpp` | 25/28 | 49.0 % |
-| `src/maths/Bezier.cpp` | 3/3 | 100.0 % |
+| `src/maths/Bezier.cpp` | 4/4 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
 | `src/maths/Maths.cpp` | 23/30 | 55.8 % |
 | `src/mech/StomperMech.cpp` | 15/15 | 100.0 % |
@@ -209,8 +209,8 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/nvr/NVRsystem.cpp` | 8/8 | 100.0 % |
 | `src/object/AppMainLoop.cpp` | 2/2 | 100.0 % |
 | `src/object/ObjectControl.cpp` | 26/28 | 91.3 % |
-| `src/object/ObjectRendering.cpp` | 7/9 | 83.7 % |
-| `src/object/TimeController.cpp` | 1/1 | 100.0 % |
+| `src/object/ObjectRendering.cpp` | 8/10 | 86.9 % |
+| `src/object/TimeController.cpp` | 2/2 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 56/56 | 100.0 % |
 | `src/overlaytextures/OverlayTextures.cpp` | 30/36 | 42.0 % |
 | `src/parser/AsciiParser.cpp` | 8/8 | 100.0 % |
@@ -292,7 +292,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/timerbars/TimerBars.cpp` | 5/5 | 100.0 % |
 | `src/timing/MultimediaTimer.cpp` | 14/14 | 100.0 % |
 | `src/timing/Timing.cpp` | 10/13 | 69.7 % |
-| `src/trigger/ScriptTrigger.cpp` | 19/20 | 82.7 % |
+| `src/trigger/ScriptTrigger.cpp` | 20/21 | 88.0 % |
 | `src/trigger/ScriptTriggerManager.cpp` | 16/16 | 100.0 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 17/17 | 100.0 % |
 | `src/uniqueblocks/UniqueModifier.cpp` | 14/14 | 100.0 % |

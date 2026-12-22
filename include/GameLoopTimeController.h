@@ -10,12 +10,12 @@
 // fields/ResetTimer). The ctor==method alias is why this needed a hand-modelled union.
 class cGameLoopTimeController {
 public:
-    int m_f0, m_f1, m_f2, m_f3, m_f4;         // +0x00..+0x10  timing accumulators (reset by ResetTimer)
+    unsigned int m_f0, m_f1, m_f2, m_f3, m_f4;         // +0x00..+0x10  timing accumulators (reset by ResetTimer)
 
     cGameLoopTimeController(int mode);         // 0x004a3810 (ALIAS of ResetTimer; declared-only, masked)
     ~cGameLoopTimeController();                // non-trivial -> atexit thunk 0x004038d0 (declared-only)
     void ResetTimer(int mode);                // 0x004a3810 (the real void-method body; TimeController.cpp)
-    int  UpdateNewFrame(unsigned int &delta); // 0x004a3840 (nonzero while frames remain)
+    int  UpdateNewFrame(float &delta);        // 0x004a3840 (PS2 0x00216f60; nonzero while frames remain)
 };
 
 // The PC frame loop and race update use the same local static; PAL names the
