@@ -198,10 +198,10 @@ struct scBoundingVolume {
     {
         max = high;
         min = low;
-        Vector centre = high;
+        Vector centre = max;
         centre += min;
         centre *= 0.5f;
-        Vector half = high;
+        Vector half = max;
         half -= min;
         half *= 0.5f;
         float farthest = -1000000.0f;

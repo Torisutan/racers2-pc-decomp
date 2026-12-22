@@ -27,9 +27,9 @@ Byte-identical: **83.2 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,000 (83.2 %) | 688,470 (65.2 %) |
+| Byte-identical with the original | 6,001 (83.2 %) | 689,360 (65.2 %) |
 | Reimplemented, accepted near-match | 70 | 52,307 |
-| Written, not yet byte-identical | 110 | 127,406 |
+| Written, not yet byte-identical | 109 | 126,516 |
 | Not yet written | 1,035 | 188,443 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -108,7 +108,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScOBBox.cpp` | 11/14 | 41.1 % |
 | `src/collision/ScPhysics.cpp` | 3/3 | 100.0 % |
 | `src/collision/ScShape.cpp` | 10/12 | 48.7 % |
-| `src/collision/ScShell.cpp` | 13/16 | 50.9 % |
+| `src/collision/ScShell.cpp` | 14/16 | 79.7 % |
 | `src/collision/ScSphere.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
 | `src/collision/ScTriangle.cpp` | 16/18 | 51.0 % |

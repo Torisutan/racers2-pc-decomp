@@ -196,11 +196,17 @@ void cCollisionObject::UpdateBox(int index, const Vector &v, const Quaternion &q
     shell->m_shape.m_spheres[index].centre = v;   // scSphere is 0x14 (include/ScSphere.h)
 }
 
+// [inferred] Whether an object's partitioner record is registered. No symbol attests it: retail expands scBoundingVolume's
+// constructor in SetupAsRay as if one more inline call followed it, and this test is what stands there. It belongs in
+// PartitionerInfo.h, where one more inline changes SetupLegodudeFootsteps 0x00450e70.
+static inline int IsEnabled(const scPartitionerInfo &info)
+{
+    return info.tag != -1;
+}
+
 // cCollisionObject::SetupAsRay(const Vector&, const Vector&, float)  (OG 0x004d8460, 0x37a bytes; PS2 0x0022a0b0)
 // Turn the shell's box into a ray: centred on `origin`, its x axis turned onto `dir`, `length` long and without
 // thickness. Then the score and the bounds are taken again, and an object that is registered is entered anew.
-// Open: identical with retail up to GetPmax 0x004d8586. From there retail has 46 to 90 less inline budget left when it
-// expands scBoundingVolume's constructor (tools/inline_plan.py), so it calls *= and -= where this build expands them.
 void cCollisionObject::SetupAsRay(const Vector &origin, const Vector &dir, float length)
 {
     scOBox *box = m_shell->m_shape.m_boxes;
@@ -213,7 +219,7 @@ void cCollisionObject::SetupAsRay(const Vector &origin, const Vector &dir, float
     box->m_halfExtent = Vector(length, 0.0f, 0.0f);
     CalculateScore();
     m_shell->m_bound = scBoundingVolume(m_shell->m_shape.GetPmin(), m_shell->m_shape.GetPmax());
-    if (m_partInfo.tag != -1) {
+    if (IsEnabled(m_partInfo)) {
         Disable();
         Enable();
     }
