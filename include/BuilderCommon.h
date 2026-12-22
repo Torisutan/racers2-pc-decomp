@@ -43,8 +43,6 @@ struct cFont;
 extern const char *g_scrollIconTexPath;   // 0x00543e48
 extern const char *g_arrowsInactiveTexPath;   // 0x00543e4c  [inferred], InitArrows
 extern const char *g_arrowsActiveTexPath;     // 0x00543e50  [inferred], InitArrows
-extern int   g_scrollIconProps;           // 0x005447f8  the sInitOverlayProps array Build() consumes
-#include "IntConstants.h"   // g_scrollIconPropsCount (canonical declaration, rule 9)
 
 // sInitOverlayProps -- one static overlay of a builder screen, as cStaticOverlayManager::Build 0x00460690 takes them
 // (stride 0x44). The first 8 records of CarBuilderProps 0x005461b8 are static data and the rest have the colour

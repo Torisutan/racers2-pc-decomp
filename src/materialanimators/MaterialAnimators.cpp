@@ -129,173 +129,6 @@ void cGameManager::RemoveFromTankTrackAnimator(cRenderObject *obj)
 }
 
 
-// STATE (2026-10-19, lock agent Ohm VII): IMPLEMENTED, NOT BYTE-MATCHED, NO GOLDEN. Row 0x0045ee90 is
-// REIMPLEMENTED with src filled in; it is NOT blessed and must not be relabelled DONE or BLOCKED.
-// Measured with backend base + this TU's pinned flags (/O2 /Gd /Gy- /GF- /Zl): skeleton 64.7 /
-// register-normalized 57.9 / CONTROL-FLOW 100.0, OG 461 insns vs ours 454. Progression for this file:
-// Montgolfier VI 53.7/46.9/93.1 at 444 -> Montgolfier VII 58.1/51.4/93.1 at 458 -> Ohm VII
-// 64.7/57.9/100.0 at 454. THE FRAME NOW MATCHES: "sub esp,0x50" (it was 0x44, then 0x5C).
-// WHAT THIS RUN CHANGED (each one measured; together they are what moved 58.1 -> 64.7):
-//  (1) VTABLE PLACEHOLDER. sPortalRenderObject was one slot SHORT ahead of curVertex, so curVertex
-//      emitted +0x54 and reposition +0x8C where the OG emits +0x58 and +0x90. One placeholder slot at
-//      +0x54 (the OG emits NO call there) fixed 4 curVertex sites and 1 reposition site at once.
-//  (2) COMPARE OPERAND ORDER in the min/max walk: "if (P.x > v[0])" / "if (Q.x < v[0])", not the
-//      mirrored "v[0] < P.x". Same semantics, and it is what took control-flow 93.1 -> 100.0.
-//  (3) pos IS EIGHT BYTES, NOT TWELVE: float pos[2], cast at the call. The OG writes [0] and [1] at
-//      F+14/F+18 and the next local starts at F+1C, so a 3-float Vector does not fit the frame.
-//      [inferred] -- falsified the moment the OG is seen writing a third dword in that block.
-//  (4) OUTER LOOP as cursor + countdown ("entry = list->entries; for (i = outer; i > 0; i--,
-//      entry++)"), which is what produced the matching 0x50 frame.
-// STILL TRUE FROM THE PREVIOUS RUN (do not undo without re-measuring): P/Q must be DEFAULT-CONSTRUCTED
-// and then ASSIGNED FROM TEMPORARIES -- "P = sPortalVec(...)" on a class WITH a user-declared dtor is
-// the only spelling found that materialises the temp and copies it dword-by-dword like the OG's insns
-// 138-157; copy-init constructs in place and costs the frame 12 bytes. And the two LAYOUT pads
-// (record::obj at +0x0C, entry::count/records at +0x08/+0x10) are load-bearing: without them the
-// walks emit add 38h/10h instead of the OG's add 3Ch and its [ebp+8], [ebp+10h] loads.
-// RULED OUT BY MEASUREMENT, not by argument: dropping the cached gpRenderer local, restoring it,
-// naming vs inlining dx/dy, every position pos can be declared in, backend sp5 (identical) and pack
-// (worse), and "char name[7] = PORTAL" versus "char name[8]" + memcpy(7) -- that last pair produced
-// BYTE-IDENTICAL codegen, so the copy is not spelled wrong, it is SCHEDULED wrong.
-// FIRST DIVERGENCE IS NOW INSN #67 AND EVERYTHING AFTER IT IS CASCADE. The OG copies the 7-byte name
-// literal dword-word-byte into F+08/F+0C/F+0E and INTERLEAVES that copy with the gpRenderer and
-// portalLink loads (its esi is live from insn 4); ours groups 3 loads then 3 stores at F+0C/F+10/F+12
-// and picks edx for the renderer. That is MSVC6 register allocation, not a source spelling.
-// AFTER THAT, TWO CLASSES. (a) The OG keeps the outer byte-offset cursor and the outer countdown in
-// the DEAD ARG SLOTS F+54/F+58 (insn 84 "mov [esp+100],0", insn 85 "mov [esp+104],eax") and biases
-// the inner record cursor with "lea ebp,[ecx+6]" so flags reads [ebp+0] and matId [ebp-2]; ours keeps
-// them in ebx/ebp and reads [edi+6]/[edi+4]. Same memory, different cursor. (b) The OG keeps dx on the
-// FPU stack across the dy computation -- fld Q.x / fsub P.x, fld Q.y / fsub P.y, fstp dy, fld 1.0f,
-// fdiv st,st(1), fstp invX, fstp st(0), fld 1.0f, fdiv dy, fstp invY -- where ours folds BOTH
-// reciprocals into "fdivr dword ptr [1.0f]". That is 3-4 of the 7-insn deficit. The constant at
-// 0x0052f2d0 IS 1.0f (verified), so this is scheduling, not a value bug.
-// ESCALATED, NOT PATCHED: include/Renderer.h declares GetPlatformSpecificGeometry at vtable slot 89
-// (+0x164); this body calls [reg+0x168] (slot 90). The header is shared by many TUs, so the conflict
-// is recorded and left for the spine owner. It costs 2 instructions here.
-// NO spine edit is needed and none was made: mode 2 writes through the TU-local sPortalPropBlock
-// views, so include/Textures.h stays UNTOUCHED -- the queue item's stated spine "prerequisite" is moot.
-// ============================================================================================
-// PortalMaterialAnimator(cMaterial *,int)  --  OG 0x0045ee90, 0x715 bytes; PS2 0x00365340 (0x7cc)
-// Evidence: docs/evidence/materialanimators/evidence-0045ee90-portalmaterialanimator-2026-10-19.md
-//
-// ABI straight off the bytes: entry `mov al,[guard] / sub esp,0x50`, no register pickup, and all
-// three exits are `mov eax,1 / add esp,0x50 / ret` with NO ret n -> __cdecl returning int, exactly
-// the spine typedef at include/Renderer.h:26 (cMaterialAnimator). The function is only ever invoked
-// through the renderer's animator slot: 2 push-sites, both in
-// cGameManager::Register/UnregisterMaterialAnimators, and 0 direct `call rel32` sites (packet S9).
-//
-// THE SIX STATIC-INIT GUARD BLOCKS PROVE THE OG TYPES CARRY AN INLINE EMPTY DESTRUCTOR.
-// Each block is `test bit / jnz / push <dtor stub> / or bit / mov guard,dl / call 0x00519f5e`
-// against ONE guard byte (0x00570a80, bits 0x01..0x20). MSVC 6 emits that shape (per-function guard
-// byte + atexit registration) only for a FUNCTION-LOCAL STATIC whose class has a destructor: a toolchain
-// probe with these exact six declarations reproduces all six blocks, in declaration order, with bits
-// 1,2,4,8,0x10,0x20, and the same declarations WITHOUT a destructor emit NO block at all. LR2.MAP names
-// no ~Vector/~Matrix symbol -- an inline empty dtor is never emitted out-of-line -- so the destructor
-// is [inferred] and is carried ONLY by the TU-local views below: Maths.h Vector/Matrix is shared by
-// 137 TUs (tools/header_closure.py Maths.h -> CLOSURE: 137 TUs), and declaring a destructor there would
-// bolt a guard+atexit onto every static of those types program-wide.
-//
-// Declaration ORDER is load-bearing: the guard bits follow declaration order and the OG puts the two
-// ZEROING ctors (Translation, Rotation) at bits 0x04/0x08 -- third and fourth. Translation/Rotation
-// are built with the 3-float ctor (that is the three `mov [x],0` stores inside their blocks);
-// Up/Right are default-constructed (their blocks store nothing -- Vector(){} is empty, see Maths.h).
-// ============================================================================================
-
-// [inferred] TU-local view of the OG Vector / Matrix statics. Layout from the OG stores, destructor
-// from the atexit registration, deliberately NOT the spine types (see the note above).
-struct sPortalVec {
-    float x, y, z;
-    sPortalVec() {}
-    sPortalVec(float X, float Y, float Z) : x(X), y(Y), z(Z) {}
-    ~sPortalVec() {}
-};
-struct sPortalMat {
-    float m[9];
-    ~sPortalMat() {}
-};
-
-// The prop block as this animator WRITES it: four 16-byte groups assigned as whole structs (the OG
-// materialises a stack temp and copies four dwords per group -- mode 2 below), then the +0x44 float
-// and the +0x48 int. The float-typed ctor is what makes `= sPortalQuad(0.7f)` a fill-temp-then-copy
-// instead of four scalar stores; the SPINE block stays POD on purpose (src/hud/Hud.cpp stack-builds
-// one and must not gain ctor stores).
-struct sPortalQuad {
-    float v[4];
-    sPortalQuad(float f) { v[0] = v[1] = v[2] = v[3] = f; }
-};
-struct sPortalPropBlock {           // +0x00, 0x4c == cMatPropBlock
-    sPortalQuad g0;                 // +0x00..+0x0c
-    sPortalQuad g1;                 // +0x10..+0x1c
-    sPortalQuad g2;                 // +0x20..+0x2c
-    sPortalQuad g3;                 // +0x30..+0x3c   PC writes 0.7f, PS2 writes 3.5f -> PC WINS
-    float       f40;                // +0x40  [meaning TODO -- every writer here stores 0]
-    float       f44;                // +0x44
-    int         i48;                // +0x48
-};
-struct sPortalMaterial {            // +0x00, 0x5c == cMaterial
-    sPortalPropBlock props;         // +0x00
-    char             name[8];       // +0x4c
-    int              animator;      // +0x54
-};
-
-// [inferred] The renderer render-list. No oracle name exists for the holder, the 0x14 entry or the
-// 0x3c record (packet T1); offsets only, each cited from the OG load/store that proves it.
-struct sPortalRenderRecord {        // inner stride 0x3c (OG `add ebp,0x3c`)
-    int                           id0;     // +0x00  [meaning TODO]
-    short                         matId;   // +0x04  read with movsx -> SIGNED material index
-    unsigned char                 flags;   // +0x06  bit 0x20 set here [meaning TODO -- packet T6]
-    unsigned char                 pad7;
-    unsigned char                 pad8[4]; // +0x08  PAD: the OG reads the object at [record+0x0c]
-    struct cPortalRenderObject   *obj;     // +0x0c
-    unsigned char                 rest[0x3c - 0x10];
-};
-struct sPortalRenderEntry {         // outer stride 0x14 (OG `add ecx,0x14`)
-    int                    id0;     // +0x00  [meaning TODO]
-    int                    pad4;    // +0x04  PAD: the OG reads the count at [entry+0x08]
-    int                    count;   // +0x08  inner count (guard `test/jle`)
-    int                    idc;     // +0x0c  [meaning TODO]
-    sPortalRenderRecord   *records; // +0x10
-};
-struct sPortalRenderList {
-    unsigned char         padc[0x0c];
-    sPortalRenderEntry   *entries;  // +0x0c  outer base
-    unsigned char         pad20[0x20 - 0x10];
-    int                   count;    // +0x20  outer count (guard `test/jle`)
-};
-struct sPortalListLink {            // *(gpRenderer+0x4cc); only +0x08 is read (packet T2 still open)
-    unsigned char            pad8[0x08];
-    sPortalRenderList       *list;  // +0x08
-};
-struct sRendererPortalView {        // TU-local OFFSET view of cRenderer -- only +0x4cc is touched here
-    unsigned char        pad4cc[0x4cc];
-    sPortalListLink     *portalLink;// +0x4cc
-};
-
-// The render object the record owns. LR2.MAP has NO addressed __vt for cRenderObject, so this claims
-// NO slot count: the seven slots below are a retail observation whose index alignment with PS2 was
-// verified pair-by-pair by the packet (0xc/0x10/0x38/0x54/0x58/0x5c/0x94). Placeholder virtuals, used
-// only to emit the vcall at the measured slot.
-struct cPortalRenderObject {
-    virtual void v0() {}
-    virtual int  slot1(int, int, int);                  // +0x04  body continues only when it == 1
-    virtual void slot2(int);                            // +0x08  push 1 after a successful update [inferred]
-    virtual void v3() {}  virtual void v4() {}  virtual void v5() {}  virtual void v6() {}
-    virtual void v7() {}  virtual void v8() {}  virtual void v9() {}  virtual void v10() {}
-    virtual void v11() {}
-    virtual int  vertexCount();                         // +0x30  int, guard `test/jle`
-    virtual void v13() {} virtual void v14() {} virtual void v15() {}
-    virtual void v16() {} virtual void v17() {} virtual void v18() {}
-    virtual void beginVertices(int);                    // +0x4c  called twice, arg 0
-    virtual void nextVertex();                          // +0x50  OG `call [edx+80]`
-    virtual void v19() {}                               // +0x54  placeholder: the OG emits no call here
-    virtual float *curVertex();                         // +0x58  OG `call [edx+88]` -> float[3]
-    virtual void v23() {} virtual void v24() {} virtual void v25() {}
-    virtual void v26() {} virtual void v27() {} virtual void v28() {}
-    virtual void v29() {} virtual void v30() {} virtual void v31() {}
-    virtual void v32() {} virtual void v33() {} virtual void v34() {}
-    virtual void v35() {}
-    virtual void reposition(int, sPortalVec *);         // +0x90  only [0] and [1] are stored (packet T3)
-};
-
 #include "Textures.h"      // cMaterial / cMatPropBlock (the 0x4c prop block mode 2 initialises)
 #include "Maths.h"         // Vector / Matrix -- only as the argument types of Matrix::RotAnglesToMatrix
 #include "Random.h"        // cRandomWrapper::GetNonCriticalRandFloat (ShaftsMaterialAnimator)
@@ -306,137 +139,10 @@ struct cPortalRenderObject {
 #include "MobilePhysics.h" // cMobilePhysics::m_vel / GetRotationMat (TankTrackMaterialAnimator)
 #pragma intrinsic(sin)          // the OG has NO call at any of the three sine sites -- bare `fsin`
 #pragma intrinsic(strcmp)       // and the name compare is the inline 2-bytes-at-a-time walk
-
-int __cdecl PortalMaterialAnimator(cMaterial *m, int mode)
-{
-    static sPortalMat RotationMatrix;                       // 0x00570360 (0x24)
-    static sPortalMat RotationMatrix2;                      // 0x00570468 (0x24)
-    static sPortalVec Translation(0.0f, 0.0f, 0.0f);        // 0x00570ab0
-    static sPortalVec Rotation(0.0f, 0.0f, 0.0f);           // 0x00570af8
-    static sPortalVec Up;                                   // 0x00570408
-    static sPortalVec Right;                                // 0x00570b08
-    static float      Intensity;                            // 0x00570c34
-    static float      Scale = 1.0f;                         // 0x00543640 -- .data, so NO guard block
-    static float      XAngle;                               // 0x00570c38
-    static float      YAngle;                               // 0x00570c3c
-    static float      XOffset;                              // 0x00570c40
-    static float      YOffset;                              // 0x00570c44
-
-    if (mode == 0) {
-        char name[8];
-        memcpy(name, "PORTAL", 7);      // dword+word+byte, exactly as the OG copies the 7-byte literal
-        float pos[2];     // the reposition() argument. THE OG ALLOCATES IT 8 BYTES, NOT 12: it sits at
-                          // F+14/F+18 and F+1C -- the slot a 12-byte Vector would put its .z in -- is the
-                          // max-accumulator/invX slot. [inferred] two-float local; falsified if the OG is
-                          // ever seen writing a third dword here.
-
-        cRenderer *renderer = gpRenderer;
-        sPortalRenderList *list = ((sRendererPortalView *)renderer)->portalLink->list;
-        int outer = list->count;
-        if (outer > 0) {
-            sPortalRenderEntry *entry = list->entries;
-            for (int i = outer; i > 0; i--, entry++) {
-                int inner = entry->count;
-                if (inner > 0) {
-                    for (int j = 0; j < inner; j++) {
-                        sPortalRenderRecord *rec = &entry->records[j];
-                        cMaterial *mat = gpRenderer->GetMaterial(rec->matId);
-                        if (mat == 0 || strcmp(mat->name, name) != 0)
-                            continue;
-                        cPortalRenderObject *obj = rec->obj;
-                        rec->flags |= 0x20;
-                        if (obj->slot1(0, 0, 0) != 1)
-                            continue;
-                        obj->beginVertices(0);
-
-                        // THE OG ASSIGNS FROM A TEMPORARY, IT DOES NOT COPY-INITIALISE. The three
-                        // immediates go to stack temps that are reloaded and copied dword by dword
-                        // into P/Q (measured: copy-init constructs in place and the frame comes out
-                        // 12 bytes short, sub esp,44h vs the OG's sub esp,50h; default-construct plus
-                        // assignment-from-temporary reproduces the temp+copy and the 0x50 frame).
-                        sPortalVec P;
-                        sPortalVec Q;
-                        P = sPortalVec(2147483648.0f, 2147483648.0f, 2147483648.0f);
-                        Q = sPortalVec(-2147483648.0f, -2147483648.0f, -2147483648.0f);
-
-                        int n = obj->vertexCount();
-                        for (int k = n; k > 0; k--) {
-                            float *v = obj->curVertex();
-                            if (P.x > v[0]) P.x = v[0];
-                            if (P.y > v[1]) P.y = v[1];
-                            if (P.z > v[2]) P.z = v[2];
-                            v = obj->curVertex();
-                            if (Q.x < v[0]) Q.x = v[0];
-                            if (Q.y < v[1]) Q.y = v[1];
-                            if (Q.z < v[2]) Q.z = v[2];
-                            obj->nextVertex();
-                        }
-
-                        float dx = Q.x - P.x;
-                        float dy = Q.y - P.y;
-                        float invX = 1.0f / dx;
-                        float invY = 1.0f / dy;
-                        obj->beginVertices(0);
-                        n = obj->vertexCount();
-                        for (int k2 = n; k2 > 0; k2--) {   // distinct name: MSVC6 leaks the for-init into fn scope
-                            float *v = obj->curVertex();
-                            float fx = ((v[0] - P.x) * invX - 0.5f + XOffset) * Scale;
-                            v = obj->curVertex();
-                            float fy = ((v[1] - P.y) * invY - 0.5f + YOffset) * Scale;
-                            pos[0] = fy * Right.y + Right.x * fx + 0.5f;
-                            pos[1] = fy * Up.y + Up.x * fx + 0.5f;
-                            obj->reposition(0, (sPortalVec *)pos);
-                            obj->nextVertex();
-                        }
-                        obj->slot2(1);
-                    }
-                }
-            }
-        }
-        // vtable slot 89 (+0x168). The spine's attested NAME for that slot index; the arg TYPES are
-        // TODO there and are [inferred] here from the pushed operands: (int mode, Matrix *, Vector *).
-        gpRenderer->GetPlatformSpecificGeometry(1, (int)&RotationMatrix, (int)&Translation);
-        gpRenderer->GetPlatformSpecificGeometry(9, (int)&RotationMatrix, (int)&Translation);
-        return 1;
-    }
-
-    if (mode == 1) {
-        Rotation.z = Rotation.z + 0.004f;
-        ((Matrix *)&RotationMatrix)->RotAnglesToMatrix(*(const Vector *)&Rotation);
-        sPortalVec spin(0.0f, 0.0f, -Rotation.z * 3.0f);
-        ((Matrix *)&RotationMatrix2)->RotAnglesToMatrix(*(const Vector *)&spin);
-
-        Right.x = RotationMatrix2.m[0];
-        Right.y = RotationMatrix2.m[3];
-        Right.z = RotationMatrix2.m[6];
-        Up.x = RotationMatrix2.m[1];
-        Up.y = RotationMatrix2.m[4];
-        Up.z = RotationMatrix2.m[7];
-
-        float twoPi = 3.1415927f + 3.1415927f;   // `fadd st0,st0` on the PI literal, held on the stack
-        Intensity = Intensity + twoPi / (float)(cAtomPhysics::PhysicsFPS * 8);
-        XAngle    = XAngle    + twoPi / (float)(cAtomPhysics::PhysicsFPS * 10);
-        YAngle    = YAngle    + twoPi / (float)(cAtomPhysics::PhysicsFPS * 14);
-
-        Scale   = ((float)sin(Intensity * 0.5) * 0.5f + 0.5f) * 0.8f + 0.1f;
-        float invScale = 1.0f - Scale;           // computed once, reused by both offsets (fmul st1)
-        XOffset = invScale * ((float)sin(XAngle) * 0.5f);
-        YOffset = invScale * ((float)sin(YAngle) * 0.5f);
-        ((sPortalMaterial *)m)->props.f44 = (float)sin(Intensity) * 0.2f + 0.4f;
-        return 1;
-    }
-
-    if (mode == 2) {
-        sPortalMaterial *pm = (sPortalMaterial *)m;
-        pm->props.g0 = sPortalQuad(0.0f);
-        pm->props.g1 = sPortalQuad(0.0f);
-        pm->props.g2 = sPortalQuad(0.0f);
-        pm->props.g3 = sPortalQuad(0.7f);        // PC 0.7f / PS2 3.5f -- PC WINS for the PC deliverable
-        pm->props.f44 = 0.4f;
-        pm->props.i48 = 1;                       // integer immediate, no FPU (retail `c7 40 48 01`)
-    }
-    return 1;
-}
+#include "Models.h"         // cModel / cDetailLevel (PortalMaterialAnimator)
+#include "RenderObject.h"
+#include "VertexBuffer.h"
+#include "TextureUV.h"
 
 // CrystalMaterialAnimator(cMaterial*,int)  (OG 0x0045e090, 0x1e5; PS2 0x003643d0)
 // PS2 shape: three guarded function-local statics (matrix, translation, rotation; PS2 also guards the
@@ -649,6 +355,106 @@ int TankTrackMaterialAnimator(cMaterial *material, int mode)
         }
     } else if (mode == 1) {
         Update = 1;
+    }
+    return 1;
+}
+
+// PortalMaterialAnimator(cMaterial*,int)  (OG 0x0045ee90, 0x715; PS2 0x00365340)
+// PS2 shape: mode 0 lays the portal texture over the bounding rectangle of every "PORTAL" group of the model being
+// rendered, turned, scaled and shifted; mode 1 advances the spin and the three pulses; mode 2 sets the colours once.
+int PortalMaterialAnimator(cMaterial *material, int mode)
+{
+    static Matrix RotationMatrix;                       // 0x00570360
+    static Matrix RotationMatrix2;                      // 0x00570468
+    static Vector Translation(0.0f, 0.0f, 0.0f);        // 0x00570ab0
+    static Vector Rotation(0.0f, 0.0f, 0.0f);           // 0x00570af8
+    static float  Intensity = 0.0f;                     // 0x00570c34
+    static Vector Up;                                   // 0x00570408
+    static Vector Right;                                // 0x00570b08
+    static float  Scale = 1.0f;                         // 0x00543640
+    static float  XAngle = 0.0f;                        // 0x00570c38
+    static float  YAngle = 0.0f;                        // 0x00570c3c
+    static float  XOffset = 0.0f;                       // 0x00570c40
+    static float  YOffset = 0.0f;                       // 0x00570c44
+
+    cTextureUV pos, uv;
+
+    if (mode == 0) {
+        cModel *model = gpRenderer->currentObject->m_model;
+        int levels = model->m_detailCount;
+        char name[7] = "PORTAL";
+
+        for (int i = 0; i < levels; i++) {
+            cDetailLevel *detail = &model->m_detailLevels[i];
+            cRenderGroup *group = detail->groups;
+            int n = detail->groupCount;
+            for (; n > 0; n--, group++) {
+                cMaterial *groupMaterial = gpRenderer->GetMaterial((short)group->f4);
+                if (groupMaterial != 0 && strcmp(groupMaterial->name, name) == 0) {
+                    cVertexBuffer *buffer = group->fc;
+                    group->SetFlag5(1);
+                    if (buffer->Open(0, 0, 0, 0) == 1) {
+                        Vector min, max;
+                        int vertex;
+
+                        buffer->SetVertex(0);
+                        min = Vector(2147483648.0f, 2147483648.0f, 2147483648.0f);
+                        max = Vector(-2147483648.0f, -2147483648.0f, -2147483648.0f);
+                        for (vertex = buffer->GetNumVertices(); vertex > 0; vertex--) {
+                            const Vector *point = buffer->GetVector();
+                            if (min.x > point->x) min.x = point->x;
+                            if (min.y > point->y) min.y = point->y;
+                            if (min.z > point->z) min.z = point->z;
+                            point = buffer->GetVector();
+                            if (max.x < point->x) max.x = point->x;
+                            if (max.y < point->y) max.y = point->y;
+                            if (max.z < point->z) max.z = point->z;
+                            buffer->SetNextVertex();
+                        }
+                        max -= min;
+                        max.x = 1.0f / max.x;
+                        max.y = 1.0f / max.y;
+
+                        buffer->SetVertex(0);
+                        for (vertex = buffer->GetNumVertices(); vertex > 0; vertex--) {
+                            pos.u = ((buffer->GetVector()->x - min.x) * max.x - 0.5f + XOffset) * Scale;
+                            pos.v = ((buffer->GetVector()->y - min.y) * max.y - 0.5f + YOffset) * Scale;
+                            uv.u = 0.5f + (pos.u * Right.x + pos.v * Right.y);
+                            uv.v = 0.5f + (pos.u * Up.x + pos.v * Up.y);
+                            buffer->SetTextureCoord(0, uv);
+                            buffer->SetNextVertex();
+                        }
+                        buffer->Close(1);
+                    }
+                }
+            }
+        }
+        gpRenderer->SetMapTypeTransform((eMapType)1, RotationMatrix, Translation);
+        gpRenderer->SetMapTypeTransform((eMapType)9, RotationMatrix, Translation);
+    } else if (mode == 1) {
+        Rotation.z += 0.004f;
+        RotationMatrix.RotAnglesToMatrix(Rotation);
+        RotationMatrix2.RotAnglesToMatrix(Vector(0.0f, 0.0f, -Rotation.z * 3.0f));
+        RotationMatrix2.GetColumn(0, Right);
+        RotationMatrix2.GetColumn(1, Up);
+        Intensity += (PI + PI) / (float)(cAtomPhysics::PhysicsFPS * 8);
+        XAngle += (PI + PI) / (float)(cAtomPhysics::PhysicsFPS * 10);
+        YAngle += (PI + PI) / (float)(cAtomPhysics::PhysicsFPS * 14);
+        float s = sinf(0.5f * Intensity);
+        s *= 0.5f;
+        s += 0.5f;
+        Scale = s;
+        Scale = 0.1f + 0.8f * Scale;
+        XOffset = (1.0f - Scale) * (0.5f * sinf(XAngle));
+        YOffset = (1.0f - Scale) * (0.5f * sinf(YAngle));
+        material->props.m_unknown44 = 0.4f + 0.2f * sinf(Intensity);
+    } else if (mode == 2) {
+        material->props.m_colour0 = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+        material->props.m_colour10 = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+        material->props.m_colour20 = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+        material->props.m_lightColour = sColour(0.7f, 0.7f, 0.7f, 0.7f);
+        material->props.m_unknown44 = 0.4f;
+        material->props.m_blendMode = 1;
     }
     return 1;
 }

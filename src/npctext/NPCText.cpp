@@ -97,12 +97,12 @@ void *__stdcall cNPCTextManager::GetNPCList(int type, int &count)
     void *list;
     count = 0;
     switch (type) {
-    case 0: list = gNPCList0; count = gNPCCount0; break;
-    case 1: list = gNPCList1; count = gNPCCount1; break;
-    case 2: list = gNPCList2; count = gNPCCount2; break;
-    case 3: list = gNPCList3; count = gNPCCount3; break;
-    case 4: list = gNPCList4; count = gNPCCount4; break;
-    default: list = gNPCListDef; count = gNPCCountDef; break;
+    case 0: list = SandyNPCs; count = NumSandyNPCs; break;
+    case 1: list = ArcticNPCs; count = NumArcticNPCs; break;
+    case 2: list = DinoNPCs; count = NumDinoNPCs; break;
+    case 3: list = MarsNPCs; count = NumMarsNPCs; break;
+    case 4: list = XalaxNPCs; count = NumXalaxNPCs; break;
+    default: list = SecondaryNPCs; count = NumSecondaryNPCs; break;
     }
     return list;
 }

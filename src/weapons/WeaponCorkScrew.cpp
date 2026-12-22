@@ -190,6 +190,19 @@ void cWeaponCorkScrew::DeactivateWeapon()
     m_phase = 0;
 }
 
+// cWeaponCorkScrew::UpdateFurrow(const Vector&, int)  (OG 0x00485160, 0xd5 bytes; the PS2 build has it inside
+// PreparePhysics, name [inferred]) -- open the furrow trail behind the drill, or lengthen it. A faint piece starts it.
+void cWeaponCorkScrew::UpdateFurrow(const Vector &position, int faint)
+{
+    Vector place = position;
+    cEffectSkidmarks *furrows = gTheGameManager.m_effectsMgr->corkFurrow;
+    if (m_furrow == -1)
+        m_furrow = furrows->StartSkidmark(1.5f, place, m_furrowUp, cBGRA(16, 16, 16, 32));
+    else
+        furrows->AddSkidmark(m_furrow, place, m_furrowUp, faint ? cBGRA(16, 16, 16, 32) : cBGRA(128, 128, 128, 255));
+    snd5b8->StartSound();
+}
+
 // cWeaponCorkScrew::StopFurrow()  (OG 0x00485240, 0x2f bytes) -- close the open furrow trail, if there is one.
 void cWeaponCorkScrew::StopFurrow()
 {

@@ -17,6 +17,8 @@
 #include "MiniFigConstants.h"
 #include "SecondaryControls.h"
 #include "SoundEffect.h"
+#include "BuilderOverlays.h"            // CharBuilderProps
+#include "CharacterBuilderMenuTest.h"   // the menu tables
 
 // The descriptor of the builder's own minifig.
 static sInitLegoMiniFig fig_init(0, 5, 0, 0, 0, NoName);   // 0x00570d00
@@ -488,7 +490,7 @@ void cCharacterBuilderManager::ClipOverlayToViewport(cOverlay *ov)
 void cCharacterBuilderManager::Initialise(cFont *font)
 {
     m_font = font;
-    m_overlays.Build(g_cbInitOverlayProps, g_cbInitOverlayCount);
+    m_overlays.Build(CharBuilderProps, NumCharBuilderProps);
     BuildScrollingMenu();
 
     sTextStringProps tsp;
@@ -541,13 +543,6 @@ void cCharacterBuilderManager::Initialise(cFont *font)
     End();
 }
 
-// The two static descriptor tables BuildScrollingMenu feeds to the cScrollingMenu @+0x410, each with its
-// own count. **THE STRIDES ARE READ OFF THE OG'S OWN POINTER WALKS** -- `add ebx,0x10` for the tiers and
-// `add ebx,0x44` for the items -- NOT guessed from the shared descriptor types, which BuilderCommon.h
-// deliberately leaves OPAQUE (forward-declared only). Size-only placeholders: they claim no fields, and
-// the reference handed to AddTier/AddItem is cast to the real opaque type at the call.
-// (declared in CharacterBuilder.h under their LR2.MAP names)
-
 // cCharacterBuilderManager::BuildScrollingMenu()  (OG 0x00464840, 0x76 bytes, `ret` at 0x004648b5 then TEN
 // `90`) -- populate the embedded cScrollingMenu @+0x410 from the two static tables: open the build, add
 // every tier, add every item in column 1, hand it the manager's font (@+8), close the build.
@@ -564,9 +559,9 @@ void cCharacterBuilderManager::BuildScrollingMenu()
     cScrollingMenu *menu = &m_menu;
     menu->BeginBuild();
     for (int i = 0; i < NumCharacterBuilderMenuTiers; i++)
-        menu->AddTier(*(sInitScrollingMenuTier *)&CharacterBuilderMenuTiers[i]);
+        menu->AddTier(CharacterBuilderMenuTiers[i]);
     for (int j = 0; j < NumCharacterBuilderMenuItems; j++)
-        menu->AddItem(*(cScrollingMenu::sInitScrollingMenuItem *)&CharacterBuilderMenuItems[j], 1);
+        menu->AddItem(CharacterBuilderMenuItems[j], 1);
     menu->SetFont(m_font);
     menu->EndBuild();
 }

@@ -29,4 +29,18 @@ struct sNPCInfo {
 typedef char _chk_sNPCInfo_size[(sizeof(sNPCInfo) == 0x14) ? 1 : -1];
 extern sNPCInfo NPCInfo[63];   // 0x00543728  [LR2.MAP `NPCInfo`]
 
+// The characters of each world, as rows of NPCInfo (LR2.MAP names).
+extern int SandyNPCs[27];   // 0x00543c14
+extern int NumSandyNPCs;   // 0x00543c80
+extern int ArcticNPCs[9];   // 0x00543c84
+extern int NumArcticNPCs;   // 0x00543ca8
+extern int DinoNPCs[8];   // 0x00543cac
+extern int NumDinoNPCs;   // 0x00543ccc
+extern int MarsNPCs[8];   // 0x00543cd0
+extern int NumMarsNPCs;   // 0x00543cf0
+extern int XalaxNPCs[16];   // 0x00543cf4
+extern int NumXalaxNPCs;   // 0x00543d34
+extern int SecondaryNPCs[1];   // 0x00570c54
+extern int NumSecondaryNPCs;   // 0x00543d38
+
 #endif // LR2_NPC_H

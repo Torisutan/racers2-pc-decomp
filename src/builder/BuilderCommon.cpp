@@ -12,6 +12,7 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "PoolConstants.h"
+#include "BuilderOverlays.h"   // ScrollingMenuProps
 
 // Where the menus' icon object sits and how its camera looks at it.
 static const Vector IconObjectCentrePos(100.0f, -100.0f, 0.0f);       // 0x00570cc8
@@ -772,7 +773,7 @@ void cScrollingMenu::EndBuild()
     InitIconCarDisplays();
     InitArrows();
 
-    m_bank.Build((sInitOverlayProps *)&g_scrollIconProps, g_scrollIconPropsCount);
+    m_bank.Build(ScrollingMenuProps, NumScrollingMenuProps);
     cOverlay *bg = m_bank.FindOverlayByName("icon_background");
     m_iconBgPage = bg->props.texture.m_handle;
 

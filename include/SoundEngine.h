@@ -221,13 +221,6 @@ struct cSoundOutput {
 };
 extern cSoundOutput *gpSoundOutput;   // 0x00653124
 
-// Where a sound's owner is, how fast it moves and which way it faces. Free functions, names [inferred].
-cObject *FindSoundOwner(String24 name);                                          // 0x004f11a0
-int  SoundOwnerHasBody(void *owner);                                             // 0x004f11c0
-void GetSoundOwnerPosition(void *owner, Vector *position);                       // 0x004f11e0
-void GetSoundOwnerVelocity(void *owner, Vector *velocity);                       // 0x004f1240
-void GetSoundOwnerAxes(void *owner, Vector *right, Vector *up, Vector *front);   // 0x004f1270
-float GetSoundFrameTime();                                                       // 0x004f12e0
 // Finds the format and the samples of a .wav image. The DirectX SDK's dsutil.c has the same helper. [inferred]
 // The same copy and clear loops as fmemcpy and fmemclear, as ordinary functions. [inferred]
 void CopyBlock(void *dest, const void *source, int size);               // 0x00503390
@@ -271,7 +264,7 @@ struct cSoundOutputStereo : cSoundOutput {
     virtual ~cSoundOutputStereo();                                               // 0x004f0530, deleting 0x004f0510
     virtual void Initialise(HWND window);                                        // 0x004f0550
     virtual void Release();                                                      // 0x004f0690
-    virtual IDirectSoundBuffer *CreateBuffer(const void *wave, unsigned int flags);   // 0x004f0c50
+    virtual IDirectSoundBuffer *CreateBuffer(const void *wave, unsigned int flags);   // 0x004f0c50 (folded)
     virtual void ReleaseBuffer(IDirectSoundBuffer **buffer);                     // 0x004efd30 (folded)
     virtual IDirectSoundBuffer *DuplicateBuffer(IDirectSoundBuffer *buffer);     // 0x004f0e60
     virtual void ReleaseEffect(cPS2SoundEffect *effect);                         // 0x004f06c0
@@ -291,7 +284,7 @@ struct cSoundOutputBasic : cSoundOutput {
     virtual ~cSoundOutputBasic();                                                // 0x004f0af0, deleting 0x004f0ad0
     virtual void Initialise(HWND window);                                        // 0x004f0b10
     virtual void Release();                                                      // 0x004f0690 (folded)
-    virtual IDirectSoundBuffer *CreateBuffer(const void *wave, unsigned int flags);   // 0x004f0c50 (folded)
+    virtual IDirectSoundBuffer *CreateBuffer(const void *wave, unsigned int flags);   // 0x004f0c50
     virtual void ReleaseBuffer(IDirectSoundBuffer **buffer);                     // 0x004f0e30
     virtual IDirectSoundBuffer *DuplicateBuffer(IDirectSoundBuffer *buffer);     // 0x004f0e60
     virtual void ReleaseEffect(cPS2SoundEffect *effect);                         // 0x004f0ea0
@@ -427,6 +420,17 @@ struct cPS2SoundInterface : cSoundInterface {
 };
 
 typedef char SoundInterfaceSizeCheck[(sizeof(cPS2SoundInterface) == 0x2a624) ? 1 : -1];
+
+// Where a sound comes from: its own position unless a body carries it. [inferred], always inlined
+inline void GetEffectPosition(cPS2SoundEffect *effect, Vector *position)
+{
+    if (effect->m_hasOwner == 0)
+        *position = effect->m_position;
+    else if (cSoundInterface::ObjectHasPhysics(effect->m_owner))
+        cSoundInterface::ObjectGetPositionVector(effect->m_owner, position);
+    else
+        *position = effect->m_position;
+}
 
 // The lazily-built sound system singleton [inferred names].
 void *GetSoundWindow();           // 0x004ee6d0 [inferred]

@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-22 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **61.5 %** of game code bytes `##################............`  
-Byte-identical: **81.2 %** of game functions `########################......`
+Byte-identical: **61.6 %** of game code bytes `##################............`  
+Byte-identical: **81.5 %** of game functions `########################......`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 5,859 (81.2 %) | 650,085 (61.5 %) |
+| Byte-identical with the original | 5,882 (81.5 %) | 650,518 (61.6 %) |
 | Reimplemented, accepted near-match | 45 | 19,494 |
-| Written, not yet byte-identical | 140 | 164,651 |
-| Not yet written | 1,171 | 222,396 |
+| Written, not yet byte-identical | 138 | 164,631 |
+| Not yet written | 1,150 | 221,983 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -72,6 +72,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/brick/LegoBrickUtils.cpp` | 10/10 | 100.0 % |
 | `src/brick/LegoBricks.cpp` | 20/21 | 82.6 % |
 | `src/builder/BuilderCommon.cpp` | 82/84 | 80.5 % |
+| `src/builder/BuilderOverlays.cpp` | 2/2 | 100.0 % |
 | `src/builder/CarDisplay.cpp` | 13/13 | 100.0 % |
 | `src/camera/Camera.cpp` | 44/44 | 100.0 % |
 | `src/camera/CinematicCamera.cpp` | 23/23 | 100.0 % |
@@ -87,6 +88,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/Wheel.cpp` | 19/20 | 56.5 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 81/83 | 74.0 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 34/35 | 87.6 % |
+| `src/characterbuilder/CharacterBuilderMenuTest.cpp` | 2/2 | 100.0 % |
 | `src/checkpoint/CheckPoint.cpp` | 32/34 | 59.0 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 25/25 | 100.0 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 17/17 | 100.0 % |
@@ -199,11 +201,13 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/motion/ObjectMotion.cpp` | 12/13 | 41.2 % |
 | `src/mousecontrol/MouseControl.cpp` | 16/16 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 22/23 | 96.1 % |
-| `src/network/Network.cpp` | 78/78 | 100.0 % |
+| `src/network/Network.cpp` | 45/45 | 100.0 % |
 | `src/network/NetworkControl.cpp` | 46/46 | 100.0 % |
 | `src/network/NetworkHelper.cpp` | 20/20 | 100.0 % |
 | `src/network/NetworkMenu.cpp` | 12/12 | 100.0 % |
+| `src/network/NetworkMessages.cpp` | 35/35 | 100.0 % |
 | `src/network/Networking.cpp` | 3/3 | 100.0 % |
+| `src/npctext/NPC.cpp` | 2/2 | 100.0 % |
 | `src/npctext/NPCText.cpp` | 16/16 | 100.0 % |
 | `src/npctext/NPCTextCtor.cpp` | 3/3 | 100.0 % |
 | `src/nvr/NVRsystem.cpp` | 8/8 | 100.0 % |
@@ -241,8 +245,9 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/raytracing/Raytracing.cpp` | 6/6 | 100.0 % |
 | `src/render/AVIVideoFile.cpp` | 4/4 | 100.0 % |
 | `src/render/DeviceMaterial.cpp` | 3/3 | 100.0 % |
+| `src/render/PCTextures.cpp` | 28/28 | 100.0 % |
 | `src/render/Renderer.cpp` | 25/26 | 96.1 % |
-| `src/render/Rendering.cpp` | 159/169 | 80.4 % |
+| `src/render/Rendering.cpp` | 133/143 | 74.7 % |
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
 | `src/render/VertexBuffers.cpp` | 32/32 | 100.0 % |
 | `src/renderobject/RenderObject.cpp` | 13/14 | 77.9 % |
@@ -265,9 +270,15 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/skinprocess/SkinProcess.cpp` | 4/6 | 33.3 % |
 | `src/skybox/Skybox.cpp` | 11/11 | 100.0 % |
 | `src/snow/Snow.cpp` | 17/17 | 100.0 % |
+| `src/sound/CdMusic.cpp` | 15/15 | 100.0 % |
 | `src/sound/CommentaryStream.cpp` | 12/12 | 100.0 % |
-| `src/sound/SoundEngine.cpp` | 147/149 | 93.7 % |
+| `src/sound/SoundEngine.cpp` | 75/77 | 83.7 % |
+| `src/sound/SoundEngineExternal.cpp` | 8/8 | 100.0 % |
+| `src/sound/SoundOutput3D.cpp` | 17/17 | 100.0 % |
+| `src/sound/SoundOutputBasic.cpp` | 15/15 | 100.0 % |
+| `src/sound/SoundOutputStereo.cpp` | 9/9 | 100.0 % |
 | `src/sound/SoundWindow.cpp` | 3/3 | 100.0 % |
+| `src/sound/StreamingMusic.cpp` | 20/20 | 100.0 % |
 | `src/sound/StreamingSFX.cpp` | 12/12 | 100.0 % |
 | `src/sound/cSound.cpp` | 5/5 | 100.0 % |
 | `src/specialchars/SpecialChars.cpp` | 15/15 | 100.0 % |
@@ -297,7 +308,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/uniqueblocks/UniqueBlocks.cpp` | 17/17 | 100.0 % |
 | `src/uniqueblocks/UniqueModifier.cpp` | 14/14 | 100.0 % |
 | `src/unknown/tu_004e2850.cpp` | 28/32 | 19.1 % |
-| `src/video/PlayMovie.cpp` | 3/6 | 21.0 % |
+| `src/video/PlayMovie.cpp` | 3/4 | 21.5 % |
 | `src/viz/VisualizationObjects.cpp` | 36/36 | 100.0 % |
 | `src/viz/VisualizationObjectsInternal.cpp` | 36/38 | 86.1 % |
 | `src/water/Water.cpp` | 17/17 | 100.0 % |
@@ -306,7 +317,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/waveforms/Waveforms.cpp` | 16/16 | 100.0 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 37/38 | 88.8 % |
-| `src/weapons/WeaponCorkScrew.cpp` | 33/33 | 100.0 % |
+| `src/weapons/WeaponCorkScrew.cpp` | 34/34 | 100.0 % |
 | `src/weapons/WeaponIcespikes.cpp` | 26/27 | 76.6 % |
 | `src/weapons/WeaponNemesis.cpp` | 19/20 | 26.0 % |
 | `src/weapons/WeaponOilslick.cpp` | 17/17 | 100.0 % |

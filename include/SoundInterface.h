@@ -14,6 +14,8 @@ struct sInitSoundEffect;
 struct cSoundEffect;
 struct String24;
 struct sFileName;
+struct cObject;
+struct Vector;
 
 struct cSoundInterface {
     enum SoundQuality { SoundQuality_unreconstructed };   // cSoundInterface::SoundQuality (enumerators not attested)
@@ -63,6 +65,15 @@ struct cSoundInterface {
 
     static cSoundInterface *GetSoundSystem(int quality);   // FUN_004af2f0 (PS2 0x002cdf70) — singleton getter
     static int GetReverbType();                            // 0x0043dcd0 (PS2 0x356fb0) — impl in cReverbArea.cpp
+
+    // Sound Engine External.cpp: where the object that makes or hears a sound is, how fast it moves, which way it faces.
+    // PS2 names; the PS2 build passes SPU_VECTOR where this one has a Vector.
+    static cObject *ObjectGetFromName(String24 name);                                      // 0x004f11a0
+    static int  ObjectHasPhysics(void *object);                                            // 0x004f11c0
+    static void ObjectGetPositionVector(void *object, Vector *position);                   // 0x004f11e0
+    static void ObjectGetVelocityVector(void *object, Vector *velocity);                   // 0x004f1240
+    static void ObjectGetOrientMat(void *object, Vector *right, Vector *up, Vector *front);   // 0x004f1270
+    static float GetSecondsPerFrame();                                                     // 0x004f12e0
 };
 
 void ShutdownSoundSystem();   // 0x004af360 [inferred]: the engine's shutdown and the CRT's atexit both call it

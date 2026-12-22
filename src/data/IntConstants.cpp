@@ -20,15 +20,8 @@
 #include "IntConstants.h"
 
 int DAT_005320b4 = 1036831949;   // 0x005320b4  0x3dcccccd  (= 0.1f as float bits)
-int gNPCCount0 = 27;   // 0x543c80  0x0000001b
-int gNPCCount1 = 9;   // 0x543ca8  0x00000009
-int gNPCCount2 = 8;   // 0x543ccc  0x00000008
-int gNPCCount3 = 8;   // 0x543cf0  0x00000008
-int gNPCCount4 = 16;   // 0x543d34  0x00000010
-int gNPCCountDef = 1;   // 0x543d38  0x00000001
 int g_frameStarted = 1;   // 0x005499c0  0x00000001
 int g_reverbValue = 1;   // 0x0054225c  0x00000001
-int g_scrollIconPropsCount = 3;   // 0x005448c4  0x00000003
 int g_soundAtexitOnce = 1;   // 0x00549f50  0x00000001
 // ZERO AT LOAD, not read from the image: 0x00554460 is past .data's raw end (0x00554000), so the image
 // stores nothing there and the loader zero-fills it -- which is exactly what cSecondaryManager::Begin

@@ -100,20 +100,4 @@ struct cCharacterBuilderManager {
 typedef char _chk_cCharacterBuilderManager_size[(sizeof(cCharacterBuilderManager) == 0x27b4) ? 1 : -1];
 typedef char _chk_cCharacterBuilderManager_menu[((unsigned)&((cCharacterBuilderManager *)0)->m_miniFig == 0x271c) ? 1 : -1];
 
-// The static-overlay descriptor table Initialise hands to cStaticOverlayManager::Build (the TABLE itself:
-// the OG pushes its address as an immediate), and its count. No oracle symbol; repo-local names.
-extern struct sInitOverlayProps g_cbInitOverlayProps[];   // 0x00543f50
-extern int g_cbInitOverlayCount;                          // 0x005445f4
-
-// BuildScrollingMenu's two descriptor tables and counts. NAMES ATTESTED (LR2.MAP, Character Builder.cpp):
-// CharacterBuilderMenuTiers .data 80 B = 5 x 0x10, CharacterBuilderMenuItems .data 2312 B = 34 x 0x44,
-// NumCharacterBuilderMenuTiers/Items .sdata. Strides read off the OG's pointer walks (add ebx,0x10 / 0x44);
-// the element types stay size-only until the shared descriptor types in BuilderCommon.h are modelled.
-struct sCBTierInit { char raw[0x10]; };
-struct sCBItemInit { char raw[0x44]; };
-extern sCBTierInit CharacterBuilderMenuTiers[];     // 0x00544b98
-extern int         NumCharacterBuilderMenuTiers;    // 0x00544be8
-extern sCBItemInit CharacterBuilderMenuItems[];     // 0x00544bf0
-extern int         NumCharacterBuilderMenuItems;    // 0x005454f8
-
 #endif // LR2_CHARACTERBUILDER_H
