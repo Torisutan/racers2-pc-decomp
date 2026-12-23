@@ -9,15 +9,13 @@
 scTriangle *pTrianglesArray;   // 0x006ff018, PAL 0x003a292c (scTriangle.cpp)
 
 // PC 0x0050bfd0, PAL 0x0022b810.
-// Near match (98.7 %): four instructions differ, all in the first two Dots (one operand order, one load of normal.y
-// through the other base register). The last Dot is an out-of-line call in retail (0x0050c2f2) and here.
+// The last Dot is an out-of-line call in retail (0x0050c2f2) and here.
 int scTriangle::RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info) const
 {
-    float dot = normal.Dot(origin);
-    float distance = planeK - dot;
+    float distance = planeK - origin.DotProduct(normal);
     if (distance > 1.0e-7f)
         return 0;
-    float denominator = normal.Dot(direction);
+    float denominator = direction.DotProduct(normal);
     if (!(denominator <= -1.0e-7f))
         return 0;
     distance /= denominator;

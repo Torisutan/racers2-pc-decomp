@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **81.0 %** of game code bytes `########################......`  
-Byte-identical: **95.8 %** of game functions `#############################.`
+Byte-identical: **81.4 %** of game code bytes `########################......`  
+Byte-identical: **95.9 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,195 (95.8 %) | 815,996 (81.0 %) |
-| Reimplemented, accepted near-match | 53 | 52,167 |
-| Written, not yet byte-identical | 84 | 95,684 |
-| Not yet written | 132 | 43,110 |
-| **Game code total** | **6,464** | **1,006,957** |
+| Byte-identical with the original | 6,198 (95.9 %) | 819,269 (81.4 %) |
+| Reimplemented, accepted near-match | 51 | 49,848 |
+| Written, not yet byte-identical | 83 | 94,730 |
+| Not yet written | 131 | 43,080 |
+| **Game code total** | **6,463** | **1,006,927** |
 
-Excluded from the totals: 101 blocks of statically linked library code (169,187 bytes: C runtime, third-party SDKs), which are not reimplemented.
+Excluded from the totals: 102 blocks of statically linked library code (169,217 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,430
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -46,7 +46,7 @@ Excluded from the totals: 101 blocks of statically linked library code (169,187 
 | `src/actorfactory/ActorFactory.cpp` | 29/29 | 100.0 % |
 | `src/ai/AISystem.cpp` | 71/72 | 96.3 % |
 | `src/ai/BergAI.cpp` | 27/27 | 100.0 % |
-| `src/ai/CarAI.cpp` | 54/57 | 83.9 % |
+| `src/ai/CarAI.cpp` | 55/57 | 90.0 % |
 | `src/ai/MechAI.cpp` | 28/28 | 100.0 % |
 | `src/anim/AnimMaster.cpp` | 27/27 | 100.0 % |
 | `src/anim/AnimPlayer.cpp` | 7/7 | 100.0 % |
@@ -111,7 +111,7 @@ Excluded from the totals: 101 blocks of statically linked library code (169,187 
 | `src/collision/ScShell.cpp` | 14/17 | 50.0 % |
 | `src/collision/ScSphere.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
-| `src/collision/ScTriangle.cpp` | 16/18 | 51.0 % |
+| `src/collision/ScTriangle.cpp` | 17/18 | 73.5 % |
 | `src/control/ControlGeneric.cpp` | 34/35 | 96.5 % |
 | `src/control/ControlInterface.cpp` | 8/8 | 100.0 % |
 | `src/control/SecondaryControls.cpp` | 11/11 | 100.0 % |
@@ -198,7 +198,7 @@ Excluded from the totals: 101 blocks of statically linked library code (169,187 
 | `src/minifigs/Minifigs.cpp` | 76/76 | 100.0 % |
 | `src/misc/Misc.cpp` | 4/4 | 100.0 % |
 | `src/models/Models.cpp` | 36/38 | 54.2 % |
-| `src/motion/ObjectMotion.cpp` | 12/13 | 41.2 % |
+| `src/motion/ObjectMotion.cpp` | 13/13 | 100.0 % |
 | `src/mousecontrol/MouseControl.cpp` | 16/16 | 100.0 % |
 | `src/nameentry/NameEntry.cpp` | 24/24 | 100.0 % |
 | `src/network/Network.cpp` | 45/45 | 100.0 % |

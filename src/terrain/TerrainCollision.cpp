@@ -289,7 +289,7 @@ int cTerrain2::GetSupportPoint(const Vector &pos, Vector &support, Vector &norma
     Vector plane;
     plane.CrossProduct(a, b);
     Vector up(0.0f, 1.0f, 0.0f);
-    if (SupportFAbs(up.Dot(plane)) < 0.00001f)
+    if (SupportFAbs(up.DotProduct(plane)) < 0.00001f)
         return 0;
     support = local;
     support.AddScaled((plane.Dot(corners[0]) - local.Dot(plane)) / up.Dot(plane), up);

@@ -7,7 +7,7 @@ void cCollisionPhysics::TrackCollisionImpulse(cPhysicsCollInfo &body, cCollision
 {
     body.v14 = Vector(0.0f, 0.0f, 0.0f);
     body.v20 = body.v14;
-    float speed = contact.impulse.Dot(contact.normal);
+    float speed = contact.impulse.DotProduct(contact.normal);
     if (speed < 0.0f) {
         const Vector &r = contact.hitPoint;
         const Vector &n = contact.normal;
@@ -17,7 +17,7 @@ void cCollisionPhysics::TrackCollisionImpulse(cPhysicsCollInfo &body, cCollision
         spin *= *body.inverseInertia;
         Vector arm;
         arm.CrossProduct(spin, r);
-        float mass = arm.Dot(n) + body.inverseMass;
+        float mass = n.DotProduct(arm) + body.inverseMass;
         magnitude = magnitude / mass;
         body.v14 = n;
         body.v14 *= magnitude;

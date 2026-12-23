@@ -202,7 +202,7 @@ int cObjectList::RespondToCollisions(cCollisionInfo *&contacts)
                 contact->impulse -= velocityB;
             }
 
-            float normalSpeed = contact->impulse.Dot(contact->normal);
+            float normalSpeed = contact->normal.Dot(contact->impulse);
             if (normalSpeed <= -0.5f * cPassiveForceObject::m_MaxContactNormalSpeed) {
                 contact->flags = 1;
                 a->flags &= ~2;

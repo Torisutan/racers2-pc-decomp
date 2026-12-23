@@ -1186,7 +1186,7 @@ int cCarAIObject::DoCarInteraction()
     if (myDir.GetLengthSquared() > 0.001f)
         myDir.Normalise();
     Vector theirDir = ((cGeneralMobile *)m_tracked->m_owner)->GetVel();
-    float closing = m_speed - myDir.Dot(theirDir);
+    float closing = m_speed - myDir.DotProduct(theirDir);
     if (theirDir.GetLengthSquared() >= 0.001f)
         theirDir.Normalise();
     if (t < 1.0) {
