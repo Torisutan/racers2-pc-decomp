@@ -52,6 +52,200 @@ static Vector               *pOcclusionNormal;    // 0x0067b848
 static Vector               *pOcclusionPosition;  // 0x0067b84c
 static int                   Occluded;            // 0x0067ba68
 
+#include "Application.h"       // cApplication::GetApp -- IsEditor / DisplayStatus
+#include "FMemset.h"
+#include "PrimitiveBuffer.h"
+#include "Renderer.h"          // gpRenderer
+#include "Timing.h"            // gpTimer
+#include "VertexBuffer.h"      // cSourceVertexBuffer
+#include <stdlib.h>            // abs
+
+// 0x004a5df0, Maths.cpp: the exponent of a power of two. Belongs into Maths.h, but one more declaration there tips
+// cLegoMiniFig::SetupLegodudeFootsteps 0x00450e70 out of its byte match; this file is the only user so far.
+int Power2Shift(int n);
+
+#define MIN(a, b) (((a) < (b)) ? (a) : (b))   // [inferred], as in Fonts.cpp
+#define MAX(a, b) (((a) > (b)) ? (a) : (b))
+
+// [inferred] The same tests as in Terrain Generic.cpp and Waterfalls.cpp; the constructor expands them at 0x004d3088.
+static inline float OcclusionAbs(float value)
+{
+    int bits = *(int *)&value & 0x7fffffff;
+    return *(float *)&bits;
+}
+
+static inline int SameVector(const Vector &a, const Vector &b)
+{
+    return OcclusionAbs(a.x - b.x) <= 0.0001f && OcclusionAbs(a.y - b.y) <= 0.0001f && OcclusionAbs(a.z - b.z) <= 0.0001f;
+}
+
+static inline int IsIdentity(const Quaternion &q)
+{
+    float w = q.w;
+    return w == 1.0f && SameVector(Vector(0.0f, 0.0f, 0.0f), q);
+}
+
+// cOcclusionDeterminer::cOcclusionDeterminer(char*,cTerrain2&,int,int)  (OG 0x004d2cb0, 0x81b; PS2 0x0030c3f0) -- choose
+// the size of the occlusion grid (at most `maxSize` cells a side), collect the terrain grids that can be hidden and join
+// neighbouring ones to clusters, allocate the per-level tables, then load the stored visibility or, if `create` is set,
+// work it out and save it. A grid less than two cells wide gets no tables. Parameter names [inferred].
+// NEAR-OK: seven of 611 instructions take another register or operand order.
+cOcclusionDeterminer::cOcclusionDeterminer(char *fileName, cTerrain2 &terrain, int maxSize, int create)
+    : m_cellGroup(0), m_gridVertices(0), m_polygonVertices(0)
+{
+    if (!cApplication::GetApp()->IsEditor())
+        pOcclusionDeter = this;
+    m_terrain = &terrain;
+    m_underground = 0;
+    m_viewerIncrement = 5.0f;
+    m_cellIncrement = 10.0f;
+    const Vector &position = *terrain.m_physics->GetPosition();
+    m_position = position;
+    const Matrix &rotationMat = *terrain.m_physics->GetRotationMat();
+    m_orientation = rotationMat;
+    m_width = terrain.m_gridRows;
+    m_depth = terrain.m_gridCols;
+    int size = MAX(m_width, m_depth);
+    if (size > maxSize) {
+        int excess = size - maxSize;
+        m_width -= excess;
+        m_depth -= excess;
+    }
+    m_gridColMask = terrain.m_gridCols - 1;
+    m_gridColShift = Power2Shift(terrain.m_gridCols);
+    int gridShift = Power2Shift(terrain.m_gridRows);
+    m_levelShift = gridShift - Power2Shift(m_width);
+
+    m_visibleGrids = 0;
+    m_gridCells = 0;
+    m_numGridCells = 0;
+    m_numVisibleGrids = 0;
+    cMemorySystem *memory;
+    int i;
+    for (i = 0; i < terrain.m_numGrids; i++) {
+        if (terrain.m_grids[i].kind != 7)
+            m_numGridCells++;
+    }
+    if (m_numGridCells > 0) {
+        memory = cMemorySystem::GetMemorySys();
+        m_gridCells = (sOcclusionGridCell *)memory->GetMemory(m_numGridCells * sizeof(sOcclusionGridCell), "List of invisible terrain grids");
+        memory = cMemorySystem::GetMemorySys();
+        m_visibleGrids = (sOcclusionLevelInfo **)memory->GetMemory(m_numGridCells * sizeof(sOcclusionLevelInfo *), "List of invisible terrain grids");
+        int cell;
+        int z;
+        for (z = 0, cell = 0; z < terrain.m_gridCols; z++) {
+            for (int x = 0; x < terrain.m_gridRows; x++) {
+                if (terrain.GetGridInfo(x, z)->kind != 7) {
+                    m_gridCells[cell].x = x >> m_levelShift;
+                    m_gridCells[cell].z = z >> m_levelShift;
+                    cell++;
+                }
+            }
+        }
+
+        int numClusters = 0;
+        for (i = 0; i < m_numGridCells; i++) {
+            int j;
+            for (j = 0; j < i; j++) {
+                if (abs(m_gridCells[j].x - m_gridCells[i].x) < 2 && abs(m_gridCells[j].z - m_gridCells[i].z) < 2)
+                    break;
+            }
+            m_gridCells[i].m_unknown8 = j;
+            if (i == j)
+                m_gridCells[i].m_cluster = numClusters++;
+        }
+        for (i = 0; i < m_numGridCells; i++) {
+            int j = i;
+            while (m_gridCells[j].m_unknown8 != j)
+                j = m_gridCells[j].m_unknown8;
+            m_gridCells[i].m_cluster = m_gridCells[j].m_cluster;
+        }
+    }
+
+    size = MIN(m_width, m_depth);
+    if (size < 2)
+        return;
+
+    m_gridsPerCell = terrain.m_gridRows / m_width;
+    m_cellSizeX = (float)((terrain.m_gridSpanX - 1) * m_gridsPerCell) * terrain.m_scale.x;
+    m_cellSizeZ = (float)((terrain.m_gridSpanZ - 1) * m_gridsPerCell) * terrain.m_scale.z;
+    m_invCellX = 1.0f / m_cellSizeX;
+    m_invCellZ = 1.0f / m_cellSizeZ;
+    Matrix rotation;
+    rotation = m_orientation;
+    m_rotation.Transpose(rotation);
+    m_transformed = !IsIdentity(m_orientation);
+    m_cellOrigin.x = m_width * m_cellSizeX * 0.5f;
+    m_cellOrigin.y = 0.0f;
+    m_cellOrigin.z = m_depth * m_cellSizeZ * 0.5f;
+    if (m_transformed == 1) {
+        m_offset = m_cellOrigin;
+    } else {
+        m_offset = m_position;
+        m_offset -= m_cellOrigin;
+    }
+
+    count = Power2Shift(size) + 1;
+    m_numCells = m_width * m_depth + 1;
+    m_visibilityBytes = 0;
+    for (i = 0; i < count; i++) {
+        sOcclusionLevelInfo level;
+        level.m_level = i;
+        int width = m_width;
+        int depth = m_depth;
+        width >>= level.m_level;
+        level.m_rowShift = Power2Shift(width);
+        depth >>= level.m_level;
+        m_levelBytes[i] = (width * depth + 3) >> 2;
+        m_visibilityBytes += m_levelBytes[i];
+    }
+    m_visibilityBytes *= m_numCells;
+    memory = cMemorySystem::GetMemorySys();
+    bufac = (sOcclusionLevelInfo *)memory->GetMemory(m_numCells * count * sizeof(sOcclusionLevelInfo), "Occlusion quad trees");
+    memory = cMemorySystem::GetMemorySys();
+    m_visibilityData = (unsigned char *)memory->GetMemory(m_visibilityBytes, "Occlusion quad tree visibility data");
+    fmemset(m_visibilityData, 0, m_visibilityBytes);
+    unsigned char *states = m_visibilityData;
+    sOcclusionLevelInfo *info = bufac;
+    for (i = 0; i < m_numCells; i++) {
+        for (int level = 0; level < count; level++) {
+            int width = m_width;
+            info->states = states;
+            info->m_level = level;
+            info->m_rowShift = Power2Shift(width >> info->m_level);
+            states += m_levelBytes[level];
+            info++;
+        }
+    }
+    m_defaultTables = &bufac[m_width * m_depth * count];
+    m_resultTables = m_defaultTables;
+
+    int width = m_width;
+    int depth = m_depth;
+    m_rowShift = Power2Shift(width);
+    for (i = 0; i < count; i++) {
+        grids[i] = (cOcclusionGridInfo *)cMemorySystem::GetMemorySys()->GetMemory(width * depth * sizeof(cOcclusionGridInfo), "Occlusion grid info");
+        width >>= 1;
+        depth >>= 1;
+    }
+
+    if (create == 0) {
+        m_active = LoadInformation(fileName);
+        if (m_active == 0) {
+            SetupGridInformation(terrain);
+            return;
+        }
+    } else {
+        SetupGridInformation(terrain);
+        CreateStaticInformation(terrain);
+        SaveInformation(fileName);
+        m_active = 1;
+    }
+    m_cellGroup = new cRenderGroup;
+    m_cellGroup->SetVertexBuffer(gpRenderer->CreateVertexBuffer(1, 0x10, 0, 1));
+    m_cellGroup->SetPrimitiveBuffer((cPrimitiveBuffer *)gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)0, 0x60));
+}
+
 // cOcclusionDeterminer::~cOcclusionDeterminer()  (OG 0x004d34d0, 0xbc; PS2 __dt__20cOcclusionDeterminerFv) --
 // tear down + free the render group (+0x1a0), return every live grid buffer (+0x68 array, [count-1..0]) plus the
 // two unconditional buffers (+0xb8/+0xac) and two conditional buffers (+0x100/+0xf8) to the memory system, then
@@ -357,10 +551,6 @@ int InvisibleGridCheck(int x, int z)
     return 1;
 }
 
-#include "VertexBuffer.h"   // cSourceVertexBuffer
-#include "Application.h"    // cApplication::GetApp -- DisplayStatus
-#include "Timing.h"         // gpTimer
-#include <stdlib.h>         // abs
 
 // cOcclusionDeterminer::CreateStaticInformation(cTerrain2&)  (OG 0x004d4a50, 0x465; PS2 0x0030e870) -- work out how every
 // cell looks from every other one, reporting progress. Each coarser level then takes the state of the four cells below
@@ -531,7 +721,6 @@ int ProcessTerrainCell(int x, int z)
     return 1;
 }
 
-#include "VertexBuffer.h"   // cSourceVertexBuffer -- SetVertex / SetVector / SetNextVertex / GetVector(int)
 
 // cOcclusionDeterminer::GetPolygons(cTerrain2&,int,int,int&)  (OG 0x004d54f0, 0x228; PS2 0x0030f520) -- gather
 // the ground of level-0 cell (gx, gz): every terrain grid in the cell is read at mip 0 into m_gridVertices,
@@ -861,8 +1050,6 @@ int cOcclusionDeterminer::GetOcclusionLink(const Vector &pos, float radius, cOcc
     return 0;
 }
 
-#include "PrimitiveBuffer.h"
-#include "Renderer.h"         // gpRenderer -- GetTerrainGeometry
 
 // cOcclusionDeterminer::SetViewpoint(cCamera&)  (OG 0x004d3a60, 0x3a6; PS2 0x0030d390) -- the camera has moved. Find the
 // cell it is in and, unless the camera is off the grid or above the cell, let that cell's stored visibility decide what

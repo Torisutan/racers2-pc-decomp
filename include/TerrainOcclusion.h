@@ -53,7 +53,7 @@ struct cOcclusionLink {
 // GetTerrainGridVisibility 0x004d42e0 steps through the same 8-byte records at +0xb0. Names [inferred].
 struct sOcclusionLevelInfo {
     unsigned char *states;       // +0  four cells per byte
-    signed char m_unknown4;
+    signed char m_level;         // +4
     signed char m_rowShift;      // +5  cell index = x + (z << m_rowShift)
     short       m_unknown6;
 
@@ -84,9 +84,9 @@ struct cOcclusionDeterminer {
     Vector     m_cellOrigin;           // +0x28  x/z of the level-0 grid boxes' frame (GetOcclusionLink) [inferred]
     Quaternion m_orientation;          // +0x34  world rotation (Matrix = Quaternion per corner)
     Matrix     m_rotation;             // +0x44  inverse placement rotation; GetOcclusionLink applies it with *= [inferred]
-    // Per-level grid-info arrays; grids[0] is indexed as cOcclusionGridInfo records (stride 0x20). Sixteen
-    // slots: +0xa8 is NOT a seventeenth pointer but the z-shift both binaries read as a shift count.
-    cOcclusionGridInfo *grids[16];     // +0x68..+0xa7 (grids[0..count-1] freed by the dtor)
+    // Per-level grid-info arrays; grids[0] is indexed as cOcclusionGridInfo records (stride 0x20).
+    cOcclusionGridInfo *grids[8];      // +0x68..+0x87 (grids[0..count-1] freed by the dtor)
+    int    m_levelBytes[8];            // +0x88  bytes of visibility data per level (ctor 0x004d2cb0) [inferred]
     unsigned int m_rowShift;           // +0xa8  log2 of the level-0 row width: index = x + (z << m_rowShift)
     sOcclusionLevelInfo *bufac;        // +0xac  per-level table (unconditional free; record type above)
     sOcclusionLevelInfo *m_resultTables; // +0xb0, PC 0x004aa540 / PAL 0x00218910; the viewing cell's records in bufac
@@ -100,11 +100,12 @@ struct cOcclusionDeterminer {
     float  m_cellIncrement;            // +0xcc  passed to SetupCornersWithIncrement
     int    m_width;                    // +0xd0  cells along x [inferred]
     int    m_depth;                    // +0xd4  cells along z [inferred]
-    char   padd8[0xe0 - 0xd8];
+    float  m_cellSizeX, m_cellSizeZ;   // +0xd8 / +0xdc  size of a level-0 cell [inferred]
     float  m_invCellX;                 // +0xe0  1 / level-0 cell size along x (GetOcclusionLink) [inferred]
     float  m_invCellZ;                 // +0xe4  ... along z [inferred]
     int    m_gridsPerCell;             // +0xe8  terrain grids along each side of a level-0 cell [inferred]
-    char   padec[0xf4 - 0xec];
+    int    m_gridColMask;              // +0xec  the terrain's grid columns - 1; written only [inferred]
+    int    m_gridColShift;             // +0xf0  log2 of them; written only [inferred]
     unsigned int m_levelShift;         // +0xf4  world-grid -> level-0 cell shift (gx >> m_levelShift)
     // +0xf8..+0x107 MODELLED 21.12.2026 from SetupVisibleGridList (PC 0x004d3f00 / PS2 0x0030da40): the grid
     // cells to test (16-byte records, x/z first, cluster id at +0xc -- GetGridCluster scans the same table)
@@ -123,7 +124,7 @@ struct cOcclusionDeterminer {
     struct cSourceVertexBuffer *m_gridVertices;    // +0x1ac  one terrain grid's vertices (GetPolygons) [inferred]
     struct cSourceVertexBuffer *m_polygonVertices; // +0x1b0  four corners per quad of the cell (GetPolygons) [inferred]
 
-    cOcclusionDeterminer(char *name, struct cTerrain2 &terrain, int, int);   // 0x004d2cb0 (PS2 0x0030c3f0) [declared-only]
+    cOcclusionDeterminer(char *fileName, struct cTerrain2 &terrain, int maxSize, int create);   // 0x004d2cb0 (PS2 0x0030c3f0)
     ~cOcclusionDeterminer();           // 0x004d34d0  __dt__20cOcclusionDeterminerFv
     // LR2.MAP GetGridInfo__20cOcclusionDeterminerFiii (multidef = in-class; PS2 copy 0x0030d360, PC inlines it).
     cOcclusionGridInfo *GetGridInfo(int level, int x, int z)

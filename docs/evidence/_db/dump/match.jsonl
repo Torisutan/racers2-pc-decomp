@@ -11907,6 +11907,7 @@
 [5057696, "src/terrainocclusion/TerrainOclusion.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T20:59:19", null]
 [5057696, "src/terrainocclusion/TerrainOclusion.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T21:02:02", null]
 [5057696, "src/terrainocclusion/TerrainOclusion.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:33:02", null]
+[5057712, "src/terrainocclusion/TerrainOclusion.cpp", "sp5", null, null, 98.9, 100.0, "NEAR-OK", "accept_near", "2026-12-23T08:22:20", "NEAR-OK policy 27.11.2026: skel 98.9 regnorm 98.9 cf 100.0 changed 7/611 comp {'REGISTER_ALLOC': 6, 'CONTROL_FLOW': 0, 'LOGIC': 1, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
 [5059984, "src/terrainocclusion/TerrainOclusion.cpp", "base", null, null, 79.4, 97.2, "STRICT", "match_function_2", "2026-12-20T16:04:27", null]
 [5061216, "src/terrainocclusion/TerrainOclusion.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-23T07:20:20", null]
 [5062160, "src/terrainocclusion/TerrainOclusion.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T21:20:45", null]
