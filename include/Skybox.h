@@ -1,5 +1,6 @@
 #ifndef LR2_SKYBOX_H
 #define LR2_SKYBOX_H
+#include "LayoutCheck.h"
 
 #include "FileName.h"
 #include "Object.h"
@@ -25,7 +26,7 @@ struct cSkyBox : cObject {
 
     int m_texture;                    // +0x58, default environment map texture handle
 };
-typedef char _chk_cSkyBox_size[(sizeof(cSkyBox) == 0x5c) ? 1 : -1];
+LR2_CHECK(sizeof(cSkyBox) == 0x5c);
 
 // Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
 // NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.

@@ -54,7 +54,7 @@ struct cRenderTerrain : cRenderObject {
     // gpRenderer->RenderTerrain(m_terrain); TimeBar_Stop(h);
     void Render();
 };
-typedef char _chk_cRenderTerrain_size[(sizeof(cRenderTerrain) == 0xe8) ? 1 : -1];
+LR2_CHECK(sizeof(cRenderTerrain) == 0xe8);
 
 // cRenderTerrain::Render()  (OG 0x004c8f90, 0x4d bytes; PS2 0x0030c340) -- time the terrain draw under the
 // terrain object's own name. MAP multidef says in-class, but the inline ctor is not reconstructed yet, so

@@ -1,5 +1,6 @@
 #ifndef LR2_SCRIPTTRIGGERMANAGER_H
 #define LR2_SCRIPTTRIGGERMANAGER_H
+#include "LayoutCheck.h"
 
 #include "Renderer.h"   // cRenderer spine + the attested singleton gpRenderer (0x00549dfc)
 
@@ -55,7 +56,7 @@ struct cTriggerManager : cObject {
     cParticle  *m_marker;         // +0x7c  shared trigger marker particle (position written @+0x10 by Render)
     int         m_texture;        // +0x80  trigger texture id (unloaded in ShutDownObject)
 };
-typedef char cTriggerManager_size_is_0x84[(sizeof(cTriggerManager) == 0x84) ? 1 : -1];
+LR2_CHECK(sizeof(cTriggerManager) == 0x84);
 
 extern cTriggerManager *g_triggerManager;   // 0x00572d08 (the singleton)
 

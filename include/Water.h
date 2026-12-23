@@ -1,5 +1,6 @@
 #ifndef LR2_WATER_H
 #define LR2_WATER_H
+#include "LayoutCheck.h"
 
 #include "Renderer.h"   // cRenderer spine + the attested singleton gpRenderer (0x00549dfc)
 
@@ -39,7 +40,7 @@ struct sInitWaterSheet : sInitCObject {
     float          m_stiffness;      // +0x1d0  ripple acceleration factor
     sInitWaterSheet() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888)) {}   // inlined in the cWaterSheet ctor
 };
-typedef char _chk_sInitWaterSheet_size[(sizeof(sInitWaterSheet) == 0x1d4) ? 1 : -1];
+LR2_CHECK(sizeof(sInitWaterSheet) == 0x1d4);
 
 // One cell of the water-height simulation: {height, velocity}, stride 8 (cWaterSheet::m_cells).
 struct sRipplePair { float h, v; };
@@ -96,7 +97,7 @@ struct cWaterSheet : cObject {
     // bind the material at +0xd0.
     void  RenderDirectly(void *ctx);
 };
-typedef char _chk_watersheet_size[(sizeof(cWaterSheet) == 0x3a8) ? 1 : -1];
+LR2_CHECK(sizeof(cWaterSheet) == 0x3a8);
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 
 // cRegisterWaterSheet derives from cClassRegistration: its file-scope initializer 0x004f8270 runs the base
@@ -121,7 +122,7 @@ struct sInitWaterSheetVersion1 : sInitCObject {
     int         m_rows;            // +0x18c
     float       m_length;          // +0x190
 };
-typedef char _chk_sInitWaterSheetVersion1_size[(sizeof(sInitWaterSheetVersion1) == 0x194) ? 1 : -1];
+LR2_CHECK(sizeof(sInitWaterSheetVersion1) == 0x194);
 
 struct cRegisterWaterSheet : cClassRegistration {
     int  ConvertInitDataToNewFormat(void *data, unsigned int &size, int version, unsigned int bufferSize);  // 0x004f82c0 (PS2 0x002c94f0)

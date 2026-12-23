@@ -1,5 +1,6 @@
 #ifndef LR2_SCFILEREAD_H
 #define LR2_SCFILEREAD_H
+#include "LayoutCheck.h"
 // scFile Read.cpp — cCollisionShell / scShape binary readers. cCollisionShell canonical in CollisionSystem.h.
 #include "CollisionSystem.h"
 #include "ScMesh.h"    // scMesh -- embedded by value in scAABBtree @+8
@@ -96,7 +97,7 @@ struct scStack {
     int IsEmpty() const { return m_popped == m_count; }
     int IsFull() const { return m_count + 8 - m_popped > 256; }  // no room for the eight children of a branch
 };
-typedef char scStack_size[(sizeof(scStack) == 0x1014) ? 1 : -1];
+LR2_CHECK(sizeof(scStack) == 0x1014);
 
 // scAABBox -- NAME PS2-attested (__ct__8scAABBoxFRC6VectorRC6Vector, SubdivideBox__10scAABBtreeCFRC8scAABBoxP8scAABBox,
 // scAABBtree.cpp). scShape::Allocate 0x004f9490 clears both vectors from one Vector(0,0,0), the half size first, before
@@ -216,7 +217,7 @@ struct scAABBtree {
     int GetChildMask3D(const float *pos, float minX, float maxX, float minY, float maxY, float minZ, float maxZ) const; // 0x0050ab60
     static scList16 TriList; // 0x006fdfd8, PAL 0x00425c60 (scAABBtree.cpp)
 };
-typedef char scAABBtree_size[(sizeof(scAABBtree) == 0x100) ? 1 : -1];
+LR2_CHECK(sizeof(scAABBtree) == 0x100);
 
 // Add the triangles of a leaf, a count followed by the ascending indices. [inferred]  (OG 0x0050a300, 0x167 bytes)
 inline void AddLeafTriangles(const unsigned short *leaf, scList16 &list)

@@ -1,5 +1,6 @@
 #ifndef LR2_SURFACEMANAGER_H
 #define LR2_SURFACEMANAGER_H
+#include "LayoutCheck.h"
 
 #include "ClassRegistration.h"
 #include "MobilePhysics.h"
@@ -46,8 +47,8 @@ private:
     sSurfaceManagerData m_data;                   // +0x58
 };
 
-typedef char sSurfaceManagerData_size[(sizeof(sSurfaceManagerData) == 0xb00) ? 1 : -1];
-typedef char cSurfaceManager_size[(sizeof(cSurfaceManager) == 0xb58) ? 1 : -1];
+LR2_CHECK(sizeof(sSurfaceManagerData) == 0xb00);
+LR2_CHECK(sizeof(cSurfaceManager) == 0xb58);
 
 struct cRegisterSurfaceManager : cClassRegistration {
     cRegisterSurfaceManager() : cClassRegistration("cSurfaceManager") {}

@@ -1,5 +1,6 @@
 #ifndef LR2_CINEMATICOPERATOR_H
 #define LR2_CINEMATICOPERATOR_H
+#include "LayoutCheck.h"
 
 // CinematicOperator.cpp -- cCinematicOperator + sCinematicShot (PS2 oracle owner "CinematicOperator.cpp").
 // Layout (02.12.2026) from the PS2 ctor __ct__18cCinematicOperatorFv 0x0027a110 plus the PC/PS2 bodies:
@@ -127,12 +128,12 @@ struct cCinematicOperator {
 };
 
 // Compile-time layout checks (VC6-safe negative-array form).
-typedef char _chk_sCinematicShot_size[(sizeof(sCinematicShot) == 0x5c) ? 1 : -1];
-typedef char _chk_cCinOp_shot[((unsigned)&((cCinematicOperator *)0)->m_shot == 0x1c) ? 1 : -1];
-typedef char _chk_cCinOp_len[((unsigned)&((cCinematicOperator *)0)->m_shot.length == 0x70) ? 1 : -1];
-typedef char _chk_cCinOp_aim[((unsigned)&((cCinematicOperator *)0)->m_aimPoint == 0xac) ? 1 : -1];
-typedef char _chk_cCinOp_shotPos[((unsigned)&((cCinematicOperator *)0)->shotPos == 0xc0) ? 1 : -1];
-typedef char _chk_cCinOp_pathLen[((unsigned)&((cCinematicOperator *)0)->pathLen == 0xfc) ? 1 : -1];
+LR2_CHECK(sizeof(sCinematicShot) == 0x5c);
+LR2_CHECK((unsigned)&((cCinematicOperator *)0)->m_shot == 0x1c);
+LR2_CHECK((unsigned)&((cCinematicOperator *)0)->m_shot.length == 0x70);
+LR2_CHECK((unsigned)&((cCinematicOperator *)0)->m_aimPoint == 0xac);
+LR2_CHECK((unsigned)&((cCinematicOperator *)0)->shotPos == 0xc0);
+LR2_CHECK((unsigned)&((cCinematicOperator *)0)->pathLen == 0xfc);
 
 // Entry types of the three member-function tables InitFuncs, UpdateFuncs and ZoomFuncs, which are file constants of
 // CinematicOperator.cpp (LR2.MAP: local, .rodata).

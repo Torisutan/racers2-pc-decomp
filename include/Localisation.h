@@ -51,6 +51,7 @@ struct cLocalisationStringsManager {
 
 public:
     cLocalisationStringsManager();                    // FUN_004b7550
+    ~cLocalisationStringsManager();                   // 0x00479030 (PS2 0x002e7fd0; empty, folded)
 
     // Build the extension array from `extSrc` (count 4-byte entries), size the string buffer to the
     // largest of the `count` language files, load file 0's table into it, and allocate the order

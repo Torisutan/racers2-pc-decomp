@@ -1,5 +1,6 @@
 #ifndef LR2_COMMENTARYSTREAM_H
 #define LR2_COMMENTARYSTREAM_H
+#include "LayoutCheck.h"
 
 // The player that streams the race commentary (Ogg Vorbis) into a looping DirectSound buffer. PC-only; the class,
 // the members and the file are named after the warning cPS2SoundInterface prints ("SSFX Commentary", 0x004ee70c),
@@ -36,7 +37,7 @@ public:
     char                 m_samples[0x2000];    // +0x28  decoded samples on their way to the buffer
     char                 _unmodelled2028[0x42f8 - 0x2028];   // libogg / libvorbis state and the conversion buffer
 };
-typedef char CommentaryStreamSizeCheck[(sizeof(cCommentaryStream) == 0x42f8) ? 1 : -1];
+LR2_CHECK(sizeof(cCommentaryStream) == 0x42f8);
 
 // One overlapped read of the commentary file. [inferred]
 struct sAsyncRead {

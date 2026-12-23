@@ -3,6 +3,7 @@
 
 #ifndef WALKERSKELETON_H
 #define WALKERSKELETON_H
+#include "LayoutCheck.h"
 
 struct sInitSkeleton;
 
@@ -110,11 +111,11 @@ inline sWalkerSeed::sWalkerSeed(cWalkerSkeleton *w)
     w->m_footsteps.m_08    = 0; // +0x308
 }
 
-typedef char cWalkerSkeleton_size_is_0x39c[(sizeof(cWalkerSkeleton) == 0x39c) ? 1 : -1];
-typedef char cWalkerSkeleton_fwd_at_0x2b8[((unsigned)&((cWalkerSkeleton *)0)->m_forwardDir == 0x2b8) ? 1 : -1];
-typedef char cWalkerSkeleton_seed_at_0x2e8[((unsigned)&((cWalkerSkeleton *)0)->m_seed2e8 == 0x2e8) ? 1 : -1];
-typedef char cWalkerSkeleton_feet_at_0x304[((unsigned)&((cWalkerSkeleton *)0)->m_footsteps == 0x304) ? 1 : -1];
-typedef char cWalkerSkeleton_steps_at_0x33c[((unsigned)&((cWalkerSkeleton *)0)->m_footsteps.m_steps == 0x33c) ? 1 : -1];
+LR2_CHECK(sizeof(cWalkerSkeleton) == 0x39c);
+LR2_CHECK((unsigned)&((cWalkerSkeleton *)0)->m_forwardDir == 0x2b8);
+LR2_CHECK((unsigned)&((cWalkerSkeleton *)0)->m_seed2e8 == 0x2e8);
+LR2_CHECK((unsigned)&((cWalkerSkeleton *)0)->m_footsteps == 0x304);
+LR2_CHECK((unsigned)&((cWalkerSkeleton *)0)->m_footsteps.m_steps == 0x33c);
 
 // Compiler-emitted vtable(s): address claims only (reloc_target_check).
 extern int cWalkerSkeleton_vt;   // 0x00531e78 primary vtable

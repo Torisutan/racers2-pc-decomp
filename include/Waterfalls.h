@@ -1,5 +1,6 @@
 #ifndef LR2_WATERFALLS_H
 #define LR2_WATERFALLS_H
+#include "LayoutCheck.h"
 
 #include <stddef.h>   // offsetof (layout guards)
 #include "String24.h"
@@ -31,7 +32,7 @@ struct sInitWaterFall : sInitCObject {
     // Inlined into cWaterFall::cWaterFall 0x004ce3c0: the base's temporaries, then the two String24().
     sInitWaterFall() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888)) {}
 };
-typedef char _chk_sInitWaterFall_size[(sizeof(sInitWaterFall) == 0x7c) ? 1 : -1];
+LR2_CHECK(sizeof(sInitWaterFall) == 0x7c);
 struct cParticle;
 struct cWaterFall : cObject {
     // LAYOUT APPLIED 2026-10-17 from docs/evidence/_audit/layout-cwaterfall-cwheel-lay1-2026-10-17.md.
@@ -129,9 +130,9 @@ struct cWaterFall : cObject {
     void UpdateWaterDrops();            // 0x004cfb80 (PS2 UpdateWaterDrops__10cWaterFallFv)
     void CreateWaterDrops();            // 0x004cf900 (PS2 CreateWaterDrops__10cWaterFallFv)
 };
-typedef char _chk_cWaterFall_attach[(offsetof(cWaterFall, attachA) == 0xd4) ? 1 : -1];
-typedef char _chk_cWaterFall_edges[(offsetof(cWaterFall, edges) == 0x2dc) ? 1 : -1];
-typedef char _chk_cWaterFall_size[(sizeof(cWaterFall) == 0x4dc) ? 1 : -1];
+LR2_CHECK(offsetof(cWaterFall, attachA) == 0xd4);
+LR2_CHECK(offsetof(cWaterFall, edges) == 0x2dc);
+LR2_CHECK(sizeof(cWaterFall) == 0x4dc);
 // **THE cClassRegistration BASE IS REQUIRED, NOT COSMETIC (36y, as 36u-36x):** the dynamic initializer
 // at 0x004cfe10 runs the base ctor 0x004bd200 with the name "cWaterFall" (@0x0054aaf8) and then
 // overwrites the installed vtable with this class's own (0x00536958) at the global 0x0067b6d8. Without
@@ -178,7 +179,7 @@ struct sInitSteamPoint : sInitCObject {
     // The copy a cSteamPoint keeps (0x004cfe60) and cThrusterMobile's (0x00451d80).
     sInitSteamPoint() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888)) {}
 };
-typedef char _chk_sInitSteamPoint_size[(sizeof(sInitSteamPoint) == 0xa0) ? 1 : -1];
+LR2_CHECK(sizeof(sInitSteamPoint) == 0xa0);
 
 // The renderer batch-vtable view moved to the shared spine header: a binary-wide scan found the
 // same three slots vcalled from at least 10 TUs, so it is no longer private to this one.
@@ -216,10 +217,10 @@ struct cSteamPoint : cObject {
     void AttachToObject(cMobilePhysics *physics, Vector &offset);   // 0x004d09d0
     void UpdatePosAndOri();               // 0x004d0a00 (PS2 0x00329320)
 };
-typedef char _chk_cSteamPoint_name[(offsetof(cSteamPoint, m_init.m_attachName) == 0xd0) ? 1 : -1];
-typedef char _chk_cSteamPoint_tex[(offsetof(cSteamPoint, m_texture) == 0x100) ? 1 : -1];
-typedef char _chk_cSteamPoint_pos[(offsetof(cSteamPoint, m_pos) == 0x124) ? 1 : -1];
-typedef char _chk_cSteamPoint_size[(sizeof(cSteamPoint) == 0x150) ? 1 : -1];
+LR2_CHECK(offsetof(cSteamPoint, m_init.m_attachName) == 0xd0);
+LR2_CHECK(offsetof(cSteamPoint, m_texture) == 0x100);
+LR2_CHECK(offsetof(cSteamPoint, m_pos) == 0x124);
+LR2_CHECK(sizeof(cSteamPoint) == 0x150);
 // The SECOND registry in this TU (36z). Its initializer is 0x004d0af0: base ctor 0x004bd200 with the
 // name "cSteamPoint" (@0x0054ab1c), then this class's own vtable (0x005369bc) into the global
 // 0x0067b6b8 -- which sits 0x20 BELOW cRegisterWaterFall's 0x0067b6d8, i.e. the two registries of one

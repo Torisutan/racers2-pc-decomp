@@ -1,5 +1,6 @@
 #ifndef LR2_CINEMATICCAMERA_H
 #define LR2_CINEMATICCAMERA_H
+#include "LayoutCheck.h"
 
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 
@@ -85,7 +86,7 @@ struct cCinematicCamera : cObject {
     float GetTrackPosition(const Vector &pos);   // 0x0045b660
     void ShutDownObject();          // 0x0045b4a0 (slot 7) base teardown + free the owned block @+0x7c
 };
-typedef char _chk_cCinematicCamera_size[(sizeof(cCinematicCamera) == 0xa4) ? 1 : -1];   // MakeGameObj new(0xa4)
+LR2_CHECK(sizeof(cCinematicCamera) == 0xa4);   // MakeGameObj new(0xa4)
 #include "ClassRegistration.h"
 
 struct cRegisterCinematicCamera : cClassRegistration {

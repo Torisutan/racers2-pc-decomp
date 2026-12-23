@@ -1,5 +1,6 @@
 #ifndef LR2_NETWORKCONTROL_H
 #define LR2_NETWORKCONTROL_H
+#include "LayoutCheck.h"
 
 // Network Control.cpp — cNetworkControl: LAN player-record table + race-flow state. PS2 oracle:
 // Network Control.cpp (0x303a40-0x305e00). PC cluster 0x004935b0-0x00495ff0 (vtable 0x5342bc).
@@ -74,7 +75,7 @@ struct sNetPlayer {
                                      //        sRaceData's per-player m_carData; its 36-brick array is what the
                                      //        ctor's vector-ctor loop builds
 };
-typedef char lr2_assert_sNetPlayer_size[sizeof(sNetPlayer) == 0x334 ? 1 : -1];
+LR2_CHECK(sizeof(sNetPlayer) == 0x334);
 
 // cNetworkControl (0x2b0c bytes == GetObjectSize). PS2 ctor 0x303a40 attests +0x58/+0x5c/+0x60/+0x64,
 // the String24 @+0xb5c, cChatHandler @+0xb74, the 8 records @+0xe50, +0x27f0..+0x27f8 and +0x2a84.
@@ -172,7 +173,11 @@ void BroadcastMyName(int dest);                           // 0x004940c0 (PS2 0x0
     // image pointing here). The class's own ~cNetworkControl is INLINED into it: restore the vptr,
     // destroy the member @+0xdc0, then chain the cObject base dtor 0x004a2ed0.
     void *ScalarDeletingDtor(char flags);
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    int  ReInitialisable();                        // PS2 0x00305de0
+    void InitialiseObject();                       // PS2 0x00303be0
+    void ShutDownObject();                         // PS2 0x00303bd0
 };
-typedef char lr2_assert_cNetworkControl_size[sizeof(cNetworkControl) == 0x2b0c ? 1 : -1];
+LR2_CHECK(sizeof(cNetworkControl) == 0x2b0c);
 
 #endif // LR2_NETWORKCONTROL_H

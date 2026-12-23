@@ -1,5 +1,6 @@
 #ifndef LR2_SHOOTINGSTARS_H
 #define LR2_SHOOTINGSTARS_H
+#include "LayoutCheck.h"
 
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 
@@ -48,8 +49,8 @@ struct cShootingStars : cObject {
     void Render();               // 0x00479a90 -- enqueue the star batch on the render context
     void RenderDirectly(void *ctx);   // 0x00479ac0 (PS2 0x0036d8c0)
 };
-typedef char ShootingStarSizeCheck[(sizeof(cShootingStar) == 0x20) ? 1 : -1];
-typedef char ShootingStarsSizeCheck[(sizeof(cShootingStars) == 0xb4) ? 1 : -1];
+LR2_CHECK(sizeof(cShootingStar) == 0x20);
+LR2_CHECK(sizeof(cShootingStars) == 0xb4);
 
 // Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
 // NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.

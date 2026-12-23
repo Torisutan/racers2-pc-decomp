@@ -37,6 +37,8 @@ struct cPauseMode : cObject {
     // ADDRESS-NAMED on purpose). Nullary thiscalls on this object.
     void Fn4bb7a0();                    // 0x004bb7a0  pause-apply
     void Fn4bb7f0();                    // 0x004bb7f0  pause-release
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    float GetCurrentTimeInSeconds();               // PS2 0x002da580
 };
 
 extern cPauseMode g_pauseMode;   // 0x00679f88

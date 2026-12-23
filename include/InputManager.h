@@ -1,5 +1,6 @@
 #ifndef LR2_INPUTMANAGER_H
 #define LR2_INPUTMANAGER_H
+#include "LayoutCheck.h"
 
 // The shared engine singleton pointer @0x00549e80 -- PROVEN to be the cInputManager singleton.
 //
@@ -38,7 +39,7 @@ struct cInputManager {
     void AcquireAll();                           // 0x004af130
     void AddDevice(cDirectInputDevice *device);        // 0x004af090
 };
-typedef char _chk_cInputManager_size[(sizeof(cInputManager) == 0x94) ? 1 : -1];
+LR2_CHECK(sizeof(cInputManager) == 0x94);
 
 extern cInputManager  g_theInputManager; // 0x00653080
 extern cInputManager *g_inputManager;   // 0x00549e80  (holds 0x00653080 -- the singleton object)

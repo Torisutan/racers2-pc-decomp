@@ -3,6 +3,7 @@
 
 #ifndef STOMPERMECH_H
 #define STOMPERMECH_H
+#include "LayoutCheck.h"
 
 #include "Skeleton.h"   // cSkeleton spine -- the real base ShutDownObject (0x004c2280)
 
@@ -46,8 +47,8 @@ struct cLegoStomperMech : cSkeleton {
     float        m_cycleEnd;        // +0x318  ctor 0; anim time recorded at the wrap
 };
 
-typedef char cLegoStomperMech_size_is_0x31c[(sizeof(cLegoStomperMech) == 0x31c) ? 1 : -1];
-typedef char cLegoStomperMech_steps_at_0x2b4[((unsigned)&((cLegoStomperMech *)0)->m_steps == 0x2b4) ? 1 : -1];
+LR2_CHECK(sizeof(cLegoStomperMech) == 0x31c);
+LR2_CHECK((unsigned)&((cLegoStomperMech *)0)->m_steps == 0x2b4);
 
 // cRegisterLegoStomperMech — object-registry factory for cLegoStomperMech (PS2 cRegisterLegoStomperMech, Stomper Mech.cpp).
 // The cClassRegistration BASE is proved by the file-scope initialiser at 0x004933d0: it pushes the string

@@ -1,5 +1,6 @@
 #ifndef LR2_CAMERASHAKER_H
 #define LR2_CAMERASHAKER_H
+#include "LayoutCheck.h"
 
 #include "Maths.h"
 
@@ -32,7 +33,7 @@ struct cEffectCameraShaker {
     int m_numShakes;
 };
 
-typedef char sCameraShake_size_check[sizeof(sCameraShake) == 0x34 ? 1 : -1];
-typedef char cEffectCameraShaker_size_check[sizeof(cEffectCameraShaker) == 0x684 ? 1 : -1];
+LR2_CHECK(sizeof(sCameraShake) == 0x34);
+LR2_CHECK(sizeof(cEffectCameraShaker) == 0x684);
 
 #endif // LR2_CAMERASHAKER_H

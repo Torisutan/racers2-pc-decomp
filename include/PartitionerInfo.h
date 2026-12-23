@@ -74,6 +74,8 @@ struct scPartitionerInfo {
             og = 1;
         return CollideTable[g + 4][og + 4];
     }
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    int  Map(const Vector &pos, float radius, int flags); // PS2 0x002cced0
 };
 
 #endif // LR2_PARTITIONERINFO_H

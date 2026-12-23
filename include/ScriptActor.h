@@ -1,5 +1,6 @@
 #ifndef LR2_SCRIPTACTOR_H
 #define LR2_SCRIPTACTOR_H
+#include "LayoutCheck.h"
 
 // Script Actor.cpp — cScriptActor: a script-driven actor (a podium/cutscene character with a skeleton, a
 // factory-managed model, and cached face expressions). PS2 oracle: Script Actor.cpp. Fields are reached via
@@ -80,10 +81,10 @@ struct cScriptActor {
     void SetNextAnim(struct String24 &name, float speed, float duration);   // 0x0047c780 (PS2 0x2eae70)
 };
 
-typedef char cScriptActor_size_is_0x94[(sizeof(cScriptActor) == 0x94) ? 1 : -1];
-typedef char cScriptActor_animName_at_0xc[((unsigned)&((cScriptActor *)0)->m_animName == 0xc) ? 1 : -1];
-typedef char cScriptActor_queued_at_0x28[((unsigned)&((cScriptActor *)0)->m_queuedName == 0x28) ? 1 : -1];
-typedef char cScriptActor_anim48_at_0x48[((unsigned)&((cScriptActor *)0)->m_anim48 == 0x48) ? 1 : -1];
-typedef char cScriptActor_spline_at_0x7c[((unsigned)&((cScriptActor *)0)->m_splineSkeleton == 0x7c) ? 1 : -1];
+LR2_CHECK(sizeof(cScriptActor) == 0x94);
+LR2_CHECK((unsigned)&((cScriptActor *)0)->m_animName == 0xc);
+LR2_CHECK((unsigned)&((cScriptActor *)0)->m_queuedName == 0x28);
+LR2_CHECK((unsigned)&((cScriptActor *)0)->m_anim48 == 0x48);
+LR2_CHECK((unsigned)&((cScriptActor *)0)->m_splineSkeleton == 0x7c);
 
 #endif // LR2_SCRIPTACTOR_H

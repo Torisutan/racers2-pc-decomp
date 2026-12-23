@@ -1,5 +1,6 @@
 #ifndef LR2_ACTIVELIGHTS_H
 #define LR2_ACTIVELIGHTS_H
+#include "LayoutCheck.h"
 
 #include "Maths.h"
 
@@ -16,6 +17,6 @@ struct cActiveLights {
     cActiveLights(unsigned int lights) : mask(lights), direction(0.0f, 0.0f, 0.0f) {}
 };
 
-typedef char ActiveLightsSizeCheck[(sizeof(cActiveLights) == 0x10) ? 1 : -1];
+LR2_CHECK(sizeof(cActiveLights) == 0x10);
 
 #endif

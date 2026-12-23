@@ -1,5 +1,6 @@
 #ifndef LR2_OVERLAY_H
 #define LR2_OVERLAY_H
+#include "LayoutCheck.h"
 
 // Overlay.cpp — cTextString, the engine's on-screen text-string widget. PS2 oracle: Overlay.cpp owns
 // cTextString (26 methods) + cOverlay + cOverlayManager (LR2.MAP). PC cluster 0x004b3920-0x004b3fd0.
@@ -294,14 +295,14 @@ struct cOverlayManager : cObject {
 
 // Layout guards (2026-11-30). Negative array size = the VC6-era static assert; header-only, no code.
 #include <stddef.h>
-typedef char _chk_ovl_tex_rect[(sizeof(cTextureRect) == 0x14 && offsetof(sOverlayProps, texture) == 0x2c && sizeof(sOverlayProps) == 0x54) ? 1 : -1];
-typedef char _chk_ovl_ts_size [(sizeof(cTextString) == 0x254) ? 1 : -1];
-typedef char _chk_ovl_ts_props[(offsetof(cTextString, props) == 0x208 && offsetof(cTextString, specialIdx) == 0x23c) ? 1 : -1];
-typedef char _chk_ovl_ov_size [(sizeof(cOverlay) == 0x58) ? 1 : -1];
-typedef char _chk_ovl_mgr_size[(sizeof(cOverlayManager) == 0x24950) ? 1 : -1];
-typedef char _chk_ovl_mgr_flds[(offsetof(cOverlayManager, textBank) == 0x711c &&
+LR2_CHECK(sizeof(cTextureRect) == 0x14 && offsetof(sOverlayProps, texture) == 0x2c && sizeof(sOverlayProps) == 0x54);
+LR2_CHECK(sizeof(cTextString) == 0x254);
+LR2_CHECK(offsetof(cTextString, props) == 0x208 && offsetof(cTextString, specialIdx) == 0x23c);
+LR2_CHECK(sizeof(cOverlay) == 0x58);
+LR2_CHECK(sizeof(cOverlayManager) == 0x24950);
+LR2_CHECK(offsetof(cOverlayManager, textBank) == 0x711c &&
                                 offsetof(cOverlayManager, textFree) == 0x248fc &&
-                                offsetof(cOverlayManager, specialMgr) == 0x2494c) ? 1 : -1];
+                                offsetof(cOverlayManager, specialMgr) == 0x2494c);
 
 // The singleton (LR2.MAP `gOverlayManager`, .bss, Overlay.cpp, 0x24950 B). Declared HERE, its compiland's
 // header (Rule 9); BuilderCommon.h / DemoMode.h / MenuItems.h carried copies until 16.12.2026.

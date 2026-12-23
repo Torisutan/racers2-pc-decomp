@@ -1,5 +1,6 @@
 #ifndef LR2_SOUNDENGINE_H
 #define LR2_SOUNDENGINE_H
+#include "LayoutCheck.h"
 
 // Sound Engine.cpp, PC side: the concrete sound system and the player that streams one MS-ADPCM
 // .wav file as background music. The player is PC-only; its names are [inferred].
@@ -94,7 +95,7 @@ public:
     int                  m_numSamples;         // +0xac  compared signed (0x004f1fc2)
 };
 
-typedef char StreamingMusicSizeCheck[(sizeof(cStreamingMusic) == 0xb0) ? 1 : -1];
+LR2_CHECK(sizeof(cStreamingMusic) == 0xb0);
 
 struct sInitSoundEffect;
 
@@ -424,7 +425,7 @@ struct cPS2SoundInterface : cSoundInterface {
     BYTE             m_mediaSamples[0x5a00];   // +0x24c24 [inferred]
 };
 
-typedef char SoundInterfaceSizeCheck[(sizeof(cPS2SoundInterface) == 0x2a624) ? 1 : -1];
+LR2_CHECK(sizeof(cPS2SoundInterface) == 0x2a624);
 
 // Where a sound comes from: its own position unless a body carries it. [inferred], always inlined
 inline void GetEffectPosition(cPS2SoundEffect *effect, Vector *position)

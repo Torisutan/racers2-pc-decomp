@@ -1,5 +1,6 @@
 #ifndef LR2_OVERLAYTEXTURES_H
 #define LR2_OVERLAYTEXTURES_H
+#include "LayoutCheck.h"
 
 // Overlay Textures.cpp — cOverlayTextureManager, the front-end/HUD overlay-texture loader/cache. PS2 oracle:
 // Overlay Textures.cpp. PC cluster ~0x00437350+. Load*/Remove* pairs load or free groups of overlay textures
@@ -40,6 +41,7 @@ struct cOverlayTextureManager {
     const cTextureRect &GetTexture(int index) const { return m_tex[index]; }
 
     cOverlayTextureManager();                     // 0x00434240 [REIMPL base — store-0 COMDAT artifact + -1 reg-coloring]
+    ~cOverlayTextureManager();   // PS2 0x00340d90 (empty)
     // The two header inlines every loader below uses. VC6 expands them until a function has grown too much and calls them
     // from there on, which is why the .obj holds a copy of each right after LoadTextBoxTextures, the first to call them.
     // Names not attested. Give a record the part of its picture between two pixels, half a pixel in from the edges
@@ -95,8 +97,8 @@ struct cOverlayTextureManager {
     void LoadMenuBoxTextures(int mode);           // 0x004360d0 (PS2 0x00343140) [flag bit 0x20; was mislabeled "Acquire"]
     void LoadLoadingScreenTextures(int mode);     // 0x00437430 (PS2 0x003445e0) [flag bit 0x200]
 };
-typedef char sOverlayTexture_size_check[sizeof(sOverlayTexture) == 0x14 ? 1 : -1];
-typedef char cOverlayTextureManager_size_check[sizeof(cOverlayTextureManager) == 0x15ec ? 1 : -1];
+LR2_CHECK(sizeof(sOverlayTexture) == 0x14);
+LR2_CHECK(sizeof(cOverlayTextureManager) == 0x15ec);
 
 // The overlay-texture manager singleton @0x00554488. TYPE is oracle-attested (class
 // cOverlayTextureManager, Overlay Textures.cpp); the NAME is NOT -- LR2.MAP has no data symbol for it,

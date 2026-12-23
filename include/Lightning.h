@@ -1,5 +1,6 @@
 #ifndef LR2_LIGHTNING_H
 #define LR2_LIGHTNING_H
+#include "LayoutCheck.h"
 
 #include "Maths.h"
 #include "Object.h"
@@ -75,9 +76,9 @@ struct cLightning : cObject {
     void ShutDownObject();                   // 0x004fdc10
 };
 
-typedef char checkInitLightningSize[sizeof(sInitLightning) == 0x70 ? 1 : -1];
-typedef char checkLightningThreadSize[sizeof(cLightningThread) == 0x7f8 ? 1 : -1];
-typedef char checkLightningSize[sizeof(cLightning) == 0x20c0 ? 1 : -1];
+LR2_CHECK(sizeof(sInitLightning) == 0x70);
+LR2_CHECK(sizeof(cLightningThread) == 0x7f8);
+LR2_CHECK(sizeof(cLightning) == 0x20c0);
 
 struct cRegisterLightning : cClassRegistration {
     cRegisterLightning();

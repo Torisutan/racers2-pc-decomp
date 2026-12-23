@@ -1,5 +1,6 @@
 #ifndef LR2_HUDMAP_H
 #define LR2_HUDMAP_H
+#include "LayoutCheck.h"
 
 // HUD Map.cpp — cMapMarker: the in-race HUD mini-map marker object. PS2 twin HUD Map.cpp / cMapMarker.
 // PC anchor: the "cMapMarker" name string @0x0053fb94 is loaded by the marker-positioning method at
@@ -27,7 +28,7 @@ struct cMapMarker : cPositionalObj {           // 0x6c
     cMapMarker(sInitMapMarker *init) : cPositionalObj(init), m_track(init->track), m_corner(init->corner) {}
     virtual int GetObjectSize() { return 0x6c; }   // slot 20  0x0042d260 (PS2 0x003378b0)
 };
-typedef char _chk_cMapMarker_size[(sizeof(cMapMarker) == 0x6c) ? 1 : -1];
+LR2_CHECK(sizeof(cMapMarker) == 0x6c);
 
 // cRegisterMapMarker -- the object-registry factory (PS2 __vt__18cRegisterMapMarker; PC vtable 0x005306b4).
 // File-scope instance RegisterMapMarker 0x0056bb08 (HudMap.cpp). Load-time initializer 0x0042d1c0 (jmp thunk

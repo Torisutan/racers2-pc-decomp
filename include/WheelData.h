@@ -1,5 +1,6 @@
 #ifndef LR2_WHEELDATA_H
 #define LR2_WHEELDATA_H
+#include "LayoutCheck.h"
 
 // The wheel fitting of each car chassis. LR2.MAP names the table WheelData (0x668 bytes, Car Builder.cpp) and
 // SetRaceData steps through it in 0x28-byte records. Record, member and header names are [inferred].
@@ -63,7 +64,7 @@ struct sWheelData {
         offset.y = m_offset.y;
     }
 };
-typedef char _chk_sWheelData_size[(sizeof(sWheelData) == 0x28) ? 1 : -1];
+LR2_CHECK(sizeof(sWheelData) == 0x28);
 
 extern sWheelData WheelData[41];   // 0x00570e08
 

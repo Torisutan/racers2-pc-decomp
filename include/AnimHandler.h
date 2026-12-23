@@ -1,5 +1,6 @@
 #ifndef LR2_ANIMHANDLER_H
 #define LR2_ANIMHANDLER_H
+#include "LayoutCheck.h"
 
 // Anim Handler.cpp — cAnimHandler, a lazy-constructed global singleton (size 0xa404). PS2 oracle: Anim
 // Handler.cpp / cAnimHandler (LR2.MAP). PC GetHandler @0x004f63c0. Found via tools/worklist.py, body-confirmed
@@ -35,7 +36,7 @@ struct sAnimSlot {
     // cAnimMaster::FindAnimationID compares with String24::operator== (inline).
     String24 &File() { return *(String24 *)file; }
 };
-typedef char _chk_sAnimSlot_size[(sizeof(sAnimSlot) == 0x148) ? 1 : -1];
+LR2_CHECK(sizeof(sAnimSlot) == 0x148);
 
 struct cAnimHandler {
     // 2026-11-27 (raw cleanup, matcher-11): the former `char _pad[0xa404]` split into the two members it
@@ -52,7 +53,7 @@ struct cAnimHandler {
     int  SetupAnimation(char *name, String24 *file, int activate);   // 0x004f64d0 (PS2 0x2d2070)
     void ActivateAnim(int idx);            // 0x004f6610 (PS2 0x2d21f0)
 };
-typedef char _chk_cAnimHandler_size[(sizeof(cAnimHandler) == 0xa404) ? 1 : -1];
+LR2_CHECK(sizeof(cAnimHandler) == 0xa404);
 
 // The singleton's global state: the use/reference counter and the handler pointer. Promoted here from
 // src/animhandler/AnimHandler.cpp during the link-closure alias collapse (2026-07-30) -- src/anim/

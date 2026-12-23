@@ -1,5 +1,6 @@
 #ifndef LR2_RENDERPERFORMANCE_H
 #define LR2_RENDERPERFORMANCE_H
+#include "LayoutCheck.h"
 
 // Name from PAL cPS2Renderer::GetPerformanceStats(sGraphicsPerformance&).
 // PC 0x4dd240 writes six floats; individual statistic names remain unconfirmed.
@@ -32,8 +33,8 @@ struct cPCPerformanceCounters {
     void Read(sGraphicsPerformance &); // 0x4dd240, PC's statistics implementation
 };
 
-typedef char GraphicsPerformanceSizeCheck[(sizeof(sGraphicsPerformance) == 24) ? 1 : -1];
-typedef char RenderCounterSizeCheck[(sizeof(sRenderCounter) == 8) ? 1 : -1];
-typedef char PCPerformanceCountersSizeCheck[(sizeof(cPCPerformanceCounters) == 0xb60) ? 1 : -1];
+LR2_CHECK(sizeof(sGraphicsPerformance) == 24);
+LR2_CHECK(sizeof(sRenderCounter) == 8);
+LR2_CHECK(sizeof(cPCPerformanceCounters) == 0xb60);
 
 #endif

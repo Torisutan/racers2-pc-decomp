@@ -1,5 +1,6 @@
 #ifndef LR2_STORYCONTROL_H
 #define LR2_STORYCONTROL_H
+#include "LayoutCheck.h"
 
 // Story Control.cpp — the award bit-field value classes (cGoldenBrickAwards + cCarUpgradeAwards) and
 // the cStoryManager progression object. PS2 oracle: Story Control.cpp (cGoldenBrickAwards 0x34bf40-,
@@ -161,7 +162,7 @@ struct sStoryData {
     sCarCreationData* GetCarCreationData(int world, int character); // 0x00410bf0  PS2 0x34bef0
     sCharacter*       GetCharacter(int idx, int& outId);         // 0x00410c10  PS2 0x34bf20
 };
-typedef char _chk_sStoryData_size[(sizeof(sStoryData) == 0x1e34) ? 1 : -1];
+LR2_CHECK(sizeof(sStoryData) == 0x1e34);
 
 // sRaceData / sRacePlayerRecord / RaceData(): canonical in include/RaceData.h (PS2-attested layout, 03.12.2026).
 
@@ -187,6 +188,8 @@ public:
 
     cStoryManager();                                  // 0x00410fc0  PS2 __ct__13cStoryManagerFv 0x34c2c0
     void Initialise();                                // 0x00479030 (PS2 Initialise__13cStoryManagerFv; empty, folded)
+    void ShutDown();                                  // 0x00479030 (PS2 0x0034c4f0; empty, folded)
+    ~cStoryManager();                                 // 0x00479030 (PS2 0x0034c490; empty, folded)
 
     // 0x00411eb0 (PS2 ActivateCheat__13cStoryManagerFi) -- declared-only. Returns non-zero when the
     // story layer has consumed the cheat, in which case cLegoCheatDetector does not apply it itself.

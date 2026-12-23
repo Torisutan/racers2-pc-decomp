@@ -42,6 +42,7 @@ struct cNPCTextManager : cObject {
 
     cNPCTextManager(sInitNPCTextManager *init);   // FUN_0045f9e0 (PS2 0x2773f0)
     virtual ~cNPCTextManager();                   // FUN_0045fa50 (PS2 0x277480; own vtable @0x532628)
+    int  GetObjectSize();                         // 0x0045fa20 (PS2 0x00278270) -- returns 0x70
 
     static void *__stdcall GetNPCList(int type, int &count);  // FUN_004600a0
     int  GetJibberMask(int type);   // FUN_00460130

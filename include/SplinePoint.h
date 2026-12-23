@@ -1,5 +1,6 @@
 #ifndef LR2_SPLINEPOINT_H
 #define LR2_SPLINEPOINT_H
+#include "LayoutCheck.h"
 
 // Start position of spline points and AI quad corners. Header name [inferred].
 #include "Maths.h"   // Vector
@@ -22,7 +23,7 @@ struct cSplSection {
     // cSpline::cSpline (0x004d0cef) runs it on every section, the start-up code 0x004f49a0 on the default one.
     cSplSection() : a(DefaultSplinePoint), b(DefaultSplineNormal) { m_straight = 0; m_unused = 0; }
 };
-typedef char _chk_cSplSection_size[(sizeof(cSplSection) == 0x20) ? 1 : -1];
+LR2_CHECK(sizeof(cSplSection) == 0x20);
 extern cSplSection DefaultSplineSection;   // 0x006e4e30 [inferred]
 
 // A Vector that starts at the default point. Name [inferred].

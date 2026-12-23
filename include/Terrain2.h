@@ -1,5 +1,6 @@
 #ifndef LR2_TERRAIN2_H
 #define LR2_TERRAIN2_H
+#include "LayoutCheck.h"
 
 #include "Object.h"   // cObject::RealDtor 0x004a2ed0 (the real base destructor body)
 #include "MobilePhysics.h"   // cMobilePhysics -- the ATTESTED secondary MI base @+0x58 (the `88` in @88@)
@@ -50,7 +51,7 @@ struct sHMapPoint {
     unsigned short weight2 : 4;
     unsigned short weight3 : 4;
 };
-typedef char sHMapPoint_size_is_8[(sizeof(sHMapPoint) == 8) ? 1 : -1];
+LR2_CHECK(sizeof(sHMapPoint) == 8);
 
 // A heightmap grid element (0x120 bytes; returned by GetHeightMapGrid/GetGridInfo). The mip sub-block
 // (PS2 sMapGrid, embedded @elem+0x90) is fully named for SetMipEdges: dst vertex grid @+0, dims @+4/+6,
@@ -108,7 +109,7 @@ struct sGridInfo {
     char kind : 7;                // +0x11e bits 1-7: 7 = never occluded (InvisibleGridCheck 0x004d4ec0) [name inferred]
     unsigned char numLayers;      // +0x11f used entries of terrainLayers (CreateGridInfo 0x004c9efb) [inferred name]
 };
-typedef char _chk_sGridInfo_size[(sizeof(sGridInfo) == 0x120) ? 1 : -1];
+LR2_CHECK(sizeof(sGridInfo) == 0x120);
 
 // Embedded terrain mip/accel record (0x48 bytes; cTerrain2::m_mips[256]). Moved here from TerrainGeneric.cpp
 // 03.12.2026. Its dtor is the thiscall sub-object cleanup 0x004a7cc0 -- an ICF-FOLD HUB it shares with
@@ -240,16 +241,16 @@ struct cTerrain2 : cObject, cAtomPhysics {
 // attested +0xb4. A negative array size is the VC6-era static assert. (No total-size assert: this view is
 // deliberately under-modelled -- it stops at the highest raw offset touched, 0x174, while the real object
 // is 0x4af0 and MakeGameObj allocates that via a literal.)
-typedef char _chk_cTerrain2_base[(sizeof(cObject) + sizeof(cAtomPhysics) == 0xb4) ? 1 : -1];
-typedef char _chk_cTerrain2_dataDirAt[((unsigned)&((cTerrain2 *)0)->dataDir == 0xb4) ? 1 : -1];
-typedef char _chk_cTerrain2_dataDir[(sizeof(cTerrain2) >= 0x174) ? 1 : -1];
-typedef char _chk_cTerrain2_size[(sizeof(cTerrain2) == 0x4af0) ? 1 : -1];
-typedef char _chk_cTerrain2_grids[((unsigned)&((cTerrain2 *)0)->m_grids == 0x1d0) ? 1 : -1];
-typedef char _chk_cTerrain2_mips[((unsigned)&((cTerrain2 *)0)->m_mips == 0x1f8) ? 1 : -1];
-typedef char _chk_cTerrain2_heightMap[((unsigned)&((cTerrain2 *)0)->m_heightMap == 0x4a78) ? 1 : -1];
-typedef char _chk_cTerrain2_offsets[((unsigned)&((cTerrain2 *)0)->m_heightOffsets == 0x4a88) ? 1 : -1];
-typedef char _chk_cTerrain2_preOffset[((unsigned)&((cTerrain2 *)0)->m_preOffsetHeights == 0x4a8c) ? 1 : -1];
-typedef char _chk_cTerrain2_tempName[((unsigned)&((cTerrain2 *)0)->m_useTemporaryName == 0x4adc) ? 1 : -1];
-typedef char _chk_cTerrain2_debrisTex[((unsigned)&((cTerrain2 *)0)->m_debrisTexture == 0x4a58) ? 1 : -1];
+LR2_CHECK(sizeof(cObject) + sizeof(cAtomPhysics) == 0xb4);
+LR2_CHECK((unsigned)&((cTerrain2 *)0)->dataDir == 0xb4);
+LR2_CHECK(sizeof(cTerrain2) >= 0x174);
+LR2_CHECK(sizeof(cTerrain2) == 0x4af0);
+LR2_CHECK((unsigned)&((cTerrain2 *)0)->m_grids == 0x1d0);
+LR2_CHECK((unsigned)&((cTerrain2 *)0)->m_mips == 0x1f8);
+LR2_CHECK((unsigned)&((cTerrain2 *)0)->m_heightMap == 0x4a78);
+LR2_CHECK((unsigned)&((cTerrain2 *)0)->m_heightOffsets == 0x4a88);
+LR2_CHECK((unsigned)&((cTerrain2 *)0)->m_preOffsetHeights == 0x4a8c);
+LR2_CHECK((unsigned)&((cTerrain2 *)0)->m_useTemporaryName == 0x4adc);
+LR2_CHECK((unsigned)&((cTerrain2 *)0)->m_debrisTexture == 0x4a58);
 
 #endif // LR2_TERRAIN2_H

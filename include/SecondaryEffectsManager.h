@@ -1,5 +1,6 @@
 #ifndef LR2_SECONDARYEFFECTSMANAGER_H
 #define LR2_SECONDARYEFFECTSMANAGER_H
+#include "LayoutCheck.h"
 
 #include "Object.h"
 
@@ -25,6 +26,6 @@ public:
     cEffectScreenFades *m_effect;        // +0x58 [inferred member name]
 };
 
-typedef char cSecondaryEffectsManager_size_is_0x5c[(sizeof(cSecondaryEffectsManager) == 0x5c) ? 1 : -1];
+LR2_CHECK(sizeof(cSecondaryEffectsManager) == 0x5c);
 
 #endif // LR2_SECONDARYEFFECTSMANAGER_H

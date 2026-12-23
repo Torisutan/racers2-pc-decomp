@@ -1,5 +1,6 @@
 #ifndef LR2_LEGOMECHRACER_H
 #define LR2_LEGOMECHRACER_H
+#include "LayoutCheck.h"
 
 #include "LegoRacer.h"   // cLegoRacer spine -- the real base ShutDownObject (0x00448f40)
 #include "WalkerSkeleton.h"   // cWalkerSkeleton -- cMechSkeleton's base (ctor 0x00452460)
@@ -86,8 +87,8 @@ struct cMechSkeleton : cWalkerSkeleton {
 
     cLegoMechRacer *m_racer;   // +0x39c  back-link to the owning racer (SpecialCameraControl)
 };
-typedef char _chk_cMechSkeleton_size[(sizeof(cMechSkeleton) == 0x3a0) ? 1 : -1];
-typedef char _chk_cLegoMechRacer_size[(sizeof(cLegoMechRacer) == 0x228) ? 1 : -1];   // GetObjectSize 0x00445f30
+LR2_CHECK(sizeof(cMechSkeleton) == 0x3a0);
+LR2_CHECK(sizeof(cLegoMechRacer) == 0x228);   // GetObjectSize 0x00445f30
 
 extern sInitSkeleton g_bossMechInit;   // 0x0056e2a0 (also the Boss-Mech actor's spawn descriptor)
 

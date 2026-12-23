@@ -767,7 +767,7 @@ struct sStartRaceMessage {
     int          m_inputDelay;    // +0xb4
     unsigned int m_time;          // +0xb8
 };
-typedef char _chk_sStartRaceMessage[(sizeof(sStartRaceMessage) == 0xbc) ? 1 : -1];
+LR2_CHECK(sizeof(sStartRaceMessage) == 0xbc);
 
 // cNetworkControl::ServerStartingRace()  (OG 0x00494420, 0x242; PS2 0x00304e50) -- shuffle the players into a grid, work out
 // the input delay from the slowest connection and send the race to everybody.

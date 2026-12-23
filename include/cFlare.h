@@ -1,5 +1,6 @@
 #ifndef LR2_CFLARE_H
 #define LR2_CFLARE_H
+#include "LayoutCheck.h"
 
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 
@@ -41,8 +42,8 @@ struct sInitFlareCircle : sInitCObject {
     unsigned char col[4];   // +0x4c
     int           type;     // +0x50
 };
-typedef char _chk_sInitFlareObj[(sizeof(sInitFlareObj) == 0x4c) ? 1 : -1];
-typedef char _chk_sInitFlareCircle[(sizeof(sInitFlareCircle) == 0x54) ? 1 : -1];
+LR2_CHECK(sizeof(sInitFlareObj) == 0x4c);
+LR2_CHECK(sizeof(sInitFlareCircle) == 0x54);
 
 struct cFlare : cObject {
     // Inline (no PC/PS2 body of its own): both MakeGameObj twins inline it -- base cObject(eObjType 9),
@@ -56,7 +57,7 @@ struct cFlare : cObject {
 
     int m_handle;                // +0x58  active cEffectFlares handle, -1 = none (MakeGameObj seeds -1)
 };
-typedef char _chk_cFlare[(sizeof(cFlare) == 0x5c) ? 1 : -1];
+LR2_CHECK(sizeof(cFlare) == 0x5c);
 
 // cFlareCircle — sibling in cFlare.cpp (PC vtable 0x005310b4, object size 0x25c); holds a handle ARRAY @+0x5c
 // (count @+0x58). ShutDownObject stops every active flare in the array.
@@ -74,7 +75,7 @@ struct cFlareCircle : cObject {
     int m_count;                 // +0x58  flares actually started (descriptor count, detail-scaled)
     int m_handles[0x80];         // +0x5c  handles, -1 = none (MakeGameObj fills 0x80 dwords: rep stosd)
 };
-typedef char _chk_cFlareCircle[(sizeof(cFlareCircle) == 0x25c) ? 1 : -1];
+LR2_CHECK(sizeof(cFlareCircle) == 0x25c);
 
 // Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
 // NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.

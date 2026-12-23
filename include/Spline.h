@@ -1,5 +1,6 @@
 #ifndef LR2_SPLINE_H
 #define LR2_SPLINE_H
+#include "LayoutCheck.h"
 
 // Spline.h - cSpline, the engine path object (PS2 oracle: Splines.cpp, LR2.MAP). SHARED since 03.12.2026:
 // it used to be a TU-local, base-less view inside src/splines/Splines.cpp while every consumer
@@ -29,7 +30,7 @@ struct cCubicSpline {
     int   m_type;                                 // +0x80  selects the spline basis
     float m_tension;                              // +0x84  scale for the variable-tension basis
 };
-typedef char _chk_cCubicSpline_size[(sizeof(cCubicSpline) == 0x88) ? 1 : -1];
+LR2_CHECK(sizeof(cCubicSpline) == 0x88);
 
 // The spawn record: cSpline's ctor 0x004d0c80 reads these and copies the sections out. Names [inferred].
 struct sInitSpline : sInitCObject {
@@ -78,8 +79,8 @@ struct cSpline : cObject {
     cCubicSpline *m_cubic;        // +0x174 the basis the ctor allocates [inferred name]
     class cModel *m_model;        // +0x178 the preview model MakeModel fills [inferred name]
 };
-typedef char _chk_cSpline_sections[(offsetof(cSpline, m_sections) == 0x58) ? 1 : -1];
-typedef char _chk_cSpline_size[(sizeof(cSpline) == 0x17c) ? 1 : -1];
-typedef char _chk_cSpline_length[(offsetof(cSpline, m_length) == 0x68) ? 1 : -1];
+LR2_CHECK(offsetof(cSpline, m_sections) == 0x58);
+LR2_CHECK(sizeof(cSpline) == 0x17c);
+LR2_CHECK(offsetof(cSpline, m_length) == 0x68);
 
 #endif // LR2_SPLINE_H

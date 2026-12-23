@@ -1,5 +1,6 @@
 #ifndef LR2_SEA_H
 #define LR2_SEA_H
+#include "LayoutCheck.h"
 
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 
@@ -28,7 +29,7 @@ struct sInitSea : sInitCObject {
     // Inlined into cSea::cSea 0x004fdd30: the base's temporaries, then one String24() and two sFileName().
     sInitSea() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888)) {}
 };
-typedef char sInitSea_size_is_0x15c[(sizeof(sInitSea) == 0x15c) ? 1 : -1];
+LR2_CHECK(sizeof(sInitSea) == 0x15c);
 
 // cSeaGrid -- one patch of the sea, 32 bytes; the array is owned at cSea+0x1b4 with cSea+0x1c8 live entries. The class
 // name is attested (LR2.MAP lists cSeaGrid::cSeaGrid()); member names [inferred] from RenderGrid 0x004fe700.
@@ -51,7 +52,7 @@ struct cSeaGrid {
     unsigned char flags;     // +0x1b  bit 5: ask the occlusion determiner; bit 4: opacity follows the depth of the water
     unsigned char alpha[4];  // +0x1c  opacity at the corners: near left, near right, far left, far right
 };
-typedef char cSeaGrid_size[(sizeof(cSeaGrid) == 0x20) ? 1 : -1];
+LR2_CHECK(sizeof(cSeaGrid) == 0x20);
 
 struct cTerrain2;
 
@@ -63,7 +64,7 @@ struct sSeaMesh {
     int        numIndices;    // +0x0c  one strip: (2 * columns + 1) * (rows - 1)
     cTextureUV step;          // +0x10  distance between neighbours, for a whole grid of 1
 };
-typedef char sSeaMesh_size[(sizeof(sSeaMesh) == 0x18) ? 1 : -1];
+LR2_CHECK(sizeof(sSeaMesh) == 0x18);
 
 struct cSea : cObject {
     sInitSea initData;            // +0x58
@@ -128,7 +129,7 @@ struct cSea : cObject {
     void RenderGrid(cSeaGrid *g);
     void CreateRequiredGrids();   // 0x004fed90 (PS2 0x0036b670)
 };
-typedef char cSea_size_is_0x260[(sizeof(cSea) == 0x260) ? 1 : -1];
+LR2_CHECK(sizeof(cSea) == 0x260);
 
 // PC cRegisterSea vtable 0x00537304, PAL cRegisterSea::__vt 0x003a0f60.
 #include "ClassRegistration.h"   // cClassRegistration + its ctor 0x004bd200 (declared-only)

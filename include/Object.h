@@ -1,5 +1,6 @@
 #ifndef LR2_OBJECT_H
 #define LR2_OBJECT_H
+#include "LayoutCheck.h"
 
 // Object Control.cpp — cObject, the engine game-object grand-base. PS2 oracle: Object Control.cpp
 // owns cObject::cObject / ~cObject / InitialiseObject / ShutDownObject / StoreSubFrameState /
@@ -220,11 +221,11 @@ struct cObject {
 };
 
 // Compile-time layout checks (VC6-safe negative-array form). sizeof is the attested 0x58.
-typedef char cObject_size_is_0x58[(sizeof(cObject) == 0x58) ? 1 : -1];
-typedef char String24_size_is_0x18[(sizeof(String24) == 0x18) ? 1 : -1];
-typedef char cObject_name_at_0x10[((unsigned)&((cObject *)0)->m_objName == 0x10) ? 1 : -1];
-typedef char cObject_parent_at_0x40[((unsigned)&((cObject *)0)->m_objParent == 0x40) ? 1 : -1];
-typedef char cObject_render_at_0x48[((unsigned)&((cObject *)0)->m_renderObject == 0x48) ? 1 : -1];
-typedef char cObject_physics_at_0x54[((unsigned)&((cObject *)0)->m_physics == 0x54) ? 1 : -1];
+LR2_CHECK(sizeof(cObject) == 0x58);
+LR2_CHECK(sizeof(String24) == 0x18);
+LR2_CHECK((unsigned)&((cObject *)0)->m_objName == 0x10);
+LR2_CHECK((unsigned)&((cObject *)0)->m_objParent == 0x40);
+LR2_CHECK((unsigned)&((cObject *)0)->m_renderObject == 0x48);
+LR2_CHECK((unsigned)&((cObject *)0)->m_physics == 0x54);
 
 #endif // LR2_OBJECT_H

@@ -1,5 +1,6 @@
 #ifndef LR2_SPLINELINKER_H
 #define LR2_SPLINELINKER_H
+#include "LayoutCheck.h"
 
 // SplineLinker.cpp -- cSplineLinker: the spline-follow controller a scripted event drives. PS2 oracle:
 // SplineLinker.cpp; PC cluster 0x004d6b00-0x004d73f0.
@@ -85,7 +86,7 @@ struct cRegisterSplineLinker : cClassRegistration {
     int   ConvertInitDataToNewFormat(void *data, unsigned int &size, int version, unsigned int avail);   // 0x004d7390
 };
 
-typedef char _chk_cSplineLinker_size[(sizeof(cSplineLinker) == 0xc0) ? 1 : -1];   // MakeGameObj's `push 0xc0`
+LR2_CHECK(sizeof(cSplineLinker) == 0xc0);   // MakeGameObj's `push 0xc0`
 
 // Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
 // NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.

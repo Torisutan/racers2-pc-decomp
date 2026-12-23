@@ -1,5 +1,6 @@
 #ifndef LR2_WEAPONSMANAGER_H
 #define LR2_WEAPONSMANAGER_H
+#include "LayoutCheck.h"
 
 #include <stddef.h>   // offsetof (layout guards)
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
@@ -158,11 +159,11 @@ struct cWeaponsManager : cObject {
     void WeaponInstantAllocator(cLegoRacer* racer, int type);        // 0x004906a0
 
 };
-typedef char _chk_cWeaponsManager_active[(offsetof(cWeaponsManager, m_active) == 0x1a0) ? 1 : -1];
-typedef char _chk_cWeaponsManager_band[(offsetof(cWeaponsManager, m_bandRenderer) == 0x220) ? 1 : -1];
-typedef char _chk_cWeaponsManager_bonus[(offsetof(cWeaponsManager, m_bonusRenderer) == 0x2f8) ? 1 : -1];
-typedef char _chk_cWeaponsManager_pick[(offsetof(cWeaponsManager, m_numPickups) == 0x394) ? 1 : -1];
-typedef char _chk_cWeaponsManager_size[(sizeof(cWeaponsManager) == 0x498) ? 1 : -1];
+LR2_CHECK(offsetof(cWeaponsManager, m_active) == 0x1a0);
+LR2_CHECK(offsetof(cWeaponsManager, m_bandRenderer) == 0x220);
+LR2_CHECK(offsetof(cWeaponsManager, m_bonusRenderer) == 0x2f8);
+LR2_CHECK(offsetof(cWeaponsManager, m_numPickups) == 0x394);
+LR2_CHECK(sizeof(cWeaponsManager) == 0x498);
 
 void operator delete(void *p);           // 0x004a41b0
 

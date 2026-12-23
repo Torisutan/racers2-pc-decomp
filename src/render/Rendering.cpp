@@ -67,9 +67,9 @@ int g_hr; // 0x00653078
 
 
 // Layout guards for the fields split out of padding 2026-11-30 (negative array size = VC6 static assert).
-typedef char _chk_rnd_pool[(sizeof(cPS2Texture) == 0xa0) ? 1 : -1];
-typedef char _chk_rnd_ib[(sizeof(cPS2PrimitiveBuffer) == 0x30) ? 1 : -1];
-typedef char _chk_rnd_xform[(sizeof(sXformSlot) == 0x44) ? 1 : -1];
+LR2_CHECK(sizeof(cPS2Texture) == 0xa0);
+LR2_CHECK(sizeof(cPS2PrimitiveBuffer) == 0x30);
+LR2_CHECK(sizeof(sXformSlot) == 0x44);
 #include <stddef.h>   // offsetof (header-only; the guards below emit no code)
 #include "Rendering.h"
 #include "MathsConstants.h"   // TWO_PI: start-up code 0x004dc580 -> 0x0067bc74
@@ -1725,7 +1725,7 @@ struct sScreenSettings : sScreenSize {
     }
     int adapter;            // +0x38  the adapter asked for on the command line
 };
-typedef char _chk_sScreenSettings_size[(sizeof(sScreenSettings) == 0x3c) ? 1 : -1];   // PC and PS2 allocate 0x3c
+LR2_CHECK(sizeof(sScreenSettings) == 0x3c);   // PC and PS2 allocate 0x3c
 
 
 // 0x004ab9e0, no PS2 counterpart. The element constructors the compiler calls from here follow it, 0x004abdb0..0x004abeb0.

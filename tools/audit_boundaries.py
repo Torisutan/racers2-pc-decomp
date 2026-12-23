@@ -135,11 +135,49 @@ def decl_size(code):
 FILE_STATIC = set()   # (addr, name) of file-scope `static` definitions in a .cpp (filled by scan_global_claims)
 
 
+CLASS_OF = {}         # (addr, name) -> {class, or '' for a declaration outside any class} (filled by scan_global_claims)
+CLASS_HEAD = re.compile(r'\b(?:struct|class|union)\s+([A-Za-z_]\w*)\s*(?::[^:;{}()][^;{}()]*)?$')
+
+
+def line_classes(text):
+    """The class whose member list each line of `text` starts in, '' when the innermost open brace is not a class."""
+    text = re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n'), text, flags=re.S)
+    out, stack, head = [], [], ''
+    for line in text.split('\n'):
+        out.append(stack[-1] if stack else '')
+        code = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', '0', line).split('//', 1)[0]
+        if code.lstrip().startswith('#'):
+            continue
+        for part in re.split(r'([{};])', code):
+            if part == '{':
+                m = CLASS_HEAD.search(head.strip())
+                stack.append(m.group(1) if m else '')
+                head = ''
+            elif part == '}':
+                if stack:
+                    stack.pop()
+                head = ''
+            elif part == ';':
+                head = ''
+            else:
+                head += ' ' + part
+    return out
+
+
+def different_classes(name, a, b):
+    """True only if both addresses belong to a KNOWN class and share none: X::m_t and Y::m_t are two variables
+    (LR2.MAP: m_FadeTime__22cDetachedBricksManager, m_FadeTime__14cWeaponNemesis). A declaration outside a class
+    keeps colliding with every other one. Owner approved 23.12.2026 ("Fix the checker")."""
+    ca, cb = CLASS_OF.get((a, name), {''}), CLASS_OF.get((b, name), {''})
+    return '' not in ca and '' not in cb and not (ca & cb)
+
+
 def scan_global_claims(files, sizes=None):
     """files: iterable of (relpath, text). -> {addr: {name: [relpath:line, ...]}}
     sizes, if a dict is passed, is filled with {addr: {name: declared byte size or None}}."""
     claims = collections.defaultdict(lambda: collections.defaultdict(list))
     for rel, text in files:
+        inside = None
         for i, line in enumerate(text.split('\n'), 1):
             if '//' not in line:
                 continue
@@ -154,6 +192,10 @@ def scan_global_claims(files, sizes=None):
             if d:
                 n = d.group(1).split('::')[-1]
                 claims[a][n].append('%s:%d' % (rel, i))
+                if inside is None:
+                    inside = line_classes(text)
+                owner = d.group(1).split('::')[-2] if '::' in d.group(1) else inside[i - 1]
+                CLASS_OF.setdefault((a, n), set()).add(owner)
                 if rel.endswith('.cpp') and code.lstrip().startswith('static '):
                     FILE_STATIC.add((a, n))
                 if sizes is not None:
@@ -198,7 +240,8 @@ def global_findings(claims, items, variables=(), sizes=None):
         # A file-scope `static` in a .cpp is compiland-local: LR2.MAP attests same-named locals in different
         # compilands (Occluded / pRayPos are `(object,local)` in both Terrain Oclusion.cpp and
         # scPartitionerStatic.cpp), so such a definition never collides with another compiland's name.
-        if len([a for a in addrs if (a, n) not in FILE_STATIC]) > 1:
+        shared = [a for a in addrs if (a, n) not in FILE_STATIC]
+        if any(not different_classes(n, a, b) for a in shared for b in shared if a < b):
             out['glob_multiaddr'][n] = ', '.join(
                 '0x%08x (%s)' % (a, claims[a][n][0]) for a in sorted(addrs))
     starts = [x[0] for x in items]
@@ -479,8 +522,9 @@ def debt_names(res):
     return {n for n in out if re.match(r'^[A-Za-z_]\w*$', n)}
 
 
-SIZE_ASSERT = re.compile(r'typedef\s+char\s+\w+\s*\[\s*\(?\s*sizeof\s*\(\s*([A-Za-z_]\w*)\s*\)\s*==\s*'
-                         r'(0x[0-9A-Fa-f]+|\d+)\s*\)?\s*\?')
+# two spellings: LR2_CHECK(sizeof(X) == N) (include/LayoutCheck.h) and the older typedef char x[(sizeof(X) == N) ? 1 : -1]
+SIZE_ASSERT = re.compile(r'(?:typedef\s+char\s+\w+\s*\[|\bLR2_CHECK\s*\()\s*\(?\s*sizeof\s*\(\s*([A-Za-z_]\w*)\s*\)\s*==\s*'
+                         r'(0x[0-9A-Fa-f]+|\d+)\s*\)?\s*(?:\?|\)\s*;|;)')
 BYVAL_DECL = re.compile(r'^\s*(?:extern\s+|static\s+)?(?:struct\s+|class\s+)?([A-Za-z_]\w*)\s+([A-Za-z_]\w*)\s*;'
                         r'\s*//\s*(?:0x)?0*([4-7][0-9A-Fa-f]{5})\b')
 
@@ -739,6 +783,15 @@ def selftest():
     assert set(f['glob_inside_var']) == {'0x00560000'}, f['glob_inside_var']
     assert not global_findings(c, [], [(0x00560000, 0x10, 'gMgr')])['glob_inside_var'], 'start is not inside'
     assert not global_findings(c, [], [(0x0055fff0, 0x10, 'gMgr')])['glob_inside_var'], 'end is exclusive'
+    # equal names in two classes are two variables; the same class twice, or a free global beside a member, is not
+    def multi(*src):
+        return set(global_findings(scan_global_claims([('q%d.h' % k, s) for k, s in enumerate(src)]), [])['glob_multiaddr'])
+    A = 'struct cQa : cBase {\n    void F() { int x; }\n    static const float m_q%s;   // 0x0057%s\n};\n'
+    assert multi(A % ('1', '1000'), 'struct cQb\n{\n    static const float m_q1;   // 0x00571004\n};\n') == set()
+    assert multi(A % ('2', '1010'), 'const float cQb::m_q2 = 1.0f;   // 0x00571014\n') == set()
+    assert multi(A % ('3', '1020'), 'const float cQa::m_q3 = 1.0f;   // 0x00571024\n') == {'m_q3'}, 'same class twice'
+    assert multi(A % ('4', '1030'), 'extern float m_q4;   // 0x00571034\n') == {'m_q4'}, 'a free global still collides'
+    assert multi(A % ('5', '1040') + 'extern float m_q5;   // 0x00571044\n') == {'m_q5'}, 'after the class body'
     # PC-pinned size: a by-value global of a class with a sizeof assert gets that extent; ambiguity is not evidence
     pz = pc_var_sizes([('m.h', 'struct cM { int a[37]; };\n'
                                 'typedef char _chk_cM_size[(sizeof(cM) == 0x94) ? 1 : -1];\n'
@@ -746,6 +799,8 @@ def selftest():
                                 'extern cM *gp;   // 0x00653200\n'
                                 'cN  g_n;   // 0x00653300\n')])
     assert pz == {0x00653080: 0x94}, pz
+    assert pc_var_sizes([('m.h', 'LR2_CHECK(sizeof(cM) == 0x94);\ncM  g_m;   // 0x00653080\n')]) == pz
+    assert pc_var_sizes([('m.h', 'LR2_CHECK(sizeof(cM) == 0x94 + 4);\ncM  g_m;   // 0x00653080\n')]) == {}
     # declared sizes and their overlap
     assert decl_size('extern float g_x[4];') == 16 and decl_size('extern cFoo *gp;') == 4
     assert decl_size('extern cFoo gObj;') is None, 'a by-value struct size must never be guessed'

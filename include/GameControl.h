@@ -1,5 +1,6 @@
 #ifndef LR2_GAMECONTROL_H
 #define LR2_GAMECONTROL_H
+#include "LayoutCheck.h"
 
 #include "LegoSpecialChars.h"   // cLegoSpecialCharManager -- real Load/UnloadTextures (0x433680/0x433700)
 #include "Font.h"               // cLegoFontManager -- real DestroyFonts/LoadFonts (0x42d020/0x42cef0)
@@ -47,6 +48,8 @@ struct cScreenPrint : cObject { void FixUpFonts();                     // 0x0045
     void InitialiseObject();     // 0x0045f7a0
     void ShutDownObject();       // 0x0045f870 (slot 7) free the 4 text strings @+0x58..+0x64 + base teardown
     cScreenPrint(sInitScreenPrint &init);          // 0x0045f770 (PS2 0x00278280)
+    int  ReInitialisable();                        // slot 5 (PS2 0x002786d0)
+    int  GetObjectSize();                          // slot 20 (PS2 0x002786e0)
     void PrintSpec(int idx, char *format, ...);    // 0x0045f950 (PS2 0x002785a0)
     void ClearString(int idx);   // 0x0045f930 (PS2 0x278560) blank string[idx] via SetText(-1,0,0)
     // 0x0045f900 -- set string[idx] to an ASCII text, guarded on a current font existing. THE NAME IS A
@@ -58,8 +61,8 @@ struct cScreenPrint : cObject { void FixUpFonts();                     // 0x0045
 
     cTextString *m_strings[4];   // +0x58..+0x64  the four debug lines (InitialiseObject creates, ShutDownObject frees)
 };
-typedef char cScreenPrint_strings_at_0x58[((unsigned)&((cScreenPrint *)0)->m_strings == 0x58) ? 1 : -1];
-typedef char cScreenPrint_size_is_0x68[(sizeof(cScreenPrint) == 0x68) ? 1 : -1];
+LR2_CHECK((unsigned)&((cScreenPrint *)0)->m_strings == 0x58);
+LR2_CHECK(sizeof(cScreenPrint) == 0x68);
 #include "Bodyparts.h"   // cBodypartManager (canonical home; CacheFace 0x0044e190 used by CachePlayerExpressions)
 
 #include "Camera.h"   // cCamera spine (SetCameraActive @0x004ba3b0)
@@ -134,7 +137,7 @@ struct cCredits {
     void  Update();
     void InitText();                // 0x0040c460 (PS2 0x002ac060)
 };
-typedef char _chk_cCredits_size[(sizeof(cCredits) == 0x2f0) ? 1 : -1];
+LR2_CHECK(sizeof(cCredits) == 0x2f0);
 
 // The per-player record InitialiseObject news into +0x110[8] (PS2 +0xf8, new(0x5c): an sInitCObject-like
 // head plus copies of the player's race record). Only ever freed with a raw operator delete here, so it
@@ -297,7 +300,7 @@ struct cGameManager : cObject {
     void UnregisterMaterialAnimators();                            // 0x0045f6c0 (PS2 0x00365bd0)
     virtual ~cGameManager();                                      // 0x00407240; compiler ??_G at 0x004071d0
 };
-typedef char _chk_cGameManager_size[(sizeof(cGameManager) == 0x9be0) ? 1 : -1];   // == GetObjectSize
+LR2_CHECK(sizeof(cGameManager) == 0x9be0);   // == GetObjectSize
 
 // The singleton itself. IT IS AN OBJECT AT 0x005543f8, NOT A POINTER -- the OG loads its address as
 // an immediate (`mov ecx,0x5543f8`). Declared by VALUE so call sites emit that same shape.

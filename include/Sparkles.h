@@ -5,6 +5,7 @@
 
 #ifndef SPARKLES_H
 #define SPARKLES_H
+#include "LayoutCheck.h"
 
 // gParticleManager (@0x0067a318) — Shutdown hands every live sparkle back to it. FreeParticle 0x4bd590.
 #include "Particles.h"   // cParticleManager + gParticleManager (spine owner: Particles.cpp)
@@ -39,6 +40,6 @@ struct cEffectSparkles : cEffectRenderer {
     void Shutdown();                 // slot 4  0x0047aa10
     void StartSparkle(Vector &pos);  // 0x0047ac40 (PS2 StartSparkle__15cEffectSparklesFR6Vector 0x002da240)
 };
-typedef char _chk_cEffectSparkles[(sizeof(cEffectSparkles) == 0x7dc) ? 1 : -1];
+LR2_CHECK(sizeof(cEffectSparkles) == 0x7dc);
 
 #endif // SPARKLES_H

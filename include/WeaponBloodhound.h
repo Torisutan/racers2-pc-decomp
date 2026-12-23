@@ -3,6 +3,7 @@
 
 #ifndef WEAPONBLOODHOUND_H
 #define WEAPONBLOODHOUND_H
+#include "LayoutCheck.h"
 
 #include "Renderer.h"   // cRenderer spine + the attested singleton gpRenderer (0x00549dfc)
 
@@ -96,6 +97,6 @@ struct cWeaponBloodhound : cLegoWeapon {
     int   GetObjectSize();              // 0x004819d0 (PS2 cWeaponBloodhound::GetObjectSize) -- return 0x4f0
     float GetTotalWeaponEffectTime();   // 0x004819e0 (PS2 cWeaponBloodhound::GetTotalWeaponEffectTime) sum of 1 static float(s)
 };
-typedef char _chk_cWeaponBloodhound_size[(sizeof(cWeaponBloodhound) == 0x4f0) ? 1 : -1];
+LR2_CHECK(sizeof(cWeaponBloodhound) == 0x4f0);
 
 #endif // WEAPONBLOODHOUND_H

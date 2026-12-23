@@ -1,5 +1,6 @@
 #ifndef LR2_GENMOBILE_H
 #define LR2_GENMOBILE_H
+#include "LayoutCheck.h"
 
 #include "RenderObject.h"   // cRenderObject spine (ShutDown 0x004a9b40 / Initialise 0x004a9880)
 
@@ -107,7 +108,7 @@ struct cGeneralMobileFadable : cGeneralMobile {
     int   m_stealth;         // +0x184
     struct cCamera *m_fadeCamera; // +0x188 [inferred], matched against the active camera by Render
 };
-typedef char cGeneralMobileFadable_size_is_0x18c[(sizeof(cGeneralMobileFadable) == 0x18c) ? 1 : -1];
+LR2_CHECK(sizeof(cGeneralMobileFadable) == 0x18c);
 
 // GenMobile.cpp. Replay checking is disabled in both retail builds, so the mode
 // setter folds to the empty one-argument routine on PC.
@@ -128,7 +129,7 @@ struct cGeneralMobileReplayChecker {
     int   m_unk10;        // +0x10 [inferred] zeroed by the ctor; no other user survives
     char  _unk14[0x124];  // +0x14 untouched (to 0x138)
 };
-typedef char cGeneralMobileReplayChecker_size_is_0x138[(sizeof(cGeneralMobileReplayChecker) == 0x138) ? 1 : -1];
+LR2_CHECK(sizeof(cGeneralMobileReplayChecker) == 0x138);
 extern cGeneralMobileReplayChecker gTheReplayChecker; // 0x0067a090 (LR2.MAP GenMobile.cpp .bss; was g_mobileReplayChecker, guessed)
 
 // Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.

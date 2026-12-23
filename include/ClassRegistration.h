@@ -1,5 +1,6 @@
 #ifndef LR2_CLASSREGISTRATION_H
 #define LR2_CLASSREGISTRATION_H
+#include "LayoutCheck.h"
 
 #include "String24.h"   // String24 -- the registered class name, a real member (its default ctor runs first)
 
@@ -34,7 +35,7 @@ struct cClassRegistration {
     virtual int   ConvertInitDataToNewFormat(void *data, unsigned int &size, int version,
                                              unsigned int avail) { return 0; }   // slot 3  0x0040eca0
 };
-typedef char _chk_cClassRegistration_size[(sizeof(cClassRegistration) == 0x1c) ? 1 : -1];
+LR2_CHECK(sizeof(cClassRegistration) == 0x1c);
 
 // cClassRegistration's compiler-emitted vtable: an address claim only (reloc_target_check).
 extern int vt_cClassRegistration;   // 0x00536318

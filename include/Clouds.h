@@ -1,5 +1,6 @@
 #ifndef LR2_CLOUDS_H
 #define LR2_CLOUDS_H
+#include "LayoutCheck.h"
 
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 
@@ -31,7 +32,7 @@ struct sInitClouds : sInitCObject {
 
     sInitClouds() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888)) {}
 };
-typedef char sInitClouds_size[(sizeof(sInitClouds) == 0x180) ? 1 : -1];
+LR2_CHECK(sizeof(sInitClouds) == 0x180);
 // [inferred] quad member of cCloud. PC InitialiseObject 0x0046aba2
 // calls its ctor on cloud+0x24, advancing each cloud by 0x94.
 // PAL cCloud ctor 0x002f5930 inlines this member's construction.
@@ -64,7 +65,7 @@ struct sCloudQuad {
         m_vertices[3].m_colour = colour;
     }
 };
-typedef char _chk_cloud_quad[(sizeof(sCloudQuad) == 0x70) ? 1 : -1];
+LR2_CHECK(sizeof(sCloudQuad) == 0x70);
 
 // PAL cCloud; field names [inferred] from PC/PAL InitialiseObject/UpdateObject.
 struct cCloud {
@@ -91,9 +92,9 @@ struct cClouds : cObject {
     void Render();                // 0x0046afd0 (PS2 0x2f5ae0)
     virtual ~cClouds();           // 0x46aaa0 (+ compiler-generated ??_G 0x46aa80; vtable 0x005329ac)
 };
-typedef char cClouds_halfWidth_at_0xb8[((unsigned)&((cClouds *)0)->m_init.m_halfWidth == 0xb8) ? 1 : -1];
-typedef char cClouds_size_0x1e8[(sizeof(cClouds) == 0x1e8) ? 1 : -1];
-typedef char cCloud_size_0x94[(sizeof(cCloud) == 0x94) ? 1 : -1];
+LR2_CHECK((unsigned)&((cClouds *)0)->m_init.m_halfWidth == 0xb8);
+LR2_CHECK(sizeof(cClouds) == 0x1e8);
+LR2_CHECK(sizeof(cCloud) == 0x94);
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 
 // cRegisterClouds derives from cClassRegistration: its file-scope initializer 0x0046b2a0 runs the base

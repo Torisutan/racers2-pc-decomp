@@ -1,5 +1,6 @@
 #ifndef LR2_LIGHTING_H
 #define LR2_LIGHTING_H
+#include "LayoutCheck.h"
 
 // PS2Lighting.cpp (this header serves BOTH oracle compilands: Lighting.cpp and PS2 Lighting.cpp)
 // -- the real cLightSpot registry is NOT YET LOCATED ON PC.
@@ -94,7 +95,7 @@ struct cLight {
     void DeleteLight();                  // PC 0x004bed00, PAL 0x00222f20
     void SwitchLight(unsigned int on);   // 0x004bed30  [PS2-attested cLight::SwitchLight(unsigned int)]
 };
-typedef char _chk_cLight_size[(sizeof(cLight) == 0x3c) ? 1 : -1];
+LR2_CHECK(sizeof(cLight) == 0x3c);
 
 // ---------------------------------------------------------------------------------------------
 // THE FOUR SetLightInfo OVERRIDES. All four names are ORACLE-ATTESTED: LR2.MAP lists
@@ -258,14 +259,14 @@ struct cSpotLight : cObject, cLight {
 };
 
 #include <stddef.h>   // offsetof (guards only; no code)
-typedef char _chk_light_base[(offsetof(cPointLight, m_lightIndex) == 0x90) ? 1 : -1];
-typedef char _chk_pointlight_size[(sizeof(cPointLight) == 0xb0) ? 1 : -1];
-typedef char _chk_light_pos[(offsetof(cPointLight, m_position) == 0x94) ? 1 : -1];
-typedef char _chk_light_rng[(offsetof(cPointLight, m_range) == 0xa0) ? 1 : -1];
-typedef char _chk_light_dir[(offsetof(cDirectionalLight, m_direction) == 0x94) ? 1 : -1];
-typedef char _chk_spot_range[(offsetof(cSpotLight, m_range) == 0xac) ? 1 : -1];
-typedef char _chk_spot_cone[(offsetof(cSpotLight, m_cone) == 0xbc && sizeof(cSpotLight) == 0xc8) ? 1 : -1];
-typedef char _chk_light_amb[(offsetof(cAmbientLight, m_init) == 0x58 && sizeof(cAmbientLight) == 0x90) ? 1 : -1];
+LR2_CHECK(offsetof(cPointLight, m_lightIndex) == 0x90);
+LR2_CHECK(sizeof(cPointLight) == 0xb0);
+LR2_CHECK(offsetof(cPointLight, m_position) == 0x94);
+LR2_CHECK(offsetof(cPointLight, m_range) == 0xa0);
+LR2_CHECK(offsetof(cDirectionalLight, m_direction) == 0x94);
+LR2_CHECK(offsetof(cSpotLight, m_range) == 0xac);
+LR2_CHECK(offsetof(cSpotLight, m_cone) == 0xbc && sizeof(cSpotLight) == 0xc8);
+LR2_CHECK(offsetof(cAmbientLight, m_init) == 0x58 && sizeof(cAmbientLight) == 0x90);
 
 // Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
 // NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.

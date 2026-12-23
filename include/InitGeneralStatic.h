@@ -1,5 +1,6 @@
 #ifndef LR2_INITGENERALSTATIC_H
 #define LR2_INITGENERALSTATIC_H
+#include "LayoutCheck.h"
 
 #include "FileName.h"
 #include "InitCObject.h"
@@ -18,6 +19,6 @@ struct sInitGeneralStatic : sInitCObject {
     sInitGeneralStatic(const sInitCObject &object, const sInitAtomPhysics &atom, sFileName model)
         : sInitCObject(object), atomPhysics(atom), modelFile(model) {}
 };
-typedef char _chk_sInitGeneralStatic_size[(sizeof(sInitGeneralStatic) == 0xdc) ? 1 : -1];
+LR2_CHECK(sizeof(sInitGeneralStatic) == 0xdc);
 
 #endif

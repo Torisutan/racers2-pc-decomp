@@ -1,5 +1,6 @@
 #ifndef LR2_BOULDERSPITTER_H
 #define LR2_BOULDERSPITTER_H
+#include "LayoutCheck.h"
 
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 
@@ -20,7 +21,7 @@ struct sInitBoulderSpitter : sInitCObject {
 
     sInitBoulderSpitter() : sInitCObject(0, String24("NoName"), String24(DAT_553888)) {}
 };
-typedef char sInitBoulderSpitter_size_0x60[(sizeof(sInitBoulderSpitter) == 0x60) ? 1 : -1];
+LR2_CHECK(sizeof(sInitBoulderSpitter) == 0x60);
 // Members from PS2 InitialiseObject__15cBoulderSpitterFv / UpdateObject__15cBoulderSpitterFf (0x36c6a0):
 // the elapsed timer @+0xb8 accumulates the physics delta and spawns once it reaches @+0xbc, which is then
 // re-rolled from the interval @+0xb4 (x1000 = ms). Names [inferred]. Size 0xc4 (MakeGameObj new(0xc4)).
@@ -38,7 +39,7 @@ struct cBoulderSpitter : cObject {
     int  UpdateObject(float dt);  // 0x0046f840 (slot 6; PS2 0x0036c6a0)
     void ShutDownObject();       // 0x0046fa20 (slot 7): base teardown + delete cached model @+0xc0
 };
-typedef char cBoulderSpitter_size_0xc4[(sizeof(cBoulderSpitter) == 0xc4) ? 1 : -1];
+LR2_CHECK(sizeof(cBoulderSpitter) == 0xc4);
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 
 // cRegisterBoulderSpitter derives from cClassRegistration: its file-scope initializer 0x0046fa60 runs the

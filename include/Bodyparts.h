@@ -1,5 +1,6 @@
 #ifndef LR2_BODYPARTS_H
 #define LR2_BODYPARTS_H
+#include "LayoutCheck.h"
 
 // Minifig Bodyparts.cpp — cBodypartManager: lookup table of minifig body-part records (heads/torsos/
 // legs/faces), each an array of fixed-stride records with a texture/model id at +0x80. PS2 oracle:
@@ -32,15 +33,32 @@ struct sBodypartHead {
     unsigned m_flags;       // +0x80  bit 0 (1) = cache the model, bit 1 (2) = m_model loaded
     cModel *m_model;        // +0x84
 };
-typedef char _chk_sBodypartTexture[(sizeof(sBodypartTexture) == 0x84) ? 1 : -1];
-typedef char _chk_sBodypartHead[(sizeof(sBodypartHead) == 0x88) ? 1 : -1];
+LR2_CHECK(sizeof(sBodypartTexture) == 0x84);
+LR2_CHECK(sizeof(sBodypartHead) == 0x88);
 
 // cBodypartManager : cObject (rebased 15.12.2026, was flat `char _unk000[0x458]`). Evidence: PS2 vtable
 // cBodypartManager::__vt 0x0039c130 = 2 header + 21 slots = cObject's 20 + GetObjectSize (slot 20), paired
 // slot-for-slot with PC 0x0052f584 (tools/vtable_pair.py): own overrides at slots 0/4/5/6/7/20, the rest are
 // cObject's bodies/ICF stubs. The PC slot-0 ??_G is the folded cObject one (0x004534e0).
+struct sInitBodypartManager : sInitCObject {
+    sInitBodypartManager(const sInitCObject &base, const sFileName &head, const sFileName &torso, const sFileName &leg,
+                         const sFileName &face, const sFileName &alienHead, const sFileName &alienTorso,
+                         const sFileName &ramaHead, const sFileName &ramaTorso)
+        : sInitCObject(base), headFile(head), torsoFile(torso), legFile(leg), faceFile(face), alienHeadFile(alienHead), alienTorsoFile(alienTorso), ramaHeadFile(ramaHead), ramaTorsoFile(ramaTorso) {}
+    sFileName headFile;   // +0x34
+    sFileName torsoFile;   // +0xb4
+    sFileName legFile;   // +0x134
+    sFileName faceFile;   // +0x1b4
+    sFileName alienHeadFile;   // +0x234
+    sFileName alienTorsoFile;   // +0x2b4
+    sFileName ramaHeadFile;   // +0x334
+    sFileName ramaTorsoFile;   // +0x3b4
+};
+
 struct cBodypartManager : cObject {
 public:
+    cBodypartManager(sInitBodypartManager *init)
+        : cObject(9, init, 0), m_headFile(init->headFile), m_torsoFile(init->torsoFile), m_legFile(init->legFile), m_faceFile(init->faceFile), m_alienHeadFile(init->alienHeadFile), m_alienTorsoFile(init->alienTorsoFile), m_ramaHeadFile(init->ramaHeadFile), m_ramaTorsoFile(init->ramaTorsoFile) {}
     // +0x058..+0x457 the eight text files InitialiseObject 0x0044cd00 opens, one part name on each line. Names [inferred]
     // from the memory tag each file is read under.
     sFileName         m_headFile;          // +0x058
@@ -109,8 +127,8 @@ public:
 // Pick* callers use the value as an opaque part handle.
 void GetSmallerName(char *out, sFileName &file);   // 0x0044daa0 (PS2 GetSmallerName__FPcR9sFileName 0x0028ce70)
 
-typedef char _chk_cBodypartManager_faces[((unsigned)&((cBodypartManager *)0)->m_faces == 0x478) ? 1 : -1];
-typedef char _chk_cBodypartManager_size[(sizeof(cBodypartManager) == 0x49c) ? 1 : -1];
+LR2_CHECK((unsigned)&((cBodypartManager *)0)->m_faces == 0x478);
+LR2_CHECK(sizeof(cBodypartManager) == 0x49c);
 // gBodypartMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 #endif // LR2_BODYPARTS_H

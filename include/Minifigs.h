@@ -1,5 +1,6 @@
 #ifndef LR2_MINIFIGS_H
 #define LR2_MINIFIGS_H
+#include "LayoutCheck.h"
 
 #include "Object.h"   // cObject spine -- the real base methods (InitialiseObject 0x004a2f10 / ShutDownObject 0x004a2fe0)
 
@@ -115,7 +116,7 @@ struct cLegoSkeleton : cWalkerSkeleton {
     // UpdatePhysics). The rumble/force-feedback tick; the float arg (speed) is unread on PC but kept (`ret 4`).
     void SetFeedback(float speed);
 };
-typedef char cLegoSkeleton_size_is_0x3a0[(sizeof(cLegoSkeleton) == 0x3a0) ? 1 : -1];
+LR2_CHECK(sizeof(cLegoSkeleton) == 0x3a0);
 void operator delete(void *p);          // 0x004a41b0
 struct cSkeleton;
 
@@ -320,9 +321,9 @@ void PickHead(int index);           // 0x0044f570  (PS2 PickHead 0x0028eb70; Get
     virtual ~cLegoMiniFig();
 };
 // compile-time layout checks (VC6 has no static_assert)
-typedef char cLegoMiniFig_size_check[sizeof(cLegoMiniFig) == 0x198 ? 1 : -1];
-typedef char cLegoMiniFig_skel_check[(unsigned)&((cLegoMiniFig *)0)->skeleton == 0x64 ? 1 : -1];
-typedef char cLegoMiniFig_shield_check[(unsigned)&((cLegoMiniFig *)0)->shieldTimer == 0x170 ? 1 : -1];
+LR2_CHECK(sizeof(cLegoMiniFig) == 0x198);
+LR2_CHECK((unsigned)&((cLegoMiniFig *)0)->skeleton == 0x64);
+LR2_CHECK((unsigned)&((cLegoMiniFig *)0)->shieldTimer == 0x170);
 
 extern char g_shieldMatName[];          // 0x005434fc  (SetAnimName)
 extern char g_shieldTexName[];          // 0x00542ea8  (LoadTexture) -- a DIFFERENT string

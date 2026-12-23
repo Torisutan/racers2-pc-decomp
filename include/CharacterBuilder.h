@@ -1,5 +1,6 @@
 #ifndef LR2_CHARACTERBUILDER_H
 #define LR2_CHARACTERBUILDER_H
+#include "LayoutCheck.h"
 
 // Character Builder.cpp — cCharacterBuilderManager, the front-end minifig-customisation manager (borrows a
 // 3D minifig/camera/lights from the secondary manager, drives a scrolling body-part menu). PS2 oracle:
@@ -97,7 +98,7 @@ struct cCharacterBuilderManager {
     void End();             // 0x00464700 (PS2 0x00271710)
     int  Update(float dt, struct cSecondaryControls *controls);   // 0x00464240 (PS2 0x00271100)
 };
-typedef char _chk_cCharacterBuilderManager_size[(sizeof(cCharacterBuilderManager) == 0x27b4) ? 1 : -1];
-typedef char _chk_cCharacterBuilderManager_menu[((unsigned)&((cCharacterBuilderManager *)0)->m_miniFig == 0x271c) ? 1 : -1];
+LR2_CHECK(sizeof(cCharacterBuilderManager) == 0x27b4);
+LR2_CHECK((unsigned)&((cCharacterBuilderManager *)0)->m_miniFig == 0x271c);
 
 #endif // LR2_CHARACTERBUILDER_H

@@ -15,6 +15,7 @@
 
 #ifndef BONUSGAMES_H
 #define BONUSGAMES_H
+#include "LayoutCheck.h"
 
 // cRenderer — only LoadTexture is needed here (FUN_004c0b70; PS2 cRenderer::LoadTexture(const char*,eMapType,
 // int,int,int)). The renderer singleton pointer lives at 0x00549dfc.
@@ -251,6 +252,8 @@ struct cBonusGameManager : cObject {
     int  StateOutro(float dt);           // FUN_004979d0 (state handler)
     int  StatePostAwardMenu(float dt);   // FUN_00497a50 (state handler)
     static cBonusGameManager *Build(int type);  // FUN_00496760 (static factory; PS2 Build(int))
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    void Render();                                 // PS2 0x00312990
 };
 
 // Per-world subclasses (each its own PS2 .obj). Ctor installs the vtable + pickup model; dtor is trivial.
@@ -346,13 +349,15 @@ struct cSandyBonusGame       : cBonusGameManager {
     // and this is the only other unnamed function StateDroppingOff calls. The body agrees -- it indexes
     // the +0x15c DROP-OFF MARKER array, not the taxi. Was the placeholder `Fn4991c0`.
     void PutThePassengerByTheStopSign();       // 0x004991c0
-    }; // 0x00534780
-typedef char _chk_cBGM_pickups[((unsigned)&((cBonusGameManager *)0)->m_numPickups == 0xd8) ? 1 : -1];
-typedef char _chk_cSandy_targets[((unsigned)&((cSandyBonusGame *)0)->m_targets == 0x15c) ? 1 : -1];
-typedef char _chk_cSandy_timer[((unsigned)&((cSandyBonusGame *)0)->m_subStateTimer == 0x1a4) ? 1 : -1];
-typedef char _chk_cSandy_route[((unsigned)&((cSandyBonusGame *)0)->m_routeState == 0x1b8) ? 1 : -1];
-typedef char _chk_cSandy_f1f8[((unsigned)&((cSandyBonusGame *)0)->f1f8 == 0x1f8) ? 1 : -1];
-typedef char _chk_cSandy_size[(sizeof(cSandyBonusGame) == 0x208) ? 1 : -1];
+        // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    void StaticCollision(float dt);                // PS2 0x003172c0
+}; // 0x00534780
+LR2_CHECK((unsigned)&((cBonusGameManager *)0)->m_numPickups == 0xd8);
+LR2_CHECK((unsigned)&((cSandyBonusGame *)0)->m_targets == 0x15c);
+LR2_CHECK((unsigned)&((cSandyBonusGame *)0)->m_subStateTimer == 0x1a4);
+LR2_CHECK((unsigned)&((cSandyBonusGame *)0)->m_routeState == 0x1b8);
+LR2_CHECK((unsigned)&((cSandyBonusGame *)0)->f1f8 == 0x1f8);
+LR2_CHECK(sizeof(cSandyBonusGame) == 0x208);
 // cArcticBonusGame — 0x168: the base plus three gravity/pickup scalars (Build allocates 0x168).
 struct cArcticBonusGame      : cBonusGameManager {
     float         f15c;                // +0x15c (Restart sets it from the global @0x5790cc)

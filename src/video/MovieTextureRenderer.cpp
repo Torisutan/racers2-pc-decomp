@@ -43,7 +43,7 @@ private:
     int                m_ready;                          // +0x250
     D3DSURFACE_DESC    m_screen;                         // +0x254
 };
-typedef char _chk_texture_renderer[(sizeof(CTextureRenderer) == 0x278) ? 1 : -1];
+LR2_CHECK(sizeof(CTextureRenderer) == 0x278);
 
 // 0x00499500. Plays one movie through a DirectShow graph: the file, the MPEG splitter, the DirectSound renderer for the
 // sound and the texture renderer above for the picture. No PS2 counterpart; all names [inferred].

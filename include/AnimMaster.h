@@ -3,6 +3,7 @@
 
 #ifndef ANIMMASTER_H
 #define ANIMMASTER_H
+#include "LayoutCheck.h"
 
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 #include "Maths.h"    // Vector, Quaternion (sAnimFrame)
@@ -44,7 +45,7 @@ struct cAnimPlayer {
     sAnimFrame m_frame;       // +0x14  Activate/ResetAnim zero its time, WalkerSkeleton reads it; quats is the
                               //        "Frame Quat space for animplayer" block (GetMemoryHigh(count << 4))
 };
-typedef char _chk_cAnimPlayer_size[(sizeof(cAnimPlayer) == 0x34) ? 1 : -1];
+LR2_CHECK(sizeof(cAnimPlayer) == 0x34);
 
 // cAnimMaster — per-skeleton animation controller (cObject-derived, vtable 0x00536604, size 0x1ac).
 // Made by cAnimMaster(cSkeleton* owner, unsigned char* animData) 0x004c51b0: stores owner@+0x5c and sets
@@ -128,6 +129,6 @@ struct cAnimMaster : cObject {
                                                          // named from the PS2 call site in
                                                          // ResetAnimParams__15cSplineSkeletonFv @0x2c6990
 };
-typedef char _chk_cAnimMaster_size[(sizeof(cAnimMaster) == 0x1ac) ? 1 : -1];
+LR2_CHECK(sizeof(cAnimMaster) == 0x1ac);
 
 #endif // ANIMMASTER_H

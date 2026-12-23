@@ -3,6 +3,7 @@
 
 #ifndef WEAPONSLIZER_H
 #define WEAPONSLIZER_H
+#include "LayoutCheck.h"
 
 #include "Renderer.h"   // cRenderer spine + the attested singleton gpRenderer (0x00549dfc)
 
@@ -127,12 +128,12 @@ struct cWeaponSlizer : cLegoWeapon {
     // thunk 0x0048da20, which occurs ONCE in .rdata.
     int  UpdatePhysics();       // 0x0048c740 -> secondary slot 11 @88@ thunk 0x0048da20
 };
-typedef char cWeaponSlizer_size_is_0x2cb8[(sizeof(cWeaponSlizer) == 0x2cb8) ? 1 : -1];
-typedef char cWeaponSlizer_bounce_at_0x1d8[((unsigned)&((cWeaponSlizer *)0)->m_bounceCount == 0x1d8) ? 1 : -1];
-typedef char cWeaponSlizer_polys_at_0x2a4[((unsigned)&((cWeaponSlizer *)0)->m_trailPolys == 0x2a4) ? 1 : -1];
-typedef char cWeaponSlizer_segs_at_0x10a4[((unsigned)&((cWeaponSlizer *)0)->m_segments == 0x10a4) ? 1 : -1];
-typedef char cWeaponSlizer_snd_at_0x2ca8[((unsigned)&((cWeaponSlizer *)0)->m_sndFire == 0x2ca8) ? 1 : -1];
-typedef char sSlizerTrailPoly_size[(sizeof(sSlizerTrailPoly) == 0x38) ? 1 : -1];
+LR2_CHECK(sizeof(cWeaponSlizer) == 0x2cb8);
+LR2_CHECK((unsigned)&((cWeaponSlizer *)0)->m_bounceCount == 0x1d8);
+LR2_CHECK((unsigned)&((cWeaponSlizer *)0)->m_trailPolys == 0x2a4);
+LR2_CHECK((unsigned)&((cWeaponSlizer *)0)->m_segments == 0x10a4);
+LR2_CHECK((unsigned)&((cWeaponSlizer *)0)->m_sndFire == 0x2ca8);
+LR2_CHECK(sizeof(sSlizerTrailPoly) == 0x38);
 
 // cWeaponSensor : cGeneralMobile (primary vtable 0x00533cf4 @+0) + secondary cGeneralMobileFadable
 // interface (vtable 0x00533ca4 @+0x58). Multiple inheritance. Same TU as cWeaponSlizer (Weapon Slizer.cpp).
@@ -181,6 +182,6 @@ struct cWeaponSensor : cGeneralMobile {
     virtual int PreparePhysics();       // slot 12  -> @88@ thunk 0x0048da00
 };
 
-typedef char cWeaponSensor_size_is_0x1a0[(sizeof(cWeaponSensor) == 0x1a0) ? 1 : -1];
+LR2_CHECK(sizeof(cWeaponSensor) == 0x1a0);
 
 #endif // WEAPONSLIZER_H

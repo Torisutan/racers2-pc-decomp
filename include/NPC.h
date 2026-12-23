@@ -1,5 +1,6 @@
 #ifndef LR2_NPC_H
 #define LR2_NPC_H
+#include "LayoutCheck.h"
 
 // NPC.cpp -- the NPC data tables (LR2.MAP: JibberInfo, NPCInfo ... found in NPC.cpp).
 
@@ -26,7 +27,7 @@ struct sNPCInfo {
     char *name;       // +0x0c  [inferred] lower-case NPC name ("sparky", "pippin", ...)
     int   field_10;   // +0x10  [inferred]
 };
-typedef char _chk_sNPCInfo_size[(sizeof(sNPCInfo) == 0x14) ? 1 : -1];
+LR2_CHECK(sizeof(sNPCInfo) == 0x14);
 extern sNPCInfo NPCInfo[63];   // 0x00543728  [LR2.MAP `NPCInfo`]
 
 // The characters of each world, as rows of NPCInfo (LR2.MAP names).

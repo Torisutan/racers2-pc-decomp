@@ -1,5 +1,6 @@
 #ifndef LR2_EXPLOSION_H
 #define LR2_EXPLOSION_H
+#include "LayoutCheck.h"
 
 // Explosion effect subsystem (Explosion Manager.cpp / Explosion Effects.cpp).
 // PS2 oracle: cExplosionManager + cExplosionList + the cExplosion<Type> effect hierarchy
@@ -166,8 +167,8 @@ struct cExplosionManager {
     // +0xc0 rather than +0xc4.
     void InitiateVolanicBoulder(const Vector &pos, float d, float e, cModel *model);
 };
-typedef char _chk_cExplosionManager_ring[((unsigned)&((cExplosionManager *)0)->m_ringTex == 0x7c) ? 1 : -1];
-typedef char _chk_cExplosionManager_latch[((unsigned)&((cExplosionManager *)0)->m_reskinned == 0xcc) ? 1 : -1];
+LR2_CHECK((unsigned)&((cExplosionManager *)0)->m_ringTex == 0x7c);
+LR2_CHECK((unsigned)&((cExplosionManager *)0)->m_reskinned == 0xcc);
 
 // Global particle manager (PC 0x0067a318); FreeParticle is __thiscall (OG 0x004bd590).
 #include "Particles.h"   // cParticleManager + gParticleManager (spine owner: Particles.cpp)
@@ -286,7 +287,7 @@ struct cExplosionBlastRing : cExplosionRenderer {
     void Initiate(const Vector &pos, float radius, float width, float growth, float stored_aa8,
                   float lifetime, int a, int *b, cBGRA c1, cBGRA c2, const Vector *follow);
 };
-typedef char _chk_cExplosionBlastRing[(sizeof(cExplosionBlastRing) == 0xac8) ? 1 : -1];   // manager pool stride
+LR2_CHECK(sizeof(cExplosionBlastRing) == 0xac8);   // manager pool stride
 
 // The generic array-element construct helper (0x00401020) + the trivial POD element ctor (0x00409190),
 // both now shared. ExplosionEffects.cpp (renamed from Explosion.cpp at t1252) constructs its ring
@@ -306,7 +307,7 @@ struct cBoulderObject : cGeneralMobile {
     int   m_hitGround;        // +0x180 [inferred], set by CollisionCallBack, cleared by SmokingDebris::Reinitialise
     float m_fadeAmount;       // +0x184 [inferred], Render passes it to the render object
 };
-typedef char _chk_cBoulderObject[(sizeof(cBoulderObject) == 0x188) ? 1 : -1];
+LR2_CHECK(sizeof(cBoulderObject) == 0x188);
 
 // cExplosionSmokingDebris — effect subclass with a fixed 110-slot particle array.
 // Real subclass of cExplosionRenderer (vtable 0x00532eb0: Initialise 0x472110, Update 0x4721b0, Render
@@ -342,7 +343,7 @@ struct cExplosionSmokingDebris : cExplosionRenderer {
     // Signature is the PS2 oracle's: Initiate__23cExplosionSmokingDebrisFRC6VectorP6cModelfiiff.
     void Initiate(const Vector &pos, cModel *model, float a, int b, int c, float d, float e);
 };
-typedef char _chk_cExplosionSmokingDebris[(sizeof(cExplosionSmokingDebris) == 0x1fc) ? 1 : -1];   // pool stride
+LR2_CHECK(sizeof(cExplosionSmokingDebris) == 0x1fc);   // pool stride
 
 
 // The sub-object cExplosionScreenFlash forwards its Reinitialise/Shutdown to (its field @+8).

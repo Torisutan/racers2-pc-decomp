@@ -1,5 +1,6 @@
 #ifndef LR2_LOADINGSCREENS_H
 #define LR2_LOADINGSCREENS_H
+#include "LayoutCheck.h"
 
 // Loading Screens.cpp — cLoadingScreensManager, the loading-screen overlay/brick animation manager.
 // PS2 oracle: Loading Screens.cpp / cLoadingScreensManager (LR2.MAP). PC cluster anchored 2026-07-20 via
@@ -24,6 +25,8 @@ struct cLoadingScreensManager {
     cOverlay *m_overlays[18];    // +0x50  [4..6] bar left cap/fill/right cap; [2i+8]/[2i+9] glow/brick
     cLoadingScreensManager();   // 0x004338c0  zero fields + rep-stosd the 18-entry overlay array @+0x50
     void Initialise();          // 0x00479030 (PS2 Initialise__22cLoadingScreensManagerFv; empty, folded)
+    void ShutDown();            // 0x00479030 (PS2 0x0036dc30; empty, folded)
+    ~cLoadingScreensManager();  // 0x00479030 (PS2 0x0036dbd0; empty, folded)
     void End();                 // 0x004339a0  free each overlay (@+0x50 array) + RemoveLoadingScreenTextures
     // The loading-progress pair every loader drives: SetLoadingProgress posts the 0..1 fraction, then
     // Update pumps one frame of the screen. Named by the PS2 twin of cGameManager::LoadFoyer, which
@@ -56,6 +59,6 @@ struct cLoadingScreensManager {
     void SetBrickPositionAndSize(int index, float phase);
 };
 
-typedef char cLoadingScreensManager_ov_at_0x50[((unsigned)&((cLoadingScreensManager *)0)->m_overlays == 0x50) ? 1 : -1];
+LR2_CHECK((unsigned)&((cLoadingScreensManager *)0)->m_overlays == 0x50);
 
 #endif // LR2_LOADINGSCREENS_H

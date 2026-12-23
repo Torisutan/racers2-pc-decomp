@@ -1,5 +1,6 @@
 #ifndef LR2_LEGOSPECIALCHARS_H
 #define LR2_LEGOSPECIALCHARS_H
+#include "LayoutCheck.h"
 
 #include "SpecialChars.h"   // cSpecialCharManager -- the REAL owner of GetSpecialCharIconTextureIndex
                             // 0x004c4ef0 / SetNewSpecialCharIconTexture 0x004c4ed0 /
@@ -44,9 +45,9 @@ struct cLegoSpecialCharManager : cSpecialCharManager {
     void UnloadTextures();  // 0x00433700 (PS2 0x0033ea80)  release every special-char icon texture
 };
 
-typedef char _chk_lsc_defs[(sizeof(sSCIconDef) == 0x1c && offsetof(sSCIconDef, textureName) == 0x10 &&
-                            sizeof(sSCStringDef) == 0x14 && offsetof(sSCStringDef, stringId) == 0x10) ? 1 : -1];
-typedef char _chk_lsc_manager[(sizeof(cLegoSpecialCharManager) == 0xa4 && offsetof(cLegoSpecialCharManager, m_iconData) == 0x9c) ? 1 : -1];
+LR2_CHECK(sizeof(sSCIconDef) == 0x1c && offsetof(sSCIconDef, textureName) == 0x10 &&
+                            sizeof(sSCStringDef) == 0x14 && offsetof(sSCStringDef, stringId) == 0x10);
+LR2_CHECK(sizeof(cLegoSpecialCharManager) == 0xa4 && offsetof(cLegoSpecialCharManager, m_iconData) == 0x9c);
 
 // The registered instance lives in gOverlayManager.specialMgr (+0x2494c = 0x00679b74, typed
 // cSpecialCharManager* by RegisterSpecialCharManager); the stand-alone g_legoSpecialCharMgr extern was

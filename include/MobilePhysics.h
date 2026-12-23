@@ -1,5 +1,6 @@
 #ifndef LR2_MOBILEPHYSICS_H
 #define LR2_MOBILEPHYSICS_H
+#include "LayoutCheck.h"
 
 // cMobilePhysics — a mobile (moving) rigid-body physics object. PS2 oracle: accessors reconstructed in
 // Camera.cpp (GetPosition/GetQuaternion/GetRotationMat/StoreOldPQ/SetPosition/SetOrientation/...),
@@ -52,7 +53,7 @@ struct sPhysicalSurfaceProps {
         m_rest = 0;
     }
 };
-typedef char sPhysicalSurfaceProps_size_is_0x14[(sizeof(sPhysicalSurfaceProps) == 0x14) ? 1 : -1];
+LR2_CHECK(sizeof(sPhysicalSurfaceProps) == 0x14);
 
 // sInitAtomPhysics -- NAME PS2-attested (__ct__12cAtomPhysicsFP7cObjectPC16sInitAtomPhysics, PS2 0x3032e0,
 // GenStatic.cpp, multidef = inline). That ctor reads exactly ten dwords: +0x00..+0x08 -> pos, +0x0c..+0x18 ->
@@ -85,7 +86,7 @@ struct sInitMobilePhysics : sInitAtomPhysics {
     sInitMobilePhysics(const sInitAtomPhysics &atom, float m, const MatDiag &i)
         : sInitAtomPhysics(atom), mass(m), inertia(i) {}
 };
-typedef char _chk_sInitMobilePhysics_size[(sizeof(sInitMobilePhysics) == 0x38) ? 1 : -1];
+LR2_CHECK(sizeof(sInitMobilePhysics) == 0x38);
 
 struct cAtomPhysics {
     // Static data member @0x00579114, NAME ATTESTED: LR2.MAP has `PhysicsDeltaMS__12cAtomPhysics
@@ -430,11 +431,11 @@ struct cMobilePhysics : cAtomPhysics {
 };
 
 // Compile-time layout checks (VC6-safe negative-array form).
-typedef char cMobilePhysics_size_is_0x128[(sizeof(cMobilePhysics) == 0x128) ? 1 : -1];
-typedef char cMobilePhysics_quat_at_0x10[((unsigned)&((cMobilePhysics *)0)->quat == 0x10) ? 1 : -1];
-typedef char cMobilePhysics_oldpos_at_0x5c[((unsigned)&((cMobilePhysics *)0)->m_oldPos == 0x5c) ? 1 : -1];
-typedef char cMobilePhysics_parent_at_0xa4[((unsigned)&((cMobilePhysics *)0)->m_parentPhysics == 0xa4) ? 1 : -1];
-typedef char cMobilePhysics_matd8_at_0xd8[((unsigned)&((cMobilePhysics *)0)->m_matD8 == 0xd8) ? 1 : -1];
-typedef char cMobilePhysics_invmass_at_0x124[((unsigned)&((cMobilePhysics *)0)->m_invMass == 0x124) ? 1 : -1];
+LR2_CHECK(sizeof(cMobilePhysics) == 0x128);
+LR2_CHECK((unsigned)&((cMobilePhysics *)0)->quat == 0x10);
+LR2_CHECK((unsigned)&((cMobilePhysics *)0)->m_oldPos == 0x5c);
+LR2_CHECK((unsigned)&((cMobilePhysics *)0)->m_parentPhysics == 0xa4);
+LR2_CHECK((unsigned)&((cMobilePhysics *)0)->m_matD8 == 0xd8);
+LR2_CHECK((unsigned)&((cMobilePhysics *)0)->m_invMass == 0x124);
 
 #endif // LR2_MOBILEPHYSICS_H

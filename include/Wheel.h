@@ -3,6 +3,7 @@
 
 #ifndef WHEEL_H
 #define WHEEL_H
+#include "LayoutCheck.h"
 
 #include "GenMobile.h"   // cGeneralMobile spine -- the real base InitialiseObject (0x004bced0)
 #include "BaseForceObjects.h"   // cPassiveForceObject -- the second base at +0x18c
@@ -145,9 +146,9 @@ struct cWheel : cGeneralMobileFadable, cPassiveForceObject {
 };
 
 // cWheel extent: GetObjectSize 0x004cc930 is `mov eax,0x294; ret` and MakeGameObj pushes 0x294.
-typedef char sInitWheel_size_is_0x138[(sizeof(sInitWheel) == 0x138) ? 1 : -1];
-typedef char cWheel_size_is_0x294[(sizeof(cWheel) == 0x294) ? 1 : -1];
-typedef char cWheel_passive_at_0x18c[((unsigned)&((cWheel *)0)->pts == 0x18c + 4) ? 1 : -1];   // second base: vptr at +0x18c, pts right after
+LR2_CHECK(sizeof(sInitWheel) == 0x138);
+LR2_CHECK(sizeof(cWheel) == 0x294);
+LR2_CHECK((unsigned)&((cWheel *)0)->pts == 0x18c + 4);   // second base: vptr at +0x18c, pts right after
 
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 

@@ -1,5 +1,6 @@
 #ifndef LR2_EVENTLIST_H
 #define LR2_EVENTLIST_H
+#include "LayoutCheck.h"
 
 #include "Maths.h"    // Vector / Quaternion (the restore pose)
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
@@ -168,10 +169,12 @@ struct cEventList : cObject {
     void KeywordMobile();                    // FUN_0047dee0 (PS2 0x2DD940)
     void UnknownKeyword();                   // FUN_00479030 [inferred]
     void Build();                            // FUN_0047cd00 (PS2 0x2DBAE0) — the parse driver
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    void Barf();                                   // PS2 0x002dbe20
 };
 
 // Compile-time layout checks (VC6-safe negative-array form). sizeof 0xae0 = Create's `push 2784`.
-typedef char sEventListSound_size_is_0xa8[(sizeof(sEventListSound) == 0xa8) ? 1 : -1];
-typedef char cEventList_size_is_0xae0[(sizeof(cEventList) == 0xae0) ? 1 : -1];
+LR2_CHECK(sizeof(sEventListSound) == 0xa8);
+LR2_CHECK(sizeof(cEventList) == 0xae0);
 
 #endif // LR2_EVENTLIST_H

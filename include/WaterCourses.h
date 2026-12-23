@@ -1,5 +1,6 @@
 #ifndef LR2_WATERCOURSES_H
 #define LR2_WATERCOURSES_H
+#include "LayoutCheck.h"
 
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 
@@ -32,7 +33,7 @@ struct cWaterCourseGrid {
     void UpdateUVCoords(int wave, int grid, int frame, float scale);  // 0x00500f30 (PS2 0x003465e0)
     cWaterCourseGrid();    // 0x00500d20
 };
-typedef char _chk_cWaterCourseGrid_size[(sizeof(cWaterCourseGrid) == 0x3c) ? 1 : -1];
+LR2_CHECK(sizeof(cWaterCourseGrid) == 0x3c);
 
 
 // How fast each column of a grid waves, 16.16; every fourth column shares one. Name [inferred].
@@ -68,7 +69,7 @@ struct sInitWaterCourse : sInitCObject {
     sWaterCoursePoint points[32]; // +0x1b8  centre-line control points (first `count` used)
     sInitWaterCourse();           // 0x00500290 (PS2 0x003457e0)
 };
-typedef char _chk_sInitWaterCourse_size[(sizeof(sInitWaterCourse) == 0x438) ? 1 : -1];
+LR2_CHECK(sizeof(sInitWaterCourse) == 0x438);
 
 // cWaterCourse : cObject -- the ctor calls cObject::cObject (0x004a2e20) directly and stores its own vptr
 // 0x00537438; PS2 overrides InitialiseObject/ReInitialisable/Render/RenderDirectly/ShutDownObject/
@@ -92,7 +93,7 @@ struct cWaterCourse : cObject {
     void RenderDirectly(void *ctx);   // 0x00501270 (slot 13; PS2 0x00346b60)
     void Render();                // 0x00501230 (slot 2) submit the water batch, or defer via cObject slot 13
 };
-typedef char _chk_cWaterCourse_size[(sizeof(cWaterCourse) == 0x4b0) ? 1 : -1];
+LR2_CHECK(sizeof(cWaterCourse) == 0x4b0);
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 
 // cRegisterWaterCourse derives from cClassRegistration: its file-scope initializer 0x00501ad0 runs the

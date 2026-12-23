@@ -1,5 +1,6 @@
 #ifndef LR2_THRUSTERMOBILE_H
 #define LR2_THRUSTERMOBILE_H
+#include "LayoutCheck.h"
 
 #include <stddef.h>      // offsetof (layout guards)
 #include "InitGeneralMobile.h"   // sInitGeneralMobile (0xf0) -- sInitThrusterMobile's base
@@ -15,7 +16,7 @@ struct sInitThrusterMobile : sInitGeneralMobile {
     cRGBA        flareColour;           // +0xf8
     int          flareKind;             // +0xfc  which flare texture
 };
-typedef char _chk_sInitThrusterMobile_size[(sizeof(sInitThrusterMobile) == 0x100) ? 1 : -1];
+LR2_CHECK(sizeof(sInitThrusterMobile) == 0x100);
 
 // **REAL MULTIPLE INHERITANCE 2026-08-06.** Found by the `83 e9 58 e9` enumeration: cThrusterMobile is the
 // ONLY unrowed DESTRUCTOR thunk in the image (the other 22 unrowed thunks are non-dtor / Phase B).
@@ -40,8 +41,8 @@ struct cThrusterMobile : cGeneralMobile {
     int  GetEffectPosition(Vector &position, char *name);   // 0x00452110 (PS2 0x00355980)
     virtual ~cThrusterMobile();  // 0x00451d60 (+ ??_G 0x00451d40 + adjustor thunk 0x00452350)
 };
-typedef char _chk_cThrusterMobile_flare[(offsetof(cThrusterMobile, m_thrusterFlareColour) == 0x18c) ? 1 : -1];
-typedef char _chk_cThrusterMobile_size[(sizeof(cThrusterMobile) == 0x19c) ? 1 : -1];
+LR2_CHECK(offsetof(cThrusterMobile, m_thrusterFlareColour) == 0x18c);
+LR2_CHECK(sizeof(cThrusterMobile) == 0x19c);
 // The cClassRegistration BASE is proved by the file-scope initialiser at 0x00452330: it pushes the string
 // at 0x00543548 ("cThrusterMobile"), sets ecx to the global 0x0056f6e0, calls the shared base ctor
 // 0x004bd200, and stores the registry vtable 0x00531e00 at +0.

@@ -1,5 +1,6 @@
 #ifndef LR2_PS2RENDERER_H
 #define LR2_PS2RENDERER_H
+#include "LayoutCheck.h"
 
 // cPS2Renderer: concrete PC DX8 renderer, derived vtable 0x00535554.
 // Shared by the Rendering.cpp owner, lighting, movie and render-setup consumers.
@@ -77,8 +78,8 @@ struct sPCAdapterInfo {
     char description[MAX_DEVICE_IDENTIFIER_STRING]; // +0x204
     D3DCAPS8 caps;
 };
-typedef char _chk_adapter_stride[(sizeof(sPCAdapterInfo) == 1240) ? 1 : -1];
-typedef char _chk_adapter_caps[(offsetof(sPCAdapterInfo, caps) == 0x404) ? 1 : -1];
+LR2_CHECK(sizeof(sPCAdapterInfo) == 1240);
+LR2_CHECK(offsetof(sPCAdapterInfo, caps) == 0x404);
 
 // The 0xa0-stride pool at cRenderer+0x38d8 (slot 69 returns &pool[idx]) is the TEXTURE array: the renderer
 // ctor 0x004ab9e0 constructs it by calling cPS2Texture::cPS2Texture (0x004abe50) 800 times, stride 0xa0
@@ -127,10 +128,10 @@ struct sPCTransforms {
         }
     }
 };
-typedef char _chk_pctransforms_size[(sizeof(sPCTransforms) == 0x250) ? 1 : -1];
-typedef char _chk_pctransforms_world[(offsetof(sPCTransforms, world) == 0x40) ? 1 : -1];
-typedef char _chk_pctransforms_wts[(offsetof(sPCTransforms, worldToScreen) == 0x1c0) ? 1 : -1];
-typedef char _chk_pctransforms_valid[(offsetof(sPCTransforms, valid) == 0x24c) ? 1 : -1];
+LR2_CHECK(sizeof(sPCTransforms) == 0x250);
+LR2_CHECK(offsetof(sPCTransforms, world) == 0x40);
+LR2_CHECK(offsetof(sPCTransforms, worldToScreen) == 0x1c0);
+LR2_CHECK(offsetof(sPCTransforms, valid) == 0x24c);
 
 // [inferred] The channel layout of a D3D texture format, 0x20 bytes, filled from the D3DFORMAT.
 struct sPixelFormat {
@@ -591,13 +592,13 @@ inline void cPS2Texture::ReleaseVideoTexture()
     }
 }
 
-typedef char _chk_ps2r_cache[(offsetof(cPS2Renderer, renderSetupCache) == 0x25148) ? 1 : -1];
-typedef char _chk_ps2r_vertices[(offsetof(cPS2Renderer, vertexBuffers) == 0x28768) ? 1 : -1];
-typedef char _chk_ps2r_storage[(offsetof(cPS2Renderer, vertexStorage) == 0x8a1e8) ? 1 : -1];
-typedef char _chk_ps2r_indices[(offsetof(cPS2Renderer, indexBuffers) == 0x8b3e8) ? 1 : -1];
-typedef char _chk_ps2r_dev[(offsetof(cPS2Renderer, pDevice) == 0x7b0) ? 1 : -1];
-typedef char _chk_ps2r_lights[(offsetof(cPS2Renderer, lights) == 0xc6290) ? 1 : -1];
-typedef char _chk_pclight[(sizeof(sPCLight) == 0x70) ? 1 : -1];
+LR2_CHECK(offsetof(cPS2Renderer, renderSetupCache) == 0x25148);
+LR2_CHECK(offsetof(cPS2Renderer, vertexBuffers) == 0x28768);
+LR2_CHECK(offsetof(cPS2Renderer, vertexStorage) == 0x8a1e8);
+LR2_CHECK(offsetof(cPS2Renderer, indexBuffers) == 0x8b3e8);
+LR2_CHECK(offsetof(cPS2Renderer, pDevice) == 0x7b0);
+LR2_CHECK(offsetof(cPS2Renderer, lights) == 0xc6290);
+LR2_CHECK(sizeof(sPCLight) == 0x70);
 
 extern cPS2Renderer gMDRenderer;   // 0x0058b140 (PS2 0x003a7740)
 

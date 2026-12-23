@@ -10,6 +10,7 @@
 
 #ifndef BONUSGAMEPICKUPS_H
 #define BONUSGAMEPICKUPS_H
+#include "LayoutCheck.h"
 
 // cCollisionSystem statics that SetState toggles for the pickup's collision object (at cBonusPickup+0x60).
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
@@ -107,11 +108,11 @@ struct cBonusPickup : cGeneralMobile {
 
 // Build-time guard for the layout note above: the base region must end exactly at +0x5c so collObj lands
 // on +0x60. A negative array size is the VC6-era static assert.
-typedef char _chk_cBonusPickup_base[(sizeof(cGeneralMobile) == 0x180) ? 1 : -1];
-typedef char _chk_cBonusPickup_state[((unsigned)&((cBonusPickup *)0)->state == 0x180) ? 1 : -1];
-typedef char _chk_cBonusPickup_timer[((unsigned)&((cBonusPickup *)0)->collectTimer == 0x190) ? 1 : -1];
-typedef char _chk_cBonusPickup_size[(sizeof(cBonusPickup) == 0x1c4) ? 1 : -1];
-typedef char _chk_cBonusPickup_tmax[((unsigned)&((cBonusPickup *)0)->m_terrainMax == 0x1b8) ? 1 : -1];
+LR2_CHECK(sizeof(cGeneralMobile) == 0x180);
+LR2_CHECK((unsigned)&((cBonusPickup *)0)->state == 0x180);
+LR2_CHECK((unsigned)&((cBonusPickup *)0)->collectTimer == 0x190);
+LR2_CHECK(sizeof(cBonusPickup) == 0x1c4);
+LR2_CHECK((unsigned)&((cBonusPickup *)0)->m_terrainMax == 0x1b8);
 
 void operator delete(void *p);           // 0x004a41b0
 

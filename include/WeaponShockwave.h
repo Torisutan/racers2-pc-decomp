@@ -3,6 +3,7 @@
 
 #ifndef WEAPONSHOCKWAVE_H
 #define WEAPONSHOCKWAVE_H
+#include "LayoutCheck.h"
 
 #include "Renderer.h"                 // cRenderer::UnloadTexture (0x4c0ee0) / UnloadMaterial (0x4c1050)
 #include "SoundInterface.h"           // cSoundInterface::GetSoundSystem + StopSound (slot 15)
@@ -115,8 +116,8 @@ struct cShockwaveParticles : cEffectRenderer {
     // 0x0048b2e0 (PS2 Render__19cShockwaveParticlesFR6Vector @0x2e7610) -- non-virtual overload.
     void Render(Vector &pos);
 };
-typedef char _chk_shock_ring[(sizeof(cShockwaveRing) == 0xbc) ? 1 : -1];
-typedef char _chk_shock_parts[(sizeof(cShockwaveParticles) == 0x41c) ? 1 : -1];
+LR2_CHECK(sizeof(cShockwaveRing) == 0xbc);
+LR2_CHECK(sizeof(cShockwaveParticles) == 0x41c);
 
 struct cWeaponShockwave : cLegoWeapon {
     // LR2.MAP .rodata cWeaponShockwave::m_ShockBuildTime/m_ShockFireTime (PS2 3.0/4.0 == PC .rdata).
@@ -154,7 +155,7 @@ struct cWeaponShockwave : cLegoWeapon {
     int                 m_shockCount;   // +0x6ac  UseWeapon zeroes, ShockThemCars bumps, UpdateObject reads [inferred]
     cSoundEffect       *m_sound[3];     // +0x6b0  SfxGetSound handles (InitialiseObject), removed in ShutDownObject
 };
-typedef char _chk_shockwave_size[(sizeof(cWeaponShockwave) == 0x6bc) ? 1 : -1];
+LR2_CHECK(sizeof(cWeaponShockwave) == 0x6bc);
 
 // 0x005790c0 one-shot sine guard: maths.cpp TableInited, declared in Maths.h.
 

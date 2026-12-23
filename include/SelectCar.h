@@ -1,5 +1,6 @@
 #ifndef LR2_SELECTCAR_H
 #define LR2_SELECTCAR_H
+#include "LayoutCheck.h"
 
 // Select Car.cpp — cCarSelect (the front-end car-select menu item; twin of cMiniFigSelect in
 // Select Racer.cpp). PS2 oracle: Select Car.cpp / cCarSelect (LR2.MAP). PC cluster anchored 2026-07-20
@@ -60,7 +61,7 @@ struct cCarSelect : cMenuItem {
     void RemoveLights();                          // 0x0042bea0  return borrowed ambient(+0x1a0)+2 directional lights
 };
 
-typedef char _chk_cCarSelect_count[((unsigned)&((cCarSelect *)0)->m_numCars == 0x18c) ? 1 : -1];
-typedef char _chk_cCarSelect_slots[((unsigned)&((cCarSelect *)0)->m_dirLightSlots == 0x1b0) ? 1 : -1];
+LR2_CHECK((unsigned)&((cCarSelect *)0)->m_numCars == 0x18c);
+LR2_CHECK((unsigned)&((cCarSelect *)0)->m_dirLightSlots == 0x1b0);
 
 #endif // LR2_SELECTCAR_H

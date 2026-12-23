@@ -11,6 +11,7 @@
 
 #ifndef LEGONORMALRACER_H
 #define LEGONORMALRACER_H
+#include "LayoutCheck.h"
 
 struct cGeneralMobile;   // referenced only; incomplete type suffices
 
@@ -82,10 +83,10 @@ struct cLegoNormalRacer : cLegoRacer {
     void HitRacerWithWeapon(int weapon, float strength, void *source);   // slot 32  0x00447e50 (PS2 0x0032c820)
     void ShutDownObject();               // 0x004474d0 (PS2 0x0032bb20) cObject vtable slot 7
 };
-typedef char _chk_cLegoNormalRacer_car[(offsetof(cLegoNormalRacer, m_car) == 0x1f8) ? 1 : -1];
-typedef char _chk_cLegoNormalRacer_light[(offsetof(cLegoNormalRacer, m_headlight) == 0x204) ? 1 : -1];
+LR2_CHECK(offsetof(cLegoNormalRacer, m_car) == 0x1f8);
+LR2_CHECK(offsetof(cLegoNormalRacer, m_headlight) == 0x204);
 // 0x208: cLegoRacer::CreateARacer 0x004487b0 allocates push 0x208 for this class (PS2 object 0x20c, the -4 shift).
-typedef char _chk_cLegoNormalRacer_size[(sizeof(cLegoNormalRacer) == 0x208) ? 1 : -1];
+LR2_CHECK(sizeof(cLegoNormalRacer) == 0x208);
 // cLight lands at +0x58 of the headlight (sizeof(cObject) = 0x58; VC6 cannot fold a base-offset guard):
 // verified by codegen -- ShutDownObject 0x004474d0 passes `this+0x58` to SwitchLight.
 

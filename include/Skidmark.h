@@ -7,6 +7,7 @@
 
 #ifndef SKIDMARK_H
 #define SKIDMARK_H
+#include "LayoutCheck.h"
 
 #include "Renderer.h"          // cRenderer::UnloadTexture (0x4c0ee0) / UnloadMaterial (0x4c1050)
 extern void FatalError(const char *msg);        // 0x004ab2a0
@@ -34,7 +35,7 @@ struct sSkidQuad {
     cTextureUV m_uv[4];        // +0x44 (0,V0) (1,V0) (0,V1) (1,V1)
     int SetQuad(cRenderGroup *group);   // 0x00479bc0 (PS2 SetQuad__9sSkidQuadFP12cRenderGroup 0x2fa280)
 };
-typedef char sSkidQuad_size[(sizeof(sSkidQuad) == 0x64) ? 1 : -1];
+LR2_CHECK(sizeof(sSkidQuad) == 0x64);
 
 // cWheelTrack -- one wheel's trail (LR2.MAP Skidmark.cpp: __ct__11cWheelTrackFv, CalculateDirections,
 // GenerateStrip). Layout from the ctor (PC 0x00479e80, PS2 0x002fa650) and GenerateStrip: the width the strip
@@ -57,7 +58,7 @@ struct cWheelTrack {
     int  GenerateStrip(sSkidQuad &quad, const Vector &a, const Vector &b, const cBGRA &c,
                        cEffectSkidmarks *owner);   // 0x0047a000 (PS2 0x2fa6e0)
 };
-typedef char cWheelTrack_size[(sizeof(cWheelTrack) == 0x50) ? 1 : -1];
+LR2_CHECK(sizeof(cWheelTrack) == 0x50);
 
 #include "EffectRenderer.h"   // cEffectRenderer (converted 08.12.2026 from a flat view)
 struct cEffectSkidmarks : cEffectRenderer {

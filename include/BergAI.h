@@ -3,6 +3,7 @@
 
 #ifndef BERGAI_H
 #define BERGAI_H
+#include "LayoutCheck.h"
 
 // (the ctor takes the plain sInitCObject: LR2.MAP __ct__13cBergAIObjectFR12sInitCObject)
 
@@ -44,7 +45,7 @@ struct cBergAIObject : cLegoAIObject {
     int  DoObstacleAvoid();        // 0x004541f0 (PS2 0x0035f330)
     int  DoCheckpointInteraction(); // 0x004544a0 (PS2 0x0035f700)
 };
-typedef char _chk_cBergAIObject_size[(sizeof(cBergAIObject) == 0x2e8) ? 1 : -1];
+LR2_CHECK(sizeof(cBergAIObject) == 0x2e8);
 
 // cRegisterBergAIObject — object-registry factory for cBergAIObject (PS2 cRegisterBergAIObject, Berg AI.cpp).
 #include "ClassRegistration.h"

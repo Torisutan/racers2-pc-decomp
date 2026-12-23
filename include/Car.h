@@ -3,6 +3,7 @@
 
 #ifndef CAR_H
 #define CAR_H
+#include "LayoutCheck.h"
 
 #include "GenMobile.h"   // cGeneralMobileFadable -- the ATTESTED base
 #include "InitGeneralMobile.h" // sInitCar extends the mobile spawn descriptor
@@ -27,9 +28,9 @@ struct sInitCar : sInitGeneralMobile {
         : sInitGeneralMobile(mobile), m_f0(driveLimit), m_f4(driveScale), m_f8(steeringScale), m_fc(fc),
           m_f100(brakeScale) {}
 };
-typedef char sInitCar_f0_at_0xf0[((unsigned)&((sInitCar *)0)->m_f0 == 0xf0) ? 1 : -1];
-typedef char sInitCar_fc_at_0xfc[((unsigned)&((sInitCar *)0)->m_fc == 0xfc) ? 1 : -1];
-typedef char sInitCar_f100_at_0x100[((unsigned)&((sInitCar *)0)->m_f100 == 0x100) ? 1 : -1];
+LR2_CHECK((unsigned)&((sInitCar *)0)->m_f0 == 0xf0);
+LR2_CHECK((unsigned)&((sInitCar *)0)->m_fc == 0xfc);
+LR2_CHECK((unsigned)&((sInitCar *)0)->m_f100 == 0x100);
 
 // **`cCar : cGeneralMobileFadable`, ATTESTED 2026-08-07 by DECODING THE CTOR 0x004c7c60** (a vtable proves
 // only ancestry; the ctor's base call proves the direct base):
@@ -96,8 +97,8 @@ struct cCar : cGeneralMobileFadable {
     float GetBrakeTorqueMagnitude(float f);   // 0x004c8020 (PS2 0x221130) -- f * brake coeff(+0x194)
 };
 
-typedef char cCar_size_is_0x1b8[(sizeof(cCar) == 0x1b8) ? 1 : -1];
-typedef char cCar_f18c_at_0x18c[((unsigned)&((cCar *)0)->m_f18c == 0x18c) ? 1 : -1];
+LR2_CHECK(sizeof(cCar) == 0x1b8);
+LR2_CHECK((unsigned)&((cCar *)0)->m_f18c == 0x18c);
 
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 

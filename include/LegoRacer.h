@@ -1,5 +1,6 @@
 #ifndef LR2_LEGORACER_H
 #define LR2_LEGORACER_H
+#include "LayoutCheck.h"
 
 #include "Renderer.h"   // cRenderer spine + gpRenderer (0x00549dfc)
 #include "RaceData.h"   // sRacePlayerRecord (sInitLegoRacer)
@@ -54,7 +55,7 @@ struct sRacerForcedTexture {
         };
     };
 };
-typedef char _chk_sRacerForcedTexture_size[(sizeof(sRacerForcedTexture) == 8) ? 1 : -1];
+LR2_CHECK(sizeof(sRacerForcedTexture) == 8);
 
 // cLegoRacerFeedback -- the racer's rage force-feedback latch, embedded at cLegoRacer+0x1ec. Class and
 // SetRagePower from LR2.MAP (SetRagePower__18cLegoRacerFeedbackFf, Minifigs.cpp, multidef = header inline);
@@ -332,6 +333,8 @@ struct cLegoRacer : cObject {
     // ProcessNormalRacerCamera__10cLegoRacerFP7cCameraRiff. ADDED 27.11.2026, non-virtual: no layout change.
     // Return type int as in the reconstruction (src/racer/LegoRacer.cpp sRacerCamOwner view).
     int  ProcessNormalRacerCamera(struct cCamera *cam, int &mode, float pitch, float speed);
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    int  IsControllerStillConnected();             // PS2 0x0028c300
 };
 // cLegoRacer::GetForceFeedbackDevice()  (PS2 0x002894c0; inlined on PC) -- the player's own device, if it can push back.
 inline cInputDevice *cLegoRacer::GetForceFeedbackDevice()
@@ -351,15 +354,15 @@ inline cInputDevice *cLegoRacer::GetForceFeedbackDevice()
 }
 
 #include <stddef.h>   // offsetof (layout guards)
-typedef char _chk_cLegoRacer_controls[(offsetof(cLegoRacer, m_playerControl) == 0xb0) ? 1 : -1];
-typedef char _chk_cLegoRacer_ghost[(offsetof(cLegoRacer, m_ghostCar) == 0x11c) ? 1 : -1];
-typedef char _chk_cLegoRacer_pos[(offsetof(cLegoRacer, m_position) == 0x14c) ? 1 : -1];
-typedef char _chk_cLegoRacer_rage[(offsetof(cLegoRacer, m_rage) == 0x190) ? 1 : -1];
-typedef char _chk_cLegoRacer_tex[(offsetof(cLegoRacer, m_forcedTexture) == 0x1c4) ? 1 : -1];
-typedef char _chk_cLegoRacer_mobile[(offsetof(cLegoRacer, m_mobile) == 0x1e8) ? 1 : -1];
-typedef char _chk_cLegoRacer_cam[(offsetof(cLegoRacer, m_camera) == 0xa8) ? 1 : -1];
-typedef char _chk_cLegoRacer_seat[(offsetof(cLegoRacer, m_seatOrient) == 0x13c) ? 1 : -1];
-typedef char _chk_cLegoRacer_size[(sizeof(cLegoRacer) == 0x1f4) ? 1 : -1];   // GetObjectSize 0x004487a0
+LR2_CHECK(offsetof(cLegoRacer, m_playerControl) == 0xb0);
+LR2_CHECK(offsetof(cLegoRacer, m_ghostCar) == 0x11c);
+LR2_CHECK(offsetof(cLegoRacer, m_position) == 0x14c);
+LR2_CHECK(offsetof(cLegoRacer, m_rage) == 0x190);
+LR2_CHECK(offsetof(cLegoRacer, m_forcedTexture) == 0x1c4);
+LR2_CHECK(offsetof(cLegoRacer, m_mobile) == 0x1e8);
+LR2_CHECK(offsetof(cLegoRacer, m_camera) == 0xa8);
+LR2_CHECK(offsetof(cLegoRacer, m_seatOrient) == 0x13c);
+LR2_CHECK(sizeof(cLegoRacer) == 0x1f4);   // GetObjectSize 0x004487a0
 
 // cRacerGhostCar -- the per-racer ghost recorder/player (Lego Racer.cpp; PS2 class name attested,
 // __ct__14cRacerGhostCarFUi). sizeof 0x46538 is the CreateARacer allocation. Moved here from
@@ -387,8 +390,8 @@ struct cRacerGhostCar {
     void GenerateGhostDataForFrame();         // 0x44a710 (PS2-attested)
     void GhostLapChecker(int store);         // 0x44a780
 };
-typedef char _chk_cRacerGhostCar_mode[(offsetof(cRacerGhostCar, m_mode) == 0x46530) ? 1 : -1];
-typedef char _chk_cRacerGhostCar_size[(sizeof(cRacerGhostCar) == 0x46538) ? 1 : -1];
+LR2_CHECK(offsetof(cRacerGhostCar, m_mode) == 0x46530);
+LR2_CHECK(sizeof(cRacerGhostCar) == 0x46538);
 
 // The music is turned down while a racer sound plays. Names [inferred]; users 0x0044abd0, cLegoRacer's
 // InitialiseObject and UpdateObject.

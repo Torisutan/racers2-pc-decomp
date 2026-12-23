@@ -5,6 +5,7 @@
 
 #ifndef CARSMOKE_H
 #define CARSMOKE_H
+#include "LayoutCheck.h"
 
 // gParticleManager (@0x0067a318) — Shutdown hands every live smoke particle back to it. FreeParticle 0x4bd590.
 #include "Particles.h"   // cParticleManager + gParticleManager (spine owner: Particles.cpp)
@@ -40,6 +41,6 @@ struct cEffectCarSmoke : cEffectRenderer {
     void RenderDirectly(void *ctx);  // slot 3  0x004703b0
     void Shutdown();                 // slot 4  0x00470140
 };
-typedef char _chk_cEffectCarSmoke[(sizeof(cEffectCarSmoke) == 0x40c) ? 1 : -1];
+LR2_CHECK(sizeof(cEffectCarSmoke) == 0x40c);
 
 #endif // CARSMOKE_H

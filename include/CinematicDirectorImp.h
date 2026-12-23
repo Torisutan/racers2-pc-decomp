@@ -1,5 +1,6 @@
 #ifndef LR2_CINEMATICDIRECTORIMP_H
 #define LR2_CINEMATICDIRECTORIMP_H
+#include "LayoutCheck.h"
 
 // cCinematicDirectorImp -- the 0xc20 implementation block cCinematicDirector owns at +0x58 (PS2 class name
 // attested: SelectShot__21cCinematicDirectorImpFi / SelectObjectBoundShot__21cCinematicDirectorImpFi).
@@ -48,12 +49,12 @@ struct cCinematicDirectorImp {
     int  RangeForDistanceSquared(float distSq);     // 0x0045c1d0 (PS2 0x279ce0) 0 near / 1 mid / 2 far
 };
 
-typedef char _chk_cCDI_vp[((unsigned)&((cCinematicDirectorImp *)0)->m_viewports == 0x4) ? 1 : -1];
-typedef char _chk_cCDI_nvp[((unsigned)&((cCinematicDirectorImp *)0)->m_numViewports == 0x404) ? 1 : -1];
-typedef char _chk_cCDI_ncam[((unsigned)&((cCinematicDirectorImp *)0)->m_numCameras == 0x508) ? 1 : -1];
-typedef char _chk_cCDI_shots[((unsigned)&((cCinematicDirectorImp *)0)->m_shots == 0x610) ? 1 : -1];
-typedef char _chk_cCDI_ptrs[((unsigned)&((cCinematicDirectorImp *)0)->m_shotPtrs == 0xbd0) ? 1 : -1];
-typedef char _chk_cCDI_zoom[((unsigned)&((cCinematicDirectorImp *)0)->m_zoomRow == 0xc18) ? 1 : -1];
-typedef char _chk_cCDI_size[(sizeof(cCinematicDirectorImp) == 0xc20) ? 1 : -1];
+LR2_CHECK((unsigned)&((cCinematicDirectorImp *)0)->m_viewports == 0x4);
+LR2_CHECK((unsigned)&((cCinematicDirectorImp *)0)->m_numViewports == 0x404);
+LR2_CHECK((unsigned)&((cCinematicDirectorImp *)0)->m_numCameras == 0x508);
+LR2_CHECK((unsigned)&((cCinematicDirectorImp *)0)->m_shots == 0x610);
+LR2_CHECK((unsigned)&((cCinematicDirectorImp *)0)->m_shotPtrs == 0xbd0);
+LR2_CHECK((unsigned)&((cCinematicDirectorImp *)0)->m_zoomRow == 0xc18);
+LR2_CHECK(sizeof(cCinematicDirectorImp) == 0xc20);
 
 #endif // LR2_CINEMATICDIRECTORIMP_H

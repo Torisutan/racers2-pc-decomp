@@ -1,5 +1,6 @@
 #ifndef LR2_MODELS_H
 #define LR2_MODELS_H
+#include "LayoutCheck.h"
 
 #include "ShadowInfo.h"
 
@@ -156,9 +157,9 @@ struct cModel {
     void CalculateBoundingBox(Vector &low, Vector &high, Vector &offset, float &angle);   // inline in Models.cpp; LR2.MAP
 };
 
-typedef char _chk_cModel_unknown34[((unsigned)&((cModel *)0)->m_unknown34 == 0x34) ? 1 : -1];
-typedef char _chk_cModel_unknown38[((unsigned)&((cModel *)0)->m_unknown38 == 0x38) ? 1 : -1];
-typedef char _chk_cModel_unknown3c[((unsigned)&((cModel *)0)->m_unknown3c == 0x3c) ? 1 : -1];
+LR2_CHECK((unsigned)&((cModel *)0)->m_unknown34 == 0x34);
+LR2_CHECK((unsigned)&((cModel *)0)->m_unknown38 == 0x38);
+LR2_CHECK((unsigned)&((cModel *)0)->m_unknown3c == 0x3c);
 
 // cModelTracker (Models.cpp) — the global model-reference table (gModelTracker @0x579168). A count @+0
 // followed by fixed 0x88-byte entries {model ptr @+0, refcount @+0x84}. DeleteModel drops one reference

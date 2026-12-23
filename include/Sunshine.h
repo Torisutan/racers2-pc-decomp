@@ -1,5 +1,6 @@
 #ifndef LR2_SUNSHINE_H
 #define LR2_SUNSHINE_H
+#include "LayoutCheck.h"
 
 #include "ClassRegistration.h"
 #include "Maths.h"
@@ -31,8 +32,8 @@ struct cSunFlare : cObject {
     int m_numWorldCameras;                 // +0x1d8
 };
 
-typedef char sInitSun_size[(sizeof(sInitSun) == 0x44) ? 1 : -1];
-typedef char cSunFlare_size[(sizeof(cSunFlare) == 0x1dc) ? 1 : -1];
+LR2_CHECK(sizeof(sInitSun) == 0x44);
+LR2_CHECK(sizeof(cSunFlare) == 0x1dc);
 
 struct cRegisterSunFlare : cClassRegistration {
     cRegisterSunFlare();

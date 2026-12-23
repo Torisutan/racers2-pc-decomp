@@ -1,5 +1,6 @@
 #ifndef LR2_BONE_H
 #define LR2_BONE_H
+#include "LayoutCheck.h"
 
 #include "Maths.h"
 
@@ -28,7 +29,7 @@ struct cBone {
     void CalcBonePos();                              // 0x004f61a0
 };
 
-typedef char sInitBone_size[(sizeof(sInitBone) == 0x20) ? 1 : -1];
-typedef char cBone_size[(sizeof(cBone) == 0x48) ? 1 : -1];
+LR2_CHECK(sizeof(sInitBone) == 0x20);
+LR2_CHECK(sizeof(cBone) == 0x48);
 
 #endif // LR2_BONE_H

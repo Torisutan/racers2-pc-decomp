@@ -1,5 +1,6 @@
 #ifndef LR2_LAPTIMER_H
 #define LR2_LAPTIMER_H
+#include "LayoutCheck.h"
 
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 
@@ -122,8 +123,8 @@ struct cTimerText {
     void SetBlankTime(unsigned char c);
 };
 
-typedef char _chk_laptimer_size[(sizeof(cLapTimer) == 0x8c) ? 1 : -1];
-typedef char _chk_laptimermgr_size[(sizeof(cLapTimerManager) == 0x80) ? 1 : -1];
+LR2_CHECK(sizeof(cLapTimer) == 0x8c);
+LR2_CHECK(sizeof(cLapTimerManager) == 0x80);
 
 #endif // LR2_LAPTIMER_H
 

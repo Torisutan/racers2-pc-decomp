@@ -1,5 +1,6 @@
 #ifndef LR2_CARLOCKDATA_H
 #define LR2_CARLOCKDATA_H
+#include "LayoutCheck.h"
 
 // cCarLockData — the per-car unlock bitfield. PS2 oracle: Game Data.cpp. SPINE HEADER: was defined 2x
 // (StoryControl.h thin view, CarLockData.cpp owner). Unified to the owner's model (bits0 @+0x00; the
@@ -48,7 +49,7 @@ struct cTrackLockData {
     int  IsBonusCompleted(int a, int b);      // FUN_0040b220  PS2 0x3254f0 (int-return: caller tests eax)
     int  GetBonusUnlockOrder(int x);          // FUN_0040b1e0  PS2 0x3254a0 (int-return: caller assigns to int)
 };
-typedef char cTrackLockData_visited_at_0x1c[((unsigned)&((cTrackLockData *)0)->m_visited == 0x1c) ? 1 : -1];
-typedef char cTrackLockData_size_is_0x20[(sizeof(cTrackLockData) == 0x20) ? 1 : -1];
+LR2_CHECK((unsigned)&((cTrackLockData *)0)->m_visited == 0x1c);
+LR2_CHECK(sizeof(cTrackLockData) == 0x20);
 
 #endif // LR2_CARLOCKDATA_H

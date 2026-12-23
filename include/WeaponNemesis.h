@@ -3,6 +3,7 @@
 
 #ifndef WEAPONNEMESIS_H
 #define WEAPONNEMESIS_H
+#include "LayoutCheck.h"
 
 #include "Renderer.h"   // cRenderer spine + the attested singleton gpRenderer (0x00549dfc)
 
@@ -81,6 +82,6 @@ struct cWeaponNemesis : cLegoWeapon {
     int            _unk4594;              // +0x4594
     cSoundEffect *m_sounds[4];           // +0x4598  tracking sound handles (StopSound on each at ShutDown)
 };
-typedef char _chk_cWeaponNemesis_size[(sizeof(cWeaponNemesis) == 0x45a8) ? 1 : -1];
+LR2_CHECK(sizeof(cWeaponNemesis) == 0x45a8);
 
 #endif // WEAPONNEMESIS_H

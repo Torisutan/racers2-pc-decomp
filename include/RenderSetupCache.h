@@ -1,5 +1,6 @@
 #ifndef LR2_RENDERSETUPCACHE_H
 #define LR2_RENDERSETUPCACHE_H
+#include "LayoutCheck.h"
 
 #include <d3d8.h>
 #include <string.h>
@@ -127,6 +128,6 @@ struct cRenderSetupCache {
     int  BuildFallbackRenderSetup(cRenderGroup *rg, int unused);             // 0x004e4fd0 [inferred]
 };
 
-typedef char RenderSetupCacheSizeCheck[(sizeof(cRenderSetupCache) == 0x3620) ? 1 : -1];
+LR2_CHECK(sizeof(cRenderSetupCache) == 0x3620);
 
 #endif

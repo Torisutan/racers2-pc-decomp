@@ -3,6 +3,7 @@
 
 #ifndef WEAPONSTEALTH_H
 #define WEAPONSTEALTH_H
+#include "LayoutCheck.h"
 
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + StopSound (slot 15) — ShutDownObject stops 2 sounds
 #include "String24.h"         // String24 + its inlined operator== (the ProcessMessage name compare)
@@ -62,6 +63,6 @@ struct cWeaponStealth : cLegoWeapon {
     // `this` never reaches ecx use; the three floats are read straight off the stack and it ends `ret 0xc`.
     float CalcFadeValue(float a, float b, float t);
 };
-typedef char _chk_cWeaponStealth_size[(sizeof(cWeaponStealth) == 0x1b0) ? 1 : -1];
+LR2_CHECK(sizeof(cWeaponStealth) == 0x1b0);
 
 #endif // WEAPONSTEALTH_H

@@ -1,5 +1,6 @@
 #ifndef LR2_REVERBAREA_H
 #define LR2_REVERBAREA_H
+#include "LayoutCheck.h"
 
 // cReverbArea.cpp — cReverbArea game object (PS2 twin cReverbArea.cpp / cRegisterReverbArea).
 // cObject-derived (grand-base cObject, size 0x58); object size 0x8c. Registered into the engine object
@@ -48,8 +49,10 @@ struct cReverbGateway : cObject {
     Vector m_normal;            // +0x94
     int m_mode;                 // +0xa0
     float m_maxDistanceSquared; // +0xa4
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    int  UpdateObject(float dt);                   // PS2 0x003577f0
 };
-typedef char cReverbGateway_size_is_0xa8[(sizeof(cReverbGateway) == 0xa8) ? 1 : -1];
+LR2_CHECK(sizeof(cReverbGateway) == 0xa8);
 
 // cReverbInit — a small reverb-init game object in cReverbArea.cpp (PC vtable 0x005312a8, object size 0x58).
 // ShutDownObject restores the reverb-state field and resets the sound-system reverb (vtable slot 10).
@@ -78,8 +81,8 @@ struct cReverbArea : cObject {
     int Contains(const Vector &pos, int belowTerrain);
     int IsCrossed(const Vector &from, const Vector &delta, const Vector &to, float &side);
 };
-typedef char cReverbArea_size_is_0x8c[(sizeof(cReverbArea) == 0x8c) ? 1 : -1];
-typedef char _chk_cReverbArea_type[((unsigned)&((cReverbArea *)0)->m_reverbType == 0x60) ? 1 : -1];
+LR2_CHECK(sizeof(cReverbArea) == 0x8c);
+LR2_CHECK((unsigned)&((cReverbArea *)0)->m_reverbType == 0x60);
 
 // cReverbGateway's inline ctor (declared above) -- defined after cReverbArea, which it registers with.
 inline cReverbGateway::cReverbGateway(sInitReverbGateway *init)
@@ -169,10 +172,10 @@ struct cReverbAreaManager : cObject {
     // re-bless. Recorded as a separate task.
     void *GetReverbArea(const Vector &pos);    // 0x0043dc40 (PS2 0x356e20)
 };
-typedef char _chk_cRAM_areas[((unsigned)&((cReverbAreaManager *)0)->m_areas == 0x5c) ? 1 : -1];
-typedef char _chk_cRAM_cur[((unsigned)&((cReverbAreaManager *)0)->m_curType == 0x88) ? 1 : -1];
-typedef char _chk_cRAM_lst[((unsigned)&((cReverbAreaManager *)0)->m_listeners == 0xac) ? 1 : -1];
-typedef char _chk_cRAM_cut[((unsigned)&((cReverbAreaManager *)0)->m_listenerCut == 0xb4) ? 1 : -1];
+LR2_CHECK((unsigned)&((cReverbAreaManager *)0)->m_areas == 0x5c);
+LR2_CHECK((unsigned)&((cReverbAreaManager *)0)->m_curType == 0x88);
+LR2_CHECK((unsigned)&((cReverbAreaManager *)0)->m_listeners == 0xac);
+LR2_CHECK((unsigned)&((cReverbAreaManager *)0)->m_listenerCut == 0xb4);
 // g_reverbState: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 #include "IntConstants.h"   // g_reverbValue (canonical declaration, rule 9)
 // The init params object @cReverbInit+0x44 (fields +0x4c/+0x50/+0x54 fed to SetReverbParams).

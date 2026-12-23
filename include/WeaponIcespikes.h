@@ -4,6 +4,7 @@
 
 #ifndef WEAPONICESPIKES_H
 #define WEAPONICESPIKES_H
+#include "LayoutCheck.h"
 
 struct cLegoRacer;
 
@@ -29,7 +30,7 @@ struct sTriangleVertex {
     cBGRA      colour;         // +0x0c
     cTextureUV uv;             // +0x10
 };
-typedef char _chk_sTriangleVertex[(sizeof(sTriangleVertex) == 0x18) ? 1 : -1];
+LR2_CHECK(sizeof(sTriangleVertex) == 0x18);
 
 // A triangle: the cWeaponIcespikes ctor 0x00485c90 builds kind 0 and three vertices. Name [inferred].
 struct sRenderTriangle : sRenderPrimitive {
@@ -50,7 +51,7 @@ struct sIceShard {
     float       m_spinSin;     // +0x7c
     float       m_spinCos;     // +0x80
 };
-typedef char _chk_sIceShard[(sizeof(sIceShard) == 0x84) ? 1 : -1];
+LR2_CHECK(sizeof(sIceShard) == 0x84);
 extern sInitLegoWeapon DefaultLWIcespikesInit;   // 0x005740a8
 
 struct cWeaponIcespikes : cLegoWeapon {
@@ -99,6 +100,6 @@ struct cWeaponIcespikes : cLegoWeapon {
     cBGRA      m_colour;               // +0x9f4  shard fade colour, copied to every shard vertex [inferred]
                                        //         (object size 0x9f8, GetObjectSize)
 };
-typedef char _chk_cWeaponIcespikes_size[(sizeof(cWeaponIcespikes) == 0x9f8) ? 1 : -1];
+LR2_CHECK(sizeof(cWeaponIcespikes) == 0x9f8);
 
 #endif // WEAPONICESPIKES_H

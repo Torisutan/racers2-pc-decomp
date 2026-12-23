@@ -4,6 +4,7 @@
 #include "GenMobile.h"   // cGeneralMobileFadable -- the ATTESTED base (ctor 0x0043f8d0)
 #ifndef SKELETON_H
 #define SKELETON_H
+#include "LayoutCheck.h"
 
 #include "Maths.h"   // Vector / Quaternion (value members below)
 
@@ -21,7 +22,7 @@ struct sInitSkeleton : sInitGeneralMobile {
     sInitSkeleton(const sInitGeneralMobile &mobile, const sFileName &skeleton, const sFileName &skin)
         : sInitGeneralMobile(mobile), skeletonFile(skeleton), skinFile(skin) {}
 };
-typedef char _chk_sInitSkeleton_size[(sizeof(sInitSkeleton) == 0x1f0) ? 1 : -1];
+LR2_CHECK(sizeof(sInitSkeleton) == 0x1f0);
 
 struct cRenderSkin;
 struct cBone;
@@ -109,12 +110,12 @@ struct cSkeleton : cGeneralMobileFadable {
     Vector         m_rootMoveStart; // +0x298  [inferred] the position at that moment
 };
 
-typedef char cSkeleton_size_is_0x2a4[(sizeof(cSkeleton) == 0x2a4) ? 1 : -1];
-typedef char cSkeleton_flags_at_0x18c[((unsigned)&((cSkeleton *)0)->m_skelFlags == 0x18c) ? 1 : -1];
-typedef char cSkeleton_headLook_at_0x1bc[((unsigned)&((cSkeleton *)0)->m_headLook == 0x1bc) ? 1 : -1];
-typedef char cSkeleton_anim_at_0x1e4[((unsigned)&((cSkeleton *)0)->m_animMaster == 0x1e4) ? 1 : -1];
-typedef char cSkeleton_init_at_0x204[((unsigned)&((cSkeleton *)0)->m_skeletonFile == 0x204) ? 1 : -1];
-typedef char cSkeleton_force_at_0x288[((unsigned)&((cSkeleton *)0)->m_externalForce == 0x288) ? 1 : -1];
+LR2_CHECK(sizeof(cSkeleton) == 0x2a4);
+LR2_CHECK((unsigned)&((cSkeleton *)0)->m_skelFlags == 0x18c);
+LR2_CHECK((unsigned)&((cSkeleton *)0)->m_headLook == 0x1bc);
+LR2_CHECK((unsigned)&((cSkeleton *)0)->m_animMaster == 0x1e4);
+LR2_CHECK((unsigned)&((cSkeleton *)0)->m_skeletonFile == 0x204);
+LR2_CHECK((unsigned)&((cSkeleton *)0)->m_externalForce == 0x288);
 
 // cRegisterSkeleton — object-registry factory for cSkeleton (PS2 cRegisterSkeleton, skeleton.cpp).
 //
@@ -129,6 +130,8 @@ struct cRegisterSkeleton : cClassRegistration {
     cRegisterSkeleton();                              // 0x004c2d70  the file-scope initializer
     void *MakeGameObj(int version, void *initData);   // 0x004c2d90  new(0x2a4) + cSkeleton ctor
     int   ConvertInitDataToNewFormat(void *data, unsigned int &size, int version, unsigned int avail);   // 0x004c2dc0
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    int  GetVersionNum();                          // PS2 0x00220b70
 };
 
 // Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.

@@ -78,7 +78,7 @@ struct cModelAndSpotLight : cSpotLight {
     Quaternion m_modelQuat;   // +0xc8  turns the model along the beam
     Vector     m_up;          // +0xd8  up vector for m_modelQuat
 };
-typedef char _chk_cModelAndSpotLight_size[(sizeof(cModelAndSpotLight) == 0xe4) ? 1 : -1];
+LR2_CHECK(sizeof(cModelAndSpotLight) == 0xe4);
 
 // ---------------------------------------------------------------------------------------------------
 // The five registration ctors. 0x1a each, identical shape, absolute-addressing encoding:

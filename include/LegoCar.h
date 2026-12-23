@@ -3,6 +3,7 @@
 
 #ifndef LEGOCAR_H
 #define LEGOCAR_H
+#include "LayoutCheck.h"
 
 struct sInitLegoCar;
 struct cLegoRacer;
@@ -49,9 +50,9 @@ struct sInitLegoCar : sInitCar {
     sInitLegoCar(const sInitCar &car, cLegoRacer *racer, sBrickCreationWrapper *brickSource, const Vector *v)
         : sInitCar(car), m_racer(racer), m_brickSource(brickSource), m_10c(v) {}
 };
-typedef char _chk_sInitLegoCar_size[(sizeof(sInitLegoCar) == 0x110) ? 1 : -1];   // CreateALegoCar's ObjectFactory size
-typedef char _chk_sInitLegoCar_inertia[((unsigned)&((sInitLegoCar *)0)->mobilePhysics.inertia == 0x60) ? 1 : -1];
-typedef char _chk_sInitLegoCar_racer[((unsigned)&((sInitLegoCar *)0)->m_racer == 0x104) ? 1 : -1];
+LR2_CHECK(sizeof(sInitLegoCar) == 0x110);   // CreateALegoCar's ObjectFactory size
+LR2_CHECK((unsigned)&((sInitLegoCar *)0)->mobilePhysics.inertia == 0x60);
+LR2_CHECK((unsigned)&((sInitLegoCar *)0)->m_racer == 0x104);
 
 struct cLegoCar : cCar {
     static const float m_CloseCamDist;              // 0x00531590  these four: LR2.MAP, unused
@@ -343,8 +344,8 @@ struct cCarShellManager {
 // MSVC6 rejects -- a hard error, not a warning.
 enum { legocar_size_is_0x2d0 = (sizeof(cLegoCar) == 0x2d0) ? 1 : -1 };
 // The enum above can never fail (an enumerator of -1 is legal); these typedefs DO fail the build.
-typedef char cLegoCar_size_is_0x2d0[(sizeof(cLegoCar) == 0x2d0) ? 1 : -1];
-typedef char cLegoCar_racer_at_0x1bc[((unsigned)&((cLegoCar *)0)->racer == 0x1bc) ? 1 : -1];
+LR2_CHECK(sizeof(cLegoCar) == 0x2d0);
+LR2_CHECK((unsigned)&((cLegoCar *)0)->racer == 0x1bc);
 
 // Compiler-emitted vtables: address claims only (reloc_target_check); no code reads them.
 extern int cLegoCar_vt;    // 0x00531604 primary vtable

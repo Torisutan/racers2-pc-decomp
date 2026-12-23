@@ -1,5 +1,6 @@
 #ifndef LR2_BUILDERCOMMON_H
 #define LR2_BUILDERCOMMON_H
+#include "LayoutCheck.h"
 
 // Builder Common.cpp — cScrollingTextString: a thin scrolling-text widget wrapping a cTextString
 // (used by the character/car builder menus). PS2 oracle: Builder Common.cpp (0x276fe0-0x2773f0).
@@ -349,7 +350,7 @@ struct cCarDisplay {
 #include "Secondaries.h"   // cSecondaryManager
 #include "GameControl.h"   // gTheGameManager.m_secondaryMgr @0x00554470
 void *operator new(unsigned int n);          // 0x004a4190
-typedef char _chk_cCarDisplay_size[(sizeof(cCarDisplay) == 0xa0) ? 1 : -1];
+LR2_CHECK(sizeof(cCarDisplay) == 0xa0);
 
 class cScrollingTextString {
 public:
@@ -372,17 +373,17 @@ public:
 
 // Layout guards (compile-time; negative array size on mismatch).
 #include <stddef.h>   // offsetof
-#define LR2_BC_AT(T, m, off) typedef char lr2_bc_##m[(offsetof(T, m) == (off)) ? 1 : -1];
+#define LR2_BC_AT(T, m, off) LR2_CHECK(offsetof(T, m) == (off));
 LR2_BC_AT(sScrollingMenuTier, count, 0x04)
 LR2_BC_AT(sScrollingMenuTier, curCol, 0x2c)
 LR2_BC_AT(sScrollingMenuTier, tail, 0x58)
 LR2_BC_AT(sScrollingMenuTier, f70, 0x70)
-typedef char lr2_bc_tier_size[(sizeof(sScrollingMenuTier) == 0x74) ? 1 : -1];
+LR2_CHECK(sizeof(sScrollingMenuTier) == 0x74);
 LR2_BC_AT(sMenuItemInternal, texPage, 0x28)
 LR2_BC_AT(sMenuItemInternal, id, 0x3c)
 LR2_BC_AT(sMenuItemInternal, scale, 0x4c)
 LR2_BC_AT(sMenuItemInternal, colIds, 0x60)
-typedef char lr2_bc_item_size[(sizeof(sMenuItemInternal) == 0x74) ? 1 : -1];
+LR2_CHECK(sizeof(sMenuItemInternal) == 0x74);
 LR2_BC_AT(cScrollingMenu, m_itemPool, 0x1d00)
 LR2_BC_AT(cScrollingMenu, m_param, 0x1d08)
 LR2_BC_AT(cScrollingMenu, m_numTierIcons, 0x1d8c)

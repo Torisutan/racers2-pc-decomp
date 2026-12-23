@@ -1,5 +1,6 @@
 #ifndef LR2_SELECTRACER_H
 #define LR2_SELECTRACER_H
+#include "LayoutCheck.h"
 
 // Select Racer.cpp — cMiniFigSelect (the front-end character/minifig-select menu item). PS2 oracle:
 // Select Racer.cpp / cMiniFigSelect (LR2.MAP). PC cluster anchored 2026-07-19 via the distinctive
@@ -60,7 +61,7 @@ struct cMiniFigSelect : cMenuItem {
                                                    //   reconstructed (Pick* head/face attribution unresolved).
 };
 
-typedef char _chk_cMiniFigSelect_count[((unsigned)&((cMiniFigSelect *)0)->m_numMiniFigs == 0xec) ? 1 : -1];
-typedef char _chk_cMiniFigSelect_slots[((unsigned)&((cMiniFigSelect *)0)->m_dirLightSlots == 0x114) ? 1 : -1];
+LR2_CHECK((unsigned)&((cMiniFigSelect *)0)->m_numMiniFigs == 0xec);
+LR2_CHECK((unsigned)&((cMiniFigSelect *)0)->m_dirLightSlots == 0x114);
 
 #endif // LR2_SELECTRACER_H

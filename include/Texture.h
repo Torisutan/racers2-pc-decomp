@@ -1,5 +1,6 @@
 #ifndef LR2_TEXTURE_H
 #define LR2_TEXTURE_H
+#include "LayoutCheck.h"
 
 #include "RenderEnums.h"   // eMapType
 
@@ -116,7 +117,7 @@ struct cPS2Texture : cTexture {
     // element constructors. Inline in PS2Renderer.h.
     cPS2Texture();
 };
-typedef char _chk_cPS2Texture_size[(sizeof(cPS2Texture) == 0xa0) ? 1 : -1];
+LR2_CHECK(sizeof(cPS2Texture) == 0xa0);
 
 // cAVIVideoFile -- a texture that plays a video file, given out by cPS2Renderer::CreateAVIVideoFile. Name [inferred].
 // Its PC table 0x005356f0 still has the pure entry in slot 0, although CreateAVIVideoFile calls an Initialise of the
@@ -132,6 +133,6 @@ struct cAVIVideoFile : cBaseTexture {
     void Remove();                                     // slot 3  0x004ea440
     int IsAnimated();                                  // slot 4  returns 1
 };
-typedef char _chk_cAVIVideoFile_size[(sizeof(cAVIVideoFile) == 0x124) ? 1 : -1];
+LR2_CHECK(sizeof(cAVIVideoFile) == 0x124);
 
 #endif // LR2_TEXTURE_H

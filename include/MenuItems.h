@@ -1,5 +1,6 @@
 #ifndef LR2_MENUITEMS_H
 #define LR2_MENUITEMS_H
+#include "LayoutCheck.h"
 
 // Menu Items.cpp — the cMenuItem menu-widget base + subclasses (cDial/cSlider/cOnOff/cYesNo/
 // cNumberSelect/cStringSelect). PS2 oracle: Menu Items.cpp. PC cluster ~0x004196f0-0x0041c400
@@ -325,8 +326,8 @@ struct cTextString;   // Overlay.h:29 has the full def -- redundant forward decl
 
 // Layout guards (2026-11-30): the base must be exactly the 0x48 bytes the subclasses used to pad over, and
 // the attested allocation sizes must hold (cSlider 0x88 @0x0041c8aa, cDial 0x70 @0x0041c76c).
-typedef char _chk_menuitem_base[(sizeof(cMenuItem) == 0x48) ? 1 : -1];
-typedef char _chk_menuitem_slider[(sizeof(cSlider) == 0x88) ? 1 : -1];
-typedef char _chk_menuitem_dial[(sizeof(cDial) == 0x70) ? 1 : -1];
+LR2_CHECK(sizeof(cMenuItem) == 0x48);
+LR2_CHECK(sizeof(cSlider) == 0x88);
+LR2_CHECK(sizeof(cDial) == 0x70);
 
 #endif // LR2_MENUITEMS_H

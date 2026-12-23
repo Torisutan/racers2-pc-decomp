@@ -3,6 +3,7 @@
 
 #ifndef RACESTART_H
 #define RACESTART_H
+#include "LayoutCheck.h"
 
 #include "Renderer.h"                 // cRenderer::UnloadTexture (0x004c0ee0)
 #include "SoundInterface.h"           // cSoundInterface::GetSoundSystem + StopSound (slot 15)
@@ -112,9 +113,9 @@ struct cStartOfRace : cObject {
     cEventList *GetStartOfRaceScript();     // 0x00410810 (PAL 0x002b57f0)
 };
 
-typedef char cStartLights_size_is_0x30[(sizeof(cStartLights) == 0x30) ? 1 : -1];
-typedef char cStartLightsManager_size_is_0xb8[(sizeof(cStartLightsManager) == 0xb8) ? 1 : -1];
-typedef char sInitStartOfRace_size_is_0x34[(sizeof(sInitStartOfRace) == 0x34) ? 1 : -1];
-typedef char cStartOfRace_size_is_0x68[(sizeof(cStartOfRace) == 0x68) ? 1 : -1];
+LR2_CHECK(sizeof(cStartLights) == 0x30);
+LR2_CHECK(sizeof(cStartLightsManager) == 0xb8);
+LR2_CHECK(sizeof(sInitStartOfRace) == 0x34);
+LR2_CHECK(sizeof(cStartOfRace) == 0x68);
 
 #endif // RACESTART_H

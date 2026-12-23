@@ -63,8 +63,8 @@ struct cGeyserObject : cEffectRenderer {
     cTextureRect m_frames[4];       // +0x238  one per texture
     int        m_textures[4];       // +0x288  texture handles (Shutdown unloads them back to front)
 };
-typedef char _chk_cGeyserObject_particles[((unsigned)&((cGeyserObject *)0)->m_particles == 0x38) ? 1 : -1];
-typedef char _chk_cGeyserObject_size[(sizeof(cGeyserObject) == 0x298) ? 1 : -1];
+LR2_CHECK((unsigned)&((cGeyserObject *)0)->m_particles == 0x38);
+LR2_CHECK(sizeof(cGeyserObject) == 0x298);
 
 
 // cGeyserObject::cGeyserObject()  (OG 0x00477550, 0x4e bytes)
@@ -539,7 +539,7 @@ struct sInitGeyser : sInitCObject {
     float  life;     // +0x40
     cBGRA  colour;   // +0x44
 };
-typedef char _chk_sInitGeyser[((unsigned)&((sInitGeyser *)0)->colour == 0x44) ? 1 : -1];
+LR2_CHECK((unsigned)&((sInitGeyser *)0)->colour == 0x44);
 
 void *cRegisterGeyser::MakeGameObj(int version, void *initData)
 {

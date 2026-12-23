@@ -75,7 +75,7 @@ const char *SavedGameFile = "GameSave";
 #include "LegoCheats.h"
 
 // sizeof check: the member layout in include/Secondaries.h must close at exactly GetObjectSize() = 0x4f8.
-typedef char cSecondaryManager_size_check[sizeof(cSecondaryManager) == 0x4f8 ? 1 : -1];
+LR2_CHECK(sizeof(cSecondaryManager) == 0x4f8);
 
 // ---- TU-LOCAL MEMBER VIEWS of foreign classes (raw-cleanup 27.11.2026) -------------------------------
 // The owning headers model these classes method-only (or with a conflicting layout), and growing them

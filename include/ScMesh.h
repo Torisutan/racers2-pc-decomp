@@ -1,5 +1,6 @@
 #ifndef LR2_SCMESH_H
 #define LR2_SCMESH_H
+#include "LayoutCheck.h"
 
 // scMesh owns the triangle and vertex arrays used by scTerrain and scAABBtree.
 #include "Maths.h"
@@ -147,7 +148,7 @@ struct scList16 {
         }
     }
 };
-typedef char scList16_size[(sizeof(scList16) == 0x18) ? 1 : -1];
+LR2_CHECK(sizeof(scList16) == 0x18);
 
 // scTriangle -- oracle-attested as a TYPE (scTriangle.cpp owns RayIntersect/Intersect overloads and a
 // pTrianglesArray global). STRIDE 0x1c, proved from the bytes four times over: scMesh::Read scales its
@@ -183,7 +184,7 @@ struct sTriBoxOverlapData {
     int SetBoxAxis(const Vector &direction, float extent, const Vector &corner, float edgeDot1, float edgeDot2);
     int SetEdgeAxis(const Vector &boxAxis, const Vector &edge, float radius, const Vector &corner, const Vector &otherEdge); // 0x0050d770
 };
-typedef char sTriBoxOverlapData_size[(sizeof(sTriBoxOverlapData) == 0x18) ? 1 : -1];
+LR2_CHECK(sizeof(sTriBoxOverlapData) == 0x18);
 
 struct scTriangle {
     // Both binaries walk these three pointers in the sphere overload.

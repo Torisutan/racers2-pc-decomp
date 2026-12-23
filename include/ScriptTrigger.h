@@ -1,5 +1,6 @@
 #ifndef LR2_SCRIPTTRIGGER_H
 #define LR2_SCRIPTTRIGGER_H
+#include "LayoutCheck.h"
 
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 #include "Maths.h"    // Vector
@@ -20,7 +21,7 @@ struct sInitScriptTrigger : sInitCObject {
     sFileName fallbackName;   // +0xc4  -> m_fallbackName
     int       enabled;        // +0x144 -> m_enabled
 };
-typedef char _chk_sInitScriptTrigger_enabled[((unsigned)&((sInitScriptTrigger *)0)->enabled == 0x144) ? 1 : -1];
+LR2_CHECK((unsigned)&((sInitScriptTrigger *)0)->enabled == 0x144);
 
 // cEventList::Destroy(sFileName&) — a STATIC event-list member (__cdecl, no this) that removes the named
 // event-list from the global registry. Declared-only view; the matcher masks the reloc. (PS2
@@ -56,7 +57,7 @@ struct cScriptTrigger : cObject {
     // object to the renderer's draw list with the depth key from cRenderer::GetZOrder.
     void Render();               // 0x0047ed20
 };
-typedef char _chk_cScriptTrigger_size[(sizeof(cScriptTrigger) == 0x188) ? 1 : -1];
+LR2_CHECK(sizeof(cScriptTrigger) == 0x188);
 #include "ClassRegistration.h"   // cClassRegistration
 struct cRegisterScriptTrigger : cClassRegistration {
     cRegisterScriptTrigger() : cClassRegistration((char *)"cScriptTrigger") {}

@@ -1,5 +1,6 @@
 #ifndef LR2_RENDERGROUP_H
 #define LR2_RENDERGROUP_H
+#include "LayoutCheck.h"
 
 // cRenderGroup — a renderable primitive group (a material-slot header + 4 slot records). Canonical spine home.
 // PS2 oracle owner: Models.cpp (cRenderGroup::cRenderGroup 0x20bdf0 / ~cRenderGroup 0x20a750 / operator= 0x20cb10
@@ -32,7 +33,7 @@ struct sRenderGroupFlags {
     };
     sRenderGroupFlags() : m_all(0) {}
 };
-typedef char _chk_sRenderGroupFlags_size[(sizeof(sRenderGroupFlags) == 2) ? 1 : -1];
+LR2_CHECK(sizeof(sRenderGroupFlags) == 2);
 
 // PAL 0x20bdf0 and PC 0x4a8e70 initialise the scalar header followed by
 // the texture-blend member. Header-inline: Models.cpp emits an addressable
@@ -82,6 +83,6 @@ struct cRenderGroup {
     cRenderGroup &operator=(const cRenderGroup &o);                    // 0x4a9580
 };
 
-typedef char cRenderGroupSizeCheck[(sizeof(cRenderGroup) == 0x3c) ? 1 : -1];
+LR2_CHECK(sizeof(cRenderGroup) == 0x3c);
 
 #endif // LR2_RENDERGROUP_H

@@ -8,6 +8,7 @@
 
 #ifndef WEAPONCORKSCREW_H
 #define WEAPONCORKSCREW_H
+#include "LayoutCheck.h"
 
 struct cCollisionObject;
 struct cWeaponSensor;   // WeaponSlizer.h
@@ -120,8 +121,8 @@ struct cWeaponCorkScrew : cLegoWeapon {
 
 // Build-time guards for the layout note above: the base region must end exactly at +0x5c so coll60 lands on
 // +0x60, and the whole object must still be the registered 0x5bc. Negative array size = VC6-era static assert.
-typedef char _chk_cWeaponCorkScrew_base[(sizeof(cLegoWeapon) == 0x194) ? 1 : -1];
-typedef char _chk_cWeaponCorkScrew_sub1f4[((unsigned)&((cWeaponCorkScrew *)0)->sub1f4 == 0x1f4) ? 1 : -1];
-typedef char _chk_cWeaponCorkScrew_size[(sizeof(cWeaponCorkScrew) == 0x5bc) ? 1 : -1];
+LR2_CHECK(sizeof(cLegoWeapon) == 0x194);
+LR2_CHECK((unsigned)&((cWeaponCorkScrew *)0)->sub1f4 == 0x1f4);
+LR2_CHECK(sizeof(cWeaponCorkScrew) == 0x5bc);
 
 #endif // WEAPONCORKSCREW_H

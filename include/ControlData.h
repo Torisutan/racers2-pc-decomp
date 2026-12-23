@@ -1,5 +1,6 @@
 #ifndef LR2_CONTROLDATA_H
 #define LR2_CONTROLDATA_H
+#include "LayoutCheck.h"
 
 // cControlData -- one raw controller frame, 4 bytes. LAYOUT FROM THE PS2 ORACLE: cControlData::ClearData
 // (PS2 0x21ccb0) zeroes bytes [2],[3] in a 2-step loop, then [0] and [1]; SetAxis (0x00448750) stores the
@@ -60,6 +61,6 @@ struct cControlData {
             m_buttons[1] &= ~mask;
     }
 };
-typedef char _chk_cControlData_size[(sizeof(cControlData) == 4) ? 1 : -1];
+LR2_CHECK(sizeof(cControlData) == 4);
 
 #endif

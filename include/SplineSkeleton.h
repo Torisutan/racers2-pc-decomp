@@ -9,6 +9,7 @@
 
 #ifndef SPLINESKELETON_H
 #define SPLINESKELETON_H
+#include "LayoutCheck.h"
 
 #include "AnimMaster.h"   // cAnimMaster::ResetAnimations (the skeleton's @+0x1e4 sub-object)
 
@@ -47,7 +48,7 @@ struct sInitSplineSkeleton : sInitCObject {
         speedPercent = 0.0f;
     }
 };
-typedef char _chk_sInitSplineSkeleton_size[(sizeof(sInitSplineSkeleton) == 0x74) ? 1 : -1];
+LR2_CHECK(sizeof(sInitSplineSkeleton) == 0x74);
 
 struct cSplineSkeleton : cObject {
     // CTOR ADDRESS CORRECTED 2026-10-15: the header used to pin this at 0x004d6b00, which is a
@@ -82,9 +83,9 @@ struct cSplineSkeleton : cObject {
     float        m_animSpeed;      // +0xb8  from init->animSpeed; ResetAnimParams seeds the anim master with it
     int          m_animReset;      // +0xbc  InitialiseObject 1, ResetAnimParams 0 [name inferred]
 };
-typedef char _chk_cSplineSkeleton_size[(sizeof(cSplineSkeleton) == 0xc0) ? 1 : -1];
-typedef char _chk_cSplineSkeleton_spline[(offsetof(cSplineSkeleton, m_spline) == 0x88) ? 1 : -1];
-typedef char _chk_cSplineSkeleton_anim[(offsetof(cSplineSkeleton, m_animSpeed) == 0xb8) ? 1 : -1];
+LR2_CHECK(sizeof(cSplineSkeleton) == 0xc0);
+LR2_CHECK(offsetof(cSplineSkeleton, m_spline) == 0x88);
+LR2_CHECK(offsetof(cSplineSkeleton, m_animSpeed) == 0xb8);
 
 // cClassRegistration lives in its own header now -- it is the common base of EVERY cRegisterX object, and
 // gained a second consumer (cRegisterWeaponPickup) in tick 32d. Definition unchanged.

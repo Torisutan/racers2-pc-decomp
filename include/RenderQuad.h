@@ -1,5 +1,6 @@
 #ifndef LR2_RENDERQUAD_H
 #define LR2_RENDERQUAD_H
+#include "LayoutCheck.h"
 
 // The 0x70-byte textured-quad record handed to sRenderContext::DrawBatch in mode 3. SHARED by cQuadRing
 // (Laser.cpp, 8 records) and cExplosionBlastRing (24 records @+0x08): both lay out 4 vertices at stride
@@ -16,7 +17,7 @@ struct sQuadVertex {
     cBGRA  colour;            // +0x0c  (alpha = +0x0f)
     float  u, v;              // +0x10 / +0x14
 };
-typedef char _chk_quadvtx[(sizeof(sQuadVertex) == 0x18) ? 1 : -1];
+LR2_CHECK(sizeof(sQuadVertex) == 0x18);
 
 // The 0x10-byte head every record of this family starts with. The flags word is a member with its own
 // constructor, and the kind comes in as an argument: PC 0x00485d00 (11 bytes) is this constructor out of line,
@@ -40,7 +41,7 @@ struct sRenderPolyHeader : cPolygon {
     sRenderPolyHeader(int kind) : cPolygon(kind) {}
     int              m_material;   // +0x0c, material handle
 };
-typedef char _chk_renderpolyheader[(sizeof(sRenderPolyHeader) == 0x10) ? 1 : -1];
+LR2_CHECK(sizeof(sRenderPolyHeader) == 0x10);
 
 // PC cExplosionBlastRing ctor 0x00473b80; PS2 0x002efd40 has the corresponding nested construction loops.
 struct sRenderQuad : sRenderPolyHeader {
@@ -78,7 +79,7 @@ struct sRenderQuad : sRenderPolyHeader {
     void SetCorners(const sPoint &low, const sPoint &high);
     void SetDepth(float z);
 };
-typedef char _chk_renderquad[(sizeof(sRenderQuad) == 0x70) ? 1 : -1];
+LR2_CHECK(sizeof(sRenderQuad) == 0x70);
 
 // Its vertex. The coordinates are one object: cWeaponBloodhound::InitialiseObject 0x0048205a copies each pair whole. Type and
 // member names [inferred].
@@ -87,14 +88,14 @@ struct sTriVertex {
     cBGRA      colour;        // +0x0c
     cTextureUV uv;            // +0x10
 };
-typedef char _chk_trivtx[(sizeof(sTriVertex) == 0x18) ? 1 : -1];
+LR2_CHECK(sizeof(sTriVertex) == 0x18);
 
 // The three-vertex record: the cWeaponBloodhound ctor 0x00481910 builds eight of them at stride 0x58.
 struct sRenderTri : sRenderPolyHeader {
     sRenderTri() : sRenderPolyHeader(0) {}
     sTriVertex v[3];          // +0x10
 };
-typedef char _chk_rendertri[(sizeof(sRenderTri) == 0x58) ? 1 : -1];
+LR2_CHECK(sizeof(sRenderTri) == 0x58);
 
 // The records with two textures (kinds 1, 3, 5, 7), read by RenderPolygon 0x004e0db0 [inferred names].
 struct sQuadVertex2 {
@@ -102,7 +103,7 @@ struct sQuadVertex2 {
     cBGRA      colour;        // +0x0c
     cTextureUV uv, uv2;       // +0x10 / +0x18
 };
-typedef char _chk_quadvtx2[(sizeof(sQuadVertex2) == 0x20) ? 1 : -1];
+LR2_CHECK(sizeof(sQuadVertex2) == 0x20);
 
 struct sRenderPoly2 : cPolygon {
     short        m_texture;   // +0x0c

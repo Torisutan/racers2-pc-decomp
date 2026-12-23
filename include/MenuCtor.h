@@ -42,6 +42,7 @@
 
 #ifndef MENUCTOR_H
 #define MENUCTOR_H
+#include "LayoutCheck.h"
 
 // A per-object owned handle; ShutDownObject releases each via Free (thiscall).
 //
@@ -208,11 +209,13 @@ struct cMenuManager : cObject {
     void CreateSecondaryOnlyMenuItems();     // 0x0041c890 (PS2 0x00296df0)
     void DestroyUbiquitousMenuItems();       // 0x0041c810 (PS2 0x00296d40)
     void DestroySecondaryOnlyMenuItems();    // 0x0041cab0 (PS2 0x00297160)
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    int  ReInitialisable();                        // PS2 0x002a0e00
 };
 
 // Compile-time layout pins (no code emitted).
-typedef char cMenuManager_size_is_0x2b4[sizeof(cMenuManager) == 0x2b4 ? 1 : -1];
-typedef char sMenuStackEntry_size_is_0x14[sizeof(sMenuStackEntry) == 0x14 ? 1 : -1];
+LR2_CHECK(sizeof(cMenuManager) == 0x2b4);
+LR2_CHECK(sizeof(sMenuStackEntry) == 0x14);
 
 // The languages of the option page: {sGameData::m_language, text id} in list order, one table per build. Names [inferred].
 extern const int PalLanguages[8][2];    // 0x005302b0

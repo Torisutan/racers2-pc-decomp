@@ -1,5 +1,6 @@
 #ifndef LR2_GAMEDATA_H
 #define LR2_GAMEDATA_H
+#include "LayoutCheck.h"
 
 // Game Data.cpp — the top-level game-data singleton (PS2 sGameData). Holds the live player-name list
 // mirrored on adventure start. Home per LR2.MAP owner: SetPlayerName__9sGameDataFRC11sPlayerNamei lives
@@ -122,9 +123,9 @@ struct sGameData {
 // cSecondaryManager::SetRaceData() existing in both LR2.MAP and our Secondaries.cpp -- the same TU that
 // reads 0x0053e3c0. Formerly `g_gameData`, plus per-TU aliases `g_lockDataOwner` (StoryControl.h) and
 // `g_serverNamePrefix` (NetworkControl.h), both collapsed onto this one symbol.
-typedef char _chk_sGameData_mappings[(offsetof(sGameData, m_mappings) == 0xb4) ? 1 : -1];
-typedef char _chk_sGameData_saved[(offsetof(sGameData, m_savedCars) == 0x94c) ? 1 : -1];
-typedef char _chk_sGameData_trackLock[(offsetof(sGameData, m_runtimeTrackLock) == 0x220) ? 1 : -1];
+LR2_CHECK(offsetof(sGameData, m_mappings) == 0xb4);
+LR2_CHECK(offsetof(sGameData, m_savedCars) == 0x94c);
+LR2_CHECK(offsetof(sGameData, m_runtimeTrackLock) == 0x220);
 extern sGameData* gpGameData;   // 0x0053e3bc  [name attested: LR2.MAP .sdata, Game Control.cpp]
 
 // --- cGameManager::InitialiseInitRaceData (0x0040ac30) support ---------------------------------

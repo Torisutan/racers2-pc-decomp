@@ -2,6 +2,7 @@
 // All names [inferred].
 #ifndef LR2_FORCEEFFECT_H
 #define LR2_FORCEEFFECT_H
+#include "LayoutCheck.h"
 
 struct IDirectInputDevice8A;
 struct IDirectInputEffect;
@@ -41,6 +42,6 @@ struct cForceEffect {
     int  Stop();                             // 0x004ed7c0
     int  Release();                          // 0x004ed810
 };
-typedef char _chk_cForceEffect_size[(sizeof(cForceEffect) == 0xe4) ? 1 : -1];
+LR2_CHECK(sizeof(cForceEffect) == 0xe4);
 
 #endif // LR2_FORCEEFFECT_H

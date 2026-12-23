@@ -7,6 +7,7 @@
 
 #ifndef SNOW_H
 #define SNOW_H
+#include "LayoutCheck.h"
 
 #include "Object.h"        // cObject, sInitCObject
 #include "ScratchName.h"
@@ -73,7 +74,7 @@ struct cWorldSnow : cEffectRenderer {
     virtual void RenderDirectly(void *pView);     // slot 3  0x0046e3a0 (PS2 0x26c4b0)
     virtual void Shutdown();                      // slot 4  0x0046e5c0
 };
-typedef char _chk_cWorldSnow_flakes[((unsigned)&((cWorldSnow *)0)->flakes == 0x5c) ? 1 : -1];
+LR2_CHECK((unsigned)&((cWorldSnow *)0)->flakes == 0x5c);
 
 // cWorldSnowManager — one cWorldSnow per player camera. Vtable 0x00532af4 (slots as cWorldRainManager's).
 struct cWorldSnowManager : cObject {
@@ -89,8 +90,8 @@ struct cWorldSnowManager : cObject {
     virtual void ShutDownObject();              // slot 7   0x0046eb00 (PS2 0x26cf20)
     virtual void Render();                      // slot 12  0x0046ead0 (PS2 0x26ceb0)
 };
-typedef char sInitSnow_size[(sizeof(sInitSnow) == 0x3c) ? 1 : -1];
-typedef char cWorldSnowManager_size[(sizeof(cWorldSnowManager) == 0xa8) ? 1 : -1];
+LR2_CHECK(sizeof(sInitSnow) == 0x3c);
+LR2_CHECK(sizeof(cWorldSnowManager) == 0xa8);
 
 // cRegisterWorldSnow — the snow factory-registry stub.
 struct cRegisterWorldSnow {

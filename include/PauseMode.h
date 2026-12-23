@@ -1,5 +1,6 @@
 #ifndef LR2_PAUSEMODE_H
 #define LR2_PAUSEMODE_H
+#include "LayoutCheck.h"
 
 // Pause Mode.cpp -- the game's pause detector and pause controller (LR2.MAP). PC 0x0040b3e0..0x0040b8b9.
 #include "Pause.h"
@@ -25,6 +26,6 @@ struct cLegoPauseController : cPauseModeController {
     sEdgeControlData m_controls;                // +0x08  cleared by BeginPauseMode [inferred]
     cOverlay *m_overlay;                        // +0x18  the dark layer over the paused game [inferred]
 };
-typedef char _chk_cLegoPauseController_size[(sizeof(cLegoPauseController) == 0x1c) ? 1 : -1];
+LR2_CHECK(sizeof(cLegoPauseController) == 0x1c);
 
 #endif // LR2_PAUSEMODE_H

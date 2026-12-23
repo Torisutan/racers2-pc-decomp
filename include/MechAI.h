@@ -3,6 +3,7 @@
 
 #ifndef MECHAI_H
 #define MECHAI_H
+#include "LayoutCheck.h"
 
 #include "CarAI.h"  // cLegoAIObject
 
@@ -38,9 +39,9 @@ struct cMechAIObject : cLegoAIObject {
     void Recovering();                      // 0x0045a4e0 (PS2 0x00332640)
     void CheckpointTest(float dt);          // 0x0045b060, PAL 0x00333580
 };
-typedef char _chk_cMechAIObject_stateTime[(offsetof(cMechAIObject, m_stateTime) == 0x2a8) ? 1 : -1];
-typedef char _chk_cMechAIObject_direction[(offsetof(cMechAIObject, m_lineDirection) == 0x2d4) ? 1 : -1];
-typedef char _chk_cMechAIObject_size[(sizeof(cMechAIObject) == 0x2e0) ? 1 : -1];
+LR2_CHECK(offsetof(cMechAIObject, m_stateTime) == 0x2a8);
+LR2_CHECK(offsetof(cMechAIObject, m_lineDirection) == 0x2d4);
+LR2_CHECK(sizeof(cMechAIObject) == 0x2e0);
 
 // cRegisterMechAIObject — object-registry factory for cMechAIObject (PS2 cRegisterMechAIObject, Mech AI.cpp).
 #include "ClassRegistration.h"

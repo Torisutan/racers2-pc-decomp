@@ -1,5 +1,6 @@
 #ifndef LR2_BASEFORCEOBJECTS_H
 #define LR2_BASEFORCEOBJECTS_H
+#include "LayoutCheck.h"
 
 // Base Force Objects.cpp — cPassiveForceObject / cReactiveForceObject: the base physics force-applier objects
 // (each holds up to 2 contact records @this+4, stride 0x2c). PS2 oracle: Base Force Objects.cpp. PC cluster
@@ -89,6 +90,6 @@ struct cReactiveForceObject : cPassiveForceObject {
     void CacheMassMatrix(int invert);   // 0x004cdd00 (PS2 0x212b50)
     void GetWorldAccelDiff(Vector &out);   // 0x004cdc10 (PS2 GetWorldAccelDiff__20cReactiveForceObjectFR6Vector 0x212a10)
 };
-typedef char _chk_reactive_transform[(sizeof(cPassiveForceObject) == 0x68) ? 1 : -1];
+LR2_CHECK(sizeof(cPassiveForceObject) == 0x68);
 
 #endif // LR2_BASEFORCEOBJECTS_H

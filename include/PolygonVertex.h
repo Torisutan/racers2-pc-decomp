@@ -1,5 +1,6 @@
 #ifndef LR2_POLYGON_VERTEX_H
 #define LR2_POLYGON_VERTEX_H
+#include "LayoutCheck.h"
 
 #include "Maths.h"
 #include "Overlay.h" // cTextureUV, cBGRA
@@ -11,6 +12,6 @@ struct cPolygonVertex {
     cBGRA m_colour;             // +0x0c [inferred]
     cTextureUV m_uv[1];         // +0x10 [inferred]
 };
-typedef char _chk_polygon_vertex[(sizeof(cPolygonVertex) == 0x18) ? 1 : -1];
+LR2_CHECK(sizeof(cPolygonVertex) == 0x18);
 
 #endif

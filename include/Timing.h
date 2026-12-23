@@ -1,6 +1,7 @@
 // Timing.h -- cMDTimer, the high-resolution timing service (compiland Timing.cpp; PS2 LR2.MAP Timing.cpp).
 #ifndef TIMING_H
 #define TIMING_H
+#include "LayoutCheck.h"
 
 // cTimer -- the PS2-attested abstract timer interface (cTimer::__vt 0x0039a9e0, 8 slots; only GetVFrame has
 // a body there, 0x002079c0). Modelled as cMDTimer's base FOR A LAYOUT REASON TOO: a class that owns its
@@ -40,7 +41,7 @@ struct cMDTimer : cTimer {
     unsigned __int64 m_lastTsc;      // +0x68  re-baselined by GetRelativeTimeInMicroSeconds
     int  cpuRating;      // +0x70  written by the ctor (`mov [esi+0x70],eax`), read by GetCPURating
 };
-typedef char _chk_cMDTimer_rating[((unsigned)&((cMDTimer *)0)->cpuRating == 0x70) ? 1 : -1];
+LR2_CHECK((unsigned)&((cMDTimer *)0)->cpuRating == 0x70);
 
 cMDTimer *gpTimer();   // 0x004b2960 (PS2 0x002074b0) -- lazy function-local singleton
 

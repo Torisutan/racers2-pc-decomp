@@ -3,6 +3,7 @@
 
 #ifndef AWARDDISPLAY_H
 #define AWARDDISPLAY_H
+#include "LayoutCheck.h"
 
 #include "InitGeneralStatic.h"   // sInitGeneralStatic, sFileName
 #include "LegoBricks.h"   // cGeneralStatic spine -- the real base teardown (PC 0x004bcef0, PS2 0x00303170)
@@ -40,7 +41,7 @@ struct cAwardDisplay : cGeneralStatic {
     int UpdateObject(float dt);  // 0x00439290 (PS2 0x294710, slot 6) latch the award-shown model into its host
     int IsAwardOn();             // 0x004392d0 (declared-only; award-active predicate)
 };
-typedef char _chk_cAwardDisplay_size[(sizeof(cAwardDisplay) == 0x1c4) ? 1 : -1];
+LR2_CHECK(sizeof(cAwardDisplay) == 0x1c4);
 
 #include "ClassRegistration.h"   // cClassRegistration
 

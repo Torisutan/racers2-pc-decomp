@@ -1,5 +1,6 @@
 #ifndef LR2_CIRCULARTHING_H
 #define LR2_CIRCULARTHING_H
+#include "LayoutCheck.h"
 
 // Circular Thing.cpp — cCircularThing, the radial (circular) icon selector used by the front-end menus.
 // PS2 oracle: Circular Thing.cpp / cCircularThing (LR2.MAP; the TU also owns the file-scope tables
@@ -69,8 +70,8 @@ struct cCircularThing {
     void CalcIconPos(float angle, sPoint &outPos, float &outScale);
     void Update(float dt);          // 0x00412770 (PS2 Update__14cCircularThingFf)
 };
-typedef char cCircularThing_size_is_0xac[(sizeof(cCircularThing) == 0xac) ? 1 : -1];
-typedef char cCircularThing_flag_at_0x80[((unsigned)&((cCircularThing *)0)->m_texturesLoaded == 0x80) ? 1 : -1];
+LR2_CHECK(sizeof(cCircularThing) == 0xac);
+LR2_CHECK((unsigned)&((cCircularThing *)0)->m_texturesLoaded == 0x80);
 
 // The round-to-nearest bias the colour conversion adds/subtracts (this compiland's .rdata).
 

@@ -1,5 +1,6 @@
 #ifndef LR2_RANDOM_H
 #define LR2_RANDOM_H
+#include "LayoutCheck.h"
 
 // Random.cpp — the game's per-stream linear-congruential RNG pool (PS2 oracle: Random.cpp).
 // PROMOTED to a header 2026-07-29: cScriptActor::SetNextExpression 0x0047c870 INLINES a draw from the second
@@ -41,7 +42,7 @@ struct cRandqfloat {
         return k * (r.value - 1.0f);
     }
 };
-typedef char _chk_cRandqfloat_size[(sizeof(cRandqfloat) == 0x14) ? 1 : -1];
+LR2_CHECK(sizeof(cRandqfloat) == 0x14);
 
 // cRandqUINT32 -- the integer stream (PS2 __ct__12cRandqUINT32Fv, Random.cpp): no bias/mask pair.
 struct cRandqUINT32 {
@@ -113,7 +114,7 @@ struct cRandomWrapper {
     float GetNonCriticalRandFloat(float low, float high) { return low + a1.rand() * (high - low); }
     unsigned int GetNonCriticalRandInt() { return b1.Rand(); }   // [inferred] name
 };
-typedef char _chk_cRandomWrapper_size[(sizeof(cRandomWrapper) == 0x4c) ? 1 : -1];
+LR2_CHECK(sizeof(cRandomWrapper) == 0x4c);
 
 
 // LR2.MAP gRandom__Fv (func,multidef; the Rain.cpp copy is PS2 0x2f3180, 8 bytes): a header inline.

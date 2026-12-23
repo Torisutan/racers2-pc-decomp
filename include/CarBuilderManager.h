@@ -1,5 +1,6 @@
 #ifndef LR2_CARBUILDERMANAGER_H
 #define LR2_CARBUILDERMANAGER_H
+#include "LayoutCheck.h"
 
 // Car Builder Manager.cpp — cCarBuilderManager: assembled-car build state. Owns a stored-wheel-model
 // table pointer @+0x27e0. PS2 oracle: cCarBuilderManager (GetStoredWheelModel 0x26d870).
@@ -143,9 +144,9 @@ public:
     int     GetChassisIndexFromChassisName(char *name);  // 0x0046a200 — index of `name` in the chassis table
     void    GetDriverPos(Vector &pos);                   // 0x0046a100 (PS2 GetDriverPos__18cCarBuilderManagerFR6Vector, `ret 4`)
 };
-typedef char _chk_cCarBuilderManager_menu[(offsetof(cCarBuilderManager, m_menu) == 0x490) ? 1 : -1];
-typedef char _chk_cCarBuilderManager_cam[(offsetof(cCarBuilderManager, m_cameraSlot) == 0x27a0) ? 1 : -1];
-typedef char _chk_cCarBuilderManager_size[(sizeof(cCarBuilderManager) == 0x27e4) ? 1 : -1];
+LR2_CHECK(offsetof(cCarBuilderManager, m_menu) == 0x490);
+LR2_CHECK(offsetof(cCarBuilderManager, m_cameraSlot) == 0x27a0);
+LR2_CHECK(sizeof(cCarBuilderManager) == 0x27e4);
 
 // The 41-entry chassis-name table GetChassisIndexFromChassisName scans (0x00546b94 .. 0x00546c38).
 extern const char *g_chassisNames[41];   // 0x00546b94

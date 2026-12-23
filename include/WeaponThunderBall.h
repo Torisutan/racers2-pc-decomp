@@ -3,6 +3,7 @@
 
 #ifndef WEAPONTHUNDERBALL_H
 #define WEAPONTHUNDERBALL_H
+#include "LayoutCheck.h"
 
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem + StopSound (slot 15, vtable +0x3c)
 #include "Renderer.h"         // cRenderer::UnloadTexture (0x4c0ee0) / UnloadMaterial (0x4c1050)
@@ -103,6 +104,6 @@ struct cWeaponThunderBall : cLegoWeapon {
     void  RenderDirectly(void *ctx);    // 0x0048fc80 (PS2 0x003026f0)
     void  Render();                     // 0x0048fbf0 (PS2 Render__18cWeaponThunderBallFv 0x302670)
 };
-typedef char _chk_cWeaponThunderBall_size[(sizeof(cWeaponThunderBall) == 0x258) ? 1 : -1];
+LR2_CHECK(sizeof(cWeaponThunderBall) == 0x258);
 
 #endif // WEAPONTHUNDERBALL_H

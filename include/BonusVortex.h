@@ -13,6 +13,7 @@
 
 #ifndef BONUSVORTEX_H
 #define BONUSVORTEX_H
+#include "LayoutCheck.h"
 
 // cRenderer — ShutDownObject releases the vortex's textures. Singleton pointer at 0x00549dfc.
 #include "Renderer.h"   // cRenderer spine (UnloadTexture)
@@ -26,7 +27,7 @@
 struct sInitBonusVortex : sInitGeneralStatic {
     int  fdc;                                // +0xdc
 };
-typedef char _chk_sInitBonusVortex_fdc[((unsigned)&((sInitBonusVortex *)0)->fdc == 0xdc) ? 1 : -1];
+LR2_CHECK((unsigned)&((sInitBonusVortex *)0)->fdc == 0xdc);
 
 #include "LegoBricks.h"                      // cGeneralStatic spine (cObject @+0 0x58 + cAtomPhysics @+0x58; sizeof 0xb4)
 
@@ -99,8 +100,8 @@ struct cBonusVortex : cGeneralStatic {
 
 // Build-time guard for the layout note above: the base subobject must end exactly at +0xb4 so m_bonusId
 // keeps its attested offset. A negative array size is the VC6-era static assert.
-typedef char _chk_cBonusVortex_base[(sizeof(cGeneralStatic) == 0xb4) ? 1 : -1];
-typedef char _chk_cBonusVortex_size[(sizeof(cBonusVortex) == 0x3170) ? 1 : -1];
+LR2_CHECK(sizeof(cGeneralStatic) == 0xb4);
+LR2_CHECK(sizeof(cBonusVortex) == 0x3170);
 
 // cRegisterBonusVortex — the factory-registry stub (global instance @0x0056c318, vtable 0x00530ba0). Its
 // MakeGameObj virtual constructs a cBonusVortex from the spawn descriptor and returns it.

@@ -1,5 +1,6 @@
 #ifndef LR2_SECONDARYCONTROLS_H
 #define LR2_SECONDARYCONTROLS_H
+#include "LayoutCheck.h"
 
 // Secondary Controls.cpp -- cSecondaryControls, the multi-controller (secondary/co-op) input aggregator.
 // PS2 twin: Secondary Controls.cpp. Layout: an active-mask bitset @+0x00, then a per-controller
@@ -33,9 +34,11 @@ struct cSecondaryControls {
     // args matches the plain `c3` terminator, and the body matches the name: bail unless keyboard
     // device 2 is active, read it, then return the +0x28 bit 6.
     int   KeyboardPauseButtonPressed();      // 0x0042b300 (mangled-section attested)
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    int  AreControllersPresent(int count);         // PS2 0x0032b500
 };
-typedef char cSecondaryControls_edge_at_0x04[((unsigned)&((cSecondaryControls *)0)->m_edge == 0x04) ? 1 : -1];
-typedef char cSecondaryControls_raw_at_0x44[((unsigned)&((cSecondaryControls *)0)->m_ctrl3Raw == 0x44) ? 1 : -1];
+LR2_CHECK((unsigned)&((cSecondaryControls *)0)->m_edge == 0x04);
+LR2_CHECK((unsigned)&((cSecondaryControls *)0)->m_ctrl3Raw == 0x44);
 
 // Pause-button code tables, indexed by device (joystick slot 6, keyboard slot 10). NAMES ATTESTED: LR2.MAP
 // SecKeyboardMappings (44 B) / SecJoystickMappings (28 B), .rodata of Secondary Controls.cpp.

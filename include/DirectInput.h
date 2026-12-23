@@ -4,6 +4,7 @@
 
 #ifndef LR2_DIRECTINPUT_H
 #define LR2_DIRECTINPUT_H
+#include "LayoutCheck.h"
 
 #ifndef DIRECTINPUT_VERSION
 #define DIRECTINPUT_VERSION 0x0800
@@ -57,7 +58,7 @@ struct cKeyboardDevice : cDirectInputDevice {
     virtual float GetButtonValue(int key);                // folded with cGameController's, 0x004ee050
     virtual float GetAxisValue(int axis) { return 0.0f; } // 0x004aeff0, in the .obj that builds the device
 };
-typedef char _chk_cKeyboardDevice_size[(sizeof(cKeyboardDevice) == 0x1bc) ? 1 : -1];
+LR2_CHECK(sizeof(cKeyboardDevice) == 0x1bc);
 
 // vtable 0x00535928
 struct cMouseDevice : cDirectInputDevice {
@@ -70,7 +71,7 @@ struct cMouseDevice : cDirectInputDevice {
     virtual float GetButtonValue(int button);             // folded with cGameController's, 0x004ee050
     virtual float GetAxisValue(int axis);                 // 0x004ec500
 };
-typedef char _chk_cMouseDevice_size[(sizeof(cMouseDevice) == 0xcc) ? 1 : -1];
+LR2_CHECK(sizeof(cMouseDevice) == 0xcc);
 
 // The callbacks cInputManager::Initialise passes to EnumObjects and EnumDevices.
 int __stdcall MouseAxisEnumCallback(const DIDEVICEOBJECTINSTANCEA *object, cMouseDevice *mouse);   // 0x004ec450

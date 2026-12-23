@@ -1,5 +1,6 @@
 #ifndef LR2_LEGOCONTROLLERMAPPINGS_H
 #define LR2_LEGOCONTROLLERMAPPINGS_H
+#include "LayoutCheck.h"
 
 // Header name [inferred]: the type's ctor lives in Game Control.cpp (LR2.MAP); it is embedded by value in
 // sGameData (+0xb4, two records -- cGameManager's ctor builds them at this+0x130+0xb4 = +0x1e4), so it
@@ -35,6 +36,6 @@ struct sLegoControllerMappings {
     sLegoControllerMappings() {}   // 0x004071f0
     void MapController(struct cController *controller);   // 0x0040ad60 (PS2 0x00324cf0, Game Data.cpp)
 };
-typedef char _chk_sLegoControllerMappings_size[(sizeof(sLegoControllerMappings) == 0xac) ? 1 : -1];
+LR2_CHECK(sizeof(sLegoControllerMappings) == 0xac);
 
 #endif

@@ -1,5 +1,6 @@
 #ifndef LR2_NETWORKMENU_H
 #define LR2_NETWORKMENU_H
+#include "LayoutCheck.h"
 
 // Network menu.cpp -- cLobbyDetailsDisplay : cMenuItem, the network-lobby race-details widget (PS2 methods
 // @0x0032cdf0..0x0032dc20: ctor, Initialise, ShutDown, Begin(int,const sPoint&,eLobbyDetailsMode), End,
@@ -25,6 +26,6 @@ struct cLobbyDetailsDisplay : cMenuItem {
 
 // Attested size: `push 0x88; call operator new` before each of the three ctor calls in
 // cMenuManager::CreateSecondaryOnlyMenuItems 0x0041c890.
-typedef char _chk_lobbydetails_size[(sizeof(cLobbyDetailsDisplay) == 0x88) ? 1 : -1];
+LR2_CHECK(sizeof(cLobbyDetailsDisplay) == 0x88);
 
 #endif // LR2_NETWORKMENU_H

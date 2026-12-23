@@ -1,5 +1,6 @@
 #ifndef LR2_UNIQUEBLOCKS_H
 #define LR2_UNIQUEBLOCKS_H
+#include "LayoutCheck.h"
 
 #include "Object.h"     // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 #include "FileName.h"   // sFileName -- the 0x80-byte base of sUniqueBlockDataFromUBFile (see below)
@@ -78,7 +79,7 @@ struct cBrickCollisionData {
     // this PC body but is NOT attested for 0x00403770. TODO: revisit only with evidence for the address.
     unsigned char GetVoxelFlagsByte(int block, int rot, const sBCDGridVector &pos);   // 0x00403770
 };
-typedef char _chk_cBrickCollisionData_size[(sizeof(cBrickCollisionData) == 0x100c) ? 1 : -1];
+LR2_CHECK(sizeof(cBrickCollisionData) == 0x100c);
 
 // sUniqueBlockData is the runtime record below (renamed from the inferred sUniqueBlockRecord, 17.12.2026):
 // LR2.MAP mangles CentreUniqueModel/RotateUniqueModel/GridAlignUniqueModel as taking sUniqueBlockData*, and
@@ -133,8 +134,8 @@ struct sUniqueBlockData {
     float  offset;                  // +0x134 GetBrickOffset
     int    worldMask;               // +0x138 GetWorldMask (AddName: 0)
 };
-typedef char _chk_sUniqueBlockData_size[(sizeof(sUniqueBlockData) == 0x13c) ? 1 : -1];
-typedef char _chk_sUniqueBlockData_scale[(offsetof(sUniqueBlockData, scale) == 0x12c) ? 1 : -1];
+LR2_CHECK(sizeof(sUniqueBlockData) == 0x13c);
+LR2_CHECK(offsetof(sUniqueBlockData, scale) == 0x12c);
 
 // The spawn record of cLegoUniqueBlocks: read off cGameManager::CreateInGameManagers 0x00408e1f..0x00408fcc, which builds
 // it and expands the constructor below. Names follow the class's members [inferred].
@@ -252,11 +253,13 @@ public:
     // FindSeatPosition uses it as the lock size, the vertex-loop counter AND the averaging divisor. The
     // name is the ORACLE's and is kept; only the semantics are recorded here.
     int   UniqueSeatPosTextureExists(struct cRenderGroup *rg);
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    int  ReInitialisable();                        // PS2 0x002c2800
 };
 
-typedef char _chk_cLegoUniqueBlocks_blocks[(offsetof(cLegoUniqueBlocks, m_blocks) == 0x1fc) ? 1 : -1];
-typedef char _chk_cLegoUniqueBlocks_coll[(offsetof(cLegoUniqueBlocks, m_collision) == 0x27a04) ? 1 : -1];
-typedef char _chk_cLegoUniqueBlocks_size[(sizeof(cLegoUniqueBlocks) == 0x27a10) ? 1 : -1];
+LR2_CHECK(offsetof(cLegoUniqueBlocks, m_blocks) == 0x1fc);
+LR2_CHECK(offsetof(cLegoUniqueBlocks, m_collision) == 0x27a04);
+LR2_CHECK(sizeof(cLegoUniqueBlocks) == 0x27a10);
 
 extern char g_strTempUbNames[];   // 0x0053e308  "temp buffer for ubnames"
 

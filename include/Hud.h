@@ -1,5 +1,6 @@
 #ifndef LR2_HUD_H
 #define LR2_HUD_H
+#include "LayoutCheck.h"
 
 #include "GenMobile.h"   // cGeneralMobile spine -- the real base teardown (PC 0x004bcef0, PS2 0x00303760)
 
@@ -289,7 +290,7 @@ struct cHUDManager : cObject {
     cHUDManager(struct sInitHUDManager *init);          // 0x00432e40 (PS2 __ct__11cHUDManagerFP15sInitHUDManager)
     virtual ~cHUDManager();                 // ??_G 0x00432e90 compiler-generated; 0x00432eb0 (virtual via cObject)
 };
-typedef char _chk_cHUDManager_size[(sizeof(cHUDManager) == 0x3f4) ? 1 : -1];   // GetObjectSize 0x00432e80 = 0x3f4
+LR2_CHECK(sizeof(cHUDManager) == 0x3f4);   // GetObjectSize 0x00432e80 = 0x3f4
 
 // The HUD-manager singleton POINTER. The name is REPO-LOCAL (LR2.MAP carries no data symbol for it --
 // Game Control.cpp's .sdata holds only gpGameData/gpRaceData, so the PS2 build likely kept it inside
@@ -340,12 +341,12 @@ struct cGreenHudArrowThing : cGeneralMobileFadable {
 };
 
 #include <stddef.h>
-typedef char _chk_cGreenHudArrowThing_size[(sizeof(cGreenHudArrowThing) == 0x194) ? 1 : -1];
-typedef char _chk_cHUD_manager[(offsetof(cHUD, manager) == 0x60) ? 1 : -1];
-typedef char _chk_cHUD_texts[(offsetof(cHUD, m_texts) == 0x70) ? 1 : -1];
-typedef char _chk_cHUD_arrow[(offsetof(cHUD, m_arrow) == 0x1a0) ? 1 : -1];
-typedef char _chk_cHUD_size[(sizeof(cHUD) == 0x208) ? 1 : -1];
-typedef char _chk_cHUDManager_pos[(offsetof(cHUDManager, hudPositions) == 0x64) ? 1 : -1];
+LR2_CHECK(sizeof(cGreenHudArrowThing) == 0x194);
+LR2_CHECK(offsetof(cHUD, manager) == 0x60);
+LR2_CHECK(offsetof(cHUD, m_texts) == 0x70);
+LR2_CHECK(offsetof(cHUD, m_arrow) == 0x1a0);
+LR2_CHECK(sizeof(cHUD) == 0x208);
+LR2_CHECK(offsetof(cHUDManager, hudPositions) == 0x64);
 
 // Compiler-emitted vtables: address claims only (reloc_target_check).
 extern int cHUD_vtable;                          // 0x00530788 (cHUD::__vt); reloc-masked in the match

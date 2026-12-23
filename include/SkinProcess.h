@@ -1,5 +1,6 @@
 #ifndef LR2_SKINPROCESS_H
 #define LR2_SKINPROCESS_H
+#include "LayoutCheck.h"
 
 // Render skin read from a model's SKN0 chunk. Member and record names are [inferred].
 #include "Maths.h"
@@ -47,8 +48,8 @@ struct cRenderSkin {
     sSkinLookup *groups;        // +0x1c
 };
 
-typedef char cRenderSkin_size[(sizeof(cRenderSkin) == 0x20) ? 1 : -1];
-typedef char sSkinLookup_size[(sizeof(sSkinLookup) == 0x0c) ? 1 : -1];
-typedef char sBlendVertex_size[(sizeof(sBlendVertex) == 0x30) ? 1 : -1];
+LR2_CHECK(sizeof(cRenderSkin) == 0x20);
+LR2_CHECK(sizeof(sSkinLookup) == 0x0c);
+LR2_CHECK(sizeof(sBlendVertex) == 0x30);
 
 #endif // LR2_SKINPROCESS_H

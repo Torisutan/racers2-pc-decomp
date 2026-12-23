@@ -1,5 +1,6 @@
 #ifndef LR2_RENDERER_H
 #define LR2_RENDERER_H
+#include "LayoutCheck.h"
 
 // cRenderer — the render/resource-manager god-object singleton (*(cRenderer**)0x00549dfc). PS2 oracle:
 // cRenderer (42 methods across PS2 Rendering.cpp/Textures.cpp/Shadows.cpp/Renderer.cpp). The NAMES are
@@ -67,7 +68,7 @@ struct cSimpleList {
         }
     }
 };
-typedef char _chk_cSimpleList_size[(sizeof(cSimpleList) == 0x10) ? 1 : -1];
+LR2_CHECK(sizeof(cSimpleList) == 0x10);
 struct cBaseTexture;
 struct cMultiFrameTexture;
 
@@ -327,8 +328,8 @@ struct cMultiFrameTexture *CreateMultiFrameTexture(const char *name, int flush);
     void  AddTerrainToShadowList(void *terrain);         // 0x004be5b0 (PS2 0x2f7620 cTerrain2*; FLOOR)
     void  RemoveTerrainFromShadowList(void *terrain);    // 0x004be5e0 (PS2 0x2f7650 cTerrain2*)
 };
-typedef char _chk_cRenderer_detail[((unsigned)&((cRenderer *)0)->m_detailLevel == 0x4d0) ? 1 : -1];
-typedef char _chk_cRenderer_generic_tail[((unsigned)&((cRenderer *)0)->field_4dc == 0x4dc) ? 1 : -1];
+LR2_CHECK((unsigned)&((cRenderer *)0)->m_detailLevel == 0x4d0);
+LR2_CHECK((unsigned)&((cRenderer *)0)->field_4dc == 0x4dc);
 
 // The singleton pointer itself. NAME IS ORACLE-ATTESTED: LR2.MAP carries `gpRenderer` in .sdata, owned
 // by "PS2 Rendering.cpp"; the definition lives in this TU's PC twin, src/render/Rendering.cpp. Every

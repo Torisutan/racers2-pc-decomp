@@ -3,6 +3,7 @@
 
 #ifndef LEGOCARBRICKS_H
 #define LEGOCARBRICKS_H
+#include "LayoutCheck.h"
 
 #include "GenMobile.h"   // cGeneralMobileFadable -- the real base (ctor 0x0043f8d0)
 #include "InitGeneralMobile.h"   // sInitGeneralMobile -- sInitLegoCarBrick's base
@@ -123,9 +124,9 @@ struct cLegoCarBrick : cGeneralMobileFadable {
     void  ManageTextureAnimation(int on, struct cLegoCar *car);   // 0x004405d0
 
 };
-typedef char _chk_cLegoCarBrick_mgr[((unsigned)&((cLegoCarBrick *)0)->m_manager == 0x18c) ? 1 : -1];
-typedef char _chk_cLegoCarBrick_state[((unsigned)&((cLegoCarBrick *)0)->m_state == 0x1b0) ? 1 : -1];
-typedef char _chk_cLegoCarBrick_size[(sizeof(cLegoCarBrick) == 0x1c0) ? 1 : -1];
+LR2_CHECK((unsigned)&((cLegoCarBrick *)0)->m_manager == 0x18c);
+LR2_CHECK((unsigned)&((cLegoCarBrick *)0)->m_state == 0x1b0);
+LR2_CHECK(sizeof(cLegoCarBrick) == 0x1c0);
 
 // The last 16 bricks knocked off a car. A brick pushed out of the ring is told to clean itself up. LR2.MAP
 // names the object gDetachedBricksManager (0x44 bytes); the class and its members are [inferred]. The PS2

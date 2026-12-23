@@ -44,7 +44,7 @@ cLegoWeapon::cLegoWeapon(sInitLegoWeapon *init) : cGeneralMobile(0xb, init), sta
 
 // Pin the layout: the conversion must not have resized the object. 0x194 = the flat view's size, and
 // cLegoWeapon::GetObjectSize returns it.
-typedef char assert_cLegoWeapon_size[sizeof(cLegoWeapon) == 0x194 ? 1 : -1];
+LR2_CHECK(sizeof(cLegoWeapon) == 0x194);
 
 // cLegoWeapon::GetObjectSize()  (OG 0x00481400, 6B) — sizeof cLegoWeapon (vtable slot). PS2 twin
 // cLegoWeapon::GetObjectSize @0x2e7cc0. `mov eax,imm; ret` is opt/backend-invariant.

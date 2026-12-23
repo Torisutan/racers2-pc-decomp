@@ -1,5 +1,6 @@
 #ifndef LR2_SPINNER_H
 #define LR2_SPINNER_H
+#include "LayoutCheck.h"
 
 #include "Maths.h"    // Vector / Quaternion members (axis, rotation)
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
@@ -20,7 +21,7 @@ struct sInitSpinner : sInitCObject {
     sInitSpinner(const sInitCObject &base, const Vector &a, float s, const Vector &dir, float range, float v, float start)
         : sInitCObject(base), axis(a), speed(s), slideDir(dir), slideRange(range), slideSpeed(v), slideStart(start) {}
 };
-typedef char _chk_sInitSpinner_size[(sizeof(sInitSpinner) == 0x5c) ? 1 : -1];
+LR2_CHECK(sizeof(sInitSpinner) == 0x5c);
 
 struct cSpinner : cObject {
     // 07.12.2026: real cObject base (0x58). Layout from CalculateRotationQuat, PC 0x004d7460 and PS2 0x002fe680

@@ -3,6 +3,7 @@
 
 #ifndef WEAPONPICKUPS_H
 #define WEAPONPICKUPS_H
+#include "LayoutCheck.h"
 
 #include "LegoBricks.h"   // cGeneralStatic spine -- the real base teardown (PC 0x004bcef0, PS2 0x00303170)
 
@@ -75,7 +76,7 @@ struct cWeaponPickup : cGeneralStatic {
     // declaration. Restores both vtables (0x00533a38 @+0, 0x005339e8 @+0x58) then tail-jmps ~cGeneralStatic 0x004a3db0.
     virtual ~cWeaponPickup();
 };
-typedef char _chk_cWeaponPickup_size[(sizeof(cWeaponPickup) == 0xd0) ? 1 : -1];
+LR2_CHECK(sizeof(cWeaponPickup) == 0xd0);
 
 #include "ClassRegistration.h"   // cClassRegistration -- the shared base of every cRegisterX factory
 

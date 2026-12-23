@@ -3,6 +3,7 @@
 
 #ifndef CARAI_H
 #define CARAI_H
+#include "LayoutCheck.h"
 
 // PerceptPriority (the percept-type order ExaminePerception walks) is FILE-STATIC in each AI compiland:
 // LR2.MAP lists three PerceptPriority (object,local) .rodata tables (Car AI.cpp 0x18 B, Mech/Berg AI.cpp 8 B;
@@ -90,8 +91,8 @@ struct __declspec(novtable) cLegoAIObject : cAIObject {
     virtual void EndCutScene();                          // slot 26
     virtual int HasAIReachedTarget();                    // slot 27
 };
-typedef char _chk_cLegoAIObject_reached[(offsetof(cLegoAIObject, m_reachedTarget) == 0x2a4) ? 1 : -1];
-typedef char _chk_cLegoAIObject_tracked[(offsetof(cLegoAIObject, m_tracked) == 0x284) ? 1 : -1];
+LR2_CHECK(offsetof(cLegoAIObject, m_reachedTarget) == 0x2a4);
+LR2_CHECK(offsetof(cLegoAIObject, m_tracked) == 0x284);
 
 struct cCarAIObject : cLegoAIObject {
     // LAYOUT ADDED 02.12.2026 (Car AI.cpp raw cleanup); sizeof 0x32c = GetObjectSize. Several words are read
@@ -192,10 +193,10 @@ struct cCarAIObject : cLegoAIObject {
     void DoWeaponUsage(cLegoWeapon *weapon);   // 0x00458dc0 (PS2 DoWeaponUsage__12cCarAIObjectFP12cLegoWeapon)
 };
 
-typedef char _chk_cCarAIObject_state[(offsetof(cCarAIObject, m_state) == 0x2c8) ? 1 : -1];
-typedef char _chk_cCarAIObject_weapon[(offsetof(cCarAIObject, m_weaponTimer) == 0x2e4) ? 1 : -1];
-typedef char _chk_cCarAIObject_track_offset[(offsetof(cCarAIObject, m_trackOffset) == 0x30c) ? 1 : -1];
-typedef char _chk_cCarAIObject_size[(sizeof(cCarAIObject) == 0x32c) ? 1 : -1];
+LR2_CHECK(offsetof(cCarAIObject, m_state) == 0x2c8);
+LR2_CHECK(offsetof(cCarAIObject, m_weaponTimer) == 0x2e4);
+LR2_CHECK(offsetof(cCarAIObject, m_trackOffset) == 0x30c);
+LR2_CHECK(sizeof(cCarAIObject) == 0x32c);
 
 // cRegisterCarAIObject — object-registry factory for cCarAIObject (PS2 cRegisterCarAIObject, Car AI.cpp).
 #include "ClassRegistration.h"   // cClassRegistration

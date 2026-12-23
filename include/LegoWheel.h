@@ -3,6 +3,7 @@
 
 #ifndef LEGOWHEEL_H
 #define LEGOWHEEL_H
+#include "LayoutCheck.h"
 
 #include "Wheel.h"   // cWheel -- the ATTESTED base (its ctor 0x004cc820 is cLegoWheel's base-ctor call)
 
@@ -63,7 +64,7 @@ struct cLegoWheel : cWheel {
                                     //        (PS2 0x00353420). Role unknown.
     cLegoTyreMarks m_tyreMarks;      // +0x2b0, constructed by the wheel ctor on both platforms
 };
-typedef char cLegoWheel_size_is_0x2c8[(sizeof(cLegoWheel) == 0x2c8) ? 1 : -1];
-typedef char cLegoWheel_i2ac_at_0x2ac[((unsigned)&((cLegoWheel *)0)->m_i2ac == 0x2ac) ? 1 : -1];
+LR2_CHECK(sizeof(cLegoWheel) == 0x2c8);
+LR2_CHECK((unsigned)&((cLegoWheel *)0)->m_i2ac == 0x2ac);
 
 #endif // LEGOWHEEL_H

@@ -1,5 +1,6 @@
 #ifndef LR2_CONTROLLERCONFIG_H
 #define LR2_CONTROLLERCONFIG_H
+#include "LayoutCheck.h"
 
 // Controller Config.cpp — cControllerConfig: the per-player controller button-mapping configuration state.
 // PS2 oracle: Controller Config.cpp. PC cluster ~0x004158b0-0x00416c00. The live mapping table hangs off
@@ -117,10 +118,10 @@ struct cControllerConfig : cMenuItem {
 };
 
 // Attested size: `push 0x18c; call operator new` in cMenuManager::CreateSecondaryOnlyMenuItems 0x0041c890.
-typedef char _chk_ccc_size[(sizeof(cControllerConfig) == 0x18c) ? 1 : -1];
+LR2_CHECK(sizeof(cControllerConfig) == 0x18c);
 
-typedef char _chk_ccc_mapping[((unsigned)&((cControllerConfig *)0)->m_mapping == 0x104) ? 1 : -1];
-typedef char _chk_ccc_f148[((unsigned)&((cControllerConfig *)0)->m_f148 == 0x148) ? 1 : -1];
-typedef char _chk_ccc_option0[((unsigned)&((cControllerConfig *)0)->m_option0 == 0x17c) ? 1 : -1];
+LR2_CHECK((unsigned)&((cControllerConfig *)0)->m_mapping == 0x104);
+LR2_CHECK((unsigned)&((cControllerConfig *)0)->m_f148 == 0x148);
+LR2_CHECK((unsigned)&((cControllerConfig *)0)->m_option0 == 0x17c);
 
 #endif // LR2_CONTROLLERCONFIG_H

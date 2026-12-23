@@ -1,5 +1,6 @@
 #ifndef LR2_CHECKPOINT_H
 #define LR2_CHECKPOINT_H
+#include "LayoutCheck.h"
 
 #include "LegoBricks.h"   // cGeneralStatic spine -- the real base InitialiseObject (0x004a3de0)
 #include "Maths.h"
@@ -64,8 +65,8 @@ struct cCheckPointObjectInfo {
     void IncrementLap(int lapLimit, int wrap);  // 0x004bcba0 (PS2 IncrementLap__21cCheckPointObjectInfoFii)
     void ResetInfo();                           // 0x004bcb10 (PS2 0x002659d0)
 };
-typedef char _chk_cCPOI_timer[((unsigned)&((cCheckPointObjectInfo *)0)->m_timer == 0x40) ? 1 : -1];
-typedef char _chk_cCPOI_size[(sizeof(cCheckPointObjectInfo) == 0x44) ? 1 : -1];
+LR2_CHECK((unsigned)&((cCheckPointObjectInfo *)0)->m_timer == 0x40);
+LR2_CHECK(sizeof(cCheckPointObjectInfo) == 0x44);
 
 // A real cObject subclass (03.12.2026; size 0x368 = GetObjectSize). The out-of-line dtor makes the
 // compiler emit the vtable restore (0x005361d0) and the reverse m_objects[] element-dtor loop.
@@ -115,10 +116,12 @@ struct cCheckPointSupervisor : cObject {
     float CalculateLapLinePos(int from, int to, float t, int flag);   // 0x004bc7a0
     void StartTimers();                         // 0x004bc760  un-pause each registered object's timer
     void ChangeRegisteredObject(cGeneralMobile *from, cGeneralMobile *to);  // 0x004bc690
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    int  ReInitialisable();                        // PS2 0x00265b30
 };
 
-typedef char _chk_cCPS_objs[((unsigned)&((cCheckPointSupervisor *)0)->m_objects == 0x140) ? 1 : -1];
-typedef char _chk_cCPS_size[(sizeof(cCheckPointSupervisor) == 0x368) ? 1 : -1];
+LR2_CHECK((unsigned)&((cCheckPointSupervisor *)0)->m_objects == 0x140);
+LR2_CHECK(sizeof(cCheckPointSupervisor) == 0x368);
 
 // cCheckPoint -- a cGeneralStatic (0xb4) subclass, size 0x180 (GetObjectSize). [names inferred]
 // Course descriptor and runtime object copy this polygon as one value (PC 0x004bb9f0).
@@ -129,7 +132,7 @@ struct sCheckPointPolygon {             // [inferred]
     Vector normal;
     Vector centre;
 };
-typedef char _chk_sCheckPointPolygon_size[(sizeof(sCheckPointPolygon) == 0x94) ? 1 : -1];
+LR2_CHECK(sizeof(sCheckPointPolygon) == 0x94);
 
 struct sInitCheckPoint : sInitGeneralStatic {
     int id;                             // +0xdc
@@ -148,9 +151,9 @@ struct sInitCheckPointV0 : sInitCObject {
 struct sInitCheckPointV1 : sInitCheckPointV0 {
     String24 linkNames[8];              // +0x3c
 };
-typedef char _chk_sInitCheckPointV1_size[(sizeof(sInitCheckPointV1) == 0xfc) ? 1 : -1];
-typedef char _chk_sInitCheckPoint_polygon[((unsigned)&((sInitCheckPoint *)0)->polygon == 0x104) ? 1 : -1];
-typedef char _chk_sInitCheckPoint_size[(sizeof(sInitCheckPoint) == 0x19c) ? 1 : -1];
+LR2_CHECK(sizeof(sInitCheckPointV1) == 0xfc);
+LR2_CHECK((unsigned)&((sInitCheckPoint *)0)->polygon == 0x104);
+LR2_CHECK(sizeof(sInitCheckPoint) == 0x19c);
 
 struct cCheckPoint : cGeneralStatic {
     cCheckPointSupervisor *m_supervisor;         // +0xb4  owning supervisor, resolved from the course descriptor
@@ -177,13 +180,15 @@ struct cCheckPoint : cGeneralStatic {
     virtual void InitialiseObject();                    // 0x004bbb10  (vtable slot 4): base init + flags + helper
     virtual void ShutDownObject();                      // 0x004bbb50  restore the saved render model, tail-call teardown
     int DoObjectToCPCheck(const cCheckPointObjectInfo *info, float dt, float &distanceSquared); // 0x004bbb70
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    int  ReInitialisable();                        // PS2 0x00265bc0
 };
-typedef char _chk_cCheckPoint_id[((unsigned)&((cCheckPoint *)0)->m_id == 0xb8) ? 1 : -1];
-typedef char _chk_cCheckPoint_line[((unsigned)&((cCheckPoint *)0)->m_linePos == 0xdc) ? 1 : -1];
-typedef char _chk_cCheckPoint_vertices[((unsigned)&((cCheckPoint *)0)->m_polygon.vertices == 0xe4) ? 1 : -1];
-typedef char _chk_cCheckPoint_normal[((unsigned)&((cCheckPoint *)0)->m_polygon.normal == 0x15c) ? 1 : -1];
-typedef char _chk_cCheckPoint_radius[((unsigned)&((cCheckPoint *)0)->m_radius == 0x174) ? 1 : -1];
-typedef char _chk_cCheckPoint_size[(sizeof(cCheckPoint) == 0x180) ? 1 : -1];
+LR2_CHECK((unsigned)&((cCheckPoint *)0)->m_id == 0xb8);
+LR2_CHECK((unsigned)&((cCheckPoint *)0)->m_linePos == 0xdc);
+LR2_CHECK((unsigned)&((cCheckPoint *)0)->m_polygon.vertices == 0xe4);
+LR2_CHECK((unsigned)&((cCheckPoint *)0)->m_polygon.normal == 0x15c);
+LR2_CHECK((unsigned)&((cCheckPoint *)0)->m_radius == 0x174);
+LR2_CHECK(sizeof(cCheckPoint) == 0x180);
 
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 

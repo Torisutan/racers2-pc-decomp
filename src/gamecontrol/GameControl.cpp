@@ -303,8 +303,6 @@ struct cFieldB4View {
 // and a user-declared destructor is the lever that stops VC6 folding delete's own null-check into the
 // caller's guard where the OG keeps two tests (precedent: include/ScriptedEvents.h:170 and the LEVER
 // note at src/events2/ScriptedEvents.cpp:591).
-struct cDirectShutDownView { void ShutDown(); ~cDirectShutDownView(); };   // both sites: 0x00479030
-struct cDirectDtorView { ~cDirectDtorView(); };                             // 0x00479030
 
 // The overlay manager singleton. IT IS AN OBJECT AT 0x00655228, NOT A POINTER -- the OG loads its
 // address (`mov ecx,0x00655228` = b9 28 52 65 00 at 0x00408267). 0x00655228 is PAST the 0x00554000
@@ -364,8 +362,8 @@ void cGameManager::ShutDownObject()
     //    and the destructor are the 1-byte stub 0x00479030. delete re-tests the slot because the
     //    call above invalidates the cached pointer, which is the second guard the OG has here.
     if (m_loadingScreensMgr != 0) {
-        ((cDirectShutDownView *)m_loadingScreensMgr)->ShutDown();
-        delete (cDirectShutDownView *)m_loadingScreensMgr;
+        m_loadingScreensMgr->ShutDown();
+        delete m_loadingScreensMgr;
         m_loadingScreensMgr = 0;
     }
 
@@ -468,15 +466,15 @@ void cGameManager::ShutDownObject()
     // 18. +0x8c cStoryManager -- ShutDown() + delete + null, exactly like block 4 (both calls are the
     //     0x00479030 stub on PC; PS2 names them ShutDown__13cStoryManagerFv and __dt__...).
     if (m_storyMgr != 0) {
-        ((cDirectShutDownView *)m_storyMgr)->ShutDown();
-        delete (cDirectShutDownView *)m_storyMgr;
+        m_storyMgr->ShutDown();
+        delete m_storyMgr;
         m_storyMgr = 0;
     }
 
     // 19. +0x90 cOverlayTextureManager -- DESTRUCTOR ONLY: no ShutDown call exists for this slot.
     //     One guard only here (delete's own check folds into the caller's, the ScriptedEvents lever).
     if (m_overlayTextureMgr != 0) {
-        delete (cDirectDtorView *)m_overlayTextureMgr;
+        delete m_overlayTextureMgr;
         m_overlayTextureMgr = 0;
     }
 
@@ -504,7 +502,7 @@ void cGameManager::ShutDownObject()
     //     stub destructor -- and DELIBERATELY no null store on +0xcc (both oracles agree).
     if (m_fontMgr != 0) {
         m_fontMgr->ShutDown();
-        delete (cDirectDtorView *)m_fontMgr;
+        delete m_fontMgr;
     }
 
     // 24. +0x74 cLocalisationStringsManager -- unregister it from the overlay manager singleton
@@ -514,7 +512,7 @@ void cGameManager::ShutDownObject()
     if (m_localisationMgr != 0) {
         gOverlayManager.UnregisterLocalisationManager(m_localisationMgr);
         m_localisationMgr->Destroy();
-        delete (cDirectDtorView *)m_localisationMgr;
+        delete m_localisationMgr;
         m_localisationMgr = 0;
     }
 
@@ -1554,4 +1552,150 @@ int cGameManager::UpdateObject(float dt)
         break;
     }
     return 1;
+}
+
+#include "AISystem.h"         // cKillSphereSupervisor
+#include "Application.h"      // cApplication::GetApp
+#include "Bodyparts.h"        // cBodypartManager
+#include "CmdLine.h"          // CmdLine_HasArg
+#include "ControlInterface.h" // g_controlInterface
+#include "DemoMode.h"         // cDemoManager
+#include "Font.h"             // cLegoFontManager
+#include "LegoSpecialChars.h" // cLegoSpecialCharManager
+#include "ObjectControlInline.h"   // cObjectControl constructor
+#include "PauseMode.h"        // cLegoPauseDetector, cLegoPauseController
+#include "ReverbArea.h"       // cReverbAreaManager
+#include "CollisionSystem.h"  // InitCollisionSystem
+
+// cGameManager::InitialiseObject()  (OG 0x00407250, 0xcaf bytes; PS2 0x002b5ef0, vtable slot 4) -- make the managers that live
+// as long as the game does. Stops at once when the game runs straight off the CD.
+void cGameManager::InitialiseObject()
+{
+    if ((m_objControl & 0x800000) == 0) {
+        m_notRunningOffCD = !cSecondaryManager::CheckGameIsNotRunningStraightOffCDCosThatWouldBeVeryNaughtyAccordingToLego();
+        if (m_notRunningOffCD == 0)
+            return;
+
+        SetUpPhotoDirectory();
+        InitCollisionSystem();
+        int i;
+        for (i = 0; i < 8; i++) {
+            g_controlInterface->AssignControls(this, i, 1, 0);
+            m_controllers[i] = g_controlInterface->GetController(this, (void *)i, 0, 1);
+        }
+        InitialiseGameData();
+        InitialiseRaceData();
+        InitialiseInitRaceData();
+
+        m_localisationMgr = new cLocalisationStringsManager;
+        m_localisationMgr->Initialise(LocalisationFileRootName, LocalisationFileExtensions[0], 9);
+        m_localisationMgr->LoadLocalisationFile(gpGameData->m_language, 0, 16);
+        gOverlayManager.RegisterLocalisationManager(m_localisationMgr);
+        SetDefaultPlayerNames();
+
+        m_fontMgr = new cLegoFontManager;
+        m_fontMgr->Initialise();
+
+        sInitCObject pauseDetectorInit(cObjectControl(1, 1), String24("Pause Detector"), String24(""));
+        m_pauseDetector = new cLegoPauseDetector(&pauseDetectorInit);
+        m_pauseDetector->m_control.SetFlag22(1);
+        m_pauseDetector->InitialiseObject();
+
+        m_pauseController = new cLegoPauseController;
+        m_pauseController->Initialise();
+
+        cSoundInterface::GetSoundSystem(1)->SetFileRootPath("host0:..\\");
+
+        sFileName headFile("game data\\characters\\heads\\heads.txt");
+        sFileName torsoFile("game data\\characters\\bodies\\torsos.txt");
+        sFileName legFile("game data\\characters\\bodies\\legs.txt");
+        sFileName faceFile("game data\\characters\\heads\\faces.txt");
+        sFileName alienHeadFile("game data\\Aliens\\alien heads\\heads.txt");
+        sFileName alienTorsoFile("game data\\Aliens\\alien bodies\\torsos.txt");
+        sFileName ramaHeadFile("game data\\Ramas\\rama heads\\heads.txt");
+        sFileName ramaTorsoFile("game data\\Ramas\\Rama bodies\\torsos.txt");
+        sInitBodypartManager bodypartInit(sInitCObject(cObjectControl(1), String24("Bodypart Manager")), headFile, torsoFile, legFile,
+                                          faceFile, alienHeadFile, alienTorsoFile, ramaHeadFile, ramaTorsoFile);
+        m_bodypartMgr = new cBodypartManager(&bodypartInit);
+        m_bodypartMgr->m_control.SetFlag22(1);
+        m_bodypartMgr->InitialiseObject();
+
+        m_overlayTextureMgr = new cOverlayTextureManager;
+        m_storyMgr = new cStoryManager;
+        m_storyMgr->Initialise();
+
+        sInitSecondaryManager secondaryMgrInit(sInitCObject(cObjectControl(1), String24("Secondary Manager"), String24("")));
+        m_secondaryMgr = new cSecondaryManager(&secondaryMgrInit);
+        m_secondaryMgr->m_control.SetFlag22(1);
+        m_secondaryMgr->InitialiseObject();
+
+        sInitCObject killSphereSupervisorInit(cObjectControl(1), String24("KillSphereSupervisor"), String24(""));
+        m_killSphereSupervisor = new cKillSphereSupervisor(killSphereSupervisorInit);
+        m_killSphereSupervisor->m_control.SetFlag22(1);
+        m_killSphereSupervisor->InitialiseObject();
+
+        sInitCObject reverbAreaMgrInit(cObjectControl(1, 1), String24("ReverbManager"), String24(""));
+        m_reverbAreaMgr = new cReverbAreaManager(&reverbAreaMgrInit);
+        m_reverbAreaMgr->m_control.SetFlag22(1);
+        m_reverbAreaMgr->InitialiseObject();
+
+        sInitBattleManager battleMgrInit(sInitCObject(cObjectControl(1), String24("Battle Manager"), String24("")));
+        m_battleMgr = new cBattleManager(&battleMgrInit);
+        m_battleMgr->m_control.SetFlag22(1);
+        m_battleMgr->InitialiseObject();
+
+        sInitFoyerManager foyerMgrInit(sInitCObject(cObjectControl(1), String24("Foyer Manager"), String24("")));
+        m_foyerMgr = new cFoyerManager(&foyerMgrInit);
+        m_foyerMgr->m_control.SetFlag22(1);
+        m_foyerMgr->InitialiseObject();
+
+        sInitTextBoxManager textBoxMgrInit(sInitCObject(cObjectControl(1), String24("Text Box Manager"), String24("")));
+        m_textBoxMgr = new cTextBoxManager(&textBoxMgrInit);
+        m_textBoxMgr->m_control.SetFlag22(1);
+        m_textBoxMgr->InitialiseObject();
+
+        sInitNPCTextManager npcTextMgrInit(sInitCObject(cObjectControl(1), String24("NPC Text Manager"), String24("")));
+        m_npcTextMgr = new cNPCTextManager(&npcTextMgrInit);
+        m_npcTextMgr->m_control.SetFlag22(1);
+        m_npcTextMgr->InitialiseObject();
+
+        sInitSecondaryEffectsManager secondaryFxMgrInit(sInitCObject(cObjectControl(1), String24("SecondaryFX Manager"), String24("")));
+        m_secondaryFxMgr = new cSecondaryEffectsManager(&secondaryFxMgrInit);
+        m_secondaryFxMgr->m_control.SetFlag22(1);
+        m_secondaryFxMgr->InitialiseObject();
+
+        sInitMenuManager menuMgrInit(sInitCObject(cObjectControl(1, 1), String24("Menu Manager"), String24("")));
+        m_menuMgr = new cMenuManager(&menuMgrInit);
+        m_menuMgr->m_control.SetFlag22(1);
+        m_menuMgr->InitialiseObject();
+
+        m_specialCharMgr = new cLegoSpecialCharManager;
+        m_specialCharMgr->Initialise();
+
+        sInitNetworkControl networkControlInit(sInitCObject(cObjectControl(1), String24("Network App Layer"), String24("")));
+        m_networkControl = new cNetworkControl(&networkControlInit);
+        m_networkControl->m_control.SetFlag22(1);
+        m_networkControl->InitialiseObject();
+
+        m_demoMgr = new cDemoManager;
+        m_demoMgr->m_control.SetFlag22(1);
+        m_demoMgr->InitialiseObject();
+
+        for (i = 0; i < 8; i++)
+            m_playerRecords[i] = new sInitLegoRacer(sInitCObject(cObjectControl(1), String24("EMPTY")), gpRaceData->m_players[i]);
+
+        m_loadingScreensMgr = new cLoadingScreensManager;
+        m_loadingScreensMgr->Initialise();
+
+        sInitScreenPrint screenPrintInit(sInitCObject(cObjectControl(1), String24("ScreenPrinter"), String24("")));
+        m_screenPrint = new cScreenPrint(screenPrintInit);
+        m_screenPrint->m_control.SetFlag22(1);
+        m_screenPrint->InitialiseObject();
+
+        if (CmdLine_HasArg("/overdraw"))
+            cApplication::GetApp()->m_drawOverdrawMap = 1;
+        RegisterMaterialAnimators();
+        m_credits = new cCredits;
+    }
+    cObject::InitialiseObject();
 }

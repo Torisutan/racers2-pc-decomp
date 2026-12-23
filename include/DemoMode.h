@@ -7,6 +7,7 @@
 
 #ifndef DEMOMODE_H
 #define DEMOMODE_H
+#include "LayoutCheck.h"
 
 // The demo-timeout reset value (45.0f) lives in a file-scope global; PC copies it into the timer field as
 // a plain float assignment (integer mov of the bit pattern), where PS2 used the 0x42340000 immediate.
@@ -66,11 +67,14 @@ struct cDemoManager : cObject {
     int  StateCountdown(float dt);         // 0x00406b80 (FP timer; declared-only here)
     int  StateActive(float dt);            // 0x00406bb0 (declared-only here)
     virtual ~cDemoManager();               // 0x00406b20 (+ compiler-generated ??_G 0x00406b00)
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    void InitialiseObject();                       // PS2 0x00350f30
+    void ShutDownObject();                         // PS2 0x00350f40
 };
 
-typedef char cDemoManager_state_at_0x58[((unsigned)&((cDemoManager *)0)->m_state == 0x58) ? 1 : -1];
-typedef char cDemoManager_size_is_0x6c[(sizeof(cDemoManager) == 0x6c) ? 1 : -1];
-typedef char cDemoManager_caption_at_0x64[((unsigned)&((cDemoManager *)0)->m_caption == 0x64) ? 1 : -1];
+LR2_CHECK((unsigned)&((cDemoManager *)0)->m_state == 0x58);
+LR2_CHECK(sizeof(cDemoManager) == 0x6c);
+LR2_CHECK((unsigned)&((cDemoManager *)0)->m_caption == 0x64);
 
 void operator delete(void *p);   // 0x004a41b0
 

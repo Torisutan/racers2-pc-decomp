@@ -1,5 +1,6 @@
 #ifndef LR2_VERTEXBUFFER_H
 #define LR2_VERTEXBUFFER_H
+#include "LayoutCheck.h"
 
 #include "Maths.h"
 #include "MemorySystem.h"
@@ -42,7 +43,7 @@ struct sPCVertexStorage {
     ~sPCVertexStorage() { Release(); }   // called for the renderer's array at 0x004ab4f9
     sPCVertexStorage() { buffer = 0; localCopy = 0; allocated = 0; lockState = 0; }
 };
-typedef char PCVertexStorageSizeCheck[(sizeof(sPCVertexStorage) == 0x24) ? 1 : -1];
+LR2_CHECK(sizeof(sPCVertexStorage) == 0x24);
 
 // Header-defined source buffer, attested in Models.cpp / Splines.cpp / PS2 Renderer Setup.cpp.
 // PC cPS2VertexBuffer's second base starts at +8; PAL destructor 0x2277c0 and
@@ -232,8 +233,8 @@ struct cPS2VertexBuffer : cVertexBuffer, cSourceVertexBuffer {
     unsigned m_remainingFlags : 26;
 };
 
-typedef char SourceVertexBufferSizeCheck[(sizeof(cSourceVertexBuffer) == 0x28) ? 1 : -1];
-typedef char VertexBufferSizeCheck[(sizeof(cVertexBuffer) == 8) ? 1 : -1];
-typedef char PS2VertexBufferSizeCheck[(sizeof(cPS2VertexBuffer) == 0x50) ? 1 : -1];
+LR2_CHECK(sizeof(cSourceVertexBuffer) == 0x28);
+LR2_CHECK(sizeof(cVertexBuffer) == 8);
+LR2_CHECK(sizeof(cPS2VertexBuffer) == 0x50);
 
 #endif

@@ -3,6 +3,7 @@
 
 #ifndef LEGOBRICKS_H
 #define LEGOBRICKS_H
+#include "LayoutCheck.h"
 
 #include "Maths.h"   // Vector - spine value type (ctors + implicit copy-assign)
 #include "Object.h"  // eObjType (spine type) - the 1-dword type tag passed by value to the base ctor
@@ -118,8 +119,8 @@ struct cLegoBrickObject : cGeneralStatic {
 // its attested offset, and the modelled fields must still FIT inside the registered 0x104 (GetObjectSize).
 // The wireframe-effect tail (+0xe0..+0x103) closes the object exactly at the registered size.
 // A negative array size is the VC6-era static assert.
-typedef char _chk_cLegoBrickObject_base[(sizeof(cGeneralStatic) == 0xb4) ? 1 : -1];
-typedef char _chk_cLegoBrickObject_size[(sizeof(cLegoBrickObject) == 0x104) ? 1 : -1];
+LR2_CHECK(sizeof(cGeneralStatic) == 0xb4);
+LR2_CHECK(sizeof(cLegoBrickObject) == 0x104);
 
 void operator delete(void *p);   // 0x004a41b0
 

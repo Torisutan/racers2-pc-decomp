@@ -92,7 +92,7 @@ struct cGameController : cDirectInputDevice {
     virtual void  RemoveJolt();                                    // 0x004ee5e0
     virtual void  RemoveRumble();                                  // 0x004ee540
 };
-typedef char _chk_cGameController_size[(sizeof(cGameController) == 0x2124) ? 1 : -1];
+LR2_CHECK(sizeof(cGameController) == 0x2124);
 
 // The EnumObjects thunk Init() passes below; defined further down, next to the member it forwards to.
 int __stdcall ControllerObjectEnumCallback(const void *lpddoi, cGameController *pvRef);  // FUN_004edbd0

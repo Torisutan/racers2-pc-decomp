@@ -3,6 +3,7 @@
 
 #ifndef LR2_INITGENERALMOBILE_H
 #define LR2_INITGENERALMOBILE_H
+#include "LayoutCheck.h"
 
 #include "FileName.h"
 #include "InitCObject.h"
@@ -31,6 +32,6 @@ struct sInitGeneralMobile : sInitCObject {
         m_rest = 0;
     }
 };
-typedef char _chk_sInitGeneralMobile_size[(sizeof(sInitGeneralMobile) == 0xf0) ? 1 : -1];
+LR2_CHECK(sizeof(sInitGeneralMobile) == 0xf0);
 
 #endif

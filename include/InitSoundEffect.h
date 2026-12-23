@@ -1,5 +1,6 @@
 #ifndef LR2_INITSOUNDEFFECT_H
 #define LR2_INITSOUNDEFFECT_H
+#include "LayoutCheck.h"
 #include "FileName.h"
 
 // sInitSoundEffect: LR2.MAP / PAL constructor 0x002f2210 (Rain.cpp, multidef).
@@ -39,5 +40,5 @@ struct sInitSoundEffect {
     // No destructor: VC6 registers an atexit stub (a bare `ret`, PC 0x0043e970) for every function-local
     // static that has a constructor. The file-scope objects (FlyInit 0x0048ce60...) register none.
 };
-typedef char sInitSoundEffect_size_is_0x118[(sizeof(sInitSoundEffect) == 0x118) ? 1 : -1];
+LR2_CHECK(sizeof(sInitSoundEffect) == 0x118);
 #endif

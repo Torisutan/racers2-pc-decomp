@@ -1,5 +1,6 @@
 #ifndef LR2_BATTLEMANAGER_H
 #define LR2_BATTLEMANAGER_H
+#include "LayoutCheck.h"
 
 #include "Object.h"   // cObject::RealDtor 0x004a2ed0 (the real base destructor body)
 
@@ -79,9 +80,11 @@ public:
     void EndBattle(int destroyTrack);            // 0x00406880 (PS2 0x002db300)
     virtual ~cBattleManager();                  // 0x004060a0 (+ compiler-generated ??_G 0x00406080; vtable 0x0052f444)
     virtual int GetObjectSize();                // 0x00406070 (slot 20, after cObject's 0..19)
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    void InitialiseObject();                       // PS2 0x002da930
 };
-typedef char cBattleManager_state_at_0x58[((unsigned)&((cBattleManager *)0)->m_state == 0x58) ? 1 : -1];
-typedef char cBattleManager_size_0xc4[(sizeof(cBattleManager) == 0xc4) ? 1 : -1];
+LR2_CHECK((unsigned)&((cBattleManager *)0)->m_state == 0x58);
+LR2_CHECK(sizeof(cBattleManager) == 0xc4);
 
 // The cBattleManager SINGLETON POINTER at 0x00554478. [name repo-local -- LR2.MAP has no .bss row for
 // Battle Control.cpp; the PS2 keeps the manager inside gTheGameManager, the PC hoisted it to a global.]

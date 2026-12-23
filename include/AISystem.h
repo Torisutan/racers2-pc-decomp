@@ -4,6 +4,7 @@
 
 #ifndef AISYSTEM_H
 #define AISYSTEM_H
+#include "LayoutCheck.h"
 
 #include "ControlData.h"
 #include <stddef.h>     // offsetof (layout guards)
@@ -170,11 +171,11 @@ struct cAISupervisor : cObject {
     void GetAverageCurve(cAISection **sec, int *idx, const Vector &pos, int forwards,
                          Vector &dir, int advanceMode, Vector heading);
 };
-typedef char _chk_cAISupervisor_objects[(offsetof(cAISupervisor, m_objects) == 0x88c) ? 1 : -1];
-typedef char _chk_cAISupervisor_size[(sizeof(cAISupervisor) == 0x90c) ? 1 : -1];
-typedef char _chk_cAIObject_count[(offsetof(cAIObject, m_numTargets) == 0x1f4) ? 1 : -1];
-typedef char _chk_cAIObject_section[(offsetof(cAIObject, m_section) == 0x68) ? 1 : -1];
-typedef char _chk_cAIObject_targets[(offsetof(cAIObject, m_targets) == 0x74) ? 1 : -1];
+LR2_CHECK(offsetof(cAISupervisor, m_objects) == 0x88c);
+LR2_CHECK(sizeof(cAISupervisor) == 0x90c);
+LR2_CHECK(offsetof(cAIObject, m_numTargets) == 0x1f4);
+LR2_CHECK(offsetof(cAIObject, m_section) == 0x68);
+LR2_CHECK(offsetof(cAIObject, m_targets) == 0x74);
 // cRegisterAISupervisor — object-registry factory for cAISupervisor (PS2 cRegisterAISupervisor, AI System.cpp).
 // The cClassRegistration BASE is proved by the file-scope initialiser at 0x004b6c60, which sets ecx to the
 // global 0x00679c28, calls cClassRegistration::cClassRegistration 0x004bd200 with the string "cAISupervisor",
@@ -296,7 +297,7 @@ struct cAIQuad : cObject {
     void  ShutDownObject();              // 0x004b59f0 (slot 7) editor-gated render-object teardown + base shutdown
     void  MakeModel();                   // 0x004b5a60 (PS2 MakeModel__7cAIQuadFv 0x002C3620) build the editor debug quad model
 };
-typedef char _chk_cAIQuad_size[(sizeof(cAIQuad) == 0xc0) ? 1 : -1];
+LR2_CHECK(sizeof(cAIQuad) == 0xc0);
 struct sInitAISection;
 // 30.11.2026: cObject base + the section header (id @+0x5c, used 1-based by cAISupervisor::m_sections;
 // up to 8 forward link ids @+0x60 (0 terminates), 8 more @+0x80 -- RecurseDistToSection / AdvanceSection).
@@ -358,10 +359,10 @@ struct sInitAISection : sInitCObject {
     float fA4;                       // +0x7c
     cAISection::sAINode nodes[8];    // +0x80
 };
-typedef char _chk_sInitAISection_nodes[(offsetof(sInitAISection, nodes) == 0x80) ? 1 : -1];
-typedef char _chk_cAISection_nodes[(offsetof(cAISection, m_nodes) == 0xa8) ? 1 : -1];
-typedef char _chk_sAINode_size[(sizeof(cAISection::sAINode) == 0x24) ? 1 : -1];
-typedef char _chk_cAISection_size[(sizeof(cAISection) == 0x1c8) ? 1 : -1];
+LR2_CHECK(offsetof(sInitAISection, nodes) == 0x80);
+LR2_CHECK(offsetof(cAISection, m_nodes) == 0xa8);
+LR2_CHECK(sizeof(cAISection::sAINode) == 0x24);
+LR2_CHECK(sizeof(cAISection) == 0x1c8);
 // cRegisterAISection -- object-registry factory for cAISection (PS2 cRegisterAISection, AI System.cpp).
 // Anchored 2026-08-05 by the Tier B sweep: PC 0x004b6d20, PS2 0x002c59a0.
 // Base proved by the initialiser at 0x004b6d00: string 0x0054a264 ("cAISection"), global 0x00679c08,
@@ -401,9 +402,9 @@ struct cKillBox : cObject {
     // the SIBLING class cKillSphereSupervisor (0x004b55c0), which keeps it.
     int  PointInBox(const Vector &pos);     // 0x004b53a0  |dx|<+0x70 && |dy|<+0x74 && |dz|<+0x78
 };
-typedef char _chk_cKillBox_size[(sizeof(cKillBox) == 0x84) ? 1 : -1];
-typedef char _chk_cKillSphere_rsq[(offsetof(cKillSphere, m_radiusSq) == 0x68) ? 1 : -1];
-typedef char _chk_cKillSphereSupervisor_size[(sizeof(cKillSphereSupervisor) == 0x258) ? 1 : -1];
+LR2_CHECK(sizeof(cKillBox) == 0x84);
+LR2_CHECK(offsetof(cKillSphere, m_radiusSq) == 0x68);
+LR2_CHECK(sizeof(cKillSphereSupervisor) == 0x258);
 
 // Compiler-emitted vtables of this TU: address claims only (reloc_target_check maps ??_7Cls@@6B@ to them);
 // no code reads them.

@@ -1,5 +1,6 @@
 #ifndef LR2_SCSPHERE_H
 #define LR2_SCSPHERE_H
+#include "LayoutCheck.h"
 
 // scSphere -- {Vector centre @+0x00; float radius @+0x0c}, 0x14 bytes. Oracle-attested as a TYPE (LR2.MAP:
 // scOBox::GetBoundingSphere(scSphere&) const, scTerrain::Intersect(const scSphere&), scMesh::Intersect(
@@ -31,6 +32,6 @@ struct scSphere {
     int RayIntersect(const Vector &origin, const Vector &direction, struct cCollisionInfo &contact); // 0x00509760
     float FindCollisionDepth(const Vector &point, const Vector &normal) const; // PC 0x00509920, PAL 0x0022a750
 };
-typedef char _chk_scSphere_size[(sizeof(scSphere) == 0x14) ? 1 : -1];
+LR2_CHECK(sizeof(scSphere) == 0x14);
 
 #endif // LR2_SCSPHERE_H

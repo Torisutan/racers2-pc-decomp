@@ -1,5 +1,6 @@
 #ifndef LR2_NETWORKHELPER_H
 #define LR2_NETWORKHELPER_H
+#include "LayoutCheck.h"
 
 // Network Helper.cpp -- cKeyboardBuffer, cChatHandler, cPacketTracker (PS2 oracle: Network Helper.cpp,
 // 0x305e00-0x306460). PROMOTED to a header 27.11.2026 (was .cpp-local in src/network/NetworkHelper.cpp) so
@@ -53,8 +54,8 @@ struct cPacketTracker {
     void UpdateTrackers();        // 0x00495390 (PS2 0x003063c0)
 };
 
-typedef char lr2_assert_cKeyboardBuffer_size[sizeof(cKeyboardBuffer) == 0x8c ? 1 : -1];
-typedef char lr2_assert_cChatHandler_size[sizeof(cChatHandler) == 0x2d8 ? 1 : -1];
-typedef char lr2_assert_cPacketTracker_size[sizeof(cPacketTracker) == 0x280 ? 1 : -1];
+LR2_CHECK(sizeof(cKeyboardBuffer) == 0x8c);
+LR2_CHECK(sizeof(cChatHandler) == 0x2d8);
+LR2_CHECK(sizeof(cPacketTracker) == 0x280);
 
 #endif // LR2_NETWORKHELPER_H

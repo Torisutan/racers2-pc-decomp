@@ -1,5 +1,6 @@
 #ifndef LR2_SECONDARIESBACKGROUND_H
 #define LR2_SECONDARIESBACKGROUND_H
+#include "LayoutCheck.h"
 
 // Secondaries Background.cpp — cSecondaryBackGroundManager (the front-end background-scene manager). PS2
 // oracle: Secondaries Background.cpp / cSecondaryBackGroundManager (LR2.MAP). PC Initialise @0x004267e0.
@@ -43,6 +44,6 @@ struct cSecondaryBackGroundManager {
 // Seconds a change of background takes. Name [inferred].
 extern const float BackGroundFadeTime;   // 0x005304bc
 
-typedef char cSecondaryBackGroundManager_size_is_0x3c[(sizeof(cSecondaryBackGroundManager) == 0x3c) ? 1 : -1];
+LR2_CHECK(sizeof(cSecondaryBackGroundManager) == 0x3c);
 
 #endif // LR2_SECONDARIESBACKGROUND_H

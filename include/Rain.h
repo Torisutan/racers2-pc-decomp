@@ -1,5 +1,6 @@
 #ifndef RAIN_H
 #define RAIN_H
+#include "LayoutCheck.h"
 
 #include "Object.h"
 #include "ScratchName.h"
@@ -91,10 +92,10 @@ struct cWorldRainManager : cObject {
     virtual void Render();            // Render, folded at 0x0046ead0
 };
 
-typedef char sInitRain_size[(sizeof(sInitRain) == 0x38) ? 1 : -1];
-typedef char cScreenRain_size[(sizeof(cScreenRain) == 0x1c) ? 1 : -1];
-typedef char cWorldRain_size[(sizeof(cWorldRain) == 0x40c) ? 1 : -1];
-typedef char cWorldRainManager_size[(sizeof(cWorldRainManager) == 0xa4) ? 1 : -1];
+LR2_CHECK(sizeof(sInitRain) == 0x38);
+LR2_CHECK(sizeof(cScreenRain) == 0x1c);
+LR2_CHECK(sizeof(cWorldRain) == 0x40c);
+LR2_CHECK(sizeof(cWorldRainManager) == 0xa4);
 
 struct cRegisterWorldRain : cClassRegistration {
     cRegisterWorldRain();

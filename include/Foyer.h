@@ -70,6 +70,9 @@ struct cFoyerHotSpot : cPositionalObj {
     void InitialiseObject();                            // 0x0043c2f0 (body in Hotspots.cpp)
     void ShutDownObject();                              // 0x0043c310
     int  CheckObjectActivation(const Vector &p) const;  // 0x0043c330
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    int  ReInitialisable();                        // PS2 0x00296490
+    int  GetObjectSize();                          // PS2 0x002964a0
 };
 
 // cFoyerStartPos — a foyer start-position marker, 0x78. Chain ATTESTED (discovery docs/ai/discovery/Foyer.md):
@@ -141,6 +144,9 @@ struct cFoyerManager : cObject {
 
 public:
     virtual int UpdateObject(float dt);        // 0x0043a480 (PS2 0x00294d90)
+    virtual ~cFoyerManager();                  // 0x0043a3b0 (PS2 0x00294c30)
+    void InitialiseObject();                   // 0x0043a3c0 (PS2 0x00294c90)
+    int  GetObjectSize();                      // 0x004954a0, folded (PS2 0x00296070) -- returns 0x15c
     void GoToWorld(int world);                 // 0x0043aac0
     void GoToRace(int race);                   // 0x0043aaf0
     void GoToBonus(int world, int bonus);      // 0x0043ab40

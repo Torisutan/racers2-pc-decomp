@@ -1,5 +1,6 @@
 #ifndef LR2_LEGOBERGRACER_H
 #define LR2_LEGOBERGRACER_H
+#include "LayoutCheck.h"
 
 #include "LegoRacer.h"   // cLegoRacer spine -- the real base ShutDownObject (0x00448f40)
 #include "WalkerSkeleton.h"   // cWalkerSkeleton -- cBergSkeleton's base (ctor 0x00452460)
@@ -96,8 +97,8 @@ struct cBergSkeleton : cWalkerSkeleton {
     cLegoBergRacer *m_racer;   // +0x39c  back-link set by cLegoBergRacer::InitialiseObject; read by
                                //         SpecialCameraControl
 };
-typedef char _chk_cBergSkeleton_size[(sizeof(cBergSkeleton) == 0x3a0) ? 1 : -1];
-typedef char _chk_cLegoBergRacer_skel[(offsetof(cLegoBergRacer, m_skeleton) == 0x1f4) ? 1 : -1];
-typedef char _chk_cLegoBergRacer_run[(offsetof(cLegoBergRacer, m_runBlend) == 0x224) ? 1 : -1];
+LR2_CHECK(sizeof(cBergSkeleton) == 0x3a0);
+LR2_CHECK(offsetof(cLegoBergRacer, m_skeleton) == 0x1f4);
+LR2_CHECK(offsetof(cLegoBergRacer, m_runBlend) == 0x224);
 
 #endif // LR2_LEGOBERGRACER_H

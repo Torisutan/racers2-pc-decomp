@@ -1,5 +1,6 @@
 #ifndef LR2_CINEMATICDIRECTOR_H
 #define LR2_CINEMATICDIRECTOR_H
+#include "LayoutCheck.h"
 
 // cCinematicDirector — the in-race cinematic-camera director (Meyers singleton). PS2 oracle:
 // CinematicDirector.cpp (Instance/Delete/~/SetViewportState/...). SPINE HEADER: was defined identically
@@ -32,12 +33,14 @@ struct cCinematicDirector : cObject {
     // 0x0045bcf0 (slot 6; PS2 UpdateObject__18cCinematicDirectorFf 0x279480) -- tick every viewport record
     // in the sub-object's stride-0x100 array (count @sub+0x404); returns 1 if any record was live.
     int  UpdateObject(float dt);
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    int  ReInitialisable();                        // PS2 0x00279d70
 };
 
 
 extern cCinematicDirector *g_cinematicDirector;     // 0x0056f988 (the singleton)
-typedef char _chk_cCinDir_imp[((unsigned)&((cCinematicDirector *)0)->m_imp == 0x58) ? 1 : -1];
-typedef char _chk_cCinDir_size[(sizeof(cCinematicDirector) == 0x5c) ? 1 : -1];
+LR2_CHECK((unsigned)&((cCinematicDirector *)0)->m_imp == 0x58);
+LR2_CHECK(sizeof(cCinematicDirector) == 0x5c);
 
 struct cCinematicGameInterface;   // CinematicGameInterface.h
 // The cached m_imp->m_gameInterface (PS2: a gp-relative .sbss word set by InitialiseObject; no symbol name read yet,

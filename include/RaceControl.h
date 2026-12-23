@@ -3,6 +3,7 @@
 
 #ifndef RACECONTROL_H
 #define RACECONTROL_H
+#include "LayoutCheck.h"
 
 #include "Object.h"   // cObject spine -- the real base methods (InitialiseObject 0x004a2f10 / ShutDownObject 0x004a2fe0)
 
@@ -80,6 +81,6 @@ struct cRaceManager : cObject {
     cEventList *GetEndOfRaceScript(int won);      // 0x0040e9c0 (PS2 0x2b2f90)
     int PriorToUpdatingCarUpgradeStatusDecideWhetherOrNotToPlayEndOfRaceScripts();  // 0x0040ea20 (PS2 0x2b3050)
 };
-typedef char cRaceManager_size_is_0x7c[(sizeof(cRaceManager) == 0x7c) ? 1 : -1];
+LR2_CHECK(sizeof(cRaceManager) == 0x7c);
 
 #endif // RACECONTROL_H

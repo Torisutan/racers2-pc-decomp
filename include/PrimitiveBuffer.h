@@ -1,5 +1,6 @@
 #ifndef LR2_PRIMITIVEBUFFER_H
 #define LR2_PRIMITIVEBUFFER_H
+#include "LayoutCheck.h"
 
 #include "FMemcpy.h"
 #include "MemorySystem.h"
@@ -131,7 +132,7 @@ struct cPS2PrimitiveBuffer : cPrimitiveBuffer {
     unsigned int m_unknown6 : 1;
 };
 
-typedef char PrimitiveBufferSizeCheck[(sizeof(cPrimitiveBuffer) == 0x18) ? 1 : -1];
-typedef char PS2PrimitiveBufferSizeCheck[(sizeof(cPS2PrimitiveBuffer) == 0x30) ? 1 : -1];
+LR2_CHECK(sizeof(cPrimitiveBuffer) == 0x18);
+LR2_CHECK(sizeof(cPS2PrimitiveBuffer) == 0x30);
 
 #endif

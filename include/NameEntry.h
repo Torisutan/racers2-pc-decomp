@@ -1,5 +1,6 @@
 #ifndef LR2_NAMEENTRY_H
 #define LR2_NAMEENTRY_H
+#include "LayoutCheck.h"
 
 // Name Entry.cpp — cNameEntry: the on-screen name-entry widget (a cMenuItem subclass with a character
 // grid + cursor/selection state). PS2 oracle: Name Entry.cpp. PC cluster ~0x004243b0-0x00425560.
@@ -50,6 +51,6 @@ struct cNameEntry : cMenuItem {
     int          m_mouseCol;            // +0x1f4
     int          m_1f8;                 // +0x1f8 ctor -1
 };
-typedef char _chk_cNameEntry_grid[((unsigned)&((cNameEntry *)0)->m_grid == 0x104 && (unsigned)&((cNameEntry *)0)->m_chars == 0xa0 && (unsigned)&((cNameEntry *)0)->m_1f8 == 0x1f8) ? 1 : -1];
+LR2_CHECK((unsigned)&((cNameEntry *)0)->m_grid == 0x104 && (unsigned)&((cNameEntry *)0)->m_chars == 0xa0 && (unsigned)&((cNameEntry *)0)->m_1f8 == 0x1f8);
 
 #endif // LR2_NAMEENTRY_H

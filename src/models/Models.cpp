@@ -502,7 +502,7 @@ struct sModelBitmapRecord {
     int mapType;       // +0x100
     int sourceIndex;   // +0x104; self-index means this record owns the texture load
 };
-typedef char _chk_sModelBitmapRecord_size[(sizeof(sModelBitmapRecord) == 0x108) ? 1 : -1];
+LR2_CHECK(sizeof(sModelBitmapRecord) == 0x108);
 
 // cBoundingBox::CalculateCircular 0x004a8ed0 is a header inline (RenderObject.h).
 

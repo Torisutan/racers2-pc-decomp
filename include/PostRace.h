@@ -1,5 +1,6 @@
 #ifndef LR2_POSTRACE_H
 #define LR2_POSTRACE_H
+#include "LayoutCheck.h"
 
 // Post Race.cpp -- cPostRaceInfo : cMenuItem, the post-race results widget (PS2 methods @0x00355d10..
 // 0x00356160: ctor, Initialise, ShutDown, Begin(int,const sPoint&), End, SetClipWindow, FindMenuItemBounds).
@@ -19,6 +20,6 @@ struct cPostRaceInfo : cMenuItem {
 };
 
 // Attested size: `push 0x60; call operator new` in cMenuManager::CreateUbiquitousMenuItems 0x0041c750.
-typedef char _chk_postraceinfo_size[(sizeof(cPostRaceInfo) == 0x60) ? 1 : -1];
+LR2_CHECK(sizeof(cPostRaceInfo) == 0x60);
 
 #endif // LR2_POSTRACE_H

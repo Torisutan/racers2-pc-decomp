@@ -1,5 +1,6 @@
 #ifndef LR2_LASER_H
 #define LR2_LASER_H
+#include "LayoutCheck.h"
 
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 
@@ -34,7 +35,7 @@ struct cQuadRing {
     // after SetAlpha in the same cluster is what places it on cQuadRing.
     void Render();                    // 0x004787e0 (PS2 0x0035c7f0; ORACLE-NAMED t1078)
 };
-typedef char _chk_quadring[(sizeof(cQuadRing) == 0x384) ? 1 : -1];   // cLaserEffect::Render stride
+LR2_CHECK(sizeof(cQuadRing) == 0x384);   // cLaserEffect::Render stride
 
 void operator delete(void *p);        // 0x004a41b0 (engine op delete, __cdecl)
 
@@ -63,7 +64,7 @@ struct sInitLaser : sInitCObject {
     float  m_radius;         // +0x70
     float  m_twist;          // +0x74
 };
-typedef char _chk_initlaser_size[(sizeof(sInitLaser) == 0x78) ? 1 : -1];
+LR2_CHECK(sizeof(sInitLaser) == 0x78);
 
 struct cLaserEffect : cObject {
     // 0x00478110 (PS2 __ct__12cLaserEffectFP10sInitLaser @0x35bd40) -- eObjType(9) base ctor, then copy the
@@ -93,7 +94,7 @@ struct cLaserEffect : cObject {
     cQuadRing    *m_rings;               // +0xc0  new cQuadRing[m_numRings]
     float         m_time;                // +0xc4  effect clock
 };
-typedef char _chk_laser_size[(sizeof(cLaserEffect) == 0xc8) ? 1 : -1];
+LR2_CHECK(sizeof(cLaserEffect) == 0xc8);
 
 // cRegisterLaser -- the object-registry factory for cLaserEffect. **MOVED HERE 2026-08-01 FROM
 // include/Lighting.h, WHERE IT WAS MIS-ATTRIBUTED AS `cRegisterLightSpot`.** LR2.MAP settles it three ways:

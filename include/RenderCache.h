@@ -1,5 +1,6 @@
 #ifndef LR2_RENDERCACHE_H
 #define LR2_RENDERCACHE_H
+#include "LayoutCheck.h"
 
 #include "RenderEnums.h"
 
@@ -52,7 +53,7 @@ struct cShadowRenderCache : cRenderCache {
     virtual void Render();                            // PC 0x4bd900
 };
 
-typedef char RenderCacheSizeCheck[(sizeof(cRenderCache) == 0x28) ? 1 : -1];
-typedef char RenderCacheItemSizeCheck[(sizeof(cRenderLink) == 0x10) ? 1 : -1];
+LR2_CHECK(sizeof(cRenderCache) == 0x28);
+LR2_CHECK(sizeof(cRenderLink) == 0x10);
 
 #endif

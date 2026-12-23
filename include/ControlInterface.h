@@ -1,5 +1,6 @@
 #ifndef LR2_CONTROLINTERFACE_H
 #define LR2_CONTROLINTERFACE_H
+#include "LayoutCheck.h"
 
 // Control Generic.cpp — cControlInterface, the polymorphic input/controller manager singleton
 // (@0x0054a330). PS2 oracle: cControlInterface (Control Interface.cpp ctor + Control Generic.cpp
@@ -155,7 +156,7 @@ struct cPS2ControlInterface : public cControlInterface {
     void        *m_pollMutex;    // +0xd8 [inferred] the poll mutex (HANDLE)
     int          fieldDC;        // +0xdc  not touched by any known body
 };
-typedef char cPS2ControlInterface_size[(sizeof(cPS2ControlInterface) == 0xe0) ? 1 : -1];   // the next object is 0x00679e28
+LR2_CHECK(sizeof(cPS2ControlInterface) == 0xe0);   // the next object is 0x00679e28
 
 extern cPS2ControlInterface ControlInterface;   // 0x00679d48 [inferred name]
 

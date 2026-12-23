@@ -3,6 +3,7 @@
 
 #ifndef WEAPONOILSLICK_H
 #define WEAPONOILSLICK_H
+#include "LayoutCheck.h"
 
 #include "Renderer.h"   // cRenderer spine + the attested singleton gpRenderer (0x00549dfc)
 
@@ -70,6 +71,6 @@ struct cWeaponOilslick : cLegoWeapon {
     void ShutDownObject();          // 0x00485f90
     void Render();                  // 0x00488d60 -- enqueue the slick decal when it is in the live state
 };
-typedef char _chk_cWeaponOilslick_size[(sizeof(cWeaponOilslick) == 0x220) ? 1 : -1];
+LR2_CHECK(sizeof(cWeaponOilslick) == 0x220);
 
 #endif // WEAPONOILSLICK_H

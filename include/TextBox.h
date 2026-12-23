@@ -1,5 +1,6 @@
 #ifndef LR2_TEXTBOX_H
 #define LR2_TEXTBOX_H
+#include "LayoutCheck.h"
 
 #include "Object.h"   // cObject spine -- the real base methods (InitialiseObject 0x004a2f10 / ShutDownObject 0x004a2fe0)
 
@@ -147,7 +148,7 @@ struct cTextBox : cObject {
     void  ShutDownObject();                           // 0x00437a50  free the text strings + overlays, then base shutdown
 };
 
-typedef char cTextBox_size_is_0x18e0[(sizeof(cTextBox) == 0x18e0) ? 1 : -1];
-typedef char cTextBoxManager_size_is_0x5c[(sizeof(cTextBoxManager) == 0x5c) ? 1 : -1];
+LR2_CHECK(sizeof(cTextBox) == 0x18e0);
+LR2_CHECK(sizeof(cTextBoxManager) == 0x5c);
 
 #endif // LR2_TEXTBOX_H

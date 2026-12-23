@@ -1,5 +1,6 @@
 #ifndef LR2_RENDEROBJECT_H
 #define LR2_RENDEROBJECT_H
+#include "LayoutCheck.h"
 
 // Render Object.cpp — cRenderObject, a shared renderable-instance helper (0xe4 bytes, vtable
 // 0x00530f98). Created by many owners (e.g. cGoldenBrick::InitialiseObject, terrain generic),
@@ -113,8 +114,10 @@ struct cRenderObject {
     // Declared-only and non-virtual, so it adds no data member and no vtable slot.
     void  RenderShadow();                             // 0x004a9cb0 (PS2 RenderShadow__13cRenderObjectFv)
     void *ScalarDeletingDtor(char flags);             // 0x0043b8a0  ??_G scalar deleting dtor
+    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
+    void SetDistanceScalar(float a, float b);      // PS2 0x0020da60
 };
-typedef char _chk_renderobject_size[(sizeof(cRenderObject) == 0xe4) ? 1 : -1];
+LR2_CHECK(sizeof(cRenderObject) == 0xe4);
 
 // cBoundingBox (0x74; PS2 Initialise: 8 corner Vectors, an int = 1 @+0x60, the centre @+0x64 computed as
 // the mid-point of corners 1 and 6, a float @+0x70; then CalculateCircular__12cBoundingBoxFv).
@@ -126,7 +129,7 @@ struct cBoundingBox {
     cBoundingBox() : m_unk60(1), m_unk70(0.0f) {} // PC/PAL cModel::operator= inlines this
     void CalculateCircular(); // PC 0x004a8ed0, PAL Models.cpp 0x0020be90
 };
-typedef char _chk_bbox_size[(sizeof(cBoundingBox) == 0x74) ? 1 : -1];
+LR2_CHECK(sizeof(cBoundingBox) == 0x74);
 
 // A header inline: LR2.MAP lists it as multidef (Models.cpp, Render Object.cpp), and the PC cRenderObject::SetPosition
 // 0x004a9d90 and SetOrientation 0x004a9ff0 expand it.

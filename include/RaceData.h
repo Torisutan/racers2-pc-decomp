@@ -1,5 +1,6 @@
 #ifndef LR2_RACEDATA_H
 #define LR2_RACEDATA_H
+#include "LayoutCheck.h"
 
 // sRaceData -- the race/session block `gpRaceData` points at. CANONICAL HOME (03.12.2026 foundation pass).
 //
@@ -58,7 +59,7 @@ struct sBrickCreationWrapper {
     sBrickCreationBrick m_bricks[36];   // +0x24..+0x2f3
 };
 typedef sBrickCreationWrapper sCarCreationData;
-typedef char _chk_sCarCreationData_size[(sizeof(sCarCreationData) == 0x2f4) ? 1 : -1];
+LR2_CHECK(sizeof(sCarCreationData) == 0x2f4);
 
 // One per-player record: 8 of them, stride 0x344, base +0x4c (P: InitialiseInitRaceData loop, 8 x 0x344).
 // Defaults listed are InitialiseInitRaceData's.
@@ -81,7 +82,7 @@ struct sRacePlayerRecord {
     int              m_characterId;      // +0x334  P: = 1
     float            m_upgrades[3];      // +0x338  P: SetRaceData <- cCarUpgradeAwards::GetUpgradeValue(type 0/1/2)
 };
-typedef char _chk_sRacePlayerRecord_size[(sizeof(sRacePlayerRecord) == 0x344) ? 1 : -1];
+LR2_CHECK(sizeof(sRacePlayerRecord) == 0x344);
 
 struct sRaceData {
     int               m_mode;            // +0x0000  P: Init 0; SetRaceData: 1 = two-player split screen
@@ -109,10 +110,10 @@ struct sRaceData {
     int               m_leagueTrack[10]; // +0x1aa0  C: per-entry track id, 1-based
     int               m_leagueLaps[10];  // +0x1ac8  P: SetRaceData mode 2 lap count
 };
-typedef char _chk_sRaceData_size[(sizeof(sRaceData) == 0x1af0) ? 1 : -1];
-typedef char _chk_sRaceData_players[((unsigned)&((sRaceData *)0)->m_players == 0x4c) ? 1 : -1];
-typedef char _chk_sRaceData_league[((unsigned)&((sRaceData *)0)->m_numLeagueRaces == 0x1a6c) ? 1 : -1];
-typedef char _chk_sRaceRecord_wheel[((unsigned)&((sRacePlayerRecord *)0)->m_wheelData == 0x320) ? 1 : -1];
+LR2_CHECK(sizeof(sRaceData) == 0x1af0);
+LR2_CHECK((unsigned)&((sRaceData *)0)->m_players == 0x4c);
+LR2_CHECK((unsigned)&((sRaceData *)0)->m_numLeagueRaces == 0x1a6c);
+LR2_CHECK((unsigned)&((sRacePlayerRecord *)0)->m_wheelData == 0x320);
 
 // The attested pointer. ONE declaration tree-wide (per-TU `extern char *gpRaceData` redeclarations retired).
 extern sRaceData *gpRaceData;   // 0x0053e3c0  [name attested: LR2.MAP .sdata 003A16E8, Game Control.cpp]

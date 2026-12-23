@@ -27,17 +27,17 @@ Byte-identical: **85.4 %** of game functions `##########################....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,163 (85.4 %) | 789,003 (74.5 %) |
+| Byte-identical with the original | 6,164 (85.4 %) | 789,700 (74.5 %) |
 | Reimplemented, accepted near-match | 62 | 58,958 |
-| Written, not yet byte-identical | 91 | 109,916 |
-| Not yet written | 899 | 101,651 |
+| Written, not yet byte-identical | 92 | 112,505 |
+| Not yet written | 897 | 98,365 |
 | **Game code total** | **7,215** | **1,059,528** |
 
 Excluded from the totals: 23 statically linked library functions (163,991 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,430
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -154,7 +154,7 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 | `src/foyer/Foyer.cpp` | 43/43 | 100.0 % |
 | `src/foyer/FoyerCtor.cpp` | 7/7 | 100.0 % |
 | `src/foyer/Hotspots.cpp` | 8/8 | 100.0 % |
-| `src/gamecontrol/GameControl.cpp` | 61/61 | 100.0 % |
+| `src/gamecontrol/GameControl.cpp` | 63/63 | 100.0 % |
 | `src/gamedata/CarLockData.cpp` | 40/40 | 100.0 % |
 | `src/gamedata/GameData.cpp` | 5/5 | 100.0 % |
 | `src/genmobile/GenMobile.cpp` | 21/21 | 100.0 % |
@@ -216,7 +216,7 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 | `src/object/ObjectRendering.cpp` | 8/11 | 33.3 % |
 | `src/object/TimeController.cpp` | 2/2 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 57/58 | 83.4 % |
-| `src/overlaytextures/OverlayTextures.cpp` | 36/36 | 100.0 % |
+| `src/overlaytextures/OverlayTextures.cpp` | 35/36 | 80.7 % |
 | `src/parser/AsciiParser.cpp` | 8/8 | 100.0 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 13/13 | 100.0 % |
 | `src/parser/ScriptParsing.cpp` | 35/35 | 100.0 % |

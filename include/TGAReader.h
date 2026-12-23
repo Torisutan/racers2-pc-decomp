@@ -5,6 +5,7 @@
 
 #ifndef LR2_TGAREADER_H
 #define LR2_TGAREADER_H
+#include "LayoutCheck.h"
 
 #include "BGRA.h"
 
@@ -114,7 +115,7 @@ struct sTGAHeader {
     unsigned char  bitsPerPixel;         // +0x10
     unsigned char  descriptor;           // +0x11
 };
-typedef char _chk_sTGAHeader_size[(sizeof(sTGAHeader) == 18) ? 1 : -1];
+LR2_CHECK(sizeof(sTGAHeader) == 18);
 
 struct cTGABitmap : cBitmap {
     cTGABitmap() {}         // header inline (LR2.MAP __ct__10cTGABitmapFv, multidef)

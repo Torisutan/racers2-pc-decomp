@@ -1,5 +1,6 @@
 #ifndef LR2_SCRIPTEDEVENTS_H
 #define LR2_SCRIPTEDEVENTS_H
+#include "LayoutCheck.h"
 
 #include "Maths.h"   // Vector in sInitCinematicEvent
 #include "String24.h" // cTextBoxEvent::m_text
@@ -285,8 +286,8 @@ struct cCinematicEvent : cScriptedEvent {
     int  MakePath(void *obj);       // 0x004807d0 (PS2 MakePath__15cCinematicEventFP7cObject)
     int  MakePhysics(cObject *obj);  // 0x004806f0 (PS2 MakePhysics__15cCinematicEventFP7cObject)
 };
-typedef char _chk_cCinematicEvent_shot[((unsigned)&((cCinematicEvent *)0)->m_shot == 0x10) ? 1 : -1];
-typedef char _chk_cCinematicEvent_owns[((unsigned)&((cCinematicEvent *)0)->m_ownsTarget == 0x78) ? 1 : -1];
+LR2_CHECK((unsigned)&((cCinematicEvent *)0)->m_shot == 0x10);
+LR2_CHECK((unsigned)&((cCinematicEvent *)0)->m_ownsTarget == 0x78);
 
 // Owned plain buffer deleted by cCinematicEvent::Shutdown [inferred type — only its deletion is observed].
 // A user-declared (empty) dtor is what makes VC6 keep `delete`'s own null-check instead of folding it into

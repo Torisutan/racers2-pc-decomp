@@ -7,6 +7,7 @@
 
 #ifndef FLAMETRAIL_H
 #define FLAMETRAIL_H
+#include "LayoutCheck.h"
 
 // A single flame-trail record (0x220 bytes); the base ctor buffer-inits each via FUN_00401020(rec,0x20,0x10,desc).
 #include "Maths.h"   // Vector -- IsFlameVertical takes one BY VALUE, so a fwd-decl will not do
@@ -36,7 +37,7 @@ struct sFlameTrail {
     sFlameTrail     *m_prev;            // +0x218
     sFlameTrail     *m_next;            // +0x21c the trail that continues this one (StartANewTrail: prev->m_next = new) [inferred]
 };
-typedef char _chk_sFlameTrail_size[(sizeof(sFlameTrail) == 0x220) ? 1 : -1];
+LR2_CHECK(sizeof(sFlameTrail) == 0x220);
 
 // sRenderContext — the render context/viewport hanging off cRenderer+0x7c. Render dispatches the trail batch
 // through vtable slot 0; the last arg is a fold mask built from the context's +0x14/+0x1c fields.

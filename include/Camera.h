@@ -1,5 +1,6 @@
 #ifndef LR2_CAMERA_H
 #define LR2_CAMERA_H
+#include "LayoutCheck.h"
 
 #include "Object.h"   // cObject spine -- the real base methods (InitialiseObject 0x004a2f10 / ShutDownObject 0x004a2fe0)
 #include "MobilePhysics.h"   // cMobilePhysics -- the ATTESTED secondary MI base @+0x58 (the `88` in @88@)
@@ -197,15 +198,15 @@ struct cCamera : cObject, cMobilePhysics {
     int      _unk34c;                          // +0x34c
     // [names inferred from use; offsets from Camera.cpp / Secondaries.cpp / CinematicOperator.cpp bodies]
 };
-typedef char _chk_cCamera_target[((unsigned)&((cCamera *)0)->m_target == 0x180) ? 1 : -1];
-typedef char _chk_cCamera_fov[((unsigned)&((cCamera *)0)->m_fov == 0x1a4) ? 1 : -1];
-typedef char _chk_cCamera_eye[((unsigned)&((cCamera *)0)->m_eyeQuat == 0x194) ? 1 : -1];
-typedef char _chk_cCamera_rect[((unsigned)&((cCamera *)0)->m_viewRect == 0x1b0) ? 1 : -1];
-typedef char _chk_cCamera_vp[((unsigned)&((cCamera *)0)->m_viewport == 0x1c4) ? 1 : -1];
-typedef char _chk_cCamera_fwd[((unsigned)&((cCamera *)0)->m_forward == 0x308) ? 1 : -1];
-typedef char _chk_cCamera_vel[((unsigned)&((cCamera *)0)->m_velSuppress == 0x348) ? 1 : -1];
-typedef char _chk_cCamera_size[(sizeof(cCamera) == 0x350) ? 1 : -1];   // GetObjectSize 0x004ba100 = 0x350
-typedef char _chk_sInitCamera_size[(sizeof(sInitCamera) == 0x68) ? 1 : -1];
+LR2_CHECK((unsigned)&((cCamera *)0)->m_target == 0x180);
+LR2_CHECK((unsigned)&((cCamera *)0)->m_fov == 0x1a4);
+LR2_CHECK((unsigned)&((cCamera *)0)->m_eyeQuat == 0x194);
+LR2_CHECK((unsigned)&((cCamera *)0)->m_viewRect == 0x1b0);
+LR2_CHECK((unsigned)&((cCamera *)0)->m_viewport == 0x1c4);
+LR2_CHECK((unsigned)&((cCamera *)0)->m_forward == 0x308);
+LR2_CHECK((unsigned)&((cCamera *)0)->m_velSuppress == 0x348);
+LR2_CHECK(sizeof(cCamera) == 0x350);   // GetObjectSize 0x004ba100 = 0x350
+LR2_CHECK(sizeof(sInitCamera) == 0x68);
 
 // cRegisterCamera -- the object-registry factory for cCamera (PS2 cRegisterCamera, Camera.cpp; vtable PC
 // 0x00535ff0 = PS2 0x0039ab40, sib #4126). File-scope instance RegisterCamera 0x00679e98 (PS2 .bss

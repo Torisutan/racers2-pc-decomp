@@ -1,5 +1,6 @@
 #ifndef LR2_PARTICLES_H
 #define LR2_PARTICLES_H
+#include "LayoutCheck.h"
 
 // Particles.cpp — cParticleManager (a cObject subclass) owning a particle pool as two intrusive
 // doubly-linked lists (active + free) plus a small registered-renderer array. PS2 oracle:
@@ -74,9 +75,9 @@ struct cParticle {
     // [inferred] cEffectDustPuffs::MakeDustParticle 0x00470b19; the PS2 copies the colour once more, as for a by-value argument.
     void SetColour(cBGRA colour) { m_colour = colour; }
 };
-typedef char _chk_cParticle_user58[(sizeof(Vector) == 0xc && (unsigned)&((cParticle *)0)->m_user58 == 0x58) ? 1 : -1];
-typedef char _chk_cParticle_size[(sizeof(cParticle) == 0x68) ? 1 : -1];
-typedef char _chk_cParticle_fade[((unsigned)&((cParticle *)0)->m_fade == 0x50 && (unsigned)&((cParticle *)0)->m_mode == 0x48) ? 1 : -1];
+LR2_CHECK(sizeof(Vector) == 0xc && (unsigned)&((cParticle *)0)->m_user58 == 0x58);
+LR2_CHECK(sizeof(cParticle) == 0x68);
+LR2_CHECK((unsigned)&((cParticle *)0)->m_fade == 0x50 && (unsigned)&((cParticle *)0)->m_mode == 0x48);
 
 #include "Object.h"   // cObject base (sizeof 0x58)
 

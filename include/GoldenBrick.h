@@ -3,6 +3,7 @@
 
 #ifndef GOLDENBRICK_H
 #define GOLDENBRICK_H
+#include "LayoutCheck.h"
 
 #include "RenderObject.h"    // cRenderObject
 #include "LegoBricks.h"   // cGeneralStatic spine -- the real base teardown (PC 0x004bcef0, PS2 0x00303170)
@@ -72,7 +73,7 @@ struct cGoldenBrick : cGeneralStatic {
 };
 
 // Layout assertion: the real base plus the own-field span must reproduce GetObjectSize's 0x128 exactly.
-typedef char _chk_cGoldenBrick_size[(sizeof(cGoldenBrick) == 0x128) ? 1 : -1];
+LR2_CHECK(sizeof(cGoldenBrick) == 0x128);
 
 // cRegisterGoldenBrick — the object-registry factory for cGoldenBrick (PS2 cRegisterGoldenBrick, Golden Brick.cpp).
 struct cRegisterGoldenBrick : cClassRegistration {

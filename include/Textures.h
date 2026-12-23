@@ -1,5 +1,6 @@
 #ifndef LR2_TEXTURES_H
 #define LR2_TEXTURES_H
+#include "LayoutCheck.h"
 
 #include "Lighting.h"
 #include "Renderer.h"
@@ -56,7 +57,7 @@ struct cMultiFrameTexture : cBaseTexture {
     int Initialise(const char *name);                  // 0x004c0070
     int Load();                                       // 0x004c00c0
 };
-typedef char _chk_cMultiFrameTexture_size[(sizeof(cMultiFrameTexture) == 0x194) ? 1 : -1];   // table stride
+LR2_CHECK(sizeof(cMultiFrameTexture) == 0x194);   // table stride
 
 // cMaterialProps — a material's properties record: the 0x4c-byte prop block, the name @+0x4c
 // (confirmed by cRenderer::GetMaterial/operator== strcmp'ing +0x4c), then one more dword at +0x54.

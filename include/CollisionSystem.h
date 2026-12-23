@@ -1,5 +1,6 @@
 #ifndef LR2_COLLISIONSYSTEM_H
 #define LR2_COLLISIONSYSTEM_H
+#include "LayoutCheck.h"
 
 // scInterface Implementation.cpp — the collision-system facade (ciCollisionSystem). PS2 oracle:
 // scInterface Implementation.cpp (ciCollisionSystem @ PS2 0x00228200..0x00228900). PC cluster
@@ -180,8 +181,8 @@ struct scCollisionManager {
 };
 
 extern scCollisionManager *pCollisionManager; // 0x00679e30, PAL pCollisionManager at 0x003a2928
-typedef char scCollisionInfo_size[(sizeof(cCollisionInfo) == 0x4c) ? 1 : -1];
-typedef char scCollisionManager_size[(sizeof(scCollisionManager) == 0x4c70) ? 1 : -1];
+LR2_CHECK(sizeof(cCollisionInfo) == 0x4c);
+LR2_CHECK(sizeof(scCollisionManager) == 0x4c70);
 
 // scBoundingVolume -- NAME PS2-attested (scBoundingVolume::scBoundingVolume(const Vector&,const Vector&),
 // scInterface Implementation.cpp; the PC build inlines it). 7 dwords at cCollisionShell+0x1c. Field
@@ -406,12 +407,12 @@ struct cCollisionShell {
 };
 
 // Layout guards (negative array size = VC6 static assert; emit no code).
-typedef char _chk_scPhysics[(sizeof(scPhysics) == 0x30) ? 1 : -1];
-typedef char _chk_scBV[(sizeof(scBoundingVolume) == 0x1c) ? 1 : -1];
-typedef char _chk_scShape[(sizeof(scShape) == 0x18) ? 1 : -1];
-typedef char _chk_scChilds[(sizeof(scChilds) == 0x14) ? 1 : -1];
-typedef char _chk_cCollisionShell[(sizeof(cCollisionShell) == 0x50) ? 1 : -1];
-typedef char _chk_cCollisionObject[(sizeof(cCollisionObject) == 0x98) ? 1 : -1];
+LR2_CHECK(sizeof(scPhysics) == 0x30);
+LR2_CHECK(sizeof(scBoundingVolume) == 0x1c);
+LR2_CHECK(sizeof(scShape) == 0x18);
+LR2_CHECK(sizeof(scChilds) == 0x14);
+LR2_CHECK(sizeof(cCollisionShell) == 0x50);
+LR2_CHECK(sizeof(cCollisionObject) == 0x98);
 
 inline float cCollisionObject::GetRadius() { return m_shell->m_bound.radius; }
 

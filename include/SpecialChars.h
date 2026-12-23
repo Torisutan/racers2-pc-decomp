@@ -1,5 +1,6 @@
 #ifndef LR2_SPECIALCHARS_H
 #define LR2_SPECIALCHARS_H
+#include "LayoutCheck.h"
 
 // Special Chars.cpp — cSpecialCharManager: the special-character icon/string lookup table used by
 // the text/overlay renderer to substitute inline glyph icons (e.g. "~~X", "~~O") and named-string
@@ -58,10 +59,10 @@ public:
     void  SetSpecialCharOverlayInfo(int index, cTextString* ts, sOverlayProps& props, float& outW); // 0x004c4fc0
 };
 
-typedef char _chk_sc_icon[(sizeof(sSpecialCharIcon) == 0x3c && offsetof(sSpecialCharIcon, rect) == 0x20 &&
-                          offsetof(sSpecialCharIcon, heightScale) == 0x38) ? 1 : -1];
-typedef char _chk_sc_string[(sizeof(sSpecialCharString) == 0x40 && offsetof(sSpecialCharString, replacement) == 0x20) ? 1 : -1];
-typedef char _chk_sc_manager[(sizeof(cSpecialCharManager) == 0x9c && offsetof(cSpecialCharManager, m_strings) == 0x58) ? 1 : -1];
+LR2_CHECK(sizeof(sSpecialCharIcon) == 0x3c && offsetof(sSpecialCharIcon, rect) == 0x20 &&
+                          offsetof(sSpecialCharIcon, heightScale) == 0x38);
+LR2_CHECK(sizeof(sSpecialCharString) == 0x40 && offsetof(sSpecialCharString, replacement) == 0x20);
+LR2_CHECK(sizeof(cSpecialCharManager) == 0x9c && offsetof(cSpecialCharManager, m_strings) == 0x58);
 
 // NOTE (2026-07-31): the object at 0x00679b74 is the cLegoSpecialCharManager singleton -- declared in
 // LegoSpecialChars.h, NOT here. include/GameData.h used to carry a second, misnamed view of it

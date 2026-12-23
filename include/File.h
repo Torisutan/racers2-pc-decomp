@@ -1,5 +1,6 @@
 #ifndef LR2_FILE_H
 #define LR2_FILE_H
+#include "LayoutCheck.h"
 
 #include "FileName.h"   // sFileName / sDirectoryName value types (canonical home) + String24
 
@@ -88,7 +89,7 @@ struct sFileCatEntry {
     int            offset;    // +0x80  archive offset -> cFile base
     int            size;      // +0x84  byte size      -> cFile size
 };
-typedef char _chk_sFileCatEntry[(sizeof(sFileCatEntry) == 0x88) ? 1 : -1];
+LR2_CHECK(sizeof(sFileCatEntry) == 0x88);
 
 // cFileCat — the archive catalog singleton. NON-polymorphic (the ctor stores no vtable; +0x00 is
 // a plain int state). Layout from the ctor (0x004a2560), OpenReleaseFile (0x004a2a30), and
