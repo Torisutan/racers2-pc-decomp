@@ -11,6 +11,10 @@
 #include "EffectsManager.h"
 #include "Explosion.h"
 #include "GameControl.h"
+#include "InitSoundEffect.h"
+#include "MemorySystem.h"
+#include "PrimitiveBuffer.h"
+#include "FileName.h"
 
 const float cWeaponThunderBall::m_ThunderBuildTime = 4.5f;   // 0x00533e64
 const float cWeaponThunderBall::m_ThunderFireTime = 0.0f;    // 0x00533e68
@@ -43,6 +47,101 @@ cWeaponThunderBall::~cWeaponThunderBall()
 {
 }
 #pragma auto_inline(on)
+
+// cWeaponThunderBall::InitialiseObject()  (OG 0x0048e570, 0x9e2; PS2 0x00300940, slot 4) -- the first time: the ball's
+// render group (a sphere of 16 by 16 cells with a bubble texture and an environment map), its material and its three sounds.
+void cWeaponThunderBall::InitialiseObject()
+{
+    if ((m_objControl & 0x800000) == 0) {
+        cMaterialProps material;
+
+        m_kind = 6;
+        m_renderGroup = new cRenderGroup;
+        m_centre = *GetPosition();
+        m_orientation = Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+        m_rotation = Vector(0.0f, 0.0f, 0.0f);
+        m_rotationStep = Vector(0.0f, 0.05f, 0.025f);
+        m_texture2 = gpRenderer->LoadTexture("game data\\common\\weapons\\common\\textures\\bubble.tga", 0, -1, 1, 1);
+        m_texture1 = gpRenderer->LoadTexture("game data\\common\\skybox\\default sky box.tga", 9, m_texture2, 1, 1);
+
+        m_ambient = sColour(0.75f, 0.75f, 0.75f, 0.0f);
+        m_diffuse = sColour(1.0f, 1.0f, 1.0f, 0.0f);
+        material.props.m_colour0 = m_ambient;
+        material.props.m_colour10 = m_diffuse;
+        material.props.m_colour20 = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+        material.props.m_lightColour = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+        material.props.m_unknown40 = 0.0f;
+        material.props.m_blendMode = 2;
+        m_material = gpRenderer->LoadMaterial(&material, 0);
+
+        m_renderGroup->SetMaterial(m_material);
+        m_renderGroup->SetNumPrimitives(m_NumTriangles);
+        m_renderGroup->SetNumVertices(m_NumVectors);
+        m_renderGroup->SetVertexBuffer((cVertexBuffer *)gpRenderer->CreateVertexBuffer(0xb, m_NumVectors, 1, 1));
+        m_renderGroup->SetPrimitiveBuffer((cPrimitiveBuffer *)gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_0, m_NumIndices));
+        m_renderGroup->m_textureBlends.Clear();
+        m_renderGroup->m_textureBlends.AddBlend(0, m_texture2, 0, 3);
+        m_renderGroup->m_textureBlends.AddBlend(9, m_texture1, 1, 0);
+        m_renderGroup->SetFlag5(1);
+        GenerateVertices(m_occlRadius, 0);
+
+        cPrimitiveBuffer *buffer = m_renderGroup->GetPrimitiveBuffer();
+        if (buffer->Open(0, m_NumIndices, 1) == 1) {
+            unsigned short *indices = (unsigned short *)cMemorySystem::GetMemorySys()->GetMemory(m_NumIndices * sizeof(unsigned short), "Temp indices");
+            int n = 0;
+            for (int y = 0; y < m_YComplexity; y++) {
+                int row = y * (m_XComplexity + 1);
+                for (int x = 0; x < m_XComplexity; x++) {
+                    indices[n++] = row + x;
+                    indices[n++] = row + (m_XComplexity + 1) + x + 1;
+                    indices[n++] = row + x + 1;
+                    indices[n++] = row + x;
+                    indices[n++] = row + (m_XComplexity + 1) + x;
+                    indices[n++] = row + (m_XComplexity + 1) + x + 1;
+                }
+            }
+            buffer->AddIndices(indices, m_NumIndices);
+            cMemorySystem::GetMemorySys()->FreeMemory(indices);
+            buffer->Close(1, 1);
+        }
+        gpRenderer->FinaliseRenderGroup(*m_renderGroup);
+
+        cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
+        String24 SFXName1("Fire");
+        String24 SFXName2("Drop");
+        String24 SFXName3("Charge");
+        static sFileName SFXFile1("Game Data\\sounds\\weapons\\tbfire.vag");
+        static sFileName SFXFile2("Game Data\\sounds\\weapons\\tbdrop.vag");
+        static sFileName SFXFile3("Game Data\\sounds\\weapons\\loops\\tbcharge.vag");
+        static sInitSoundEffect SFXFire(SFXName1, SFXFile1, m_objName, 1);
+        static sInitSoundEffect SFXDrop(SFXName2, SFXFile2, m_objName, 1);
+        static sInitSoundEffect SFXCrackle(SFXName3, SFXFile3, m_objName, 1);
+        sound->SfxAddSound(&SFXFire, this, 0);
+        sound->SfxAddSound(&SFXDrop, this, 0);
+        sound->SfxAddSound(&SFXCrackle, this, 0);
+
+        m_soundA = sound->SfxGetSound(this, &SFXName1);
+        m_soundA->SetVol(1.0f, 1.0f);
+        m_soundA->SetPitch(1.0f);
+        m_soundA->SetFlags(0x1c0);
+        m_soundA->StopSound();
+        m_soundB = sound->SfxGetSound(this, &SFXName2);
+        m_soundB->SetVol(1.0f, 1.0f);
+        m_soundB->SetPitch(1.0f);
+        m_soundB->SetFlags(0x1c0);
+        m_soundB->StopSound();
+        m_fireSink = sound->SfxGetSound(this, &SFXName3);
+        m_fireSink->SetVol(1.0f, 1.0f);
+        m_fireSink->SetPitch(1.0f);
+        m_fireSink->SetFlags(0x5c0);
+        m_fireSink->StopSound();
+    }
+
+    m_control.SetSleepingRender(1);
+    m_control.SetSleepingUpdate(1);
+    cLegoWeapon::InitialiseObject();
+    m_control.SetFlags13_20(0);
+}
 
 // cWeaponThunderBall::ActivateWeapon(cLegoRacer*)  (OG 0x0048f060, 0x63 bytes, ends 0x0048f0c3 then
 // THIRTEEN `90`; PS2 ActivateWeapon__18cWeaponThunderBallFP10cLegoRacer 0x003016c0) -- run the cLegoWeapon

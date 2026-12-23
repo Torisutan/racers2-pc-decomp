@@ -28,16 +28,16 @@ Byte-identical: **84.7 %** of game functions `#########################.....`
 | Stage | Functions | Code bytes |
 |---|---:|---:|
 | Byte-identical with the original | 6,108 (84.7 %) | 746,555 (70.5 %) |
-| Reimplemented, accepted near-match | 88 | 82,681 |
+| Reimplemented, accepted near-match | 89 | 85,211 |
 | Written, not yet byte-identical | 103 | 119,269 |
-| Not yet written | 916 | 111,023 |
+| Not yet written | 915 | 108,493 |
 | **Game code total** | **7,215** | **1,059,528** |
 
 Excluded from the totals: 23 statically linked library functions (163,991 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 1
-- PS2 functions paired with their PC counterpart: 3,431
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -328,7 +328,7 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 | `src/weapons/WeaponShockwave.cpp` | 40/42 | 81.5 % |
 | `src/weapons/WeaponSlizer.cpp` | 67/70 | 77.7 % |
 | `src/weapons/WeaponStealth.cpp` | 30/30 | 100.0 % |
-| `src/weapons/WeaponThunderBall.cpp` | 20/21 | 62.2 % |
+| `src/weapons/WeaponThunderBall.cpp` | 20/22 | 36.3 % |
 | `src/weapons/WeaponsManager.cpp` | 39/40 | 78.4 % |
 | `src/world/World.cpp` | 3/3 | 100.0 % |
 

@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x48e570", "lead", null, "2026-12-23T14:25:17", "2026-12-23T16:55:17"]
+["hdr:WeaponThunderBall.h", "lead", null, "2026-12-23T14:25:35", "2026-12-23T16:55:35"]
+["src/weapons/WeaponThunderBall.cpp", "lead", null, "2026-12-23T14:25:32", "2026-12-23T16:55:32"]

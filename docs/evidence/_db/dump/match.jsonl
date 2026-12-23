@@ -9287,6 +9287,7 @@
 [4777168, "src/weapons/WeaponThunderBall.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T15:45:33", null]
 [4777168, "src/weapons/WeaponThunderBall.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-23T14:06:05", null]
 [4777200, "src/weapons/WeaponThunderBall.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:44:01", null]
+[4777328, "src/weapons/WeaponThunderBall.cpp", "sp5", null, null, 97.3, 100.0, "NEAR-OK", "accept_near", "2026-12-23T14:29:37", "NEAR-OK policy 27.11.2026: skel 97.3 regnorm 97.3 cf 100.0 changed 17/639 comp {'REGISTER_ALLOC': 17, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
 [4779968, "src/weapons/WeaponThunderBall.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/weapons/WeaponThunderBall.cpp:91 cWeaponThunderBall::ShutDownObject", "2026-11-27T09:05:49", null]
 [4779968, "src/weapons/WeaponThunderBall.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T21:57:41", null]
 [4780128, "src/weapons/WeaponThunderBall.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/weapons/WeaponThunderBall.cpp:65 cWeaponThunderBall::ActivateWeapon", "2026-11-27T09:05:49", null]

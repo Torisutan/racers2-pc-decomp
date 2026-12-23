@@ -77,13 +77,14 @@ struct cWeaponThunderBall : cLegoWeapon {
     Vector        m_centre;        // +0x218  ball centre (snapshotted from the owner's mobile on fire)
     Vector        m_rotation;      // +0x224  ball rotation angles (RenderDirectly) [inferred]
     Vector        m_rotationStep;  // +0x230  added to m_rotation every step [inferred]
-    char          _pad23c[0x24c - 0x23c];   // +0x23c
+    Quaternion    m_orientation;   // +0x23c  set to the identity by InitialiseObject, not read anywhere found yet [inferred]
     cSoundEffect *m_soundA;        // +0x24c  the blast
     cSoundEffect *m_soundB;        // +0x250  the early release
     cSoundEffect *m_fireSink;      // +0x254  looping fire sound/effect: slot 13 on fire, StopSound'd on shutdown
 
     cWeaponThunderBall(sInitLegoWeapon *init);   // 0x0048e4f0 (PS2 __ct__18cWeaponThunderBallFP15sInitLegoWeapon)
     virtual ~cWeaponThunderBall();      // 0x0048e550 (+ ??_G 0x0048e530 + adjustor thunk 0x0048fd20)
+    void  InitialiseObject();           // 0x0048e570 (PS2 0x00300940, slot 4)
     void  ShutDownObject();             // 0x0048efc0 (slot 7 teardown)
     void  UseWeapon();                  // 0x0048f0d0 (PS2 cWeaponThunderBall::UseWeapon)
     // 0x0048f060, 0x63 bytes. ORACLE-ATTESTED: ActivateWeapon__18cWeaponThunderBallFP10cLegoRacer
