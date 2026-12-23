@@ -29,8 +29,8 @@ Byte-identical: **83.4 %** of game functions `#########################.....`
 |---|---:|---:|
 | Byte-identical with the original | 6,018 (83.4 %) | 695,830 (65.9 %) |
 | Reimplemented, accepted near-match | 77 | 58,232 |
-| Written, not yet byte-identical | 123 | 142,160 |
-| Not yet written | 997 | 160,404 |
+| Written, not yet byte-identical | 124 | 144,769 |
+| Not yet written | 996 | 157,795 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -144,7 +144,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/file/FileSupport.cpp` | 22/22 | 100.0 % |
 | `src/file/FileSupportGeneric.cpp` | 28/30 | 96.4 % |
 | `src/file/IDXFileSystem.cpp` | 1/1 | 100.0 % |
-| `src/firework/FireWorks.cpp` | 30/30 | 100.0 % |
+| `src/firework/FireWorks.cpp` | 30/31 | 57.0 % |
 | `src/flare/cFlare.cpp` | 12/12 | 100.0 % |
 | `src/font/Font.cpp` | 6/6 | 100.0 % |
 | `src/fonts/Fonts.cpp` | 6/6 | 100.0 % |

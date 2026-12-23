@@ -9,6 +9,10 @@
 #include "Maths.h"      // Vector -- SetNextTrailParticle takes the spawn position BY VALUE (3 pushed dwords)
 #include "Overlay.h"    // cBGRA -- the trail colour is built BYTE-WISE in a 4-byte local, then stored as one dword
 #include "Random.h"
+#include "DustPuffs.h"
+#include "EffectsManager.h"
+#include "Explosion.h"
+#include "GameControl.h"      // gTheGameManager
 #include "Renderer.h"   // cRenderer (device @+0x7c) + the renderer singleton gpRenderer @0x00549dfc
 #include "SoundEffect.h"     // cSoundEffect (handles from SfxGetSound)
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 + StopSound (slot 15) -- Shutdown
@@ -30,14 +34,16 @@
 // these functions byte-matched while carrying the wrong name.**
 struct cFireWork {
     virtual void Initialise();      // vtable[0] 0x00474350  (PS2 Initialise__9cFireWorkFv, 0xd44)
-    virtual void Update();          // vtable[1] 0x00474e70  (PS2 Update__9cFireWorkFv, 0xe90)
+    virtual int  Update();          // vtable[1] 0x00474e70  (PS2 Update__9cFireWorkFv, 0xe90)
     virtual void Render();          // vtable[2] 0x004758d0  (PS2 Render__9cFireWorkFv, 0x58)
     virtual void RenderDirectly(void *p);   // vtable[3] 0x00475900  (PS2 RenderDirectly__9cFireWorkFPv, 0xf0)
     virtual void Shutdown();        // vtable[4] 0x00474d20  (PS2 Shutdown__9cFireWorkFv, 0xdc)
 
     // DATA +0x04..+0x37 (03.12.2026; was char pad04[0x34]). Names [inferred] from GetParticles/Render/Initialise.
     Vector m_pos;                // +0x04  spawn position (GetParticles: pos; Initialise: origin; Render -> GetZOrder)
-    char  _unk10[0x2c - 0x10];   // +0x10  not touched by any reconstructed body (TODO)
+    Vector m_rocketPos;          // +0x10  the rocket, from Update
+    Vector m_rocketVel;          // +0x1c  its speed; Update pulls it down by 0.025 every tick
+    cBGRA m_colour;              // +0x28  one of four, drawn by Update at the launch
     int   m_f2c;                 // +0x2c  GetParticles: 0 [meaning TODO]
     int   m_f30;                 // +0x30  GetParticles: 0 [meaning TODO]
     int   _unk34;                // +0x34
@@ -368,6 +374,253 @@ void cFireWork::SetNextTrailParticle(Vector pos)
         p->m_pos = pos;
         p->m_vel = Vector(0.0f, 0.0f, 0.0f);
     }
+}
+
+// cFireWork::Update()  (OG 0x00474e70, 0xa31; PS2 0x00348880; slot 1) -- wait for the delay, launch the rocket in one of four
+// colours, let it rise and fall with a trail behind it, blow it up in one of three ways in turn, and fade the particles.
+// Returns 0 while there is nothing to draw.
+// OPEN (92%): the control flow matches. Left are the operand order of three random draws and of the squares in
+// way.GetLength(), two swapped registers in the explosion, and the stack slots of the last loop.
+// The jump into case 0: cases 0 and 2 run one copy of the explosion and every other value skips it, on both platforms.
+int cFireWork::Update()
+{
+    cParticle **p = m_trail;
+    if (m_trail[0] == 0)
+        return 0;
+
+    float x = gRandom()->GetNonCriticalRandFloat();
+    float z = gRandom()->GetNonCriticalRandFloat();
+    Vector speed(x * 0.3f - 0.15f, 0.0f, z * 0.3f - 0.15f);
+
+    int i;
+    switch (m_active) {
+    case 1:
+        if (m_field46c > 0.0f) {
+            m_field46c -= cMobilePhysics::DeltaTime;
+            return 0;
+        }
+        switch (gRandom()->GetNonCriticalRandInt() & 3) {
+        case 0:
+            m_colour = cBGRA(0xc0, 0xc0, 0xc0, 0xff);
+            break;
+        case 1:
+            m_colour = cBGRA(0x40, 0xc0, 0xc0, 0xff);
+            break;
+        case 2:
+            m_colour = cBGRA(0x40, 0xc0, 0x40, 0xff);
+            break;
+        case 3:
+            m_colour = cBGRA(0x40, 0x40, 0xc0, 0xff);
+            break;
+        }
+        ((cSoundEffect *)m_sounds[0])->StartSound();
+        ((cSoundEffect *)m_sounds[1])->StartSound();
+        m_rocketPos = m_pos;
+        m_rocketVel = speed;
+        m_active++;
+    case 2:
+    case 3:
+        if (m_active == 2) {
+            if (m_rocketVel.y < 1.545f)
+                m_rocketVel.y += 0.045f;
+            else
+                m_active = 3;
+        }
+        if (!(m_rocketVel.y < 0.0f))
+            break;
+        m_active++;
+    case 4:
+        switch (m_f2c) {
+        case 1:
+            ((cSoundEffect *)m_sounds[2])->StartSound();
+            ((cSoundEffect *)m_sounds[3])->StartSound();
+            m_f2c = 2;
+            gTheGameManager.m_effectsMgr->explosion->InitiateHotFragments(m_rocketPos, 4.0f, 12.0f, 0x200, m_colour, 3.0f);
+            m_active = 1;
+            break;
+        case 2:
+            ((cSoundEffect *)m_sounds[3])->StartSound();
+            m_f30 = 1;
+            m_f2c = 0;
+            goto explode;
+        case 0:
+            ((cSoundEffect *)m_sounds[2])->StartSound();
+            m_f30 = 0;
+            m_f2c = 1;
+        explode: {
+            float segment = (PI + PI) / 16.0f;
+            float slice = PI / 16.0f;
+            for (int ring = 0; ring < 16; ring++) {
+                float ringAngle = ring * slice;
+                float ringSin = sinf(ringAngle);
+                cBGRA colour = m_colour;
+                gRandom()->GetNonCriticalRandInt();
+                for (int spoke = 0; spoke < 32; spoke++) {
+                    if ((spoke & 1) == (ring & 1)) {
+                        float life = gRandom()->GetNonCriticalRandFloat();
+                        float angle = spoke * segment;
+                        Vector direction(sinf(angle) * ringSin, -cosf(ringAngle), -(cosf(angle) * ringSin));
+                        direction.Normalise();
+                        (*p)->m_tint = colour;
+                        (*p)->m_pos = m_rocketPos;
+                        (*p)->m_vel = direction;
+                        (*p)->m_f4c = life * 2.0f;
+                        (*p)->m_live = 1;
+                        (*p)->m_f54 = 0.5f;
+                        (*p)->m_visible = 1;
+                        p++;
+                    }
+                }
+            }
+            m_active++;
+            }
+            break;
+        }
+    case 5:
+        p = m_trail;
+        for (i = 0; i < 256; i++, p++) {
+            if ((*p)->m_live != 0)
+                break;
+        }
+        if (i == 256)
+            m_active = 1;
+        break;
+    }
+
+    if (m_active != 0 && m_active < 4) {
+        Vector way = m_rocketPos;
+        m_rocketVel.y -= 0.025f;
+        m_rocketPos += m_rocketVel;
+        Vector trail = m_rocketPos;
+        ((cEffectDustPuffs *)gTheGameManager.m_effectsMgr->dustPuffs)->MakeDustParticle(trail, cBGRA(0x80, 0x80, 0x80, 0x80), 0.1f,
+            gRandom()->GetNonCriticalRandFloat() * 0.3f + 0.2f);
+        way -= m_rocketPos;
+        float length = way.GetLength();
+        way.Normalise();
+        for (float distance = 0.0f; distance < length; distance += length / 4.0f) {
+            float x = gRandom()->GetNonCriticalRandFloat() * 0.3f - 0.15f;
+            float z = gRandom()->GetNonCriticalRandFloat() * 0.3f - 0.15f;
+            SetNextTrailParticle(trail);
+            trail.x += x;
+            trail.z += z;
+            trail += way;
+        }
+        ((cSoundEffect *)m_sounds[0])->SetPosition(m_rocketPos.x, m_rocketPos.y, m_rocketPos.z);
+        ((cSoundEffect *)m_sounds[1])->SetPosition(m_rocketPos.x, m_rocketPos.y, m_rocketPos.z);
+        ((cSoundEffect *)m_sounds[2])->SetPosition(m_pos.x, m_pos.y, m_pos.z);
+        ((cSoundEffect *)m_sounds[3])->SetPosition(m_pos.x, m_pos.y, m_pos.z);
+        ((cSoundEffect *)m_sounds[4])->SetPosition(m_pos.x, m_pos.y, m_pos.z);
+        ((cSoundEffect *)m_sounds[0])->SetVelocity(m_rocketVel.x, m_rocketVel.y, m_rocketVel.z);
+        ((cSoundEffect *)m_sounds[1])->SetVelocity(m_rocketVel.x, m_rocketVel.y, m_rocketVel.z);
+        ((cSoundEffect *)m_sounds[2])->SetVelocity(0.0f, 0.0f, 0.0f);
+        ((cSoundEffect *)m_sounds[3])->SetVelocity(0.0f, 0.0f, 0.0f);
+        ((cSoundEffect *)m_sounds[4])->SetVelocity(0.0f, 0.0f, 0.0f);
+    }
+
+    for (i = 0; i < 256; i++) {
+        cParticle *particle = m_trail[i];
+        if (particle != 0 && particle->m_live != 0) {
+            int r = particle->m_tint.r;
+            int g = particle->m_tint.g;
+            int b = particle->m_tint.b;
+            Vector pos = particle->m_pos;
+            Vector velocity = particle->m_vel;
+            pos += velocity;
+            unsigned int count;
+            switch (particle->m_live) {
+            case 1:
+                count = 0;
+                if (particle->m_visible == 0) {
+                    g += 16;
+                } else {
+                    r += 4;
+                    g += 4;
+                    b += 4;
+                }
+                if (particle->m_f54 < 0.3f)
+                    particle->m_f54 += 0.04f;
+                if (r < 255)
+                    count++;
+                else
+                    r = 255;
+                if (g < 255)
+                    count++;
+                else
+                    g = 255;
+                if (b < 255)
+                    count++;
+                else
+                    b = 255;
+                if (count < 3)
+                    particle->m_live++;
+                break;
+            case 2:
+                count = 0;
+                if (particle->m_visible == 0) {
+                    r -= 16;
+                    g -= 16;
+                    b -= 16;
+                } else {
+                    r -= 2;
+                    g -= 2;
+                    b -= 2;
+                }
+                if (particle->m_f54 > 0.0f)
+                    particle->m_f54 -= 0.001f;
+                if (r > 0)
+                    count++;
+                else
+                    r = 0;
+                if (g > 0)
+                    count++;
+                else
+                    g = 0;
+                if (b > 0)
+                    count++;
+                else
+                    b = 0;
+                if (count == 0) {
+                    particle->m_f4c -= cMobilePhysics::DeltaTime;
+                    if (particle->m_f4c < 0.0f) {
+                        if (m_f30 != 0 && particle->m_visible == 1 && (gRandom()->GetNonCriticalRandInt() & 3) == 0) {
+                            r = g = b = 250;
+                            particle->m_f54 = 2.0f;
+                            particle->m_live++;
+                            if (i & 1)
+                                ((cSoundEffect *)m_sounds[4])->StartSound();
+                            ((cEffectDustPuffs *)gTheGameManager.m_effectsMgr->dustPuffs)->MakeDustParticle(particle->m_pos, cBGRA(0x40, 0x40, 0x40, 0x40), 1.0f, 1.0f);
+                            particle->m_f4c = 0.0f;
+                        } else {
+                            particle->m_live = 0;
+                            particle->m_f4c = 0.0f;
+                        }
+                    }
+                }
+                break;
+            case 3:
+                particle->m_f54 -= 0.2f;
+                r -= 25;
+                g -= 25;
+                b -= 25;
+                if (particle->m_f54 <= 0.0f)
+                    particle->m_live = 0;
+                break;
+            }
+            if (particle->m_visible == 0) {
+                velocity.y -= 0.0005f;
+            } else {
+                velocity *= 0.975f;
+                velocity.y -= 0.005f;
+            }
+            particle->SetSize(particle->m_f54, particle->m_f54);
+            particle->m_pos = pos;
+            particle->m_vel = velocity;
+            particle->m_tint.r = r;
+            particle->m_tint.g = g;
+            particle->m_tint.b = b;
+        }
+    }
+    return 1;
 }
 
 // cFireWorkManager::MakeFireWork(const Vector &, float)  (OG 0x00475b40, 0x38 bytes; PS2
