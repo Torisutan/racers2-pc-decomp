@@ -1565,16 +1565,6 @@ struct sScreenSettings : sScreenSize {
 typedef char _chk_sScreenSettings_size[(sizeof(sScreenSettings) == 0x3c) ? 1 : -1];   // PC and PS2 allocate 0x3c
 
 
-// Expanded three times in PC 0x004ac130 with one load of the pointer; PS2 repeats it too.
-static inline void SetScreenMode(sScreenSize *settings, int width, int height, int depth, int fullScreen)
-{
-    settings->w = width;
-    settings->h = height;
-    settings->depth = depth;
-    settings->fullScreen = fullScreen;
-    settings->aspect = (float)height / (float)settings->w;
-}
-
 // cPS2Renderer::Initialise() -- PC 0x004ac130, renderer vtable slot 0; PS2 0x00224d00 (LR2.MAP). The screen settings are
 // shared with the PS2 twin, the Direct3D 8 part is PC-only, so its member names are [inferred].
 // Not matched (93.5 %, 880 of 880 instructions): only the stack slots of height and hz are exchanged. This compiler

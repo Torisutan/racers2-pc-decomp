@@ -15,6 +15,7 @@
 #include "File.h"
 #include "MemorySystem.h"
 #include "PCTextures.h"
+#include "Camera.h"   // g_screenSize
 #include "MathsConstants.h"   // TWO_PI: this compiland's copy is 0x0067bb64
 
 // 0x004d8800. Append one format the device accepts.
@@ -698,6 +699,76 @@ int cPS2Renderer::IsTextureFormatSupported(DWord fmt)
 {
     return pD3D->CheckDeviceFormat(pCurObject->adapter, D3DDEVTYPE_HAL, displayMode.Format, 0,
                                    D3DRTYPE_TEXTURE, (D3DFORMAT)fmt) == 0;
+}
+
+// cRenderer::DegradeVideoRAMScheme()  (OG 0x004dc250, slot 99; the PS2 body 0x00207440 only returns 0) -- the textures did
+// not fit: take the next measure that frees video memory. First anti-aliasing goes, then the third buffer, then the
+// larger texture formats, then a lower resolution, and at last every texture loses its largest level.
+// Returns 1 when the device has to be reset for it.
+// OPEN (88.5%): retail keeps the constant 1 in ebx, this build keeps 0 (journal degrade-vram-constant).
+int cPS2Renderer::DegradeVideoRAMScheme()
+{
+    int i;
+    switch (field_7ec) {
+    case 0:
+        field_7ec = 1;
+    case 1:
+        field_7ec = 2;
+    case 2:
+        if (presentParameters.MultiSampleType != D3DMULTISAMPLE_NONE) {
+            presentParameters.MultiSampleType = D3DMULTISAMPLE_NONE;
+            return 1;
+        }
+        field_7ec = 3;
+    case 3:
+        if (presentParameters.BackBufferCount > 1) {
+            presentParameters.BackBufferCount = 1;
+            return 1;
+        }
+        field_7ec = 4;
+    case 4:
+        field_7ec = 5;
+        for (i = 0; i < 8; i++) {
+            compressedFormats[i] = &formatTable[ChooseTextureFormat(i, 1, 0)];
+            textureFormats[i] = &formatTable[ChooseTextureFormat(i, 0, compressedFormats[i]->compressed)];
+        }
+        return 0;
+    case 5:
+        field_7ec = 6;
+        if (g_screenSize->fullScreen == 1) {
+            int bitDepth = field_808;
+            int refreshRate = displayMode.RefreshRate;
+            int width = displayMode.Width - 1;
+            int height = displayMode.Height - 1;
+            if (width > 640 && height > 480) {
+                while (refreshRate != -1) {
+                    if (FindDisplayMode(&width, &height, &bitDepth, &refreshRate) == 1) {
+                        presentParameters.BackBufferWidth = displayMode.Width;
+                        presentParameters.BackBufferHeight = displayMode.Height;
+                        presentParameters.BackBufferFormat = displayMode.Format;
+                        ChooseDepthFormat();
+                        SetScreenMode(g_screenSize, displayMode.Width, displayMode.Height, field_808, g_screenSize->fullScreen);
+                        SetViewport(defaultViewport, cRect(0, 0, displayMode.Width, displayMode.Height));
+                        return 1;
+                    }
+                    if (refreshRate == 0)
+                        break;
+                    if (refreshRate > 0)
+                        refreshRate = 0;
+                }
+            }
+        }
+    case 6:
+        field_7ec = 7;
+        for (i = 0; i < 800; i++) {
+            if (resourcePool[i].m_inUse)
+                resourcePool[i].HalveSize();
+        }
+        return 0;
+    case 7:
+        field_7ec = 8;
+    }
+    return 0;
 }
 
 // FUN_004dc4c0 (cRenderer vtable slot 94) [inferred -- PC-only DX8 caps predicate; PS2 twin

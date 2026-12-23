@@ -72,6 +72,16 @@ struct sScreenSize {
     int tripleBuffer;       // +0x34  "TripleBuffer"
 };
 extern sScreenSize *g_screenSize;                          // 0x0065307c (screen dimensions)
+// Header inline, name [inferred]: expanded three times in PC 0x004ac130 (Rendering.cpp) with one load of the pointer, where
+// PS2 repeats it too, and in DegradeVideoRAMScheme 0x004dc250 (PCTextures.cpp).
+inline void SetScreenMode(sScreenSize *settings, int width, int height, int depth, int fullScreen)
+{
+    settings->w = width;
+    settings->h = height;
+    settings->depth = depth;
+    settings->fullScreen = fullScreen;
+    settings->aspect = (float)height / (float)settings->w;
+}
 // 0x004ba810 WAS declared here as `cViewportSetter::SetViewport(sViewRect)`. That class does not
 // exist: "cViewportSetter" appears ZERO times in LR2.MAP, while the oracle attests
 // `SetDimensions__7cCameraF5cRect ... found in Camera.cpp` (PS2 0x002086E0). It is a cCamera METHOD.

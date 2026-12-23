@@ -275,6 +275,7 @@ struct cPS2Renderer : cRenderer {
     virtual void GetScreenResolution(int, int &, int &, int &, int &);   // slot  92  -> PC 0x004ad5c0
     virtual int SetScreenResolution(int, int, int, int);   // slot  93  -> PC 0x004ad640
     virtual void SetVideoRAMScheme(int);   // slot  98  -> PC 0x004dc510
+    virtual int DegradeVideoRAMScheme();   // slot  99  -> PC 0x004dc250
 
     // ---- non-virtual PC/DX8 members reached directly on gMDRenderer ----
     // 0x004aec70 -- 1 when the device can multitexture: D3DCAPS8 (@+0x820 -> caps) DevCaps lacks 0x4000

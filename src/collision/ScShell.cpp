@@ -100,6 +100,8 @@ cCollisionShell::~cCollisionShell()
 // the shape takes the terrain, and the volume is measured from it.
 // OPEN (90%): retail expands all eight corner vectors in the volume's constructor, this build calls the last two: the
 // inline budget is 71 to 124 short here (journal shell-terrain-ctor-budget).
+// OPEN (90%): retail expands all eight corner vectors in the volume's constructor, this build calls the last two: the
+// inline budget is 71 to 124 short here (journal shell-terrain-ctor-budget).
 cCollisionShell::cCollisionShell(cTerrain2 *terrain)
     : m_type(0x82), m_shape(terrain), m_unk4c(0)
 {

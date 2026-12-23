@@ -29,8 +29,8 @@ Byte-identical: **83.4 %** of game functions `#########################.....`
 |---|---:|---:|
 | Byte-identical with the original | 6,018 (83.4 %) | 695,830 (65.9 %) |
 | Reimplemented, accepted near-match | 78 | 59,531 |
-| Written, not yet byte-identical | 125 | 145,488 |
-| Not yet written | 994 | 155,777 |
+| Written, not yet byte-identical | 126 | 146,076 |
+| Not yet written | 993 | 155,189 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -245,7 +245,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/raytracing/Raytracing.cpp` | 7/8 | 54.7 % |
 | `src/render/AVIVideoFile.cpp` | 4/4 | 100.0 % |
 | `src/render/DeviceMaterial.cpp` | 3/3 | 100.0 % |
-| `src/render/PCTextures.cpp` | 28/28 | 100.0 % |
+| `src/render/PCTextures.cpp` | 28/29 | 91.5 % |
 | `src/render/Renderer.cpp` | 25/26 | 96.1 % |
 | `src/render/Rendering.cpp` | 140/148 | 82.3 % |
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
