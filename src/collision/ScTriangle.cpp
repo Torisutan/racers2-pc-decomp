@@ -396,12 +396,12 @@ inline int sTriBoxOverlapData::SetBoxAxis(const Vector &direction, float extent,
     axis = direction;
     boxRadius = extent;
     float dot0 = corner.Dot(axis);
-    float dot1 = dot0 + edgeDot1;
-    float dot2 = dot0 + edgeDot2;
-    triMin = Lower(dot0, dot1);
-    triMin = Lower(triMin, dot2);
-    triMax = Higher(dot0, dot1);
-    triMax = Higher(triMax, dot2);
+    edgeDot1 += dot0;
+    edgeDot2 += dot0;
+    triMin = Lower(dot0, edgeDot1);
+    triMin = Lower(triMin, edgeDot2);
+    triMax = Higher(dot0, edgeDot1);
+    triMax = Higher(triMax, edgeDot2);
     return IsSeparated();
 }
 
@@ -430,12 +430,12 @@ inline int sTriBoxOverlapData::SetEdgeAxis(const Vector &boxAxis, const Vector &
 // terms in the dot products and the stack slots of dot01..dot12 are not.
 int scTriangle::FastOverlap(const scOBox &box, sTriBoxOverlapData *data) const
 {
-    const Vector &axis0 = box.m_axis[0];
-    const Vector &axis1 = box.m_axis[1];
-    const Vector &axis2 = box.m_axis[2];
     const float &extentX = box.m_halfExtent.x;
     const float &extentY = box.m_halfExtent.y;
     const float &extentZ = box.m_halfExtent.z;
+    const Vector &axis0 = box.m_axis[0];
+    const Vector &axis1 = box.m_axis[1];
+    const Vector &axis2 = box.m_axis[2];
     if (data->SetPlaneAxis(box, axis0, axis1, axis2, normal.x, normal.y, normal.z, planeK))
         return 0;
     data++;

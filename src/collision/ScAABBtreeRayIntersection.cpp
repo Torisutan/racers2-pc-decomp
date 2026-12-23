@@ -61,8 +61,6 @@ int RayCubeIntersect(const Vector &origin, const Vector &direction, float &dista
 
 // scAABBtree::Intersect(const Vector&, const Vector&, cCollisionInfo&)  (OG 0x0050b090, 0x2e6 bytes; PS2 0x00370030) --
 // gather the triangles of every branch the ray passes, up to the distance in `info`, into TriList.
-// NOT matched yet: 197 of 211 instructions, same calls and expansions. Left: retail takes the address of the branch position first (0x0050b203),
-// and loads `child` before `branch` where the node is stored (0x0050b2d6).
 void scAABBtree::Intersect(const Vector &origin, const Vector &direction, cCollisionInfo &info)
 {
     static scStack StackSpace; // 0x006fe000
@@ -84,16 +82,16 @@ void scAABBtree::Intersect(const Vector &origin, const Vector &direction, cColli
         } else if (StackSpace.IsFull())
             return;
         else {
+            const Vector *corner = m_corners;
             const Vector &from = *(const Vector *)branch->m_pos;
             int children = m_nodes[branch->m_node];
-            const unsigned short *child = &m_nodes[branch->m_node + 1];
             int scale = branch->m_scale * 2;
             float step = 1.0f / scale;
-            const Vector *corner = m_corners;
+            const unsigned short *child = &m_nodes[branch->m_node + 1];
             Vector halfSize;
             FindBranchScale(step, halfSize);
             scBranch *top = StackSpace.Top();
-            for (int bit = 1, n = m_numCorners; n > 0; n--, bit <<= 1, corner++) {
+            for (int bit = 1, n = m_numCorners; n > 0; corner++, bit <<= 1, n--) {
                 if (children & bit) {
                     Vector &to = *(Vector *)top->m_pos;
                     to = from;

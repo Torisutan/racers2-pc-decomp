@@ -30,7 +30,6 @@
 // cWorldRain::RenderDirectly(void*)  (OG 0x0046cba0, 0x72e; PS2 0x002f32c0) -- keep the rain 10 units tip of the camera,
 // write one centre (and, with full detail, a small cross at its tip) for every drop that is not too close to the eye, and
 // draw both groups as bright as the rain is heavy.
-// NEAR (485 of 494): the stack places of mat, count and i.
 void cWorldRain::RenderDirectly(void *pView)
 {
     Vector ahead;
@@ -67,11 +66,11 @@ void cWorldRain::RenderDirectly(void *pView)
         streak.Normalise();
         streak *= cameraSpeed < 0.5f ? cameraSpeed : 0.5f;
         move.y = 0.0f;
-        ahead = wind;
-        ahead *= 1.5f;
-        streak += ahead;
-        ahead = streak;
-        ahead *= 0.8f;
+        Vector drift = wind;
+        drift *= 1.5f;
+        streak += drift;
+        Vector tip = streak;
+        tip *= 0.8f;
 
         cVertexBuffer *buffer = rainGroup->fc;
         buffer->SetDirectAccess(1);
@@ -92,10 +91,10 @@ void cWorldRain::RenderDirectly(void *pView)
                     if (drawTips) {
                         Vector along;
                         Vector across;
-                        along.y = across.y = drop->y + ahead.y;
+                        along.y = across.y = drop->y + tip.y;
                         float x;
-                        along.x = x = drop->x + ahead.x;
-                        float z = drop->z + ahead.z;
+                        along.x = x = drop->x + tip.x;
+                        float z = drop->z + tip.z;
                         along.z = z - 0.015f;
                         across.x = x - 0.015f;
                         across.z = z;
