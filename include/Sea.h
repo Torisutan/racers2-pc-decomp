@@ -32,11 +32,18 @@ typedef char sInitSea_size_is_0x15c[(sizeof(sInitSea) == 0x15c) ? 1 : -1];
 
 // cSeaGrid -- one patch of the sea, 32 bytes; the array is owned at cSea+0x1b4 with cSea+0x1c8 live entries. The class
 // name is attested (LR2.MAP lists cSeaGrid::cSeaGrid()); member names [inferred] from RenderGrid 0x004fe700.
+// A point or an extent on the water. Type, member and operator names [inferred]: CreateRequiredGrids 0x004fed90 builds one from a
+// corner of a terrain grid, copies it whole, and subtracts and scales it (0x004fefbc..0x004feffb).
+struct sSeaPoint {
+    float x, z;
+    sSeaPoint() {}
+    sSeaPoint(float X, float Z) : x(X), z(Z) {}
+    sSeaPoint &operator-=(const sSeaPoint &p) { x -= p.x; z -= p.z; return *this; }
+    sSeaPoint &operator*=(float s) { x *= s; z *= s; return *this; }
+};
 struct cSeaGrid {
-    float         x;         // +0x00  position of the first corner
-    float         z;         // +0x04
-    float         width;     // +0x08  extent along x and z
-    float         depth;     // +0x0c
+    sSeaPoint     pos;       // +0x00  position of the first corner
+    sSeaPoint     size;      // +0x08  extent along x and z
     cTextureUV    uv;        // +0x10  texture position of the first corner
     signed char   gx;        // +0x18  terrain grid under it (movsx)
     signed char   gz;        // +0x19
@@ -71,7 +78,9 @@ struct cSea : cObject {
     struct cVertexBuffer    *vertexBuffer;  // +0x1c0
     struct cPrimitiveBuffer *indexBuffer;   // +0x1c4
     int   gridCount;              // +0x1c8  live cSeaGrid entries in buffer (RenderDirectly loop bound) [inferred]
-    char  pad1cc[0x1d8 - 0x1cc];  // +0x1cc..+0x1d7 -- layout TODO
+    int   numTerrainGrids;        // +0x1cc  grids over the terrain [names inferred from CreateRequiredGrids]
+    int   numBorderGrids;         // +0x1d0  plain grids in two rings around it
+    int   numFadeGrids;           // +0x1d4  outermost grids, fading out
     int   material;               // +0x1d8  material handle (UnloadMaterial)
     int   tex1dc;                 // +0x1dc  texture handle
     int   tex1e0;                 // +0x1e0  texture handle
@@ -117,9 +126,8 @@ struct cSea : cObject {
     // grid array and submit every cell the occlusion determiner does not reject, then close the buffers.
     void RenderDirectly(void *ctx);  // cObject currently declares slot 13 with an int argument
     // 0x004fe700 (PS2 RenderGrid__4cSeaFP8cSeaGrid 0x36AC20) -- emit one grid cell into the open batch.
-    // [declared-only: called DIRECTLY (`e8 rel32`) from RenderDirectly, so it is non-virtual.]
     void RenderGrid(cSeaGrid *g);
-    void CreateRequiredGrids();   // 0x004fed90 (PS2 0x0036b670) [declared-only]
+    void CreateRequiredGrids();   // 0x004fed90 (PS2 0x0036b670)
 };
 typedef char cSea_size_is_0x260[(sizeof(cSea) == 0x260) ? 1 : -1];
 
