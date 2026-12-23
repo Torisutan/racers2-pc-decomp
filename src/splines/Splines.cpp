@@ -128,6 +128,20 @@ void cCubicSpline::CreateFirstDerivative()
     }
 }
 
+// OG 0x004d1800 [inferred name], no PS2 counterpart. Turns the normal square to the direction; a normal along the
+// direction is left as it was. NEAR-OK: retail multiplies the first cross product the other way round.
+void SquareUpNormal(const Vector &direction, Vector &normal)
+{
+    Vector old = normal;
+    Vector side;
+    side.CrossProduct(direction, normal);
+    normal.CrossProduct(side, direction);
+    if (normal.x * normal.x + normal.y * normal.y + normal.z * normal.z != 0.0f)
+        normal.Normalise();
+    else
+        normal = old;
+}
+
 // PC 0x004d18c0 [inferred name]. The material and texture of the editor's direction arrows; the caller
 // 0x004d2670 passes cSpline::MaterialIndex and BitMapNum.
 void LoadArrowMaterial(short &material, short &texture)
@@ -624,15 +638,21 @@ float cSpline::GetPointAtDistance(Vector &out, float distance, int &section)
 // 0x6ab; PS2 0x0021b770) -- one cross-section of the spline's preview ribbon: eight vertices, four either side
 // of `pos` along dir x up (half a unit out), alternately facing up and down, appended to group 0's vertex
 // buffer at `idx`. The side vector is written z, x, y -- the OG's store order (PC and PS2 agree).
-// FLOOR 99.0 (2026-12-20, all backends): two lea/push vs fsubp pairs in the cross product swap; no source
-// form tried (statement orders, ctor, assignment, helpers, named length) reproduces VC6's interleave.
+// The products stand in left and right, as in Vector::CrossProduct: retail's fsubp comes before the lea and the push,
+// which VC6 does for variables only. Not matched: operand order of the two products of side.y (0x004d1ff6..0x004d1ffd).
 #include "TextureUV.h"
 void cSpline::AddVerticesForCrossSection(int &idx, const Vector &pos, const Vector &dir, const Vector &up) const
 {
     Vector side;
-    side.z = dir.x * up.y - dir.y * up.x;
-    side.x = dir.y * up.z - dir.z * up.y;
-    side.y = dir.z * up.x - dir.x * up.z;
+    float left = dir.x * up.y;
+    float right = dir.y * up.x;
+    side.z = left - right;
+    left = dir.y * up.z;
+    right = dir.z * up.y;
+    side.x = left - right;
+    left = dir.z * up.x;
+    right = dir.x * up.z;
+    side.y = left - right;
     if (side.GetLengthSquared() == 0.0f)
         side = Vector(0.0f, 1.0f, 0.0f);
     else

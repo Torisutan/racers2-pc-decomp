@@ -15,6 +15,7 @@ struct cLegoPauseDetector : cPauseModeDetector {
 
 // gTheGameManager.m_pauseController, 0x1c bytes.
 struct cLegoPauseController : cPauseModeController {
+    virtual void Initialise();                  // 0x0040b670 (PS2 0x002db770)
     virtual void ShutDown();                    // 0x0040b680 (PS2 0x002db780)
     virtual void BeginPauseMode(cObject *obj);  // 0x0040b6f0 (PS2 0x002db870) [declared-only]
     virtual void EndPauseMode();                // 0x0040b850 (PS2 0x002dba30)

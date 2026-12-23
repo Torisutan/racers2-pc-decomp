@@ -201,6 +201,46 @@ void cPS2Texture::HalveSize()
     }
 }
 
+// 0x004d9970 [inferred name], no PS2 counterpart. Set a texture record up for an image of this size: 0 if that is
+// smaller than 4 texels. As many mip levels as wanted (0 = all) and possible; without the largest one when texture memory
+// is short.
+int cPS2Renderer::InitialiseTexture(cPS2Texture *texture, int width, int height, int mipLevels, int noSystemCopy,
+                                    int bitsPerPixel, int cube)
+{
+    int halved = 0;
+    if ((unsigned)width < 4 || (unsigned)height < 4)
+        return 0;
+    if (cube == 0) {
+        if ((pCurObject->caps.TextureCaps & D3DPTEXTURECAPS_MIPMAP) == 0)
+            mipLevels = 1;
+    } else {
+        if ((pCurObject->caps.TextureCaps & D3DPTEXTURECAPS_MIPCUBEMAP) == 0)
+            mipLevels = 1;
+    }
+    int textureWidth = width;
+    int textureHeight = height;
+    ClampTextureSize(&textureWidth, &textureHeight, cube);
+    if (mipLevels == 0)
+        mipLevels = 100;
+    mipLevels = min((unsigned)mipLevels, (unsigned)GetMipLevels(textureWidth, textureHeight));
+    if ((GetVideoRAMScheme() >= 7 || field_4d8 >= 8) && (unsigned)mipLevels > 4) {
+        textureWidth >>= 1;
+        textureHeight >>= 1;
+        mipLevels--;
+        halved = 1;
+    }
+    texture->m_d3dTextures[0] = texture->m_d3dTextures[1] = 0;
+    texture->m_width = textureWidth;
+    texture->m_height = textureHeight;
+    texture->m_i8e = 0;
+    texture->m_bitsPerPixel = bitsPerPixel;
+    texture->SetMipLevels(mipLevels);
+    texture->m_bit2 = noSystemCopy;
+    texture->m_bit3 = cube;
+    texture->m_bit5 = halved;
+    return 1;
+}
+
 // 0x004d9ae0. Bring a texture size to powers of two between 4 and the device limit (at most 1024), square
 // when the device needs that.
 void cPS2Renderer::ClampTextureSize(int *width, int *height, int)
@@ -621,7 +661,7 @@ void cPS2Renderer::ReleaseDeviceResources()
     int i;
     for (i = 0; i < 800; ++i) {
         if (resourcePool[i].m_inUse)
-            resourcePool[i].ReleaseTexture(1);
+            resourcePool[i].ReleaseVideoTexture();
     }
     for (i = 0; i < 128; ++i) {
         if (vertexStorage[i].allocated)
@@ -635,13 +675,13 @@ void cPS2Renderer::ReleaseDeviceResources()
     }
     for (i = 0; i < 5000; ++i)
         vertexBuffers[i].m_bit1 = 0;
-    if (terrainVB[0] != 0) {
-        terrainVB[0]->Release();
-        terrainVB[0] = 0;
+    if (terrainVB0 != 0) {
+        terrainVB0->Release();
+        terrainVB0 = 0;
     }
-    if (terrainVB[1] != 0) {
-        terrainVB[1]->Release();
-        terrainVB[1] = 0;
+    if (terrainVB1 != 0) {
+        terrainVB1->Release();
+        terrainVB1 = 0;
     }
     if (particleVB != 0) {
         particleVB->Release();
@@ -690,6 +730,99 @@ int cPS2Renderer::SetLoadingState(int state)
         }
     }
     return 1;
+}
+
+// 0x004dbbe0 [inferred name]. Copy the environment map of the level into the textures that stand for the default sky
+// box: all six sides into a cube map, the texture m_envMapFlag names into a flat one.
+void cPS2Renderer::CopyDefaultSkyBox()
+{
+    IDirect3DSurface8 *to;
+    IDirect3DSurface8 *from;
+    D3DLOCKED_RECT rects[2];   // source, destination
+    D3DSURFACE_DESC fromDesc;
+    D3DSURFACE_DESC toDesc;
+    if (field_4dc == 1) {
+        cPS2Texture *texture = resourcePool;
+        for (int i = 0; i < 800; i++, texture++) {
+            if (texture->m_inUse && texture->UsesDefaultSkyBox()) {
+                cPS2Texture *source;
+                if (texture->m_bit3 == 1) {
+                    source = &resourcePool[m_envMapTextures[0]];
+                } else {
+                    if (m_envMapFlag == -1)
+                        continue;
+                    source = &resourcePool[m_envMapFlag];
+                }
+                if (source->m_format != texture->m_format) {
+                    int inVideoMemory = texture->m_d3dTextures[1] != 0;
+                    for (int j = 0; j < 2; j++)
+                        texture->ReleaseTexture(j);
+                    unsigned short format = source->m_format;
+                    texture->m_format = format;
+                    CreateSystemTexture(texture, 1);
+                    if (inVideoMemory)
+                        CreateVideoTexture(texture);
+                }
+                // The levels of the source that are larger than the texture.
+                int firstLevel = 0;
+                int width = source->m_width;
+                while (width != texture->m_width) {
+                    width >>= 1;
+                    firstLevel++;
+                }
+                int level;
+                if (texture->m_bit3 == 1) {
+                    for (int face = 0; face < 6; face++) {
+                        source = &resourcePool[m_envMapTextures[face]];
+                        for (level = 0; level < texture->m_mipLevels; level++) {
+                            ((IDirect3DTexture8 *)source->m_d3dTextures[0])->GetSurfaceLevel(firstLevel + level, &from);
+                            ((IDirect3DCubeTexture8 *)texture->m_d3dTextures[0])->GetCubeMapSurface(GetCubeFace(face), level, &to);
+                            LockSurface(0, from, &rects[0]);
+                            LockSurface(0, to, &rects[1]);
+                            GetSurfaceDescription(&fromDesc, from);
+                            GetSurfaceDescription(&toDesc, to);
+                            if (fromDesc.Size == toDesc.Size)
+                                fmemcpy(rects[1].pBits, rects[0].pBits, fromDesc.Size);
+                            UnlockSurface(to);
+                            UnlockSurface(from);
+                            to->Release();
+                            from->Release();
+                        }
+                    }
+                } else {
+                    source = &resourcePool[m_envMapFlag];
+                    for (level = 0; level < texture->m_mipLevels; level++) {
+                        ((IDirect3DTexture8 *)source->m_d3dTextures[0])->GetSurfaceLevel(firstLevel + level, &from);
+                        ((IDirect3DTexture8 *)texture->m_d3dTextures[0])->GetSurfaceLevel(level, &to);
+                        LockSurface(0, from, &rects[0]);
+                        LockSurface(0, to, &rects[1]);
+                        GetSurfaceDescription(&fromDesc, from);
+                        GetSurfaceDescription(&toDesc, to);
+                        if (fromDesc.Size == toDesc.Size)
+                            fmemcpy(rects[1].pBits, rects[0].pBits, fromDesc.Size);
+                        UnlockSurface(to);
+                        UnlockSurface(from);
+                        to->Release();
+                        from->Release();
+                    }
+                }
+                if (texture->m_d3dTextures[1] != 0)
+                    texture->UpdateVideoTexture();
+            }
+        }
+    }
+}
+
+// 0x004dbfb0 [inferred name], no PS2 counterpart. Release one of the two D3D textures, as a cube or a plain one.
+void cPS2Texture::ReleaseTexture(int index)
+{
+    if (m_d3dTextures[index] != 0) {
+        if (m_bit3 == 1)
+            ((IDirect3DCubeTexture8 *)m_d3dTextures[index])->Release();
+        else
+            ((IDirect3DTexture8 *)m_d3dTextures[index])->Release();
+        m_d3dTextures[index] = 0;
+    }
 }
 
 // FUN_004dc210 [inferred -- PC-only DX8 caps query, no PS2 twin] -- ask Direct3D whether `fmt` is a

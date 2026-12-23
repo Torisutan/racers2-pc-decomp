@@ -128,6 +128,54 @@ int cRenderer::InitialiseGeneric()
     return Initialise();
 }
 
+// Expanded in ShutdownGeneric (0x004be3b9), behind the null test of the delete.
+inline cSimpleList::~cSimpleList()
+{
+    if (data != 0) {
+        cMemorySystem *memory = cMemorySystem::GetMemorySys();
+        memory->FreeMemory(data);
+        data = 0;
+    }
+}
+
+// 0x004be330. Unloads what is still loaded and frees all that InitialiseGeneric made. Called when the game closes
+// (0x004f6392). No PS2 counterpart; name [inferred].
+void cRenderer::ShutdownGeneric()
+{
+    int i;
+
+    for (i = 0; i < 800; i++) {
+        if (GetTexture(i)->m_inUse) {
+            if (GetTextureBind(i, 1) != 0)
+                UnloadTexture(i, 1);
+            else {
+                GetTexture(i)->Remove();
+                cTexture *texture = GetTexture(i);
+                texture->m_inUse = 0;
+            }
+        }
+    }
+    for (i = 0; i < 125; i++) {
+        if (GetMaterial(i)->inUse)
+            UnloadMaterial(i);
+    }
+    Shutdown();
+
+    delete terrainShadowList;
+    shadowRenderCache.Shutdown();
+    groupedRenderCache.Shutdown();
+    sortedRenderCache.Shutdown();
+    cMemorySystem *memory = cMemorySystem::GetMemorySys();
+    memory->FreeMemory(animators);
+    memory = cMemorySystem::GetMemorySys();
+    memory->FreeMemory(resourceList);
+    memory = cMemorySystem::GetMemorySys();
+    memory->FreeMemory(releaseList);
+    delete[] multiFrameTextures;
+    delete[] binds;
+    delete[] materials;
+}
+
 // cRenderer::ConvertHSVToBGR(int, int, int)  (OG 0x004be460, 0x144; PS2 ConvertHSVToBGR__9cRendererFiii
 // @0x2f74a0) -- the standard HSV->RGB sector algorithm in 10-bit fixed point (0x400 == 1.0), returning a
 // packed BGRA with alpha forced opaque. The result goes through a hidden pointer because cBGRA has constructors.

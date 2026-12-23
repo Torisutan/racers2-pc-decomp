@@ -77,9 +77,10 @@ inline int __cdecl AddSphereEdgeContact(const scTriangle *triangle, const scSphe
     const float normalSquared = contact->normal.GetLengthSquared();
     if (normalSquared < 1.0e-5f)
         return 0;
-    contact->normal *= 1.0f / -(float)sqrt(normalSquared);
+    const float length = -sqrtf(normalSquared);
+    contact->normal *= 1.0f / length;
     contact->normalCopy = contact->normal;
-    contact->dist = sphere.FindCollisionDepth(contact->hitPoint, contact->normalCopy);
+    contact->dist = sphere.FindCollisionDepth(contact->hitPoint, contact->normal);
     return 1;
 }
 
@@ -143,7 +144,7 @@ int scTriangle::Intersect(const scSphere &sphere, float distance, scColl &coll) 
                 float squared = relative.GetLengthSquared();
                 if (squared > sphere.radiusSquared)
                     return 0;
-                return AddSpherePointContact(this, sphere, vertices[from], relative, (float)sqrt(squared), coll);
+                return AddSpherePointContact(this, sphere, vertices[from], relative, sqrtf(squared), coll);
             }
             float projectedSquared = projection * projection * inverseEdgeLengthSquared;
             if (projectedSquared > edgeLengthSquared) {
@@ -151,7 +152,7 @@ int scTriangle::Intersect(const scSphere &sphere, float distance, scColl &coll) 
                 float squared = relative.GetLengthSquared();
                 if (squared > sphere.radiusSquared)
                     return 0;
-                return AddSpherePointContact(this, sphere, vertices[to], relative, (float)sqrt(squared), coll);
+                return AddSpherePointContact(this, sphere, vertices[to], relative, sqrtf(squared), coll);
             }
             if (relative.GetLengthSquared() - projectedSquared > sphere.radiusSquared)
                 return 0;
@@ -170,8 +171,14 @@ int scTriangle::Intersect(const scSphere &sphere, float distance, scColl &coll) 
 // (0x0050c888..0x0050c89b, nd eax,0x7fffffff) and compares against a float, not fabs()'s double.
 static inline float TriangleFAbs(float value)
 {
-    *(int *)&value &= 0x7fffffff;
-    return value;
+    int bits = *(int *)&value & 0x7fffffff;
+    return *(float *)&bits;
+}
+
+// [inferred] The sign bit of a by-value copy (0x0050d7f3..0x0050d7fb).
+static inline int IsNegative(float value)
+{
+    return *(unsigned int *)&value & 0x80000000;
 }
 
 // scTriangle::FindMin(const Vector&) const  (PC 0x0050c390; LR2.MAP FindMin__10scTriangleCFRC6Vector, which the
@@ -239,8 +246,8 @@ int scTriangle::Intersect(const scOBox &box, scColl &coll) const
     case 10:
     case 11:
     case 12: {
-        int edgeEnd[3] = { 0, 0, 1 };     // [inferred] PS2 copies them from the statics _1259/_1260
-        int edgeStart[3] = { 1, 2, 2 };
+        int edgeStart[3] = { 1, 2, 2 };   // [inferred] names; PS2 copies them from the statics _1259 and _1260, the
+        int edgeEnd[3] = { 0, 0, 1 };     // start one first, as retail does (0x0050c694)
         int index = axisIndex - 4;
         int boxAxis = index / 3;
         int edge = index - boxAxis * 3;
@@ -261,7 +268,7 @@ int scTriangle::Intersect(const scOBox &box, scColl &coll) const
         direction -= from->m_a;
         float fraction = direction.Dot(cross);
         if (TriangleFAbs(fraction) < 1.0e-7f) {
-            coll.ReleaseEdge(contact - coll.GetEdgeRecord(0));
+            coll.RemoveEdgeCollision(contact);
             return 0;
         }
         fraction = (pointDot - from->m_a.Dot(cross)) / fraction;
@@ -344,10 +351,162 @@ int scTriangle::FastMinAxisOverlap(const scOBox &box, Vector &axis, float &depth
     return 1;
 }
 
-// sTriBoxOverlapData::IsSeparated() const  (OG 0x0050d740, 0x25 bytes) -- do the two extents miss each other?
-int sTriBoxOverlapData::IsSeparated() const
+// [inferred] By value: retail compares the first operand from the register it was just stored from (0x0050cfd6..0x0050cfea).
+static inline float Lower(float a, float b)
+{
+    return a > b ? b : a;
+}
+
+static inline float Higher(float a, float b)
+{
+    return a > b ? a : b;
+}
+
+// sTriBoxOverlapData::IsSeparated() const  (OG 0x0050d740, 0x25 bytes) -- do the two extents miss each other? An inline:
+// retail expands it in SetEdgeAxis 0x0050d770 and calls it from FastOverlap.
+inline int sTriBoxOverlapData::IsSeparated() const
 {
     if (boxRadius < triMin || -boxRadius > triMax)
         return 1;
     return 0;
+}
+
+// [inferred] The three kinds of axis. Each fills the record and answers 1 when the axis separates triangle and box; the PS2
+// twin expands all of them and keeps that answer in a register. The triangle's own plane: one distance, no extent.
+inline int sTriBoxOverlapData::SetPlaneAxis(const scOBox &box, const Vector &axis0, const Vector &axis1, const Vector &axis2,
+                                            float x, float y, float z, float distance)
+{
+    float dot0 = TriangleFAbs(x * axis0.x + y * axis0.y + z * axis0.z);
+    float dot1 = TriangleFAbs(x * axis1.x + y * axis1.y + z * axis1.z);
+    float dot2 = TriangleFAbs(x * axis2.x + y * axis2.y + z * axis2.z);
+    boxRadius = box.m_halfExtent.x * dot0 + box.m_halfExtent.y * dot1 + box.m_halfExtent.z * dot2;
+    triMin = distance - (box.m_centre.x * x + box.m_centre.y * y + box.m_centre.z * z);
+    if (TriangleFAbs(triMin) > boxRadius)
+        return 1;
+    axis.x = x;
+    axis.y = y;
+    axis.z = z;
+    triMax = triMin;
+    return 0;
+}
+
+// [inferred] A box axis: the first corner's projection and the two others, which lie the edge projections away from it.
+inline int sTriBoxOverlapData::SetBoxAxis(const Vector &direction, float extent, const Vector &corner, float edgeDot1,
+                                          float edgeDot2)
+{
+    axis = direction;
+    boxRadius = extent;
+    float dot0 = corner.Dot(axis);
+    float dot1 = dot0 + edgeDot1;
+    float dot2 = dot0 + edgeDot2;
+    triMin = Lower(dot0, dot1);
+    triMin = Lower(triMin, dot2);
+    triMax = Higher(dot0, dot1);
+    triMax = Higher(triMax, dot2);
+    return IsSeparated();
+}
+
+// PC 0x0050d770 [inferred]: the copy VC6 calls for the last three axes. A box axis crossed with a triangle edge: both ends of
+// that edge project alike, so the first corner and the end of another edge are enough.
+inline int sTriBoxOverlapData::SetEdgeAxis(const Vector &boxAxis, const Vector &edge, float radius, const Vector &corner,
+                                           const Vector &otherEdge)
+{
+    axis.CrossProduct(boxAxis, edge);
+    boxRadius = radius;
+    float dot = corner.Dot(axis);
+    float length = otherEdge.Dot(axis);
+    if (IsNegative(length)) {
+        triMin = dot + length;
+        triMax = dot;
+    } else {
+        triMax = dot + length;
+        triMin = dot;
+    }
+    return IsSeparated();
+}
+
+// scTriangle::FastOverlap(const scOBox&,sTriBoxOverlapData*) const  (PC 0x0050cdb0, PS2 0x0022c980) -- the separating axis
+// test of the triangle against the box: its plane, the three box axes, then every box axis crossed with every edge.
+// 0 as soon as one axis separates them. OPEN: control flow, calls, inline decisions and frame are retail's; the order of the
+// terms in the dot products and the stack slots of dot01..dot12 are not.
+int scTriangle::FastOverlap(const scOBox &box, sTriBoxOverlapData *data) const
+{
+    const Vector &axis0 = box.m_axis[0];
+    const Vector &axis1 = box.m_axis[1];
+    const Vector &axis2 = box.m_axis[2];
+    const float &extentX = box.m_halfExtent.x;
+    const float &extentY = box.m_halfExtent.y;
+    const float &extentZ = box.m_halfExtent.z;
+    if (data->SetPlaneAxis(box, axis0, axis1, axis2, normal.x, normal.y, normal.z, planeK))
+        return 0;
+    data++;
+
+    float x0 = v0->m_a.x;
+    float y0 = v0->m_a.y;
+    float z0 = v0->m_a.z;
+    float e1x = v1->m_a.x - x0;
+    float e1y = v1->m_a.y - y0;
+    float e1z = v1->m_a.z - z0;
+    float e2x = v2->m_a.x - x0;
+    float e2y = v2->m_a.y - y0;
+    float e2z = v2->m_a.z - z0;
+    Vector corner;
+    corner.x = x0 - box.m_centre.x;
+    corner.y = y0 - box.m_centre.y;
+    corner.z = z0 - box.m_centre.z;
+
+    float dot01 = axis0.x * e1x + axis0.y * e1y + axis0.z * e1z;
+    float dot02 = axis0.x * e2x + axis0.y * e2y + axis0.z * e2z;
+    if (data->SetBoxAxis(axis0, extentX, corner, dot01, dot02))
+        return 0;
+    data++;
+    float dot11 = axis1.x * e1x + axis1.y * e1y + axis1.z * e1z;
+    float dot12 = axis1.x * e2x + axis1.y * e2y + axis1.z * e2z;
+    if (data->SetBoxAxis(axis1, extentY, corner, dot11, dot12))
+        return 0;
+    data++;
+    float dot21 = axis2.x * e1x + axis2.y * e1y + axis2.z * e1z;
+    float dot22 = axis2.x * e2x + axis2.y * e2y + axis2.z * e2z;
+    if (data->SetBoxAxis(axis2, extentZ, corner, dot21, dot22))
+        return 0;
+    data++;
+
+    *(unsigned int *)&dot11 &= 0x7fffffff;
+    *(unsigned int *)&dot21 &= 0x7fffffff;
+    Vector edge1(e1x, e1y, e1z);
+    Vector edge2(e2x, e2y, e2z);
+    if (data->SetEdgeAxis(axis0, edge1, extentY * dot21 + extentZ * dot11, corner, edge2))
+        return 0;
+    data++;
+    *(unsigned int *)&dot12 &= 0x7fffffff;
+    *(unsigned int *)&dot22 &= 0x7fffffff;
+    if (data->SetEdgeAxis(axis0, edge2, extentY * dot22 + extentZ * dot12, corner, edge1))
+        return 0;
+    data++;
+    Vector edge3 = edge2;
+    edge3 -= edge1;
+    float dot23 = TriangleFAbs(axis2.Dot(edge3));
+    float dot13 = TriangleFAbs(axis1.Dot(edge3));
+    if (data->SetEdgeAxis(axis0, edge3, extentY * dot23 + extentZ * dot13, corner, edge1))
+        return 0;
+    data++;
+    *(unsigned int *)&dot01 &= 0x7fffffff;
+    *(unsigned int *)&dot02 &= 0x7fffffff;
+    if (data->SetEdgeAxis(axis1, edge1, extentX * dot21 + extentZ * dot01, corner, edge2))
+        return 0;
+    data++;
+    if (data->SetEdgeAxis(axis1, edge2, extentX * dot22 + extentZ * dot02, corner, edge1))
+        return 0;
+    data++;
+    float dot03 = TriangleFAbs(axis0.Dot(edge3));
+    if (data->SetEdgeAxis(axis1, edge3, extentX * dot23 + extentZ * dot03, corner, edge1))
+        return 0;
+    data++;
+    if (data->SetEdgeAxis(axis2, edge1, extentX * dot11 + extentY * dot01, corner, edge2))
+        return 0;
+    data++;
+    if (data->SetEdgeAxis(axis2, edge2, extentX * dot12 + extentY * dot02, corner, edge1))
+        return 0;
+    data++;
+    return !data->SetEdgeAxis(axis2, edge3, extentX * dot13 + extentY * dot03, corner, edge1);
 }

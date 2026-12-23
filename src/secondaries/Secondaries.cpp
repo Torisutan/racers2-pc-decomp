@@ -1420,6 +1420,34 @@ void cSecondaryManager::SetUpStuffAfterLoadingGameData()
     SetNewLanguage(gpGameData->m_language);
 }
 
+// cSecondaryManager::SetScreenRes(sScreenRes *)  (OG 0x00429620, 0x104 bytes; no PS2 counterpart) -- full screen only:
+// change the display mode, or go back to the old one when that fails; the game ends when even that is refused. The
+// picture shown meanwhile is the "Loading" word, once the menus are loaded. Nonzero when the new mode is set.
+int cSecondaryManager::SetScreenRes(sScreenRes *res)
+{
+    if (g_screenSize->fullScreen == 0)
+        return 0;
+    int picture = -1;
+    if (m_frontEndLoaded)
+        picture = gTheGameManager.m_overlayTextureMgr->m_tex[0xb2].m_handle;
+    gpRenderer->SetLoadingTexture(picture);
+    sAppGraphicsSettings settings = cApplication::GetApp()->GetGraphicsSettings();
+    sAppGraphicsSettings old(settings.width, settings.height, settings.bpp);
+    int changed = gpRenderer->SetScreenResolution(res->width, res->height, res->depth, 0);
+    if (changed == 0 && gpRenderer->SetScreenResolution(old.width, old.height, old.bpp, 0) == 0) {
+        RequestExitGame();
+    } else {
+        ResetCameraViewport();
+        if (changed) {
+            settings.width = res->width;
+            settings.height = res->height;
+            settings.bpp = res->depth;
+            cApplication::GetApp()->SetGraphicsSettings(settings, 0);
+        }
+    }
+    return changed;
+}
+
 // cSecondaryManager::LoadLanguageStrings()  (OG 0x0042a550, 0x103 bytes; PS2 0x002a7220) -- once, read every
 // localisation file this build ships into one 0xea600-byte block, each language in its own 0x1d4c0-byte slot;
 // a language left out keeps a null handle. Only language 3 is loaded on an NTSC build, all others otherwise.

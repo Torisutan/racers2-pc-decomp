@@ -16,6 +16,7 @@ struct sPCBufferAllocation {
     int references;                     // +0x08
     char *data;                         // +0x0c
     char *next;                         // +0x10
+    sPCBufferAllocation() : data(0) {}  // expanded at 0x004abbb3
     int Initialise(int bytes);          // PC 0x004ea360 [inferred]
     void Reserve(int bytes, char **result); // PC 0x004ea3b0 [inferred]
     void Release();                     // PC 0x004ea3e0
@@ -98,7 +99,18 @@ struct cPS2PrimitiveBuffer : cPrimitiveBuffer {
     // Optimise remains pure in the PC table, matching the original vtable.
     virtual void *GetHardwareBuffer();
 
-    cPS2PrimitiveBuffer();
+    // 0x004abe30, called per element by the renderer's constructor. The base part (m_ownsData = 0) is cPrimitiveBuffer's
+    // constructor; its vtable store is dead and dropped.
+    cPS2PrimitiveBuffer()
+    {
+        m_d3dBuffer = 0;
+        m_allocation = 0;
+        m_allocated = 0;
+        m_directAccess = 0;
+        m_directAccessEnabled = 0;
+        m_unknown5 = 0;
+        m_unknown6 = 0;
+    }
     ~cPS2PrimitiveBuffer() { Delete(); }
     int IsFree() const { return !m_allocated; } // [inferred inline query], as sPCVertexStorage::IsFree
     int CreateHardwareBuffer();         // PC 0x004e9ef0 [inferred]

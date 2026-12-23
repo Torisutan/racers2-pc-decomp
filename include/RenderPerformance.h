@@ -7,32 +7,33 @@ struct sGraphicsPerformance {
     float values[6];
 };
 
-// PC-only names [inferred]. Constructor 0x4ab9e0 builds two snapshots at
-// renderer+0x245e8, each 0x5b0 bytes. The counter constructor is 0x4abe90.
+// PC-only names [inferred]. The counter constructor is 0x4abe90, inline: the renderer's constructor 0x004ab9e0 expands it
+// for the first array and hands the copy to the array helper for the others.
 struct sRenderCounter {
     unsigned int first;
     unsigned int second;
-    sRenderCounter();
+    sRenderCounter() : first(0), second(0) {}
 };
 
-struct sRenderPerformanceSnapshot {
+// At renderer+0x245e8. 0x004ab9e0 clears the first pair of counts and leaves the second alone.
+struct cPCPerformanceCounters {
     int primitiveCount;
     int frameCount;
     sRenderCounter stateChanges[172];
     sRenderCounter textureChanges[8];
     sRenderCounter finalCounter;
-};
-
-struct cPCPerformanceCounters {
-    sRenderPerformanceSnapshot current;
-    sRenderPerformanceSnapshot previous;
+    int previousPrimitiveCount;
+    int previousFrameCount;
+    sRenderCounter previousStateChanges[172];
+    sRenderCounter previousTextureChanges[8];
+    sRenderCounter previousFinalCounter;
+    cPCPerformanceCounters() : primitiveCount(0), frameCount(0) {}
     ~cPCPerformanceCounters();         // empty: 0x004ab54c calls the folded 0x00479030
     void Read(sGraphicsPerformance &); // 0x4dd240, PC's statistics implementation
 };
 
 typedef char GraphicsPerformanceSizeCheck[(sizeof(sGraphicsPerformance) == 24) ? 1 : -1];
 typedef char RenderCounterSizeCheck[(sizeof(sRenderCounter) == 8) ? 1 : -1];
-typedef char RenderPerformanceSnapshotSizeCheck[(sizeof(sRenderPerformanceSnapshot) == 0x5b0) ? 1 : -1];
 typedef char PCPerformanceCountersSizeCheck[(sizeof(cPCPerformanceCounters) == 0xb60) ? 1 : -1];
 
 #endif

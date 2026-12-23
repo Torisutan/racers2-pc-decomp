@@ -164,7 +164,15 @@ struct cVertexBuffer {
 // The PC implementation keeps the PS2-attested class/interface names. The storage
 // members are PC-only, inferred from its 0x50-byte array stride and constructor.
 struct cPS2VertexBuffer : cVertexBuffer, cSourceVertexBuffer {
-    cPS2VertexBuffer();           // PC 0x4abde0
+    // PC 0x4abde0, inline like all element constructors of the renderer: the copies follow its constructor 0x004ab9e0.
+    cPS2VertexBuffer()
+    {
+        m_storage = 0;
+        m_revision = 0;
+        m_bit0 = 0;
+        m_bit1 = 0;
+        m_openMode = 0;
+    }
     int Setup(unsigned flags, int vertices, int uvCount, int dynamic); // PC 0x4e9560 [inferred overload]
     int AttachStorage(sPCVertexStorage *, unsigned flags, int vertices, int uvCount, int dynamic); // PC 0x4e96a0 [inferred]
     void GetStreamInfo(struct sStreamInfo *info); // PC 0x4dd8d0 [inferred]

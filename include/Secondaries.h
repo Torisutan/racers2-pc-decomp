@@ -195,7 +195,7 @@ struct cSecondaryManager : cObject {
     unsigned short *GetButtonString(const struct sLegoControllerMappings &mappings, int button);   // 0x00415570 (PS2 0x003295b0)
     void FindKeyboardLayoutType();                   // 0x0042ab00
     void FindAndStoreAvailableScreenReses();         // 0x0042a870 (defined in Secondaries.cpp)
-    int  SetScreenRes(sScreenRes *res);              // 0x00429620 [declared-only, inferred name] nonzero = the mode changed
+    int  SetScreenRes(sScreenRes *res);              // 0x00429620 [inferred name] nonzero = the mode changed
     int  BeginLoadGame();                            // 0x00429400
 };
 

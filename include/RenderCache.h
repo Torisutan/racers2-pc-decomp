@@ -31,7 +31,7 @@ struct cRenderCache {
     int count;                     // +20
     int groupCount;                // +24
 
-    cRenderCache();                // PC 0x4abdb0, PAL 0x207480
+    cRenderCache();                // PC 0x4abdb0, PAL 0x207480; inline in PS2Renderer.h
     void Initialise(int, int, int, int); // PC 0x4bd5f0
     void Shutdown();                    // PC 0x4bd6d0
     void Clear();                       // PC 0x4bd710, PAL 0x2f6120

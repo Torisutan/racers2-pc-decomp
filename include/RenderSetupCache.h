@@ -3,10 +3,10 @@
 
 #include <d3d8.h>
 #include <string.h>
+#include "TextureBlends.h"
 
 // PC-only DX8 cache. Names inferred; layouts from 0x4e24c0/4e27c0/4e5eb0.
 struct cRenderGroup;
-struct cTextureBlends;
 
 // [inferred] Special command kinds initialise only type/state; values are
 // supplied while submitting the map combination (PC 0x4e2850).
@@ -45,7 +45,7 @@ struct sStateCmd {
 struct sStateNode {
     sStateCmd   cmd;     // +0x00
     sStateNode *next;    // +0x10
-    sStateNode();        // PC 0x004abea0 [inferred type name]
+    sStateNode() {}      // PC 0x004abea0 [inferred type name]
 };
 
 // One stage of a setup (0x30 bytes): a declaration slot row, the command list and bookkeeping.
@@ -76,7 +76,9 @@ struct sRenderSetupStage {
 struct sRenderSetup {
     sRenderSetupStage m_stages[4];   // +0x00
     int               m_numStages;   // +0xc0 (ProcessAndRenderGeometry loops this many passes)
-    sRenderSetup();                  // PC 0x004abeb0 [inferred type name]
+    // PC 0x004abeb0 [inferred type name]. Each stage has eight unused declarations and an empty command list; m_24 is
+    // untouched.
+    sRenderSetup() : m_numStages(0) {}
 };
 
 // PC-only map capabilities, filled by Initialise and read by map selection.
@@ -106,7 +108,11 @@ struct cRenderSetupCache {
     int          m_savedNodes;      // +0x348c
     sMapCapability m_mapCapabilities[10]; // +0x3490
     sMapTextureStage m_mapStages[10];     // +0x34e0
+    // +0x35f8 [role unknown]. A member of the cache: the renderer's constructor works out its address from the cache's own
+    // (0x004abb49), and calls its constructor where it expands the one of the renderer's last member.
+    cTextureBlends m_blends;
 
+    cRenderSetupCache() : m_numSetups(0), m_numNodes(0) {}   // expanded at 0x004abafd
     int IsTextureOperationAvailable(D3DTEXTUREOP op); // PC 0x004e1c80 [inferred]
     void Initialise(); // PC 0x004e1960 [inferred]
     int AreMapOperationsAvailable(int mapType); // PC 0x004e1dd0 [inferred]
@@ -121,7 +127,6 @@ struct cRenderSetupCache {
     int  BuildFallbackRenderSetup(cRenderGroup *rg, int unused);             // 0x004e4fd0 [inferred]
 };
 
-// Known extent from the map-stage array. Further cache fields remain unmodelled.
-typedef char RenderSetupCacheSizeCheck[(sizeof(cRenderSetupCache) == 0x35f8) ? 1 : -1];
+typedef char RenderSetupCacheSizeCheck[(sizeof(cRenderSetupCache) == 0x3620) ? 1 : -1];
 
 #endif

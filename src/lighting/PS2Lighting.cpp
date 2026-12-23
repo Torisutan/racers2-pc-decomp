@@ -396,11 +396,11 @@ void cSpotLight::SetLightInfo()
 //  (4) Stack accounting: `sub esp,0x14`, `push` the pointer, callee pops the argument, `add esp,0x14`.
 void cAmbientLight::SetLightInfo()
 {
-    float c[4];
-    c[0] = m_init.m_colour.r * g_pt00392157_53590c;
-    c[1] = m_init.m_colour.g * g_pt00392157_53590c;
-    c[2] = m_init.m_colour.b * g_pt00392157_53590c;
-    c[3] = m_init.m_colour.a * g_pt00392157_53590c;
+    sColour c;
+    c.r = m_init.m_colour.r * g_pt00392157_53590c;
+    c.g = m_init.m_colour.g * g_pt00392157_53590c;
+    c.b = m_init.m_colour.b * g_pt00392157_53590c;
+    c.a = m_init.m_colour.a * g_pt00392157_53590c;
     gMDRenderer.SetAmbientColour(c);
 }
 
@@ -448,4 +448,22 @@ void cLight::SwitchLight(unsigned int on)
         light->flagBits.switchedOn = 0;
     }
     m_on = on;
+}
+
+// OG 0x004bf860. No PS2 counterpart; the name is [inferred]. The strongest colour channel of the directional lights that
+// SetupLights has chosen, for the terrain (called by 0x004ea690).
+float cPS2Renderer::GetDirectionalBrightness()
+{
+    sColour total;
+    total.r = total.g = total.b = 0.0f;
+    int i;
+    sPCLight *light;
+    for (i = 0, light = lights; i < lightPoolTail; i++, light++) {
+        if (light->flagBits.unknown2 == 1 && light->light.Type == D3DLIGHT_DIRECTIONAL) {
+            total.r += light->light.Diffuse.r;
+            total.g += light->light.Diffuse.g;
+            total.b += light->light.Diffuse.b;
+        }
+    }
+    return max(max(total.r, total.g), total.b);
 }

@@ -448,22 +448,35 @@ void cBrickManager::DeselectCurrentBrick()
     }
 }
 
-// ===========================================================================
-// ROW 0x00401bd0  size 0xd8  state REIMPLEMENTED
-//   ps2_name : cBrickManager::DeactivateCurrentBrick()  [PS2 0x2beae0]
-//   golden   : (none)
-//   only the name survives
-// ===========================================================================
-/* TODO(0x00401bd0) -- no surviving body; golden target is NONE (floored REIMPLEMENTED) */
-#if 0   /* DISABLED BY THE LOCK HOLDER 2026-10-17 (coordinator rule 5): this row is REIMPLEMENTED with NO
-           body, NO golden and NO floor_class, so its state is UNVERIFIED and it must NOT be reported DONE.
-           Nothing survived to reconstruct it from, and an empty body would be a fabrication that MSVC6
-           rejects anyway (C4716). Row 0x00401bd0 (0xd8 B) left DECLARED-ONLY pending a fresh OG read. */
+// cBrickManager::DeactivateCurrentBrick()  (OG 0x00401bd0, 0xd8 bytes; PS2 0x002beae0) -- take the selected brick out
+// of play and select the previous one that is left. The settled brick can only be taken when it is the last one; its
+// wheels are hidden with it. Returns 0 when nothing was deactivated.
 int cBrickManager::DeactivateCurrentBrick()
 {
-    /* TODO(0x00401bd0) -- body lost. nothing survived; header says int (0x00401bd0, PS2 0x002beae0) */
+    int index = currentBrickIndex;
+    if (index < 0)
+        return 0;
+    if (index != fadingBrickIdx)
+        currentBrick->EndFadingWireframeEffect();
+    if (index == fadingBrickIdx) {
+        if (numActiveBricks != 1)
+            return 0;
+        fadingBrickIdx = -1;
+        field_19c = 0;
+        for (int i = 0; i < 9; i++)
+            for (int j = 0; j < 4; j++)
+                wheelObjects[i][j]->m_control.SetSleepingRender(1);
+    }
+    brickList[index]->Deactivate();
+    numActiveBricks--;
+    if (numActiveBricks == 0) {
+        currentBrickIndex = -1;
+        currentBrick = 0;
+        return 1;
+    }
+    CycleThruActiveBricks(-1);
+    return 1;
 }
-#endif
 
 // ===========================================================================
 // ROW 0x00401cb0  size 0xfa  state REIMPLEMENTED

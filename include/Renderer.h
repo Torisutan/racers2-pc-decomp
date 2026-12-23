@@ -49,6 +49,8 @@ struct cSimpleList {
     // [inferred] Expanded in InitialiseGeneric (0x004be297).
     cSimpleList(int elementSize) : data(0), stride(elementSize), count(0), capacity(0) {}
 
+    ~cSimpleList();   // [inferred] inline in Renderer.cpp, the only file that deletes a list
+
     // [inferred] names and inline form. cRenderer::RemoveTerrainFromShadowList 0x004be5e0 is byte-identical with these two
     // expanded in it (it re-reads data and stride per element, where hand-written indexing hoists both); PS2 0x2f7650 has
     // the same steps: drop the count, then slide the tail down one element a byte at a time.

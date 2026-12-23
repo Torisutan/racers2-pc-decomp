@@ -177,6 +177,11 @@ struct sTriBoxOverlapData {
     float  boxRadius;   // +0x14
 
     int IsSeparated() const;    // 0x0050d740
+    // Inlines of scTriangle.cpp, names [inferred]: fill the record, 1 when the axis separates.
+    int SetPlaneAxis(const scOBox &box, const Vector &axis0, const Vector &axis1, const Vector &axis2, float x, float y, float z,
+                     float distance);
+    int SetBoxAxis(const Vector &direction, float extent, const Vector &corner, float edgeDot1, float edgeDot2);
+    int SetEdgeAxis(const Vector &boxAxis, const Vector &edge, float radius, const Vector &corner, const Vector &otherEdge); // 0x0050d770
 };
 typedef char sTriBoxOverlapData_size[(sizeof(sTriBoxOverlapData) == 0x18) ? 1 : -1];
 
@@ -354,6 +359,9 @@ struct scColl {
         edgeFreeHead = slot;
         --edgeCount;
     }
+    // [inferred] name. Drop the edge a contact record belongs to. An inline around ReleaseEdge: retail calls ReleaseEdge in
+    // scTriangle::Intersect 0x0050c8ce, where VC6 would expand it if it stood there directly.
+    void RemoveEdgeCollision(cCollisionInfo *contact) { ReleaseEdge(contact - GetEdgeRecord(0)); }
     // [inferred] name. An edge takes over the contacts of its two corners.
     void ReleasePointContacts(const scVertex *v0, const scVertex *v1) { // 0x0050bf30
         int slot = FindPoint(v0);

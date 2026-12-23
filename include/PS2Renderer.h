@@ -17,6 +17,8 @@
 #include <stddef.h>    // offsetof (layout guards only)
 #include "PrimitiveBuffer.h"
 #include "Point.h"     // sPoint
+#include "Lighting.h"  // sColour
+#include "RenderGroup.h" // sRenderGroupFlags
 
 struct cRenderGroup;
 struct sRenderSetup;
@@ -39,6 +41,7 @@ struct sPCLight {
     float          range;   // +0x04  CommitLight's range (point range / 2^31 for directional) [inferred]
     D3DLIGHT8      light;   // +0x08  handed to IDirect3DDevice8::SetLight (0x68 bytes)
 
+    sPCLight() : flags(0) {}
     void EnableDevice(int on);   // 0x004bf680  header inline, body below gMDRenderer [inferred]
 };
 
@@ -61,6 +64,7 @@ struct sFogColor {
 struct sViewportRec {
     int          header;    // +0x00
     D3DVIEWPORT8 vp;        // +0x04  (0x18 bytes)  -> sizeof 0x1c
+    sViewportRec() : header(0) {}
 };
 
 // [inferred] One PC adapter record, stride 0x4d8 (1240) in Initialise.
@@ -82,8 +86,8 @@ typedef char _chk_adapter_caps[(offsetof(sPCAdapterInfo, caps) == 0x404) ? 1 : -
 
 // One PC map-transform slot at +0xc70a4: active flag followed by the DX8 matrix.
 // PAL SetMapTypeTransform (0x207260) transposes a 3x3 into the same conceptual record.
-union uXformWord { float f; int i; }; // retained for the unrelated scalar field_c7a2c
-struct sXformSlot { int active; D3DMATRIX matrix; };
+union uXformWord { float f; int i; uXformWord(float value) : f(value) {} }; // retained for the unrelated scalar field_c7a2c
+struct sXformSlot { int active; D3DMATRIX matrix; sXformSlot() : active(0) {} };
 
 // [inferred] PC-only transform block embedded at cPS2Renderer+0x53c (no PS2 twin: PS2 keeps its VU0 matrices
 // loose at +0x830..+0x9f0 with the dirty flag at +0xab8). Evidence it is ONE object: ProcessPoint (0x004dd9f0)
@@ -173,6 +177,21 @@ struct sStreamInfo {
     int   stride;
     DWord fvf;
 };
+
+// Both constructors are header inlines: their copies 0x004abdb0 and 0x004abe50 follow the constructor of the renderer, which
+// calls the first for two of its render caches and expands it for the third.
+inline cRenderCache::cRenderCache() : lookupTable(0), orderTable(0), pool(0), capacity(0), tableSize(0) {}
+
+// The flag-halfword clear is cBaseTexture's constructor (four bitfields, one `and word ptr [eax+6],0C000h`); the two dead
+// base vtable stores are dropped.
+inline cPS2Texture::cPS2Texture()
+{
+    m_bit1 = 0;
+    m_bit2 = 0;
+    m_bit3 = 0;
+    m_d3dTextures[0] = 0;
+    m_d3dTextures[1] = 0;
+}
 
 struct cPS2Renderer : cRenderer {
     cPS2Renderer();              // PC 0x004ab9e0
@@ -300,7 +319,7 @@ struct cPS2Renderer : cRenderer {
     void DrawPasses(struct cRenderGroup &group, struct cPrimitiveBuffer *primitives);
     void PrepareDefaultTexture(); // 0x004e1fa0 [inferred], reset two-stage modulation
     // [inferred] 0x004dfec0, float RGBA input cached as D3DRS_AMBIENT.
-    void SetAmbientColour(const float *rgba);
+    void SetAmbientColour(const sColour &colour);
 
     // PC-only format helpers [inferred names]. Allocation 0x4ea080 calls both
     // with gMDRenderer in ECX, proving non-static renderer members.
@@ -315,10 +334,11 @@ struct cPS2Renderer : cRenderer {
     void ReleaseLight(int id);                                              // 0x004bf0f0
     sPCLight *LookupLight(int id);                                         // 0x004bf840
     void GetD3DLight(int id, D3DLIGHT8 **out);                             // 0x004bf7a0
+    float GetDirectionalBrightness();                                       // 0x004bf860 [inferred]
     void CommitLight(int id, const Vector *pos, const Vector *dir, float range);  // 0x004bf7c0
 
     // DX8 data from Rendering.cpp; field roles remain inferred where noted.
-    char              _pad0b[0x53c - 0x4fc];      // +0x4fc (cRenderer now ends at +0x4fc: env-map tail)
+    int               textureAddressModes[16];    // +0x4fc [inferred] a D3DTEXTUREADDRESS for each addressing number
     sPCTransforms     transforms;                  // +0x53c .. +0x78c  (see sPCTransforms above)
     // The current viewport in pixels, all written by 0x004ae480, which copies size to halfSize as one
     // two-float object. Names [inferred].
@@ -362,18 +382,14 @@ struct cPS2Renderer : cRenderer {
     DWord             vertexBufferUsage;           // +0x2456c, D3DUSAGE_WRITEONLY selector [inferred]
     int               field_24570;                 // +0x24570  stencil/feature mode (== 1 gates slots 34/35/37)
     int               ambientUnknown;              // +0x24574 [inferred, role unknown]
-    D3DCOLORVALUE      ambientColour;               // +0x24578
+    sColour           ambientColour;               // +0x24578
     char              _pad24588[0x24598 - 0x24588];
-    union {
-        DWord field_24598;                        // +0x24598 D3DRS_AMBIENT
-        struct { unsigned char b, g, r, a; } ambientBGRA;
-    };
+    cBGRA             ambientBGRA;                 // +0x24598 the same colour as given to D3DRS_AMBIENT
     DWord             stageFactorColour;           // +0x2459c [inferred]
     D3DMATERIAL8      backgroundMaterial;          // +0x245a0 [inferred name] slot 7 SetBackgroundColour fills it
-    char              _pad2b2[0x245e8 - 0x245e4]; // +0x245e4
+    int               field_245e4;                // +0x245e4  cleared by the constructor [role unknown]
     cPCPerformanceCounters performance;            // +0x245e8 .. 0x25148
-    cRenderSetupCache renderSetupCache;              // +0x25148
-    cTextureBlends    textureBlends;              // +0x28740 .. 0x28768
+    cRenderSetupCache renderSetupCache;              // +0x25148 .. 0x28768
     cPS2VertexBuffer  vertexBuffers[5000];         // +0x28768 .. 0x8a1e8
     sPCVertexStorage  vertexStorage[128];          // +0x8a1e8 .. 0x8b3e8
     cPS2PrimitiveBuffer indexBuffers[5000];       // +0x8b3e8 .. 0xc5d68 (stride 0x30; ctor 0x004abe30)
@@ -382,7 +398,7 @@ struct cPS2Renderer : cRenderer {
     DWord             field_c626c;                 // +0xc626c  value written to D3DRS 8 in Flush
     int               specularEnabled;             // +0xc6270 [inferred] BeginRendering sets it, 0x004dd0b0 applies it
     int               colorOverrideOn;             // +0xc6274  slot 48 sets 1, slot 49 clears
-    D3DCOLORVALUE     colorOverride;               // +0xc6278  slot 48: byte / 255 per channel
+    sColour           colorOverride;               // +0xc6278  slot 48: byte / 255 per channel
     int               blendOverrideOn;             // +0xc6288  slot 51 sets 1, slot 52 clears
     int               blendOverrideMode;           // +0xc628c  forced mode SetBlendMode uses when on
     sPCLight          lights[32];                  // +0xc6290
@@ -396,7 +412,7 @@ struct cPS2Renderer : cRenderer {
     DWord             cachedVShader;              // +0xc7620  cached SetVertexShader/FVF handle
     DWord             tssShadow[8 * 32];          // +0xc7624  textureStageStateShadow[] (ends 0xc7a24)
     int               field_c7a24;                // +0xc7a24 [role unknown] SetRenderPipeline(8) resets it to -1
-    unsigned short    groupFlags;                 // +0xc7a28 [inferred] draw flags of the group being drawn (0x004dd488)
+    sRenderGroupFlags groupFlags;                 // +0xc7a28 [inferred] draw flags of the group being drawn (0x004dd488)
     uXformWord        field_c7a2c;                 // +0xc7a2c  slot 74 reads it as float, slot 75 stores a DWord
     cAVIVideoFile     videoFiles[4];               // +0xc7a30  [inferred] name, see Texture.h
     int               field_c7ec0;                // +0xc7ec0  cleared by the constructor
@@ -407,7 +423,8 @@ struct cPS2Renderer : cRenderer {
     int               field_c7ed4;                // +0xc7ed4, gates immediate hardware-buffer creation
     int               field_c7ed8;                // +0xc7ed8 material handle made by 0x004ec2c0
     int               field_c7edc;                // +0xc7edc vertex count of the three buffers below [inferred]
-    IDirect3DVertexBuffer8 *terrainVB[2];         // +0xc7ee0 [inferred] created by 0x004acfb0
+    IDirect3DVertexBuffer8 *terrainVB0;           // +0xc7ee0 [inferred] created by 0x004acfb0. Two members, not an array: the
+    IDirect3DVertexBuffer8 *terrainVB1;           // +0xc7ee4            constructor clears them amid its initializers (0x004abcb6)
     cPS2PrimitiveBuffer *field_c7ee8;             // +0xc7ee8 index buffer made by 0x004ec2c0
     cPS2VertexBuffer *field_c7eec;                 // +0xc7eec  slot 86 getter; Initialise creates it (12000 vertices);
                                                    //           SetRenderPipeline(3) binds its D3D buffer, size and m_storage->fvf
@@ -560,16 +577,16 @@ inline void cPS2Renderer::SetStreamSource(IDirect3DVertexBuffer8 *vb, UINT strid
     }
 }
 
-// [inferred name] Header inline: ReleaseDeviceResources 0x004db9c0 expands it, 0x004dbbe0 calls the copy
-// 0x004dbfb0 emitted right behind it. (Here, not in Texture.h, because it needs the D3D types.)
-inline void cPS2Texture::ReleaseTexture(int index)
+// [inferred name] Header inline, expanded in ReleaseDeviceResources 0x004db9c0, SetScreenResolution 0x004ad640 and
+// DrawCommitGeometry 0x004e5f90. (Here, not in Texture.h, because it needs the D3D types.)
+inline void cPS2Texture::ReleaseVideoTexture()
 {
-    if (m_d3dTextures[index] != 0) {
+    if (m_d3dTextures[1] != 0) {
         if (m_bit3 == 1)
-            ((IDirect3DCubeTexture8 *)m_d3dTextures[index])->Release();
+            ((IDirect3DCubeTexture8 *)m_d3dTextures[1])->Release();
         else
-            ((IDirect3DTexture8 *)m_d3dTextures[index])->Release();
-        m_d3dTextures[index] = 0;
+            ((IDirect3DTexture8 *)m_d3dTextures[1])->Release();
+        m_d3dTextures[1] = 0;
     }
 }
 

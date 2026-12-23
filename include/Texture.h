@@ -109,10 +109,11 @@ struct cPS2Texture : cTexture {
     virtual void UploadBitmap(struct cTGABitmap &bitmap);   // 0x004da540
     void SelectFormat(struct cTGABitmap &bitmap, int videoMemory); // 0x004db920 [inferred]
     void HalveSize();                                       // 0x004d9610 [inferred]
-    void ReleaseTexture(int index);                         // 0x004dbfb0 [inferred], inline in PS2Renderer.h
+    void ReleaseTexture(int index);                         // 0x004dbfb0 [inferred]
+    void ReleaseVideoTexture();                             // [inferred] inline in PS2Renderer.h
     void UpdateVideoTexture();                             // 0x004da020 [inferred]
-    // 0x004abe50 -- OUT OF LINE, as PS2 __ct__11cPS2TextureFv is (a real PS2 function, PS2 Textures.cpp).
-    // Defined in src/render/Rendering.cpp, whose renderer ctor calls it once per array element.
+    // 0x004abe50, called per element by the renderer's constructor 0x004ab9e0; its copy stands among those of the other
+    // element constructors. Inline in PS2Renderer.h.
     cPS2Texture();
 };
 typedef char _chk_cPS2Texture_size[(sizeof(cPS2Texture) == 0xa0) ? 1 : -1];

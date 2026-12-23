@@ -901,6 +901,75 @@ int cSlider::FindNearestNotchValue(float target, float &out)
     return besti;
 }
 
+static const float SliderEndWidth = 0.009765625f;   // 0x005301f0  [inferred] each end picture of the track
+static const float SliderMoveTime = 2.0f;           // 0x005301fc  [inferred] Updates the knob needs for one notch
+
+// cSlider::Begin(int, const sPoint &, float, float, String24 *, int, int, float)  (OG 0x0041a340, 0x414 bytes) -- show
+// the slider: both ends, the track between them and the knob, a text on either side, the message text and the arrows.
+void cSlider::Begin(int id, const sPoint &pos, float value, float step, String24 *messages, int leftText, int rightText, float width)
+{
+    cMenuItem::Begin();
+    selection = id;
+    f54 = value;
+    f58 = step;
+    f50 = width;
+    m_position = pos;
+    m_position.x += width * 0.5f;
+    m_position.y += SliderSize.y * 0.5f;
+    f5c = value;
+    f60 = 1.0f / SliderMoveTime * step;
+    f64 = 0;
+    f68 = messages;
+
+    cOverlayTextureManager *textures = gTheGameManager.m_overlayTextureMgr;
+    sOverlayProps props;
+    props.flags = 1;
+    int i;
+    for (i = 0; i < 4; i++) {
+        overlay[i] = gOverlayManager.GetOverlay(props);
+        overlay[i]->SetTexture(textures->m_tex[0xab + i]);
+        overlay[i]->SetLayer(i == 3 ? 10 : 9);
+        overlay[i]->SetVisibility(1);
+    }
+
+    overlay[1]->SetPosition(m_position);
+    sPoint position = m_position;
+    position.x -= (f50 - SliderEndWidth) * 0.5f;
+    overlay[0]->SetPosition(position);
+    position.x += f50 - SliderEndWidth;
+    overlay[2]->SetPosition(position);
+    overlay[3]->SetPosition(position);
+    sPoint size(f50 - SliderEndWidth * 2.0f, SliderSize.y);
+    overlay[1]->SetSize(size);
+    size.x = SliderEndWidth;
+    overlay[0]->SetSize(size);
+    overlay[2]->SetSize(size);
+    overlay[3]->SetSize(SliderSize);
+    SetSliderPosition();
+
+    sTextStringProps textProps;
+    textProps.font = font;
+    textProps.layer = 9;
+    for (i = 0; i < 3; i++)
+        texts[i] = gOverlayManager.GetTextString(textProps, -1);
+    texts[0]->SetText(leftText, 0, 0.0f);
+    texts[0]->SetScale(g_scale301f4);
+    sPoint textPosition = m_position;
+    textPosition.y += SliderSize.y * 0.5f + g_slider301f8;
+    textPosition.x -= f50 * 0.5f;
+    texts[0]->SetPosition(textPosition, -1);
+    texts[1]->SetText(rightText, 2, 0.0f);
+    texts[1]->SetScale(g_scale301f4);
+    textPosition.x += f50;
+    texts[1]->SetPosition(textPosition, -1);
+    SetMessageText();
+
+    float halfWidth = f50 * 0.5f;
+    sPoint arrows = m_position;
+    SetUpArrowOverlays(arrows, halfWidth, -1, 1.0f);
+    FindMenuItemBounds();
+}
+
 // cSlider::SetSliderPosition()  (OG 0x0041a7c0, 0x41 bytes; 18 insns, ZERO branches, bare `ret`) -- put the
 // knob overlay where the current value says it belongs: x = (SPAN @+0x50 - SliderSize.x) * (VALUE @+0x5c -
 // 0.5) + anchor x @+0x48, y = anchor @+0x4c copied verbatim, handed to overlay[3] (@+0x84)->SetPosition.

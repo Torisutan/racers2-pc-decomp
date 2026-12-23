@@ -115,6 +115,8 @@ struct cSlider : cMenuItem {
         void *subObjects[7];      // +0x6c  the same seven slots as one run
     };
     cSlider();                                           // 0x0041a2f0
+    // 0x0041a340 (PS2 Begin__7cSliderFiRC6sPointffP8String24iif)
+    void Begin(int id, const sPoint &pos, float value, float step, struct String24 *messages, int leftText, int rightText, float width);
     void End();                                             // 0x0041a760
     void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x0041aa50
     // 0x0041aab0, 0xaa bytes. Bare `ret` = no args, and its FIRST call resolves to 0x00419a30 =

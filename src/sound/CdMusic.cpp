@@ -4,6 +4,10 @@
 #include "SoundEngine.h"
 #include "MemorySystem.h"
 #include "DustPuffs.h"          // Fatal
+#include "DebugHandling.h"      // MyPrintf
+#include <dsound.h>
+#include <dmerror.h>
+#include <vfwmsgs.h>
 #include <stdlib.h>
 #include <string.h>
 #include "MathsConstants.h"     // TWO_PI: this compiland's copy is 0x006e47e0
@@ -276,5 +280,104 @@ void cPS2SoundInterface::ReleaseStreamingMusic()
         cMemorySystem::GetMemorySys()->engineShutdown = 0;
         m_music = 0;
         m_musicCreated = 0;
+    }
+}
+
+// OG 0x004ef630. No PS2 counterpart; the name is [inferred]. Reports a DirectShow, DirectSound or DirectMusic result.
+int cPS2SoundInterface::CheckSoundResult(HRESULT hr)
+{
+    switch (hr) {
+    case S_OK:
+        return 0;
+    case E_ABORT:
+        Fatal("Connect Pins Aborted - DSHOW");
+        return 1;
+    case E_POINTER:
+        Fatal("Pointer Null - DSHOW");
+        return 1;
+    case E_FAIL:
+        Fatal("Failed: Unknown error - DSHOW");
+        return 1;
+    case VFW_E_CANNOT_CONNECT:
+        Fatal("Cannot connect pins - DSHOW");
+        return 1;
+    case VFW_E_NOT_FOUND:
+        Fatal("Object has no name - DSHOW");
+        return 1;
+    case VFW_E_CANNOT_RENDER:
+        Fatal("Unable to find combination of Filter to suit file - DSHOW");
+        return 1;
+    case VFW_E_CANNOT_LOAD_SOURCE_FILTER:
+        Fatal("Cannot load source filter - DSHOW");
+        return 1;
+    case VFW_E_UNKNOWN_FILE_TYPE:
+        Fatal("Unknown file type - DSHOW");
+        return 1;
+    case VFW_E_INVALID_FILE_FORMAT:
+        Fatal("Invalid file format -DSHOW");
+        return 1;
+    case VFW_E_NOT_IN_GRAPH:
+        Fatal("NIG - DSHOW");
+        return 1;
+    case E_INVALIDARG:
+        MyPrintf("Invalid Argument - DSHOW");
+        return 1;
+    case E_OUTOFMEMORY:
+        Fatal("Out of Memory");
+        return 1;
+    case VFW_E_UNSUPPORTED_STREAM:
+        Fatal("Unsupported stream - DSHOW");
+        return 1;
+    case VFW_S_DUPLICATE_NAME:
+        Fatal("Duplicate Name - DSHOW");
+        return 1;
+    case VFW_S_PARTIAL_RENDER:
+        Fatal("Unable to find suitable renderer - DSHOW");
+        return 1;
+    case VFW_S_AUDIO_NOT_RENDERED:
+        Fatal("Unable to find suitable audio renderer - DSHOW");
+        return 1;
+    case VFW_S_VIDEO_NOT_RENDERED:
+        Fatal("Unable to find suitable video renderer - DSHOW");
+        return 1;
+    case E_NOINTERFACE:
+        Fatal("A required object is not initialized or failed to initialize");
+        return 1;
+    case REGDB_E_CLASSNOTREG:
+        Fatal("A required object is not initialized or failed to initialize");
+        return 1;
+    case DSERR_PRIOLEVELNEEDED:
+        Fatal("A required object is not initialized or failed to initialize");
+        return 1;
+    case DSERR_BUFFERLOST:
+        Fatal("A required object is not initialized or failed to initialize");
+        return 1;
+    case DSERR_UNINITIALIZED:
+        Fatal("A required object is not initialized or failed to initialize");
+        return 1;
+    case DMUS_E_ALREADY_INITED:
+        Fatal("A required object is not initialized or failed to initialize");
+        return 1;
+    case DMUS_E_NOT_INIT:
+        Fatal("A required object is not initialized or failed to initialize");
+        return 1;
+    case DMUS_E_LOADER_NOCLASSID:
+        Fatal("A required object is not initialized or failed to initialize");
+        return 1;
+    case DMUS_E_LOADER_FORMATNOTSUPPORTED:
+        Fatal("A required object is not initialized or failed to initialize");
+        return 1;
+    case DMUS_E_LOADER_FAILEDCREATE:
+        Fatal("A required object is not initialized or failed to initialize");
+        return 1;
+    case DMUS_E_LOADER_FAILEDOPEN:
+        Fatal("Unable to open file");
+        return 1;
+    case DMUS_E_AUDIOPATHS_NOT_VALID:
+        Fatal("Performance cannot support audiopaths");
+        return 1;
+    default:
+        Fatal("Uncaught error - DSHOW");
+        return 1;
     }
 }

@@ -172,7 +172,7 @@ int cPS2Renderer::DrawCommitGeometry(sRenderSetup *setup, cRenderGroup *rg, int 
 
     for (i = blends->m_count - 1; i >= 0; i--) {
         if (blends->m_blends[i].m_state.m_texture != -1 && oldTextures[i] == 0)
-            resourcePool[stageTexPool[blends->m_blends[i].m_state.m_texture + 1]].ReleaseTexture(1);
+            resourcePool[stageTexPool[blends->m_blends[i].m_state.m_texture + 1]].ReleaseVideoTexture();
     }
 
     indexBuffer->Release();

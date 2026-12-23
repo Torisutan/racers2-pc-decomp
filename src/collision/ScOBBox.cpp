@@ -142,27 +142,148 @@ static inline float OBoxFAbs(float f)
     return *(float *)&i;
 }
 
+// Keep the contact that was just written, unless the list is full. [inferred]
+static inline void AddContact()
+{
+    scCollisionManager *manager = pCollisionManager;
+    if (manager->numContacts < 255)
+        manager->numContacts++;
+}
+
+// The sign bit of a float. [inferred]
+static inline int IsNegative(float f)
+{
+    return *(unsigned int *)&f >> 31;
+}
+
+// scOBox::Intersect(scSphere&, int)  (OG 0x00505630, 0x481; PS2 0x0034e6a0) -- the contact of a sphere with the box.
+// With `reversed` the hit point moves to the other surface and the normal turns round.
+// OPEN (366 of 373 instructions, same control flow and calls): where two subtractions and the read of the distance's sign
+// stand to each other (0x005058e9, 0x00505923), and the store of the depth at 0x005059e4.
+int scOBox::Intersect(scSphere &sphere, int reversed)
+{
+    const Vector *axes = m_axis;
+    const float *extent = &m_halfExtent.x;
+    int outside = 0;   // one bit for each axis on which the centre lies outside the box
+    float radius = sphere.radius;
+    float distance[3];
+    float depth[3];
+    Vector offset = sphere.centre;
+    offset -= m_centre;
+    for (int i = 0; i < 3; i++) {
+        float along = offset.Dot(axes[i]);
+        distance[i] = along;
+        float magnitude = OBoxFAbs(along);
+        depth[i] = radius + extent[i] - magnitude;
+        if (depth[i] < 0.0f)
+            return 0;
+        outside |= magnitude < extent[i] ? 0 : 1 << i;
+    }
+    cCollisionInfo &contact = pCollisionManager->contacts[pCollisionManager->numContacts];
+    switch (outside) {
+    case 0: {
+        // The centre is inside: leave through the nearest face.
+        float smallest = depth[0];
+        outside = 1;
+        if (depth[1] < smallest) {
+            smallest = depth[1];
+            outside = 2;
+        }
+        if (depth[2] < smallest)
+            outside = 4;
+    }
+    case 1:
+    case 2:
+    case 4: {
+        int axis;
+        if (outside == 1)
+            axis = 0;
+        else
+            axis = outside == 2 ? 1 : 2;
+        const Vector &side = axes[axis];
+        float sign = offset.Dot(side) > 0.0f ? -1.0f : 1.0f;
+        contact.dist = depth[axis];
+        contact.normal = side;
+        contact.normal *= sign;
+        contact.normalCopy = contact.normal;
+        contact.hitPoint = sphere.centre;
+        contact.f4a &= ~2;
+        contact.hitPoint.AddScaled(radius - depth[axis], contact.normal);
+        if (reversed) {
+            contact.hitPoint.AddScaled(contact.dist, contact.normalCopy);
+            contact.normal *= -1.0f;
+            contact.normalCopy = contact.normal;
+        }
+        break;
+    }
+    case 3:
+    case 5:
+    case 6:
+    case 7: {
+        // Outside on two or three axes: from the centre to the nearest edge or corner.
+        Vector nearest(0.0f, 0.0f, 0.0f);
+        if (outside & 1) {
+            float step = IsNegative(distance[0]) ? radius - depth[0] : -(radius - depth[0]);
+            nearest.AddScaled(step, axes[0]);
+        }
+        if (outside & 2) {
+            float step = IsNegative(distance[1]) ? radius - depth[1] : -(radius - depth[1]);
+            nearest.AddScaled(step, axes[1]);
+        }
+        if (outside & 4) {
+            float step = IsNegative(distance[2]) ? radius - depth[2] : -(radius - depth[2]);
+            nearest.AddScaled(step, axes[2]);
+        }
+        float lengthSquared = nearest.GetLengthSquared();
+        if (lengthSquared > sphere.radiusSquared)
+            return 0;
+        float length = (float)sqrt(lengthSquared);
+        nearest *= 1.0f / length;
+        contact.normal = nearest;
+        contact.normalCopy = nearest;
+        contact.dist = radius - length;
+        contact.hitPoint = sphere.centre;
+        contact.hitPoint.AddScaled(radius - contact.dist, contact.normalCopy);
+        contact.f4a &= ~2;
+        if (reversed) {
+            contact.hitPoint.AddScaled(contact.dist, contact.normalCopy);
+            contact.normal *= -1.0f;
+            contact.normalCopy = contact.normal;
+        }
+        break;
+    }
+    default:
+        return 0;
+    }
+    AddContact();
+    return 1;
+}
+
 // scOBox::Overlap(const scOBox&, Vector&, Vector*, float*) const  (OG 0x00505ae0, 0xa91; PS2 0x0034ecf0)
 // -- the oriented-box separating-axis test. `offset` gets the centre-to-centre vector; for each of the
 // 15 candidate axes (our three, the other box's three, then the nine cross products, other-box axis
 // outer) the axis goes to `axes` and the projected overlap (radius sum less the projected distance)
 // to `overlaps`. The first negative overlap is a separating axis: stop and report no contact.
-// rXY = |our axis X . other axis Y|. Not matched (80 %, 946 of 946 instructions): the two half extents and the axes are
-// named after the offset is taken, and the cross product is Vector::CrossProduct, which stores z, x, y as retail does.
-// Open: the order of the loads in the dot products, and which stack slots the rXY get.
+// rXY = |our axis X . other axis Y|. Sums, brackets and the six references to the half extents as in the PS2 twin; the edge
+// axes are other axis x our axis (0x00505fc8). Not matched (860 of 946 instructions, same control flow and calls).
+// Open: the factor order in CrossProduct, the first dot product, and r00 and r01 have each other's stack slot.
 int scOBox::Overlap(const scOBox &box, Vector &offset, Vector *axes, float *overlaps) const
 {
     offset = box.m_centre;
     offset -= m_centre;
     const Vector *A = m_axis;
-    const Vector &a = m_halfExtent;
-    const Vector &b = box.m_halfExtent;
     const Vector *B = box.m_axis;
+    const float &boxX = box.m_halfExtent.x;
+    const float &boxY = box.m_halfExtent.y;
+    const float &boxZ = box.m_halfExtent.z;
+    const float &extentX = m_halfExtent.x;
+    const float &extentY = m_halfExtent.y;
+    const float &extentZ = m_halfExtent.z;
     float r00 = OBoxFAbs(B[0].Dot(A[0]));
     float r01 = OBoxFAbs(B[1].Dot(A[0]));
     float r02 = OBoxFAbs(B[2].Dot(A[0]));
     *axes = A[0];
-    *overlaps = a.x + b.x * r00 + b.y * r01 + b.z * r02 - OBoxFAbs(offset.Dot(*axes));
+    *overlaps = extentX + (boxX * r00 + boxY * r01 + boxZ * r02) - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
@@ -171,7 +292,7 @@ int scOBox::Overlap(const scOBox &box, Vector &offset, Vector *axes, float *over
     float r11 = OBoxFAbs(B[1].Dot(A[1]));
     float r12 = OBoxFAbs(B[2].Dot(A[1]));
     *axes = A[1];
-    *overlaps = a.y + b.x * r10 + b.y * r11 + b.z * r12 - OBoxFAbs(offset.Dot(*axes));
+    *overlaps = extentY + (boxX * r10 + boxY * r11 + boxZ * r12) - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
@@ -180,79 +301,79 @@ int scOBox::Overlap(const scOBox &box, Vector &offset, Vector *axes, float *over
     float r21 = OBoxFAbs(B[1].Dot(A[2]));
     float r22 = OBoxFAbs(B[2].Dot(A[2]));
     *axes = A[2];
-    *overlaps = a.z + b.x * r20 + b.y * r21 + b.z * r22 - OBoxFAbs(offset.Dot(*axes));
+    *overlaps = extentZ + (boxX * r20 + boxY * r21 + boxZ * r22) - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
     *axes = B[0];
-    *overlaps = a.x * r00 + a.y * r10 + a.z * r20 + b.x - OBoxFAbs(offset.Dot(*axes));
+    *overlaps = extentX * r00 + extentY * r10 + extentZ * r20 + boxX - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
     *axes = B[1];
-    *overlaps = a.x * r01 + a.y * r11 + a.z * r21 + b.y - OBoxFAbs(offset.Dot(*axes));
+    *overlaps = extentX * r01 + extentY * r11 + extentZ * r21 + boxY - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
     *axes = B[2];
-    *overlaps = a.x * r02 + a.y * r12 + a.z * r22 + b.z - OBoxFAbs(offset.Dot(*axes));
+    *overlaps = extentX * r02 + extentY * r12 + extentZ * r22 + boxZ - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    axes->CrossProduct(A[0], B[0]);
-    *overlaps = a.y * r20 + a.z * r10 + b.y * r02 + b.z * r01 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(B[0], A[0]);
+    *overlaps = (extentY * r20 + extentZ * r10) + (boxY * r02 + boxZ * r01) - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    axes->CrossProduct(A[1], B[0]);
-    *overlaps = a.z * r00 + a.x * r20 + b.y * r12 + b.z * r11 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(B[0], A[1]);
+    *overlaps = (extentX * r20 + extentZ * r00) + (boxY * r12 + boxZ * r11) - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    axes->CrossProduct(A[2], B[0]);
-    *overlaps = a.x * r10 + a.y * r00 + b.y * r22 + b.z * r21 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(B[0], A[2]);
+    *overlaps = (extentX * r10 + extentY * r00) + (boxY * r22 + boxZ * r21) - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    axes->CrossProduct(A[0], B[1]);
-    *overlaps = a.y * r21 + a.z * r11 + b.z * r00 + b.x * r02 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(B[1], A[0]);
+    *overlaps = (extentY * r21 + extentZ * r11) + (boxX * r02 + boxZ * r00) - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    axes->CrossProduct(A[1], B[1]);
-    *overlaps = a.z * r01 + a.x * r21 + b.z * r10 + b.x * r12 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(B[1], A[1]);
+    *overlaps = (extentX * r21 + extentZ * r01) + (boxX * r12 + boxZ * r10) - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    axes->CrossProduct(A[2], B[1]);
-    *overlaps = a.x * r11 + a.y * r01 + b.z * r20 + b.x * r22 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(B[1], A[2]);
+    *overlaps = (extentX * r11 + extentY * r01) + (boxX * r22 + boxZ * r20) - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    axes->CrossProduct(A[0], B[2]);
-    *overlaps = a.y * r22 + a.z * r12 + b.x * r01 + b.y * r00 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(B[2], A[0]);
+    *overlaps = (extentY * r22 + extentZ * r12) + (boxX * r01 + boxY * r00) - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    axes->CrossProduct(A[1], B[2]);
-    *overlaps = a.z * r02 + a.x * r22 + b.x * r11 + b.y * r10 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(B[2], A[1]);
+    *overlaps = (extentX * r22 + extentZ * r02) + (boxX * r11 + boxY * r10) - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    axes->CrossProduct(A[2], B[2]);
-    *overlaps = a.x * r12 + a.y * r02 + b.x * r21 + b.y * r20 - OBoxFAbs(offset.Dot(*axes));
+    axes->CrossProduct(B[2], A[2]);
+    *overlaps = (extentX * r12 + extentY * r02) + (boxX * r21 + boxY * r20) - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     return 1;
@@ -341,10 +462,12 @@ scOBox::scOBox()
 
 // scOBox::Intersect(scOBox&)  (OG 0x005066f0, 0x2cf; PS2 0x0034f9a0) -- add the contact between two boxes: the corner of
 // one inside a face of the other, or where two edges cross.
-// OPEN (89.8%): retail indexes the second box's axes without folding the member offset into the index, as if the axis were
-// used twice; only the x87 order of the edge case follows from that.
+// Both axis pointers are set before anything else, as in the PS2 twin: that keeps the member offset out of the index
+// (0x005068a8). OPEN: the factor order in CrossProduct and the order of the terms in the dot products of the edge case.
 int scOBox::Intersect(scOBox &box)
 {
+    const Vector *A = m_axis;
+    const Vector *B = box.m_axis;
     Vector offset;
     Vector axis;
     float depth;
@@ -399,8 +522,6 @@ int scOBox::Intersect(scOBox &box)
         contact.normal = axis;
         contact.normalCopy = axis;
         contact.dist = depth;
-        const Vector *A = m_axis;
-        const Vector *B = box.m_axis;
         Vector low;
         Vector high;
         FindMin(contact.normal, &low);

@@ -82,6 +82,12 @@ int cLegoPauseDetector::UpdateObject(float dt)
     return ret;
 }
 
+// cLegoPauseController::Initialise() (PC 0x0040b670, PS2 0x002db770)
+void cLegoPauseController::Initialise()
+{
+    cPauseModeController::Initialise();
+}
+
 // cLegoPauseController::ShutDown() (PC 0x0040b680, PS2 0x002db780)
 void cLegoPauseController::ShutDown()
 {

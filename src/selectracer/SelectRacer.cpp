@@ -52,8 +52,9 @@ void cMiniFigSelect::Begin(int item, const sPoint &position, float scale, int is
     m_cameraSlot = gTheGameManager.m_secondaryMgr->GetCamera3D(m_camera);
     m_viewPortSize = MiniFigViewPortSize;
     m_viewPortSize *= scale;
+    float halfHeight = m_viewPortSize.y * 0.5f;
     m_viewPortPos = position;
-    m_viewPortPos.y += m_viewPortSize.y * 0.5f;
+    m_viewPortPos.y += halfHeight;
     if (lit)
         SetUpLights();
     SetUpViewPort(m_viewPortPos, m_viewPortSize);

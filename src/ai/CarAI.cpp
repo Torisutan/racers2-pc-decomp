@@ -38,34 +38,6 @@ void cCarAIObject::InitialiseObject()
     ResetObject();
 }
 
-// One entry of the heading triple-array the sub-object's slot 6 returns. Layout INFERRED from the two
-// call sites only (TODO T1 -- no oracle name for the class or the fields): UpdateObject reads dwords
-// +0x04/+0x10/+0x1c from one entry and +0x08/+0x14/+0x20 from the next, i.e. three 12-byte records of
-// {int, float, float} (a quad per axis). Stride is NOT exercised -- only the two offsets are.
-struct sCarAIHeading {
-    int   _00;
-    float f04, f08;
-    int   _0C;
-    float f10, f14;
-    int   _18;
-    float f1c, f20;
-};
-
-// Polymorphic sub-object embedded at (mobile + 0x58); vtable slot 5 (@+0x14) returns the world position.
-// Placeholder-virtual view -- slots 5/6/7 are exercised (position, heading triple array, orientation).
-// [inferred method names]
-struct cCarAIPerceptionView {
-    virtual void vs0(); virtual void vs1(); virtual void vs2();
-    virtual void vs3(); virtual void vs4();
-    virtual const Vector &GetPosition();            // slot 5 (byte offset 0x14)
-    virtual const sCarAIHeading *GetHeading();      // slot 6 (byte offset 0x18)
-    virtual const Quaternion *GetOri();             // slot 7 (byte offset 0x1c)
-};
-// The mobile object (this->m58): a 0x58-byte head then the perception view as a secondary base, so a virtual
-// call through the mobile pointer dispatches via base+0x58 -- matching the OG's `[d+0x58]` addressing.
-struct sCarAIMobileHead { virtual void h0(); char _pad[0x54]; };   // own vtable@0 + pad => 0x58 bytes
-struct cCarAIMobile : sCarAIMobileHead, cCarAIPerceptionView {};    // perception secondary base @ +0x58
-
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 
 // AI tuning globals (PC reads these; the PS2 build folds them into the literal `x + 0.75`). [inferred names]
@@ -148,9 +120,7 @@ void cCarAIObject::SwitchingToAIControl()
     if (0 < m_supervisor->m_i58 && m_section != 0) {
         m_prevSection = m_section;
         m_prevSectionNode = m_sectionNode;
-        cCarAIMobile *mobile = (cCarAIMobile *)m_mobile;
-        const Vector &pos = mobile->GetPosition();
-        m_supervisor->FindWhereIAm(&m_section, &m_sectionNode, pos);
+        m_supervisor->FindWhereIAm(&m_section, &m_sectionNode, *m_mobile->GetPosition());
     }
     m_state = 1;
     m_forwards = 1;
@@ -1015,7 +985,10 @@ void cCarAIObject::DecideWhereToGo(float dt)
         else
             lateral.Normalise();
 
-        float distance = axis.y * lateral.y + axis.z * lateral.z + axis.x * lateral.x;
+        float distanceY = axis.y * lateral.y;
+        float distanceZ = axis.z * lateral.z;
+        float distanceX = axis.x * lateral.x;
+        float distance = distanceX + distanceZ + distanceY;
         float leftWidth = node->leftWidth;
         float rightWidth = node->rightWidth;
         float distanceFromLine;
@@ -1413,368 +1386,249 @@ void cCarAIObject::ExaminePerception()
     }
 }
 
-// cCarAIObject::UpdateObject(float)  (OG 0x004560f0, 0x8e2 bytes; PS2 UpdateObject__12cCarAIObjectFf
-// 0x0027cac0 0xB40, MAP:16245) -- cCarAIObject vtable 0x00532180 SLOT 6 (0x00532198).
-//
-// SOLE REFERENCE: a scan of all 1,236,992 B of .text for E8/E9 rel32 -> 0x004560f0 finds ZERO direct call
-// sites, and an absolute-dword scan of every file-backed section finds exactly one hit, the vtable slot.
-// The slot read IS the call graph (evidence-004560f0 s6).
-//
-// EXTENT: `sub esp,0x28` at 0x004560f0 .. `ret 4` at 0x004569cf; the 2-byte `mov edi,edi` filler at
-// 0x004569d2 and the 9-dword SWITCH JUMP TABLE at 0x004569d4 are OUTSIDE pc_size (in-gap), so the table
-// neither inflates the span nor needs a row of its own.
-//
-// SHAPE NOTES (all measured, all re-verifiable from the retail bytes):
-//   * Single exit at 0x004569c3, `EAX = 1` scheduled BETWEEN the third and the fourth POP -- MSVC only
-//     puts it there when `return 1` is the plain tail of a non-void function.
-//   * `dt` is never kept in a register: every use re-loads [ESP+0x3c] (the by-value float arg slot), which
-//     is what a `float` parameter used in ten places costs. EDI latches it only for the three float callees
-//     inside/after the switch.
-//   * Callee-clean thiscall everywhere (no `add esp,N` anywhere in the body): the callees end
-//     `ret 0x1C` (FindNextPoint, 7 args) / `ret 0x10` (CreateLineOfSightOri, 4) / `ret 0xC` (3) /
-//     `ret 4` (1 float or 1 ptr) / `ret` (0).
-//   * The switch is a 9-entry JUMP TABLE (cases 2..10, biased -2). Cases 4 and 8 have NO statements: they
-//     are absent from the source so MSVC folds their table entries onto the post-switch address, which is
-//     exactly what the two repeated `d0664500` table dwords mean.
-//   * `+0x2d8 = 4.0f + 1.0f` is TWO pool loads with NO constant folding (FLD [0x0053207c]; FADD
-//     [0x0052f2d0]); a literal 5.0f FAILS the strict skeleton.
-//   * The `+0x5d` bit-twiddle chains in the state-0 block are three / two SEPARATE read-modify-writes, not
-//     one expression: the net mask is identical but the bytes are not.
-//   * PC-vs-PS2 conflicts (PC wins, recorded not resolved silently): the mobile mode bitfield is at +0x8 on
-//     PC (+4 on PS2); the sub-object vptr is at [mobile+0x58] on PC ([mobile+0xb0] on PS2); the 0.95 test is
-//     a direct Y compare on PC (a dot product on PS2). See evidence-004560f0 s4.
-//
-// UNRESOLVED (carried from the evidence packet, do NOT "fix" by inventing):
-//   T1 the class of the sub-object at [mobile+0x58] and the role of its slots 5/6/7 -- no oracle name.
-//   T2 no field NAMES exist for any cCarAIObject member; every offset below is attested by USE only.
-//   T6 [0x00572f94] is cEventList::m_bAnyScriptActive (LR2.MAP static; mapped 02.12.2026 via PS2 DeActivate).
+// cCarAIObject::UpdateObject(float)  (OG 0x004560f0, 0x8e2; PS2 0x0027cac0; vtable slot 6) -- one frame of the car's
+// driver. Every two seconds, with all four wheels down, remember a good position (in game mode 4 the racing line's
+// node); spread the look-around work over a 25-tick cycle; run the current state; notice a car that is stuck on one
+// node (reverse, then PinkMe through IAmStuckHelpMe); time the weapon button. The buttons are dropped again while the
+// racer ignores its controls or a script runs. Returns early when the AI does not drive this racer.
 #include "EventList.h"   // cEventList::m_bAnyScriptActive (LR2.MAP static; address on the declaration)
 
 int cCarAIObject::UpdateObject(float dt)
 {
-    float nodeY;                    // F+0x00 -- the section-node Y, held across the vcalls below
-    Vector dir;                     // F+0x04 -- the direction triple every block shares
-    // F+0x10 and F+0x1c are the CreateLineOfSightOri `up`/`zero` temporaries. They are declared INSIDE the
-    // C2 block below because that is where the OG initialises them (the six `mov [esp+..],imm32` stores sit
-    // immediately before the call at 0x0045631e, not in the prologue); declaring them at function scope makes
-    // MSVC hoist the initialisation to the top of the frame, which is the first divergence.
-
-    // A -- clear the four per-frame flags and latch "this is not session type 2" for the early exit in G.
-    // ORDER IS THE OG'S: the four byte stores come FIRST (OG 0x004560f9..0x0045610d) and are emitted with an
-    // IMMEDIATE 0, which is what leaves EBX free to hold `notSession2` across the calls below. Hoisting the
-    // mobile load above them makes MSVC spend EBX on the zero stores instead and spill the flag to the
-    // frame -- a 44-byte frame where the OG has 40.
     m_control.m_axis[0] = 0;
     m_control.m_axis[1] = 0;
     m_control.m_buttons[1] = 0;
     m_control.m_buttons[0] = 0;
-    // The mode ternary is DUPLICATED into both arms instead of written as one `sess = a ? b : c` local, because
-    // that is what the OG does (0x00456100..0x0045611d: arm 1 = `mov edx,[eax+1bc] / mov eax,[edx+68]`, arm 2 =
-    // `mov eax,[eax+39c] / mov ecx,[eax+5c] / mov eax,[ecx+68]`, both ending `xor ebx,ebx`, converging on
-    // EAX = the session type with NO `sess` temporary at the merge). A single `sess` local forces MSVC to keep
-    // a value live across the branch, which costs a frame slot -- 44-byte frame vs the OG's 40.
-    // The same inline spelling reappears in block P, which is what a #define/macro accessors would give.
-    int notSession2;
-    if ((unsigned char)(m_mobile->m_objControl >> 0xd) == 3)
-        notSession2 = (((cLegoCar *)m_mobile)->racer->m_racerControl != 2);
-    else
-        notSession2 = (((cLegoSkeleton *)m_mobile)->m_minifig->racer->m_racerControl != 2);
 
-    // A2 -- while the rage accumulator is armed (@+0x324), decay it and hate everyone when it overruns.
+    int notDriving;
+    if ((unsigned char)(m_mobile->m_objControl >> 13) == 3)
+        notDriving = ((cLegoCar *)m_mobile)->racer->m_racerControl != 2;
+    else
+        notDriving = ((cLegoSkeleton *)m_mobile)->m_minifig->racer->m_racerControl != 2;
+
     if (m_i324) {
-        float rage = dt + m_rage;
-        m_rage = rage;
-        if (rage > m_rageLimit)
+        m_rage += dt;
+        if (m_rage > m_rageLimit)
             MrHatesHatesYouAll();
     }
-
-    // B -- wrong-way accumulator.
     m_checkpointDt += dt;
 
-    // C -- re-aim every 2.0 s: only while the timer has run out, only in the nemesis mode, only when the
-    // racer is not in the "locked" session state, and only once per session type.
-    float gate = m_recoverTimer - dt;
-    m_recoverTimer = gate;
-    if (gate < g_zero52f2f0) {
-        cLegoCar *m = (cLegoCar *)m_mobile;
-        int racerState = m->m_groundedWheels;
-        int locked = m->racer->m_flags & 4;
-        if ((unsigned char)(m->m_objControl >> 0xd) == 3 && racerState == 4 && locked == 0) {
-            if (gTheGameManager.m_gameMode == racerState) {
-                // C2 -- aim at the CURRENT section node, flipping the direction when running the track
-                // backwards, and build the line-of-sight orientation into the quaternion at +0x208.
+    m_recoverTimer -= dt;
+    if (m_recoverTimer < 0.0f) {
+        int wheels = 0;
+        int inCutScene = 0;
+        if ((unsigned char)(m_mobile->m_objControl >> 13) == 3) {
+            cLegoCar *car = (cLegoCar *)m_mobile;
+            wheels = car->m_groundedWheels;
+            inCutScene = car->racer->m_flags & 4;
+        }
+        if (wheels == 4 && !inCutScene) {
+            if (gTheGameManager.m_gameMode != 4) {
+                Vector up;
+                m_mobile->GetRotationMat()->GetColumn(1, up);
+                up.Normalise();
+                if (up.y > 0.95f) {
+                    m_spawnPos = *m_mobile->GetPosition();
+                    m_spawnOri = *m_mobile->GetQuaternion();
+                }
+            } else {
                 cAISection::sAINode *node = &m_section->m_nodes[m_sectionNode];
                 m_spawnPos = node->pos;
-                dir = node->dir;
+                Vector dir = node->dir;
                 if (m_forwards == 0) {
                     dir.x = -dir.x;
                     dir.y = -dir.y;
                     dir.z = -dir.z;
                 }
-                Vector up(0.0f, 1.0f, 0.0f);    // CreateLineOfSightOri arg 3
-                Vector zero(0.0f, 0.0f, 0.0f);  // its arg 2
-                m_spawnOri.CreateLineOfSightOri(dir, zero, up, 0);
-            } else {
-                // C1 -- otherwise aim where the mobile is heading; only commit if that heading is
-                // essentially straight up (y > 0.95 after normalising).
-                const sCarAIHeading *hd =
-                    ((cCarAIMobile *)m_mobile)->GetHeading();
-                dir.x = hd->f04;
-                dir.y = hd->f10;
-                dir.z = hd->f1c;
-                dir.Normalise();
-                if (dir.y > g_pt95_5321f0) {
-                    cCarAIMobile *mob = (cCarAIMobile *)m_mobile;
-                    m_spawnPos = mob->GetPosition();
-                    m_spawnOri = *mob->GetOri();
-                }
+                m_spawnOri.CreateLineOfSightOri(dir, Vector(0.0f, 0.0f, 0.0f), Vector(0.0f, 1.0f, 0.0f), 0);
             }
+            m_recoverTimer = 2.0f;
         }
-        m_recoverTimer = 2.0f;
     }
 
-    // D -- on ODD frames, re-project the velocity onto the heading and ask the supervisor for the next
-    // point on the racing line.
-    int frame = m_i1f8 + 1;
-    m_i1f8 = frame;
-    if ((frame & 1) != 0) {
-        const sCarAIHeading *hd = ((cCarAIMobile *)m_mobile)->GetHeading();
-        dir.x = hd->f08;
-        dir.y = hd->f14;
-        dir.z = hd->f20;
-        Vector *vel = &m_velocity;
-        *vel = m_mobile->m_vel;
-        float sq = vel->z * vel->z + vel->y * vel->y + vel->x * vel->x;
-        if (sq < gRepeatWidthThreshold) {
+    m_i1f8++;
+    if (m_i1f8 & 1) {
+        Vector heading;
+        m_mobile->GetRotationMat()->GetColumn(2, heading);
+        m_velocity = m_mobile->m_vel;
+        if (m_velocity.GetLengthSquared() < 0.0001f) {
             m_speed = 0.0f;
         } else {
-            float n = vel->Normalise();
-            dir = *vel;
-            m_speed = n;
+            m_speed = m_velocity.Normalise();
+            heading = m_velocity;
         }
-        if (0 < m_supervisor->m_i58 &&
-            m_section != 0) {
-            cCarAIMobile *mob = (cCarAIMobile *)m_mobile;
+        if (m_supervisor->m_i58 > 0 && m_section) {
             m_prevSection = m_section;
             m_prevSectionNode = m_sectionNode;
-            m_supervisor
-                ->FindNextPoint(&m_section,
-                                &m_sectionNode,
-                                mob->GetPosition(), dir,
-                                m_forwards,
-                                m_i2ac,
-                                m_m328);
+            m_supervisor->FindNextPoint(&m_section, &m_sectionNode, *m_mobile->GetPosition(), heading, m_forwards,
+                                        m_i2ac, m_m328);
         }
     }
-
-    // E -- wrap the frame counter at 25.
-    if (m_i1f8 == 0x19)
+    if (m_i1f8 == 25)
         m_i1f8 = 0;
 
-    // F -- where am I on the current section? If I am below the node height, re-find it; if I have come
-    // out 100.0 BELOW the node, I am off the track -- pink me.
-    if (0 < m_supervisor->m_i58 &&
-        m_section != 0) {
-        cCarAIMobile *mob = (cCarAIMobile *)m_mobile;
-        nodeY = m_section->m_fA4;
-        if (mob->GetPosition().y < nodeY) {
+    if (m_supervisor->m_i58 > 0 && m_section) {
+        float floor = m_section->m_fA4;
+        if (m_mobile->GetPosition()->y < floor) {
             m_prevSection = m_section;
             m_prevSectionNode = m_sectionNode;
-            m_supervisor
-                ->FindWhereIAm(&m_section,
-                               &m_sectionNode, mob->GetPosition());
+            m_supervisor->FindWhereIAm(&m_section, &m_sectionNode, *m_mobile->GetPosition());
+            floor = m_section->m_fA4;
+            Vector *pos = m_mobile->GetPosition();
+            if (floor - 100.0f > pos->y)
+                PinkMe();
         }
-        nodeY = m_section->m_fA4;
-        if (nodeY - g_100_52f4a0 > mob->GetPosition().y)
-            PinkMe();   // cCarAIObject::PinkMe (vtable slot 24, 0x004586b0)
     }
 
-    // G -- the two early exits. `notSession2` is still the value latched in A: nothing writes EBX again
-    // until the rage block below.
     if (gpRaceData->m_gameMode == 3)
-        return 1;
-    if (notSession2 != 0)
+        notDriving = 1;
+    if (notDriving)
         return 1;
 
-    // H1 -- full perception sweep once every 250 frames... (frame 1).
     if (m_i1f8 == 1)
-        ((cAIObject *)this)->PerceiveEnvironment();
-
-    // H2 -- every 2250 frames (frame 9) re-decide the direction of travel, then restart the accumulator.
+        PerceiveEnvironment();
     if (m_i1f8 == 9) {
         if (gTheGameManager.m_gameMode == 4)
             CheckpointTest(m_checkpointDt);
-        m_checkpointDtBits = 0;
+        m_checkpointDt = 0.0f;
     }
-
-    // H3 -- frame 17 is the weapon/rage frame.
-    if (m_i1f8 == 0x11) {
-        cLegoCar *m = (cLegoCar *)m_mobile;
-        if ((unsigned char)(m->m_objControl >> 0xd) == 3 &&
-            m_cutSceneState == 0) {
-            cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(m->racer);
-            if (w != 0)
-                DoWeaponUsage(w);
+    if (m_i1f8 == 17) {
+        if ((unsigned char)(m_mobile->m_objControl >> 13) == 3 && m_cutSceneState == 0) {
+            cLegoWeapon *weapon = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(((cLegoCar *)m_mobile)->racer);
+            if (weapon != 0)
+                DoWeaponUsage(weapon);
+            DoRageUsage();
         }
-        DoRageUsage();
-        if ((unsigned char)(m->m_objControl >> 0xd) != 3)
+        if ((unsigned char)(m_mobile->m_objControl >> 13) != 3)
             m_i2ac = 1;
-        else if (g_half52f408 * m_targetDist >
-                 (m->chassisHp / m->f_2b0))
+        else if (((cLegoCar *)m_mobile)->chassisHp / ((cLegoCar *)m_mobile)->f_2b0 < m_targetDist / 2.0f)
             m_i2ac = 1;
         else
             m_i2ac = 0;
+        if (m_cutSceneState == 0)
+            ExaminePerception();
+        else
+            UpdateLockedState();
     }
 
-    // I -- drive the perception state.
-    if (m_cutSceneState == 0)
-        ExaminePerception();
-    else
-        UpdateLockedState();
-
-    // J -- the driving state machine (@+0x2c8). Cases 4 and 8 have NO statements: MSVC folds their jump
-    // table entries onto the post-switch address (the two `d0664500` dwords at 0x004569e4/0x004569f0).
     switch (m_state) {
+    case 7:
+        Recovering();
+        break;
+    case 5:
+        m_stateTimer -= dt;
+        if (m_stateTimer < 0.0f) {
+            m_stuckTimer = g_four53207c + 1.0f;
+            if (IsTrackAIIsCrapAt())
+                IAmStuckHelpMe();
+        }
+        break;
     case 2:
     case 6:
-        gate = m_stateTimer - dt;
-        m_stateTimer = gate;
-        if (gate < g_zero52f2f0) {
+        m_stateTimer -= dt;
+        if (m_stateTimer < 0.0f) {
             m_state = 1;
             m_cutSceneState = 0;
         }
         break;
+    case 10:
+        m_stateTimer -= dt;
+        if (m_stateTimer < 0.0f)
+            m_state = 9;
+        break;
     case 3:
         Following(dt);
-        break;
-    case 5:
-        gate = m_stateTimer - dt;
-        m_stateTimer = gate;
-        if (gate < g_zero52f2f0) {
-            m_stuckTimer = g_four53207c + g_one52f2d0;   // NOT folded to 5.0f
-            if (IsTrackAIIsCrapAt() != 0)
-                IAmStuckHelpMe();
-        }
-        break;
-    case 7:
-        Recovering();
         break;
     case 9:
         DoMoveToPoint(dt);
         break;
-    case 10:
-        gate = m_stateTimer - dt;
-        m_stateTimer = gate;
-        if (gate < g_zero52f2f0)
-            m_state = 9;
-        break;
     }
 
-    // K -- more than one wrong-way event in a row means we are stuck.
-    if (m_i238 > 1) {
+    if (m_i238 >= 2) {
         IAmStuckHelpMe();
         m_i238 = 0;
     }
-    int state = m_state;
-    if (state == 5)
+    if (m_state == 5)
         m_stuckTimer += dt;
 
-    // L -- the idle/lost states. One DecideWhereToGo call site (0x00456738) serves BOTH the expired-idle
-    // timer and the "wrong-way accumulator is over 4.0 s" path, which is why this is a goto and not a
-    // duplicated call: a second call site would emit a second `call rel32`.
-    if (state == 0) {
-        gate = m_stateTimer - dt;
-        m_stateTimer = gate;
-        if (gate >= g_zero52f2f0)
-            goto atM;
-        m_state = 1;
-        m_cutSceneState = 0;
-    } else if (m_stuckTimer <= g_four53207c) {
-        unsigned char *flags = &m_control.m_buttons[1];
-        m_control.m_axis[0] = 0;
-        if (state == 5) {
-            *flags &= ~0x02;
-            *flags &= ~0x01;
-            *flags |= 0x04;
-            m_i238 = m_i238 + 1;
-            m_state = 6;
-            m_stateTimerBits = g_pt6_532080;
-            m_cutSceneState = 1;
-            m_stuckTimerBits = 0;
-        } else if (state == 6) {
-            IAmStuckHelpMe();
-        } else {
-            *flags |= 0x02;
-            *flags &= ~0x02;
-            *flags |= 0x04;
-            m_state = 5;
-            m_stateTimerBits = 0x3f800000;   // 1.0f as an IMMEDIATE, not a pool load
-            m_cutSceneState = 1;
-            m_stuckTimerBits = 0;
+    if (m_state == 0) {
+        m_stateTimer -= dt;
+        if (m_stateTimer < 0.0f) {
+            m_state = 1;
+            m_cutSceneState = 0;
+            DecideWhereToGo(dt);
         }
-        goto atM;
+    } else if (m_stuckTimer > g_four53207c) {
+        switch (m_state) {
+        case 6:
+            IAmStuckHelpMe();
+            break;
+        default:
+            m_control.m_axis[0] = 0;
+            m_control.SetButton(2, 1);
+            m_control.SetButton(1, 0);
+            m_control.SetButton(4, 1);
+            m_state = 5;
+            m_stateTimer = 1.0f;
+            m_cutSceneState = 1;
+            m_stuckTimer = 0.0f;
+            break;
+        case 5:
+            m_control.m_axis[0] = 0;
+            m_control.SetButton(1, 0);
+            m_control.SetButton(2, 0);
+            m_control.SetButton(4, 1);
+            m_state = 6;
+            m_i238++;
+            m_stateTimer = g_pt6_532080;
+            m_cutSceneState = 1;
+            m_stuckTimer = 0.0f;
+            break;
+        }
+    } else {
+        DecideWhereToGo(dt);
     }
-    DecideWhereToGo(dt);
-atM:
 
-    // M -- accumulate the wrong-way timer only while we are still driving toward the saved section.
-    state = m_state;
-    if (state != 0 && state != 7 &&
-        0 < m_supervisor->m_i58 &&
-        m_section != 0) {
-        if (m_prevSection == m_section &&
-            m_prevSectionNode == m_sectionNode)
+    if (m_state != 0 && m_state != 7 && m_supervisor->m_i58 > 0 && m_section) {
+        if (m_prevSection == m_section && m_prevSectionNode == m_sectionNode)
             m_stuckTimer += dt;
         else
-            m_stuckTimerBits = 0;
+            m_stuckTimer = 0.0f;
     }
 
-    // N -- the weapon idle timer: hold the trigger down for 10 s with nothing to shoot and it fires.
-    cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(
-        ((cLegoCar *)m_mobile)->racer);
-    if (w != 0 && m_weaponTimer > g_zero52f2f0)
+    cLegoCar *car = (cLegoCar *)m_mobile;
+    if (gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(car->racer) != 0 && m_weaponTimer <= 0.0f)
         m_f2e8 += dt;
     else
-        m_i2e8 = 0;
-    if (m_f2e8 > g_ten532088) {
-        m_i2e8 = 0;
-        m_weaponTimerBits = DAT_005320b4;    // 0.1f as a bit pattern
-        m_control.m_buttons[1] |= 8;
+        m_f2e8 = 0.0f;
+    if (m_f2e8 > 10.0f) {
+        m_f2e8 = 0.0f;
+        m_weaponTimerBits = DAT_005320b4;   // 0.1f
+        m_control.SetButton(8, 1);
     }
-    if (m_weaponTimer > g_zero52f2f0)
+    if (m_weaponTimer > 0.0f)
         m_weaponTimer -= dt;
     else
-        m_control.m_buttons[1] &= ~8;
+        m_control.SetButton(8, 0);
 
-    // O -- in story mode, a racer that has lapped the field loses its "locked" flag.
     if (gTheGameManager.m_gameMode == 4) {
-        cCheckPointSupervisor *mgr = gTheGameManager.m_raceMgr->m_checkPoints;
-        if (mgr != 0) {
-            int n = mgr->m_numObjects;
-            int i = 0;
-            while (i < n && mgr->m_objects[i].m_mobile != m_mobile)
-                i = i + 1;
-            if (i < n) {
-                cCheckPointObjectInfo *e = &mgr->m_objects[i];
-                if (e != 0 && e->m_lap > e->m_numLaps) {
-                    m_i218 = 0;
-                    m_control.m_buttons[1] &= ~0x10;
-                    m_control.m_buttons[1] &= ~8;
-                }
+        cCheckPointSupervisor *checkPoints = gTheGameManager.m_raceMgr->m_checkPoints;
+        if (checkPoints != 0) {
+            cCheckPointObjectInfo *info = checkPoints->GetObjectInfo(m_mobile);
+            if (info != 0 && info->HasFinished()) {
+                m_i218 = 0;
+                m_control.SetButton(0x10, 0);
+                m_control.SetButton(8, 0);
             }
         }
     }
 
-    // P -- the OG's own words: if the racer's session flag bit 0 is set and we are not idle, or a script
-    // is active, drop all four per-frame flags. [0x00572f94] = cEventList::m_bAnyScriptActive (a scripted event list is running).
-    cLegoCar *m2 = (cLegoCar *)m_mobile;
-    int sessFlag;
-    if ((unsigned char)(m2->m_objControl >> 0xd) == 3)
-        sessFlag = m2->racer->m_flags;
+    cLegoRacer *racer;
+    if ((unsigned char)(m_mobile->m_objControl >> 13) != 3)
+        racer = ((cLegoSkeleton *)m_mobile)->m_minifig->racer;
     else
-        sessFlag = ((cLegoSkeleton *)m2)->m_minifig->racer->m_flags;
-    if ((((sessFlag & 1) == 1 && m_state != 0) ||
-         cEventList::m_bAnyScriptActive != 0)) {
+        racer = ((cLegoCar *)m_mobile)->racer;
+    if (((racer->m_flags & 1) == 1 && m_state != 0) || cEventList::m_bAnyScriptActive) {
         m_control.m_axis[0] = 0;
         m_control.m_axis[1] = 0;
         m_control.m_buttons[0] = 0;

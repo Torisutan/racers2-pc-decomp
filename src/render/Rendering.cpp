@@ -80,7 +80,7 @@ RND_AT(viewportMin, 0x78c); RND_AT(viewportHalfSize, 0x7a4);
 RND_AT(pD3D, 0x7ac);          RND_AT(field_7ec, 0x7ec);     RND_AT(field_7f0, 0x7f0);
 RND_AT(field_810, 0x810);     RND_AT(pCurObject, 0x820);    RND_AT(resourcePool, 0x38d8);
 RND_AT(stageTexPool, 0x22cd8); RND_AT(viewports, 0x24360); RND_AT(field_24570, 0x24570);
-RND_AT(field_24598, 0x24598); RND_AT(performance, 0x245e8); RND_AT(counterC6268, 0xc6268);
+RND_AT(ambientBGRA, 0x24598); RND_AT(performance, 0x245e8); RND_AT(counterC6268, 0xc6268);
 RND_AT(indexBuffers, 0x8b3e8); RND_AT(field_c626c, 0xc626c); RND_AT(colorOverrideOn, 0xc6274); RND_AT(blendOverrideMode, 0xc628c);
 RND_AT(globalLightDirection, 0xc7094); RND_AT(xformSlots, 0xc70a4); RND_AT(rsShadow, 0xc734c);
 RND_AT(tssShadow, 0xc7624);   RND_AT(field_c7a2c, 0xc7a2c); RND_AT(field_c7eec, 0xc7eec);
@@ -164,7 +164,7 @@ void cPS2Renderer::FlushRenderStates()
         SetRenderState(0x8f, 0);
         SetRenderState(0x97, 0);
         SetRenderState(0x98, 0);
-        SetRenderState(0x8b, field_24598);
+        SetRenderState(D3DRS_AMBIENT, *(DWord *)&ambientBGRA);
         if (presentParameters.MultiSampleType)
             SetRenderState(0xa1, 1);
         SetTexCoordTransformStages(1);
@@ -409,10 +409,10 @@ int cPS2Renderer::CreateDynamicBuffers()
     pDevice->CreateVertexBuffer(2048 * sizeof(sParticleVertex), vertexBufferUsage | D3DUSAGE_DYNAMIC,
                                 D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1, D3DPOOL_DEFAULT, &particleVB);
     pDevice->CreateVertexBuffer(field_c7edc * 36, vertexBufferUsage | D3DUSAGE_DYNAMIC,
-                                D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX1, D3DPOOL_DEFAULT, &terrainVB[0]);
+                                D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX1, D3DPOOL_DEFAULT, &terrainVB0);
     if (UsingHardwareTransformation() == 0)
         pDevice->CreateVertexBuffer(field_c7edc * 28, vertexBufferUsage | D3DUSAGE_DYNAMIC,
-                                    D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1, D3DPOOL_DEFAULT, &terrainVB[1]);
+                                    D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1, D3DPOOL_DEFAULT, &terrainVB1);
     return 1;
 }
 
@@ -1134,25 +1134,25 @@ void cPCPerformanceCounters::Read(sGraphicsPerformance &stats)
 
     if (now - g_performanceSampleTime > 1000) {
         if (g_performanceSampleTime != 0) {
-            g_graphicsPerformance.values[0] = (float)(current.frameCount - previous.frameCount);
-            g_graphicsPerformance.values[1] = (float)(current.primitiveCount - previous.primitiveCount);
+            g_graphicsPerformance.values[0] = (float)(frameCount - previousFrameCount);
+            g_graphicsPerformance.values[1] = (float)(primitiveCount - previousPrimitiveCount);
             g_graphicsPerformance.values[2] = g_graphicsPerformance.values[0] > 0.0f
                 ? g_graphicsPerformance.values[1] / g_graphicsPerformance.values[0]
                 : g_graphicsPerformance.values[1];
-            unsigned int textureChanges = 0;
+            unsigned int changes = 0;
             for (int i = 0; i < 8; ++i)
-                textureChanges += current.textureChanges[i].first - previous.textureChanges[i].first;
+                changes += textureChanges[i].first - previousTextureChanges[i].first;
             g_graphicsPerformance.values[3] = g_graphicsPerformance.values[0] > 0.0f
-                ? (float)textureChanges / g_graphicsPerformance.values[0] : (float)textureChanges;
+                ? (float)changes / g_graphicsPerformance.values[0] : (float)changes;
             g_graphicsPerformance.values[5] = g_graphicsPerformance.values[0] > 0.0f
-                ? (float)(current.finalCounter.first - previous.finalCounter.first) / g_graphicsPerformance.values[0]
-                : (float)(current.finalCounter.first - previous.finalCounter.first);
+                ? (float)(finalCounter.first - previousFinalCounter.first) / g_graphicsPerformance.values[0]
+                : (float)(finalCounter.first - previousFinalCounter.first);
         }
-        previous.primitiveCount = current.primitiveCount;
-        previous.frameCount = current.frameCount;
-        fmemcpy(previous.stateChanges, current.stateChanges, sizeof(current.stateChanges));
-        fmemcpy(previous.textureChanges, current.textureChanges, sizeof(current.textureChanges));
-        fmemcpy(&previous.finalCounter, &current.finalCounter, sizeof(current.finalCounter));
+        previousPrimitiveCount = primitiveCount;
+        previousFrameCount = frameCount;
+        fmemcpy(previousStateChanges, stateChanges, sizeof(stateChanges));
+        fmemcpy(previousTextureChanges, textureChanges, sizeof(textureChanges));
+        fmemcpy(&previousFinalCounter, &finalCounter, sizeof(finalCounter));
         g_performanceSampleTime = now;
     }
     stats = g_graphicsPerformance;
@@ -1614,54 +1614,6 @@ int cPS2Renderer::GetBit7f0()
     return (~field_7f0 >> 5) & 1;
 }
 
-// 0x004abe90. Counter arrays use the compiler's ordinary array construction.
-sRenderCounter::sRenderCounter()
-{
-    first = 0;
-    second = 0;
-}
-
-// 0x004abdb0. PAL 0x207480 initializes the same five members.
-cRenderCache::cRenderCache()
-    : lookupTable(0), orderTable(0), pool(0), capacity(0), tableSize(0)
-{
-}
-
-// 0x004abea0. Node construction initializes the command type to7.
-sStateNode::sStateNode()
-{
-}
-
-// 0x004abeb0. PC-only setup constructor, called for32 elements at renderer+0x25148.
-// Each stage has8 unused declarations and an empty command list; m_24 is untouched.
-sRenderSetup::sRenderSetup()
-{
-    m_numStages = 0;
-}
-
-// 0x004abde0. Real vertex-buffer constructor; its source-buffer base is inline.
-cPS2VertexBuffer::cPS2VertexBuffer()
-{
-    m_storage = 0;
-    m_revision = 0;
-    m_bit0 = 0;
-    m_bit1 = 0;
-    m_openMode = 0;
-}
-
-// 0x004abe30 -- cPS2PrimitiveBuffer's ctor, out of line (called per element by the renderer ctor).
-// The base part (m_ownsData = 0) is cPrimitiveBuffer's inline ctor; its vtable store is dead and dropped.
-cPS2PrimitiveBuffer::cPS2PrimitiveBuffer()
-{
-    m_d3dBuffer = 0;
-    m_allocation = 0;
-    m_allocated = 0;
-    m_directAccess = 0;
-    m_directAccessEnabled = 0;
-    m_unknown5 = 0;
-    m_unknown6 = 0;
-}
-
 // 0x004ab850; PS2 0x227400 returns null for the platform stub.
 void *cPS2PrimitiveBuffer::GetHardwareBuffer()
 {
@@ -1713,18 +1665,6 @@ void cPS2PrimitiveBuffer::SetModifiable(int value)
     m_modifiable = value;
 }
 
-// 0x004abe50 -- cPS2Texture's ctor, out of line like PS2 __ct__11cPS2TextureFv. The flag-halfword clear is
-// cBaseTexture's inline ctor (four bitfields, one `and word ptr [eax+6],0C000h`); the two dead base
-// vtable stores are dropped, as PS2 keeps them.
-cPS2Texture::cPS2Texture()
-{
-    m_bit1 = 0;
-    m_bit2 = 0;
-    m_bit3 = 0;
-    m_d3dTextures[0] = 0;
-    m_d3dTextures[1] = 0;
-}
-
 // The renderer itself. Its start-up code is 0x004ab440, which calls the constructor 0x004ab9e0 through 0x004ab450 and
 // registers the call of the destructor 0x004ab470 (0x004ab460).
 cPS2Renderer gMDRenderer;   // 0x0058b140
@@ -1739,16 +1679,15 @@ cRenderer *gpRenderer = &gMDRenderer;         // 0x00549dfc
 #include "FloatToInt.h"   // FloatToInt (attested header inline, fld/fistp)
 
 // 0x004dfec0. PC-only ambient-colour upload; the PS2 light writes gPS2AmbLight instead.
-// D3DCOLORVALUE is four floats; D3DCOLOR is packed BGRA in little-endian memory.
 // Names inferred from cAmbientLight's caller and the D3DRS_AMBIENT device operation.
-void cPS2Renderer::SetAmbientColour(const float *rgba)
+void cPS2Renderer::SetAmbientColour(const sColour &colour)
 {
-    ambientColour = *(const D3DCOLORVALUE *)rgba;
-    ambientBGRA.r = FloatToInt(rgba[0] * 255.0f);
-    ambientBGRA.g = FloatToInt(rgba[1] * 255.0f);
-    ambientBGRA.b = FloatToInt(rgba[2] * 255.0f);
-    ambientBGRA.a = FloatToInt(rgba[3] * 255.0f);
-    SetRenderState(D3DRS_AMBIENT, field_24598);
+    ambientColour = colour;
+    ambientBGRA.r = FloatToInt(colour.r * 255.0f);
+    ambientBGRA.g = FloatToInt(colour.g * 255.0f);
+    ambientBGRA.b = FloatToInt(colour.b * 255.0f);
+    ambientBGRA.a = FloatToInt(colour.a * 255.0f);
+    SetRenderState(D3DRS_AMBIENT, *(DWord *)&ambientBGRA);
 }
 
 #include "Application.h" // cApplication::GetApp(): GetGraphicsSettings/GetAppName/IsEditor/RenderingOptions
@@ -1788,6 +1727,33 @@ struct sScreenSettings : sScreenSize {
 };
 typedef char _chk_sScreenSettings_size[(sizeof(sScreenSettings) == 0x3c) ? 1 : -1];   // PC and PS2 allocate 0x3c
 
+
+// 0x004ab9e0, no PS2 counterpart. The element constructors the compiler calls from here follow it, 0x004abdb0..0x004abeb0.
+cPS2Renderer::cPS2Renderer()
+    : pD3D(0), pDevice(0), field_7ec(0), field_80c(0), field_810(-1), field_814(0), vertexBufferUsage(0), field_24570(0),
+      field_245e4(0), counterC6268(0), field_c626c(D3DFILL_SOLID), specularEnabled(1), colorOverrideOn(0), blendOverrideOn(0),
+      lightPoolTail(0), globalLightDirection(0.0f, -1.0f, 0.0f), xformDirty(0), cachedStreamVB(0), cachedVShader(0),
+      field_c7a24(-1), field_c7a2c(1.0f), field_c7ec0(0), field_c7ec8(0), field_c7ecc(1), resourcesReady(0),
+      field_c7ed4(0), field_c7ed8(-1), terrainVB0(0), terrainVB1(0), field_c7ee8(0), field_c7eec(0), field_c7ef0(0),
+      particleVertexCount(0), particleVB(0), field_c7efc(0)
+{
+    int i;
+    for (i = 0; i < 32; i++)
+        lights[i].slot = i;
+    for (i = 0; i < 800; i++)
+        stageTexPool[i + 1] = i;
+    for (i = 0; i < 16; i++)
+        textureAddressModes[i] = D3DTADDRESS_CLAMP;
+    textureAddressModes[1] = D3DTADDRESS_WRAP;
+    textureAddressModes[2] = D3DTADDRESS_WRAP;
+    textureAddressModes[4] = D3DTADDRESS_MIRROR;
+    textureAddressModes[8] = D3DTADDRESS_MIRROR;
+    if (cApplication::GetApp()->IsEditor()) {
+        field_c7ed4 = 1;
+        field_c7ecc = 1;
+        resourcesReady = 1;
+    }
+}
 
 // cPS2Renderer::Initialise() -- PC 0x004ac130, renderer vtable slot 0; PS2 0x00224d00 (LR2.MAP). The screen settings are
 // shared with the PS2 twin, the Direct3D 8 part is PC-only, so its member names are [inferred].
@@ -2798,7 +2764,7 @@ inline void cPS2Renderer::SetBuffers(cPS2VertexBuffer *vertices, cPrimitiveBuffe
 // expands as functions of their own: the render states a group's flags ask for, and the passes of its texture set-up.
 inline void cPS2Renderer::SetGroupFlags(sRenderGroupFlags flags)
 {
-    groupFlags = flags.m_all;
+    groupFlags = flags;
     if (flags.m_flag8)
         SetRenderState(D3DRS_CLIPPING, 0);
     if (flags.m_all & 0xfeff) {
@@ -2860,18 +2826,18 @@ void cPS2Renderer::ProcessAndRenderGeometry(cRenderGroup &group)
         RemoveTransparencyOverride();
         SetRenderState(D3DRS_FILLMODE, field_c626c);
     }
-    if (groupFlags) {
-        if (groupFlags & 0x20)
+    if (groupFlags.m_all) {
+        if (groupFlags.m_all & 0x20)
             SetRenderState(D3DRS_CULLMODE, GetCullMode());
-        if (groupFlags & 0x40)
+        if (groupFlags.m_all & 0x40)
             SetRenderState(D3DRS_LIGHTING, 1);
-        if (groupFlags & 8)
+        if (groupFlags.m_all & 8)
             SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
-        if (groupFlags & 0x10)
+        if (groupFlags.m_all & 0x10)
             SetRenderState(D3DRS_ZWRITEENABLE, 1);
-        if (groupFlags & 1)
+        if (groupFlags.m_all & 1)
             SetRenderState(D3DRS_ZBIAS, 0);
-        if (groupFlags & 0x200) {
+        if (groupFlags.m_all & 0x200) {
             SetRenderState(D3DRS_EMISSIVEMATERIALSOURCE, 0);
             SetRenderState(D3DRS_COLORVERTEX, 0);
         }
@@ -3005,7 +2971,7 @@ int cPS2Renderer::SetScreenResolution(int width, int height, int bitDepth, int r
                 DisplayBackSurface();
             }
             if (field_810 != -1 && resourcePool[field_810].m_inUse)
-                resourcePool[field_810].ReleaseTexture(1);
+                resourcePool[field_810].ReleaseVideoTexture();
             RestoreLights();
             CreateDynamicBuffers();
             if (CreateDeviceResources() == 1)
@@ -3064,9 +3030,9 @@ void cPS2Renderer::ApplyMaterial(cRenderGroup &group)
     material->GetDeviceMaterial(&currentMaterial);
     if (colorOverrideOn == 1) {
         currentMaterial.Power = 0.0f;
-        currentMaterial.Ambient = colorOverride;
-        currentMaterial.Diffuse = colorOverride;
-        currentMaterial.Emissive = colorOverride;
+        currentMaterial.Ambient = *(D3DCOLORVALUE *)&colorOverride;
+        currentMaterial.Diffuse = *(D3DCOLORVALUE *)&colorOverride;
+        currentMaterial.Emissive = *(D3DCOLORVALUE *)&colorOverride;
         SetRenderState(D3DRS_EMISSIVEMATERIALSOURCE, 0);
         SetRenderState(D3DRS_COLORVERTEX, 0);
     }
