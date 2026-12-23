@@ -72,7 +72,8 @@ struct cWorldRain : cEffectRenderer {
     int flashEnabled;                    // +0x3e8
     cSoundEffect *thunder[3];            // +0x3ec, one is picked by flashEnabled; the last starts 120 updates later
     int outside;                         // +0x3f8
-    char pad3fc[0x404 - 0x3fc];
+    int drawTips;                        // +0x3fc, [inferred] detail above 6: a small cross at the tip of every streak
+    int drawStreaks;                     // +0x400, [inferred] draw the streaks; Initialise always sets it
     float intensity;                     // +0x404
     float aspect;                        // +0x408, passed to cScreenRain::Regenerate
 };

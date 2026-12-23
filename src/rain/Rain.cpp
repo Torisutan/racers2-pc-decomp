@@ -17,7 +17,128 @@
 #include "ReverbArea.h"         // cReverbAreaManager::IsOutsideAllAreas
 #include "MobilePhysics.h"      // cAtomPhysics
 #include "SoundEffect.h"        // cSoundEffect::StartSound
+#include "ActiveLights.h"
+#include "Lighting.h"           // sColour
+#include "Textures.h"           // cMaterial
+#include "VertexBuffer.h"
+#include "LegoCheats.h"         // cLegoCheatDetector
+#include "Secondaries.h"        // cSecondaryManager
 #include "GameControl.h"        // gTheGameManager
+
+// cWorldRain::RenderDirectly(void*)  (OG 0x0046cba0, 0x72e; PS2 0x002f32c0) -- keep the rain 10 units tip of the camera,
+// write one centre (and, with full detail, a small cross at its tip) for every drop that is not too close to the eye, and
+// draw both groups as bright as the rain is heavy.
+// OPEN: retail calls Vector::Dot 0x00431ef0 inside move.GetLength(), ours expands it.
+void cWorldRain::RenderDirectly(void *pView)
+{
+    Vector ahead;
+    camera->MobilePhysics()->GetRotationMat()->GetColumn(2, ahead);
+    ahead *= 10.0f;
+    const Vector &position = *camera->MobilePhysics()->GetPosition();
+    Vector eye = position;
+    Vector centre = position;
+    centre += ahead;
+    Vector move = origin;
+    move -= centre;
+    origin = centre;
+    if (move.GetLength() > 5.0f)
+        SetupRainDrops();
+
+    if (intensity > 0.0f) {
+        int count = 0;
+        cActiveLights lights;
+        cMaterial *mat = gpRenderer->GetMaterial(material);
+        sColour colour(0.75f, 0.75f, 1.0f, 1.0f);
+        Quaternion identity(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+        Vector zero(0.0f, 0.0f, 0.0f);
+        gpRenderer->SetWorldMatrix(&identity, &zero);
+        lights.mask = 0;
+        gpRenderer->SetupLights(&Vector(0.0f, 0.0f, 0.0f), 0.0f, 0, lights);
+
+        centre = eye;
+        centre -= origin;
+        centre.y = 0.0f;
+        if (centre.x * centre.x + centre.z * centre.z == 0.0f)
+            centre = Vector(1.0f, 0.0f, 1.0f);
+        if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x400)
+            centre = Vector(0.0f, -1.0f, 0.0f);
+        centre.Normalise();
+        centre *= cameraSpeed < 0.5f ? cameraSpeed : 0.5f;
+        move.y = 0.0f;
+        ahead = wind;
+        ahead *= 1.5f;
+        centre += ahead;
+        ahead = centre;
+        ahead *= 0.8f;
+
+        cVertexBuffer *buffer = rainGroup->fc;
+        buffer->SetDirectAccess(1);
+        if (buffer->Open(0, 0, 1, 1) == 1) {
+            char *vertex = buffer->GetVertexOffset(0) + buffer->GetVectorOffset();
+            int stride = buffer->GetVertexSize();
+            Vector *drop = dropPositions;
+            for (int i = 0; i < dropCount; i++, drop++) {
+                move.x = drop->x - eye.x;
+                move.z = drop->z - eye.z;
+                if (move.GetLengthSquared() >= 2.25f) {
+                    *(Vector *)vertex = *drop;
+                    vertex += stride;
+                    ((Vector *)vertex)->x = drop->x + centre.x;
+                    ((Vector *)vertex)->y = drop->y + centre.y;
+                    ((Vector *)vertex)->z = drop->z + centre.z;
+                    vertex += stride;
+                    if (drawTips) {
+                        Vector along;
+                        Vector across;
+                        along.y = across.y = drop->y + ahead.y;
+                        float x;
+                        along.x = x = drop->x + ahead.x;
+                        float z = drop->z + ahead.z;
+                        along.z = z - 0.015f;
+                        across.x = x - 0.015f;
+                        across.z = z;
+                        *(Vector *)vertex = along;
+                        vertex += stride;
+                        *(Vector *)vertex = across;
+                        vertex += stride;
+                        along.z += 0.03f;
+                        across.x += 0.03f;
+                        *(Vector *)vertex = along;
+                        vertex += stride;
+                        *(Vector *)vertex = across;
+                        vertex += stride;
+                    } else {
+                        vertex += stride * 4;
+                    }
+                    count++;
+                }
+            }
+            buffer->Close(1);
+        }
+        buffer->SetDirectAccess(0);
+        rainGroup->SetNumPrimitives(count);
+        rainGroup->SetNumVertices(count * 6);
+
+        if (count > 0) {
+            if (drawStreaks) {
+                float fade = drawTips ? intensity / 8.0f : intensity / 4.0f;
+                sColour shade = colour;
+                shade *= fade;
+                mat->SetLightColour(shade);
+                gpRenderer->ProcessAndRenderGeometry(*rainGroup);
+            }
+            if (drawTips) {
+                secondaryGroup->SetNumPrimitives(count * 4);
+                secondaryGroup->SetNumVertices(count * 6);
+                float fade = drawStreaks ? intensity / 8.0f : intensity / 4.0f;
+                sColour shade = colour;
+                shade *= fade;
+                mat->SetLightColour(shade);
+                gpRenderer->ProcessAndRenderGeometry(*secondaryGroup);
+            }
+        }
+    }
+}
 
 // PC 0x0046d2d0, PAL 0x002f3990. The two draw groups share a vertex buffer.
 void cWorldRain::Shutdown()
