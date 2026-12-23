@@ -19,12 +19,16 @@ struct scVertex {
 
     int Interpolate(const scVertex &from, const scVertex &to, float fraction) { // PAL0x0022b2f0
         const float remaining = 1.0f - fraction;
-        m_a.x = to.m_a.x * fraction + from.m_a.x * remaining;
-        m_a.y = to.m_a.y * fraction + from.m_a.y * remaining;
-        m_a.z = to.m_a.z * fraction + from.m_a.z * remaining;
-        m_b.x = to.m_b.x * fraction + from.m_b.x * remaining;
-        m_b.y = to.m_b.y * fraction + from.m_b.y * remaining;
-        m_b.z = to.m_b.z * fraction + from.m_b.z * remaining;
+        const Vector &fromA = from.m_a;
+        const Vector &toA = to.m_a;
+        m_a.x = fromA.x * remaining + toA.x * fraction;
+        m_a.y = fromA.y * remaining + toA.y * fraction;
+        m_a.z = fromA.z * remaining + toA.z * fraction;
+        const Vector &fromB = from.m_b;
+        const Vector &toB = to.m_b;
+        m_b.x = fromB.x * remaining + toB.x * fraction;
+        m_b.y = fromB.y * remaining + toB.y * fraction;
+        m_b.z = fromB.z * remaining + toB.z * fraction;
         return 1;
     }
 };

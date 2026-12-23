@@ -55,3 +55,32 @@ float cMouseDevice::GetButtonValue(int button)
         return 1.0f;
     return 0.0f;
 }
+
+// An axis as -1..1; axes the mouse lacks read 0. (OG 0x004ec500, no PS2 counterpart)
+float cMouseDevice::GetAxisValue(int axis)
+{
+    float value = 0.0f;
+    int hasAxis = 1;
+    switch (axis) {
+    case 0:
+        value = state.lX;
+        break;
+    case 1:
+        value = state.lY;
+        break;
+    case 2:
+        value = state.lZ;
+        break;
+    default:
+        hasAxis = 0;
+        break;
+    }
+    if (hasAxis) {
+        value *= 4.0f / 255.0f;
+        if (value < -1.0f)
+            value = -1.0f;
+        else if (value > 1.0f)
+            value = 1.0f;
+    }
+    return value;
+}

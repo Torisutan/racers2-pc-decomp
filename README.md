@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **81.4 %** of game code bytes `########################......`  
-Byte-identical: **95.9 %** of game functions `#############################.`
+Byte-identical: **81.8 %** of game code bytes `#########################.....`  
+Byte-identical: **96.0 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,198 (95.9 %) | 819,269 (81.4 %) |
-| Reimplemented, accepted near-match | 51 | 49,848 |
-| Written, not yet byte-identical | 83 | 94,730 |
-| Not yet written | 131 | 43,080 |
+| Byte-identical with the original | 6,205 (96.0 %) | 823,498 (81.8 %) |
+| Reimplemented, accepted near-match | 51 | 50,612 |
+| Written, not yet byte-identical | 81 | 93,087 |
+| Not yet written | 126 | 39,730 |
 | **Game code total** | **6,463** | **1,006,927** |
 
 Excluded from the totals: 102 blocks of statically linked library code (169,217 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -78,7 +78,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/camera/CinematicCamera.cpp` | 23/23 | 100.0 % |
 | `src/camera/CinematicOperator.cpp` | 59/59 | 100.0 % |
 | `src/camera/CinematicSpline.cpp` | 7/7 | 100.0 % |
-| `src/camerashaker/CameraShaker.cpp` | 12/12 | 100.0 % |
+| `src/camerashaker/CameraShaker.cpp` | 13/13 | 100.0 % |
 | `src/car/Car.cpp` | 16/16 | 100.0 % |
 | `src/car/CarBuilderMenu.cpp` | 4/4 | 100.0 % |
 | `src/car/CarBuilderOverlays.cpp` | 4/4 | 100.0 % |
@@ -111,7 +111,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/collision/ScShell.cpp` | 14/17 | 50.0 % |
 | `src/collision/ScSphere.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
-| `src/collision/ScTriangle.cpp` | 17/18 | 73.5 % |
+| `src/collision/ScTriangle.cpp` | 19/20 | 80.5 % |
 | `src/control/ControlGeneric.cpp` | 34/35 | 96.5 % |
 | `src/control/ControlInterface.cpp` | 8/8 | 100.0 % |
 | `src/control/SecondaryControls.cpp` | 11/11 | 100.0 % |
@@ -123,7 +123,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/dinput/DInputController.cpp` | 41/41 | 100.0 % |
 | `src/dinput/DInputFormat.cpp` | 9/9 | 100.0 % |
 | `src/dinput/DInputKeyboard.cpp` | 4/4 | 100.0 % |
-| `src/dinput/DInputMouse.cpp` | 6/6 | 100.0 % |
+| `src/dinput/DInputMouse.cpp` | 7/7 | 100.0 % |
 | `src/dinput/ForceEffect.cpp` | 11/11 | 100.0 % |
 | `src/effects/CarSmoke.cpp` | 10/10 | 100.0 % |
 | `src/effects/DustPuffs.cpp` | 15/15 | 100.0 % |
@@ -186,7 +186,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/materialanimators/MaterialAnimators.cpp` | 42/43 | 92.2 % |
 | `src/maths/Bezier.cpp` | 4/4 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
-| `src/maths/Maths.cpp` | 27/30 | 71.1 % |
+| `src/maths/Maths.cpp` | 28/30 | 80.2 % |
 | `src/mech/StomperMech.cpp` | 30/30 | 100.0 % |
 | `src/memory/Memory.cpp` | 19/20 | 97.9 % |
 | `src/menu/Menu.cpp` | 90/92 | 72.5 % |
@@ -273,14 +273,14 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/snow/Snow.cpp` | 18/19 | 91.3 % |
 | `src/sound/CdMusic.cpp` | 16/16 | 100.0 % |
 | `src/sound/CommentaryStream.cpp` | 18/18 | 100.0 % |
-| `src/sound/SoundEngine.cpp` | 80/82 | 88.4 % |
+| `src/sound/SoundEngine.cpp` | 80/81 | 93.4 % |
 | `src/sound/SoundEngineExternal.cpp` | 8/8 | 100.0 % |
 | `src/sound/SoundHelpers.cpp` | 10/10 | 100.0 % |
 | `src/sound/SoundOutput3D.cpp` | 17/17 | 100.0 % |
 | `src/sound/SoundOutputBasic.cpp` | 15/15 | 100.0 % |
 | `src/sound/SoundOutputStereo.cpp` | 9/9 | 100.0 % |
 | `src/sound/SoundWindow.cpp` | 3/3 | 100.0 % |
-| `src/sound/StreamingMusic.cpp` | 20/20 | 100.0 % |
+| `src/sound/StreamingMusic.cpp` | 21/21 | 100.0 % |
 | `src/sound/StreamingSFX.cpp` | 12/12 | 100.0 % |
 | `src/sound/cSound.cpp` | 5/5 | 100.0 % |
 | `src/specialchars/SpecialChars.cpp` | 15/15 | 100.0 % |
@@ -316,7 +316,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/viz/VisualizationObjectsInternal.cpp` | 36/38 | 86.1 % |
 | `src/water/Water.cpp` | 18/18 | 100.0 % |
 | `src/watercourse/WaterCourses.cpp` | 15/17 | 59.2 % |
-| `src/waterfalls/Waterfalls.cpp` | 27/29 | 67.1 % |
+| `src/waterfalls/Waterfalls.cpp` | 28/30 | 69.2 % |
 | `src/waveforms/Waveforms.cpp` | 16/16 | 100.0 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 48/48 | 100.0 % |

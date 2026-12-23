@@ -70,6 +70,7 @@ static const sPoint SparkyFoyerMenuPos(0.3f, 0.5f);          // 0x00561720
 #include "NetworkMenu.h"       // cLobbyDetailsDisplay (ctor 0x004258d0)
 #include "LeagueTracks.h"      // cLeagueTracks (ctor 0x00416b20)
 #include "PoolConstants.h"
+#include "SecondaryControls.h"  // cSecondaryControls::AreControllersPresent
 
 void operator delete(void *p);          // FUN_004a41b0
 void *operator new(unsigned int n);     // FUN_004a4190
@@ -798,10 +799,10 @@ int cMenuManager::GetNameEntryString(int key, unsigned short **out)
 // StartYesNoSubMenu__12cMenuManagerFRC6sPointiiiii 0x2a0880) -- unless a yes/no sub-menu is already up
 // (+0x208), open the owned cYesNo (+0x20c) at `pt` (id -1, scale 0.8, flags 1,1) and latch the active
 // (+0x208) and dirty (+0x1e4) flags.
-void cMenuManager::StartYesNoSubMenu(void *pt, int a, int b, int c, int d, int e)
+void cMenuManager::StartYesNoSubMenu(const sPoint &pt, int a, int b, int c, int d, int e)
 {
     if (m_yesNoActive == 0) {
-        m_yesNo->Begin(-1, *(const sPoint *)pt, a, b, c, d, e, 0.8f, 1, 1);
+        m_yesNo->Begin(-1, pt, a, b, c, d, e, 0.8f, 1, 1);
         m_yesNoActive = 1;
         m_yesNoDirty = 1;
     }
@@ -1014,25 +1015,15 @@ struct cRaceManager;
 // Singleton calls use LOCAL NON-SPINE VIEWS via a global pointer (the `mov ecx,[global]; call` skeleton is
 // address-masked) -- the convention StoryControl.h uses for cross-TU singletons; spine_audit stays green. Only
 // the VALUE type sPlayerName uses its spine home (PlayerName.h).
-struct cSecCtrlV  { int AreControllersPresent(int n); };  // og 0x00406cd0 (cSecondaryControls; this=*(((char *)g_secondaryManager)+0x78); disasm)
 #include "Secondaries.h"   // cSecondaryManager spine (SaveGame/LoadGame/SetMemoryCardSlot are
                           // attested + already DONE in src/secondaries/Secondaries.cpp)
 // Was a cTextString view of the same cTextString::SetText id-overload; its `int` return was discarded at both
 // call sites, so the real void-returning method is an exact fit.// og 0x004b3b10 (cTextString::SetText(int,int,float); Ghidra-named)
-struct cTextColV  { void SetColour(void *bgra); };         // og 0x004b3df0 (cTextString::SetColour; stores this+0x20c)
-extern "C" void AwardCarBonus(int type);   // og 0x004114f0 -- cStoryManager::AwardCarBonus (free on PC; if Get(0x410f50)<10 Set(0x410f10))
-extern "C" void StartAdventure();          // og 0x00411670 -- cStoryManager::StartAdventure (free on PC; clears story session+0xc)
 // [inferred] 0x493xxx race-lobby cluster -- body-twin not yet located:
 #include "NetworkControl.h"   // cNetworkControl -- the 0x493xxx cluster this TU used to model as an
                               // all-[inferred] `cNetworkControl` view. status.json ps2_name attests every address:
                               // 0x004937f0 StartServer, 0x004938b0 StopServer, 0x00493930 StopClient,
                               // 0x004939c0 ConnectToServer(int), 0x004943b0 ServerStartingPreRace.
-// this->0x2b0 object: placeholder-virtual view; slot 0x10 = idx4 (two-arg getter).
-struct cObj2b0V { virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
-                  virtual void Get10(void *a, void *b);
-                  // slot 5 (+0x14) -- SetClipWindow's optional third target. Slot number only; the object's
-                  // own name for it is not asserted here.
-                  virtual void Slot14(const sPoint &mn, const sPoint &mx); };
 
 // cMenuManager::SetClipWindow(const sPoint&, const sPoint&)  (OG 0x00423710, 0x5c bytes, ends 0x0042376c
 // then FOUR `90`) -- push one clip rectangle into every widget the menu draws through.
@@ -1066,735 +1057,1161 @@ void cMenuManager::SetClipWindow(const sPoint &mn, const sPoint &mx)
         w->SetClipWindow(mn, mx);
 }
 
-extern "C" int  ControllerActive(int n);          // cSecondaryControls::IsControllerActive (static-form, case 0x1a)
 
 int cMenuManager::SelectMenuItem()
 {
-    volatile int ret;                              // local_88: MEMORY-RESIDENT result slot
-                                                   // (OG reads mov eax,[esp+0x10] at 89 of ~96 epilogues and
-                                                   // writes it 6x; `volatile` is load-bearing -- a plain int is
-                                                   // constant-folded straight back into mov eax,imm by /O2)
-                                                   // (OG reads mov eax,[esp+0x10] at 89 of ~96 epilogues and
-                                                   // writes it 6x; declared FIRST so MSVC6 tiles it at [esp+0x10])
-    int iVar6 = 0;                                   // ebx: 0, live from the depth-compare on (cmp ecx,ebx)
-    int depth = m_depth;
-    if (depth == iVar6)
+    if (m_depth == 0)
         return 0;
-    int item = m_stack[depth - 1].item;
-    int uVar7 = 1;
-    int iVar4;
-    bool bVar11;
-    cSecCtrlV *sc = (cSecCtrlV *)gTheGameManager.m_secondaryMgr->m_controls;
-    ret = uVar7;                                   // the single mov [esp+0x10],1 (OG 0x00420d73)
-    int local_80[26];
-    // THE OG FRAME IS 136 B (sub esp,88h) AND IT IS LOAD-BEARING: ret(4) + local_80[26](104)
-    // + local_84(4) + local_18[24](24) = 136 exactly. Declaring local_84 / local_18 at function scope
-    // costs a 4 B phantom gap plus a 20 B spill slot and drives MSVC to `sub esp,160`, so BOTH are
-    // declared in the smallest block that covers their uses (see each site). Do not hoist them back.
 
-    switch (m_stack[depth - 1].type) {
+    int item = m_stack[m_depth - 1].item;
+    cSecondaryControls *controls = gTheGameManager.m_secondaryMgr->m_controls;
+    int ret = 1;
+
+    switch (m_stack[m_depth - 1].type) {
     case 0:
         switch (item) {
-        case 0: case 1: case 2: case 3:
-            goto switchD_00420d7d_default;
+        case 0:
+            break;
+        case 1:
+            break;
+        case 2:
+            break;
+        case 3:
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 1:
         switch (item) {
         case 0:
-            iVar4 = sc->AreControllersPresent(1);
-            if (iVar4 != 0) { PushMenu(2, -1, 0); gTheGameManager.m_demoMgr->Sleep(); return ret; }
+            if (controls->AreControllersPresent(1)) {
+                PushMenu(2, -1, 0);
+            } else {
+                ret = 0;
+                PlayMenuSound(2);
+            }
             break;
         case 1:
-            iVar4 = sc->AreControllersPresent(3);
-            if (iVar4 != 0) { PushMenu(0x13, -1, 0); gTheGameManager.m_demoMgr->Sleep(); return ret; }
+            if (controls->AreControllersPresent(3)) {
+                PushMenu(0x13, -1, 0);
+            } else {
+                ret = 0;
+                PlayMenuSound(2);
+            }
             break;
-        case 2: PushMenu(0x18, -1, 0); gTheGameManager.m_demoMgr->Sleep(); return ret;
-        case 3: PushMenu(5, -1, 0);    gTheGameManager.m_demoMgr->Sleep(); return ret;
-        case 4: PushMenu(6, -1, 0);    gTheGameManager.m_demoMgr->Sleep(); return ret;
+        case 2:
+            PushMenu(0x18, -1, 0);
+            break;
+        case 3:
+            PushMenu(5, -1, 0);
+            break;
+        case 4:
+            PushMenu(6, -1, 0);
+            break;
         case 5:
             m_unk214 = 0;
-            local_80[7] = 0x3f000000;
-            local_80[8] = 0x3f000000;
-            StartYesNoSubMenu(local_80 + 7, 0, -1, -1, 0x348, 0x1b);
-            gTheGameManager.m_demoMgr->Sleep();
-            return ret;
+            StartYesNoSubMenu(sPoint(0.5f, 0.5f), 0, -1, -1, 0x348, 0x1b);
+            break;
         default:
-            gTheGameManager.m_demoMgr->Sleep();
             ret = 0;
-            return ret;
+            break;
         }
-        PlayMenuSound(2);
         gTheGameManager.m_demoMgr->Sleep();
-        ret = 0;
-        return ret;
+        break;
     case 2:
         switch (item) {
         case 0:
-switchD_004212cc_caseD_3:
             gpRaceData->m_storyActive = 1;
             PushMenu(0x19, -1, 0);
-            return ret;
+            break;
         case 1:
-switchD_004212cc_caseD_0:
             gpRaceData->m_gameMode = 0;
-LAB_00420f40:
             PushMenu(0x1b, -1, 0);
-            return ret;
-        case 2: gpRaceData->m_gameMode = -1; PushMenu(0x1b, -1, 0); return ret;
-        case 3: gpRaceData->m_gameMode = 5;  PushMenu(0x1b, -1, 0); return ret;
+            break;
+        case 2:
+            gpRaceData->m_gameMode = -1;
+            PushMenu(0x1b, -1, 0);
+            break;
+        case 3:
+            gpRaceData->m_gameMode = 5;
+            PushMenu(0x1b, -1, 0);
+            break;
         case 4:
             gpRaceData->m_gameMode = 4;
-LAB_00420fb7:
             PushMenu(0x1b, -1, 0);
-            return ret;
-        case 5: goto switchD_004213b8_caseD_5;
-        default: break;
+            break;
+        case 5:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
         }
+        break;
     case 3:
-        if (item == 0) { PushMenu(0x13, -1, 0); return ret; }
-        if (item == 1) { PushMenu(0x14, -1, 0); return ret; }
-        bVar11 = item == 5;
-        goto LAB_004211f8;
+        switch (item) {
+        case 0:
+            PushMenu(0x13, -1, 0);
+            break;
+        case 1:
+            PushMenu(0x14, -1, 0);
+            break;
+        case 5:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
+        }
+        break;
     case 4:
-        if (item == 0) goto LAB_00421d26;
-        if (item == 1) goto LAB_00420fb7;
-        bVar11 = item == 5;
-        goto LAB_004211f8;
+        switch (item) {
+        case 0:
+            FinishMenu(0);
+            m_pendingAction = 2;
+            break;
+        case 1:
+            PushMenu(0x1b, -1, 0);
+            break;
+        case 5:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
+        }
+        break;
     case 5:
         switch (item) {
-        case 0: PushMenu(8, -1, 0);  return ret;
-        case 1: PushMenu(9, -1, 0);  return ret;
-        case 2: PushMenu(10, -1, 0); return ret;
-        case 3: PushMenu(0xb, -1, 0); return ret;
-        case 4: PushMenu(0xc, -1, 0); return ret;
-        case 5: goto switchD_004213b8_caseD_5;
+        case 0:
+            PushMenu(8, -1, 0);
+            break;
+        case 1:
+            PushMenu(9, -1, 0);
+            break;
+        case 2:
+            PushMenu(0xa, -1, 0);
+            break;
+        case 3:
+            PushMenu(0xb, -1, 0);
+            break;
+        case 4:
+            PushMenu(0xc, -1, 0);
+            break;
+        case 5:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 6:
-        if (item == 0) { m_saveLoadState = 1; PushMenu(0x2a, -1, 0); return ret; }
-        if (item == 1) goto LAB_0042203b;
-        bVar11 = item == 5;
-        goto LAB_004211f8;
+        switch (item) {
+        case 0:
+            m_saveLoadState = 1;
+            PushMenu(0x2a, -1, 0);
+            break;
+        case 1:
+            m_saveLoadState = 3;
+            PushMenu(0x2a, -1, 0);
+            break;
+        case 5:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
+        }
+        break;
     case 7:
-        if (-1 < item) {
-            if (item < 2) { gTheGameManager.m_secondaryMgr->SetMemoryCardSlot(item + 1); PushMenu(0x2a, -1, 0); return ret; }
-LAB_004211f5:
-            bVar11 = item == 5;
-            goto LAB_004211f8;
+        switch (item) {
+        case 0:
+        case 1:
+            gTheGameManager.m_secondaryMgr->SetMemoryCardSlot(item + 1);
+            PushMenu(0x2a, -1, 0);
+            break;
+        case 5:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 8:
         switch (item) {
-        case 0: PushMenu(0xd, -1, 0); return ret;
-        case 1: PushMenu(0xe, -1, 0); return ret;
-        case 2: PushMenu(0xf, -1, 0); return ret;
-        case 5: goto switchD_004213b8_caseD_5;
+        case 0:
+            PushMenu(0xd, -1, 0);
+            break;
+        case 1:
+            PushMenu(0xe, -1, 0);
+            break;
+        case 2:
+            PushMenu(0xf, -1, 0);
+            break;
+        case 5:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 9:
-        if (-1 < item) {
-            if (item < 2) {
-                iVar4 = sc->AreControllersPresent(item + 1);
-                if (iVar4 != 0) { m_nextActivePlayers = item + 1; goto LAB_004211ad; }
-                goto LAB_004211ce;
+        switch (item) {
+        case 0:
+        case 1:
+            if (controls->AreControllersPresent(item + 1)) {
+                m_nextActivePlayers = item + 1;
+                PushMenu(0x11, -1, 0);
+            } else {
+                ret = 0;
+                PlayMenuSound(2);
             }
-            goto LAB_004211f5;
+            break;
+        case 5:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
-    case 10:
-        if ((-1 < item) && (3 < item)) goto LAB_004211f5;
+    case 0xa:
+        switch (item) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+            ret = 0;
+            break;
+        case 5:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
+        }
         break;
     case 0xb:
-        if (item == 0) {
-            iVar4 = GetRootMenuType();
-            if (iVar4 == 0xb) { FinishMenuMode(1); return ret; }
-            goto LAB_004211ff;
+        switch (item) {
+        case 0:
+            if (GetRootMenuType() == 0xb)
+                FinishMenuMode(1);
+            else
+                PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
-    case 0xc: case 0xd: case 0xe: case 0xf: case 0x12: case 0x26: case 0x27:
-        bVar11 = item == 0;
-        goto LAB_004211f8;
-    case 0x10:
-        if (item == 0) {
-LAB_004211ad:
-            PushMenu(0x11, -1, 0);
-            return ret;
-        }
-        if (item == 1) { PushMenu(0x12, -1, 0); return ret; }
-        bVar11 = item == 5;
-        goto LAB_004211f8;
-    case 0x11:
-        if ((item == 0) &&
-            (iVar4 = GetControllerConfigMapping(0, *(sLegoControllerMappings *)(GDp + (~(unsigned)m_activePlayers & 1) * 0xac + 0xb4)),
-             iVar4 != 0)) {
+    case 0xc:
+        switch (item) {
+        case 0:
             PopMenu(1, 1);
-            return ret;
+            break;
+        default:
+            ret = 0;
+            break;
+        }
+        break;
+    case 0xd:
+        switch (item) {
+        case 0:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
+        }
+        break;
+    case 0xe:
+        switch (item) {
+        case 0:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
+        }
+        break;
+    case 0xf:
+        switch (item) {
+        case 0:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
+        }
+        break;
+    case 0x10:
+        switch (item) {
+        case 0:
+            PushMenu(0x11, -1, 0);
+            break;
+        case 1:
+            PushMenu(0x12, -1, 0);
+            break;
+        case 5:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
+        }
+        break;
+    case 0x11:
+        switch (item) {
+        case 0:
+            if (GetControllerConfigMapping(0, gpGameData->m_mappings[!(m_activePlayers & 1)]))
+                PopMenu(1, 1);
+            else
+                ret = 0;
+            break;
+        default:
+            ret = 0;
+            break;
+        }
+        break;
+    case 0x12:
+        switch (item) {
+        case 0:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x13:
         switch (item) {
-        case 0: goto switchD_004212cc_caseD_0;
+        case 3:
+            gpRaceData->m_storyActive = 1;
+            PushMenu(0x19, -1, 0);
+            break;
+        case 0:
+            gpRaceData->m_gameMode = 0;
+            PushMenu(0x1b, -1, 0);
+            break;
         case 1:
-            iVar4 = sc->AreControllersPresent(1);
-            if (iVar4 != 0) {
+            if (controls->AreControllersPresent(1)) {
                 gpRaceData->m_gameMode = 2;
                 m_nextActivePlayers = 1;
                 PushMenu(0x1f, -1, 0);
                 gpRaceData->m_numLeagueRaces = 0;
                 gpRaceData->m_leagueRace = 0;
-                return ret;
+            } else {
+                ret = 0;
+                PlayMenuSound(2);
             }
-            goto LAB_004211ce;
+            break;
+        case 4:
+            gpRaceData->m_gameMode = 4;
+            PushMenu(0x1b, -1, 0);
+            break;
         case 2:
-switchD_004213b8_caseD_2:
             gpRaceData->m_gameMode = 3;
-            goto LAB_00420f40;
-        case 3: goto switchD_004212cc_caseD_3;
-        case 4: gpRaceData->m_gameMode = 4; PushMenu(0x1b, -1, 0); return ret;
-        case 5: goto switchD_004213b8_caseD_5;
+            PushMenu(0x1b, -1, 0);
+            break;
+        case 5:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x14:
-        if (item == 0) {
+        switch (item) {
+        case 0: {
             PushMenu(0x15, -1, 0);
-            gTheGameManager.m_networkControl->m_netMode = 1;
-            gTheGameManager.m_networkControl->m_serverState = 0;
-            return ret;
+            cNetworkControl *network = gTheGameManager.m_networkControl;
+            network->m_netMode = 1;
+            network->m_serverState = 0;
+            break;
         }
-        if (item == 1) {
+        case 1: {
             PushMenu(0x1f, -1, 0);
-            gTheGameManager.m_networkControl->m_netMode = 2;
-            gTheGameManager.m_networkControl->m_clientState = 0;
-            return ret;
+            cNetworkControl *network = gTheGameManager.m_networkControl;
+            network->m_netMode = 2;
+            network->m_clientState = 0;
+            break;
         }
-        bVar11 = item == 5;
-        goto LAB_004211f8;
+        case 5:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
+        }
+        break;
     case 0x15:
         switch (item) {
-        case 0: gpRaceData->m_gameMode = 0; PushMenu(0x1b, -1, 0); return ret;
-        case 1: gpRaceData->m_gameMode = 2; goto LAB_00421e08;
-        case 2: goto switchD_004213b8_caseD_2;
-        case 5: goto switchD_004213b8_caseD_5;
+        case 0:
+            gpRaceData->m_gameMode = 0;
+            PushMenu(0x1b, -1, 0);
+            break;
+        case 1:
+            gpRaceData->m_gameMode = 2;
+            m_nextActivePlayers = 1;
+            PushMenu(0x1f, -1, 0);
+            break;
+        case 2:
+            gpRaceData->m_gameMode = 3;
+            PushMenu(0x1b, -1, 0);
+            break;
+        case 5:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x16:
-        if (-1 < item) {
-            if (item < 5) {
-                iVar4 = gTheGameManager.m_networkControl->ConnectToServer(item);
-                if (iVar4 == 0) return ret;
-                PushMenu(0x17, -1, 0);
-                return ret;
-            }
-            if (item == 5) { gTheGameManager.m_networkControl->StopClient(); goto switchD_004213b8_caseD_5; }
-        }
-        break;
-    case 0x17:
-        if (((gTheGameManager.m_networkControl->m_serverState == 2) || (gTheGameManager.m_networkControl->m_clientState == 4)) &&
-            (gTheGameManager.m_networkControl->m_unk2a84 != 0))
-            return ret;
         switch (item) {
-        case 0: gTheGameManager.m_networkControl->ServerStartingPreRace(); return ret;
+        case 0:
         case 1:
-            iVar4 = gpNetworkManager->IsServerReady();
-            gpNetworkManager->ServerIsReady(iVar4 == 0);
-            ret = 0;
-            if (iVar4 != 0) { m_text[1]->SetText(0x10b, 0x41, 0); return ret; }
-            m_text[1]->SetText(0xf3, 0x41, 0);
-            return ret;
         case 2:
-            gTheGameManager.m_networkControl->m_unk2a84 = 1;
-            SetControlsActive(0);
-            return ret;
+        case 3:
+        case 4:
+            if (gTheGameManager.m_networkControl->ConnectToServer(item))
+                PushMenu(0x17, -1, 0);
+            break;
         case 5:
-            if (gTheGameManager.m_networkControl->m_netMode != 1) { gTheGameManager.m_networkControl->StopClient(); PopMenu(1, 1); return ret; }
-            gTheGameManager.m_networkControl->StopServer();
+            gTheGameManager.m_networkControl->StopClient();
             PopMenu(1, 1);
-            return ret;
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x18:
-        if (-1 < item) {
-            if (item < 2) {
-                iVar4 = sc->AreControllersPresent(item + 1);
-                if (iVar4 != 0) { m_nextActivePlayers = item + 1; PushMenu(4, -1, 0); return ret; }
-                goto LAB_004211ce;
+        switch (item) {
+        case 0:
+        case 1:
+            if (controls->AreControllersPresent(item + 1)) {
+                m_nextActivePlayers = item + 1;
+                PushMenu(4, -1, 0);
+            } else {
+                ret = 0;
+                PlayMenuSound(2);
             }
-            goto LAB_004211f5;
+            break;
+        case 5:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
+        }
+        break;
+    case 0x17:
+        if (gTheGameManager.m_networkControl->ChatIsOpen())
+            break;
+        switch (item) {
+        case 0:
+            gTheGameManager.m_networkControl->ServerStartingPreRace();
+            break;
+        case 1: {
+            int ready = !gpNetworkManager->IsServerReady();
+            gpNetworkManager->ServerIsReady(ready);
+            if (ready)
+                m_text[1]->SetText(0xf3, 0x41, 0.0f);
+            else
+                m_text[1]->SetText(0x10b, 0x41, 0.0f);
+            break;
+        }
+        case 2:
+            gTheGameManager.m_networkControl->m_unk2a84 = 1;
+            SetControlsActive(0);
+            break;
+        case 5:
+            if (gTheGameManager.m_networkControl->m_netMode == 1)
+                gTheGameManager.m_networkControl->StopServer();
+            else
+                gTheGameManager.m_networkControl->StopClient();
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x19:
-        if (item == 0) { StartAdventure(); PushMenu(0x1f, -1, 0); return ret; }
-        if (item == 1) {
+        switch (item) {
+        case 0:
+            gTheGameManager.m_storyMgr->StartAdventureWrapper0411670();
+            PushMenu(0x1f, -1, 0);
+            break;
+        case 1:
             m_unk214 = 1;
-            local_80[0xb] = 0x3f000000;
-            local_80[0xc] = 0x3f0ccccd;
-            StartYesNoSubMenu(local_80 + 0xb, 0, -1, -1, 0x1b, -1);
-            return ret;
-        }
-        bVar11 = item == 5;
-LAB_004211f8:
-        if (bVar11) {
-switchD_004213b8_caseD_5:
-LAB_004211ff:
+            StartYesNoSubMenu(sPoint(0.5f, 0.55f), 0, -1, -1, 0x1b, -1);
+            break;
+        case 5:
             PopMenu(1, 1);
-            return ret;
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x1a:
         switch (item) {
         case 0:
-            iVar4 = sc->AreControllersPresent(3);
-            if (iVar4 != 0) {
+            if (controls->AreControllersPresent(3)) {
                 m_unk214 = 2;
-                local_80[9] = 0x3f000000;
-                local_80[10] = 0x3f000000;
-                StartYesNoSubMenu(local_80 + 9, 1, -1, -1, 0x1b, -1);
-                return ret;
+                StartYesNoSubMenu(sPoint(0.5f, 0.5f), 1, -1, -1, 0x1b, -1);
+            } else {
+                ret = 0;
+                PlayMenuSound(2);
             }
-            goto LAB_004211ce;
+            break;
         case 1:
-            if (9 < gpRaceData->m_numLeagueRaces) return ret;
-            gpRaceData->m_leagueRace = gpRaceData->m_numLeagueRaces;
-            PushMenu(0x1b, 0, 0);
-            return ret;
-        case 2:
-            iVar4 = gpRaceData->m_numLeagueRaces;
-            if (0 < iVar4) {
-                if ((m_controlFlags & 1) == 0) {
-                    ((cLeagueTracks *)m_items[17])->SetControlsActive(1);
-                    SetControlsActive(0);
-                } else {
-                    int local_84;                     // scope 1 of 3 -- see the decl note above
-                    iVar4 = ((cLeagueTracks *)m_items[17])->selected;
-                    gpRaceData->m_numLeagueRaces = gpRaceData->m_numLeagueRaces + -1;
-                    if (iVar4 < gpRaceData->m_numLeagueRaces) {
-                        do {
-                            iVar4 = iVar4 + 1;
-                            gpRaceData->m_leagueKind[iVar4 - 1]  = gpRaceData->m_leagueKind[iVar4];
-                            gpRaceData->m_leagueTrack[iVar4 - 1] = gpRaceData->m_leagueTrack[iVar4];
-                            gpRaceData->m_leagueLaps[iVar4 - 1]  = gpRaceData->m_leagueLaps[iVar4];
-                        } while (iVar4 < gpRaceData->m_numLeagueRaces);
-                    }
-                    local_80[0x15] = 0;
-                    local_80[0x14] = 0;
-                    local_80[0x13] = 0;
-                    local_80[0x12] = 0;
-                    ((cObj2b0V *)m_items[17])->Get10(&local_84, local_80 + 0x12);
-                }
-                iVar4 = gpRaceData->m_numLeagueRaces;
-            }
-            if (iVar4 != 0) {
-                m_optionDisabled[1] = 0;
-                local_80[4] = -1;
-                ((cTextColV *)m_text[1])->SetColour(local_80 + 4);
-                m_optionDisabled[4] = 0;
-                local_80[3] = -1;
-                ((cTextColV *)m_text[4])->SetColour(local_80 + 3);
-                return ret;
-            }
-            m_stack[m_depth - 1].item = 1;
-            HighlightItem(2, 0);
-            HighlightItem(1, 1);
-            m_optionDisabled[0] = 1;
-            m_text[0]->SetColour(GreyedOutColour);
-            m_optionDisabled[2] = 1;
-            m_text[2]->SetColour(GreyedOutColour);
-            m_optionDisabled[3] = 1;
-            m_text[3]->SetColour(GreyedOutColour);
-            return ret;
-        case 3:
-            if (0 < gpRaceData->m_numLeagueRaces) {
-                if ((m_controlFlags & 1) == 0) { ((cLeagueTracks *)m_items[17])->SetControlsActive(1); SetControlsActive(0); return ret; }
-                gpRaceData->m_leagueRace = ((cLeagueTracks *)m_items[17])->selected;
+            if (gpRaceData->m_numLeagueRaces < 10) {
+                gpRaceData->m_leagueRace = gpRaceData->m_numLeagueRaces;
                 PushMenu(0x1b, 0, 0);
-                return ret;
             }
+            break;
+        case 2:
+            if (gpRaceData->m_numLeagueRaces > 0) {
+                cLeagueTracks *tracks = (cLeagueTracks *)m_items[17];
+                if (m_controlFlags & 1) {
+                    int race = tracks->selected;
+                    for (gpRaceData->m_numLeagueRaces--; race < gpRaceData->m_numLeagueRaces; race++) {
+                        gpRaceData->m_leagueKind[race] = gpRaceData->m_leagueKind[race + 1];
+                        gpRaceData->m_leagueTrack[race] = gpRaceData->m_leagueTrack[race + 1];
+                        gpRaceData->m_leagueLaps[race] = gpRaceData->m_leagueLaps[race + 1];
+                    }
+                    int value;
+                    m_items[17]->Update(value, sEdgeControlData());
+                } else {
+                    tracks->SetControlsActive(1);
+                    SetControlsActive(0);
+                }
+            }
+            if (gpRaceData->m_numLeagueRaces == 0) {
+                m_stack[m_depth - 1].item = 1;
+                HighlightItem(2, 0);
+                HighlightItem(1, 1);
+                m_optionDisabled[0] = 1;
+                m_text[0]->SetColour(GreyedOutColour);
+                m_optionDisabled[2] = 1;
+                m_text[2]->SetColour(GreyedOutColour);
+                m_optionDisabled[3] = 1;
+                m_text[3]->SetColour(GreyedOutColour);
+            } else {
+                m_optionDisabled[1] = 0;
+                m_text[1]->SetColour(cBGRA(0xffffffff));
+                m_optionDisabled[4] = 0;
+                m_text[4]->SetColour(cBGRA(0xffffffff));
+            }
+            break;
+        case 3:
+            if (gpRaceData->m_numLeagueRaces > 0) {
+                cLeagueTracks *tracks = (cLeagueTracks *)m_items[17];
+                if (m_controlFlags & 1) {
+                    gpRaceData->m_leagueRace = tracks->selected;
+                    PushMenu(0x1b, 0, 0);
+                } else {
+                    tracks->SetControlsActive(1);
+                    SetControlsActive(0);
+                }
+                break;
+            }
+            // no race chosen yet: draw one
         case 4:
             if (gpRaceData->m_numLeagueRaces < 10) {
-                char local_18[24];                // the only block that touches it
-                local_80[0] = 0;
-                local_80[1] = 0;
-                local_80[0xd] = 0;
-                local_80[0xe] = 0;
-                local_80[0xf] = 0;
-                local_80[0x10] = 0;
-                local_80[0x11] = 0;
-                do {
-                    iVar4 = 0;
-                    int iVar2;
-                    if (iVar6 == 0) {
-                        int local_84 = 0;           // scope 2 of 3
-                        int *piVar9 = local_80 + 0xd;
-                        do {
-                            iVar2 = ControllerActive(iVar4);
-                            if (iVar2 != 0) { *piVar9 = iVar4; local_84 = local_84 + 1; piVar9 = piVar9 + 1; }
-                            iVar4 = iVar4 + 1;
-                            iVar2 = local_84;
-                        } while (iVar4 < 5);
+                int choice[2] = { 0, 0 };             // [0] index into worlds, [1] track of that world
+                int worlds[5] = { 0, 0, 0, 0, 0 };
+                for (int i = 0; i < 2; i++) {
+                    int num;
+                    if (i == 0) {
+                        int unlocked = 0;
+                        for (int world = 0; world < 5; world++) {
+                            if (gpGameData->m_runtimeTrackLock.IsWorldUnlocked(world))
+                                worlds[unlocked++] = world;
+                        }
+                        num = unlocked;
+                    } else if (choice[0] == 0) {
+                        num = 4;
                     } else {
-                        iVar2 = (local_80[0] != 0) + 4;
+                        num = 5;
                     }
-                    cRandqUINT32 &rng = cRandomWrapper::GetRandomWrapper()->b1;   // the second integer stream
-                    int iVar5 = rng.m_state * rng.m_mult + rng.m_inc;
-                    rng.m_state = iVar5;
-                    local_80[iVar6] = (int)((unsigned)(iVar5 >> 8 & 0xffffff) * iVar2) >> 0x18;
-                    iVar6 = iVar6 + 1;
-                } while (iVar6 < 2);
-                gpRaceData->m_leagueKind[gpRaceData->m_numLeagueRaces] = local_80[local_80[0] + 0xd];
-                gpRaceData->m_leagueTrack[gpRaceData->m_numLeagueRaces] = local_80[1] + 1;
-                iVar4 = gpRaceData->m_numLeagueRaces;
-                gpRaceData->m_leagueLaps[iVar4] =
-                    DefaultNumberOfLapsPerTrack[gpRaceData->m_leagueKind[iVar4]][gpRaceData->m_leagueTrack[iVar4] - 1];
-                gpRaceData->m_numLeagueRaces = gpRaceData->m_numLeagueRaces + 1;
-                local_80[0x19] = 0;
-                local_80[0x18] = 0;
-                local_80[0x17] = 0;
-                local_80[0x16] = 0;
-                ((cObj2b0V *)m_items[17])->Get10(local_18, local_80 + 0x16);
-                if (gpRaceData->m_numLeagueRaces < 10) {
-                    m_optionDisabled[0] = 0;
-                    local_80[6] = -1;
-                    ((cTextColV *)m_text[0])->SetColour(local_80 + 6);
-                    m_optionDisabled[2] = 0;
-                    local_80[5] = -1;
-                    ((cTextColV *)m_text[2])->SetColour(local_80 + 5);
-                    m_optionDisabled[3] = 0;
-                    local_80[2] = -1;
-                    ((cTextColV *)m_text[3])->SetColour(local_80 + 2);
-                    return ret;
+                    cRandqUINT32 &rand = cRandomWrapper::GetRandomWrapper()->b1;
+                    rand.m_state = rand.m_state * rand.m_mult + rand.m_inc;
+                    choice[i] = rand.m_state;
+                    choice[i] >>= 8;
+                    choice[i] &= 0xffffff;
+                    choice[i] *= num;
+                    choice[i] >>= 24;
                 }
+                gpRaceData->m_leagueKind[gpRaceData->m_numLeagueRaces] = worlds[choice[0]];
+                gpRaceData->m_leagueTrack[gpRaceData->m_numLeagueRaces] = choice[1] + 1;
+                gpRaceData->m_leagueLaps[gpRaceData->m_numLeagueRaces] =
+                    DefaultNumberOfLapsPerTrack[gpRaceData->m_leagueKind[gpRaceData->m_numLeagueRaces]]
+                                               [gpRaceData->m_leagueTrack[gpRaceData->m_numLeagueRaces] - 1];
+                gpRaceData->m_numLeagueRaces++;
+                int value;
+                m_items[17]->Update(value, sEdgeControlData());
             }
-            m_stack[m_depth - 1].item = 0;
-            HighlightItem(4, 0);
-            HighlightItem(0, 1);
-            m_optionDisabled[4] = 1;
-            m_text[4]->SetColour(GreyedOutColour);
-            m_optionDisabled[1] = 1;
-            m_text[1]->SetColour(GreyedOutColour);
-            return ret;
+            if (gpRaceData->m_numLeagueRaces >= 10) {
+                m_stack[m_depth - 1].item = 0;
+                HighlightItem(4, 0);
+                HighlightItem(0, 1);
+                m_optionDisabled[4] = 1;
+                m_text[4]->SetColour(GreyedOutColour);
+                m_optionDisabled[1] = 1;
+                m_text[1]->SetColour(GreyedOutColour);
+            } else {
+                m_optionDisabled[0] = 0;
+                m_text[0]->SetColour(cBGRA(0xffffffff));
+                m_optionDisabled[2] = 0;
+                m_text[2]->SetColour(cBGRA(0xffffffff));
+                m_optionDisabled[3] = 0;
+                m_text[3]->SetColour(cBGRA(0xffffffff));
+            }
+            break;
         case 5:
-            if (gpRaceData->m_mode != 2) { RestartMenu(0, 0x13); return ret; }
-            RestartMenu(0, 0x15);
-            return ret;
+            if (gpRaceData->m_mode == 2)
+                RestartMenu(0, 0x15);
+            else
+                RestartMenu(0, 0x13);
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x1b:
-        if (-1 < item) {
-            if (item < 5) {
-                int uVar1;
-                switch (item) {
-                case 1:  uVar1 = 2; break;
-                case 2:  uVar1 = 3; break;
-                case 3:  uVar1 = 1; break;
-                case 4:  uVar1 = 4; break;
-                default: uVar1 = 0;
-                }
-                if (gpRaceData->m_gameMode == 2)
-                    gpRaceData->m_leagueKind[gpRaceData->m_leagueRace] = uVar1;
-                else
-                    gpRaceData->m_world = uVar1;
-                gpGameData->m_lastWorld = uVar1;
-                if (gpRaceData->m_gameMode != 3) {
-                    if (gpRaceData->m_gameMode == 4) { PushMenu(0x1e, -1, 0); return ret; }
-                    iVar4 = GetParentMenuType();
-                    if (iVar4 != 4) { PushMenu(0x1c, -1, 0); return ret; }
-                    FinishMenu(0);
-                    m_pendingAction = 3;
-                    return ret;
-                }
-                goto LAB_00421cbc;
+        switch (item) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+        case 4: {
+            int world;
+            switch (item) {
+            case 1:
+                world = 2;
+                break;
+            case 2:
+                world = 3;
+                break;
+            case 3:
+                world = 1;
+                break;
+            case 4:
+                world = 4;
+                break;
+            default:
+                world = 0;
+                break;
             }
-            goto LAB_004211f5;
+            if (gpRaceData->m_gameMode == 2)
+                gpRaceData->m_leagueKind[gpRaceData->m_leagueRace] = world;
+            else
+                gpRaceData->m_world = world;
+            gpGameData->m_lastWorld = world;
+            if (gpRaceData->m_gameMode == 3) {
+                if (controls->AreControllersPresent(1)) {
+                    m_nextActivePlayers = 1;
+                    PushMenu(0x1f, -1, 0);
+                } else {
+                    ret = 0;
+                    PlayMenuSound(2);
+                }
+            } else if (gpRaceData->m_gameMode == 4) {
+                PushMenu(0x1e, -1, 0);
+            } else if (GetParentMenuType() == 4) {
+                FinishMenu(0);
+                m_pendingAction = 3;
+            } else {
+                PushMenu(0x1c, -1, 0);
+            }
+            break;
+        }
+        case 5:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x1c:
-        if (-1 < item) {
-            if (item < 5) {
-                if (gpRaceData->m_gameMode == -1) return ret;
-                item = item + 1;
-                if (gpRaceData->m_gameMode == 2) {
-                    iVar4 = gpRaceData->m_leagueKind[gpRaceData->m_leagueRace];
-                    gpRaceData->m_leagueTrack[gpRaceData->m_leagueRace] = item;
-                } else {
-                    iVar4 = gpRaceData->m_world;
-                    gpRaceData->m_track = item;
-                }
-                gpGameData->m_lastTrack[iVar4] = item;
-                if (gpRaceData->m_gameMode != 5) { PushMenu(0x1d, -1, 0); return ret; }
-                PushMenu(0x1f, -1, 0);
-                return ret;
+        switch (item) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+        case 4: {
+            if (gpRaceData->m_gameMode == -1)
+                break;
+            int track = item + 1;
+            int world;
+            if (gpRaceData->m_gameMode == 2) {
+                world = gpRaceData->m_leagueKind[gpRaceData->m_leagueRace];
+                gpRaceData->m_leagueTrack[gpRaceData->m_leagueRace] = track;
+            } else {
+                world = gpRaceData->m_world;
+                gpRaceData->m_track = track;
             }
-            goto LAB_004211f5;
+            gpGameData->m_lastTrack[world] = track;
+            if (gpRaceData->m_gameMode == 5)
+                PushMenu(0x1f, -1, 0);
+            else
+                PushMenu(0x1d, -1, 0);
+            break;
+        }
+        case 5:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x1d:
-        if (item == 0) {
+        switch (item) {
+        case 0:
             if (gpRaceData->m_gameMode == 2) {
                 SaveMenuData();
-                gpRaceData->m_leagueRace = gpRaceData->m_leagueRace + 1;
-                if (gpRaceData->m_numLeagueRaces < gpRaceData->m_leagueRace) gpRaceData->m_numLeagueRaces = gpRaceData->m_leagueRace;
+                gpRaceData->m_leagueRace++;
+                if (gpRaceData->m_leagueRace > gpRaceData->m_numLeagueRaces)
+                    gpRaceData->m_numLeagueRaces = gpRaceData->m_leagueRace;
                 RestartMenu(0, 0x1a);
-                return ret;
-            }
-LAB_00421cbc:
-            iVar4 = sc->AreControllersPresent(1);
-joined_r0x00421e06:
-            if (iVar4 != 0) {
-LAB_00421e08:
-                m_nextActivePlayers = uVar7;
+            } else if (controls->AreControllersPresent(1)) {
+                m_nextActivePlayers = 1;
                 PushMenu(0x1f, -1, 0);
-                return ret;
+            } else {
+                ret = 0;
+                PlayMenuSound(2);
             }
-            goto LAB_004211ce;
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x1e:
-        if (-1 < item) {
-            if (item < 2) { gpRaceData->m_track = item + 1; goto LAB_00421cbc; }
-            goto LAB_004211f5;
+        switch (item) {
+        case 0:
+        case 1:
+            gpRaceData->m_track = item + 1;
+            if (controls->AreControllersPresent(1)) {
+                m_nextActivePlayers = 1;
+                PushMenu(0x1f, -1, 0);
+            } else {
+                ret = 0;
+                PlayMenuSound(2);
+            }
+            break;
+        case 5:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x1f:
-        int local_84;                             // scope 3 of 3 (also &local_84 below)
-        ret = 0;
-        if (item != 0)
-            return ret;
-        iVar4 = GetNameEntryString(0, (unsigned short **)&local_84);
-        if (iVar4 == 0)
-            return ret;
-        {
-            unsigned uVar3 = ~(unsigned)m_activePlayers & 1;
-            sPlayerName pn((const unsigned short *)local_84);   // og 0x0040af30 sPlayerName::sPlayerName(ushort*)
-            gpGameData->SetPlayerName(pn, uVar3);
-        }
-        if (gpRaceData->m_storyActive == 0) { PushMenu(0x20, -1, 0); return ret; }
-LAB_00421d26:
-        FinishMenu(0);
-        m_pendingAction = 2;
-        return ret;
-    case 0x20:
-        if (item == 0) {
-            if ((gpRaceData->m_gameMode == 4) && (gpRaceData->m_world == 0)) {
-                gpRaceData->m_players[~(unsigned)m_activePlayers & 1].m_carData =
-                    *gTheGameManager.m_secondaryMgr->m_carCreationData[45];   // +0x234, 0xbd dwords
-                PushMenu(0x22, -1, 0);
-                return ret;
+        switch (item) {
+        case 0: {
+            unsigned short *name;
+            ret = 0;
+            if (GetNameEntryString(0, &name)) {
+                gpGameData->SetPlayerName(sPlayerName(name), !(m_activePlayers & 1));
+                if (gpRaceData->m_storyActive) {
+                    FinishMenu(0);
+                    m_pendingAction = 2;
+                } else {
+                    PushMenu(0x20, -1, 0);
+                }
             }
-            PushMenu(0x21, -1, 0);
-            return ret;
+            break;
+        }
+        default:
+            ret = 0;
+            break;
+        }
+        break;
+    case 0x20:
+        switch (item) {
+        case 0:
+            if (gpRaceData->m_gameMode == 4 && gpRaceData->m_world == 0) {
+                gpRaceData->m_players[!(m_activePlayers & 1)].m_carData =
+                    *gTheGameManager.m_secondaryMgr->m_carCreationData[45];
+                PushMenu(0x22, -1, 0);
+            } else {
+                PushMenu(0x21, -1, 0);
+            }
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x21:
-        if (item == 0) {
-            uVar7 = 2;
-            if (gpRaceData->m_gameMode != 2) { PushMenu(0x22, -1, 0); return ret; }
-            if ((gpRaceData->m_mode != 1) || (m_activePlayers != 1)) {
-                m_nextActivePlayers = m_activePlayers | 1;
-                PushMenu(0x1a, -1, 0);
-                return ret;
+        switch (item) {
+        case 0:
+            if (gpRaceData->m_gameMode == 2) {
+                if (gpRaceData->m_mode == 1 && m_activePlayers == 1) {
+                    if (controls->AreControllersPresent(2)) {
+                        m_nextActivePlayers = 2;
+                        PushMenu(0x1f, -1, 0);
+                    } else {
+                        ret = 0;
+                        PlayMenuSound(2);
+                    }
+                } else {
+                    m_nextActivePlayers = m_activePlayers | 1;
+                    PushMenu(0x1a, -1, 0);
+                }
+            } else {
+                PushMenu(0x22, -1, 0);
             }
-            iVar4 = sc->AreControllersPresent(2);
-            goto joined_r0x00421e06;
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x22:
-        if (item == 0) {
-            iVar4 = GetYesNoValue(0);
-            if (iVar4 == 0) {
-                if ((gpRaceData->m_gameMode != 2) && ((gpRaceData->m_mode != 2) || (gTheGameManager.m_networkControl->m_netMode != 2))) {
+        switch (item) {
+        case 0:
+            if (GetYesNoValue(0)) {
+                int start = 1;
+                if (gpRaceData->m_mode == 1 && m_activePlayers == 1) {
+                    start = 0;
+                    if (controls->AreControllersPresent(2)) {
+                        m_nextActivePlayers = 2;
+                        PushMenu(0x1f, -1, 0);
+                    } else {
+                        ret = 0;
+                        PlayMenuSound(2);
+                    }
+                }
+                if (gpRaceData->m_mode == 2) {
+                    start = 0;
+                    if (gTheGameManager.m_networkControl->m_netMode == 1) {
+                        if (gTheGameManager.m_networkControl->StartServer())
+                            PushMenu(0x17, -1, 0);
+                    } else {
+                        PushMenu(0x16, -1, 0);
+                    }
+                }
+                if (start) {
+                    if (controls->AreControllersPresent(m_activePlayers | 1)) {
+                        m_activePlayers |= 1;
+                        FinishMenu(1);
+                        m_pendingAction = 1;
+                    } else {
+                        ret = 0;
+                        PlayMenuSound(2);
+                    }
+                }
+            } else {
+                if (gpRaceData->m_gameMode == 2 ||
+                    (gpRaceData->m_mode == 2 && gTheGameManager.m_networkControl->m_netMode == 2))
+                    RestartMenu(0, 0x1f);
+                else
                     RestartMenu(0, 0x1b);
-                    return ret;
-                }
-                RestartMenu(0, 0x1f);
-                return ret;
             }
-            bVar11 = true;
-            if ((gpRaceData->m_mode == 1) && (m_activePlayers == 1)) {
-                bVar11 = false;
-                iVar4 = sc->AreControllersPresent(2);
-                if (iVar4 == 0) {
-                    ret = 0;
-                    PlayMenuSound(2);
-                } else {
-                    m_nextActivePlayers = 2;
-                    PushMenu(0x1f, -1, 0);
-                }
-            }
-            if (gpRaceData->m_mode == 2) {
-                if (gTheGameManager.m_networkControl->m_netMode != 1) { PushMenu(0x16, -1, 0); return ret; }
-                iVar4 = gTheGameManager.m_networkControl->StartServer();
-                if (iVar4 == 0) return ret;
-                PushMenu(0x17, -1, 0);
-                return ret;
-            }
-            if (!bVar11) return ret;
-            iVar4 = sc->AreControllersPresent(m_activePlayers | 1);
-            if (iVar4 != 0) {
-                m_activePlayers = m_activePlayers | 1;
-                FinishMenu(1);
-                m_pendingAction = 1;
-                return ret;
-            }
-            goto LAB_004211ce;
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x23:
         switch (item) {
         case 0:
-            uVar7 = m_activePlayers;
-LAB_00422077:
-            iVar4 = sc->AreControllersPresent(uVar7);
-            if (iVar4 != 0) {
-LAB_00422086:
+            if (controls->AreControllersPresent(m_activePlayers)) {
                 PopMenu(1, 1);
                 m_pendingAction = 7;
-                return ret;
+            } else {
+                ret = 0;
+                PlayMenuSound(2);
             }
-            goto LAB_004211ce;
-        case 1: PushMenu(0x25, -1, 0); return ret;
+            break;
+        case 1:
+            PushMenu(0x25, -1, 0);
+            break;
         case 2:
-switchD_00422069_caseD_1:
             PushMenu(0x26, -1, 0);
-            return ret;
+            break;
         case 3:
-switchD_00422069_caseD_2:
             PushMenu(0x27, -1, 0);
-            return ret;
+            break;
         case 4:
-            iVar4 = gpRaceData->m_storyActive;
-LAB_00422014:
-            if (iVar4 != 0) { m_saveLoadState = 4; PushMenu(0x2a, -1, 0); return ret; }
-LAB_0042203b:
-            m_saveLoadState = 3;
+            if (gpRaceData->m_storyActive)
+                m_saveLoadState = 4;
+            else
+                m_saveLoadState = 3;
             PushMenu(0x2a, -1, 0);
-            return ret;
+            break;
         case 5:
-switchD_00422069_caseD_5:
             PushMenu(0x28, -1, 0);
-            return ret;
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x24:
         switch (item) {
-        case 0: uVar7 = m_activePlayers; goto LAB_00422077;
-        case 1: goto switchD_00422069_caseD_1;
-        case 2: goto switchD_00422069_caseD_2;
-        case 3: iVar4 = gpRaceData->m_storyActive; goto LAB_00422014;
-        case 5: goto switchD_00422069_caseD_5;
+        case 0:
+            if (controls->AreControllersPresent(m_activePlayers)) {
+                PopMenu(1, 1);
+                m_pendingAction = 7;
+            } else {
+                ret = 0;
+                PlayMenuSound(2);
+            }
+            break;
+        case 1:
+            PushMenu(0x26, -1, 0);
+            break;
+        case 2:
+            PushMenu(0x27, -1, 0);
+            break;
+        case 3:
+            if (gpRaceData->m_storyActive)
+                m_saveLoadState = 4;
+            else
+                m_saveLoadState = 3;
+            PushMenu(0x2a, -1, 0);
+            break;
+        case 5:
+            PushMenu(0x28, -1, 0);
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x25:
-        if (item == 0) {
-            iVar4 = GetYesNoValue(0);
-            if (iVar4 != 0) {
-                iVar4 = sc->AreControllersPresent(m_activePlayers);
-                if (iVar4 != 0) { FinishMenu(1); m_pendingAction = 8; return ret; }
-                goto LAB_004211ce;
+        switch (item) {
+        case 0:
+            if (GetYesNoValue(0)) {
+                if (controls->AreControllersPresent(m_activePlayers)) {
+                    FinishMenu(1);
+                    m_pendingAction = 8;
+                } else {
+                    ret = 0;
+                    PlayMenuSound(2);
+                }
+            } else {
+                PopMenu(1, 1);
             }
-            goto switchD_004213b8_caseD_5;
+            break;
+        default:
+            ret = 0;
+            break;
+        }
+        break;
+    case 0x26:
+        switch (item) {
+        case 0:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
+        }
+        break;
+    case 0x27:
+        switch (item) {
+        case 0:
+            PopMenu(1, 1);
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x28:
-        if (item == 0) {
-            iVar4 = GetYesNoValue(0);
-            if (iVar4 != 0) {
-LAB_004222b4:
-                FinishMenu(1);
-                m_pendingAction = 0xd;
-                return ret;
-            }
-            goto LAB_004211ff;
-        }
-        break;
-    case 0x29:
         switch (item) {
         case 0:
-            iVar4 = sc->AreControllersPresent(m_activePlayers);
-            if (iVar4 != 0) { PopMenu(1, 1); m_pendingAction = 9; return ret; }
-            break;
-        case 1:
-            iVar4 = sc->AreControllersPresent(m_activePlayers);
-            if (iVar4 != 0) { PopMenu(1, 1); m_pendingAction = 8; return ret; }
-            break;
-        case 2: PopMenu(1, 1); m_pendingAction = 0xc; return ret;
-        case 3:
-switchD_004221f4_caseD_3:
-            PopMenu(1, 1);
-            m_pendingAction = 10;
-            return ret;
-        default: goto switchD_00420d7d_caseD_2c;
-        case 5:
-            if (gpRaceData->m_storyActive == 0) goto LAB_004222b4;
-            goto switchD_00422069_caseD_5;
-        }
-LAB_004211ce:
-        PlayMenuSound(2);
-        ret = 0;
-        return ret;
-    case 0x2a:
-        if (item == 0) {
-            iVar4 = GetYesNoValue(0);
-            if (iVar4 != 0) {
-                if ((m_saveLoadState != 1) && (m_saveLoadState != 2)) { gTheGameManager.m_secondaryMgr->SaveGame(); return ret; }
-                goto LAB_004221ba;
+            if (GetYesNoValue(0)) {
+                FinishMenu(1);
+                m_pendingAction = 0xd;
+            } else {
+                PopMenu(1, 1);
             }
-            goto switchD_004213b8_caseD_5;
+            break;
+        default:
+            ret = 0;
+            break;
+        }
+        break;
+    case 0x2a:
+        switch (item) {
+        case 0:
+            if (GetYesNoValue(0)) {
+                if (m_saveLoadState == 1 || m_saveLoadState == 2)
+                    gTheGameManager.m_secondaryMgr->LoadGame();
+                else
+                    gTheGameManager.m_secondaryMgr->SaveGame();
+            } else {
+                PopMenu(1, 1);
+            }
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x2b:
-        if (item == 0) {
-            iVar4 = GetYesNoValue(0);
-            if (iVar4 == 0) { FinishMenuMode(1); return ret; }
-            m_saveLoadState = 1;
-LAB_004221ba:
-            gTheGameManager.m_secondaryMgr->LoadGame();
-            return ret;
+        switch (item) {
+        case 0:
+            if (GetYesNoValue(0)) {
+                m_saveLoadState = 1;
+                gTheGameManager.m_secondaryMgr->LoadGame();
+            } else {
+                FinishMenuMode(1);
+            }
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x2c:
+        ret = 0;
+        break;
+    case 0x29:
+        switch (item) {
+        case 1:
+            if (controls->AreControllersPresent(m_activePlayers)) {
+                PopMenu(1, 1);
+                m_pendingAction = 8;
+            } else {
+                ret = 0;
+                PlayMenuSound(2);
+            }
+            break;
+        case 0:
+            if (controls->AreControllersPresent(m_activePlayers)) {
+                PopMenu(1, 1);
+                m_pendingAction = 9;
+            } else {
+                ret = 0;
+                PlayMenuSound(2);
+            }
+            break;
+        case 2:
+            PopMenu(1, 1);
+            m_pendingAction = 0xc;
+            break;
+        case 3:
+            PopMenu(1, 1);
+            m_pendingAction = 0xa;
+            break;
+        case 5:
+            if (gpRaceData->m_storyActive) {
+                PushMenu(0x28, -1, 0);
+            } else {
+                FinishMenu(1);
+                m_pendingAction = 0xd;
+            }
+            break;
+        default:
+            ret = 0;
+            break;
+        }
         break;
     case 0x2d:
-        if (item == 0) goto LAB_00422086;
-        if (item == 1) { m_saveLoadState = 4; PushMenu(0x2a, -1, 0); return ret; }
-        if (item == 2) goto switchD_004221f4_caseD_3;
+        switch (item) {
+        case 0:
+            PopMenu(1, 1);
+            m_pendingAction = 7;
+            break;
+        case 1:
+            m_saveLoadState = 4;
+            PushMenu(0x2a, -1, 0);
+            break;
+        case 2:
+            PopMenu(1, 1);
+            m_pendingAction = 0xa;
+            break;
+        default:
+            ret = 0;
+            break;
+        }
         break;
     case 0x2e:
-        if (item == 0) {
-            iVar4 = GetYesNoValue(0);
-            if (iVar4 != 0) { m_saveLoadState = 4; gTheGameManager.m_secondaryMgr->SaveGame(); return ret; }
-LAB_004223a5:
-            FinishMenu(1);
-            m_pendingAction = 4;
-            return ret;
+        switch (item) {
+        case 0:
+            if (GetYesNoValue(0)) {
+                m_saveLoadState = 4;
+                gTheGameManager.m_secondaryMgr->SaveGame();
+            } else {
+                FinishMenu(1);
+                m_pendingAction = 4;
+            }
+            break;
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x2f:
-        if ((-1 < item) && (item < 4)) {
-            if (item == 1)      uVar7 = 0xb;
-            else if (item == 2) uVar7 = 9;
-            else if (item == 3) uVar7 = 0xc;
-            else                uVar7 = 10;
-            gTheGameManager.m_storyMgr->SetTargetJumpPoint(uVar7);
-            goto LAB_004223a5;
+        switch (item) {
+        case 0:
+        case 1:
+        case 2:
+        case 3: {
+            int jumpPoint;
+            switch (item) {
+            case 1:
+                jumpPoint = 0xb;
+                break;
+            case 2:
+                jumpPoint = 9;
+                break;
+            case 3:
+                jumpPoint = 0xc;
+                break;
+            default:
+                jumpPoint = 0xa;
+                break;
+            }
+            gTheGameManager.m_storyMgr->SetTargetJumpPoint(jumpPoint);
+            FinishMenu(1);
+            m_pendingAction = 4;
+            break;
+        }
+        default:
+            ret = 0;
+            break;
         }
         break;
     case 0x30:
-        if ((-1 < item) && (item < 3)) {
-            AwardCarBonus(item);
-            if (gpRaceData->m_racers[0] != 0) gpRaceData->m_racers[0]->PlaySound(cLegoRacer::RacerSoundCarBonus);
+        switch (item) {
+        case 0:
+        case 1:
+        case 2:
+            gTheGameManager.m_storyMgr->AwardCarBonus(item);
+            if (gpRaceData->m_racers[0])
+                gpRaceData->m_racers[0]->PlaySound(cLegoRacer::RacerSoundCarBonus);
+            ret = 0;
             FinishMenu(1);
             m_pendingAction = 0xb;
+            break;
+        default:
             ret = 0;
-            return ret;
+            break;
         }
         break;
-    default:
-        goto switchD_00420d7d_default;
     }
-switchD_00420d7d_caseD_2c:
-    ret = 0;
-switchD_00420d7d_default:
     return ret;
 }
 

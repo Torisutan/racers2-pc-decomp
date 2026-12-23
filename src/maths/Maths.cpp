@@ -221,38 +221,28 @@ void Quaternion::CreateDirectionOri(const Vector &direction, Vector &up, int axi
         float upLength = up.GetLength();
         if (upLength == 0.0f)
             return;
-        float upScale = 1.0f / upLength;
-        up *= upScale;
+        up *= 1.0f / upLength;
         right.CrossProduct(up, direction);
         float rightLength = right.GetLength();
         if (rightLength == 0.0f)
             return;
-        float rightScale = 1.0f / rightLength;
-        right *= rightScale;
+        right *= 1.0f / rightLength;
     } else {
         right.CrossProduct(up, direction);
         float rightLength = right.GetLength();
         if (rightLength == 0.0f)
             return;
-        float rightScale = 1.0f / rightLength;
-        right *= rightScale;
+        right *= 1.0f / rightLength;
         up.CrossProduct(direction, right);
         float upLength = up.GetLength();
         if (upLength == 0.0f)
             return;
-        float upScale = 1.0f / upLength;
-        up *= upScale;
+        up *= 1.0f / upLength;
     }
     Matrix rotation;
-    rotation.Set(0, 0, right.x);
-    rotation.Set(1, 0, right.y);
-    rotation.Set(2, 0, right.z);
-    rotation.Set(0, 1, up.x);
-    rotation.Set(1, 1, up.y);
-    rotation.Set(2, 1, up.z);
-    rotation.Set(0, 2, direction.x);
-    rotation.Set(1, 2, direction.y);
-    rotation.Set(2, 2, direction.z);
+    rotation.SetColumn(0, right);
+    rotation.SetColumn(1, up);
+    rotation.SetColumn(2, direction);
     *this = rotation;
 }
 
@@ -434,7 +424,7 @@ Matrix &Matrix::operator+=(const Matrix &o)
 // vectors the axis is (0,1,0) x from, or (1,0,0) x from when that is too short.
 void Quaternion::CreateReorientationQuat(const Vector &from, const Vector &to)
 {
-    float d = from.y * to.y + (from.z * to.z + from.x * to.x);   // PS2 multiplies the y pair first
+    float d = from.Dot(to);
     float c = (d + 1.0f) * 0.5f;
     float cosHalf = (float)sqrt(c);
     float sinHalf = (float)sqrt(1.0f - c);

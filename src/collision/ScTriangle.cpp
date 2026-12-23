@@ -203,19 +203,21 @@ int scTriangle::Intersect(const scOBox &box, scColl &coll) const
     float depth;
     int axisIndex;
     Vector axis;
+    cCollisionInfo *contact;
     if (!FastMinAxisOverlap(box, axis, depth, axisIndex))
         return 0;
 
     switch (axisIndex) {
     case 0: {
-        cCollisionInfo *contact = coll.AddPlaneCollision(this);
+        contact = coll.AddPlaneCollision(this);
         if (!contact)
             return 0;
         box.FindMax(axis, &contact->hitPoint);
         contact->dist = depth;
         contact->normal = axis;
         contact->normalCopy = axis;
-        contact->hitPoint.AddScaled(-depth, axis);
+        float back = -depth;
+        contact->hitPoint.AddScaled(back, axis);
         contact->triangleFeature = 1;
         contact->triangleIndex = this - pTrianglesArray;
         return 1;
@@ -224,7 +226,7 @@ int scTriangle::Intersect(const scOBox &box, scColl &coll) const
     case 2:
     case 3: {
         scVertex *vertex = FindMin(axis);
-        cCollisionInfo *contact = coll.AddPointCollision(vertex);
+        contact = coll.AddPointCollision(vertex);
         if (!contact)
             return 0;
         contact->hitPoint = vertex->m_a;
@@ -249,11 +251,9 @@ int scTriangle::Intersect(const scOBox &box, scColl &coll) const
         int index = axisIndex - 4;
         int boxAxis = index / 3;
         int edge = index - boxAxis * 3;
-        int start = edgeStart[edge];
-        int end = edgeEnd[edge];
-        const scVertex *from = vertices[start];
-        const scVertex *to = vertices[end];
-        cCollisionInfo *contact = coll.AddEdgeCollision(from, to, this);
+        const scVertex *from = vertices[edgeStart[edge]];
+        const scVertex *to = vertices[edgeEnd[edge]];
+        contact = coll.AddEdgeCollision(from, to, this);
         if (!contact)
             return 0;
         Vector point;

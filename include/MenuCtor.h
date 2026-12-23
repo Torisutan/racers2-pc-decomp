@@ -189,7 +189,7 @@ struct cMenuManager : cObject {
     int  SelectMenuItem();                   // 0x00420d30 (PS2 0x0029be40)
     void PushMenu(int type, int ctrl, int a);              // 0x0041dbf0
     void PlayMenuSound(int s);                             // 0x00423000
-    void StartYesNoSubMenu(void *pt, int, int, int, int, int); // 0x00423640
+    void StartYesNoSubMenu(const sPoint &pos, int, int, int, int, int); // 0x00423640
     void PopMenu(int a, int b);                            // 0x0041dcc0
     void FinishMenuMode(int a);                            // 0x0041dd80
     void StartMenu(int type, int ctrl);                    // 0x0041dd50 (PS2 0x298ac0)

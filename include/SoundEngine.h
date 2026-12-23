@@ -53,7 +53,7 @@ public:
     int  Play(int from, int volume);                                      // 0x004f1860
     int  StopBuffer();                                                    // 0x004f18c0
     int  Rewind();                                                        // 0x004f1970
-    int  FillBuffer(int restart);                                         // 0x004f19d0
+    int  FillBuffer(int mode);                                            // 0x004f19d0
     int  Stop();                                                          // 0x004f19b0
     int  Pause(int pause);                                                // 0x004f1900
     void ChangeFile(const char *path);                                    // 0x004f1d10
@@ -80,7 +80,7 @@ public:
     IDirectSoundBuffer  *m_buffer;             // +0x70
     unsigned int         m_bufferSize;         // +0x74
     unsigned int         m_chunkSize;          // +0x78
-    volatile long        m_pendingChunks;      // +0x7c
+    long                 m_pendingChunks;      // +0x7c  FillBuffer reads it with a plain load beside its address (0x004f1a80)
     HANDLE               m_workerEvent;        // +0x80
     HANDLE               m_workerThread;       // +0x84
     DWORD                m_workerThreadId;     // +0x88

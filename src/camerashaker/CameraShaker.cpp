@@ -72,7 +72,7 @@ void cEffectCameraShaker::StopAShake(int index)
 // [inferred] A random value within +-range. The OG calls cRandqfloat::rand 0x0043bcb0 for the first of the three draws and
 // expands it for the other two, where VC6's inline budget still allows it.
 static inline float RandomSpreadCalled(cRandomWrapper *random, float range) { return random->a1.rand() * range * 2.0f - range; }
-static inline float RandomSpread(cRandomWrapper *random, float range) { return random->a1.GetScaledRand(range) * 2.0f - range; }
+static inline float RandomSpread(cRandomWrapper *random, float range) { return random->GetNonCriticalRandFloat() * range * 2.0f - range; }
 
 // [inferred] Pass a shake on to the player's hands: weak ones are left out, the rest rumble at 30 to 100 percent.
 static inline void ApplyShake(cLegoRacerFeedback &feedback, const Vector &shake, float duration)
@@ -85,7 +85,9 @@ static inline void ApplyShake(cLegoRacerFeedback &feedback, const Vector &shake,
                 strength = 0.3f;
             else if (strength > 1.0f)
                 strength = 1.0f;
-            feedback.m_device->ApplyRumble(80.0f - strength * 40.0f, strength, duration);
+            float slowdown = strength * 40.0f;
+            float period = 80.0f - slowdown;
+            feedback.m_device->ApplyRumble(period, strength, duration);
         }
     }
 }
@@ -105,60 +107,65 @@ void cEffectCameraShaker::Update(float dt)
         }
     }
 
-    for (i = 0; i < m_numShakes; i++) {
-        switch (m_shakes[i].kind) {
+    sCameraShake *active = m_shakes;
+    for (int j = 0; j < m_numShakes; j++, active++) {
+        switch (active->kind) {
+        case 1:
+        case 3:
+        default:
+            active->currentStrength = active->timeRemaining / active->duration * active->strength;
+            break;
         case 2:
         case 4:
-            m_shakes[i].currentStrength = m_shakes[i].strength;
-            break;
-        default:
-            m_shakes[i].currentStrength = m_shakes[i].timeRemaining / m_shakes[i].duration * m_shakes[i].strength;
+            active->currentStrength = active->strength;
             break;
         }
-        float range = m_shakes[i].currentStrength * 0.01f;
-        m_shakes[i].offset.x += RandomSpreadCalled(cRandomWrapper::GetRandomWrapper(), range);
-        m_shakes[i].offset.y += RandomSpread(cRandomWrapper::GetRandomWrapper(), range);
-        m_shakes[i].offset.z += RandomSpread(cRandomWrapper::GetRandomWrapper(), range);
-        m_shakes[i].offset *= 0.8f;
+        float range = active->currentStrength * 0.01f;
+        active->offset.x += RandomSpreadCalled(gRandom(), range);
+        active->offset.y += RandomSpread(gRandom(), range);
+        active->offset.z += RandomSpread(gRandom(), range);
+        active->offset *= 0.8f;
     }
 
-    for (i = 0; i < gpRaceData->m_numRacers; i++) {
-        cLegoRacer *racer = gpRaceData->m_racers[i];
+    for (int k = 0; k < gpRaceData->m_numRacers; k++) {
+        cLegoRacer *racer = gpRaceData->m_racers[k];
         if (racer == 0)
             continue;
         cCamera *camera = racer->m_camera;
         if (camera == 0)
             continue;
         Vector total(0.0f, 0.0f, 0.0f);
-        shake = m_shakes;
-        for (int j = 0; j < m_numShakes; j++, shake++) {
+        sCameraShake *felt = m_shakes;
+        for (int n = 0; n < m_numShakes; n++, felt++) {
             Vector offset;
             int affected = 0;
-            switch (shake->kind) {
+            switch (felt->kind) {
+            case 1:
+            case 2:
+            default:
+                offset = felt->offset;
+                offset *= felt->currentStrength;
+                total += offset;
+                affected = 1;
+                break;
             case 3:
             case 4: {
-                Vector gap = shake->origin;
+                Vector gap = felt->origin;
                 gap -= *camera->GetPosition();
                 float distance = gap.GetLength();
-                if (distance < shake->radius) {
-                    float fade = (shake->radius - distance) / shake->radius;
-                    offset = shake->offset;
-                    offset *= shake->currentStrength;
+                if (distance < felt->radius) {
+                    float fade = (felt->radius - distance) / felt->radius;
+                    offset = felt->offset;
+                    offset *= felt->currentStrength;
                     offset *= fade;
                     total += offset;
                     affected = 1;
                 }
                 break;
             }
-            default:
-                offset = shake->offset;
-                offset *= shake->currentStrength;
-                total += offset;
-                affected = 1;
-                break;
             }
-            if (affected && racer->GetForceFeedbackDevice() && dt + shake->timeRemaining == shake->duration)
-                ApplyShake(racer->m_feedback, offset, shake->duration);
+            if (affected && racer->GetForceFeedbackDevice() && dt + felt->timeRemaining == felt->duration)
+                ApplyShake(racer->m_feedback, offset, felt->duration);
         }
         camera->m_eyeOffset = total;
     }

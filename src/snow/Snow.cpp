@@ -532,12 +532,12 @@ int cWorldSnow::Update()
         Vector ahead;
         rotation.GetColumn(2, ahead);
         if (length > 0.005f) {
-            if (move.Dot(ahead) > 0.0f) {
+            if (ahead.Dot(move) > 0.0f) {
                 float draw = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
                 if (draw > 1.0f - (length < 1.0f ? length : 1.0f) * 0.5f)
                     land = 1;
             }
-        } else if (m_30.Dot(ahead) < 0.0f) {
+        } else if (ahead.Dot(m_30) < 0.0f) {
             if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() > 0.95f)
                 land = 1;
         }

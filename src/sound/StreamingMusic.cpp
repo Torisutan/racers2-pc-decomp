@@ -261,6 +261,60 @@ int cStreamingMusic::Stop()
     return 1;
 }
 
+// Fills the part of the buffer that has been played: all of it (`mode` 1), up to the play cursor (0) or the chunks
+// DirectSound has signalled (2). A stopped player only takes mode 1. (OG 0x004f19d0)
+int cStreamingMusic::FillBuffer(int mode)
+{
+    DWORD playCursor;
+    void *block1;
+    DWORD size1;
+    void *block2;
+    DWORD size2;
+    if (InterlockedExchange((long *)&m_workerState, 1) == 0) {
+        if (m_buffer && (m_playing == 1 || mode == 1)) {
+            int size = 0;
+            if (mode == 1) {
+                size = m_bufferSize;
+                m_playCursor = 0;
+                m_pendingChunks = 0;
+            } else if (mode == 0) {
+                if (m_buffer->GetCurrentPosition(&playCursor, 0) == DS_OK) {
+                    if (playCursor > m_playCursor)
+                        size = playCursor - m_playCursor;
+                    else
+                        size = m_bufferSize - m_playCursor + playCursor;
+                }
+            } else if (mode == 2) {
+                int chunks = (m_pendingChunks + 1) % 8;
+                size = m_chunkSize * chunks;
+                for (int i = 0; i < chunks - 1; i++)
+                    InterlockedDecrement(&m_pendingChunks);
+            }
+            if (size > 0) {
+                if (m_buffer->Lock(m_playCursor, size, &block1, &size1, &block2, &size2, 0) == DS_OK) {
+                    if (block1)
+                        ReadSamples((short *)block1, size1 / 2);
+                    if (block2)
+                        ReadSamples((short *)block2, size2 / 2);
+                    m_buffer->Unlock(block1, size1, block2, size2);
+                    if (mode == 0) {
+                        m_playCursor = playCursor;
+                    } else if (mode == 2) {
+                        m_playCursor += size;
+                        if (m_playCursor >= m_bufferSize)
+                            m_playCursor -= m_bufferSize;
+                    }
+                }
+            }
+        }
+        InterlockedExchange((long *)&m_workerState, 0);
+        return 1;
+    }
+    if (mode == 2)
+        InterlockedIncrement(&m_pendingChunks);
+    return 0;
+}
+
 // OG 0x004f1bc0
 void cStreamingMusic::ReleasePlaybackBuffer()
 {

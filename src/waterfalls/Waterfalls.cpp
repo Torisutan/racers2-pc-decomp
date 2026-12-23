@@ -282,7 +282,8 @@ static inline float NonCriticalRand(cRandomWrapper *random)
     return random->a1.rand();
 }
 
-// [inferred] 0 up to `scale`: cSteamPoint::UpdateObject 0x004d0480 stores the scale between GetRandomWrapper and rand.
+// [inferred] 0 up to `scale`: cSteamPoint::UpdateObject 0x004d0480 stores the scale between GetRandomWrapper and rand; CreateWaterDrops
+// 0x004cf900 uses it for the spread.
 static inline float NonCriticalRand(cRandomWrapper *random, float scale)
 {
     return scale * random->a1.rand();
@@ -354,7 +355,6 @@ void cWaterFall::CreateWaterSplashes()
 
 // cWaterFall::CreateWaterDrops()  (OG 0x004cf900, 0x276; PS2 0x003276b0) -- fill every free drop slot: a random spot on a
 // random piece of the edge, thrown outwards along the edge's normal with some spread, faster on a larger fall.
-// OPEN (96%): the y and z products of the speed are scheduled one step apart.
 void cWaterFall::CreateWaterDrops()
 {
     float range = (float)(recordCount - 2);
@@ -373,10 +373,11 @@ void cWaterFall::CreateWaterDrops()
                 pos *= along;
                 pos += edges[edge].m_pos;
                 Vector vel;
-                float spread = NonCriticalRand(cRandomWrapper::GetRandomWrapper()) * 0.05f;
-                vel.x = edges[edge].m_normal.x * 0.15f + (spread - 0.025f);
-                vel.y = NonCriticalRand(cRandomWrapper::GetRandomWrapper()) * 0.25f + 0.2f;
-                vel.z = edges[edge].m_normal.z * 0.15f + (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 0.05f - 0.025f);
+                float spread = NonCriticalRand(cRandomWrapper::GetRandomWrapper(), 0.05f);
+                vel.x = (edges[edge].m_normal.x * 0.15f) + (spread - 0.025f);
+                vel.y = NonCriticalRand(cRandomWrapper::GetRandomWrapper(), 0.25f) + 0.2f;
+                spread = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.05f);
+                vel.z = (edges[edge].m_normal.z * 0.15f) + (spread - 0.025f);
                 vel *= speed;
                 p->m_tex = cTextureRect(textureHandleA, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
                 p->m_pos = pos;

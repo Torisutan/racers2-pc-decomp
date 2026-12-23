@@ -316,556 +316,509 @@ void cPS2Renderer::CreateRenderSetup(cRenderGroup &group)
     } while (group.m_textureBlends.m_mapTypes != previous);
 }
 
-// FUN_004e2850 -- see the file header.
-int cRenderSetupCache::BuildRenderSetup(cRenderGroup *param_2, int param_3)
+// PC 0x004e2850 -- see the file header. The bits of the static guards give the source case order
+// 1, 2, 0x200, 0x11, 3, 0x201, 0x241, 0x205.
+int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
 {
-  int iVar1, iVar4, iVar5, uVar2;
-  sRenderSetup *puVar3;
-  sRenderSetup *rec;
-  sStateNode *node;
-  iVar1 = param_2->m_textureBlends.m_mapTypes;
-  switch (iVar1) {
-  case 0: {
-        rec = Alloc(0);
-        rec->m_numStages = 1;
-        iVar1 = m_numNodes;
-        m_numNodes = iVar1 + 1;
-        rec->m_stages[0].AddStageState(&m_nodes[iVar1],0,1,1);
-        return 1;
+    sRenderSetup *s;
 
-  }
-      case 1: {
-        // [inferred name] PC 0x0067ca78; 9 command records.
+    switch ((int)rg->GetMapTypes()) {
+    case 0: {
+        s = Alloc(0);
+        s->m_numStages = 1;
+        s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 0, 1, 1);
+        return 1;
+    }
+    case 1: {
+        // [inferred table name] PC 0x0067ca78
         static sStateCmd map01Commands[] = {
-            sStateCmd(1,4,0),
-            sStateCmd(2,2,0),
-            sStateCmd(3,0,0),
-            sStateCmd(4,4,0),
-            sStateCmd(5,2,0),
-            sStateCmd(6,0,0),
-            sStateCmd(0x12,2,0),
-            sStateCmd(1,1,1),
-            sStateCmd(4,1,1),
+            sStateCmd(1, 4, 0),
+            sStateCmd(2, 2, 0),
+            sStateCmd(3, 0, 0),
+            sStateCmd(4, 4, 0),
+            sStateCmd(5, 2, 0),
+            sStateCmd(6, 0, 0),
+            sStateCmd(0x12, 2, 0),
+            sStateCmd(1, 1, 1),
+            sStateCmd(4, 1, 1)
         };
-        puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
-        puVar3->m_numStages = 1;
-        AttachTable(puVar3,0,map01Commands,9);
-        puVar3->m_stages[0].SetDecl(0,0);
-        uVar2 = Submit(puVar3,param_2,1);
-        return uVar2;
 
-  }
-      case 2: {
-        // [inferred name] PC 0x0067cd10; 10 command records.
+        s = Alloc(rg->GetMapTypes());
+        s->m_numStages = 1;
+        AttachTable(s, 0, map01Commands, 9);
+        s->m_stages[0].SetDecl(0, 0);
+        return Submit(s, rg, 1);
+    }
+    case 2: {
+        // [inferred table name] PC 0x0067cd10
         static sStateCmd map02Commands[] = {
-            sStateCmd(1,4,0),
-            sStateCmd(2,2,0),
-            sStateCmd(3,0,0),
-            sStateCmd(4,4,0),
-            sStateCmd(5,2,0),
-            sStateCmd(6,0,0),
-            sStateCmd(0x12,2,0),
-            sStateCmd(0x18,2,0),
-            sStateCmd(1,1,1),
-            sStateCmd(4,1,1),
+            sStateCmd(1, 4, 0),
+            sStateCmd(2, 2, 0),
+            sStateCmd(3, 0, 0),
+            sStateCmd(4, 4, 0),
+            sStateCmd(5, 2, 0),
+            sStateCmd(6, 0, 0),
+            sStateCmd(0x12, 2, 0),
+            sStateCmd(0x18, 2, 0),
+            sStateCmd(1, 1, 1),
+            sStateCmd(4, 1, 1)
         };
-        // [inferred name] PC 0x0067ca50; 1 command records.
+        // [inferred table name] PC 0x0067ca50
         static sStateCmd map02Reset[] = {
-            sStateCmd(0x18,0,0),
+            sStateCmd(0x18, 0, 0)
         };
-        puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
-        puVar3->m_numStages = 2;
-        AttachTable(puVar3,0,map02Commands,10);
-        AttachTable(puVar3,1,map02Reset,1);
-        puVar3->m_stages[0].SetDecl(1,0);
-        puVar3->m_stages[1].m_2c = 0;
-        uVar2 = Submit(puVar3,param_2,1);
-        return uVar2;
 
-  }
-  case 0x200: {
-    // [inferred name] PC 0x0067c040; 9 command records.
-    static sStateCmd map200Commands[] = {
-        sStateCmd(1,4,0),
-        sStateCmd(2,2,0),
-        sStateCmd(3,0,0),
-        sStateCmd(4,4,0),
-        sStateCmd(5,2,0),
-        sStateCmd(6,0,0),
-        sStateCmd(0x12,2,0),
-        sStateCmd(1,1,1),
-        sStateCmd(4,1,1),
-    };
-    // [inferred name] PC 0x0067cd00; 1 command records.
-    static sStateCmd map200Reset[] = {
-        sStateCmd(0x18,0,0),
-    };
-    puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
-    puVar3->m_numStages = 2;
-    AttachTable(puVar3,0,map200Commands,9);
-    AttachTable(puVar3,1,map200Reset,1);
-    puVar3->m_stages[0].SetDecl(9,0);
-    puVar3->m_stages[1].m_2c = 0;
-    iVar4 = gMDRenderer.AreCubeTexturesAvailable();
-    iVar1 = m_numNodes;
-    if (iVar4 == 0) {
-      m_numNodes = iVar1 + 1;
-      uVar2 = 2;
-      node = &m_nodes[iVar1];
+        s = Alloc(rg->GetMapTypes());
+        s->m_numStages = 2;
+        AttachTable(s, 0, map02Commands, 10);
+        AttachTable(s, 1, map02Reset, 1);
+        s->m_stages[0].SetDecl(1, 0);
+        s->m_stages[1].m_2c = 0;
+        return Submit(s, rg, 1);
     }
-    else {
-      m_numNodes = iVar1 + 1;
-      uVar2 = 3;
-      node = &m_nodes[iVar1];
-    }
-    puVar3->m_stages[0].AddStageState(node,0,0x18,uVar2);
-    uVar2 = Submit(puVar3,param_2,1);
-    return uVar2;
-
-  }
-  case 0x11: {
-      if (param_3 == 1) {
-        // [inferred name] PC 0x0067c120; 63 command records.
-        static sStateCmd map11Commands[] = {
-            sStateCmd(1,4,0),
-            sStateCmd(2,2,0),
-            sStateCmd(3,0,0),
-            sStateCmd(4,4,0),
-            sStateCmd(5,2,0),
-            sStateCmd(6,0,0),
-            sStateCmd(0x12,2,0),
-            sStateCmd(1,7,1),
-            sStateCmd(2,0,1),
-            sStateCmd(3,0,1),
-            sStateCmd(4,7,1),
-            sStateCmd(5,0,1),
-            sStateCmd(6,0,1),
-            sStateCmd(0x12,2,1),
-            sStateCmd(0xb,2,2),
-            sStateCmd(1,4,2),
-            sStateCmd(2,2,2),
-            sStateCmd(3,2,2),
-            sStateCmd(4,4,2),
-            sStateCmd(5,2,2),
-            sStateCmd(6,2,2),
-            sStateCmd(0x12,2,2),
-            sStateCmd(0xb,3,3),
-            sStateCmd(1,2,3),
-            sStateCmd(2,0,3),
-            sStateCmd(3,0,3),
-            sStateCmd(4,2,3),
-            sStateCmd(5,0,3),
-            sStateCmd(6,0,3),
-            sStateCmd(0x12,2,3),
-            sStateCmd(0xb,4,4),
-            sStateCmd(1,4,4),
-            sStateCmd(2,1,4),
-            sStateCmd(3,0,4),
-            sStateCmd(4,4,4),
-            sStateCmd(5,1,4),
-            sStateCmd(6,0,4),
-            sStateCmd(0x12,2,4),
-            sStateCmd(0xb,5,5),
-            sStateCmd(1,7,5),
-            sStateCmd(2,0x13,5),
-            sStateCmd(3,3,5),
-            sStateCmd(4,7,5),
-            sStateCmd(5,0x13,5),
-            sStateCmd(6,3,5),
-            sStateCmd(0x12,2,5),
-            sStateCmd(0xb,6,6),
-            sStateCmd(1,4,6),
-            sStateCmd(2,3,6),
-            sStateCmd(3,3,6),
-            sStateCmd(4,4,6),
-            sStateCmd(5,3,6),
-            sStateCmd(6,3,6),
-            sStateCmd(0x12,2,6),
-            sStateCmd(0xb,7,7),
-            sStateCmd(1,2,7),
-            sStateCmd(2,3,7),
-            sStateCmd(3,3,7),
-            sStateCmd(4,2,7),
-            sStateCmd(5,3,7),
-            sStateCmd(6,3,7),
-            sStateCmd(0x12,2,7),
-            sStateCmd(0x3c,0xffffffff),
+    case 0x200: {
+        // [inferred table name] PC 0x0067c040
+        static sStateCmd map200Commands[] = {
+            sStateCmd(1, 4, 0),
+            sStateCmd(2, 2, 0),
+            sStateCmd(3, 0, 0),
+            sStateCmd(4, 4, 0),
+            sStateCmd(5, 2, 0),
+            sStateCmd(6, 0, 0),
+            sStateCmd(0x12, 2, 0),
+            sStateCmd(1, 1, 1),
+            sStateCmd(4, 1, 1)
         };
-        puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
-        puVar3->m_numStages = 1;
-        AttachTable(puVar3,0,map11Commands,0x3f);
-        puVar3->m_stages[0].SetDecl(0,0);
-        puVar3->m_stages[0].SetDecl(4,1);
-        return 1;
-      }
-      return 0;
+        // [inferred table name] PC 0x0067cd00
+        static sStateCmd map200Reset[] = {
+            sStateCmd(0x18, 0, 0)
+        };
 
-  }
-      case 3: {
-        if (param_3 == 1) {
-          // [inferred name] PC 0x0067c610; 64 command records.
-          static sStateCmd map03Commands[] = {
-              sStateCmd(1,4,0),
-              sStateCmd(2,2,0),
-              sStateCmd(3,0,0),
-              sStateCmd(4,4,0),
-              sStateCmd(5,2,0),
-              sStateCmd(6,0,0),
-              sStateCmd(0x12,2,0),
-              sStateCmd(1,7,1),
-              sStateCmd(2,0,1),
-              sStateCmd(3,0,1),
-              sStateCmd(4,7,1),
-              sStateCmd(5,0,1),
-              sStateCmd(6,0,1),
-              sStateCmd(0x12,2,1),
-              sStateCmd(0xb,2,2),
-              sStateCmd(1,4,2),
-              sStateCmd(2,2,2),
-              sStateCmd(3,2,2),
-              sStateCmd(4,4,2),
-              sStateCmd(5,2,2),
-              sStateCmd(6,2,2),
-              sStateCmd(0x12,2,2),
-              sStateCmd(0xb,3,3),
-              sStateCmd(1,2,3),
-              sStateCmd(2,0,3),
-              sStateCmd(3,0,3),
-              sStateCmd(4,2,3),
-              sStateCmd(5,0,3),
-              sStateCmd(6,0,3),
-              sStateCmd(0x12,2,3),
-              sStateCmd(0xb,4,4),
-              sStateCmd(1,4,4),
-              sStateCmd(2,1,4),
-              sStateCmd(3,0,4),
-              sStateCmd(4,4,4),
-              sStateCmd(5,1,4),
-              sStateCmd(6,0,4),
-              sStateCmd(0x12,2,4),
-              sStateCmd(0xb,5,5),
-              sStateCmd(1,7,5),
-              sStateCmd(2,0x13,5),
-              sStateCmd(3,3,5),
-              sStateCmd(4,7,5),
-              sStateCmd(5,0x13,5),
-              sStateCmd(6,3,5),
-              sStateCmd(0x12,2,5),
-              sStateCmd(0xb,6,6),
-              sStateCmd(1,4,6),
-              sStateCmd(2,3,6),
-              sStateCmd(3,3,6),
-              sStateCmd(4,4,6),
-              sStateCmd(5,3,6),
-              sStateCmd(6,3,6),
-              sStateCmd(0x12,2,6),
-              sStateCmd(0xb,7,7),
-              sStateCmd(1,2,7),
-              sStateCmd(2,3,7),
-              sStateCmd(3,3,7),
-              sStateCmd(4,2,7),
-              sStateCmd(5,3,7),
-              sStateCmd(6,3,7),
-              sStateCmd(0x12,2,7),
-              sStateCmd(0x18,2,1),
-              sStateCmd(0x3c,0xffffffff),
-          };
-          // [inferred name] PC 0x0067ca68; 1 command records.
-          static sStateCmd map03Reset[] = {
-              sStateCmd(0x18,0,1),
-          };
-          puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
-          puVar3->m_numStages = 2;
-          AttachTable(puVar3,0,map03Commands,0x40);
-          AttachTable(puVar3,1,map03Reset,1);
-          puVar3->m_stages[0].SetDecl(0,0);
-          puVar3->m_stages[0].SetDecl(1,1);
-          puVar3->m_stages[1].m_2c = 0;
-          return 1;
+        s = Alloc(rg->GetMapTypes());
+        s->m_numStages = 2;
+        AttachTable(s, 0, map200Commands, 9);
+        AttachTable(s, 1, map200Reset, 1);
+        s->m_stages[0].SetDecl(9, 0);
+        s->m_stages[1].m_2c = 0;
+        if (gMDRenderer.AreCubeTexturesAvailable() == 0)
+            s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 0, 0x18, 2);
+        else
+            s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 0, 0x18, 3);
+        return Submit(s, rg, 1);
+    }
+    case 0x11: {
+        if (flag == 1) {
+            // [inferred table name] PC 0x0067c120
+            static sStateCmd map11Commands[] = {
+                sStateCmd(1, 4, 0),
+                sStateCmd(2, 2, 0),
+                sStateCmd(3, 0, 0),
+                sStateCmd(4, 4, 0),
+                sStateCmd(5, 2, 0),
+                sStateCmd(6, 0, 0),
+                sStateCmd(0x12, 2, 0),
+                sStateCmd(1, 7, 1),
+                sStateCmd(2, 0, 1),
+                sStateCmd(3, 0, 1),
+                sStateCmd(4, 7, 1),
+                sStateCmd(5, 0, 1),
+                sStateCmd(6, 0, 1),
+                sStateCmd(0x12, 2, 1),
+                sStateCmd(0xb, 2, 2),
+                sStateCmd(1, 4, 2),
+                sStateCmd(2, 2, 2),
+                sStateCmd(3, 2, 2),
+                sStateCmd(4, 4, 2),
+                sStateCmd(5, 2, 2),
+                sStateCmd(6, 2, 2),
+                sStateCmd(0x12, 2, 2),
+                sStateCmd(0xb, 3, 3),
+                sStateCmd(1, 2, 3),
+                sStateCmd(2, 0, 3),
+                sStateCmd(3, 0, 3),
+                sStateCmd(4, 2, 3),
+                sStateCmd(5, 0, 3),
+                sStateCmd(6, 0, 3),
+                sStateCmd(0x12, 2, 3),
+                sStateCmd(0xb, 4, 4),
+                sStateCmd(1, 4, 4),
+                sStateCmd(2, 1, 4),
+                sStateCmd(3, 0, 4),
+                sStateCmd(4, 4, 4),
+                sStateCmd(5, 1, 4),
+                sStateCmd(6, 0, 4),
+                sStateCmd(0x12, 2, 4),
+                sStateCmd(0xb, 5, 5),
+                sStateCmd(1, 7, 5),
+                sStateCmd(2, 0x13, 5),
+                sStateCmd(3, 3, 5),
+                sStateCmd(4, 7, 5),
+                sStateCmd(5, 0x13, 5),
+                sStateCmd(6, 3, 5),
+                sStateCmd(0x12, 2, 5),
+                sStateCmd(0xb, 6, 6),
+                sStateCmd(1, 4, 6),
+                sStateCmd(2, 3, 6),
+                sStateCmd(3, 3, 6),
+                sStateCmd(4, 4, 6),
+                sStateCmd(5, 3, 6),
+                sStateCmd(6, 3, 6),
+                sStateCmd(0x12, 2, 6),
+                sStateCmd(0xb, 7, 7),
+                sStateCmd(1, 2, 7),
+                sStateCmd(2, 3, 7),
+                sStateCmd(3, 3, 7),
+                sStateCmd(4, 2, 7),
+                sStateCmd(5, 3, 7),
+                sStateCmd(6, 3, 7),
+                sStateCmd(0x12, 2, 7),
+                sStateCmd(0x3c, 0xffffffff)
+            };
+
+            s = Alloc(rg->GetMapTypes());
+            s->m_numStages = 1;
+            AttachTable(s, 0, map11Commands, 63);
+            s->m_stages[0].SetDecl(0, 0);
+            s->m_stages[0].SetDecl(4, 1);
+            return 1;
         }
-        return 0;
+        break;
+    }
+    case 3: {
+        if (flag == 1) {
+            // [inferred table name] PC 0x0067c610
+            static sStateCmd map03Commands[] = {
+                sStateCmd(1, 4, 0),
+                sStateCmd(2, 2, 0),
+                sStateCmd(3, 0, 0),
+                sStateCmd(4, 4, 0),
+                sStateCmd(5, 2, 0),
+                sStateCmd(6, 0, 0),
+                sStateCmd(0x12, 2, 0),
+                sStateCmd(1, 7, 1),
+                sStateCmd(2, 0, 1),
+                sStateCmd(3, 0, 1),
+                sStateCmd(4, 7, 1),
+                sStateCmd(5, 0, 1),
+                sStateCmd(6, 0, 1),
+                sStateCmd(0x12, 2, 1),
+                sStateCmd(0xb, 2, 2),
+                sStateCmd(1, 4, 2),
+                sStateCmd(2, 2, 2),
+                sStateCmd(3, 2, 2),
+                sStateCmd(4, 4, 2),
+                sStateCmd(5, 2, 2),
+                sStateCmd(6, 2, 2),
+                sStateCmd(0x12, 2, 2),
+                sStateCmd(0xb, 3, 3),
+                sStateCmd(1, 2, 3),
+                sStateCmd(2, 0, 3),
+                sStateCmd(3, 0, 3),
+                sStateCmd(4, 2, 3),
+                sStateCmd(5, 0, 3),
+                sStateCmd(6, 0, 3),
+                sStateCmd(0x12, 2, 3),
+                sStateCmd(0xb, 4, 4),
+                sStateCmd(1, 4, 4),
+                sStateCmd(2, 1, 4),
+                sStateCmd(3, 0, 4),
+                sStateCmd(4, 4, 4),
+                sStateCmd(5, 1, 4),
+                sStateCmd(6, 0, 4),
+                sStateCmd(0x12, 2, 4),
+                sStateCmd(0xb, 5, 5),
+                sStateCmd(1, 7, 5),
+                sStateCmd(2, 0x13, 5),
+                sStateCmd(3, 3, 5),
+                sStateCmd(4, 7, 5),
+                sStateCmd(5, 0x13, 5),
+                sStateCmd(6, 3, 5),
+                sStateCmd(0x12, 2, 5),
+                sStateCmd(0xb, 6, 6),
+                sStateCmd(1, 4, 6),
+                sStateCmd(2, 3, 6),
+                sStateCmd(3, 3, 6),
+                sStateCmd(4, 4, 6),
+                sStateCmd(5, 3, 6),
+                sStateCmd(6, 3, 6),
+                sStateCmd(0x12, 2, 6),
+                sStateCmd(0xb, 7, 7),
+                sStateCmd(1, 2, 7),
+                sStateCmd(2, 3, 7),
+                sStateCmd(3, 3, 7),
+                sStateCmd(4, 2, 7),
+                sStateCmd(5, 3, 7),
+                sStateCmd(6, 3, 7),
+                sStateCmd(0x12, 2, 7),
+                sStateCmd(0x18, 2, 1),
+                sStateCmd(0x3c, 0xffffffff)
+            };
+            // [inferred table name] PC 0x0067ca68
+            static sStateCmd map03Reset[] = {
+                sStateCmd(0x18, 0, 1)
+            };
 
-  }
-  case 0x201: {
-    if (param_3 != 1) {
-      return 0;
+            s = Alloc(rg->GetMapTypes());
+            s->m_numStages = 2;
+            AttachTable(s, 0, map03Commands, 64);
+            AttachTable(s, 1, map03Reset, 1);
+            s->m_stages[0].SetDecl(0, 0);
+            s->m_stages[0].SetDecl(1, 1);
+            s->m_stages[1].m_2c = 0;
+            return 1;
+        }
+        break;
     }
-    // [inferred name] PC 0x0067d668; 63 command records.
-    static sStateCmd map201Commands[] = {
-        sStateCmd(1,4,0),
-        sStateCmd(2,2,0),
-        sStateCmd(3,0,0),
-        sStateCmd(4,4,0),
-        sStateCmd(5,2,0),
-        sStateCmd(6,0,0),
-        sStateCmd(0x12,2,0),
-        sStateCmd(1,7,1),
-        sStateCmd(2,0,1),
-        sStateCmd(3,0,1),
-        sStateCmd(4,7,1),
-        sStateCmd(5,0,1),
-        sStateCmd(6,0,1),
-        sStateCmd(0x12,2,1),
-        sStateCmd(0xb,2,2),
-        sStateCmd(1,4,2),
-        sStateCmd(2,2,2),
-        sStateCmd(3,2,2),
-        sStateCmd(4,4,2),
-        sStateCmd(5,2,2),
-        sStateCmd(6,2,2),
-        sStateCmd(0x12,2,2),
-        sStateCmd(0xb,3,3),
-        sStateCmd(1,2,3),
-        sStateCmd(2,0,3),
-        sStateCmd(3,0,3),
-        sStateCmd(4,2,3),
-        sStateCmd(5,0,3),
-        sStateCmd(6,0,3),
-        sStateCmd(0x12,2,3),
-        sStateCmd(0xb,4,4),
-        sStateCmd(1,4,4),
-        sStateCmd(2,1,4),
-        sStateCmd(3,0,4),
-        sStateCmd(4,4,4),
-        sStateCmd(5,1,4),
-        sStateCmd(6,0,4),
-        sStateCmd(0x12,2,4),
-        sStateCmd(0xb,5,5),
-        sStateCmd(1,7,5),
-        sStateCmd(2,0x13,5),
-        sStateCmd(3,3,5),
-        sStateCmd(4,7,5),
-        sStateCmd(5,0x13,5),
-        sStateCmd(6,3,5),
-        sStateCmd(0x12,2,5),
-        sStateCmd(0xb,6,6),
-        sStateCmd(1,4,6),
-        sStateCmd(2,3,6),
-        sStateCmd(3,3,6),
-        sStateCmd(4,4,6),
-        sStateCmd(5,3,6),
-        sStateCmd(6,3,6),
-        sStateCmd(0x12,2,6),
-        sStateCmd(0xb,7,7),
-        sStateCmd(1,2,7),
-        sStateCmd(2,3,7),
-        sStateCmd(3,3,7),
-        sStateCmd(4,2,7),
-        sStateCmd(5,3,7),
-        sStateCmd(6,3,7),
-        sStateCmd(0x12,2,7),
-        sStateCmd(0x3c,0xffffffff),
-    };
-    // [inferred name] PC 0x0067c600; 1 command records.
-    static sStateCmd map201Reset[] = {
-        sStateCmd(0x18,0,1),
-    };
-    puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
-    puVar3->m_numStages = 2;
-    AttachTable(puVar3,0,map201Commands,0x3f);
-    AttachTable(puVar3,1,map201Reset,1);
-    puVar3->m_stages[0].SetDecl(0,0);
-    puVar3->m_stages[0].SetDecl(9,1);
-    puVar3->m_stages[1].m_2c = 0;
-    iVar4 = gMDRenderer.AreCubeTexturesAvailable();
-    iVar1 = m_numNodes;
-    if (iVar4 == 0) {
-      m_numNodes = iVar1 + 1;
-      puVar3->m_stages[0].AddStageState(&m_nodes[iVar1],1,0x18,2);
-      return 1;
-    }
-    node = &m_nodes[iVar1];
-    break;
+    case 0x201: {
+        if (flag == 1) {
+            // [inferred table name] PC 0x0067d668
+            static sStateCmd map201Commands[] = {
+                sStateCmd(1, 4, 0),
+                sStateCmd(2, 2, 0),
+                sStateCmd(3, 0, 0),
+                sStateCmd(4, 4, 0),
+                sStateCmd(5, 2, 0),
+                sStateCmd(6, 0, 0),
+                sStateCmd(0x12, 2, 0),
+                sStateCmd(1, 7, 1),
+                sStateCmd(2, 0, 1),
+                sStateCmd(3, 0, 1),
+                sStateCmd(4, 7, 1),
+                sStateCmd(5, 0, 1),
+                sStateCmd(6, 0, 1),
+                sStateCmd(0x12, 2, 1),
+                sStateCmd(0xb, 2, 2),
+                sStateCmd(1, 4, 2),
+                sStateCmd(2, 2, 2),
+                sStateCmd(3, 2, 2),
+                sStateCmd(4, 4, 2),
+                sStateCmd(5, 2, 2),
+                sStateCmd(6, 2, 2),
+                sStateCmd(0x12, 2, 2),
+                sStateCmd(0xb, 3, 3),
+                sStateCmd(1, 2, 3),
+                sStateCmd(2, 0, 3),
+                sStateCmd(3, 0, 3),
+                sStateCmd(4, 2, 3),
+                sStateCmd(5, 0, 3),
+                sStateCmd(6, 0, 3),
+                sStateCmd(0x12, 2, 3),
+                sStateCmd(0xb, 4, 4),
+                sStateCmd(1, 4, 4),
+                sStateCmd(2, 1, 4),
+                sStateCmd(3, 0, 4),
+                sStateCmd(4, 4, 4),
+                sStateCmd(5, 1, 4),
+                sStateCmd(6, 0, 4),
+                sStateCmd(0x12, 2, 4),
+                sStateCmd(0xb, 5, 5),
+                sStateCmd(1, 7, 5),
+                sStateCmd(2, 0x13, 5),
+                sStateCmd(3, 3, 5),
+                sStateCmd(4, 7, 5),
+                sStateCmd(5, 0x13, 5),
+                sStateCmd(6, 3, 5),
+                sStateCmd(0x12, 2, 5),
+                sStateCmd(0xb, 6, 6),
+                sStateCmd(1, 4, 6),
+                sStateCmd(2, 3, 6),
+                sStateCmd(3, 3, 6),
+                sStateCmd(4, 4, 6),
+                sStateCmd(5, 3, 6),
+                sStateCmd(6, 3, 6),
+                sStateCmd(0x12, 2, 6),
+                sStateCmd(0xb, 7, 7),
+                sStateCmd(1, 2, 7),
+                sStateCmd(2, 3, 7),
+                sStateCmd(3, 3, 7),
+                sStateCmd(4, 2, 7),
+                sStateCmd(5, 3, 7),
+                sStateCmd(6, 3, 7),
+                sStateCmd(0x12, 2, 7),
+                sStateCmd(0x3c, 0xffffffff)
+            };
+            // [inferred table name] PC 0x0067c600
+            static sStateCmd map201Reset[] = {
+                sStateCmd(0x18, 0, 1)
+            };
 
-  }
-  case 0x241: {
-    iVar1 = gMDRenderer.IsMultiTextureAvailable();
-    if (iVar1 == 1) {
-      // [inferred name] PC 0x0067bd78; 18 command records.
-      static sStateCmd map241Commands[] = {
-          sStateCmd(1,4,0),
-          sStateCmd(2,2,0),
-          sStateCmd(3,0,0),
-          sStateCmd(4,3,0),
-          sStateCmd(6,0,0),
-          sStateCmd(0x12,2,0),
-          sStateCmd(1,0x10,1),
-          sStateCmd(2,2,1),
-          sStateCmd(3,1,1),
-          sStateCmd(4,3,1),
-          sStateCmd(6,3,1),
-          sStateCmd(0x12,2,1),
-          sStateCmd(1,1,2),
-          sStateCmd(4,1,2),
-          sStateCmd(0xf,0),
-          sStateCmd(0x8d,1),
-          sStateCmd(0x91,1),
-          sStateCmd(STATE_COMMAND_TYPE4,0x3c),
-      };
-      // [inferred name] PC 0x0067c560; 3 command records.
-      static sStateCmd map241Reset[] = {
-          sStateCmd(0x8d,0),
-          sStateCmd(0x91,0),
-          sStateCmd(0x18,0,1),
-      };
-      puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
-      puVar3->m_numStages = 2;
-      AttachTable(puVar3,0,map241Commands,0x12);
-      AttachTable(puVar3,1,map241Reset,3);
-      puVar3->m_stages[0].SetDecl(0,0);
-      puVar3->m_stages[0].SetDecl(9,1);
-      puVar3->m_stages[1].m_2c = 0;
-      iVar4 = gMDRenderer.AreCubeTexturesAvailable();
-      iVar1 = m_numNodes;
-      if (iVar4 == 0) {
-        m_numNodes = iVar1 + 1;
-        uVar2 = 2;
-        node = &m_nodes[iVar1];
-      }
-      else {
-        m_numNodes = iVar1 + 1;
-        uVar2 = 3;
-        node = &m_nodes[iVar1];
-      }
-      puVar3->m_stages[0].AddStageState(node,1,0x18,uVar2);
-      iVar1 = Submit(puVar3,param_2,0);
-      if (iVar1 == 1) {
-        return 1;
-      }
+            s = Alloc(rg->GetMapTypes());
+            s->m_numStages = 2;
+            AttachTable(s, 0, map201Commands, 63);
+            AttachTable(s, 1, map201Reset, 1);
+            s->m_stages[0].SetDecl(0, 0);
+            s->m_stages[0].SetDecl(9, 1);
+            s->m_stages[1].m_2c = 0;
+            if (gMDRenderer.AreCubeTexturesAvailable() == 0)
+                s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 1, 0x18, 2);
+            else
+                s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 1, 0x18, 3);
+            return 1;
+        }
+        break;
     }
-    // [inferred name] PC 0x0067da98; 12 command records.
-    static sStateCmd map241Fallback[] = {
-        sStateCmd(1,4,0),
-        sStateCmd(2,2,0),
-        sStateCmd(3,0,0),
-        sStateCmd(4,3,0),
-        sStateCmd(6,3,0),
-        sStateCmd(0x12,2,0),
-        sStateCmd(1,1,1),
-        sStateCmd(4,1,1),
-        sStateCmd(0xf,0),
-        sStateCmd(0x8d,1),
-        sStateCmd(0x91,1),
-        sStateCmd(STATE_COMMAND_TYPE5,0x3c),
-    };
-    // [inferred name] PC 0x0067c0d0; 5 command records.
-    static sStateCmd map241Blend[] = {
-        sStateCmd(1,2,0),
-        sStateCmd(0x1b,1),
-        sStateCmd(0x13,5),
-        sStateCmd(0x14,6),
-        sStateCmd(STATE_COMMAND_TYPE6,0x3c),
-    };
-    // [inferred name] PC 0x0067d228; 3 command records.
-    static sStateCmd map241FallbackReset[] = {
-        sStateCmd(0x8d,0),
-        sStateCmd(0x91,0),
-        sStateCmd(0x18,0,0),
-    };
-    puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
-    puVar3->m_numStages = 3;
-    AttachTable(puVar3,0,map241Fallback,0xc);
-    AttachTable(puVar3,1,map241Blend,5);
-    AttachTable(puVar3,2,map241FallbackReset,3);
-    puVar3->m_stages[0].SetDecl(0,0);
-    puVar3->m_stages[1].SetDecl(9,0);
-    puVar3->m_stages[2].m_2c = 0;
-    iVar5 = gMDRenderer.AreCubeTexturesAvailable();
-    iVar1 = m_numNodes;
-    if (iVar5 == 0) {
-      uVar2 = 2;
-      m_numNodes = iVar1 + 1;
-    }
-    else {
-      uVar2 = 3;
-      m_numNodes = iVar1 + 1;
-    }
-    puVar3->m_stages[1].AddStageState(&m_nodes[iVar1],0,0x18,uVar2);
-    uVar2 = Submit(puVar3,param_2,1);
-    return uVar2;
+    case 0x241: {
+        if (gMDRenderer.IsMultiTextureAvailable() == 1) {
+            // [inferred table name] PC 0x0067bd78
+            static sStateCmd map241Commands[] = {
+                sStateCmd(1, 4, 0),
+                sStateCmd(2, 2, 0),
+                sStateCmd(3, 0, 0),
+                sStateCmd(4, 3, 0),
+                sStateCmd(6, 0, 0),
+                sStateCmd(0x12, 2, 0),
+                sStateCmd(1, 0x10, 1),
+                sStateCmd(2, 2, 1),
+                sStateCmd(3, 1, 1),
+                sStateCmd(4, 3, 1),
+                sStateCmd(6, 3, 1),
+                sStateCmd(0x12, 2, 1),
+                sStateCmd(1, 1, 2),
+                sStateCmd(4, 1, 2),
+                sStateCmd(0xf, 0),
+                sStateCmd(0x8d, 1),
+                sStateCmd(0x91, 1),
+                sStateCmd(STATE_COMMAND_TYPE4, 0x3c)
+            };
+            // [inferred table name] PC 0x0067c560
+            static sStateCmd map241Reset[] = {
+                sStateCmd(0x8d, 0),
+                sStateCmd(0x91, 0),
+                sStateCmd(0x18, 0, 1)
+            };
 
-  }
-  case 0x205: {
-    if (param_3 != 1) {
-      return 0;
+            s = Alloc(rg->GetMapTypes());
+            s->m_numStages = 2;
+            AttachTable(s, 0, map241Commands, 18);
+            AttachTable(s, 1, map241Reset, 3);
+            s->m_stages[0].SetDecl(0, 0);
+            s->m_stages[0].SetDecl(9, 1);
+            s->m_stages[1].m_2c = 0;
+            if (gMDRenderer.AreCubeTexturesAvailable() == 0)
+                s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 1, 0x18, 2);
+            else
+                s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 1, 0x18, 3);
+            if (Submit(s, rg, 0) == 1)
+                return 1;
+        }
+        // [inferred table name] PC 0x0067da98
+        static sStateCmd map241Fallback[] = {
+            sStateCmd(1, 4, 0),
+            sStateCmd(2, 2, 0),
+            sStateCmd(3, 0, 0),
+            sStateCmd(4, 3, 0),
+            sStateCmd(6, 3, 0),
+            sStateCmd(0x12, 2, 0),
+            sStateCmd(1, 1, 1),
+            sStateCmd(4, 1, 1),
+            sStateCmd(0xf, 0),
+            sStateCmd(0x8d, 1),
+            sStateCmd(0x91, 1),
+            sStateCmd(STATE_COMMAND_TYPE5, 0x3c)
+        };
+        // [inferred table name] PC 0x0067c0d0
+        static sStateCmd map241Blend[] = {
+            sStateCmd(1, 2, 0),
+            sStateCmd(0x1b, 1),
+            sStateCmd(0x13, 5),
+            sStateCmd(0x14, 6),
+            sStateCmd(STATE_COMMAND_TYPE6, 0x3c)
+        };
+        // [inferred table name] PC 0x0067d228
+        static sStateCmd map241FallbackReset[] = {
+            sStateCmd(0x8d, 0),
+            sStateCmd(0x91, 0),
+            sStateCmd(0x18, 0, 0)
+        };
+
+        s = Alloc(rg->GetMapTypes());
+        s->m_numStages = 3;
+        AttachTable(s, 0, map241Fallback, 12);
+        AttachTable(s, 1, map241Blend, 5);
+        AttachTable(s, 2, map241FallbackReset, 3);
+        s->m_stages[0].SetDecl(0, 0);
+        s->m_stages[1].SetDecl(9, 0);
+        s->m_stages[2].m_2c = 0;
+        if (gMDRenderer.AreCubeTexturesAvailable() == 0)
+            s->m_stages[1].AddStageState(&m_nodes[m_numNodes++], 0, 0x18, 2);
+        else
+            s->m_stages[1].AddStageState(&m_nodes[m_numNodes++], 0, 0x18, 3);
+        return Submit(s, rg, 1);
     }
-    // [inferred name] PC 0x0067cf38; 47 command records.
-    static sStateCmd map205Commands[] = {
-        sStateCmd(1,4,0),
-        sStateCmd(2,2,0),
-        sStateCmd(3,0,0),
-        sStateCmd(4,4,0),
-        sStateCmd(5,2,0),
-        sStateCmd(6,0,0),
-        sStateCmd(0x12,2,0),
-        sStateCmd(1,7,1),
-        sStateCmd(2,0x13,1),
-        sStateCmd(3,3,1),
-        sStateCmd(4,7,1),
-        sStateCmd(5,0x13,1),
-        sStateCmd(6,3,1),
-        sStateCmd(0x12,2,1),
-        sStateCmd(1,4,2),
-        sStateCmd(2,2,2),
-        sStateCmd(3,2,2),
-        sStateCmd(4,4,2),
-        sStateCmd(5,3,2),
-        sStateCmd(6,3,2),
-        sStateCmd(1,2,3),
-        sStateCmd(2,0x22,3),
-        sStateCmd(4,2,3),
-        sStateCmd(5,3,3),
-        sStateCmd(1,4,4),
-        sStateCmd(2,1,4),
-        sStateCmd(3,0,4),
-        sStateCmd(4,4,4),
-        sStateCmd(5,1,4),
-        sStateCmd(6,0,4),
-        sStateCmd(1,7,5),
-        sStateCmd(2,0,5),
-        sStateCmd(3,0,5),
-        sStateCmd(4,7,5),
-        sStateCmd(5,3,5),
-        sStateCmd(6,3,5),
-        sStateCmd(1,4,6),
-        sStateCmd(2,3,6),
-        sStateCmd(3,3,6),
-        sStateCmd(4,4,6),
-        sStateCmd(5,3,6),
-        sStateCmd(6,3,6),
-        sStateCmd(1,2,7),
-        sStateCmd(2,3,7),
-        sStateCmd(4,2,7),
-        sStateCmd(5,3,7),
-        sStateCmd(0x3c,0xffffffff),
-    };
-    // [inferred name] PC 0x0067db58; 1 command records.
-    static sStateCmd map205Reset[] = {
-        sStateCmd(0x18,0,1),
-    };
-    puVar3 = Alloc(param_2->m_textureBlends.m_mapTypes);
-    puVar3->m_numStages = 2;
-    AttachTable(puVar3,0,map205Commands,0x2f);
-    AttachTable(puVar3,1,map205Reset,1);
-    puVar3->m_stages[0].SetDecl(0,0);
-    puVar3->m_stages[0].SetDecl(9,1);
-    puVar3->m_stages[1].m_2c = 0;
-    iVar4 = gMDRenderer.AreCubeTexturesAvailable();
-    iVar1 = m_numNodes;
-    if (iVar4 == 0) {
-      m_numNodes = iVar1 + 1;
-      puVar3->m_stages[0].AddStageState(&m_nodes[iVar1],1,0x18,2);
-      return 1;
+    case 0x205: {
+        if (flag == 1) {
+            // [inferred table name] PC 0x0067cf38
+            static sStateCmd map205Commands[] = {
+                sStateCmd(1, 4, 0),
+                sStateCmd(2, 2, 0),
+                sStateCmd(3, 0, 0),
+                sStateCmd(4, 4, 0),
+                sStateCmd(5, 2, 0),
+                sStateCmd(6, 0, 0),
+                sStateCmd(0x12, 2, 0),
+                sStateCmd(1, 7, 1),
+                sStateCmd(2, 0x13, 1),
+                sStateCmd(3, 3, 1),
+                sStateCmd(4, 7, 1),
+                sStateCmd(5, 0x13, 1),
+                sStateCmd(6, 3, 1),
+                sStateCmd(0x12, 2, 1),
+                sStateCmd(1, 4, 2),
+                sStateCmd(2, 2, 2),
+                sStateCmd(3, 2, 2),
+                sStateCmd(4, 4, 2),
+                sStateCmd(5, 3, 2),
+                sStateCmd(6, 3, 2),
+                sStateCmd(1, 2, 3),
+                sStateCmd(2, 0x22, 3),
+                sStateCmd(4, 2, 3),
+                sStateCmd(5, 3, 3),
+                sStateCmd(1, 4, 4),
+                sStateCmd(2, 1, 4),
+                sStateCmd(3, 0, 4),
+                sStateCmd(4, 4, 4),
+                sStateCmd(5, 1, 4),
+                sStateCmd(6, 0, 4),
+                sStateCmd(1, 7, 5),
+                sStateCmd(2, 0, 5),
+                sStateCmd(3, 0, 5),
+                sStateCmd(4, 7, 5),
+                sStateCmd(5, 3, 5),
+                sStateCmd(6, 3, 5),
+                sStateCmd(1, 4, 6),
+                sStateCmd(2, 3, 6),
+                sStateCmd(3, 3, 6),
+                sStateCmd(4, 4, 6),
+                sStateCmd(5, 3, 6),
+                sStateCmd(6, 3, 6),
+                sStateCmd(1, 2, 7),
+                sStateCmd(2, 3, 7),
+                sStateCmd(4, 2, 7),
+                sStateCmd(5, 3, 7),
+                sStateCmd(0x3c, 0xffffffff)
+            };
+            // [inferred table name] PC 0x0067db58
+            static sStateCmd map205Reset[] = {
+                sStateCmd(0x18, 0, 1)
+            };
+
+            s = Alloc(rg->GetMapTypes());
+            s->m_numStages = 2;
+            AttachTable(s, 0, map205Commands, 47);
+            AttachTable(s, 1, map205Reset, 1);
+            s->m_stages[0].SetDecl(0, 0);
+            s->m_stages[0].SetDecl(9, 1);
+            s->m_stages[1].m_2c = 0;
+            if (gMDRenderer.AreCubeTexturesAvailable() == 0)
+                s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 1, 0x18, 2);
+            else
+                s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 1, 0x18, 3);
+            return 1;
+        }
+        break;
     }
-    node = &m_nodes[iVar1];
-    break;
-  }
-  default:
+    }
     return 0;
-  }
-  m_numNodes = iVar1 + 1;
-  puVar3->m_stages[0].AddStageState(node,1,0x18,3);
-  return 1;
 }
 
 // 0x004e1e20. [inferred] Program one stage of the setup cached for a blend combination; 0 = no such stage.
@@ -1097,7 +1050,7 @@ unsigned int cRenderSetupCache::RemoveHighestPriorityMap(unsigned int mapTypes)
 // the source case order 0x11, 0x101, 0x21, 0x201, 0x205, 3.
 int cRenderSetupCache::BuildFallbackRenderSetup(cRenderGroup *rg, int unused)
 {
-    switch ((int)rg->m_textureBlends.m_mapTypes) {
+    switch ((int)rg->GetMapTypes()) {
     case 0x11: {
         // [inferred table name] PC 0x0067cc70
         static sStateCmd map11[] = {
@@ -1119,7 +1072,7 @@ int cRenderSetupCache::BuildFallbackRenderSetup(cRenderGroup *rg, int unused)
             sStateCmd(0x14, 2)
         };
 
-        sRenderSetup *s = Alloc(rg->m_textureBlends.m_mapTypes);
+        sRenderSetup *s = Alloc(rg->GetMapTypes());
         s->m_numStages = 2;
         AttachTable(s, 0, map11, 9);
         AttachTable(s, 1, map11Blend, 4);
@@ -1148,7 +1101,7 @@ int cRenderSetupCache::BuildFallbackRenderSetup(cRenderGroup *rg, int unused)
             sStateCmd(0x14, 4)
         };
 
-        sRenderSetup *s = Alloc(rg->m_textureBlends.m_mapTypes);
+        sRenderSetup *s = Alloc(rg->GetMapTypes());
         s->m_numStages = 2;
         AttachTable(s, 0, map101, 8);
         AttachTable(s, 1, map101Blend, 5);
@@ -1178,7 +1131,7 @@ int cRenderSetupCache::BuildFallbackRenderSetup(cRenderGroup *rg, int unused)
             sStateCmd(0x14, 3)
         };
 
-        sRenderSetup *s = Alloc(rg->m_textureBlends.m_mapTypes);
+        sRenderSetup *s = Alloc(rg->GetMapTypes());
         s->m_numStages = 2;
         AttachTable(s, 0, map21, 7);
         AttachTable(s, 1, map21Blend, 7);
@@ -1211,7 +1164,7 @@ int cRenderSetupCache::BuildFallbackRenderSetup(cRenderGroup *rg, int unused)
             sStateCmd(0x18, 0, 0)
         };
 
-        sRenderSetup *s = Alloc(rg->m_textureBlends.m_mapTypes);
+        sRenderSetup *s = Alloc(rg->GetMapTypes());
         s->m_numStages = 3;
         AttachTable(s, 0, map201, 9);
         AttachTable(s, 1, map201Blend, 4);
@@ -1250,7 +1203,7 @@ int cRenderSetupCache::BuildFallbackRenderSetup(cRenderGroup *rg, int unused)
             sStateCmd(0x18, 0, 1)
         };
 
-            sRenderSetup *s = Alloc(rg->m_textureBlends.m_mapTypes);
+            sRenderSetup *s = Alloc(rg->GetMapTypes());
             s->m_numStages = 2;
             AttachTable(s, 0, map205, 15);
             AttachTable(s, 1, map205Reset, 1);
@@ -1291,7 +1244,7 @@ int cRenderSetupCache::BuildFallbackRenderSetup(cRenderGroup *rg, int unused)
             sStateCmd(0x18, 0, 0)
         };
 
-        sRenderSetup *s = Alloc(rg->m_textureBlends.m_mapTypes);
+        sRenderSetup *s = Alloc(rg->GetMapTypes());
         s->m_numStages = 3;
         AttachTable(s, 0, map03, 9);
         AttachTable(s, 1, map03Blend, 5);
