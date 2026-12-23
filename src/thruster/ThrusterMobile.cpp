@@ -107,7 +107,7 @@ int cThrusterMobile::GetEffectPosition(Vector &position, char *name)
 void cThrusterMobile::InitialiseObject()
 {
     if ((m_control.flags23_24 & 1) == 0) {
-        sInitSteamPoint init(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888));
+        sInitSteamPoint init;
         init.m_density = 1.0f;
         init.m_spreadRate = -0.45f;
         init.m_life = 0.5f;
@@ -125,7 +125,7 @@ void cThrusterMobile::InitialiseObject()
         m_thrusterB->InitialiseObject();
     }
     cGeneralMobile::InitialiseObject();
-    m_control.flags13_20 = 1;
+    m_control.SetFlags13_20(1);
     if (m_markersPlaced == 0) {
         m_markersPlaced = 1;
         sInitFlare flare;

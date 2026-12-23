@@ -44,17 +44,15 @@ cScriptActor::cScriptActor()
 
 // cScriptActor::Initialise()  (OG 0x0047c090, 0x152 bytes; PS2 0x2ea390) -- make the actor's spline skeleton,
 // awake and flagged as an actor, then fetch the requested model from the actor factory and, when face textures
-// are wanted, cache all eight faces of its minifig's head. The control word is changed through a pointer, as in
-// ActorFactory.cpp: the OG forms its address before reading it.
+// are wanted, cache all eight faces of its minifig's head.
 void cScriptActor::Initialise()
 {
-    sInitSplineSkeleton init(cObjectControl(1, 1, 0, 0, 0, 0, 0, 0, 0, 0).m_flags, String24("NoName"), String24(""));
+    sInitSplineSkeleton init;
     cSplineSkeleton *skel = new cSplineSkeleton(&init);
     m_splineSkeleton = skel;
     skel->InitialiseObject();
 
-    unsigned int *ctl = &skel->m_objControl;
-    *ctl |= 0x400000;
+    skel->m_control.SetFlag22(1);
     skel->m_flags &= ~2;
     skel->m_control.SetSleepingUpdate(1);
 

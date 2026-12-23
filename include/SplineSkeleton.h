@@ -39,8 +39,8 @@ struct sInitSplineSkeleton : sInitCObject {
     // cScriptActor::Initialise's in-place build (OG 0x0047c090): the two name copies run BEFORE the two
     // String24("") ctor calls, which run BEFORE the three dword stores -- so the names are mem-initialised
     // and the dwords are assigned in the BODY.
-    sInitSplineSkeleton(int ctl, const String24 &name, const String24 &owner)
-        : sInitCObject(ctl, name, owner), splineName(""), skeletonName("")
+    sInitSplineSkeleton()
+        : sInitCObject(cObjectControl(1, 1, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24("")), splineName(""), skeletonName("")
     {
         f64 = 0.0f;
         f68 = 0.0f;

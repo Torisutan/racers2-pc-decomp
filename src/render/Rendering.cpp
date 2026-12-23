@@ -1791,15 +1791,15 @@ typedef char _chk_sScreenSettings_size[(sizeof(sScreenSettings) == 0x3c) ? 1 : -
 
 // cPS2Renderer::Initialise() -- PC 0x004ac130, renderer vtable slot 0; PS2 0x00224d00 (LR2.MAP). The screen settings are
 // shared with the PS2 twin, the Direct3D 8 part is PC-only, so its member names are [inferred].
-// Not matched (93.5 %, 880 of 880 instructions): only the stack slots of height and hz are exchanged. This compiler
-// places the four by name, not by declaration order; the names here are [inferred].
+// This compiler places locals whose address is taken by their names: Width, Height and BPP are spelled as the PS2 debug
+// data spells members (cRect, sScreenResStore), Hz follows them [inferred].
 int cPS2Renderer::Initialise()
 {
     sAppGraphicsSettings settings = cApplication::GetApp()->GetGraphicsSettings();
-    int width = settings.width;
-    int height = settings.height;
-    int bpp = settings.bpp;
-    int hz = 60;
+    int Width = settings.width;
+    int Height = settings.height;
+    int BPP = settings.bpp;
+    int Hz = 60;
     deviceOrdinal = -1;
 
     MEMORYSTATUS memory;
@@ -1811,13 +1811,13 @@ int cPS2Renderer::Initialise()
     strcpy(DAT_0067a4ac, cApplication::GetApp()->GetAppName());
 
     if (CmdLine_HasArg("/width"))
-        width = CmdLine_GetArgInt("/width");
+        Width = CmdLine_GetArgInt("/width");
     if (CmdLine_HasArg("/height"))
-        height = CmdLine_GetArgInt("/height");
+        Height = CmdLine_GetArgInt("/height");
     if (CmdLine_HasArg("/bpp"))
-        bpp = CmdLine_GetArgInt("/bpp");
+        BPP = CmdLine_GetArgInt("/bpp");
     if (CmdLine_HasArg("/hz"))
-        hz = CmdLine_GetArgInt("/hz");
+        Hz = CmdLine_GetArgInt("/hz");
     if (CmdLine_HasArg("/device"))
         deviceOrdinal = CmdLine_GetArgInt("/device");
     if (CmdLine_HasArg("/wireframe"))
@@ -1828,7 +1828,7 @@ int cPS2Renderer::Initialise()
         windowed = 1;
     else
         windowed = CmdLine_HasArg("/windowed");
-    SetScreenMode(g_screenSize, width, height, bpp, windowed == 0);
+    SetScreenMode(g_screenSize, Width, Height, BPP, windowed == 0);
     ((sScreenSettings *)g_screenSize)->adapter = deviceOrdinal;
     if (CmdLine_HasArg("/options"))
         cApplication::GetApp()->RenderingOptions();
@@ -1859,23 +1859,23 @@ int cPS2Renderer::Initialise()
     if (windowed == 1) {
         D3DDISPLAYMODE mode;
         pD3D->GetAdapterDisplayMode(0, &mode);
-        width = mode.Width;
-        height = mode.Height;
-        bpp = GetFormatBitDepth(mode.Format);
-        hz = mode.RefreshRate;
-        FindDisplayMode(&width, &height, &bpp, &hz);
+        Width = mode.Width;
+        Height = mode.Height;
+        BPP = GetFormatBitDepth(mode.Format);
+        Hz = mode.RefreshRate;
+        FindDisplayMode(&Width, &Height, &BPP, &Hz);
         RECT area;
         GetClientRect(DAT_0067a4a4, &area);
         displayMode.Width = area.right;
         displayMode.Height = area.bottom;
         if (cApplication::GetApp()->IsEditor() == 0)
-            SetScreenMode(g_screenSize, area.right, area.bottom, bpp, 0);
+            SetScreenMode(g_screenSize, area.right, area.bottom, BPP, 0);
         pCurObject->adapter = 0;
-    } else if (FindDisplayMode(&width, &height, &bpp, &hz) != 1) {
-        hz = 0;
-        if (FindDisplayMode(&width, &height, &bpp, &hz) != 1) {
-            bpp = 16;
-            if (FindDisplayMode(&width, &height, &bpp, &hz) != 1)
+    } else if (FindDisplayMode(&Width, &Height, &BPP, &Hz) != 1) {
+        Hz = 0;
+        if (FindDisplayMode(&Width, &Height, &BPP, &Hz) != 1) {
+            BPP = 16;
+            if (FindDisplayMode(&Width, &Height, &BPP, &Hz) != 1)
                 return 0;
         }
     }
@@ -1926,11 +1926,11 @@ int cPS2Renderer::Initialise()
         g_hr = pD3D->CreateDevice(pCurObject->adapter, D3DDEVTYPE_HAL, DAT_0067a4a4, field_7f0, &presentParameters, &pDevice);
         if (g_hr != D3D_OK) {
             // The mode did not work: fall back to 640 x 480 in 16 bits.
-            width = 640;
-            height = 480;
-            bpp = 16;
-            hz = 0;
-            if (FindDisplayMode(&width, &height, &bpp, &hz) != 1)
+            Width = 640;
+            Height = 480;
+            BPP = 16;
+            Hz = 0;
+            if (FindDisplayMode(&Width, &Height, &BPP, &Hz) != 1)
                 return 0;
             presentParameters.BackBufferWidth = displayMode.Width;
             presentParameters.BackBufferHeight = displayMode.Height;
@@ -1938,8 +1938,8 @@ int cPS2Renderer::Initialise()
             g_hr = pD3D->CreateDevice(pCurObject->adapter, D3DDEVTYPE_HAL, DAT_0067a4a4, field_7f0, &presentParameters, &pDevice);
             if (g_hr != D3D_OK)
                 return 0;
-            SetScreenMode(g_screenSize, displayMode.Width, displayMode.Height, bpp, windowed == 0);
         }
+        SetScreenMode(g_screenSize, displayMode.Width, displayMode.Height, BPP, windowed == 0);
     }
 
     field_814 = pDevice->GetAvailableTextureMem();

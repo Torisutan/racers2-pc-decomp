@@ -1098,6 +1098,7 @@ void cTerrain2::ShutDownObject()
 extern "C" double sqrt(double);
 #pragma intrinsic(sqrt)
 #include "PoolConstants.h"   // g_zero52f2f0, g_half52f408
+#include <stdlib.h>   // __max
 
 // PS2 takes the length of the corner difference, clears its height and takes the length again.
 // cTerrain2::SetupMipDists()  (OG 0x004cb470, 0xbd; PS2 SetupMipDists__9cTerrain2Fv 0x30a660) --
@@ -1131,28 +1132,18 @@ void cTerrain2::SetupMipDists()
 // cTerrain2::SetupDynamicMipDists()  (OG 0x004cb530, 0xf3; PS2 0x30a740, inlined there into SetupMipDists).
 // The base mip distance is the larger of the projected horizontal grid scale (at the detail level's field of
 // view) and 1.1 x half the largest grid diagonal; each further level doubles it, and all four are squared.
-// FLOOR 78.6 (sp5): PS2 0x30a740 shape (detail >= 8 arm first, base > dist select, 0.5 then 1.1 as two
-// multiplies). Residue: the OG selects the scale on the FP stack (fld x; fld z; fcompp) and spills it for
-// the push; VC6 copies the chosen member through eax. No attested Max helper (MAP) to explain it.
-// [unevidenced] `base *= 1.1f` as its own statement: the single-expression form folds 0.5*1.1 into one fmul
-// under VC6; the PS2 has two mul.s, but nothing attests the split -- revisit if a dev-form spelling turns up.
+// PS2 multiplies half the diagonal and 1.1 one after the other. The larger values come from __max, as in cWaterSheet::cWaterSheet.
 void cTerrain2::SetupDynamicMipDists()
 {
-    float scale;
-    if (m_scale.z < m_scale.x)
-        scale = m_scale.x;
-    else
-        scale = m_scale.z;
-    float projected = gpRenderer->GetProjectedSize(scale, 1.0f);
+    float projected = gpRenderer->GetProjectedSize(__max(m_scale.x, m_scale.z), 1.0f);
     float fov;
     if (gpRenderer->m_detailLevel >= 8)
         fov = (float)(gpRenderer->m_detailLevel - 8) * 30.0f + 68.0f;
     else
         fov = 68.0f - (float)(8 - gpRenderer->m_detailLevel) * 8.0f;
     float dist = projected / (2.0f / fov);
-    float base = m_mipMaxDiag * 0.5f;
-    base *= 1.1f;
-    m_mipDists[0] = (base > dist) ? base : dist;
+    float radius = m_mipMaxDiag * 0.5f;
+    m_mipDists[0] = __max(radius * 1.1f, dist);
     int i;
     for (i = 1; i < 4; i++)
         m_mipDists[i] = m_mipDists[i - 1] * 2.0f;

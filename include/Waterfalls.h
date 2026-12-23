@@ -175,11 +175,8 @@ struct sInitSteamPoint : sInitCObject {
     Vector     m_attachOffset;   // +0x90
     int        m_enabled;        // +0x9c
 
-    // The copy a cSteamPoint keeps (0x004cfe60).
+    // The copy a cSteamPoint keeps (0x004cfe60) and cThrusterMobile's (0x00451d80).
     sInitSteamPoint() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888)) {}
-    // [inferred]
-    sInitSteamPoint(const cObjectControl &control, const String24 &name, const String24 &owner)
-        : sInitCObject(control, name, owner) {}
 };
 typedef char _chk_sInitSteamPoint_size[(sizeof(sInitSteamPoint) == 0xa0) ? 1 : -1];
 

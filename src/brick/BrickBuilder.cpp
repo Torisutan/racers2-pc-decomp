@@ -217,23 +217,26 @@ void cBrickManager::Update(float dt, struct sEdgeControlData &edge)
     int rotation = currentBrick->m_rotation + rot;
     if (rotation >= 4)
         rotation -= 4;
+    int id = currentBrick->m_uniqueId;
 
     int sound = 2;
-    int score = FindBestGridPos(currentBrick->m_uniqueId, rotation, pos, 0);
+    int score = FindBestGridPos(id, rotation, pos, 0);
     if (score >= 2) {
-        int moveX = pos.x - old.x;
-        int moveY = pos.y - old.y;
-        int moveZ = pos.z - old.z;
-        MoveSelectedBrick(moveX, moveY, moveZ);
+        dx = pos.x - old.x;
+        int dy = pos.y - old.y;
+        dz = pos.z - old.z;
+        MoveSelectedBrick(dx, dy, dz);
         if (rot) {
             sound = 1;
             RotateSelectedBrick(rot);
         }
-        if (moveZ | moveX)
+        if (dz | dx)
             sound = 3;
-        if (rot | moveZ | moveX) {
+        if (rot | dz | dx) {
             sBCDGridVector grid = pos;
-            score = FindBestGridPos(currentBrick->m_uniqueId, currentBrick->m_rotation, grid, 1);
+            rotation = currentBrick->m_rotation;
+            id = currentBrick->m_uniqueId;
+            score = FindBestGridPos(id, rotation, grid, 1);
             Vector world;
             GetWorldPosFromGridPos(world, grid);
             currentBrick->SetNewWireframeEffectPos(*currentBrick->GetPosition(), world, score == 4);
@@ -940,7 +943,9 @@ void cBrickManager::PositionCurrentBrickInBestPos(const Vector &pos, int snap)
         if (currentBrick != field_19c) {
             sBCDGridVector g2;
             GetGridPosFromWorldPos(pos, g2);
-            int score = FindBestGridPos(currentBrick->m_uniqueId, currentBrick->m_rotation, g2, 1);
+            int rotation = currentBrick->m_rotation;
+            int id = currentBrick->m_uniqueId;
+            int score = FindBestGridPos(id, rotation, g2, 1);
             Vector best;
             GetWorldPosFromGridPos(best, g2);
             currentBrick->StartFadingWireframeEffect(*currentBrick->GetPosition(), best, score == 4);

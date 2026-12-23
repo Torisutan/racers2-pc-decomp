@@ -22,21 +22,21 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **67.1 %** of game code bytes `####################..........`  
-Byte-identical: **83.7 %** of game functions `#########################.....`
+Byte-identical: **68.1 %** of game code bytes `####################..........`  
+Byte-identical: **83.9 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,037 (83.7 %) | 709,049 (67.1 %) |
-| Reimplemented, accepted near-match | 86 | 70,851 |
-| Written, not yet byte-identical | 132 | 155,644 |
-| Not yet written | 960 | 121,082 |
+| Byte-identical with the original | 6,050 (83.9 %) | 720,021 (68.1 %) |
+| Reimplemented, accepted near-match | 85 | 69,151 |
+| Written, not yet byte-identical | 126 | 146,378 |
+| Not yet written | 954 | 121,076 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 7 / 0 / 14
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 1
 - PS2 functions paired with their PC counterpart: 3,431
 
 <details><summary>Per source file</summary>
@@ -66,7 +66,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/LOMBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/SandyBonusGame.cpp` | 29/29 | 100.0 % |
 | `src/boulder/BoulderSpitter.cpp` | 8/9 | 43.7 % |
-| `src/brick/BrickBuilder.cpp` | 47/51 | 82.1 % |
+| `src/brick/BrickBuilder.cpp` | 49/51 | 91.6 % |
 | `src/brick/BrickCollision.cpp` | 10/10 | 100.0 % |
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 10/10 | 100.0 % |
@@ -168,7 +168,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/leaguetracks/LeagueTracks.cpp` | 13/13 | 100.0 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 33/33 | 100.0 % |
 | `src/legocheats/LegoCheats.cpp` | 13/13 | 100.0 % |
-| `src/legomechracer/LegoMechRacer.cpp` | 39/40 | 54.7 % |
+| `src/legomechracer/LegoMechRacer.cpp` | 40/40 | 100.0 % |
 | `src/legomessages/LegoObjectMessages.cpp` | 28/28 | 100.0 % |
 | `src/legonormalracer/LegoNormalRacer.cpp` | 34/34 | 100.0 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
@@ -248,7 +248,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/render/OverlayRenderer.cpp` | 3/3 | 100.0 % |
 | `src/render/PCTextures.cpp` | 28/30 | 85.2 % |
 | `src/render/Renderer.cpp` | 25/27 | 74.1 % |
-| `src/render/Rendering.cpp` | 144/156 | 75.8 % |
+| `src/render/Rendering.cpp` | 145/156 | 85.4 % |
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
 | `src/render/VertexBuffers.cpp` | 33/33 | 100.0 % |
 | `src/renderobject/RenderObject.cpp` | 13/16 | 34.5 % |
@@ -258,7 +258,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/screenfades/ScreenFades.cpp` | 7/7 | 100.0 % |
 | `src/screenprint/ScreenPrint.cpp` | 10/10 | 100.0 % |
 | `src/sea/Sea.cpp` | 14/15 | 76.0 % |
-| `src/secondaries/Secondaries.cpp` | 71/77 | 60.8 % |
+| `src/secondaries/Secondaries.cpp` | 72/77 | 78.8 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 11/11 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 8/8 | 100.0 % |
 | `src/selectcar/SelectCar.cpp` | 42/42 | 100.0 % |
@@ -294,7 +294,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/surface/SurfaceManager.cpp` | 9/9 | 100.0 % |
 | `src/terrain/TerrainCollision.cpp` | 8/11 | 34.9 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
-| `src/terrain/TerrainGeneric.cpp` | 34/39 | 60.7 % |
+| `src/terrain/TerrainGeneric.cpp` | 35/39 | 62.3 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 25/30 | 59.6 % |
 | `src/text/WideString.cpp` | 4/4 | 100.0 % |
 | `src/textbox/TextBox.cpp` | 49/49 | 100.0 % |
@@ -317,7 +317,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/waterfalls/Waterfalls.cpp` | 27/29 | 67.1 % |
 | `src/waveforms/Waveforms.cpp` | 16/16 | 100.0 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
-| `src/weapons/WeaponBloodhound.cpp` | 39/42 | 61.0 % |
+| `src/weapons/WeaponBloodhound.cpp` | 46/48 | 83.4 % |
 | `src/weapons/WeaponCorkScrew.cpp` | 44/45 | 81.0 % |
 | `src/weapons/WeaponIcespikes.cpp` | 27/28 | 80.1 % |
 | `src/weapons/WeaponNemesis.cpp` | 32/35 | 45.2 % |

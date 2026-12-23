@@ -669,13 +669,14 @@ void cWeaponBloodhound::InitialiseObject()
     cTextureUV corner0(0.0f, 1.0f);
     cTextureUV corner1(1.0f, 1.0f);
     cTextureUV corner2(1.0f, 0.0f);
-    for (i = 0; i < 8; i++) {
-        m_burst[i].v[0].uv = corner0;
-        m_burst[i].v[1].uv = corner1;
-        m_burst[i].v[2].uv = corner2;
-        m_burst[i].m_mode = 2;
-        m_burst[i].v[0].colour = colour;
-        m_burst[i].v[1].colour = colour;
-        m_burst[i].v[2].colour = colour;
+    sRenderTri *tri = m_burst;
+    for (i = 0; i < 8; i++, tri++) {
+        tri->v[0].uv = corner0;
+        tri->v[1].uv = corner1;
+        tri->v[2].uv = corner2;
+        tri->m_mode = 2;
+        tri->v[0].colour = colour;
+        tri->v[1].colour = colour;
+        tri->v[2].colour = colour;
     }
 }
