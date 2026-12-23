@@ -104,7 +104,7 @@ int cPS2Renderer::AllocateLight()
 }
 
 // OG 0x004bf0f0
-void cPS2Renderer::ReleaseLight(int id)
+void cPS2Renderer::ReleaseLight(unsigned int id)
 {
     sPCLight *light = &lights[id];
     light->EnableDevice(0);

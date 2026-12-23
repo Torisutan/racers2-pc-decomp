@@ -332,7 +332,7 @@ struct cPS2Renderer : cRenderer {
     // ---- PC D3D8 light pool (the PS2 Lighting.cpp TU, src/lighting/PS2Lighting.cpp) ----
     // PC-only helpers with no PS2 twin (PS2 writes its own `PS2Lights` pool inline); names [inferred].
     int AllocateLight();                                                   // 0x004bf0a0
-    void ReleaseLight(int id);                                              // 0x004bf0f0
+    void ReleaseLight(unsigned int id);                                              // 0x004bf0f0
     sPCLight *LookupLight(int id);                                         // 0x004bf840
     void GetD3DLight(int id, D3DLIGHT8 **out);                             // 0x004bf7a0
     float GetDirectionalBrightness();                                       // 0x004bf860 [inferred]

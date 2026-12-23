@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **85.3 %** of game code bytes `##########################....`  
-Byte-identical: **97.3 %** of game functions `#############################.`
+Byte-identical: **85.7 %** of game code bytes `##########################....`  
+Byte-identical: **97.4 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,288 (97.3 %) | 858,632 (85.3 %) |
-| Reimplemented, accepted near-match | 40 | 40,821 |
-| Written, not yet byte-identical | 66 | 75,521 |
+| Byte-identical with the original | 6,292 (97.4 %) | 862,798 (85.7 %) |
+| Reimplemented, accepted near-match | 37 | 37,654 |
+| Written, not yet byte-identical | 65 | 74,522 |
 | Not yet written | 69 | 31,953 |
 | **Game code total** | **6,463** | **1,006,927** |
 
@@ -89,7 +89,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/carbuilder/CarBuilderManager.cpp` | 84/84 | 100.0 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 35/35 | 100.0 % |
 | `src/characterbuilder/CharacterBuilderMenuTest.cpp` | 2/2 | 100.0 % |
-| `src/checkpoint/CheckPoint.cpp` | 33/34 | 79.0 % |
+| `src/checkpoint/CheckPoint.cpp` | 34/34 | 100.0 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 25/25 | 100.0 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 17/17 | 100.0 % |
 | `src/circularthing/CircularThing.cpp` | 32/32 | 100.0 % |
@@ -176,7 +176,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/legoterrain/LegoTerrain.cpp` | 14/14 | 100.0 % |
 | `src/legotextstrings/LegoTextStrings.cpp` | 2/2 | 100.0 % |
 | `src/lighting/Lighting.cpp` | 26/26 | 100.0 % |
-| `src/lighting/PS2Lighting.cpp` | 18/19 | 96.9 % |
+| `src/lighting/PS2Lighting.cpp` | 19/19 | 100.0 % |
 | `src/lightning/Lightning.cpp` | 17/18 | 73.6 % |
 | `src/list/IntrusiveList.cpp` | 9/9 | 100.0 % |
 | `src/loadingscreens/LoadingScreens.cpp` | 21/21 | 100.0 % |
@@ -298,7 +298,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/surface/SurfaceManager.cpp` | 9/9 | 100.0 % |
 | `src/terrain/TerrainCollision.cpp` | 9/11 | 51.2 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
-| `src/terrain/TerrainGeneric.cpp` | 38/40 | 76.3 % |
+| `src/terrain/TerrainGeneric.cpp` | 39/40 | 85.8 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 27/31 | 69.2 % |
 | `src/text/WideString.cpp` | 4/4 | 100.0 % |
 | `src/textbox/TextBox.cpp` | 49/49 | 100.0 % |
@@ -325,7 +325,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/weapons/WeaponBloodhound.cpp` | 48/48 | 100.0 % |
 | `src/weapons/WeaponCorkScrew.cpp` | 45/45 | 100.0 % |
 | `src/weapons/WeaponIcespikes.cpp` | 29/29 | 100.0 % |
-| `src/weapons/WeaponNemesis.cpp` | 37/38 | 80.7 % |
+| `src/weapons/WeaponNemesis.cpp` | 38/38 | 100.0 % |
 | `src/weapons/WeaponOilslick.cpp` | 19/19 | 100.0 % |
 | `src/weapons/WeaponPickups.cpp` | 22/22 | 100.0 % |
 | `src/weapons/WeaponShockwave.cpp` | 41/42 | 91.9 % |

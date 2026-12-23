@@ -504,14 +504,14 @@ void cWeaponNemesis::Render()
         float scale = m_f1a4 / m_WhorlMaxSizeAttached;
         if (scale > 1.0f)
             scale = 1.0f;
-        for (i = 0; i < 8; i++) {
-            float height = (float)i;
-            float sway = (float)(i + 1) * 0.2f * scale;
+        for (j = 0; j < 8; j++) {
+            float height = (float)j;
+            float sway = (float)(j + 1) * 0.2f * scale;
             float angle = height * 0.6f + m_f1b4;
-            WhorlCentreLevels[i].x = (float)cos(angle) * sway;
-            WhorlCentreLevels[i].z = (float)sin(angle) * sway;
-            WhorlCentreLevels[i].y = height * m_f1a4 * 0.8f;
-            WhorlCentreLevels[i] += centre;
+            WhorlCentreLevels[j].x = (float)cos(angle) * sway;
+            WhorlCentreLevels[j].z = (float)sin(angle) * sway;
+            WhorlCentreLevels[j].y = height * m_f1a4 * 0.8f;
+            WhorlCentreLevels[j] += centre;
         }
 
         float size = m_f1a4;
@@ -569,8 +569,8 @@ void cWeaponNemesis::Render()
         }
 
         for (i = 0; i < 7; i++) {
-            sRenderQuad *quad = m_whispQuads[i];
             Vector *point = CirclePoints[i];
+            sRenderQuad *quad = m_whispQuads[i];
             for (j = 0; j < 6; j++, quad++, point += 2) {
                 quad->v[0].pos = point[0];
                 quad->v[1].pos = point[2];

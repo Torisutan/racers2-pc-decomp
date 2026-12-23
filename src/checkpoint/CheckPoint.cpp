@@ -211,11 +211,16 @@ void cCheckPoint::ShutDownObject()
     cGeneralStatic::ShutDownObject();
 }
 
-// The PC plane and edge expressions are inline and add the x/y terms before z.
+// [inferred] The dot product of the plane and edge tests, four sites in DoObjectToCPCheck. The products are float locals and the
+// first sum stands in brackets, as in Vector::DotProduct. z is added by a statement of its own: retail keeps the component on the
+// FPU stack for it (fld st(0) at 0x004bbca2), which one expression does not give.
 static inline float Dot(const Vector &a, const Vector &b)
 {
-    float sum = b.x * a.x + b.y * a.y;
-    sum += b.z * a.z;
+    float dx = a.x * b.x;
+    float dy = a.y * b.y;
+    float dz = a.z * b.z;
+    float sum = (dx + dy);
+    sum += dz;
     return sum;
 }
 
@@ -228,7 +233,6 @@ static inline float DistanceSquared(const Vector &a, const Vector &b)
     return offset.Dot(offset);
 }
 
-// Not matched (98.8 %): the place of two products in the first and in the last dot product.
 // 0x004bbb70 (PAL 0x00264510). Also reports distance when the radius test misses.
 int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo *info, float, float &distanceSquared)
 {

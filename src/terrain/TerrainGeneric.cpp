@@ -281,14 +281,13 @@ void cTerrain2::CreateMip4Accels(cFile *file)
     cPrimitiveBuffer *indexBuffer = gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_1, numIndices);
     unsigned short *indices =
         (unsigned short *)cMemorySystem::GetMemorySys()->GetMemory(numIndices * 2, "Temp Mip4Accel PrimBuffer");
-    unsigned short *index = indices;
-    int count = 0;
-    int a = 0;
     int b = vertsX;
-    int strips;
-    for (strips = vertsZ >> 1; strips > 0; strips--) {
+    int a = 0;
+    int count = 0;
+    unsigned short *index = indices;
+    for (i = vertsZ >> 1; i > 0; i--) {
         int n;
-        for (n = 0; n < vertsX; n++) {
+        for (n = vertsX; n > 0; n--) {
             *index++ = a++;
             *index++ = b++;
             count += 2;
@@ -298,12 +297,12 @@ void cTerrain2::CreateMip4Accels(cFile *file)
         count++;
         a = (unsigned short)(b - 1);
         b = (unsigned short)(a + vertsX);
-        for (n = 0; n < vertsX; n++) {
+        for (n = vertsX; n > 0; n--) {
             *index++ = a--;
             *index++ = b--;
             count += 2;
         }
-        if (strips == 1) {
+        if (i == 1) {
             *index = index[-1];
             index++;
             count++;
