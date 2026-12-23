@@ -1,6 +1,8 @@
 // MovieTextureRenderer.cpp -- the PC movie player: a DirectShow graph whose last filter draws into textures.
 // File name [inferred]. An .obj of its own directly in front of PlayMovie.cpp's (start-up code at 0x004994e0, the next
 // one's at 0x0049a370), followed by the thunks of its vtables (0x0049a300..0x0049a368). No PS2 counterpart.
+// The class CTextureRenderer seems to come from Microsoft's DirectShow sample of the same kind: its class id is the one of
+// the texture renderer among the DirectShow samples.
 #include "MovieTextureRenderer.h"
 #include "MathsConstants.h"
 #include "PS2Renderer.h"
@@ -10,8 +12,7 @@
 #include <stdlib.h>
 
 // The filter that draws a movie into textures, a DirectShow video renderer. No PS2 counterpart; all names here are
-// [inferred] except those of the virtual functions, which are the base class's. The class id is the one of the texture
-// renderer among the DirectShow samples, so the class probably started from that sample.
+// [inferred] except those of the virtual functions, which are the base class's.
 struct __declspec(uuid("71771540-2017-11cf-ae26-0020afd79767")) CLSID_TextureRenderer;   // 0x00549770
 
 class CTextureRenderer : public CBaseVideoRenderer {

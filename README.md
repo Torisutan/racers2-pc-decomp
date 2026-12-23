@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **78.0 %** of game code bytes `#######################.......`  
+Byte-identical: **78.3 %** of game code bytes `#######################.......`  
 Byte-identical: **94.2 %** of game functions `############################..`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,164 (94.2 %) | 789,700 (78.0 %) |
+| Byte-identical with the original | 6,165 (94.2 %) | 792,043 (78.3 %) |
 | Reimplemented, accepted near-match | 62 | 58,958 |
-| Written, not yet byte-identical | 92 | 112,505 |
+| Written, not yet byte-identical | 91 | 110,162 |
 | Not yet written | 224 | 50,990 |
 | **Game code total** | **6,542** | **1,012,153** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -168,7 +168,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/leaguetracks/LeagueTracks.cpp` | 14/14 | 100.0 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 33/33 | 100.0 % |
 | `src/legocheats/LegoCheats.cpp` | 13/13 | 100.0 % |
-| `src/legomechracer/LegoMechRacer.cpp` | 39/40 | 54.7 % |
+| `src/legomechracer/LegoMechRacer.cpp` | 40/40 | 100.0 % |
 | `src/legomessages/LegoObjectMessages.cpp` | 28/28 | 100.0 % |
 | `src/legonormalracer/LegoNormalRacer.cpp` | 34/34 | 100.0 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
