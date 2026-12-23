@@ -938,7 +938,8 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance
         // The camera high above the car. It is left for the chase camera inside a tunnel or on a magna track, after
         // five frames that agree.
         Vector position = *m_mobile->GetPosition();
-        int outside = ((cReverbAreaManager *)gTheGameManager.m_reverbAreaMgr)->GetReverbArea(position) == 0 && (m_flags & 4) == 0;
+        cReverbAreaManager *areas = (cReverbAreaManager *)gTheGameManager.m_reverbAreaMgr;
+        int outside = areas->GetReverbArea(position) == 0 && (m_flags & 4) != 4;
         if (outside != m_cutCamState) {
             m_cutCamCounter++;
             if (m_cutCamCounter >= 5) {
@@ -970,18 +971,18 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance
 
             Vector right;
             m_mobile->GetRotationMat()->GetColumn(0, right);
-            float along = right.z * distance * 0.5f;
-            float side = right.x * distance * 0.66666f;
+            right.z = right.z * distance * 0.5f;
+            right.x = right.x * distance * 0.66666f;
             if (gpRaceData->m_mode == 1) {
-                along *= 0.5f;
-                side *= 0.5f;
+                right.z *= 0.5f;
+                right.x *= 0.5f;
             }
             if (!(m_flags & 0x100)) {
-                eye.x -= along;
-                eye.z += side;
+                eye.x -= right.z;
+                eye.z += right.x;
             } else {
-                eye.x += along;
-                eye.z -= side;
+                eye.x += right.z;
+                eye.z -= right.x;
             }
             if (m_camOneShot) {
                 m_camOneShot = 0;
