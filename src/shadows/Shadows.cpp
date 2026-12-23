@@ -548,7 +548,7 @@ sShadowInfo &sShadowInfo::operator=(const sShadowInfo &o)
 // cRenderer::RenderShadowTexture(cRenderObject &)  (OG 0x004c6fe0, 0x5e1 bytes; PS2 0x00267c40) -- lay the model's shadow
 // picture over the terrain below the object: take the ground under the four turned corners from every terrain in the
 // shadow list, and give its vertices the picture's coordinates and a colour that fades with the drop.
-// OPEN (459 of 463): the tilt test stands two places too early, and the last dot product adds x before y.
+// OPEN (461 of 463): the last dot product adds x before y.
 void cRenderer::RenderShadowTexture(cRenderObject &object)
 {
     cBGRA colour(0xa0a0a0a0);
@@ -570,10 +570,10 @@ void cRenderer::RenderShadowTexture(cRenderObject &object)
     orientation.GetColumn(1, up);
     Vector position;
     position = object.m_position;
-    float upright;
-    if ((upright = up.Dot(Vector(0.0f, 1.0f, 0.0f))) < 0.5f)
+    float alpha;
+    if ((alpha = up.DotProduct(Vector(0.0f, 1.0f, 0.0f))) < 0.5f)
         return;
-    float alpha = (upright - 0.5f) * 2.0f;
+    alpha = (alpha - 0.5f) * 2.0f;
     float fade = object.m_fadeAmount;
     alpha *= 1.0f - fade;
     colour *= alpha;

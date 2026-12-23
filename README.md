@@ -22,13 +22,13 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **85.4 %** of game code bytes `##########################....`  
-Byte-identical: **97.3 %** of game functions `#############################.`
+Byte-identical: **85.6 %** of game code bytes `##########################....`  
+Byte-identical: **97.4 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,290 (97.3 %) | 860,218 (85.4 %) |
-| Reimplemented, accepted near-match | 38 | 39,492 |
+| Byte-identical with the original | 6,292 (97.4 %) | 862,165 (85.6 %) |
+| Reimplemented, accepted near-match | 36 | 37,545 |
 | Written, not yet byte-identical | 66 | 75,264 |
 | Not yet written | 69 | 31,953 |
 | **Game code total** | **6,463** | **1,006,927** |
@@ -37,7 +37,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -70,7 +70,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/brick/BrickCollision.cpp` | 10/10 | 100.0 % |
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 10/10 | 100.0 % |
-| `src/brick/LegoBricks.cpp` | 24/25 | 82.7 % |
+| `src/brick/LegoBricks.cpp` | 25/25 | 100.0 % |
 | `src/builder/BuilderCommon.cpp` | 83/84 | 98.9 % |
 | `src/builder/BuilderOverlays.cpp` | 2/2 | 100.0 % |
 | `src/builder/CarDisplay.cpp` | 13/13 | 100.0 % |
@@ -260,7 +260,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/scfilewrite/scFileWrite.cpp` | 8/8 | 100.0 % |
 | `src/screenfades/ScreenFades.cpp` | 7/7 | 100.0 % |
 | `src/screenprint/ScreenPrint.cpp` | 10/10 | 100.0 % |
-| `src/sea/Sea.cpp` | 14/15 | 76.0 % |
+| `src/sea/Sea.cpp` | 15/15 | 100.0 % |
 | `src/secondaries/Secondaries.cpp` | 77/79 | 88.2 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 11/11 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 8/8 | 100.0 % |

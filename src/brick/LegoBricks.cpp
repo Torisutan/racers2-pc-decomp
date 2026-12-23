@@ -12,9 +12,8 @@
 static inline void SetWireframe(cModel *model, int on)
 {
     for (int i = 0; i < model->m_detailCount; i++) {
-        cDetailLevel &level = model->m_detailLevels[i];
-        int numGroups = level.groupCount;
-        cRenderGroup *group = level.groups;
+        int numGroups = model->m_detailLevels[i].groupCount;
+        cRenderGroup *group = model->m_detailLevels[i].groups;
         for (int j = 0; j < numGroups; j++, group++) {
             group->SetFlag1(on);
             group->SetFlag2(on);

@@ -1,1 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["src/brick/LegoBricks.cpp", "port1", null, "2026-12-23T21:38:42", "2026-12-23T17:08:42"]
+["src/sea/Sea.cpp", "port1", null, "2026-12-23T21:38:46", "2026-12-23T17:08:46"]
+["src/shadows/Shadows.cpp", "port1", null, "2026-12-23T21:38:49", "2026-12-23T17:08:49"]

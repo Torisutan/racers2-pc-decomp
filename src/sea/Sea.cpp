@@ -292,12 +292,13 @@ void cSea::RenderGrid(cSeaGrid *g)
                 heights[0] = (sHMapPoint *)grid->points;
                 grid = &terrain->GetGridInfo(gx + 1, gz + k)->mip[2];
                 heights[1] = (sHMapPoint *)grid->points;
-                for (int row = 0; row < halfRows; row++) {
+                int offset = 0;
+                for (int row = halfRows; row > 0; row--) {
                     pos.x = g->pos.x;
                     uv.u = start.u;
                     for (int j = 0; j < 2; j++, halfColumns++) {
-                        sHMapPoint *height = heights[j] + row * stride;
-                        for (int column = 0; column < halfColumns; column++) {
+                        sHMapPoint *height = heights[j] + offset;
+                        for (int column = halfColumns; column > 0; column--, height++) {
                             float depth = pos.y - f_228 * height->height;
                             if (*(unsigned int *)&depth & 0x80000000)
                                 packedColor.a = 0x40;
@@ -305,7 +306,6 @@ void cSea::RenderGrid(cSeaGrid *g)
                                 packedColor.a = 0xff;
                             else
                                 packedColor.a = FloatToInt(depth * 95.0f) + 0x40;
-                            height++;
                             *(Vector *)vertexWriteCursor = pos;
                             *(cBGRA *)(vertexWriteCursor + colorOffsetInVertex) = packedColor;
                             *(cTextureUV *)(vertexWriteCursor + texcoordOffsetInVertex) = uv;
@@ -317,6 +317,7 @@ void cSea::RenderGrid(cSeaGrid *g)
                     halfColumns -= 2;
                     pos.z += step.y;
                     uv.v += uvStep.v;
+                    offset += stride;
                 }
                 halfRows++;
             }
@@ -325,7 +326,7 @@ void cSea::RenderGrid(cSeaGrid *g)
             for (int row = mesh->rows; row > 0; row--) {
                 pos.x = g->pos.x;
                 uv.u = start.u;
-                for (int column = 0; column < columns; column++) {
+                for (int column = columns; column > 0; column--) {
                     *(Vector *)vertexWriteCursor = pos;
                     *(cBGRA *)(vertexWriteCursor + colorOffsetInVertex) = packedColor;
                     *(cTextureUV *)(vertexWriteCursor + texcoordOffsetInVertex) = uv;
@@ -347,7 +348,7 @@ void cSea::RenderGrid(cSeaGrid *g)
             uv.u = start.u;
             int alpha = left;
             int alphaStep = FloatToInt(mesh->step.u * (right - left));
-            for (int column = 0; column < columns; column++) {
+            for (int column = columns; column > 0; column--) {
                 packedColor.a = alpha >> 16;
                 *(Vector *)vertexWriteCursor = pos;
                 *(cBGRA *)(vertexWriteCursor + colorOffsetInVertex) = packedColor;
