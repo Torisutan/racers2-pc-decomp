@@ -21,7 +21,11 @@ struct cFireWorkManager;   // include/FireWorks.h (owner FireWorks.cpp)
 // A real cObject subclass (PS2 InitialiseObject__15cEffectsManagerFv calls InitialiseObject__7cObjectFv on
 // `this` and tests the cObject control word): the four overrides fill the cObject slots 4/6/7/12, named
 // objSlotN after the spine convention (Object.h: the real names are the base's non-virtual views).
-struct sInitEffectsManager;   // PS2 ctor arg type; layout not reconstructed (passed straight to cObject)
+// PS2 ctor arg type. cGameManager::CreateInGameManagers 0x00408c1c builds the 13 dwords of the sInitCObject part and copies
+// them once: nothing is added. Converting ctor [inferred], as in sInitSecondaryManager.
+struct sInitEffectsManager : sInitCObject {
+    sInitEffectsManager(const sInitCObject &base) : sInitCObject(base) {}
+};
 struct cEffectsManager : cObject {
     cEffectsManager(sInitEffectsManager *init);   // 0x00470c80
     cEffectChild  *carSmoke;            // +0x58

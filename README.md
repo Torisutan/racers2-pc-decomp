@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **65.9 %** of game code bytes `####################..........`  
+Byte-identical: **66.1 %** of game code bytes `####################..........`  
 Byte-identical: **83.4 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,019 (83.4 %) | 696,702 (65.9 %) |
+| Byte-identical with the original | 6,020 (83.4 %) | 698,120 (66.1 %) |
 | Reimplemented, accepted near-match | 78 | 59,531 |
 | Written, not yet byte-identical | 128 | 148,514 |
-| Not yet written | 990 | 151,879 |
+| Not yet written | 989 | 150,461 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -154,7 +154,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/foyer/Foyer.cpp` | 42/43 | 90.8 % |
 | `src/foyer/FoyerCtor.cpp` | 7/7 | 100.0 % |
 | `src/foyer/Hotspots.cpp` | 8/8 | 100.0 % |
-| `src/gamecontrol/GameControl.cpp` | 60/60 | 100.0 % |
+| `src/gamecontrol/GameControl.cpp` | 61/61 | 100.0 % |
 | `src/gamedata/CarLockData.cpp` | 40/40 | 100.0 % |
 | `src/gamedata/GameData.cpp` | 5/5 | 100.0 % |
 | `src/genmobile/GenMobile.cpp` | 22/22 | 100.0 % |

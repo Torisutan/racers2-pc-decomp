@@ -1354,6 +1354,67 @@ inline void cCredits::Update()
         Stop();
 }
 
+#include "WeaponsManager.h"   // cWeaponsManager
+#include "UniqueBlocks.h"   // cLegoUniqueBlocks, sInitUniqueBlocks
+#include "CollisionSFXHolder.h"   // cCollisionSFXManager
+
+// cGameManager::CreateInGameManagers(float, float)  (OG 0x00408bf0, 0x58a bytes; PS2 0x002b8960) -- make the managers a
+// world needs: effects, weapons, the unique blocks of the racers' cars, the NPCs, the face textures of the human players, the
+// bonus game and the collision sounds. The loading bar moves from `from` to `to` meanwhile.
+void cGameManager::CreateInGameManagers(float from, float to)
+{
+    float range = to - from;
+
+    sInitEffectsManager effectsInit(sInitCObject(2, String24("Effects Manager"), String24("")));
+    m_effectsMgr = new cEffectsManager(&effectsInit);
+    m_effectsMgr->m_control.SetFlag22(1);
+    m_effectsMgr->InitialiseObject();
+    m_loadingScreensMgr->SetLoadingProgress(range * 0.1f + from);
+    m_loadingScreensMgr->Update(0);
+
+    sInitWeaponsManager weaponsInit(sInitCObject(2, String24("Weapons Manager"), String24("")));
+    m_weaponsMgr = new cWeaponsManager(&weaponsInit);
+    m_weaponsMgr->m_control.SetFlag22(1);
+    m_weaponsMgr->InitialiseObject();
+    float blocksFrom = range * 0.2f + from;
+    m_loadingScreensMgr->SetLoadingProgress(blocksFrom);
+    m_loadingScreensMgr->Update(0);
+
+    sBrickCreationWrapper *cars[8];
+    int i;
+    for (i = 0; i < 8; i++)
+        cars[i] = &gpRaceData->m_players[i].m_carData;
+    sInitCObject object(2, String24("NoName"), String24(""));
+    sInitUniqueBlocks blocksInit(object, UniqueBrickNamesFile, cars,
+                                 gpRaceData->m_numRacers);
+    blocksInit.progressFrom = blocksFrom;
+    float blocksRange = range * 0.7f;
+    blocksInit.progressTo = blocksRange + from;
+    m_uniqueBlocks = new cLegoUniqueBlocks(&blocksInit);
+    m_uniqueBlocks->InitialiseObject();
+    m_npcTextMgr->LoadNPCs(gpRaceData->m_world);
+    m_loadingScreensMgr->SetLoadingProgress(range * 0.75f + from);
+    m_loadingScreensMgr->Update(0);
+
+    cOverlayTextureManager *textures = gTheGameManager.m_overlayTextureMgr;
+    for (i = 0; i < gpRaceData->m_numRacers; i++) {
+        if (gpRaceData->m_players[i].m_control == 1)
+            textures->LoadPlayerFaceTextures(&gpRaceData->m_players[i].m_character);
+    }
+    m_loadingScreensMgr->SetLoadingProgress(range * 0.8f + from);
+    m_loadingScreensMgr->Update(0);
+
+    m_bonusGameMgr = cBonusGameManager::Build(gpRaceData->m_world);
+    m_loadingScreensMgr->SetLoadingProgress(range * 0.9f + from);
+    m_loadingScreensMgr->Update(0);
+
+    sInitCObject collSFXInit(2, String24("CollSFX Manager"), String24(""));
+    m_collisionSfxMgr = new cCollisionSFXManager(&collSFXInit);
+    m_collisionSfxMgr->InitialiseObject();
+    m_loadingScreensMgr->SetLoadingProgress(range + from);
+    m_loadingScreensMgr->Update(0);
+}
+
 // cGameManager::LoadWorld()  (OG 0x00408710, 0x136 bytes; PS2 0x002b8580) -- put the loading screen up and make
 // everything the world needs: the ever-present things, the cameras, the in-game managers and the world itself.
 void cGameManager::LoadWorld()

@@ -200,7 +200,7 @@ struct cGameManager : cObject {
 
     int  GetObjectSize();                                          // 0x004071c0 (vtable slot 20) -- return 0x9be0 (PS2 0x9bc8)
     void LoadWorld();                                              // 0x00408710 (PS2 0x2b8580)
-    void CreateInGameManagers(float from, float to);               // 0x00408bf0 [declared-only]; moves the loading bar between the two
+    void CreateInGameManagers(float from, float to);               // 0x00408bf0 (PS2 0x002b8960); moves the loading bar between the two
     void DestroyWorld();                                           // 0x00408850 (PS2 0x2b8750)
     int  UpdateObject(float dt);                                   // 0x004082a0 (PS2 0x2b8070) [slot 6]
     char *GetWorldName(int world);                                 // 0x00408910 (PS2 0x2b8880)

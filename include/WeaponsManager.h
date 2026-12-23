@@ -25,6 +25,11 @@ struct sActiveWeapon { cLegoWeapon* weapon; cLegoRacer* racer; };  // 8 bytes
 
 // The cWeaponsManager singleton pointer (@0x005544a4; the same slot LegoWeapon.h views as
 // g_weaponsManager -- one god-object, two consumer views).
+// PS2 ctor arg type, built in cGameManager::CreateInGameManagers 0x00408cdc like sInitEffectsManager: the sInitCObject part only.
+struct sInitWeaponsManager : sInitCObject {
+    sInitWeaponsManager(const sInitCObject &base) : sInitCObject(base) {}
+};
+
 struct cWeaponsManager;
 // g_weaponsManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
