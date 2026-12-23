@@ -2102,8 +2102,8 @@ void cPS2Renderer::RenderPolygon(cPolygon &polygon)
             vertices[i].z = (1.0f - transforms.nearClipDistance / poly.v[i].pos.z) * transforms.projection._33;
             vertices[i].rhw = 1.0f / poly.v[i].pos.z;
             vertices[i].diffuse = poly.v[i].colour;
-            vertices[i].uv.u = poly.v[i].u;
-            vertices[i].uv.v = poly.v[i].v;
+            vertices[i].uv.u = poly.v[i].uv.u;
+            vertices[i].uv.v = poly.v[i].uv.v;
         }
         pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 1, vertices, sizeof(sPolygonScreenVertex));
         break;

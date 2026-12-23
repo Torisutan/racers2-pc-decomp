@@ -590,3 +590,92 @@ int cWeaponBloodhound::TrackTarget()
     }
     return 0;
 }
+
+#include <string.h>
+#include "FloatToInt.h"
+#include "InitSoundEffect.h"
+#include "Models.h"
+#include "ShadowInfo.h"
+
+// cWeaponBloodhound::InitialiseObject()  (OG 0x004819f0, 0x6a4; PS2 0x003222b0, slot 4) -- the first time only, load the
+// three burst textures and the sounds and give the hound its shadow. Every time: hide it, and set up the circle and the eight
+// triangles of the engine burst. The twin of cWeaponCorkScrew::InitialiseObject.
+void cWeaponBloodhound::InitialiseObject()
+{
+    int first = 0;
+    if ((m_objControl & 0x800000) == 0) {
+        first = 1;
+        char name[] = "game data\\common\\textures\\bh_engburst_01.tga";
+        for (int i = 0; i < 3; i++) {
+            name[39] = '1' + i;
+            m_textures[i] = gpRenderer->LoadTexture(name, 0, -1, 1, 1);
+        }
+
+        cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
+        String24 launchName("Launch");
+        String24 flyName("FlyLoop");
+        String24 explodeName("Explode");
+        static sFileName SFXFile1("Game Data\\sounds\\weapons\\csfire.vag");
+        static sFileName SFXFile2("Game Data\\sounds\\weapons\\loops\\bhfirelp.vag");
+        static sFileName SFXFile3("Game Data\\sounds\\weapons\\bhhit.vag");
+        static sInitSoundEffect SFXLaunch(launchName, SFXFile1, m_objName, 1);
+        static sInitSoundEffect SFXFire(flyName, SFXFile2, m_objName, 1);
+        static sInitSoundEffect SFXExplode(explodeName, SFXFile3, m_objName, 1);
+        sound->SfxAddSound(&SFXLaunch, this, 0);
+        sound->SfxAddSound(&SFXFire, this, 0);
+        sound->SfxAddSound(&SFXExplode, this, 0);
+
+        m_soundA = sound->SfxGetSound(this, &launchName);
+        m_soundA->SetVol(1.0f, 1.0f);
+        m_soundA->SetPitch(1.0f);
+        m_soundA->SetFlags(0x1c0);
+        m_soundA->StopSound();
+        m_trail = sound->SfxGetSound(this, &flyName);
+        m_trail->SetVol(1.0f, 1.0f);
+        m_trail->SetPitch(1.0f);
+        m_trail->SetFlags(0x5c0);
+        m_trail->StopSound();
+        m_soundB = sound->SfxGetSound(this, &explodeName);
+        m_soundB->SetVol(1.0f, 1.0f);
+        m_soundB->SetPitch(1.0f);
+        m_soundB->SetFlags(0x1c0);
+        m_soundB->StopSound();
+    }
+    cLegoWeapon::InitialiseObject();
+    if (first == 1) {
+        this->cObject::m_renderObject->SetShadowable(1, 0, 0);
+        cModel *model = this->cObject::m_renderObject->m_model;
+        model->m_shadowInfo->SetDimensions(*model->m_boundingBox, 1.3f, 1.3f);
+    }
+
+    m_control.SetSleepingRender(1);
+    m_control.SetSleepingUpdate(1);
+    m_control.SetFlag1(1);
+
+    float angle = 0.0f;
+    float step = (PI + PI) * (1.0f / 8.0f);
+    int i;
+    for (i = 0; i < 8; i++) {
+        m_burstCos[i] = m_burstCos[i + 8] = (float)cos(angle) * 0.28f;
+        angle += step;
+    }
+
+    unsigned char c = FloatToInt(255.0f);
+    cBGRA colour;
+    colour.a = c;
+    colour.b = c;
+    colour.g = c;
+    colour.r = c;
+    cTextureUV corner0(0.0f, 1.0f);
+    cTextureUV corner1(1.0f, 1.0f);
+    cTextureUV corner2(1.0f, 0.0f);
+    for (i = 0; i < 8; i++) {
+        m_burst[i].v[0].uv = corner0;
+        m_burst[i].v[1].uv = corner1;
+        m_burst[i].v[2].uv = corner2;
+        m_burst[i].m_mode = 2;
+        m_burst[i].v[0].colour = colour;
+        m_burst[i].v[1].colour = colour;
+        m_burst[i].v[2].colour = colour;
+    }
+}

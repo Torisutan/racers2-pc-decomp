@@ -71,6 +71,7 @@ struct cWeaponBloodhound : cLegoWeapon {
     static float m_FastAngleDot;          // 0x005737c0
     static float m_FastAngleRemainder;    // 0x005737c4
     cWeaponBloodhound(sInitLegoWeapon *init);   // 0x00481910; oracle __ct__17cWeaponBloodhoundFP15sInitLegoWeapon
+    void  InitialiseObject();          // 0x004819f0 (PS2 0x003222b0, slot 4)
     void  ShutDownObject();            // 0x00482100 (slot 7) un-shadow + base + stop 3 sounds + unload 3 textures
     void  DeactivateWeapon();          // 0x00482380 (PS2 DeactivateWeapon__17cWeaponBloodhoundFv)
     void  ActivateWeapon(cLegoRacer *racer);      // 0x00482180 (PS2 0x322d80) base activate + cache f190->f60 @+0xf4 + targetting change

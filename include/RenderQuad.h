@@ -69,10 +69,19 @@ struct sRenderQuad : sRenderPolyHeader {
 };
 typedef char _chk_renderquad[(sizeof(sRenderQuad) == 0x70) ? 1 : -1];
 
+// Its vertex. The coordinates are one object: cWeaponBloodhound::InitialiseObject 0x0048205a copies each pair whole. Type and
+// member names [inferred].
+struct sTriVertex {
+    Vector     pos;           // +0x00
+    cBGRA      colour;        // +0x0c
+    cTextureUV uv;            // +0x10
+};
+typedef char _chk_trivtx[(sizeof(sTriVertex) == 0x18) ? 1 : -1];
+
 // The three-vertex record: the cWeaponBloodhound ctor 0x00481910 builds eight of them at stride 0x58.
 struct sRenderTri : sRenderPolyHeader {
     sRenderTri() : sRenderPolyHeader(0) {}
-    sQuadVertex v[3];         // +0x10
+    sTriVertex v[3];          // +0x10
 };
 typedef char _chk_rendertri[(sizeof(sRenderTri) == 0x58) ? 1 : -1];
 
