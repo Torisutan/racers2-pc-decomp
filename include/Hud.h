@@ -92,12 +92,11 @@ struct cHUD : cObject {
     cTextString *m_texts[17];                // +0x70
     cOverlay    *m_overlays[59];             // +0xb4
     struct cGreenHudArrowThing *m_arrow;     // +0x1a0 the green HUD arrow; ClearHUD hides it, StartHUD aims its fade camera
-    // Individual ctor-initialized words in PC 0x42dfa0 / PAL 0x3378c0.
-    // [inferred] Roles and signedness remain to be established by their consumers.
-    int          m_unknown1a4;
-    int          m_unknown1a8;
-    char         _pad1ac[0x1b8 - 0x1ac];
-    int          m_unknown1b8;
+    // The checkpoint arrow, all read and written by UpdateCPArrow 0x004310a0. Names [inferred].
+    float        m_arrowTime;                // +0x1a4 time left to fly while moving, else the phase of the bobbing
+    int          m_arrowMode;                // +0x1a8 0 in front of the camera, 1 flying to the checkpoint, 2 over it, 3 flying back
+    Vector       m_arrowVelocity;            // +0x1ac
+    int          m_arrowCheckPoint;          // +0x1b8 the checkpoint it points at
     float        m_rage;                     // +0x1bc the racer's rage level, copied by StartHUD [name inferred]
     float        m_bestLap;                  // +0x1c0 best lap this race (<0 = none yet)  (UpdateRecordLapDisplay)
     float        m_recordTimer;              // +0x1c4 "new record" banner countdown (<0 = banner down)

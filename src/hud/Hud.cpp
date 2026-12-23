@@ -41,13 +41,15 @@ static const Vector CPArrowCPOffset2(0.0f, 8.0f, 0.0f);               // 0x0056b
 
 const float CPArrowMoveSpeed = 80.0f;                                 // 0x00530744  [inferred]
 static const float CPArrowMoveRate = 1.0f / CPArrowMoveSpeed;         // 0x0056bc70  [inferred]
+const float CPArrowBobSpeed = 10.0f;                                  // 0x00530748  [inferred]
+const float CPArrowCamBobSize = 0.5f;                                 // 0x0053074c  [inferred]
+const float CPArrowCPBobSize = 0.2f;                                  // 0x00530750  [inferred]
 const float RageGaugeSpeed = 1.0f;                                    // 0x00530754  [inferred] full gauges per second
 const float HUDFadeTime = 1.0f;                                       // 0x00530758  [inferred]
 static const float HUDFadeRate = 1.0f / HUDFadeTime;                  // 0x0056bc78  [inferred]
 
-// 0x00431ef0 -- Vector::Dot's out-of-line COMDAT copy. Dot is a header inline (include/Maths.h); this .obj
-// emits the copy only once cHUD::UpdateCPArrow (0x004310a0, its lone caller here) is written. Until then the
-// row is IDENTIFIED and its golden retired (tools/retire_golden.py restore --pc 0x00431ef0 alongside it).
+// 0x00431ef0 -- Vector::Dot's out-of-line COMDAT copy. Dot is a header inline (include/Maths.h); cHUD::UpdateCPArrow
+// (0x004310a0) is its lone caller here.
 
 // A 20-byte position-icon record: cHUD::UpdateRacePosition copies one (indexed by finishing place) out of
 // the overlay-texture manager's table @g_overlayTexMgr+0x25c into the position-icon overlay's +0x30.
@@ -97,7 +99,7 @@ void cHUD::SetRecordText()
 cHUD::cHUD(sInitHUD *init)
     : cObject(9, init, 0), m_mode(7), m_stateTime(0), manager(init->manager),
       ownerRacer(0), trackedEntity(0), m_camera(0), m_arrow(0),
-      m_unknown1a4(0), m_unknown1a8(0), m_unknown1b8(0), m_rage(0),
+      m_arrowTime(0), m_arrowMode(0), m_arrowCheckPoint(0), m_rage(0),
       WeaponTimer(0), WeaponCountDownTimer(0), WeaponMode(-1), WeaponTimerCount(0), m_sound(0)
 {
     for (int i = 0; i < 17; ++i)
@@ -721,8 +723,8 @@ void cHUD::StartHUD(cLegoRacer *racer)
     m_mode = 0;
     m_stateTime = 0.0f;
     m_rage = ownerRacer->GetRage();
-    m_unknown1a4 = 0;
-    m_unknown1a8 = 0;
+    m_arrowTime = 0;
+    m_arrowMode = 0;
     if (RaceData()->m_gameMode == 5) {
         m_bestLap = gpGameData->m_bestTimes.GetBestLapTime(RaceData()->m_world, RaceData()->m_track)->time;
         m_recordTimer = -1.0f;
@@ -1601,6 +1603,253 @@ void cHUD::UpdateNetworkRaceResultsText()
     }
 }
 
+
+#include "Foyer.h"
+#include "Camera.h"
+
+// cHUD::UpdateCPArrow(float)  (OG 0x004310a0, 0xe4c bytes; PS2 0x0033b840) -- the arrow that shows the way: to the next
+// checkpoint, in the foyer (game mode 7) to its target and in a battle (3) to the opponent. It floats in front of the
+// camera and turns with the direction; near a checkpoint that lies ahead it flies there, bobs above it, and flies back.
+// OPEN residue: which operand of a few float additions is loaded first, see journal `cparrow-operand-order`.
+void cHUD::UpdateCPArrow(float dt)
+{
+    Matrix cameraMatrix;
+    Vector cameraPos;
+    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x400) {
+        cameraMatrix = *ownerRacer->m_mobile->GetRotationMat();
+        cameraPos = *ownerRacer->m_mobile->GetPosition();
+    } else {
+        cameraMatrix = *m_camera->GetRotationMat();
+        cameraPos = *m_camera->GetPosition();
+    }
+
+    Vector direction;
+    float distance;
+    int checkPoint;
+    Vector cpPos;
+    Matrix cpMatrix;
+    float radius;
+    switch (gpRaceData->m_gameMode) {
+    default: {
+        direction = trackedEntity->GetCPDir();
+        distance = trackedEntity->m_nextDistance;
+        checkPoint = trackedEntity->m_nextCheckPoint;
+        cCheckPoint *cp = gTheGameManager.m_raceMgr->m_checkPoints->m_checkPoints[checkPoint - 1];
+        cpMatrix = *cp->GetRotationMat();
+        cpPos = cp->m_polygon.centre;
+        radius = cp->m_radius;
+        break;
+    }
+    case 7: {
+        cFoyerManager *foyer = gTheGameManager.m_foyerMgr;
+        if (foyer->GetTargetPos(cpPos)) {
+            direction = cpPos;
+            direction -= *ownerRacer->m_mobile->GetPosition();
+            distance = direction.GetLength();
+            checkPoint = 1;
+            cpMatrix = *ownerRacer->m_mobile->m_physics->GetRotationMat();
+            radius = 0.0f;
+            m_arrow->m_control.SetSleepingRender(0);
+        } else {
+            m_arrow->m_control.SetSleepingRender(1);
+            return;
+        }
+        break;
+    }
+    case 3: {
+        cLegoRacer *opponent = gTheGameManager.m_battleMgr->GetOpponent(ownerRacer);
+        direction = *opponent->m_mobile->GetPosition();
+        direction -= *ownerRacer->m_mobile->GetPosition();
+        Vector unit = direction;
+        distance = unit.Normalise();
+        checkPoint = 1;
+        cpPos = *opponent->m_mobile->GetPosition();
+        cpMatrix = *opponent->m_mobile->m_physics->GetRotationMat();
+        radius = opponent->m_mobile->m_renderObject->m_model->m_radius;
+        break;
+    }
+    }
+
+    int changed = 0;
+    int mode;
+    if (gTheGameManager.m_gameMode == 4 && gTheGameManager.m_raceMgr->m_state != 2) {
+        mode = 0;
+    } else if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x400) {
+        mode = 0;
+    } else if (distance > 100.0f) {
+        mode = 0;
+    } else {
+        Vector forward;
+        cameraMatrix.GetColumn(2, forward);
+        float facing;
+        float limit;
+        if (distance < radius) {
+            limit = 0.0f;
+            Vector normal;
+            cpMatrix.GetColumn(2, normal);
+            if (normal.Dot(direction) < 0.0f) {
+                normal.x = -normal.x;
+                normal.y = -normal.y;
+                normal.z = -normal.z;
+            }
+            facing = normal.Dot(forward);
+        } else {
+            limit = 0.65f;
+            facing = forward.Dot(direction);
+        }
+        mode = facing < limit ? 0 : 2;
+    }
+    if (m_arrowCheckPoint != checkPoint) {
+        m_arrowCheckPoint = checkPoint;
+        if (m_arrowMode == 2 && mode == 2)
+            mode = 1;
+    }
+    if (m_arrowMode != mode) {
+        m_arrowMode = mode ? 1 : 3;
+        changed = 1;
+    }
+
+    int bobbing = 1;
+    float bobSize = 0.0f;
+    Vector pos;
+    Vector up;
+    Vector forward;
+    Vector side;
+    if (m_arrowMode == 0) {
+        bobSize = CPArrowCamBobSize;
+        switch (gpRaceData->m_viewportLayout) {
+        case 2:
+            pos = CPArrowCamOffsetVertical;
+            break;
+        case 1:
+            pos = CPArrowCamOffsetHorizontal;
+            break;
+        case 0:
+            pos = CPArrowCamOffsetSingle;
+            break;
+        }
+        if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x400) {
+            pos.x = cameraMatrix.Get(0, 2);
+            pos.y = 0.0f;
+            pos.z = cameraMatrix.Get(2, 2);
+            if (gpRaceData->m_mode == 1)
+                pos *= 12.0f;
+            else
+                pos *= 25.0f;
+            pos += cameraPos;
+        } else {
+            pos *= cameraMatrix;
+            pos += cameraPos;
+        }
+        if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x400)
+            up = Vector(0.0f, 1.0f, 0.0f);
+        else
+            cameraMatrix.GetColumn(1, up);
+        float along = up.Dot(direction);
+        Vector part = up;
+        part *= along;
+        forward = direction;
+        forward -= part;
+        if (forward.GetLengthSquared() > 0.001f)
+            forward.Normalise();
+        else
+            cameraMatrix.GetColumn(2, forward);
+        side.CrossProduct(up, forward);
+    } else if (m_arrowMode == 2) {
+        bobSize = CPArrowCPBobSize;
+        if (gTheGameManager.m_gameMode == 4) {
+            pos = *m_arrow->GetPosition();
+        } else {
+            pos = CPArrowCPOffset2;
+            pos *= cpMatrix;
+            pos += cpPos;
+        }
+        cameraMatrix.GetColumn(2, up);
+        up.y = 0.0f;
+        if (up.GetLengthSquared() > 0.001f)
+            up.Normalise();
+        else
+            up = Vector(0.0f, 0.0f, 1.0f);
+        forward = Vector(0.0f, -1.0f, 0.0f);
+        side = Vector(up.z, 0.0f, -up.x);
+    } else {
+        bobbing = 0;
+        Vector target = cpPos;
+        Vector end;
+        if (m_arrowMode == 1) {
+            if (gTheGameManager.m_gameMode == 4)
+                end = CPArrowCPOffset;
+            else
+                end = CPArrowCPOffset2;
+            end *= cpMatrix;
+            end += target;
+        } else {
+            switch (gpRaceData->m_viewportLayout) {
+            case 2:
+                end = CPArrowCamOffsetVertical;
+                break;
+            case 1:
+                end = CPArrowCamOffsetHorizontal;
+                break;
+            case 0:
+                end = CPArrowCamOffsetSingle;
+                break;
+            }
+            end *= cameraMatrix;
+            end += cameraPos;
+        }
+        pos = *m_arrow->GetPosition();
+        if (changed) {
+            Vector way = end;
+            way -= pos;
+            float length = way.GetLength();
+            if (length > 0.001f)
+                way.Normalise();
+            else
+                way = Vector(0.0f, 0.0f, 0.0f);
+            m_arrowVelocity = way;
+            m_arrowVelocity *= CPArrowMoveSpeed;
+            m_arrowTime = length * CPArrowMoveRate;
+        }
+        Vector step = m_arrowVelocity;
+        step *= dt;
+        pos += step;
+        m_arrowTime -= dt;
+        if (m_arrowTime <= 0.0f) {
+            m_arrowMode = m_arrowMode == 1 ? 2 : 0;
+            m_arrowTime = 0.0f;
+        }
+        up = Vector(0.0f, 1.0f, 0.0f);
+        forward = target;
+        forward -= *m_arrow->GetPosition();
+        forward.y = 0.0f;
+        if (forward.GetLengthSquared() > 0.001f)
+            forward.Normalise();
+        else
+            forward = Vector(0.0f, 0.0f, 1.0f);
+        side = Vector(forward.z, 0.0f, -forward.x);
+    }
+
+    Matrix matrix;
+    matrix.SetColumn(0, side);
+    matrix.SetColumn(1, up);
+    matrix.SetColumn(2, forward);
+    Quaternion orientation;
+    orientation = matrix;
+    Quaternion old = *m_arrow->GetQuaternion();
+    orientation.LinearInterpolatation(old, orientation, 0.9f);
+    if (bobbing) {
+        m_arrowTime += dt * CPArrowBobSpeed;
+        Vector offset(0.0f, 0.0f, (float)sin(m_arrowTime) * bobSize);
+        Matrix rotation;
+        rotation = orientation;
+        offset *= rotation;
+        pos += offset;
+    }
+    m_arrow->SetPosition(pos);
+    m_arrow->SetOrientation(orientation);
+    m_arrow->m_cameraRelative = m_arrowMode == 0;
+}
 
 // cHUD::UpdateRageGauge(float)  (OG 0x00431f10, 0x2d3 bytes; PS2 0x0033c920) -- move the shown rage towards the
 // racer's, then draw it as five blocks: full ones, empty ones, and one split between the two textures.
