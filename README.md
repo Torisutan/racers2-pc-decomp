@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **85.6 %** of game code bytes `##########################....`  
+Byte-identical: **85.9 %** of game code bytes `##########################....`  
 Byte-identical: **97.4 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,292 (97.4 %) | 862,165 (85.6 %) |
-| Reimplemented, accepted near-match | 36 | 37,545 |
-| Written, not yet byte-identical | 66 | 75,264 |
+| Byte-identical with the original | 6,294 (97.4 %) | 864,745 (85.9 %) |
+| Reimplemented, accepted near-match | 35 | 35,707 |
+| Written, not yet byte-identical | 65 | 74,522 |
 | Not yet written | 69 | 31,953 |
 | **Game code total** | **6,463** | **1,006,927** |
 
@@ -100,7 +100,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/collision/CollisionSFXHolder.cpp` | 14/14 | 100.0 % |
 | `src/collision/ScAABBtree.cpp` | 9/9 | 100.0 % |
 | `src/collision/ScAABBtreeAABBoxIntersection.cpp` | 14/15 | 74.3 % |
-| `src/collision/ScAABBtreeRayIntersection.cpp` | 5/6 | 59.3 % |
+| `src/collision/ScAABBtreeRayIntersection.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScHierarchy.cpp` | 8/8 | 100.0 % |
 | `src/collision/ScInterface.cpp` | 14/14 | 100.0 % |
 | `src/collision/ScInterfaceImplementation.cpp` | 17/17 | 100.0 % |
@@ -243,7 +243,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 51/52 | 93.0 % |
 | `src/racer/LegoRacer.cpp` | 50/52 | 63.6 % |
-| `src/rain/Rain.cpp` | 16/20 | 52.0 % |
+| `src/rain/Rain.cpp` | 17/20 | 71.8 % |
 | `src/random/Random.cpp` | 6/6 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 7/8 | 54.7 % |
 | `src/render/AVIVideoFile.cpp` | 4/4 | 100.0 % |
