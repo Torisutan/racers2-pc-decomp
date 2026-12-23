@@ -35,6 +35,7 @@ struct cGoldenBrickAwards {
     // list names it. Sibling AwardAllHidden is 0x00410c80; the oracle also has an unassigned AwardAll.
     void AwardAllRace();                                   // FUN_00410c40  (cheat helper)
     void AwardAllHidden();                                 // FUN_00410c80  (cheat helper, inlined on PS2)
+    void AwardAll();   // LR2.MAP AwardAll__18cGoldenBrickAwardsFv; unused, return type [inferred]
 };
 
 // ---- cCarUpgradeAwards (Story Control.cpp) : per-upgrade 5-bit blocks in one packed int ----
@@ -220,6 +221,8 @@ public:
     void SaveStoryData();                        // 0x00411740  PS2 0x34d260
     int  SetLoadedStoryData(sStoryData* src);    // 0x00411700  PS2 0x34d060
     void SetNewUnlockedTracks();                 // 0x00411520  PS2 SetNewUnlockedTracks__13cStoryManagerFv
+    void ResetStoryData();   // LR2.MAP ResetStoryData__13cStoryManagerFv; unused, return type [inferred]
+    int NewStoryWorldAvailable(int world);   // LR2.MAP NewStoryWorldAvailable__13cStoryManagerFi; unused, return type [inferred]
 };
 
 // The story-manager singleton @0x00554484 -- the object the award setters above call into.

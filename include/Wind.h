@@ -23,6 +23,7 @@ struct cEffectWind {
     cEffectWind();   // 0x0047b230 (PS2 __ct__11cEffectWind)
     Vector &GetGust(float amount);   // 0x0047b400 (thiscall, ret 4; PS2 GetGust__11cEffectWindFf 0x2cff90)
     void Update();   // 0x0047b260 (thiscall)
+    void SetWindSwirl(float swirl);   // LR2.MAP SetWindSwirl__11cEffectWindFf; unused, return type [inferred]
 };
 
 #endif // WIND_H

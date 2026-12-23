@@ -11481,6 +11481,7 @@
 [4994128, "src/fonts/Fonts.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T19:33:02", null]
 [4994144, "src/fonts/Fonts.cpp", "sp5", null, null, 0.3, 0.9, "FLOOR-NEAR-REJECT", "task.py", "2026-12-16T20:30:59", null]
 [4994144, "src/fonts/Fonts.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T05:22:06", null]
+[4994368, "src/fonts/Fonts.cpp", "sp5", null, null, 62.2, 96.5, "REQUEUE", "match_function_2", "2026-12-23T06:16:52", "First body. 708 vs 709 insns; retail calls cBitmap::cBitmap for the second bitmap, ours expands it (inline share 129, must be <= 101)"]
 [4996528, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/fonts/Fonts.cpp:12 char *base = (char *)this;"]
 [4996528, "src/fonts/Fonts.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T13:56:28", null]
 [4996528, "src/fonts/Fonts.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T13:56:45", null]

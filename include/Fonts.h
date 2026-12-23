@@ -35,12 +35,16 @@ struct cFont {
     // from those readers. Nothing in the tree holds a cFont by value or in an array, so sizing it changes
     // no allocation.
     int   slot;           // +0x00  per-instance; DuplicateFont overwrites it with `mode` after the copy
-    int   _pad04[4];      // +0x04
+    // The next four are written by Load alone; names [inferred].
+    int   m_bitsPerPixel; // +0x04  of the font bitmap
+    int   m_numGlyphs;    // +0x08
+    int   m_unknown0c;    // +0x0c  Load stores 0
+    int   m_textureSize;  // +0x10  edge length of a texture page
     float scaleX;         // +0x14  multiplies every advance (GetCharacter, GetCharacterWidth)
     float scaleY;         // +0x18  multiplies the glyph height (GetCharacter); cTextString::GetStringHeight
-    float f1c;            // +0x1c
+    float maxCharWidth;   // +0x1c  width of the widest character (Load); no other user
     float charHeight;     // +0x20  unscaled line height (cTextString::GetStringHeight = charHeight*scaleY*scale)
-    float f24;            // +0x24
+    float digitWidth;     // +0x24  width of the widest digit (Load)
     float spaceWidth;     // +0x28  advance of a literal space (GetCharacterWidth)
     float baseline;       // +0x2c  added to every glyph advance (GetCharacter)
     sFontGlyph glyphs[256];       // +0x30
@@ -53,15 +57,18 @@ struct cFont {
     // 0x004c3e30 (PS2 GetCharacterWidth__5cFontFPUsRiRf) -- advance width of the next character.
     int GetCharacterWidth(unsigned short *text, int &len, float &outWidth);
 
-    // Both declared-only (reloc-masked); the owner TU Fonts.cpp defines them. Signatures are the oracle's:
-    // PS2 Load__5cFontFiPcPUcii and DuplicateFont__5cFontFiR5cFont.
-    void Load(int slot, char *name, unsigned char *data, int a, int b);  // 0x004c3540
+    // Signatures are the oracle's: PS2 Load__5cFontFiPcPUcii and DuplicateFont__5cFontFiR5cFont.
+    // Load returns 0 when a texture page cannot be created, else 1.
+    int  Load(int fontSlot, char *name, unsigned char *charOrder, int charWidth, int ignoreCase);  // 0x004c3540
     void DuplicateFont(int mode, cFont &src);                            // 0x004c3ed0
 
     // Inline constructors, so LR2.MAP has no symbol for them: cLegoFontManager::LoadFonts null-tests the new block
     // and calls Load / DuplicateFont on it, on both platforms; `new cFont` in cTimeBar::cTimeBar 0x004e7528 only
     // calls Load.
-    cFont(int slot, char *name, unsigned char *data, int a, int b) { Load(slot, name, data, a, b); }
+    cFont(int fontSlot, char *name, unsigned char *charOrder, int charWidth, int ignoreCase)
+    {
+        Load(fontSlot, name, charOrder, charWidth, ignoreCase);
+    }
     cFont(int mode, cFont &src) { DuplicateFont(mode, src); }
 
     // [inferred] names. LoadFonts reads the size twice and copies both metrics through the FPU, as inlined float

@@ -841,7 +841,7 @@ void cTextString::Render(cTextureBlends &blends)
     sPoint cursor = props.position;
     float lineHeight = font->charHeight * font->scaleY;
     float spaceWidth = font->spaceWidth * font->scaleX;
-    float digitWidth = (font->f24 + font->baseline) * font->scaleX;
+    float digitWidth = (font->digitWidth + font->baseline) * font->scaleX;
     cBGRA colour = props.colour;
     unsigned short *p = text;
     int index = 0;
@@ -1058,7 +1058,7 @@ float cTextString::CalcStringWidth()
         } else if (*p == 0x20) {
             charW = props.font->spaceWidth * props.font->scaleX;
         } else if ((props.styleFlags & 4) && *p >= 0x30 && *p <= 0x39) {
-            charW = (props.font->baseline + props.font->f24) * props.font->scaleX;
+            charW = (props.font->baseline + props.font->digitWidth) * props.font->scaleX;
         } else {
             props.font->GetCharacterWidth(p, len, charW);
         }

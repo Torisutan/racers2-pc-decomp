@@ -97,6 +97,7 @@ struct cWalkerSkeleton : cSkeleton {
     int            m_footstepFx;    // +0x2fc  non-zero: footstep emitters fire
     struct cObject *_unk300;        // +0x300  PreventCollisionImpulse: the object standing under or against the walker
     sWalkerFootsteps m_footsteps;   // +0x304..+0x39b
+    void SteerWalkerSkeleton(Quaternion &rotation);   // LR2.MAP SteerWalkerSkeleton__15cWalkerSkeletonFR10Quaternion; unused, return type [inferred]
 };
 
 inline sWalkerSeed::sWalkerSeed(cWalkerSkeleton *w)
