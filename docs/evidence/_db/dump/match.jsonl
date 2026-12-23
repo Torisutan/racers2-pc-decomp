@@ -6349,6 +6349,7 @@
 [4596928, "src/builder/BuilderCommon.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T06:15:05", null]
 [4597376, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/builder/BuilderCommon.cpp:278 int v = *(int *)(((char *)g_secondaryManager) + 0x74);"]
 [4597376, "src/builder/BuilderCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T16:59:28", null]
+[4597472, "src/builder/BuilderCommon.cpp", "sp5", null, null, 99.7, 100.0, "NEAR-OK", "accept_near", "2026-12-23T13:27:31", "NEAR-OK policy 27.11.2026: skel 99.7 regnorm 99.7 cf 100.0 changed 2/593 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 2, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
 [4599904, "src/builder/BuilderCommon.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/builder/BuilderCommon.cpp:386 cScrollingMenu::DoMoveLeft", "2026-11-27T09:05:49", null]
 [4599904, "src/builder/BuilderCommon.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T12:54:09", null]
 [4600000, "src/builder/BuilderCommon.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/builder/BuilderCommon.cpp:398 cScrollingMenu::DoMoveRight", "2026-11-27T09:05:49", null]

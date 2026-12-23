@@ -1528,3 +1528,196 @@ void cScrollingMenu::Destroy()
     cMemorySystem *memory = cMemorySystem::GetMemorySys();
     memory->FreeMemory(m_itemPool);
 }
+
+#include "CarBuilderManager.h"   // cCarBuilderManager::GetStoredWheelModel
+#include "WheelData.h"
+#include "String24.h"
+#include <stdio.h>               // sprintf
+
+// cScrollingMenu::SetTierIconPositions(int, sMenuItemInternal *, float, float)  (OG 0x004626e0, 0x97a bytes; PS2
+// 0x00275800) -- lay out one tier's icons around `item`, moved by the offsets: a picture, a model (a chassis with its four
+// wheels) or a whole car, each with its number under it. It takes them from the icon pools in order.
+// NEAR-OK 99.7: one commuted addition (wheelPosition.x + position.x).
+void cScrollingMenu::SetTierIconPositions(int tier, sMenuItemInternal *item, float xOffset, float yOffset)
+{
+    int column = m_tiers[tier].curCol;
+    float y = yOffset + ICON_Y_POSITION;
+    float x = xOffset + 0.5f;
+    float startX = x;
+    sMenuItemInternal *first = item;
+    float spacing = gBuilderConst_5326a4 + gBuilderConst_5326b0;
+    int left = 0;
+    int done = 0;
+    do {
+        // Only what is on the screen, or just off it.
+        if (x > g_negpt1_52f2f4 && x < 1.1f) {
+            // The icon in the middle is drawn larger; it grows over the last 0.03 on either side.
+            float size = gBuilderConst_5326a4;
+            if (x >= 0.5f - g_pt03_5326ac && x <= 0.5f + g_pt03_5326ac) {
+                size = (ENLARGED_ICON_SIZE - gBuilderConst_5326a4) * ((g_pt03_5326ac - PointAbs(x - 0.5f)) * gBuilderRecip_570c7c)
+                    + gBuilderConst_5326a4;
+            }
+            if (item->f34 == 0) {
+                cOverlay *icon = m_tierIcons[m_numTierIcons++];
+                icon->SetPosition(sPoint(x, y));
+                icon->SetTexturePage(item->texPage);
+                icon->SetSize(sPoint(size, size * ASPECT_RATIO));
+                icon->SetVisibility(1);
+            } else if (item->f34 == 1) {
+                cGeneralStatic *object = (cGeneralStatic *)m_poolA[m_numIcons++];
+                object->m_renderObject->m_model = item->model;
+                Vector position = IconObjectCentrePos;
+                position.z -= (x - 0.5f) * gBuilderConst_532698;
+                position.y -= yOffset * gBuilderConst_532698;
+                Vector direction = position;
+                direction -= *m_camera->GetPosition();
+                // Moved along the line of sight, so it looks as large as the picture icons.
+                float scale = (1.0f - (1.0f - 1.0f / gBuilderConst_53269c) * (size - gBuilderConst_5326a4) * gBuilderRecip_570cc0);
+                scale *= item->scale;
+                scale -= 1.0f;
+                Vector move = direction;
+                move *= scale;
+                position += move;
+                position += item->spinAngle;
+                object->SetPosition(position);
+                Quaternion rotation;
+                CalculateRotationQuat(rotation, item->f50);
+                object->SetOrientation(rotation);
+                object->m_control.SetSleepingRender(0);
+                if (item->f48 != -1) {
+                    sWheelData *wheel = &WheelData[item->f48];
+                    cCarBuilderManager *builder = gTheGameManager.m_secondaryMgr->m_carBuilder;
+                    cModel *model = builder->GetStoredWheelModel(wheel->m_kind);
+                    if (model != 0) {
+                        Quaternion turned(Vector(0.0f, 1.0f, 0.0f), 0.0f);
+                        turned *= rotation;
+                        for (int i = 0; i < 4; i++) {
+                            cGeneralStatic *wheelObject = (cGeneralStatic *)m_poolA[m_numIcons++];
+                            wheelObject->m_renderObject->m_model = model;
+                            Vector wheelPosition;
+                            if (wheel->m_kind >= 2 && wheel->m_kind <= 8) {
+                                switch (i) {
+                                case 0:
+                                    wheelPosition.x = wheel->m_offset.x + wheel->m_spread.x;
+                                    wheelPosition.z = wheel->m_offset.z + wheel->m_spread.z;
+                                    break;
+                                default:
+                                    wheelPosition.x = wheel->m_offset.x - wheel->m_spread.x;
+                                    wheelPosition.z = wheel->m_offset.z + wheel->m_spread.z;
+                                    break;
+                                case 2:
+                                    wheelPosition.x = wheel->m_offset.x + wheel->m_spread.x;
+                                    wheelPosition.z = wheel->m_offset.z - wheel->m_spread.z;
+                                    break;
+                                case 3:
+                                    wheelPosition.x = wheel->m_offset.x - wheel->m_spread.x;
+                                    wheelPosition.z = wheel->m_offset.z - wheel->m_spread.z;
+                                    break;
+                                }
+                            } else {
+                                switch (i) {
+                                default:
+                                    wheelPosition.x = wheel->m_offset.x - wheel->m_spread.x;
+                                    wheelPosition.z = wheel->m_offset.z + wheel->m_spread.z;
+                                    break;
+                                case 1:
+                                    wheelPosition.x = wheel->m_offset.x + wheel->m_spread.x;
+                                    wheelPosition.z = wheel->m_offset.z + wheel->m_spread.z;
+                                    break;
+                                case 2:
+                                    wheelPosition.x = wheel->m_offset.x - wheel->m_spread.x;
+                                    wheelPosition.z = wheel->m_offset.z - wheel->m_spread.z;
+                                    break;
+                                case 3:
+                                    wheelPosition.x = wheel->m_offset.x + wheel->m_spread.x;
+                                    wheelPosition.z = wheel->m_offset.z - wheel->m_spread.z;
+                                    break;
+                                }
+                            }
+                            wheelPosition.y = wheel->m_offset.y;
+                            Matrix matrix;
+                            matrix = rotation;
+                            wheelPosition *= matrix;
+                            wheelPosition += position;
+                            wheelObject->SetPosition(wheelPosition);
+                            if (i & 1)
+                                wheelObject->SetOrientation(rotation);
+                            else
+                                wheelObject->SetOrientation(turned);
+                            if (wheel->m_kind <= 8)
+                                wheelObject->m_control.SetSleepingRender(0);
+                            else
+                                wheelObject->m_control.SetSleepingRender(1);
+                        }
+                    }
+                }
+            } else if (item->f34 == 2) {
+                cCarDisplay *display = m_poolB[m_numCarDisplays++];
+                Vector position = IconObjectCentrePos;
+                position.z -= (x - 0.5f) * gBuilderConst_532698;
+                position.y -= yOffset * gBuilderConst_532698;
+                Vector direction = position;
+                direction -= *m_camera->GetPosition();
+                Vector carOffset;
+                FindCarDisplayOffset(item->car, carOffset);
+                // Moved along the line of sight, so it looks as large as the picture icons.
+                float scale = (1.0f - (1.0f - 1.0f / gBuilderConst_53269c) * (size - gBuilderConst_5326a4) * gBuilderRecip_570cc0);
+                scale *= 8.0f;
+                scale *= item->scale;
+                scale -= 1.0f;
+                Vector move = direction;
+                move *= scale;
+                position += move;
+                position += carOffset;
+                position += item->spinAngle;
+                Quaternion rotation;
+                CalculateRotationQuat(rotation, item->f50);
+                display->SetNewCar(item->car, position, rotation, 0);
+            }
+            if (item->colIds[column] >= 0) {
+                if (m_poolC[m_numTexts] == 0) {
+                    sTextStringProps props;
+                    props.font = gTheGameManager.m_fontMgr->m_fonts[1];
+                    props.layer = 3;
+                    m_poolC[m_numTexts] = gOverlayManager.GetTextString(props, -1);
+                }
+                cTextString *text = m_poolC[m_numTexts++];
+                String24 number;
+                sprintf(number.d, "%d", item->colIds[column]);
+                text->SetScale(0.7f);
+                text->SetPosition(sPoint(x, y - 0.04f), -1);
+                text->SetText((unsigned char *)number.d, 9, 0.0f);
+            }
+        }
+        // The next enabled item: to the right first, then from the first item to the left.
+        int found = 0;
+        do {
+            if (x > 1.1f - spacing || (left == 0 && item == 0)) {
+                left = 1;
+                item = first;
+                x = startX;
+            }
+            if (item == 0 && left != 0) {
+                done = 1;
+                break;
+            }
+            if (left != 0) {
+                item = item->prev[column];
+                x -= spacing;
+            } else {
+                item = item->next[column];
+                x += spacing;
+            }
+            while (item != 0 && !item->IsEnabled(column)) {
+                if (left != 0)
+                    item = item->prev[column];
+                else
+                    item = item->next[column];
+            }
+            if (item != 0 && item->IsEnabled(column))
+                found = 1;
+        } while (found == 0);
+        if (x < g_negpt1_52f2f4)
+            done = 1;
+    } while (done == 0);
+}

@@ -99,6 +99,8 @@ struct cStaticOverlayManager {
 // rodata names (candidates from LR2.MAP: cScrollingMenu::LEFT_RIGHT_TIME etc.). Kept as externs so MSVC keeps the
 // runtime FADD instead of folding, matching the OG's FLD/FADD.
 extern float g_pt4_5326c4;                   // 0x005326c4  (= 0.4f; time of MoveUp / MoveDown)
+extern float gBuilderConst_532698;           // 0x00532698  (= 13.5f; SetTierIconPositions: screen to world)
+extern float gBuilderConst_53269c;           // 0x0053269c  (= 1.5f; ditto, how much larger the middle icon is)
 extern float gBuilderConst_5326b4;           // 0x005326b4  (= 0.025f; DoMoveUp / DoMoveDown)
 extern float gBuilderConst_5326b8;           // 0x005326b8  (= 1.333333f; ditto)
 // The icon-object camera FOV SetUpCamera copies from memory (`fld [0x5326a0]`), this compiland's .rdata.
@@ -127,6 +129,15 @@ struct sMenuItemInternal {
     int      f50;                // +0x50  (descriptor +0x28)
     Vector   spinAngle;          // +0x54  (x, y = descriptor yOffset, z); AddItem builds it as a Vector temp
     int      colIds[5];          // +0x60  (descriptor +0x30)
+
+    // [inferred] name. PS2 SetTierIconPositions makes the 0/1 answer first and tests it afterwards, both times
+    // (0x002763f0, 0x00276410).
+    int IsEnabled(int column) const
+    {
+        if (enableMask & (1 << column))
+            return 1;
+        return 0;
+    }
 };
 // The caller-supplied out record for cScrollingMenu::GetCurrentSelection (0x00461b10): 0x1c bytes,
 // seven ints. DEFINED 2026-08-01 (was forward-declared only, which forced every caller needing a
@@ -295,7 +306,7 @@ struct cScrollingMenu {
     void DoMoveRight();                      // 0x004630c0
     void DoMoveUp();                         // 0x00463120
     void DoMoveDown();                       // 0x00463200
-    // SetTierIconPositions — big same-TU FP callee (0x004626e0); declared-only.
+    // Lay out one tier's icons around `item`.
     void SetTierIconPositions(int tier, sMenuItemInternal* item, float f1, float f2); // 0x004626e0
     void SetDefaultSelection(int tier, int id, int col); // 0x00461b80
     // 0x005326b8 -- ATTESTED as a STATIC MEMBER by LR2.MAP: ASPECT_RATIO__14cScrollingMenu
