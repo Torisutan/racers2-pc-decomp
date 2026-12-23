@@ -4,6 +4,7 @@
 // Debug Handling.cpp: the fatal-error printf.
 void Fatal(const char *fmt, ...);   // 0x004ab2a0
 void MyPrintf(const char *fmt, ...);   // 0x004ab3b0
+void ShowFatalMessageBox(const char *msg);   // 0x004e7b50 [inferred name]
 
 // LR2.MAP gDebugFilename (object,global, Debug Handling.cpp .data, 256 B) -- the log file name.
 extern char gDebugFilename[256];   // 0x00549cb4

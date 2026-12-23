@@ -11,7 +11,7 @@
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
 #include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
-#include "PoolConstants.h"   // this TU's pooled floats (g_pt5_53456c, g_10_534570, g_pt01_534564)
+#include "PoolConstants.h"   // this TU's pooled floats (g_pt5_53456c, g_pt01_534564)
 #include "BonusGamesCommon.h"   // TimeGateValues + the intro-script name strings
 
 // Every bonus game manager is built from the same spawn record.

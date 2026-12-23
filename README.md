@@ -28,8 +28,8 @@ Byte-identical: **84.3 %** of game functions `#########################.....`
 | Stage | Functions | Code bytes |
 |---|---:|---:|
 | Byte-identical with the original | 6,080 (84.3 %) | 736,879 (69.7 %) |
-| Reimplemented, accepted near-match | 89 | 81,307 |
-| Written, not yet byte-identical | 107 | 126,996 |
+| Reimplemented, accepted near-match | 90 | 83,831 |
+| Written, not yet byte-identical | 106 | 124,472 |
 | Not yet written | 939 | 111,444 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 1
-- PS2 functions paired with their PC counterpart: 3,431
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 

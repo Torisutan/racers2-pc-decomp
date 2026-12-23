@@ -1293,6 +1293,193 @@ void cTerrain2::CreateLayerAlphaTempInf(unsigned char **weights)
     }
 }
 
+#include "DebugHandling.h"
+// cTerrain2::CreateGridInfo(unsigned char**)  (OG 0x004c95b0, 0x9dc; PS2 0x00308020) -- split the height map into grids: the
+// box, the four layers and the points of each, the points with their layer weights packed in. The list that sorts grids with
+// the same layers next to each other saves the renderer texture changes. PC only: "terrain layers.tga", a picture of the
+// number of layers in each grid (red from five on, where layers get lost), made on top of alpha1.tga.
+void cTerrain2::CreateGridInfo(unsigned char **weights)
+{
+    int tooMany = 0;
+    sGridInfo *grids = new sGridInfo[m_numGrids];
+    m_grids = grids;
+    int sizeX = m_dimX - 1;
+    int sizeZ = m_dimZ - 1;
+    int stepX = sizeX / m_gridRows;
+    int stepZ = sizeZ / m_gridCols;
+    int index = 0;
+
+    cTGABitmap bitmap;
+    char alphaName[512];
+    strcpy(alphaName, dataDir.path);
+    strcat(alphaName, "\\alpha1.tga");
+    bitmap.LoadFile(alphaName, 1);
+    unsigned int c;
+    for (c = 0; c <= 4; c++)
+        ((cBGRA *)bitmap.GetPalette())[c] = cBGRA(c * 30, c * 30, c * 30, 255);
+    for (; c < 16; c++)
+        ((cBGRA *)bitmap.GetPalette())[c] = cBGRA(0, 0, c * 30, 255);
+
+    m_gridSpanX = stepX + 1;
+    m_gridSpanZ = stepZ + 1;
+    int x, z;
+    for (x = 0; x < sizeX; x += stepX) {
+        for (z = 0; z < sizeZ; z += stepZ) {
+            grids[index].originX = x;
+            grids[index].originZ = z;
+            grids[index].kind = 7;
+            index++;
+        }
+    }
+
+    unsigned int g;
+    sGridInfo *grid = m_grids;
+    for (g = 0; g < m_numGrids; g++, grid++) {
+        unsigned short high = 0;
+        unsigned short low = 0xffff;
+        for (x = grid->originX; x < grid->originX + m_gridSpanX; x++) {
+            for (z = grid->originZ; z < grid->originZ + m_gridSpanZ; z++) {
+                sHMapPoint &point = m_heightMap[z * m_dimX + x];
+                if (point.height > high)
+                    high = point.height;
+                if (point.height < low)
+                    low = point.height;
+                if (x != grid->originX && z != grid->originZ && point.topFlag)
+                    grid->kind = m_holeMipShift;
+            }
+        }
+        GetVertexPos(grid->originX, grid->originZ, low, grid->corners[0]);
+        GetVertexPos(grid->originX, grid->originZ, high, grid->corners[1]);
+        GetVertexPos(grid->originX + stepX, grid->originZ, low, grid->corners[2]);
+        GetVertexPos(grid->originX + stepX, grid->originZ, high, grid->corners[3]);
+        GetVertexPos(grid->originX, grid->originZ + stepZ, low, grid->corners[4]);
+        GetVertexPos(grid->originX, grid->originZ + stepZ, high, grid->corners[5]);
+        GetVertexPos(grid->originX + stepX, grid->originZ + stepZ, low, grid->corners[6]);
+        GetVertexPos(grid->originX + stepX, grid->originZ + stepZ, high, grid->corners[7]);
+        GetVertexPos(grid->originX + m_gridSpanX / 2, grid->originZ + m_gridSpanZ / 2, (high + low) / 2, grid->centre);
+    }
+
+    grid = m_grids;
+    int gridPoints = (stepX + 1) * (stepZ + 1);
+    cMemorySystem *memory = cMemorySystem::GetMemorySys();
+    sHMapPoint *points = (sHMapPoint *)memory->GetMemoryHigh(gridPoints * m_numGrids * sizeof(sHMapPoint), "Mip0 sHMapPoint Data");
+    m_buf4ae4 = points;
+    int total = 0;
+    int offset = 0;
+    for (g = 0; g < m_numGrids; g++, offset += gridPoints, grid++) {
+        int used[16];
+        unsigned int k;
+        int i;
+        for (k = 0; k < 16; k++)
+            used[k] = 0;
+        for (x = grid->originX; x < grid->originX + m_gridSpanX; x++) {
+            for (z = grid->originZ; z < grid->originZ + m_gridSpanZ; z++) {
+                for (i = 0; i < m_numTextures; i++) {
+                    if (weights[i][z * m_dimX + x] > 1)
+                        used[i] = 1;
+                }
+            }
+        }
+        for (k = 0; k < 4; k++)
+            grid->terrainLayers[k] = -1;
+        int numLayers = 0;
+        for (i = 0; i < m_numTextures; i++) {
+            if (used[i]) {
+                if (numLayers >= 4)
+                    tooMany++;
+                else
+                    grid->terrainLayers[numLayers] = i;
+                numLayers++;
+            }
+        }
+        if (numLayers > 4) {
+            MyPrintf("Too many layers in grid box %d:", g);
+            for (i = 0; i < m_numTextures; i++) {
+                if (used[i])
+                    MyPrintf("\tlayer %d", i);
+            }
+        }
+        FillGridPixels(bitmap, g, numLayers);
+        total += numLayers;
+        grid->mip[0].points = (int)&points[offset];
+        grid->mip[0].width = m_gridSpanX;
+        grid->mip[0].height = m_gridSpanZ;
+        sHMapPoint *point = (sHMapPoint *)grid->mip[0].points;
+        for (z = grid->originZ; z < grid->originZ + m_gridSpanZ; z++) {
+            for (x = grid->originX; x < grid->originX + m_gridSpanX; x++) {
+                *point = m_heightMap[z * m_dimX + x];
+                for (i = 0; i < 4; i++) {
+                    int layer = grid->terrainLayers[i];
+                    if (layer == -1)
+                        break;
+                    unsigned char *weight = &weights[layer][z * m_dimX + x];
+                    switch (i) {
+                    case 0: point->weight0 = *weight; break;
+                    case 1: point->weight1 = *weight; break;
+                    case 2: point->weight2 = *weight; break;
+                    case 3: point->weight3 = *weight; break;
+                    }
+                }
+                point++;
+            }
+        }
+    }
+
+    char layersName[512];
+    strcpy(layersName, dataDir.path);
+    strcat(layersName, "\\terrain layers.tga");
+    bitmap.SaveFile(layersName);
+    if (tooMany > 0)
+        ShowFatalMessageBox("Too many layers in a grid");
+    bitmap.ReleaseBitmap();
+
+    grid = m_grids;
+    memory = cMemorySystem::GetMemorySys();
+    m_gridList = (sGridInfo **)memory->GetMemoryHigh(m_numGrids * sizeof(sGridInfo *), "Texture ordering for terrain");
+    m_gridList[0] = grid;
+    unsigned int i, j, k;
+    for (i = 0; i < m_numGrids; i++)
+        m_gridList[i] = &m_grids[i];
+    for (i = 0; i < m_numGrids - 1; i++) {
+        sGridInfo *current = m_gridList[i];
+        for (j = i + 1; j < m_numGrids; j++) {
+            sGridInfo *candidate = m_gridList[j];
+            for (k = 0; k < 4; k++) {
+                if (current->terrainLayers[k] != candidate->terrainLayers[k])
+                    break;
+            }
+            if (k == 4)
+                break;
+        }
+        if (j < m_numGrids && j != i + 1) {
+            sGridInfo *other = m_gridList[i + 1];
+            m_gridList[i + 1] = m_gridList[j];
+            m_gridList[j] = other;
+        }
+    }
+    grid = m_gridList[0];
+    grid->sameLayers = 0;
+    for (k = 0; k < 4; k++) {
+        if (grid->terrainLayers[k] == -1)
+            break;
+    }
+    grid->numLayers = k;
+    for (i = 1; i < m_numGrids; i++) {
+        sGridInfo *previous = m_gridList[i - 1];
+        sGridInfo *next = m_gridList[i];
+        for (k = 0; k < 4; k++) {
+            if (previous->terrainLayers[k] != next->terrainLayers[k])
+                break;
+        }
+        next->sameLayers = k == 4 ? -1 : 0;
+        for (k = 0; k < 4; k++) {
+            if (next->terrainLayers[k] == -1)
+                break;
+        }
+        next->numLayers = k;
+    }
+}
+
 #include "FloatToInt.h"
 
 static inline float TerrainAbs(float value)

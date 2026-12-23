@@ -26,7 +26,6 @@ extern const float g_10000_535458;   // 0x00535458 (= 10000.0f; PS2 role cModel:
 extern float g_neg1100_52f4a4;   // 0x0052f4a4 (= -1100.0f)
 extern float g_pt5_5343d8;   // 0x005343d8 (= 0.5f)
 extern float g_pt5_53456c;   // 0x0053456c (= 0.5f)
-extern float g_10_534570;   // 0x00534570 (= 10.0f)
 extern const float g_pt01_534564;   // 0x00534564 (= 0.01f)
 extern float g_1_530b98;   // 0x00530b98 (= 1.0f)
 extern float g_3pt14159274_530b84;   // 0x00530b84 (= 3.14159274f)

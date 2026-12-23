@@ -10,10 +10,11 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 extern void  operator delete(void *p);   // 0x004a41b0
 #include "Object.h"   // cObject::RenderDirectly(void*) -- vtable slot 13 at +0x34
 #include "Renderer.h"
+#include "ScratchName.h"
 
 // sInitWaterCourse::sInitWaterCourse()  (OG 0x00500290, 0x24c bytes; PS2 0x003457e0) -- eight points in a straight line along x.
 sInitWaterCourse::sInitWaterCourse()
-    : sInitCObject(0, String24("NoName"), String24("")), m_position(0.0f, 0.0f, 0.0f)
+    : sInitCObject(0, String24("NoName"), String24(DAT_553888)), m_position(0.0f, 0.0f, 0.0f)
 {
     count = 8;
     Vector pos(-15.0f, 0.0f, 0.0f);
@@ -30,12 +31,12 @@ sInitWaterCourse::sInitWaterCourse()
     m_material.props.m_unknown40 = 10.0f;
     m_material.props.m_unknown44 = 0.0f;
     m_material.props.m_blendMode = 0;
-    m_textureName.name[0] = 0;
     m_scrollSpeed[0] = 1.0f;
     m_scrollSpeed[1] = 1.0f;
     m_waveSize = 1.0f;
     m_textureWave = 1.0f;
     m_unknown1a8 = 0;
+    m_textureName.name[0] = 0;
     m_secondaryTexture.name[0] = 0;
     m_gridDetail = 1;
     m_reverse = 0;

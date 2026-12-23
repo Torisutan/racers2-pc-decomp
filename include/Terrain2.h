@@ -88,10 +88,13 @@ struct sMapGrid {
 struct sGridCorner {
     float x, y, z;
     float _unk0c;
+    // [inferred] CreateGridInfo hands each corner to GetVertexPos as its Vector & (0x004c98a9), yet `new sGridInfo[]` runs no
+    // constructor loop over the corners (0x004c95cf): they are no Vectors by type.
+    operator Vector &() { return *(Vector *)this; }
 };
 struct sGridInfo {
     sGridInfo() {}
-    char pad0[0xc];
+    Vector centre;                // +0x00 the grid's middle at its middle height (CreateGridInfo 0x004c99b6) [inferred name]
     short originX, originZ;
     sGridCorner corners[8];       // +0x10..+0x8f; [0] is the low corner, [7] the high one [inferred]
     sMapGrid mip[4];              // +0x90 mip levels 0..3 (level n+1 built from level n by CreateMipLevels)
@@ -99,9 +102,11 @@ struct sGridInfo {
     signed char terrainLayers[4]; // +0x118 indices into cTerrain2's surface map, -1 terminates
     signed char mipLevel;         // +0x11c mip level the renderer draws the grid at, -1 = not drawn (0x004ea589) [inferred]
     char pad11d;
-    unsigned char flag11e : 1;    // +0x11e bit 0 [unread here]
-    unsigned char kind : 7;       // +0x11e bits 1-7: 7 = never occluded (InvisibleGridCheck 0x004d4ec0) [name inferred]
-    char pad11f;
+    // Signed: PS2 CreateGridInfo 0x003088dc stores -1 into bit 0 with a sign extension to char first, and only then the PC
+    // copy (0x004c9f42) comes out.
+    char sameLayers : 1;          // +0x11e bit 0: the grid before it in m_gridList has the same layers (CreateGridInfo) [inferred name]
+    char kind : 7;                // +0x11e bits 1-7: 7 = never occluded (InvisibleGridCheck 0x004d4ec0) [name inferred]
+    unsigned char numLayers;      // +0x11f used entries of terrainLayers (CreateGridInfo 0x004c9efb) [inferred name]
 };
 typedef char _chk_sGridInfo_size[(sizeof(sGridInfo) == 0x120) ? 1 : -1];
 
@@ -184,7 +189,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     int GetDimX() const { return m_dimX; }
     int GetDimZ() const { return m_dimZ; }
     sHMapPoint &GetHMapPoint(int x, int z) { return m_heightMap[z * GetDimX() + x]; }
-    void  CreateGridInfo(unsigned char **weights); // 0x004c95b0 (PS2 0x00308020) [declared-only]
+    void  CreateGridInfo(unsigned char **weights); // 0x004c95b0 (PS2 0x00308020)
     void  CreateMipLevels();                      // 0x004ca6a0 (PS2 CreateMipLevels__9cTerrain2Fv 0x3093a0)
     void  CreateMipEdges();                       // 0x004caeb0 (PS2 CreateMipEdges__9cTerrain2Fv 0x309d70)
     void  CalcSurfaceNormal(Vector &normal, int x, int z);   // 0x004c9260 (PS2 CalcSurfaceNormal__9cTerrain2FR6Vectorii 0x307b80)
