@@ -108,14 +108,6 @@ void cLegoBergRacer::ChangeBergMode(int mode)
 // standing preference -- the call is non-virtual and reloc-masked either way.
 // (cBergBaseUpdate view removed 07.12.2026: 0x00448fc0 is cLegoRacer::UpdateObject, the real base.)
 
-// The cWalkerSkeleton at +0x1f4 as the per-frame tick drives it. Both callees are UNROWED; the names are
-// OURS. They sit in the same 0x00452xxx cluster as 0x00452a40 cWalkerSkeleton::SetForwardDirFromQuat, which
-// is what pins the receiver's CLASS. Arities are read off the call sites: one float, and (float, int).
-struct cBergWalkerTick {
-    void Fn452a80(float turn);           // 0x00452a80  steering/turn input, +-100 or 0
-    void Fn4525b0(float speed, int f);   // 0x004525b0  called with a fixed 3.5f and 0
-};
-
 // cLegoBergRacer::UpdateObject(float)  (OG 0x0043e370, 0xde bytes, ends 0x0043e44d then two `90`; oracle
 // UpdateObject__14cLegoBergRacerFf) -- the per-frame tick. Run the base racer update and keep its result
 // for the return, tick whichever mode the racer is in, convert the analog steering axis into a discrete
@@ -321,8 +313,8 @@ int cLegoBergRacer::UpdateObject(float dt)
     else if (axis < g_negpt1_52f2f4)
         turn = -100.0f;
 
-    ((cBergWalkerTick *)m_skeleton)->Fn452a80(turn);
-    ((cBergWalkerTick *)m_skeleton)->Fn4525b0(3.5f, 0);
+    m_skeleton->SteerWalkerSkeletonByAngle(turn);
+    m_skeleton->MoveWalkerSkeleton(3.5f, 0);
 
     SetPosition(*m_skeleton->GetPosition(), 1);
     SetOrientation(*m_skeleton->GetQuaternion(), 1);

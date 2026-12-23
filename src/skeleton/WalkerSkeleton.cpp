@@ -139,6 +139,72 @@ void cWalkerSkeleton::InitialiseWalkingValues(struct cLegoRacer *racer, int flag
     m_footstepFx = 0;
 }
 
+// cWalkerSkeleton::MoveWalkerSkeleton(float, int)  (OG 0x004525b0, 0x48a bytes, ret 8; PS2 0x0034b040) -- push the walker so
+// that it reaches the speed its animation moves at. The part of the change along the ground normal is left out, and there is
+// no push in the air or while it slides off a steep slope. Then stand the forward direction upright on the up vector.
+void cWalkerSkeleton::MoveWalkerSkeleton(float speed, int flag)
+{
+    Vector move = m_rootMove;
+    Matrix m;
+    m = *GetQuaternion();
+    move *= m;
+    _unk2a8 &= ~8;
+    if (move.GetLengthSquared() < 0.001f)
+        _unk2a8 |= 8;
+    move *= speed;
+    move *= _unk2f4;
+
+    Vector change = move;
+    change -= m_vel;
+    float dot = change.Dot(m_surfaceNormal);
+    Vector along = change;
+    if (dot != 0.0f && along.GetLength() != 0.0f) {
+        along.Normalise();
+        along *= dot;
+        change -= along;
+    }
+
+    Vector force = change;
+    force *= 1.0f / cMobilePhysics::DeltaTime;
+    force *= m_mass * 0.4f;
+    if (flag == 0)
+        _unk2f8 = 0.0f;
+    if (_unk2f8 > 0.0f || (_unk2a8 & 4) == 0)
+        force = Vector(0.0f, 0.0f, 0.0f);
+    SetExternalForce(force);
+    _unk2a8 |= 0x10;
+
+    // The forward direction made square to the up vector again and normalised.
+    {
+        Vector dir = m_forwardDir;
+        Vector up = m_unk2c4;
+        Vector side, out;
+        side.CrossProduct(up, dir);
+        float length = side.GetLength();
+        if (length != 0.0f) {
+            side *= -1.0f / length;
+            out.CrossProduct(up, side);
+            length = out.GetLength();
+            if (length != 0.0f) {
+                float scale = 1.0f / length;
+                out.x = scale * out.x;
+                out.y = scale * out.y;
+                out.z = scale * out.z;
+                m_forwardDir = out;
+            }
+        }
+    }
+
+    if (m_seed2e8.value != 0) {
+        Quaternion q;
+        q.CreateLineOfSightOri(m_forwardDir, Vector(0.0f, 0.0f, 0.0f), m_unk2c4, 0);
+        SetOrientation(q);
+    }
+    _unk2f8 -= cMobilePhysics::DeltaTime;
+    if (_unk2f8 < 0.0f)
+        _unk2f8 = 0.0f;
+}
+
 // cWalkerSkeleton::SteerWalkerSkeletonByAngle(float)  (OG 0x00452a80, 0xa9 bytes, ret 4; PS2 0x0034b4e0)
 // PS2 shape: half the turn this physics step (degrees -> radians, scaled by the step length) makes a
 // quaternion about the up vector (+0x2c4); its matrix rotates the forward direction (+0x2b8).

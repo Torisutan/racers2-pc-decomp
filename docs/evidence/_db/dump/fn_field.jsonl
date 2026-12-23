@@ -15837,6 +15837,7 @@
 ["0x004524c0", "ps2_addr", "\"0x0034afd0\""]
 ["0x004525b0", "evidence", "\"t486 -- Oracle MoveWalkerSkeleton__15cWalkerSkeletonFfi, LR2.MAP .text 0034B040 0000045C (Walker Skeleton.cpp), oracle entry 3 of 11. Second of the two bodies gap 1 segments into, 004525B0..00452A3A, ending c2 08 00 = RET 8 = TWO parameters. DECISIVE ARGUMENT TYPING: with 0x74 locals and four pushes the arguments sit at [esp+0x88] and [esp+0x8c], and the body reads the FIRST as a float via d8 8c 24 88 00 00 00 = FMUL dword [esp+0x88] and the SECOND as an integer via 8b 84 24 8c 00 00 00 = MOV eax,[esp+0x8c]. A float argument followed by an int argument IS the (float,int) signature, and it separates this entry from its two-parameter twin InitialiseWalkingValues(cLegoRacer*,int), whose first argument is a pointer stored straight into a field. Ratio 0x48a/0x45c = 1.03.\""]
 ["0x004525b0", "notes", "\"t486 -- Tier 2 by size. Calls 004A4D30, 004A4E00, 00431EF0 (twice), 004A4C80, 004C24B0 and 004A5850. Shares the this-relative field cluster +0x2a4..+0x2fc with InitialiseWalkingValues banked this same tick.\""]
+["0x004525b0", "obj_label", "\"?MoveWalkerSkeleton@cWalkerSkeleton@@QAEXMH@Z\""]
 ["0x004525b0", "pc_addr", "\"0x004525b0\""]
 ["0x004525b0", "pc_size", "\"0x48a\""]
 ["0x004525b0", "ps2_addr", "\"0x0034b040\""]

@@ -235,7 +235,6 @@ void cLegoMiniFig::PositionFigHead()
 //
 // 0x005544b4 IS gTheGameManager.m_bonusGameMgr (0x005543f8 + 0xbc): PS2 ModeStanding reads
 // gTheGameManager+0xbc -> +0xf8 at the same offsets. +0xf8 = cBonusGameManager::statePhase (1 or 2 allow the tick).
-struct sWalkerMove5b0 { void MoveWalkerSkeleton(float t, int flag); };   // 0x004525b0 [declared-only]
 void cLegoMiniFig::ModeStanding(float dt)
 {
     PositionFigHead();
@@ -255,7 +254,7 @@ void cLegoMiniFig::ModeStanding(float dt)
     if (mode != 1 && mode != 2)
         return;
 
-    ((sWalkerMove5b0 *)this->skeleton)->MoveWalkerSkeleton(1.0f, 1);
+    skeleton->MoveWalkerSkeleton(1.0f, 1);
 }
 
 // cLegoMiniFig::ModeInitNoAnimation()  (OG 0x00450c10, 0x15 bytes; PS2 0x00290bb0) -- the trivial mode-5 init:
