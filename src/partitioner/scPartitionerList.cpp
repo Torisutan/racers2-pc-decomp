@@ -208,10 +208,11 @@ scListPtr::scListPtr(scNodeBuffer *buf, int (*cmp)(void *, void *))
     Reset();
 }
 
-// scListPtr::Update(scNodePtr*)  (OG 0x00507670, 0xae bytes) — re-sort a node whose key changed by
+// scListPtr::Update(scNodePtr*)  (OG 0x00507670, 0xaf bytes) — re-sort a node whose key changed by
 // bubbling it toward the tail (while it sorts after its successor) or the head (while it sorts before
 // its predecessor), swapping it past one neighbour at a time. NOTE the OG's quirky per-swap fixup: it
-// sets the bypassed neighbour's outward pointer to itself (other->next=other down / other->prev=other up).
+// reads the node's own link back, which is the bypassed neighbour by then, so that neighbour's outward pointer is set
+// to itself. The link is tested before it is taken into `other` (null tests at 0x005076ac and 0x005076f8).
 // vtable slot 1.
 void scListPtr::Update(scNodePtr *node)
 {
@@ -220,17 +221,15 @@ void scListPtr::Update(scNodePtr *node)
     scNodePtr *other = node->next;
     if (other != 0 && compare(other->item, node->item) != 0) {
         do {
-            scNodePtr *p = node->prev;
-            scNodePtr *q = other->next;
-            other->prev = p;
-            node->next = q;
+            other->prev = node->prev;
+            node->next = other->next;
             other->next = node;
             node->prev = other;
-            if (other != 0)
-                other->next = other;
-            other = node->next;
-            if (other == 0)
+            if (node->prev != 0)
+                node->prev->next = other;
+            if (node->next == 0)
                 return;
+            other = node->next;
             other->prev = node;
         } while (compare(other->item, node->item) != 0);
         return;
@@ -238,17 +237,15 @@ void scListPtr::Update(scNodePtr *node)
     other = node->prev;
     if (other != 0 && compare(node->item, other->item) != 0) {
         do {
-            scNodePtr *p = other->prev;
-            scNodePtr *q = node->next;
-            node->prev = p;
-            other->next = q;
+            node->prev = other->prev;
+            other->next = node->next;
             other->prev = node;
             node->next = other;
-            if (other != 0)
-                other->prev = other;
-            other = node->prev;
-            if (other == 0)
+            if (node->next != 0)
+                node->next->prev = other;
+            if (node->prev == 0)
                 return;
+            other = node->prev;
             other->next = node;
         } while (compare(node->item, other->item) != 0);
     }

@@ -115,7 +115,6 @@ const char *BonusMapTexture = "Game Data\\HUD\\Bonus Games\\map.tga";   // 0x005
 // the race or the bonus game map, and the sound of the weapon icons.
 void cHUD::InitialiseObject()
 {
-    int i;
     cObject::InitialiseObject();
     if (manager->m_mapMode == 0 || manager->m_mapMode == 2) {
         char arrowName[32];
@@ -135,7 +134,7 @@ void cHUD::InitialiseObject()
     sTextStringProps textProps;
     textProps.font = gTheGameManager.m_fontMgr->m_fonts[3];
     textProps.colour = cBGRA(255, 255, 255, 0);
-    for (i = 0; i < 17; i++)
+    for (int i = 0; i < 17; i++)
         m_texts[i] = gOverlayManager.GetTextString(textProps, -1);
 
     cOverlayTextureManager *textures = gTheGameManager.m_overlayTextureMgr;
@@ -284,7 +283,7 @@ void cHUD::InitialiseObject()
         props.colour = cBGRA(255, 255, 255, 0);
         props.angle = 0.0f;
         props.flags = 1;
-        for (i = 0; i < 8; i++) {
+        for (int i = 0; i < 8; i++) {
             m_overlays[18 + i] = gOverlayManager.GetOverlay(props);
             m_overlays[18 + i]->SetVisibility(0);
             m_overlays[18 + i]->SetLayer(3);
@@ -318,7 +317,7 @@ void cHUD::InitialiseObject()
         m_overlays[34]->SetVisibility(0);
         props.i44 = 0;
         props.colour = cBGRA(0xffffffff);
-        for (i = 35; i < 59; i++) {
+        for (int i = 35; i < 59; i++) {
             m_overlays[i] = gOverlayManager.GetOverlay(props);
             m_overlays[i]->SetLayer(2);
             m_overlays[i]->SetVisibility(0);

@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **74.0 %** of game code bytes `######################........`  
+Byte-identical: **74.5 %** of game code bytes `######################........`  
 Byte-identical: **85.4 %** of game functions `##########################....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,160 (85.4 %) | 784,397 (74.0 %) |
-| Reimplemented, accepted near-match | 64 | 63,389 |
-| Written, not yet byte-identical | 92 | 110,091 |
+| Byte-identical with the original | 6,162 (85.4 %) | 788,861 (74.5 %) |
+| Reimplemented, accepted near-match | 63 | 59,100 |
+| Written, not yet byte-identical | 91 | 109,916 |
 | Not yet written | 899 | 101,651 |
 | **Game code total** | **7,215** | **1,059,528** |
 
@@ -160,7 +160,7 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 | `src/genmobile/GenMobile.cpp` | 21/21 | 100.0 % |
 | `src/genstatic/GenStatic.cpp` | 11/11 | 100.0 % |
 | `src/geyser/Geyser.cpp` | 18/19 | 46.8 % |
-| `src/hud/Hud.cpp` | 71/74 | 57.1 % |
+| `src/hud/Hud.cpp` | 72/74 | 77.3 % |
 | `src/hud/HudMap.cpp` | 19/19 | 100.0 % |
 | `src/hud/HudPositions.cpp` | 11/11 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 18/18 | 100.0 % |
@@ -223,7 +223,7 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 | `src/particles/Particles.cpp` | 14/15 | 82.1 % |
 | `src/partitioner/scPartitioner.cpp` | 17/17 | 100.0 % |
 | `src/partitioner/scPartitionerInfo.cpp` | 11/11 | 100.0 % |
-| `src/partitioner/scPartitionerList.cpp` | 23/24 | 83.4 % |
+| `src/partitioner/scPartitionerList.cpp` | 24/24 | 100.0 % |
 | `src/partitioner/scPartitionerMobile.cpp` | 40/40 | 100.0 % |
 | `src/partitioner/scPartitionerStatic.cpp` | 16/16 | 100.0 % |
 | `src/patches/Patches.cpp` | 9/9 | 100.0 % |
