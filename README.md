@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **65.5 %** of game code bytes `####################..........`  
+Byte-identical: **65.9 %** of game code bytes `####################..........`  
 Byte-identical: **83.4 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,014 (83.4 %) | 692,151 (65.5 %) |
+| Byte-identical with the original | 6,018 (83.4 %) | 695,830 (65.9 %) |
 | Reimplemented, accepted near-match | 77 | 58,232 |
 | Written, not yet byte-identical | 123 | 142,160 |
-| Not yet written | 1,001 | 164,083 |
+| Not yet written | 997 | 160,404 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -240,7 +240,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 50/52 | 90.8 % |
 | `src/racer/LegoRacer.cpp` | 50/52 | 63.6 % |
-| `src/rain/Rain.cpp` | 12/16 | 20.3 % |
+| `src/rain/Rain.cpp` | 16/20 | 52.0 % |
 | `src/random/Random.cpp` | 6/6 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 7/8 | 54.7 % |
 | `src/render/AVIVideoFile.cpp` | 4/4 | 100.0 % |

@@ -8,6 +8,8 @@
 #include "MemorySystem.h"     // cMemorySystem::GetMemorySys / FreeMemory
 #include "Renderer.h"         // cRenderer::UnloadTexture (0x4c0ee0) / UnloadMaterial (0x4c1050)
 #include "MathsConstants.h"
+#include "InitSoundEffect.h"    // sInitSoundEffect
+#include "PrimitiveBuffer.h"
 
 
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
@@ -256,6 +258,177 @@ void *cRegisterWorldRain::MakeGameObj(int type, void *pInit)
     return new cWorldRainManager((sInitRain *)pInit);
 }
 
+
+// cWorldRain::Initialise()  (OG 0x0046b4d0, 0xe5c; PS2 0x002f0f00; slot 0) -- calm rain round the origin: the drops, one
+// vertex buffer with six vertices for each of them, the streaks (lines) and, with detail above 6, the crosses at their
+// tips (triangles), the two overlays of every drop on the lens, the lightning flash and the three thunder sounds.
+// The PS2 names the first and the last table Strings and Thunder; Files is [inferred].
+void cWorldRain::Initialise()
+{
+    sOverlayProps props;
+    origin = Vector(0.0f, 0.0f, 0.0f);
+    cameraPosition = Vector(0.0f, 0.0f, 0.0f);
+    wind = Vector(0.0f, -0.3f, 0.0f);
+    windTimer = -300;
+    thunderTimer = cAtomPhysics::PhysicsFPS * 7;
+    outside = 1;
+    intensity = 1.0f;
+    aspect = 1.3f * ((float)camera->m_viewRect.w / (float)camera->m_viewRect.h);
+    drawTips = 1;
+    drawStreaks = 1;
+    drawTips = gpRenderer->m_detailLevel > 6;
+
+    cMemorySystem *memory = cMemorySystem::GetMemorySys();
+    dropPositions = (Vector *)memory->GetMemoryHigh(dropCount * sizeof(Vector), "Rain drops");
+    SetupRainDrops();
+
+    cPrimitiveBuffer *primitives;
+    cShadeProps shade;
+    shade.f04 = cRGBA(0, 0, 0, 0);
+    shade.f08 = cRGBA(0, 0, 0, 0);
+    shade.f0c = cRGBA(0, 0, 0, 0);
+    shade.f10 = 0.0f;
+    shade.f14 = 0.0f;
+    shade.f18 = 0.0f;
+    shade.f00 = 2;
+    material = gpRenderer->LoadMaterial(shade, 0);
+    rainTexture = gpRenderer->LoadTexture("game data\\common\\effects\\common\\textures\\rain scale.tga", 0, -1, 1, 1);
+
+    rainGroup = new cRenderGroup;
+    rainGroup->SetNumPrimitives(dropCount);
+    rainGroup->SetNumVertices(dropCount * 2);
+    rainGroup->SetVertexBuffer(gpRenderer->CreateVertexBuffer(9, dropCount * 6, 1, 1));
+    rainGroup->SetMaterial(material);
+    rainGroup->SetFlag5(1);
+    rainGroup->m_textureBlends.Clear();
+    rainGroup->m_textureBlends.AddBlend(0, rainTexture, 0, 0);
+
+    cVertexBuffer *buffer = rainGroup->GetVertexBuffer();
+    if (buffer->Open(0, 0, 1, 0) == 1) {
+        buffer->SetVertex(0);
+        for (int i = 0; i < dropCount; i++) {
+            buffer->SetVector(Vector(0.0f, 0.0f, 0.0f));
+            buffer->SetTextureCoord(0, cTextureUV(0.5f, 1.0f));
+            buffer->SetNextVertex();
+            buffer->SetVector(Vector(0.0f, 0.0f, 0.0f));
+            buffer->SetTextureCoord(0, cTextureUV(0.5f, 0.0f));
+            buffer->SetNextVertex();
+            buffer->SetVector(Vector(0.0f, 0.0f, 0.0f));
+            buffer->SetTextureCoord(0, cTextureUV(1.0f, 0.2f));
+            buffer->SetNextVertex();
+            buffer->SetVector(Vector(0.0f, 0.0f, 0.0f));
+            buffer->SetTextureCoord(0, cTextureUV(1.0f, 0.2f));
+            buffer->SetNextVertex();
+            buffer->SetVector(Vector(0.0f, 0.0f, 0.0f));
+            buffer->SetTextureCoord(0, cTextureUV(1.0f, 0.2f));
+            buffer->SetNextVertex();
+            buffer->SetVector(Vector(0.0f, 0.0f, 0.0f));
+            buffer->SetTextureCoord(0, cTextureUV(1.0f, 0.2f));
+            buffer->SetNextVertex();
+        }
+        buffer->Close(1);
+    }
+
+    if (drawStreaks == 1) {
+        rainGroup->SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_3, dropCount * 2));
+        primitives = rainGroup->GetPrimitiveBuffer();
+        if (primitives->Open(0, 0, 1) == 1) {
+            unsigned short *index = primitives->indexBase;
+            for (int i = 0; i < dropCount; i++) {
+                int vertex = i * 6;
+                *index++ = vertex;
+                *index++ = vertex + 1;
+            }
+            primitives->Close(1, 1);
+        }
+    }
+    gpRenderer->FinaliseRenderGroup(*rainGroup);
+
+    if (drawTips) {
+        secondaryGroup = new cRenderGroup;
+        secondaryGroup->SetNumPrimitives(dropCount * 4);
+        secondaryGroup->SetNumVertices(dropCount * 6);
+        secondaryGroup->SetVertexBuffer(buffer);
+        secondaryGroup->SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_0, dropCount * 12));
+        secondaryGroup->SetMaterial(material);
+        secondaryGroup->SetFlag5(1);
+        secondaryGroup->m_textureBlends.Clear();
+        secondaryGroup->m_textureBlends.AddBlend(0, rainTexture, 0, 0);
+
+        primitives = secondaryGroup->GetPrimitiveBuffer();
+        if (primitives->Open(0, 0, 1) == 1) {
+            unsigned short *index = primitives->indexBase;
+            for (int i = 0; i < dropCount; i++) {
+                int vertex = i * 6;
+                *index++ = vertex;
+                *index++ = vertex + 1;
+                *index++ = vertex + 2;
+                *index++ = vertex;
+                *index++ = vertex + 1;
+                *index++ = vertex + 3;
+                *index++ = vertex;
+                *index++ = vertex + 1;
+                *index++ = vertex + 4;
+                *index++ = vertex;
+                *index++ = vertex + 1;
+                *index++ = vertex + 5;
+            }
+            primitives->Close(1, 1);
+        }
+        gpRenderer->FinaliseRenderGroup(*secondaryGroup);
+    }
+
+    dropTexture1 = gpRenderer->LoadTexture("game data\\common\\effects\\common\\textures\\raindrop1.tga", 0, -1, 1, 1);
+    dropTexture2 = gpRenderer->LoadTexture("game data\\common\\effects\\common\\textures\\raindrop2.tga", 0, -1, 1, 1);
+
+    props.colour = 0xffffffff;
+    props.flags = 0;
+    props.cameraType = 3;
+    props.texture = cTextureRect(dropTexture1, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
+    props.angle = 0.0f;
+    int i;
+    for (i = 0; i < ScreenDropCount; i++) {
+        props.corner[0] = sPoint(0.0f, 0.0f);
+        props.corner[1] = props.corner[0];
+        props.corner[1] += sPoint(0.05f, 0.05f);
+        props.texture.m_handle = dropTexture2;
+        props.i44 = 2;
+        drops[i].overlay1 = gOverlayManager.GetOverlay(props);
+        drops[i].overlay1->SetVisibility(0);
+        props.texture.m_handle = dropTexture1;
+        props.i44 = 6;
+        drops[i].overlay2 = gOverlayManager.GetOverlay(props);
+        drops[i].overlay2->SetVisibility(0);
+        drops[i].visible = 0;
+    }
+
+    props.texture.m_handle = -1;
+    props.colour = cBGRA(0xff, 0xc0, 0xc0, 0);
+    props.cameraType = 3;
+    props.corner[0] = sPoint(0.0f, 0.0f);
+    props.corner[1] = sPoint(1.0f, 1.0f);
+    props.i44 = 3;
+    flashOverlay = gOverlayManager.GetOverlay(props);
+    flashOverlay->SetVisibility(0);
+
+    static String24 Strings[3] = { "Thunder1", "Thunder2", "Thunder3" };
+    static sFileName Files[3] = {
+        "Game Data\\sounds\\common\\weather\\thund_02.vag",
+        "Game Data\\sounds\\common\\weather\\thund_03.vag",
+        "Game Data\\sounds\\common\\weather\\thund_04.vag"
+    };
+    static sInitSoundEffect Thunder[3] = {
+        sInitSoundEffect(Strings[0], Files[0], "NON C OBJECT", 1),
+        sInitSoundEffect(Strings[1], Files[1], "NON C OBJECT", 1),
+        sInitSoundEffect(Strings[2], Files[2], "NON C OBJECT", 1)
+    };
+    cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
+    for (i = 0; i < 3; i++) {
+        sound->SfxAddSound(&Thunder[i], this, 0);
+        thunder[i] = sound->SfxGetSound(this, &Strings[i]);
+        thunder[i]->SetFlags(0x100);
+    }
+}
 
 // cWorldRain::Update()  (OG 0x0046c360, 0x765; PS2 0x002f2400) -- fade the rain in or out as the camera leaves or enters a
 // shelter, change the wind now and then, move the drops and keep them within 10 units of the origin, and run the drops on
