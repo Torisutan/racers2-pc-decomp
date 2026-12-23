@@ -261,7 +261,7 @@ int scTriangle::Intersect(const scOBox &box, scColl &coll) const
         direction -= from->m_a;
         float fraction = direction.Dot(cross);
         if (TriangleFAbs(fraction) < 1.0e-7f) {
-            coll.ReleaseEdge(contact - coll.edgeRecords);
+            coll.ReleaseEdge(contact - coll.GetEdgeRecord(0));
             return 0;
         }
         fraction = (pointDot - from->m_a.Dot(cross)) / fraction;

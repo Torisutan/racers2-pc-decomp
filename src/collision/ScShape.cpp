@@ -103,17 +103,67 @@ void scColl::RemoveSpuriousCollisions(cCollisionInfo *contacts, int &count)
 }
 
 // [inferred] Which side of the contact plane the sphere centre lies on; the three contact lists store it the same way.
-static inline void SetNormalSide(cCollisionInfo &contact, const Vector &centre)
+// Append what one query gathered in `coll` to the contacts of the collision manager; `centre` tells the side of each contact.
+// Name [inferred, inlining evidence only]: the block is the same in both queries below, and only as a helper of its own does
+// VC6 expand five of the six Dot calls and call the last one, as retail does in both.
+static inline void AddContacts(scColl &coll, const Vector &centre)
 {
-    contact.normalSide = centre.Dot(contact.normal) > contact.hitPoint.Dot(contact.normal);
+    int i;
+    int visited;
+    int &count = pCollisionManager->numContacts;
+    cCollisionInfo *contacts = pCollisionManager->contacts;
+    int total = coll.edgeCount + coll.pointCount + coll.planeCount;
+    if (total && count + total <= 256) {
+        int firstContact = count;
+        if (coll.planeCount) {
+            i = 0;
+            visited = 0;
+            for (; visited < coll.planeCount && i < 16; ++i) {
+                if (coll.planeFreeLinks[i] > 16) {
+                    contacts[count] = *coll.GetPlaneRecord(i);
+                    contacts[count].normalSide = centre.Dot(contacts[count].normal) > contacts[count].hitPoint.Dot(contacts[count].normal);
+                    ++count;
+                    ++visited;
+                }
+            }
+        }
+        if (coll.pointCount) {
+            i = 0;
+            visited = 0;
+            for (; visited < coll.pointCount && i < 32; ++i) {
+                if (coll.pointFreeLinks[i] > 32) {
+                    contacts[count] = *coll.GetPointRecord(i);
+                    contacts[count].normalSide = centre.Dot(contacts[count].normal) > contacts[count].hitPoint.Dot(contacts[count].normal);
+                    ++count;
+                    ++visited;
+                }
+            }
+        }
+        if (coll.edgeCount) {
+            i = 0;
+            visited = 0;
+            for (; visited < coll.edgeCount && i < 32; ++i) {
+                scEdge &edge = coll.edges[i];
+                if (edge.nextFree0 > 32) {
+                    if (edge.ComputeDepthAndNormal(coll.box, coll.GetEdgeRecord(i))) {
+                        contacts[count] = *coll.GetEdgeRecord(i);
+                        contacts[count].normalSide = centre.Dot(contacts[count].normal) > contacts[count].hitPoint.Dot(contacts[count].normal);
+                        ++count;
+                    }
+                    ++visited;
+                }
+            }
+        }
+        int appended = count - firstContact;
+        coll.RemoveSpuriousCollisions(&contacts[firstContact], appended);
+        count = firstContact + appended;
+    }
 }
 
 // PC 0x004f97f0, PAL 0x00262280. Append primitive and mesh contacts for one sphere.
-// Not matched (72.8 %): one record array still keeps its constructor loop, which retail drops, and retail calls the last Dot.
 int scShape::Intersect(scSphere &sphere)
 {
     int hit = 0;
-    int i;
     if (m_numSpheres) {
         scSphere *item = m_spheres;
         scSphere *end = item + m_numSpheres;
@@ -137,50 +187,40 @@ int scShape::Intersect(scSphere &sphere)
             intersects = m_terrain->Intersect(sphere, coll);
         if (intersects) {
             hit = 1;
-            cCollisionInfo *contacts = pCollisionManager->contacts;
-            int &count = pCollisionManager->numContacts;
-            int total = coll.edgeCount + coll.pointCount + coll.planeCount;
-            if (total && count + total <= 256) {
-                int firstContact = count;
-                if (coll.planeCount) {
-                    int visited = 0;
-                    for (i = 0; visited < coll.planeCount && i < 16; ++i) {
-                        if ((int)coll.planes[i] > 16) {
-                            contacts[count] = coll.planeRecords[i];
-                            SetNormalSide(contacts[count], sphere.centre);
-                            ++count;
-                            ++visited;
-                        }
-                    }
-                }
-                if (coll.pointCount) {
-                    int visited = 0;
-                    for (i = 0; visited < coll.pointCount && i < 32; ++i) {
-                        if ((int)coll.points[i] > 32) {
-                            contacts[count] = coll.pointRecords[i];
-                            SetNormalSide(contacts[count], sphere.centre);
-                            ++count;
-                            ++visited;
-                        }
-                    }
-                }
-                if (coll.edgeCount) {
-                    int visited = 0;
-                    for (i = 0; visited < coll.edgeCount && i < 32; ++i) {
-                        if ((int)coll.edges[i].v0 > 32) {
-                            if (coll.edges[i].ComputeDepthAndNormal(coll.box, &coll.edgeRecords[i])) {
-                                contacts[count] = coll.edgeRecords[i];
-                                SetNormalSide(contacts[count], sphere.centre);
-                                ++count;
-                            }
-                            ++visited;
-                        }
-                    }
-                }
-                int appended = count - firstContact;
-                coll.RemoveSpuriousCollisions(&contacts[firstContact], appended);
-                count = firstContact + appended;
-            }
+            AddContacts(coll, sphere.centre);
+        }
+    }
+    return hit;
+}
+
+// scShape::Intersect(scOBox&)  (OG 0x004f9d50, 0x4b4 bytes; PS2 0x00262b80) -- append the contacts of one box.
+int scShape::Intersect(scOBox &box)
+{
+    int hit = 0;
+    if (m_numSpheres) {
+        scSphere *item = m_spheres;
+        scSphere *end = item + m_numSpheres;
+        for (; item != end; ++item)
+            if (box.Intersect(*item, 1))
+                hit = 1;
+    }
+    if (m_numBoxes) {
+        scOBox *item = m_boxes;
+        scOBox *end = item + m_numBoxes;
+        for (; item != end; ++item)
+            if (item->Intersect(box))
+                hit = 1;
+    }
+    if (m_tree || m_terrain) {
+        scColl coll(&box);
+        int intersects;
+        if (m_tree)
+            intersects = m_tree->Intersect(box, coll);
+        else
+            intersects = m_terrain->Intersect(box, coll);
+        if (intersects) {
+            hit = 1;
+            AddContacts(coll, box.m_centre);
         }
     }
     return hit;

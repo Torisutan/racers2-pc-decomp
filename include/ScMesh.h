@@ -264,17 +264,20 @@ struct scColl {
                                    //         holder recycles a freed index onto it at 0x0050ba3c-0x0050ba49)
     int            planeFreeHead;  // +0x2c8  (read 0x0050bab2, pop/write 0x0050bac0-0x0050bacd)
     scOBox        *box;              // +0x2cc, passed to scEdge::ComputeDepthAndNormal
-    cCollisionInfo edgeRecords[32]; // +0x2d0
-    cCollisionInfo planeRecords[16];// +0xc50
-    cCollisionInfo pointRecords[32];// +0x1110; full-record copies in PC/PAL scShape::Intersect
+    // Raw storage: neither build constructs these records (no constructor loop in either scShape::Intersect, although the
+    // PS2 compiler keeps such a loop even when it is empty, e.g. in scOBox::scOBox). Read through the Get...Record inlines.
+    char edgeRecords[32 * sizeof(cCollisionInfo)];  // +0x2d0
+    char planeRecords[16 * sizeof(cCollisionInfo)]; // +0xc50
+    char pointRecords[32 * sizeof(cCollisionInfo)]; // +0x1110; full-record copies in PC/PAL scShape::Intersect
     int            planeCount;  // +0x1a90  cap 16 (0x0050ba10 read, 0x0050ba1a cmp, 0x0050bad4 write)
     int            edgeCount;   // +0x1a94  cap 32 (0x0050bc9d read, 0x0050bca3 cmp, 0x0050bcc4 write)
     int            pointCount;  // +0x1a98  cap 32 (0x0050b916 read, 0x0050b9a1 cmp, 0x0050b9dd write,
                                 //         0x0050ba4f `dec` on the plane holder's recycle path)
 
     // Inlined by both scShape query overloads (PAL 0x262280 / PC 0x4f97f0).
-    scColl() {
-        box = 0;
+    // The box is a parameter: 0x004f9d50 stores it once, ahead of the counts, where the sphere query stores 0.
+    scColl(scOBox *collBox = 0) {
+        box = collBox;
         planeCount = 0;
         pointCount = 0;
         edgeCount = 0;
@@ -283,6 +286,10 @@ struct scColl {
         planeFreeHead = -1;
     }
     void RemoveSpuriousCollisions(cCollisionInfo *contacts, int &count); // 0x004f9cb0
+
+    cCollisionInfo *GetEdgeRecord(int slot) { return (cCollisionInfo *)edgeRecords + slot; }     // [inferred]
+    cCollisionInfo *GetPlaneRecord(int slot) { return (cCollisionInfo *)planeRecords + slot; }   // [inferred]
+    cCollisionInfo *GetPointRecord(int slot) { return (cCollisionInfo *)pointRecords + slot; }   // [inferred]
 
     // Header inlines, all of them: the out-of-line copies stand behind the first function that calls them, 0x0050bbd0,
     // 0x0050bc00 and 0x0050bc30 behind AddSpherePlaneContact 0x0050ba00, 0x0050bea0, 0x0050bef0 and 0x0050bf30 behind
@@ -373,7 +380,7 @@ struct scColl {
         }
         ++pointCount;
         points[slot] = const_cast<scVertex *>(vertex);
-        return &pointRecords[slot];
+        return GetPointRecord(slot);
     }
     cCollisionInfo *AddEdgeCollision(const scVertex *v0, const scVertex *v1,
                                      const scTriangle *triangle) { // PAL0x0022b380
@@ -393,7 +400,7 @@ struct scColl {
                 edges[newSlot].v0 = const_cast<scVertex *>(v0);
                 edges[newSlot].v1 = const_cast<scVertex *>(v1);
                 ReleasePointContacts(v0, v1);
-                contact = &edgeRecords[newSlot];
+                contact = GetEdgeRecord(newSlot);
             }
         } else if (FindPlaneWithEdge(v0, v1) < 0) {
             if (slot >= 0) {
@@ -410,7 +417,7 @@ struct scColl {
                 edges[newSlot].triangle = const_cast<scTriangle *>(triangle);
                 edges[newSlot].otherTriangle = 0;
                 ReleasePointContacts(v0, v1);
-                contact = &edgeRecords[newSlot];
+                contact = GetEdgeRecord(newSlot);
             }
         }
         return contact;
@@ -447,7 +454,7 @@ struct scColl {
         }
         ++planeCount;
         planes[slot] = const_cast<scTriangle *>(triangle);
-        return &planeRecords[slot];
+        return GetPlaneRecord(slot);
     }
 };                              // 0x1a9c IS A PROVEN FLOOR, NOT A PROVEN sizeof: the highest proven
                                 //         member is +0x1a98 + 4 and NOTHING bounds what the OG may place
