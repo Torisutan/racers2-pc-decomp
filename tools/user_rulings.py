@@ -122,6 +122,19 @@ RULINGS = [
             "tools/user_rulings.py": ['"id": "timer-ctor-asm-loop"'],
         },
     },
+    {
+        "id": "int3-break-helper",
+        "date": "23.12.2026 (\"do everything which works towards the goal\", the answer to seven numbered questions; no. 2: "
+                "one inline-asm int 3 helper for exactly the five functions below?)",
+        "ruling": "DebugBreakpoint keeps its inline-asm body `int 3`: 0x004f2110, 0x004f2270, 0x004f2450, 0x004f2740 and "
+                  "0x004f2ec0 (sound engine) each have a bare int 3 after a failed check, which VC6 C++ cannot express. Ninth "
+                  "approved asm exception; it covers these five functions only (0x004e7b80 also has an int 3 and is NOT covered).",
+        "pins": {
+            "include/DebugBreak.h": ["__asm", "int   3"],
+            "tools/audit_no_asm_raw.py": ["'include/DebugBreak.h':"],
+            "tools/user_rulings.py": ['"id": "int3-break-helper"'],
+        },
+    },
 ]
 
 

@@ -56,12 +56,32 @@ def pct(a, b):
     return f"{100.0 * a / b:.1f} %" if b else "-"
 
 
-def render_status(root, facts):
-    total_n = total_b = 0
-    for r in rows(root, "pc_func"):
-        total_n += 1
-        total_b += r.get("size") or 0
+def _num(v):
+    return int(v, 0) if isinstance(v, str) else v
 
+
+def game_functions(root):
+    """{pc: size} of the game's own functions. A function inside a VENDORED block (one ledger row covers a whole
+    static library: LIBCMT, D3DX8, strmbase, ogg/vorbis) is library code, not unwritten game code. The ledger's size
+    wins over Ghidra's, and a finished row that Ghidra has no function for still counts.
+    Owner go 23.12.2026 on journal library-in-total."""
+    ghidra = {_num(r["addr"]): r.get("size") or 0 for r in rows(root, "pc_func")}
+    fn = {_num(r["pc"]): r for r in rows(root, "fn") if r.get("pc") is not None}
+    blocks = [(a, a + (r.get("size") or 0)) for a, r in fn.items() if r.get("state") == "VENDORED"]
+    own = {a for a in ghidra if not any(lo <= a < hi for lo, hi in blocks) and fn.get(a, {}).get("state") != "VENDORED"}
+    done = {a: a + (r.get("size") or 0) for a, r in fn.items() if r.get("state") in ("DONE", "REIMPLEMENTED")}
+    own |= set(done)
+    # a Ghidra start in the middle of a finished function is a piece of it, not a second function
+    inside, end = set(), 0
+    for a in sorted(own):
+        if a < end and a not in done:
+            inside.add(a)
+        end = max(end, done.get(a, 0))
+    own -= inside
+    return {a: (fn.get(a, {}).get("size") or ghidra.get(a) or 0) for a in own}
+
+
+def render_status(root, facts):
     by, tus = {}, {}
     wr_n = wr_b = 0
     for r in rows(root, "fn"):
@@ -84,7 +104,8 @@ def render_status(root, facts):
             paired.add(r["ps2"])
 
     vend_n, vend_b = by.get("VENDORED", (0, 0))
-    game_n, game_b = total_n - vend_n, total_b - vend_b
+    game = game_functions(root)
+    game_n, game_b = len(game), sum(game.values())
     done_n, done_b = by.get("DONE", (0, 0))
     reimpl_n, reimpl_b = by.get("REIMPLEMENTED", (0, 0))
     rest_n, rest_b = game_n - done_n - reimpl_n - wr_n, game_b - done_b - reimpl_b - wr_b
@@ -117,7 +138,7 @@ def render_status(root, facts):
          f"| Not yet written | {rest_n:,} | {rest_b:,} |",
          f"| **Game code total** | **{game_n:,}** | **{game_b:,}** |",
          "",
-         f"Excluded from the totals: {vend_n} statically linked library functions ({vend_b:,} bytes: C runtime, "
+         f"Excluded from the totals: {vend_n} blocks of statically linked library code ({vend_b:,} bytes: C runtime, "
          f"third-party SDKs), which are not reimplemented.",
          "",
          f"- Last full byte-accuracy gate: {facts.get('gate', 'n/a')}",

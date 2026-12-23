@@ -75,6 +75,7 @@ APPROVED_ASM = {
     'include/FMemcpy.h': '07.12.2026 user OK: LR2.MAP fmemcpy__FPvPCvi multidef header inline (jecxz-guarded rep movsd/movsb)',
     'include/FMemset.h': '15.12.2026 user OK: LR2.MAP fmemset__FPvii multidef header inline (jecxz-guarded rep stosd/stosb)',
     'include/ScSphereCopy.h': '22.12.2026 user OK ("if evidence points, yes"): scSphere::operator=, five-dword rep movsd (PC 0x004f96d6)',
+    'include/DebugBreak.h': '23.12.2026 user OK (int3-break-helper): bare int 3 after a failed check, five sound engine functions only',
     'include/FMemclear.h': '17.12.2026 user OK: LR2.MAP fmemclear__FPvi multidef header inline (jecxz-guarded rep stosd/stosb, zero fill)',
 }
 
