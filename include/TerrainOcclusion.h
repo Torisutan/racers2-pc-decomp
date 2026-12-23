@@ -56,6 +56,21 @@ struct sOcclusionLevelInfo {
     signed char m_unknown4;
     signed char m_rowShift;      // +5  cell index = x + (z << m_rowShift)
     short       m_unknown6;
+
+    // [inferred names] The two-bit state of a cell. CreateStaticInformation 0x004d4f40 and 0x004d4a50 expand both whole.
+    int GetState(int x, int z) const
+    {
+        int cell = (z << m_rowShift) + x;
+        return (states[cell >> 2] >> ((cell & 3) << 1)) & 3;
+    }
+    void SetState(int x, int z, int state)
+    {
+        unsigned int cell = x + (z << m_rowShift);
+        unsigned char *p = &states[cell >> 2];
+        int shift = (cell & 3) << 1;
+        *p &= ~(3 << shift);
+        *p |= (state & 3) << shift;
+    }
 };
 
 struct cOcclusionDeterminer {
@@ -78,7 +93,7 @@ struct cOcclusionDeterminer {
     sOcclusionLevelInfo *m_defaultTables; // +0xb4  what SetViewpoint 0x004d3a60 puts in m_resultTables before it looks for
                                        //        a viewing cell; still there = use m_visibleGrids [inferred]
     unsigned char *m_visibilityData;   // +0xb8  two bits per cell, for every viewing cell [inferred]
-    char   padbc[0xc0 - 0xbc];
+    int    m_numCells;                 // +0xbc  level-0 cells: the viewing cells bufac has records for [inferred]
     int    count;                      // +0xc0  live grid count
     int    m_visibilityBytes;          // +0xc4  size of m_visibilityData [inferred]
     float  m_viewerIncrement;          // +0xc8  raises the viewing cell's top corners [inferred]
@@ -131,6 +146,8 @@ struct cOcclusionDeterminer {
     int  GetGridCluster(int x, int z);                                  // 0x004d3e10 (return type, names [inferred])
     int  GetTerrainGridVisibility(int x, int z);                        // 0x004d42e0 (PS2 GetTerrainGridVisibility__20cOcclusionDeterminerFii)
     void SetupVisibleGridList(const Vector &viewer);                     // 0x004d3f00 (PS2 0x0030da40)
+    void CreateStaticInformation(struct cTerrain2 &terrain);   // 0x004d4a50 (PS2 0x0030e870)
+    void CreateStaticInformation(struct cTerrain2 &terrain, int gx, int gz, int viewX, int viewZ);   // 0x004d4f40 (PS2 0x0030eec0)
     // Returns how cell (gx, gz) looks from cell (viewX, viewZ): an eOcclusionState.
     int  CreateStaticInformation2(struct cTerrain2 &terrain, int gx, int gz, int viewX, int viewZ); // 0x004d5310
     void GetPolygons(struct cTerrain2 &terrain, int gx, int gz, int &count);  // 0x004d54f0

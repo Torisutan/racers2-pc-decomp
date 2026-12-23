@@ -1,1 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["0x4d4a50", "lead", null, "2026-12-23T07:33:19", "2026-12-23T10:03:19"]
+["0x4d4f40", "lead", null, "2026-12-23T07:33:23", "2026-12-23T10:03:23"]
+["hdr:TerrainOcclusion.h", "lead", null, "2026-12-23T07:33:16", "2026-12-23T10:03:16"]
+["src/terrainocclusion/TerrainOclusion.cpp", "lead", null, "2026-12-23T07:27:12", "2026-12-23T09:57:12"]

@@ -357,6 +357,153 @@ int InvisibleGridCheck(int x, int z)
     return 1;
 }
 
+#include "VertexBuffer.h"   // cSourceVertexBuffer
+#include "Application.h"    // cApplication::GetApp -- DisplayStatus
+#include "Timing.h"         // gpTimer
+#include <stdlib.h>         // abs
+
+// cOcclusionDeterminer::CreateStaticInformation(cTerrain2&)  (OG 0x004d4a50, 0x465; PS2 0x0030e870) -- work out how every
+// cell looks from every other one, reporting progress. Each coarser level then takes the state of the four cells below
+// it, or 3 (mixed) if they differ.
+void cOcclusionDeterminer::CreateStaticInformation(cTerrain2 &terrain)
+{
+    cApplication::GetApp()->DisplayStatus("Generating occlusion information, please wait ...");
+    float start = (int)gpTimer()->GetTimeInMilliSeconds();
+    m_polygonVertices = new cSourceVertexBuffer(1, 0x1000, 0, 4);
+    m_gridVertices = new cSourceVertexBuffer(1, 0x121, 0, 4);
+
+    int total = m_width * m_depth;
+    int x;
+    int z;
+    int done;
+    for (z = 0, done = 0; z < m_depth; z++) {
+        for (x = 0; x < m_width; x++, done++) {
+            for (int gz = 0; gz < m_depth; gz++) {
+                for (int gx = 0; gx < m_width; gx++)
+                    CreateStaticInformation(terrain, gx, gz, x, z);
+            }
+            cTimer *timer = gpTimer();
+            float fraction = (float)done / total;
+            float minutes = ((int)timer->GetTimeInMilliSeconds() - start) * (1.0f / 60000.0f);
+            if (minutes > 5.0f && fraction > 0.0f) {
+                minutes = 1.0f / fraction * minutes;
+                cApplication::GetApp()->DisplayStatus("Generating occlusion information, %0.1f%% complete, %0.0f minutes left",
+                                                  fraction * 100.0f, minutes - minutes * fraction);
+            } else {
+                cApplication::GetApp()->DisplayStatus("Generating occlusion information, %0.1f%% complete", fraction * 100.0f);
+            }
+        }
+    }
+
+    for (int cell = 0; cell < m_numCells; cell++) {
+        for (int level = 1; level < count; level++) {
+            sOcclusionLevelInfo *info = &bufac[cell * count + level];
+            sOcclusionLevelInfo *finer = info - 1;
+            for (z = 0; z < m_depth >> level; z++) {
+                for (x = 0; x < m_width >> level; x++) {
+                    int same = 1;
+                    int state = finer->GetState(x << 1, z << 1);
+                    for (int dz = 0; dz < 2; dz++) {
+                        for (int dx = 0; dx < 2; dx++) {
+                            if (finer->GetState((x << 1) + dx, (z << 1) + dz) != state)
+                                same = 0;
+                        }
+                    }
+                    info->SetState(x, z, same == 1 ? state : 3);
+                }
+            }
+        }
+    }
+
+    delete m_gridVertices;
+    delete m_polygonVertices;
+}
+
+// cOcclusionDeterminer::CreateStaticInformation(cTerrain2&,int,int,int,int)  (OG 0x004d4f40, 0x3d0; PS2 0x0030eec0) -- how
+// cell (gx, gz) looks from cell (viewX, viewZ). When it is hidden, look again from the hidden grids found on the lines
+// between the two cells: if the viewer sees one of those cells and that cell sees the target, the target counts as seen.
+void cOcclusionDeterminer::CreateStaticInformation(cTerrain2 &terrain, int gx, int gz, int viewX, int viewZ)
+{
+    sOcclusionLevelInfo *info = &bufac[(m_width * viewZ + viewX) * count];
+    if (viewX == gx && viewZ == gz) {
+        info->SetState(gx, gz, kOcclusionVisible);
+        return;
+    }
+
+    Vector from;
+    Vector to;
+    from.y = 0.0f;
+    to.y = 0.0f;
+    gpTerrain = &terrain;
+    int state = CreateStaticInformation2(terrain, gx, gz, viewX, viewZ);
+    if (state != kOcclusionVisible) {
+        int i;
+        gNumInvisibleGrids = 0;
+        for (i = 0; i < 4; i++) {
+            for (int j = 0; j < 4; j++) {
+                from.x = (float)((viewX + (i & 1)) << m_levelShift);
+                from.z = (float)((viewZ + (j & 1)) << m_levelShift);
+                to.x = (float)((gx + (i >> 1)) << m_levelShift);
+                to.z = (float)((gz + (j >> 1)) << m_levelShift);
+                to -= from;
+                Rasterise(from.x, from.z, to.x, to.z, terrain.m_gridRows, terrain.m_gridCols, InvisibleGridCheck);
+            }
+        }
+
+        int numGroups = 0;
+        if (gNumInvisibleGrids > 0) {
+            for (i = 0; i < gNumInvisibleGrids; i++) {
+                int j;
+                for (j = 0; j < i; j++) {
+                    if (abs(gInvisibleGrids[j].x - gInvisibleGrids[i].x) < 2 && abs(gInvisibleGrids[j].z - gInvisibleGrids[i].z) < 2)
+                        break;
+                }
+                if (j == i) {
+                    gInvisibleGrids[i].f8 = 1;
+                    numGroups++;
+                }
+            }
+        }
+
+        if (numGroups > 0) {
+            Vector viewerCorners[8];
+            Vector targetCorners[8];
+            Vector hit;
+            Vector normal;
+            float t;
+            cOcclusionGridInfo *viewer = GetGridInfo(0, viewX, viewZ);
+            for (i = 0; i < gNumInvisibleGrids; i++) {
+                int x = gInvisibleGrids[i].x >> m_levelShift;
+                int z = gInvisibleGrids[i].z >> m_levelShift;
+                cOcclusionGridInfo *target = GetGridInfo(0, x, z);
+                viewer->SetupCornersWithIncrement(viewerCorners, m_viewerIncrement);
+                target->SetupCornersWithIncrement(targetCorners, 0.0f);
+                int first;
+                for (first = 4; first < 8; first++) {
+                    int second;
+                    for (second = 4; second < 8; second++) {
+                        t = 1.0f;
+                        if (!terrain.RayOccluded(viewerCorners[first], targetCorners[second], t, hit, normal))
+                            break;
+                    }
+                    if (second < 8)
+                        break;
+                }
+                if (first != 8) {
+                    int result = CreateStaticInformation2(terrain, gx, gz, x, z);
+                    if (result == kOcclusionVisible) {
+                        state = kOcclusionVisible;
+                        break;
+                    }
+                    if (result == kOcclusionGroundHidden)
+                        state = kOcclusionGroundHidden;
+                }
+            }
+        }
+    }
+    info->SetState(gx, gz, state);
+}
+
 // RayIntersectCell  (OG 0x004d6050, 0x6e bytes; PC-only name from the Raytracing.h note) -- a terrain cell is
 // two triangles over its four corners, (0,1,2) and (2,1,3); report whether the ray hits either. The two
 // trailing out-arguments reach RayTriangleIntersect as (normal, hit): ProcessTerrainCell later Normalises
