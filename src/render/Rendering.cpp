@@ -2126,6 +2126,60 @@ int cPS2Renderer::EraseBackSurface(unsigned int what)
     return 1;
 }
 
+// cPS2Renderer::CreateNormalMap(const char*, cTGABitmap&)  (0x004db650, slot 55; PS2 0x00227670, PS2 Renderer Setup.cpp, empty
+// there). Save a normal map made from the slopes of a height image: the palette brightness of an 8-bit one, the alpha of a
+// 32-bit one. The 8-bit path does not wrap at the right edge, as in retail.
+int cPS2Renderer::CreateNormalMap(const char *name, cTGABitmap &bitmap)
+{
+    cTGABitmap normalMap;
+    if (bitmap.bitsPerPixel != 8 && bitmap.bitsPerPixel != 32)
+        return 0;
+    int width = bitmap.GetWidth();
+    int height = bitmap.GetHeight();
+    normalMap = bitmap;
+    normalMap.SetNumColours(0);
+    normalMap.bitsPerPixel = 32;
+    normalMap.buf0 = 0;
+    normalMap.buf4 = cMemorySystem::GetMemorySys()->GetMemory(width * height * 4, "Temporary normal map");
+    cBGRA *palette = (cBGRA *)bitmap.buf0;
+    cBGRA *out = (cBGRA *)normalMap.GetData();
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            float here;
+            float right;
+            float below;
+            if (bitmap.bitsPerPixel == 8) {
+                unsigned char *pixel = (unsigned char *)bitmap.GetBuffer();
+                pixel += y * width + x;
+                int index = pixel[0];
+                here = (palette[index].r + palette[index].g + palette[index].b) * (1.0f / 765.0f);
+                index = pixel[1];
+                right = (palette[index].r + palette[index].g + palette[index].b) * (1.0f / 765.0f);
+                index = ((unsigned char *)bitmap.GetBuffer())[(y + 1) % height * width + x];
+                below = (palette[index].r + palette[index].g + palette[index].b) * (1.0f / 765.0f);
+            } else if (bitmap.bitsPerPixel == 32) {
+                cBGRA *pixels = (cBGRA *)bitmap.GetBuffer();
+                here = pixels[y * width + x].a * (1.0f / 255.0f);
+                right = pixels[y * width + (x + 1) % width].a * (1.0f / 255.0f);
+                below = ((cBGRA *)bitmap.GetBuffer())[(y + 1) % height * width + x].a * (1.0f / 255.0f);
+            }
+            sPoint delta;
+            delta.x = (here - right) * 10.0f;
+            delta.y = (here - below) * 10.0f;
+            float scale = 1.0f / (float)sqrt(delta.x * delta.x + delta.y * delta.y + 1.0f);
+            Vector normal;
+            normal.Set(-(delta.x * scale), delta.y * scale, scale);
+            out->r = FloatToInt(normal.x * 127.0f + 128.0f);
+            out->g = FloatToInt(normal.y * 127.0f + 128.0f);
+            out->b = FloatToInt(normal.z * 127.0f + 128.0f);
+            out->a = 255;
+            out++;
+        }
+    }
+    normalMap.SaveFile(name);
+    return 1;
+}
+
 // cPS2Renderer::RenderPolygon(cPolygon&)  (0x004e0db0, slot 80; PS2 0x00349cf0, Render Polygon.cpp). Draw one polygon as a
 // triangle strip. The PC has eight kinds: triangle or quad, one or two textures, in the world or in screen space.
 // field_c7a24 remembers which of the four vertex formats is set.
