@@ -287,7 +287,7 @@
 ["Mech AI.cpp", 3348480, 3356848, 14, 9, 4561120, 4567494, "rows-cluster 13/13", null, null, null]
 ["Memory.cpp", 2097344, 2100392, 17, 10, 4865744, 4867429, "rows-cluster 12/12", null, null, null]
 ["Menu Box.cpp", 3246448, 3254344, 20, 11, 4291856, 4298408, "rows-cluster 18/18", null, null, null]
-["Menu Items.cpp", 2783904, 2798348, 60, 12, 4298480, 4308985, "rows-cluster 48/50", null, null, null]
+["Menu Items.cpp", 2783904, 2798348, 60, 12, 4298480, 4308985, "rows-cluster 48/49", null, null, null]
 ["Menu.cpp", 2712960, 2756120, 65, 17, 4309776, 4340171, "rows-cluster 61/61", null, null, null]
 ["Message Box.cpp", 3367968, 3369692, 8, 1, 4340208, 4341264, "rows-cluster 6/6", null, null, null]
 ["Minifig Bodyparts.cpp", 2671664, 2677832, 21, 5, 4508928, 4514585, "rows-cluster 16/17", null, null, null]

@@ -36,14 +36,15 @@ struct cMenuItem {
     // POLYMORPHIC since 2026-12-04 (was an explicit `void *vptr` member written by hand = raw): the compiler's
     // vfptr sits at +0x00. The six virtuals below are the slots of vt_cMenuItem 0x00530200, IN SLOT ORDER, as
     // read from the retail image: 0 0x00419a30 FindMenuItemBounds, 1 0x00419720 Initialise (`mov [ecx+0x18],
-    // arg; ret 4` -- an unrowed copy of 0x00416b80's body), 2 0x004038d0 ShutDown (shared bare-ret ICF stub),
+    // arg; ret 4`; the eleven items that override it with the same body share 0x00416b80), 2 0x004038d0 ShutDown
+    // (shared bare-ret ICF stub),
     // 3 0x00419760 End, 4 0x004038f0 Update (shared `xor eax,eax; ret 8` stub), 5 0x00419a00 SetClipWindow.
     // cDial's 0x00530220 lists the same six. NO destructor slot -> ~cMenuItem is NOT virtual.
     // Slots 1, 2 and 4 are HEADER INLINES: LR2.MAP attributes cMenuItem::Initialise (0x296d30), ::ShutDown
     // (0x296de0) and ::Update (0x29f270) to Menu.cpp -- the first TU that needed an out-of-line copy --
     // while every other cMenuItem method is "found in Menu Items.cpp".
     virtual void FindMenuItemBounds();                              // slot 0  0x00419a30
-    virtual void Initialise(cFont *f) { font = f; }                 // slot 1  0x00416b80 store font @+0x18
+    virtual void Initialise(cFont *f) { font = f; }                 // slot 1  0x00419720 store font @+0x18
     virtual void ShutDown() {}                                      // slot 2  0x00479030 empty
     virtual void End();                                             // slot 3  0x00419760
     virtual int  Update(int &, const sEdgeControlData &) { return 0; }  // slot 4  retail 0x004038f0 (shared stub)

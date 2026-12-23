@@ -20,6 +20,13 @@ cLeagueTracks::cLeagueTracks()
     }
 }
 
+// cLeagueTracks::Initialise(cFont *)  (OG 0x00416b80, 0xa bytes) -- keep the menu font. On PS2 it is
+// in League Tracks.cpp too. The equal overrides of ten other menu items are folded onto it; cMenuItem's own is 0x00419720.
+void cLeagueTracks::Initialise(cFont *f)
+{
+    font = f;
+}
+
 // cLeagueTracks::SetControlsActive(int)  (OG 0x00416fe0, 0x25 bytes; PS2 0x00335540) — set the active flag
 // @+0x48; when activating, reset the selection idx @+0x4c, (re)build the track strings, and set the flag
 // @+0x58. Body-confirmed vs PS2 0x335540.

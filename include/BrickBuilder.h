@@ -58,6 +58,14 @@ struct cBrickManager : cObject {
         int maxX;   // +0x0c
         int maxY;   // +0x10  [inferred]
         int maxZ;   // +0x14
+
+        // [inferred] cells covered on each axis; the same three lines stood in seven places of Brick Builder.cpp.
+        void GetSize(sBCDGridVector &size) const
+        {
+            size.x = maxX - minX + 1;
+            size.y = maxY - minY + 1;
+            size.z = maxZ - minZ + 1;
+        }
     };
 
     // +0x58/+0x5c -- world size of ONE grid step. MoveSelectedBrick (0x00401e00) scales dx and dz by +0x58

@@ -475,6 +475,7 @@ struct cPS2Renderer : cRenderer {
     int  CreateDeviceResources();                         // 0x004dc000
     void CopyDefaultSkyBox();                           // 0x004dbbe0 [inferred]
     void RestoreLights();                                 // 0x004bf6e0
+    void SetActiveLightsToHardware(struct cActiveLights &active);   // inline in PS2 Lighting.cpp; a free function in the PS2 link map
     void ApplyTextureTransform(cTextureBlend *blend, int stage); // 0x004dfb60
     // [inferred] An inline read: DrawCommitGeometry 0x004e6063 has the device in a register before it works out the
     // arguments of CreateVertexBuffer, one of them a virtual call, and does not read the member again after it.
@@ -606,12 +607,12 @@ inline void sPCLight::EnableDevice(int on)
 {
     if (on == 0) {
         if (flagBits.deviceEnabled) {
-            gMDRenderer.pDevice->LightEnable(slot, 0);
+            gMDRenderer.GetDevice()->LightEnable(slot, 0);
             flagBits.deviceEnabled = 0;
         }
     } else {
         if (!flagBits.deviceEnabled) {
-            gMDRenderer.pDevice->LightEnable(slot, 1);
+            gMDRenderer.GetDevice()->LightEnable(slot, 1);
             flagBits.deviceEnabled = 1;
         }
     }

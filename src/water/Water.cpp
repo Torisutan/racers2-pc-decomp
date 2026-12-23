@@ -360,7 +360,6 @@ int cWaterSheet::UpdateObject(float dt)
 // cWaterSheet::UpdateVertexBuffer()  (OG 0x004f7d10, 0x333; PS2 UpdateVertexBuffer__11cWaterSheetFv 0x002c8d40) -- write the
 // grid for the current level of detail: position, normal from the height difference to the next column and row, the
 // material's colour with the reflection strength for that slope as alpha, and texture coordinates shifted by the normal.
-// OPEN (99.2%): one instruction, the column step, is scheduled earlier than in retail; about 450 spellings tried.
 void cWaterSheet::UpdateVertexBuffer()
 {
     int step = 1 << m_lod;
@@ -403,7 +402,7 @@ void cWaterSheet::UpdateVertexBuffer()
                 Vector normal;
                 normal.x = position.y - height;
                 normal.z = position.y - m_cells[nextRow + column].h;
-                float scale = 1.0f / (float)sqrt(normal.x * normal.x + normal.z * normal.z + 1.0f);
+                float scale = 1.0f / sqrtf(1.0f + (normal.x * normal.x + normal.z * normal.z));
                 normal.x *= scale;
                 normal.y = scale;
                 normal.z *= scale;

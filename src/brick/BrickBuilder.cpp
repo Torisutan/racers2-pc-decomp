@@ -1223,7 +1223,6 @@ void cBrickManager::GetBrickBounds(int id, int rot, const sBCDGridVector &gv, sB
 // cBrickManager::BricksCoincideInXZ(int, int, const sBCDGridVector &, int, int, const sBCDGridVector &)
 // (OG 0x00402470, 0x20f bytes; PS2 0x002bf740) -- do two bricks cover a common grid column, whatever their heights?
 // The columns of the first brick are marked, then the second brick is tested against the marks.
-// Near match (99.4 %): two reloads after the inner loop of the second pass are exchanged.
 int cBrickManager::BricksCoincideInXZ(int a, int b, const sBCDGridVector &g, int c, int d, const sBCDGridVector &h)
 {
     static unsigned char XZGridFlags[30][14];   // 0x00553640
@@ -1235,9 +1234,7 @@ int cBrickManager::BricksCoincideInXZ(int a, int b, const sBCDGridVector &g, int
     GetBrickBounds(a, b, g, bounds);
 
     sBCDGridVector size;
-    size.x = (unsigned char)bounds.maxX - (unsigned char)bounds.minX + 1;
-    size.y = (unsigned char)bounds.maxY - (unsigned char)bounds.minY + 1;
-    size.z = (unsigned char)bounds.maxZ - (unsigned char)bounds.minZ + 1;
+    bounds.GetSize(size);
 
     sBCDGridVector cur;
     for (cur.y = 0; cur.y < size.y; cur.y++) {
@@ -1251,9 +1248,7 @@ int cBrickManager::BricksCoincideInXZ(int a, int b, const sBCDGridVector &g, int
 
     GetBrickBounds(c, d, h, bounds);
 
-    size.x = (unsigned char)bounds.maxX - (unsigned char)bounds.minX + 1;
-    size.y = (unsigned char)bounds.maxY - (unsigned char)bounds.minY + 1;
-    size.z = (unsigned char)bounds.maxZ - (unsigned char)bounds.minZ + 1;
+    bounds.GetSize(size);
 
     for (cur.y = 0; cur.y < size.y; cur.y++) {
         for (cur.z = 0; cur.z < size.z; cur.z++) {
@@ -1325,9 +1320,7 @@ void cBrickManager::AddBrickToGrid(int col, int flags, const sBCDGridVector &gv)
     GetBrickBounds(col, flags, gv, bounds);
 
     sBCDGridVector size;
-    size.x = (unsigned char)bounds.maxX - (unsigned char)bounds.minX + 1;
-    size.y = (unsigned char)bounds.maxY - (unsigned char)bounds.minY + 1;
-    size.z = (unsigned char)bounds.maxZ - (unsigned char)bounds.minZ + 1;
+    bounds.GetSize(size);
 
     cBrickCollisionData *cd = uniqueBlocks->m_collision;
 
@@ -1351,9 +1344,7 @@ void cBrickManager::RemoveBrickFromGrid(int id, int rot, const sBCDGridVector &g
     GetBrickBounds(id, rot, gv, bounds);
 
     sBCDGridVector size;
-    size.x = (unsigned char)bounds.maxX - (unsigned char)bounds.minX + 1;
-    size.y = (unsigned char)bounds.maxY - (unsigned char)bounds.minY + 1;
-    size.z = (unsigned char)bounds.maxZ - (unsigned char)bounds.minZ + 1;
+    bounds.GetSize(size);
 
     cBrickCollisionData *cd = uniqueBlocks->m_collision;
 
@@ -1404,9 +1395,7 @@ int cBrickManager::CheckBrickCollision(int id, int rot, const sBCDGridVector &po
     }
 
     sBCDGridVector size;
-    size.x = (unsigned char)bounds.maxX - (unsigned char)bounds.minX + 1;
-    size.y = (unsigned char)bounds.maxY - (unsigned char)bounds.minY + 1;
-    size.z = (unsigned char)bounds.maxZ - (unsigned char)bounds.minZ + 1;
+    bounds.GetSize(size);
 
     cBrickCollisionData *cd = uniqueBlocks->m_collision;
 

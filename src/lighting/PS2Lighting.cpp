@@ -119,6 +119,12 @@ static inline float LightingAbs(float value)   // [inferred]
     return *(float *)&bits;
 }
 
+// [inferred] name. The zero vector on the left gives 0 - x, as in cRenderGroup::CopyWithOffset 0x004a9300.
+static inline int SameVector(const Vector &a, const Vector &b)
+{
+    return LightingAbs(a.x - b.x) <= 0.0001f && LightingAbs(a.y - b.y) <= 0.0001f && LightingAbs(a.z - b.z) <= 0.0001f;
+}
+
 // [inferred, inlining evidence only] Expanded in SetupLights and RestoreLights, with EnableDevice called or expanded in it.
 static inline void SetActive(sPCLight *light, int on)
 {
@@ -126,23 +132,29 @@ static inline void SetActive(sPCLight *light, int on)
     light->EnableDevice(on);
 }
 
+// Name from the PS2 link map, a function of this file that is unused there. Switch on the lights of a set worked out before; retail
+// expands it in SetupLights and reads through `this`, so it is a member here.
+inline void cPS2Renderer::SetActiveLightsToHardware(cActiveLights &active)
+{
+    sPCLight *light = lights;
+    for (int i = 0; i < lightPoolTail; i++, light++) {
+        if ((active.mask >> i) & 1) {
+            SetActive(light, 1);
+        } else {
+            SetActive(light, 0);
+        }
+    }
+    globalLightDirection = active.direction;
+}
+
 // cPS2Renderer::SetupLights(const Vector*, float, int, cActiveLights&)  (0x004bf150, slot 15; PS2 0x00223560). Turn on
 // the lights that reach an object: all that shine everywhere and the nearest of the others, at most four together. The mask
 // is kept, so the choice is made once. For an object with a solid shadow the lights are also added up to one direction.
 // The range is compared with the 2^31 that a directional light gets from cDirectionalLight::SetLightInfo.
-// OPEN: only the inlining of EnableDevice differs, see journal `setuplights-inline-site`.
 void cPS2Renderer::SetupLights(const Vector *position, float radius, int solidShadow, cActiveLights &active)
 {
     if (active.mask != 0xffffffff) {
-        sPCLight *light = lights;
-        for (int i = 0; i < lightPoolTail; i++, light++) {
-            if ((active.mask >> i) & 1) {
-                SetActive(light, 1);
-            } else {
-                SetActive(light, 0);
-            }
-        }
-        globalLightDirection = active.direction;
+        SetActiveLightsToHardware(active);
         return;
     }
 
@@ -168,10 +180,10 @@ void cPS2Renderer::SetupLights(const Vector *position, float radius, int solidSh
                 float distance = delta.GetLengthSquared();
                 float reach = light->range;
                 reach += radius;
-                reach *= reach;
-                if (reach > distance) {
-                    if (solidShadow == 1 && distance > 0.001f) {
-                        distance = 1.0f - distance / reach;
+                float reachSquared = reach * reach;
+                if (reachSquared > distance) {
+                    if (solidShadow == 1 && delta.GetLengthSquared() > 0.001f) {
+                        distance = 1.0f - distance / reachSquared;
                         if (light->light.Type == D3DLIGHT_SPOT)
                             distance *= 0.25f;
                         towards = delta;
@@ -195,8 +207,7 @@ void cPS2Renderer::SetupLights(const Vector *position, float radius, int solidSh
     }
 
     if (solidShadow == 1) {
-        if (LightingAbs(0.0f - direction.x) <= 0.0001f && LightingAbs(0.0f - direction.y) <= 0.0001f &&
-            LightingAbs(0.0f - direction.z) <= 0.0001f)
+        if (SameVector(Vector(0.0f, 0.0f, 0.0f), direction))
             direction = Vector(0.35f, -1.0f, 0.35f);
         direction.Normalise();
         globalLightDirection = active.direction = direction;
@@ -218,8 +229,7 @@ void cPS2Renderer::SetupLights(const Vector *position, float radius, int solidSh
         if (furthest == -1)
             break;
         active.mask &= ~(1 << candidates[furthest]);
-        sPCLight *dropped = &lights[candidates[furthest]];
-        SetActive(dropped, 0);
+        SetActive(&lights[candidates[furthest]], 0);
         numCandidates--;
         numLights--;
         for (j = furthest; j < numCandidates; j++)

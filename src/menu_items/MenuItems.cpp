@@ -112,7 +112,7 @@ int cMenuItem::UpdateArrows(const sEdgeControlData &ec, int flag)
     return result;
 }
 
-// cMenuItem::Initialise(cFont*) (OG 0x00416b80; PS2 0x296d30) and cMenuItem::ShutDown() (OG 0x00479030; PS2
+// cMenuItem::Initialise(cFont*) (OG 0x00419720; PS2 0x296d30) and cMenuItem::ShutDown() (OG 0x00479030; PS2
 // 0x296de0) are defined INLINE in include/MenuItems.h (2026-12-04): LR2.MAP places both, and Update, in
 // Menu.cpp rather than Menu Items.cpp, i.e. out-of-line copies of header inlines. This TU still emits them
 // (the cMenuItem vtable is instantiated here), so the rows keep their labels.
