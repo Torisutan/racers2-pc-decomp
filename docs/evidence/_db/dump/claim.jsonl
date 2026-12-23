@@ -1,2 +1,7 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["src/camerashaker/CameraShaker.cpp", "port1", null, "2026-12-23T19:02:18", "2026-12-23T14:32:18"]
+["src/car/LegoWheel.cpp", "lead", null, "2026-12-23T18:51:30", "2026-12-23T21:21:30"]
+["src/car/Wheel.cpp", "lead", null, "2026-12-23T18:51:17", "2026-12-23T21:21:17"]
+["src/collision/ScOBBox.cpp", "lead", null, "2026-12-23T18:51:13", "2026-12-23T21:21:13"]
+["src/rain/Rain.cpp", "lead", null, "2026-12-23T18:51:21", "2026-12-23T21:21:21"]
+["src/raytracing/Raytracing.cpp", "lead", null, "2026-12-23T18:51:09", "2026-12-23T21:21:09"]
+["src/terrainocclusion/TerrainOclusion.cpp", "lead", null, "2026-12-23T18:51:25", "2026-12-23T21:21:25"]

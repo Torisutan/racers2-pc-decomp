@@ -21,7 +21,8 @@ inline void SwapFloats(float &a, float &b)
 
 // PC 0x004f8470, PS2 0x002fee30 -- ray (pos, t * dir) against triangle (a, b, c). The plane's distance has to lie between
 // those of the ray's two ends, then the start of the ray between two corners for each edge, seen along the ray.
-// NOT matched yet: same calls and same inline expansions as retail; the x87 order of the dot products differs.
+// NOT matched yet (92.0 %): same calls and inline expansions as retail; the factor order in the first cross product and the
+// x87 order of some dot products differ. Which dot product text the first three calls use rests on the inline cost only.
 int RayTriangleIntersect(const Vector &pos, const Vector &dir, const Vector &a, const Vector &b, const Vector &c,
                          float &t, Vector &normal, Vector &hit)
 {
@@ -34,35 +35,35 @@ int RayTriangleIntersect(const Vector &pos, const Vector &dir, const Vector &a, 
     bc.y -= b.y;
     bc.z -= b.z;
     normal.CrossProduct(ab, bc);
-    float low = pos.Dot(normal);
-    float high = dir.Dot(normal) * t + low;
-    float plane = a.Dot(normal);
+    float low = pos.DotProduct(normal);
+    float high = dir.DotProduct(normal) * t + low;
+    float plane = a.DotProduct(normal);
     if (low > high)
         SwapFloats(low, high);
     if (plane >= low && plane <= high) {
-        // The first difference is done with: its slot holds the cross products from here on, as in retail.
-        ab.CrossProduct(dir, ab);
-        float value = pos.Dot(ab);
-        low = a.Dot(ab);
-        high = c.Dot(ab);
+        Vector cross;
+        cross.CrossProduct(dir, ab);
+        float value = pos.Dot(cross);
+        low = a.Dot(cross);
+        high = c.Dot(cross);
         if (low > high)
             SwapFloats(low, high);
         if (value >= low && value <= high) {
-            ab.CrossProduct(dir, bc);
-            value = pos.Dot(ab);
-            low = b.Dot(ab);
-            high = a.Dot(ab);
+            cross.CrossProduct(dir, bc);
+            value = pos.Dot(cross);
+            low = b.Dot(cross);
+            high = a.Dot(cross);
             if (low > high)
                 SwapFloats(low, high);
             if (value >= low && value <= high) {
-                bc = a;
-                bc.x -= c.x;
-                bc.y -= c.y;
-                bc.z -= c.z;
-                ab.CrossProduct(dir, bc);
-                value = pos.Dot(ab);
-                low = c.Dot(ab);
-                high = b.Dot(ab);
+                Vector ca = a;
+                ca.x -= c.x;
+                ca.y -= c.y;
+                ca.z -= c.z;
+                cross.CrossProduct(dir, ca);
+                value = pos.Dot(cross);
+                low = c.Dot(cross);
+                high = b.Dot(cross);
                 if (low > high)
                     SwapFloats(low, high);
                 if (value >= low && value <= high) {
