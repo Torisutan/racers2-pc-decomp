@@ -27,10 +27,10 @@ Byte-identical: **83.5 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,027 (83.5 %) | 701,176 (66.4 %) |
+| Byte-identical with the original | 6,028 (83.5 %) | 701,259 (66.4 %) |
 | Reimplemented, accepted near-match | 80 | 62,133 |
-| Written, not yet byte-identical | 136 | 158,146 |
-| Not yet written | 972 | 135,171 |
+| Written, not yet byte-identical | 137 | 159,466 |
+| Not yet written | 970 | 133,768 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -174,7 +174,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
 | `src/legoterrain/LegoTerrain.cpp` | 14/14 | 100.0 % |
 | `src/lighting/Lighting.cpp` | 26/26 | 100.0 % |
-| `src/lighting/PS2Lighting.cpp` | 15/15 | 100.0 % |
+| `src/lighting/PS2Lighting.cpp` | 16/17 | 52.4 % |
 | `src/lightning/Lightning.cpp` | 17/18 | 73.6 % |
 | `src/list/IntrusiveList.cpp` | 9/10 | 67.6 % |
 | `src/loadingscreens/LoadingScreens.cpp` | 21/21 | 100.0 % |

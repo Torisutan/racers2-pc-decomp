@@ -11272,6 +11272,8 @@
 [4976480, "src/lighting/PS2Lighting.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T14:40:29", null]
 [4976608, "src/lighting/PS2Lighting.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-15T14:26:32", null]
 [4976800, "src/lighting/PS2Lighting.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T08:11:33", null]
+[4976976, "src/lighting/PS2Lighting.cpp", "sp5", null, null, 53.4, 90.2, "REQUEUE", "match_function_2", "2026-12-23T05:22:26", "EnableDevice inlining: OG calls it at the 4th..6th SetActive too; with 3 filler inline sites in the tail it is 98.1 (374 vs 372), 98.7/CF100 with a double distance"]
+[4978304, "src/lighting/PS2Lighting.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-23T05:22:25", null]
 [4978400, "src/lighting/PS2Lighting.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T08:11:33", null]
 [4978592, "src/lighting/PS2Lighting.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/lighting/PS2Lighting.cpp:189 auto_inline", "2026-11-27T09:51:12", null]
 [4978592, "src/lighting/PS2Lighting.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T14:40:31", null]

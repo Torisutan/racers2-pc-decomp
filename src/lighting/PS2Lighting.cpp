@@ -23,6 +23,8 @@
 
 #include "PS2Renderer.h"  // gMDRenderer (0x0058b140): pDevice @+0x7b0, the sPCLight pool @+0xc6290
 #include "Lighting.h"
+#include <float.h>
+#include "ActiveLights.h"
 #include "FMemclear.h"
 #include "MathsConstants.h"
 #include "PoolConstants.h"
@@ -111,6 +113,120 @@ void cPS2Renderer::ReleaseLight(int id)
         lightPoolTail--;
 }
 
+static inline float LightingAbs(float value)   // [inferred]
+{
+    int bits = *(int *)&value & 0x7fffffff;
+    return *(float *)&bits;
+}
+
+// [inferred, inlining evidence only] Expanded in SetupLights and RestoreLights, with EnableDevice called or expanded in it.
+static inline void SetActive(sPCLight *light, int on)
+{
+    light->flagBits.unknown2 = on;
+    light->EnableDevice(on);
+}
+
+// cPS2Renderer::SetupLights(const Vector*, float, int, cActiveLights&)  (0x004bf150, slot 15; PS2 0x00223560). Turn on
+// the lights that reach an object: all that shine everywhere and the nearest of the others, at most four together. The mask
+// is kept, so the choice is made once. For an object with a solid shadow the lights are also added up to one direction.
+// The range is compared with the 2^31 that a directional light gets from cDirectionalLight::SetLightInfo.
+// OPEN: only the inlining of EnableDevice differs, see journal `setuplights-inline-site`.
+void cPS2Renderer::SetupLights(const Vector *position, float radius, int solidShadow, cActiveLights &active)
+{
+    if (active.mask != 0xffffffff) {
+        sPCLight *light = lights;
+        for (int i = 0; i < lightPoolTail; i++, light++) {
+            if ((active.mask >> i) & 1) {
+                SetActive(light, 1);
+            } else {
+                SetActive(light, 0);
+            }
+        }
+        globalLightDirection = active.direction;
+        return;
+    }
+
+    Vector direction(0.0f, 0.0f, 0.0f);
+    Vector delta;
+    Vector towards;
+    int candidates[32];
+    int numCandidates = 0;
+    int numLights = 0;
+    active.mask = 0;
+    sPCLight *light = lights;
+    for (int i = 0; i < lightPoolTail; i++, light++) {
+        if (light->flagBits.switchedOn == 1) {
+            if (light->range == gModelBBoxInit) {
+                if (solidShadow == 1)
+                    direction += *(const Vector *)&light->light.Direction;
+                active.mask |= 1 << i;
+                SetActive(light, 1);
+                numLights++;
+            } else {
+                delta = *position;
+                delta -= *(const Vector *)&light->light.Position;
+                float distance = delta.GetLengthSquared();
+                float reach = light->range;
+                reach += radius;
+                reach *= reach;
+                if (reach > distance) {
+                    if (solidShadow == 1 && distance > 0.001f) {
+                        distance = 1.0f - distance / reach;
+                        if (light->light.Type == D3DLIGHT_SPOT)
+                            distance *= 0.25f;
+                        towards = delta;
+                        towards.Normalise();
+                        towards *= distance;
+                        direction += towards;
+                    }
+                    if (numCandidates < 32) {
+                        candidates[numCandidates++] = i;
+                        active.mask |= 1 << i;
+                        SetActive(light, 1);
+                        numLights++;
+                    } else {
+                        SetActive(light, 0);
+                    }
+                } else {
+                    SetActive(light, 0);
+                }
+            }
+        }
+    }
+
+    if (solidShadow == 1) {
+        if (LightingAbs(0.0f - direction.x) <= 0.0001f && LightingAbs(0.0f - direction.y) <= 0.0001f &&
+            LightingAbs(0.0f - direction.z) <= 0.0001f)
+            direction = Vector(0.35f, -1.0f, 0.35f);
+        direction.Normalise();
+        globalLightDirection = active.direction = direction;
+    }
+
+    while (numLights > 4) {
+        int furthest = -1;
+        float furthestDistance = 0.0f;
+        int j;
+        for (j = 0; j < numCandidates; j++) {
+            delta = *position;
+            delta -= *(const Vector *)&lights[candidates[j]].light.Position;
+            float distance;
+            if ((distance = delta.GetLengthSquared()) > furthestDistance) {
+                furthestDistance = distance;
+                furthest = j;
+            }
+        }
+        if (furthest == -1)
+            break;
+        active.mask &= ~(1 << candidates[furthest]);
+        sPCLight *dropped = &lights[candidates[furthest]];
+        SetActive(dropped, 0);
+        numCandidates--;
+        numLights--;
+        for (j = furthest; j < numCandidates; j++)
+            candidates[j] = candidates[j + 1];
+    }
+}
+
 // OG 0x004bf6e0: gives a new device all lights again. Name [inferred].
 void cPS2Renderer::RestoreLights()
 {
@@ -122,8 +238,7 @@ void cPS2Renderer::RestoreLights()
         if (light->flagBits.inUse == 1) {
             pDevice->SetLight(light->slot, &light->light);
             if (light->flagBits.switchedOn) {
-                light->flagBits.unknown2 = 1;
-                light->EnableDevice(1);
+                SetActive(light, 1);
             }
             pDevice->LightEnable(light->slot, light->flagBits.switchedOn);
         } else {

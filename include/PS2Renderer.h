@@ -579,15 +579,15 @@ extern cPS2Renderer gMDRenderer;   // 0x0058b140 (PS2 0x003a7740)
 // SwitchLight (0x004bed4e), ReleaseLight (0x004bf10d) and RestoreLights (0x004bf748).
 inline void sPCLight::EnableDevice(int on)
 {
-    if (on) {
-        if (!flagBits.deviceEnabled) {
-            gMDRenderer.pDevice->LightEnable(slot, 1);
-            flagBits.deviceEnabled = 1;
-        }
-    } else {
+    if (on == 0) {
         if (flagBits.deviceEnabled) {
             gMDRenderer.pDevice->LightEnable(slot, 0);
             flagBits.deviceEnabled = 0;
+        }
+    } else {
+        if (!flagBits.deviceEnabled) {
+            gMDRenderer.pDevice->LightEnable(slot, 1);
+            flagBits.deviceEnabled = 1;
         }
     }
 }
