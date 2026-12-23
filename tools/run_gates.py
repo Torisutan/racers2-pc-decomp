@@ -52,6 +52,7 @@ FREE_EXTRA = [
     ("variant_search_resolve", ["tools/variant_search.py", "--selftest-resolve"]),
     # 2026-12-22: compiles a probe on sp5/base/rtm (private dirs) and holds the inline plan to the compiler listing.
     ("inline_plan_selftest", ["tools/inline_plan.py", "--selftest"]),
+    ("why_c2_selftest", ["tools/why_c2.py", "--selftest"]),
     ("reloc_target_check_all", ["tools/reloc_target_check.py", "--all"]),
 ]
 
