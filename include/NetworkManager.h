@@ -131,6 +131,15 @@ struct cNetPlayerRecord {                 // 0x250, POD (no ctor/dtor); layout: 
     volatile int  receivedCursor;         // +0x24c wraps at 0x40
 
     // [inferred], always inlined
+    unsigned int GetNewestReceivedFrame()
+    {
+        unsigned int newest = 0;
+        for (unsigned int i = 0x40; i-- > 0;) {
+            if (receivedFrames[i] > newest && receivedFrames[i] != -1)
+                newest = receivedFrames[i];
+        }
+        return newest;
+    }
     unsigned int GetNewestSentFrame()
     {
         unsigned int newest = 0;
@@ -330,6 +339,7 @@ struct cNetworkManager {
 
     // helpers this batch CALLS but does not own (bodies are other IDENTIFIED ledger rows):
     cNetPlayerRecord* GetLocalPlayerRecord();       // [local] FUN_004b26f0, thiscall 0 args (s5.1/s7)
+    int IsFrameSent(unsigned int frame);             // [inferred], inline in NetworkMessages.cpp, its only user
     // Table helpers of the DirectPlay message handler; PC-only, names [inferred].
     int EnumerateServiceProviders();                      // 0x004b19f0 [declared-only]
     cNetPlayerRecord* AllocatePlayer();                   // 0x004b17e0

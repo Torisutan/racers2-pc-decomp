@@ -619,6 +619,70 @@ int cNetRingBuffer::Pop(void **msg)
     return 1;
 }
 
+// [inferred] Has the local player's `frame` gone out already? Always inlined: BroadcastControlData asks it on both its paths. Kept
+// out of the header: there it changes the code of cLegoWorld::InitialiseObject in LoadWorld.cpp.
+inline int cNetworkManager::IsFrameSent(unsigned int frame)
+{
+    cNetPlayerRecord *player = GetLocalPlayerRecord();
+    int i = 0x40;
+    while (i--) {
+        if (player->sentFrames[i] == frame)
+            return 1;
+    }
+    return 0;
+}
+
+// cNetworkManager::BroadcastControlData(cController*, cControlData&, unsigned int)  (OG 0x004f4190, 0x2be; vtable slot 28)
+// PS2 0x00322140: an empty stub, so the PC body is the only evidence. Send this machine's controls for `frame`, once. The host
+// sends them to everybody, stops for a player whose frames are further behind than the input delay, and passes on the frames it
+// has from each player but has not sent yet.
+void cNetworkManager::BroadcastControlData(cController *controller, cControlData &data, unsigned int frame)
+{
+    sNetworkControlMessage msg;
+    unsigned int tracker;
+    if (GetLocalPlayerRecord() == 0)
+        return;
+    if (GetLocalPlayerGameID() != GetHostPlayerGameID()) {
+        if (IsFrameSent(frame))
+            return;
+        msg.data = data;
+        msg.frame = frame;
+        msg.gameId = GetLocalPlayerGameID();
+        int result = TransmitMessage((unsigned char *)&msg, sizeof(msg), 0x12, 0, tracker);
+        if (result != 3 && result != 4)
+            GetLocalPlayerRecord()->AddSentFrame(frame);
+        return;
+    }
+
+    if (!IsFrameSent(frame)) {
+        msg.data = data;
+        msg.frame = frame;
+        msg.gameId = GetLocalPlayerGameID();
+        int result = TransmitMessage((unsigned char *)&msg, sizeof(msg), 0x4a, 0, tracker);
+        if (result != 3 && result != 4)
+            GetLocalPlayerRecord()->AddSentFrame(frame);
+    }
+    unsigned int newest = GetLocalPlayerRecord()->GetNewestSentFrame();
+    for (int i = 0; i < playerCount; i++) {
+        cNetPlayerRecord *player = &playerTable[i];
+        if (playerTable[i].isHost == 0) {
+            unsigned int sent = player->GetNewestSentFrame();
+            unsigned int received = player->GetNewestReceivedFrame();
+            unsigned int delay = g_controlInterface->GetInputDelay();
+            if (newest > delay && received < newest - delay)
+                StopForData(player->controller, received + 1);
+            while (sent < received) {
+                sent++;
+                msg.frame = sent;
+                msg.gameId = playerTable[i].gameId;
+                cController *source = playerTable[i].controller;
+                msg.data = *(const cControlData *)source->GetData(sent);
+                TransmitMessage((unsigned char *)&msg, sizeof(msg), 0x4a, 0, tracker);
+            }
+        }
+    }
+}
+
 // cNetworkManager::RequestControlData(cController*, unsigned int)  (OG 0x004f4450, 0x6b; vtable slot 29)
 // PS2 0x?: an empty stub there (the PS2 build has no networking), so the PC body is the only evidence.
 // Ask the player owning `controller` to resend `frame`: message tag -1000, then the frame.

@@ -27,10 +27,10 @@ Byte-identical: **83.5 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,021 (83.5 %) | 698,233 (66.1 %) |
+| Byte-identical with the original | 6,022 (83.5 %) | 698,935 (66.1 %) |
 | Reimplemented, accepted near-match | 79 | 61,453 |
 | Written, not yet byte-identical | 133 | 155,807 |
-| Not yet written | 982 | 141,133 |
+| Not yet written | 981 | 140,431 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -205,7 +205,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/network/NetworkControl.cpp` | 46/47 | 90.7 % |
 | `src/network/NetworkHelper.cpp` | 20/20 | 100.0 % |
 | `src/network/NetworkMenu.cpp` | 14/14 | 100.0 % |
-| `src/network/NetworkMessages.cpp` | 37/39 | 89.6 % |
+| `src/network/NetworkMessages.cpp` | 38/40 | 90.9 % |
 | `src/network/Networking.cpp` | 3/3 | 100.0 % |
 | `src/npctext/NPC.cpp` | 2/2 | 100.0 % |
 | `src/npctext/NPCText.cpp` | 16/16 | 100.0 % |
