@@ -22,4 +22,6 @@ extern D3DTRANSFORMSTATETYPE gTextureTransforms[8]; // 0x0054ae10 [inferred] D3D
 extern D3DMATRIX gSphereMapTransform;  // 0x0054ae30 [inferred] scale 0.25, offset 0.5
 extern D3DMATRIX gSphereMapTransform2; // 0x0054ae70 [inferred] scale 0.5, offset 0.5
 
+extern D3DPRIMITIVETYPE gD3DPrimitiveTypes[6]; // 0x00536bac [inferred name], indexed by ePrimitiveType
+
 #endif // LR2_RENDERING_H

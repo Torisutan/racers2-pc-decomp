@@ -2556,13 +2556,125 @@ int cPS2Renderer::BeginRendering()
     return 0;
 }
 
-// 0x004dd8d0 [inferred name].
-void cPS2VertexBuffer::GetStreamInfo(sStreamInfo *info)
+#include "Textures.h"      // cMaterial
+
+// 0x00536bac [inferred name]. The Direct3D primitive type of each ePrimitiveType.
+D3DPRIMITIVETYPE gD3DPrimitiveTypes[6] = {
+    D3DPT_TRIANGLELIST, D3DPT_TRIANGLESTRIP, D3DPT_TRIANGLEFAN, D3DPT_LINELIST, D3DPT_LINESTRIP, D3DPT_POINTLIST
+};
+
+// 0x004dd8d0 [inferred name]. Inline: ProcessAndRenderGeometryNoSetup expands it, ProcessAndRenderGeometry calls the copy
+// emitted right behind it.
+inline void cPS2VertexBuffer::GetStreamInfo(sStreamInfo *info)
 {
     info->buffer = m_storage->buffer;
     info->firstVertex = m_storageFirst;
     info->stride = GetVertexSize();
     info->fvf = m_storage->fvf;
+}
+
+// [inferred name, inlining evidence only] Bind a vertex buffer and an index buffer, through the stream cache.
+inline void cPS2Renderer::SetBuffers(cPS2VertexBuffer *vertices, cPrimitiveBuffer *primitives)
+{
+    sStreamInfo stream;
+    vertices->GetStreamInfo(&stream);
+    if (cachedStreamVB != stream.buffer) {
+        cachedStreamVB = stream.buffer;
+        GetDevice()->SetStreamSource(0, stream.buffer, stream.stride);
+        if (cachedVShader != stream.fvf) {
+            cachedVShader = stream.fvf;
+            GetDevice()->SetVertexShader(stream.fvf);
+        }
+    }
+    GetDevice()->SetIndices((IDirect3DIndexBuffer8 *)primitives->GetHardwareBuffer(), stream.firstVertex);
+}
+
+// cPS2Renderer::ProcessAndRenderGeometry(cRenderGroup&)  (0x004dd460, slot 19; PS2 0x002040b0, where the set-up is a
+// vector-unit upload). Set the render states the group's flags ask for, draw every pass of its texture set-up, then once
+// more as a wireframe in the material's light colour if flag 1 is set, and put the states back.
+// OPEN: retail calls SetRenderState for the first eight states and expands it for most later ones, so the flag block and
+// probably the pass loop are inline helpers of their own there (journal geometry-pass-helpers).
+void cPS2Renderer::ProcessAndRenderGeometry(cRenderGroup &group)
+{
+    cPS2VertexBuffer *vertices = (cPS2VertexBuffer *)group.GetVertexBuffer();
+    cPrimitiveBuffer *primitives = group.GetPrimitiveBuffer();
+    sRenderGroupFlags flags = group.m_flags;
+    groupFlags = flags.m_all;
+    if (flags.m_flag8)
+        SetRenderState(D3DRS_CLIPPING, 0);
+    if (flags.m_all & 0xfeff) {
+        if (flags.m_flag5)
+            SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+        if (flags.m_flag6)
+            SetRenderState(D3DRS_LIGHTING, 0);
+        if (flags.m_noZTest)
+            SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+        if (flags.m_flag4)
+            SetRenderState(D3DRS_ZWRITEENABLE, 0);
+        if (flags.m_flag0)
+            SetRenderState(D3DRS_ZBIAS, 2);
+        if (flags.m_flag9) {
+            SetRenderState(D3DRS_EMISSIVEMATERIALSOURCE, D3DMCS_COLOR1);
+            SetRenderState(D3DRS_COLORVERTEX, 1);
+        }
+    }
+    ApplyMaterial(group);
+    SetBuffers(vertices, primitives);
+    if (!(group.GetFlags().m_flag2)) {
+        if (group.GetMapTypes() & 8)
+            CreateBumpMapCoords(group);
+        sRenderSetup *setup = renderSetupCache.Lookup(group.GetMapTypes());
+        int numStages = setup->m_numStages;
+        for (int i = 0; i < numStages; i++) {
+            if (setup->m_stages[i].Apply(group.m_textureBlends) == 1)
+                GetDevice()->DrawIndexedPrimitive(gD3DPrimitiveTypes[primitives->GetType()], 0, group.GetNumVertices(), 0, group.GetNumPrimitives());
+        }
+    }
+    if (group.GetFlags().m_flag1) {
+        cMaterial *material = GetMaterial((short)group.f4);
+        sColour colour = material->props.m_lightColour;
+        cRGBA packed;
+        packed.r = FloatToInt(colour.r * 255.0f);
+        packed.g = FloatToInt(colour.g * 255.0f);
+        packed.b = FloatToInt(colour.b * 255.0f);
+        packed.a = FloatToInt((1.0f - material->props.m_unknown44) * 255.0f);
+        SetMaterialColourOverride(*(int *)&packed);
+        SetRenderState(D3DRS_FILLMODE, D3DFILL_WIREFRAME);
+        ApplyMaterial(group);
+        PrepareMovieTexture(-1);
+        GetDevice()->DrawIndexedPrimitive(gD3DPrimitiveTypes[primitives->GetType()], 0, group.GetNumVertices(), 0, group.GetNumPrimitives());
+        RemoveMaterialColourOverride();
+        RemoveTransparencyOverride();
+        SetRenderState(D3DRS_FILLMODE, field_c626c);
+    }
+    if (groupFlags) {
+        if (groupFlags & 0x20)
+            SetRenderState(D3DRS_CULLMODE, GetCullMode());
+        if (groupFlags & 0x40)
+            SetRenderState(D3DRS_LIGHTING, 1);
+        if (groupFlags & 8)
+            SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+        if (groupFlags & 0x10)
+            SetRenderState(D3DRS_ZWRITEENABLE, 1);
+        if (groupFlags & 1)
+            SetRenderState(D3DRS_ZBIAS, 0);
+        if (groupFlags & 0x200) {
+            SetRenderState(D3DRS_EMISSIVEMATERIALSOURCE, 0);
+            SetRenderState(D3DRS_COLORVERTEX, 0);
+        }
+    }
+    SetRenderState(D3DRS_CLIPPING, 1);
+}
+
+// cPS2Renderer::ProcessAndRenderGeometryNoSetup(cRenderGroup&)  (0x004dd900, slot 20; PS2 0x00203d40). Draw a group with
+// the render states as they are.
+void cPS2Renderer::ProcessAndRenderGeometryNoSetup(cRenderGroup &group)
+{
+    cPS2VertexBuffer *vertices = (cPS2VertexBuffer *)group.GetVertexBuffer();
+    cPrimitiveBuffer *primitives = group.GetPrimitiveBuffer();
+    SetBuffers(vertices, primitives);
+    D3DPRIMITIVETYPE type = gD3DPrimitiveTypes[primitives->GetType()];
+    g_particleDrawResult = GetDevice()->DrawIndexedPrimitive(type, 0, group.GetNumVertices(), 0, group.GetNumPrimitives());
 }
 
 // 0x004df720 [inferred name]. Room for one particle quad.
@@ -2621,7 +2733,6 @@ DWord cPS2Renderer::GetInverseStageFactorColour()
 }
 
 // ---- 0x004ada60..0x004e055c, more PC bodies ----
-#include "Textures.h"      // cMaterial
 
 D3DMATRIX gEnvMapFlip = {            // 0x0054add0
     1.0f, 0.0f, 0.0f, 0.0f,

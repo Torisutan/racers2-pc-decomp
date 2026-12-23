@@ -18,7 +18,8 @@ struct sRenderGroupFlags {
         unsigned short m_all;
         struct {
             unsigned short m_flag0 : 1; // cEffectSkidmarks::Initialise sets it alone (PC 0x47a5e6, PS2 0x2faba0)
-            unsigned short m_flags1_2 : 2;
+            unsigned short m_flag1 : 1; // PC 0x4dd629: draw the group again as a wireframe
+            unsigned short m_flag2 : 1; // PC 0x4dd5a6: skip the textured passes
             unsigned short m_noZTest : 1; // bit 3: cGreenHudArrowThing::SetZTesting (PC 0x433400, PS2 0x33e6b0) stores !enabled [inferred name]
             unsigned short m_flag4 : 1;
             unsigned short m_flag5 : 1;
@@ -55,6 +56,13 @@ struct cRenderGroup {
     void SetPrimitiveBuffer(cPrimitiveBuffer *buffer) { f10 = buffer; }
     cVertexBuffer *GetVertexBuffer() { return fc; }
     cPrimitiveBuffer *GetPrimitiveBuffer() { return f10; }
+    // [inferred names] The matching getters. ProcessAndRenderGeometryNoSetup 0x004dd9a0 loads both counts as words and
+    // masks them after, which VC6 does for a returned unsigned short; ProcessAndRenderGeometry 0x004dd5b8 loads the map
+    // types before the address of the cache it passes them to, and 0x004dd5a2 the whole flag word for a one-bit test.
+    unsigned short GetNumPrimitives() const { return f0; }
+    unsigned short GetNumVertices() const { return f2; }
+    unsigned int GetMapTypes() const { return m_textureBlends.m_mapTypes; }
+    sRenderGroupFlags GetFlags() const { return m_flags; }
     void SetFlag5(int on) { m_flags.m_flag5 = on; }
     void SetFlag6(int on) { m_flags.m_flag6 = on; }
 

@@ -290,6 +290,12 @@ struct cPS2Renderer : cRenderer {
     // PC-only texture-stage setup used by movie playback (0x004e1e60).
     // [inferred] Body resets stages, binds a stage texture and selects clamped coordinates.
     void PrepareMovieTexture(int mode);
+    // 0x004de990 [inferred name] LR2.MAP lists CreateBumpMapCoords next to CreateBumpMapDirections (PC 0x004de460); called
+    // for groups with a bump map.
+    void CreateBumpMapCoords(struct cRenderGroup &group);
+    // [inferred name, inlining evidence only] Expanded in ProcessAndRenderGeometry (0x004dd528) and
+    // ProcessAndRenderGeometryNoSetup (0x004dd90d): the first calls GetStreamInfo, the second expands it.
+    void SetBuffers(cPS2VertexBuffer *vertices, cPrimitiveBuffer *primitives);
     void PrepareDefaultTexture(); // 0x004e1fa0 [inferred], reset two-stage modulation
     // [inferred] 0x004dfec0, float RGBA input cached as D3DRS_AMBIENT.
     void SetAmbientColour(const float *rgba);
@@ -388,7 +394,7 @@ struct cPS2Renderer : cRenderer {
     DWord             cachedVShader;              // +0xc7620  cached SetVertexShader/FVF handle
     DWord             tssShadow[8 * 32];          // +0xc7624  textureStageStateShadow[] (ends 0xc7a24)
     int               field_c7a24;                // +0xc7a24 [role unknown] SetRenderPipeline(8) resets it to -1
-    char              _pad3a[0xc7a2c - 0xc7a28];  // +0xc7a28
+    unsigned short    groupFlags;                 // +0xc7a28 [inferred] draw flags of the group being drawn (0x004dd488)
     uXformWord        field_c7a2c;                 // +0xc7a2c  slot 74 reads it as float, slot 75 stores a DWord
     cAVIVideoFile     videoFiles[4];               // +0xc7a30  [inferred] name, see Texture.h
     int               field_c7ec0;                // +0xc7ec0  cleared by the constructor
