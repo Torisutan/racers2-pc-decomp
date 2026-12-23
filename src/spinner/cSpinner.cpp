@@ -54,7 +54,7 @@ cRegisterSpinner gRegisterSpinner;   // 0x0067bb40
 void cSpinner::CalculateRotationQuat()
 {
     float halfTurns = PI * m_spinValue;
-    m_angle = cAtomPhysics::PhysicsDeltaTime * ((halfTurns + halfTurns) * (1.0f / 60.0f));
+    m_angle = cAtomPhysics::PhysicsDeltaTime * ((halfTurns + halfTurns) / 60.0f);
     m_axis.Normalise();
 
     float h = m_angle * 0.5f;
@@ -154,7 +154,7 @@ int cSpinner::UpdateObject(float dt)
                 Vector &angVel = mobile->m_angVel;
                 Vector &vel = mobile->m_vel;
                 angVel = init->axis;
-                Scale(angVel, init->speed * ((PI + PI) * (1.0f / 60.0f)));
+                Scale(angVel, init->speed * ((PI + PI) / 60.0f));
                 vel = init->slideDir;
                 Scale(vel, m_slideSign * init->slideSpeed);
             }

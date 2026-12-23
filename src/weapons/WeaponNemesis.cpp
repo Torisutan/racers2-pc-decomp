@@ -90,7 +90,7 @@ void cWeaponNemesis::UseWeapon()
     m_f1bc = 0;
     m_f1ac = 0;
     m_firstPicture = 0;
-    m_growRate = 0.4f / m_GrowTime;
+    m_growRate = m_WhorlMaxSizeAttached / m_GrowTime;
     for (int i = 6; i >= 0; i--) {
         cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
         float range = PI + PI;

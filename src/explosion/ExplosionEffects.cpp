@@ -956,6 +956,12 @@ void cExplosionBlastRing::Initiate(const Vector &pos, float radius, float width,
 // 0x2edffc..0x2ee120); PC `lea ecx,[eax+20]` before each rand() call needs the wrapper passed to an inline.
 static inline float RandomSpread(cRandomWrapper *random, float range) { return random->a1.rand() * (range + range) - range; }
 
+// [inferred] name and form, as in Flare FX.cpp and Sparkles.cpp: the PS2 copies the colour into a by-value argument.
+static inline void SetTint(cParticle *particle, cBGRA tint)
+{
+    particle->m_tint = tint;
+}
+
 // cExplosionSmokingDebris::GetNewParticle()  (OG 0x00472900, 0x26e; PS2 0x002edf70) -- claim a free slot and a
 // pool particle, scatter it around the debris object (+-0.4 when textured, +-0.3 otherwise), give it a slow
 // random rise, a random 1..255 fade start, and point it at its atlas cell.
@@ -983,12 +989,15 @@ cParticle *cExplosionSmokingDebris::GetNewParticle()
     }
     off += *m_debris->GetPosition();
     p->m_size = 0.5f;
-    p->m_tint = cBGRA(0, 0, 0, 0);
+    SetTint(p, cBGRA(0, 0, 0, 0));
     p->m_pos = off;
     p->m_mode = (eTransparencyType)4;
-    p->m_vel = Vector(0.0f, -(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 0.03f), 0.0f);
+    float rise = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+    Vector vel(0.0f, -(rise * 0.03f), 0.0f);
+    p->m_vel = vel;
     p->m_age = 0;
-    p->m_live = FloatToInt(cRandomWrapper::GetRandomWrapper()->a1.GetScaledRand(127.0f) + 128.0f);
+    float life = cRandomWrapper::GetRandomWrapper()->a1.GetScaledRand(127.0f);
+    p->m_live = FloatToInt(life + 128.0f);
     p->m_frame = 0;
     p->m_visible = m_animStep;
     SetupParticleTexture(p);
@@ -1117,7 +1126,7 @@ int cExplosionSmokingDebris::Update()
 
     float fadeStart = m_lifetime - 60.0f;
     if (age > fadeStart)
-        m_debris->m_fadeAmount = (age - fadeStart) * (1.0f / 60.0f);
+        m_debris->m_fadeAmount = (age - fadeStart) / 60.0f;
 
     for (int i = 0; i < 110; i++) {
         cParticle *p = particles[i];

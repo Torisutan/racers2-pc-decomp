@@ -206,7 +206,7 @@ void cPS2SoundInterface::MasterSetReverb(float a, float b)
 {
     m_reverbChanged = 1;
     m_reverbRoom = a * 4000.0f - 2000.0f;
-    m_reverbDecay = b * 0.1f;
+    m_reverbDecay = b / 10.0f;
 }
 
 // OG 0x004af7e0

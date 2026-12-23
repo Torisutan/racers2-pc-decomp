@@ -914,6 +914,10 @@ void cCarAIObject::ResetObject()
     m_pathOffsetStart = *pos;
     m_spawnOri = *m_mobile->GetQuaternion();
 }
+// Steering limits from the file's constants. Names [inferred].
+static const float PathSteerScale = 0.6f;      // 0x00532060
+static const float EdgeBrakeDistance = 10.0f;  // 0x00532064
+
 // cCarAIObject::DecideWhereToGo(float) (OG 0x00456a00, 0x852 bytes; PAL 0x0027d600).
 void cCarAIObject::DecideWhereToGo(float dt)
 {
@@ -1009,13 +1013,13 @@ void cCarAIObject::DecideWhereToGo(float dt)
             m_pathOffsetStart = *m_mobile->GetPosition();
             m_pathOffset = m_trackOffset;
         }
-        steer -= (m_pathOffset - m_trackOffset) * 0.6f;
+        steer -= (m_pathOffset - m_trackOffset) * PathSteerScale;
         UpdateDesiredPathOffset();
 
         float offset = m_trackOffset;
         if (offset < 0.0f)
             offset = -offset;
-        if (distanceFromLine < 10.0f && offset > 0.9f && m_speed > DefaultCoastSpeed) {
+        if (distanceFromLine < EdgeBrakeDistance && offset > g_pt9_532068 && m_speed > DefaultCoastSpeed) {
             m_control.SetButton(2, 1);
             steer *= 1.0f + m_targetDist;
             m_stateTimer += dt;
@@ -1033,7 +1037,7 @@ void cCarAIObject::DecideWhereToGo(float dt)
             m_aheadDist = 0.0f;
 
         unsigned short slowdown = node->slowdown;
-        float corner = slowdown * 0.01f;
+        float corner = slowdown / 100.0f;
         if ((unsigned char)(m_mobile->m_objControl >> 13) == 3)
             corner *= 1.0f + static_cast<cLegoCar *>(m_mobile)->racer->m_cornerSpeedBias;
         corner = 1.0f - corner;
@@ -1060,7 +1064,7 @@ void cCarAIObject::DecideWhereToGo(float dt)
         if (!m_control.m_driving.flag4 && m_speed > m_speedThreshold)
             m_control.SetButton(1, 0);
 
-        if (m_stateTimer > 1.5f) {
+        if (m_stateTimer > g_onehalf532074) {
             m_prevSection = m_section;
             m_prevSectionNode = m_sectionNode;
             m_supervisor->FindWhereIAm(&m_section, &m_sectionNode, *m_mobile->GetPosition());
@@ -1117,7 +1121,7 @@ static const float AvoidSteerTime = 0.21f;   // 0x00532078 [name inferred]
 
 int cCarAIObject::DoObstacleAvoid()
 {
-    if (m_speed < 10.0f)
+    if (m_speed < g_10_5320a8)
         return 0;
     Vector delta = *m_tracked->GetPosition();
     float urgency = m_tracked->m_owner->m_occlRadius;
@@ -1190,9 +1194,9 @@ int cCarAIObject::DoCarInteraction()
         at -= mp;
         float dist = at.Normalise();
         if (!(cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() < m_f240)) {
-            if ((closing > 26.0f && dist < 20.0f) || (closing > 10.0f && dist < 5.0f)) {
+            if ((closing > g_26_5320a4 && dist < 20.0f) || (closing > g_10_5320a8 && dist < 5.0f)) {
                 ret = DoObstacleAvoid();
-            } else if (closing > 0.0f && closing < 10.0f && dist < LaneBlockDistance) {
+            } else if (closing > 0.0f && closing < g_10_5320a8 && dist < LaneBlockDistance) {
                 if (m_desiredPathOffset > 0.05f) {
                     m_desiredPathOffset = g_pt3_532070;
                 } else if (m_desiredPathOffset < -0.05f) {
@@ -1601,7 +1605,7 @@ int cCarAIObject::UpdateObject(float dt)
         m_f2e8 += dt;
     else
         m_f2e8 = 0.0f;
-    if (m_f2e8 > 10.0f) {
+    if (m_f2e8 > g_ten532088) {
         m_f2e8 = 0.0f;
         m_weaponTimerBits = DAT_005320b4;   // 0.1f
         m_control.SetButton(8, 1);

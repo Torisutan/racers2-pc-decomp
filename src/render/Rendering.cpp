@@ -597,9 +597,9 @@ void cPS2Renderer::SetBackgroundColour(cRGBA colour)
 {
     D3DMATERIAL8 *mat = &backgroundMaterial;
     memset(mat, 0, sizeof(D3DMATERIAL8));
-    mat->Ambient.r = mat->Diffuse.r = mat->Specular.r = colour.r * (1.0f / 255.0f);
-    mat->Ambient.g = mat->Diffuse.g = mat->Specular.g = colour.g * (1.0f / 255.0f);
-    mat->Ambient.b = mat->Diffuse.b = mat->Specular.b = colour.b * (1.0f / 255.0f);
+    mat->Ambient.r = mat->Diffuse.r = mat->Specular.r = colour.r / 255.0f;
+    mat->Ambient.g = mat->Diffuse.g = mat->Specular.g = colour.g / 255.0f;
+    mat->Ambient.b = mat->Diffuse.b = mat->Specular.b = colour.b / 255.0f;
     mat->Ambient.a = mat->Diffuse.a = mat->Specular.a = 1.0f;
     mat->Emissive.r = 1.0f;
     mat->Emissive.g = 1.0f;
@@ -2309,11 +2309,11 @@ int cPS2Renderer::CreateNormalMap(const char *name, cTGABitmap &bitmap)
                 unsigned char *pixel = (unsigned char *)bitmap.GetBuffer();
                 pixel += y * width + x;
                 int index = pixel[0];
-                here = (palette[index].r + palette[index].g + palette[index].b) * (1.0f / 765.0f);
+                here = (palette[index].r + palette[index].g + palette[index].b) / 765.0f;
                 index = pixel[1];
-                right = (palette[index].r + palette[index].g + palette[index].b) * (1.0f / 765.0f);
+                right = (palette[index].r + palette[index].g + palette[index].b) / 765.0f;
                 index = ((unsigned char *)bitmap.GetBuffer())[(y + 1) % height * width + x];
-                below = (palette[index].r + palette[index].g + palette[index].b) * (1.0f / 765.0f);
+                below = (palette[index].r + palette[index].g + palette[index].b) / 765.0f;
             } else if (bitmap.bitsPerPixel == 32) {
                 cBGRA *pixels = (cBGRA *)bitmap.GetBuffer();
                 here = pixels[y * width + x].a * (1.0f / 255.0f);
@@ -2637,9 +2637,10 @@ void cPS2Renderer::RenderShadow()
     if (field_24570 != 1)
         return;
     sScreenVertex vertices[4];
+    float depth = 0.1f;   // [inferred name]
     for (int i = 0; i < 4; i++) {
-        vertices[i].z = (1.0f - transforms.nearClipDistance * 10.0f) * transforms.projection._33;
-        vertices[i].rhw = 10.0f;
+        vertices[i].z = (1.0f - transforms.nearClipDistance / depth) * transforms.projection._33;
+        vertices[i].rhw = 1.0f / depth;
         vertices[i].diffuse = cBGRA(255, 255, 255, 48);
         vertices[i].specular = cBGRA(0, 0, 0, 0);
         vertices[i].uv.u = 0.0f;

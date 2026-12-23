@@ -179,13 +179,15 @@ int cCarUpgradeAwards::GetNumCarBonuses(int type) const
     return (m_bits >> (type * 5)) & 0xf;
 }
 
+static const float UpgradeBonusStep = 0.08f;   // 0x0052fa0c  [inferred]
+
 // cCarUpgradeAwards::GetUpgradeValue(int) const  (OG FUN_00410f70, 0x7c)  PS2 0x34c240
 float cCarUpgradeAwards::GetUpgradeValue(int type) const
 {
     float v = 0.0f;
     if (HasCarUpgrade(type))
         v = 0.2f;
-    return v + (float)GetNumCarBonuses(type) * 0.08f;
+    return v + (float)GetNumCarBonuses(type) * UpgradeBonusStep;
 }
 
 // cCarUpgradeAwards::AwardCarBonus(int)  (OG FUN_00410f10, 50B)

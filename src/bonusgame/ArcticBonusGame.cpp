@@ -17,6 +17,7 @@
 // BonusGameGravity indexes it with a RUNTIME index (GravityMultiplier[f78]), so MSVC still emits the OG's
 // `fld [eax*4+disp]` against a reloc: defining the array does NOT fold the reference.
 const float GravityMultiplier[6] = { 1.0f, 1.0f, 0.8f, 0.6f, 0.5f, -0.2f };   // 0x0054927c
+static const float DropDistanceSq = 500.0f;   // 0x005343d4  [inferred]
 
 // The two HUD indicator textures LoadTextures() opens, homed in src/data/StringConstants.cpp at the
 // image VAs in the comments (text read out of docs/reference/LR2/'LEGO Racers 2.exe'; LR2.MAP has no
@@ -175,7 +176,7 @@ int cArcticBonusGame::StateActive(float dt)
         Vector gap = m_markerPos;
         gap -= *racer->GetPosition();
         float distance = gap.GetLengthSquared();
-        if (distance < 500.0f) {
+        if (distance < DropDistanceSq) {
             m_dropTimer = m_dropTimer - dt;
             if (m_dropTimer < g_zero52f2f0) {
                 m_dropTimer = g_pt5_5343d8;

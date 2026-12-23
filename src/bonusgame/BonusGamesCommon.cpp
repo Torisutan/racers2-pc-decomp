@@ -17,6 +17,7 @@
 // Every bonus game manager is built from the same spawn record.
 const float BonusFadeTime = 1.0f;       // 0x00534558  [inferred]
 const float BonusEndPauseTime = 5.0f;   // 0x0053455c  [inferred]
+const float BonusAwardPauseTime = 3.0f; // 0x00534560  [inferred]
 const float BonusDropSpeed = 10.0f;     // 0x00534570  [inferred]
 
 static sInitCObject init(2, String24("NoName"), String24(DAT_553888));   // 0x00578218
@@ -249,7 +250,7 @@ int cBonusGameManager::StateOutro(float dt)
 int cBonusGameManager::StatePostAwardMenu(float dt)
 {
     stateTimer = dt + stateTimer;
-    if (stateTimer > 3.0f) {
+    if (stateTimer > BonusAwardPauseTime) {
         gTheGameManager.m_secondaryMgr->StartMenu(0x29);
         statePhase = 7;
     }

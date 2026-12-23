@@ -228,7 +228,7 @@ void cSoundOutputBasic::UpdateEffect(cPS2SoundEffect *effect)
         if (listener)
             cSoundInterface::ObjectGetPositionVector(listener->m_object, &listenerPosition);
         position -= listenerPosition;
-        float nearness = (200.0f - position.GetLength()) * 0.005f;
+        float nearness = (200.0f - position.GetLength()) / 200.0f;
         if (nearness > 1.0f)
             nearness = 1.0f;
         else if (nearness < 0.0f)

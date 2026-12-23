@@ -74,9 +74,9 @@ void cGoldenBrick::InitialiseObject()
             }
             m_shardOrient = Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f);
             m_124 = 0;
-            CalculateRotationQuat(m_shardStep, Vector(0.0f, 1.0f, 0.0f), (PI + PI) * (1.0f / m_NumShards));
+            CalculateRotationQuat(m_shardStep, Vector(0.0f, 1.0f, 0.0f), (PI + PI) / m_NumShards);
             float ringSpeed = m_ShardRotSpeed * PI * 2.0f;   // turns to radians, a minute
-            ringSpeed *= 1.0f / 60.0f;                      // to a second
+            ringSpeed /= 60.0f;                      // to a second
             CalculateRotationQuat(m_shardTurn, Vector(0.0f, -1.0f, 0.0f),
                                   ringSpeed * cAtomPhysics::PhysicsDeltaTime);
             CalculateRotationQuat(m_shardSpin, Vector(1.0f, 0.0f, 0.0f), m_ShardTiltAngle);

@@ -357,10 +357,10 @@ void cLegoMiniFig::ResetForcedMaterial()
 // is a global register-allocation cascade: the OG lands `blend` in a stack temp (which frees EAX so the +0x144
 // toggle uses SETZ AL and +0x16c loads after it), whereas our VC6 keeps blend in a register -- a choice driven
 // by the twins' differing live-value pressure (SetNextAnim spills a String24 + two floats), not by the body,
-// which matches instruction-for-instruction modulo register names. IDENTIFIED 0x531b24 = 0.25f (fade window).
+// which matches instruction-for-instruction modulo register names. 0x00531b24 is MF_ShortBlendTime.
 void cLegoMiniFig::SetNextBuilderAnim(char *anim, float speed, int head)
 {
-    if (builderFade <= 0.25f) {
+    if (builderFade <= MF_ShortBlendTime) {
         pendingAnim = anim;
         return;
     }
@@ -373,7 +373,7 @@ void cLegoMiniFig::SetNextBuilderAnim(char *anim, float speed, int head)
     builderFade = 0.0f;
     cAnimPlayer *elem = am->Elem(builderSlot);
     builderFadeRate =
-        elem->m_entry->length / speed - 0.25f;
+        elem->m_entry->length / speed - MF_ShortBlendTime;
     am->SetManualSpeed(builderSlot, speed);
     builderSlot = (builderSlot == 0);
     if (head != headLook) {
@@ -449,7 +449,7 @@ void cLegoMiniFig::ShutdownFootsteps()
 // NOT ASSERTED: that DeActivate writes ZERO. `edi`'s value at that store was never read out of the
 // bytes -- only that the two writes mirror each other.
 #include "EventList.h"   // cEventList::m_bAnyScriptActive (LR2.MAP static; address on the declaration)
-#include "PoolConstants.h"   // g_zero52f2f0/g_one52f2d0/g_fifth52f6e4/g_two52f8a4/g_five530930/g_thirtieth5309d0
+#include "PoolConstants.h"   // g_zero52f2f0/g_one52f2d0/g_fifth52f6e4/g_two52f8a4/g_five530930
 #include "MobilePhysics.h"   // cAtomPhysics::Physics30FPSRatio @0x00579128
 
 // cLegoMiniFig::UpdateShield()  (OG 0x00451440, 0xf8; PS2 UpdateShield__12cLegoMiniFigFv 0x2916e0) --
@@ -479,7 +479,7 @@ void cLegoMiniFig::UpdateShield()
     cGameManager *gm = &gTheGameManager;
     gm->SetShieldAnimator(((cObject *)head)->m_renderObject, v);
     gm->SetShieldAnimator(((cObject *)skeleton)->m_renderObject, v);
-    float t = shieldTimer - g_thirtieth5309d0 * cAtomPhysics::Physics30FPSRatio;
+    float t = shieldTimer - (1.0f / 30.0f) * cAtomPhysics::Physics30FPSRatio;
     shieldTimer = t;
     if (t < g_zero52f2f0) {
         shieldTimer = 0.0f;

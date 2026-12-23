@@ -53,11 +53,14 @@ cTextBox::cTextBox(sInitCObject *init)
 // cTextBox::GetObjectSize()  (OG 0x004379f0, 6B) — sizeof cTextBox (vtable slot). PS2 twin @0x340d00.
 int cTextBox::GetObjectSize() { return 0x18e0; }
 
+static const float DefaultCharTime = 0.1f;   // 0x00530a04  [inferred]
+static const float LineHoldTime = 0.6f;      // 0x00530a08  [inferred]
+
 // cTextBoxManager::GetDefaultTextBoxCharTime()  (OG 0x00439060, 7 bytes) — the default per-character
 // reveal time (0.1s). PS2 returns the constant 0x3dcccccd.
 float cTextBoxManager::GetDefaultTextBoxCharTime()
 {
-    return 0.1f;
+    return DefaultCharTime;
 }
 
 // cTextBoxManager::OverrideTextBoxCharTime(float)  (OG 0x00439050, 0x10 bytes) — push a char-time
@@ -784,7 +787,7 @@ int cTextBox::UpdateObject(float dt)
         return 0;
 
     m_lineTime += dt * m_jibberPitch;
-    if (m_lineTime >= 0.6f && CheckForDownPress() != 0) {
+    if (m_lineTime >= LineHoldTime && CheckForDownPress() != 0) {
         m_lineTime = 0.0f;
         m_lineDuration = 0.0f;
     }

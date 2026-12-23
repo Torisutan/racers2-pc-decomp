@@ -63,7 +63,7 @@ float cLegoCheatDetector::GetCurrentTimeInSeconds()
 {
     int sec, usec;
     GetClock_4b2960()->GetRawTime(&sec, &usec);
-    return (float)(sec * 1000000 + usec) * 1e-6f;
+    return (float)(sec * 1000000 + usec) / 1000000.0f;
 }
 
 // cLegoCheatDetector::Clear()  (OG 0x00417630, 0x10 bytes; PS2 0x00372280) — reset the two pending-code slots

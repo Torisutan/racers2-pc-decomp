@@ -432,8 +432,8 @@ float cWeaponShockwave::CalculateRingColour(float radius)
     if (radius < 5.0f)
         return 0.0f;
     if (radius > 20.0f)
-        return 1.0f - (radius - 20.0f) * (1.0f / 60.0f);
-    return 1.0f - (20.0f - radius) * (1.0f / 15.0f);
+        return 1.0f - (radius - 20.0f) / 60.0f;
+    return 1.0f - (20.0f - radius) / 15.0f;
 }
 
 // cShockwaveRing::Render(float,float,float,int,const Vector&)  (OG 0x0048ad00, 0x93; PS2 0x002e6d40) -- queue

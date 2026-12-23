@@ -497,22 +497,23 @@ void cWaterCourse::GetCurveNormal(float t, Vector *edges)
     Vector direction;
     float width;
     float unused;
+    float step = 0.01f;
     if (t < 0.0f)
         t = 0.0f;
     else if (t > 1.0f)
         t = 1.0f;
-    if (t < 0.01f) {
+    if (t < step) {
         GetBezierPoint(m_init, points[0], width, t);
-        GetBezierPoint(m_init, points[1], unused, t + 0.01f);
+        GetBezierPoint(m_init, points[1], unused, t + step);
         direction = Vector(points[1].x - points[0].x, points[1].y - points[0].y, points[1].z - points[0].z);
-    } else if (t > 0.99f) {
+    } else if (t > 1.0f - step) {
         GetBezierPoint(m_init, points[0], width, t);
-        GetBezierPoint(m_init, points[1], unused, t - 0.01f);
+        GetBezierPoint(m_init, points[1], unused, t - step);
         direction = Vector(points[0].x - points[1].x, points[0].y - points[1].y, points[0].z - points[1].z);
     } else {
         GetBezierPoint(m_init, points[0], width, t);
-        GetBezierPoint(m_init, points[1], unused, t - 0.01f);
-        GetBezierPoint(m_init, points[2], unused, t + 0.01f);
+        GetBezierPoint(m_init, points[1], unused, t - step);
+        GetBezierPoint(m_init, points[2], unused, t + step);
         direction = Vector(points[0].x - points[1].x, points[0].y - points[1].y, points[0].z - points[1].z);
         direction += Vector(points[2].x - points[0].x, points[2].y - points[0].y, points[2].z - points[0].z);
     }

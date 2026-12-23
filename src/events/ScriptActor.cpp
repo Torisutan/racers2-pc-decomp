@@ -427,7 +427,7 @@ void cScriptActor::SetNextExpression(int expr, float t)
 // parameter is a real float (PS2 SetManualBlend__11cAnimMasterFf), so the blend below is a float.
 void cScriptActor::SetNextAnim(String24 &name, float speed, float duration)
 {
-    if (m_anim4c < 0.4f) {
+    if (m_anim4c < ActorBlendTime) {
         m_queuedName = name;
         m_queuedSpeed = speed;
         m_queuedDuration = duration;
@@ -441,7 +441,7 @@ void cScriptActor::SetNextAnim(String24 &name, float speed, float duration)
         blend = 0.0f;
     am->SetManualBlend(blend);
     if (duration == 0.0f)
-        m_anim50 = am->Elem(m_anim54)->m_entry->length / speed - 0.4f;
+        m_anim50 = am->Elem(m_anim54)->m_entry->length / speed - ActorBlendTime;
     else
         m_anim50 = duration;
     m_anim4c = 0.0f;

@@ -228,7 +228,7 @@ void cSoundOutput3D::UpdateEffect(cPS2SoundEffect *effect)
                 buffer3D->SetPosition(position.x, position.y, position.z, DS3D_DEFERRED);
                 cSoundInterface::ObjectGetPositionVector(listener->m_object, &listenerPosition);
                 position -= listenerPosition;
-                float farness = (position.GetLength() - effect->m_maxDistance) * 0.02f;
+                float farness = (position.GetLength() - effect->m_maxDistance) / 50.0f;
                 if (farness > 1.0f)
                     farness = 1.0f;
                 else if (farness < 0.0f)

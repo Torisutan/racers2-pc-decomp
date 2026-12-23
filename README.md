@@ -22,13 +22,13 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **73.9 %** of game code bytes `######################........`  
-Byte-identical: **85.3 %** of game functions `##########################....`
+Byte-identical: **74.0 %** of game code bytes `######################........`  
+Byte-identical: **85.4 %** of game functions `##########################....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,157 (85.3 %) | 782,924 (73.9 %) |
-| Reimplemented, accepted near-match | 67 | 64,862 |
+| Byte-identical with the original | 6,160 (85.4 %) | 784,397 (74.0 %) |
+| Reimplemented, accepted near-match | 64 | 63,389 |
 | Written, not yet byte-identical | 92 | 110,091 |
 | Not yet written | 899 | 101,651 |
 | **Game code total** | **7,215** | **1,059,528** |
@@ -84,7 +84,7 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 | `src/car/CarBuilderOverlays.cpp` | 4/4 | 100.0 % |
 | `src/car/LegoCar.cpp` | 86/89 | 85.5 % |
 | `src/car/LegoCarBricks.cpp` | 42/46 | 49.0 % |
-| `src/car/LegoWheel.cpp` | 28/31 | 48.0 % |
+| `src/car/LegoWheel.cpp` | 29/31 | 53.4 % |
 | `src/car/Wheel.cpp` | 19/20 | 56.5 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 84/84 | 100.0 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 35/35 | 100.0 % |
@@ -139,7 +139,7 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 | `src/events/ScriptActor.cpp` | 26/26 | 100.0 % |
 | `src/events/ScriptedEventList.cpp` | 45/48 | 84.1 % |
 | `src/events2/ScriptedEvents.cpp` | 56/56 | 100.0 % |
-| `src/explosion/ExplosionEffects.cpp` | 31/37 | 55.3 % |
+| `src/explosion/ExplosionEffects.cpp` | 32/37 | 63.2 % |
 | `src/explosion/ExplosionManager.cpp` | 27/29 | 46.5 % |
 | `src/file/FileSupport.cpp` | 22/22 | 100.0 % |
 | `src/file/FileSupportGeneric.cpp` | 28/30 | 96.4 % |
@@ -183,7 +183,7 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 | `src/localisation/LocalisationStrings.cpp` | 10/10 | 100.0 % |
 | `src/magnatrack/MagnaTrack.cpp` | 17/17 | 100.0 % |
 | `src/main/main.cpp` | 10/10 | 100.0 % |
-| `src/materialanimators/MaterialAnimators.cpp` | 34/37 | 49.1 % |
+| `src/materialanimators/MaterialAnimators.cpp` | 35/37 | 58.9 % |
 | `src/maths/Bezier.cpp` | 4/4 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
 | `src/maths/Maths.cpp` | 26/30 | 66.5 % |

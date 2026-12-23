@@ -195,8 +195,8 @@ DIEFFECT *BuildDualFormat(int axes, float frequency, float magnitude, float seco
     periodic->dwMagnitude = FloatToInt(magnitude * 10000.0f);
     float duration = seconds * 1000000.0f;
     effect->dwDuration = FloatToInt(duration);
-    envelope->dwAttackTime = FloatToInt(duration * 0.2f);
-    envelope->dwFadeTime = FloatToInt(duration * (1.0f / 3.0f));
+    envelope->dwAttackTime = FloatToInt(duration / 5.0f);
+    envelope->dwFadeTime = FloatToInt(duration / 3.0f);
     return effect;
 }
 

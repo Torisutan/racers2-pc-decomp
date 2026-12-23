@@ -479,7 +479,7 @@ void cNetworkControl::MaintainPlayerData(float dt)
                 }
                 if (!found) {
                     m_players[i].m_absentTime += dt;
-                    if (m_players[i].m_absentTime > 2.0f) {
+                    if (m_players[i].m_absentTime > g_2_5342b8) {
                         if (id == gpNetworkManager->GetHostPlayerGameID() && m_netMode == 2) {
                             if (m_clientState == 4) {
                                 StopClient();

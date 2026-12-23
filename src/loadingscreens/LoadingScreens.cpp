@@ -133,7 +133,7 @@ void cLoadingScreensManager::Begin(int mode)
 #include "Renderer.h"        // cRenderer + gpRenderer @0x00549dfc [name oracle-attested]
 #include "Camera.h"          // cCamera::Use 0x004ba280
 #include "Secondaries.h"     // cSecondaryManager + g_secondaryManager @0x00554470
-#include "PoolConstants.h"   // g_thirtieth5309d0 @0x005309d0 (= 1/30) -- the frame throttle
+#include "PoolConstants.h"
 
 // The overlay manager is an OBJECT at 0x00655228, not a pointer to one (the OG sets its receiver with
 // `mov ecx,0x655228`, the immediate itself). Re-declared here with the SAME name and type that
@@ -149,7 +149,7 @@ struct cOvMgrExtra { void Fn4b3540(int flag); };
 // pump one frame of the loading screen: advance the brick animation by the elapsed time and, if the
 // renderer will take a frame, draw the overlays through it.
 //
-// **THE FRAME IS THROTTLED TO 1/30 s** -- the pooled constant at 0x005309d0 is g_thirtieth5309d0, and a
+// **THE FRAME IS THROTTLED TO 1/30 s** -- the literal at 0x005309d0, and a
 // gap SHORTER than that returns immediately without advancing anything. Reading the constant's VALUE is
 // what identifies the test as a throttle rather than an arbitrary comparison.
 //
@@ -171,7 +171,7 @@ void cLoadingScreensManager::Update(int noElapsed)
         dt = 0;
     } else {
         dt = now - m_lastTime;
-        if (dt <= g_thirtieth5309d0)
+        if (dt <= 1.0f / 30.0f)
             return;
     }
     m_lastTime = now;
@@ -191,10 +191,10 @@ void cLoadingScreensManager::Update(int noElapsed)
 
 // ---------------------------------------------------------------------------------------------------
 
-// [inferred] `low` plus up to `range`; both draws of UpdateBricks need it for the operand order.
-static inline float RandomRange(float low, float range)
+// [inferred] A number between `low` and `high`; both draws of UpdateBricks need it for the operand order.
+static inline float RandomRange(float low, float high)
 {
-    return low + cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(range);
+    return low + cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(high - low);
 }
 
 // [inferred] fabs on the bits of the float, as the OG does it (`and reg,7fffffffh`).
@@ -210,7 +210,7 @@ void cLoadingScreensManager::UpdateBricks(float dt)
 {
     for (int i = 0; i < 5; i++) {
         if (m_brickPhase[i] == m_brickRand[i]) {
-            float step = RandomRange(0.05f, 0.15f);
+            float step = RandomRange(0.05f, 0.2f);
             float sign;
             if (m_brickRand[i] > 0.99f)
                 sign = -1.0f;
@@ -227,7 +227,7 @@ void cLoadingScreensManager::UpdateBricks(float dt)
                 step -= m_brickRand[i];
                 m_brickRand[i] = 0.0f;
             }
-            m_brick3c[i] = step / RandomRange(0.05f, 0.15f);
+            m_brick3c[i] = step / RandomRange(0.05f, 0.2f);
         }
         float move = m_brick3c[i] * dt;
         if (BitAbs(m_brickRand[i] - m_brickPhase[i]) < BitAbs(move))

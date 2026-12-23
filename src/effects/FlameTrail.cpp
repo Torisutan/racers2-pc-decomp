@@ -474,7 +474,7 @@ void cEffectFlameTrails::UpdateFlamePoint(Vector &dir, sFlameTrail *tr)
         d *= inv;
         CrossProduct(pt->m_side, d, Vector(0.0f, 1.0f, 0.0f));
         pt->m_side.y = 0.0f;
-        pt->m_side *= pt->m_side.GetLength() * 0.4f;
+        pt->m_side *= pt->m_side.GetLength() * g_pt4_532f30;
         if (tr->m_count == 2) {
             sFlameTrailPoint *prev = pt - 1;
             prev->m_side = pt->m_side;

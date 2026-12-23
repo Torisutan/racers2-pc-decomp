@@ -1148,7 +1148,7 @@ extern "C" double sqrt(double x);   // CRT
 // DOWNWARD from this+0xe4.
 void cHUD::UpdateSpeedo()
 {
-    float speed = ownerRacer->m_mobile->m_vel.GetLength() * 2.2374146f;
+    float speed = ownerRacer->m_mobile->m_vel.GetLength() * g_2pt2374146_530730;
 
     if (speed < m_shownSpeed)
         m_speedHold += cMobilePhysics::DeltaTime;
@@ -1522,7 +1522,7 @@ void cHUD::UpdateWeaponIcon(float dt)
             WeaponTimer = 0.0f;
             alpha = 1.0f;
         } else {
-            alpha = (1.0f - WeaponIconFlashAlpha) * (WeaponTimer * (1.0f / 0.2f)) + WeaponIconFlashAlpha;
+            alpha = (1.0f - WeaponIconFlashAlpha) * (WeaponTimer / 0.2f) + WeaponIconFlashAlpha;
             WeaponTimer += dt;
         }
         break;

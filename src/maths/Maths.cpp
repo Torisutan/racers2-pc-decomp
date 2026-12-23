@@ -513,7 +513,7 @@ void InitSineTable(float *table, int count)
 {
     float step = 1.0f / count;
     for (int i = 0; i < count; i++) {
-        float a = step * (i * 3.14159265f);   // OG: fild i; fmul pi; fmul step -- this association order
+        float a = step * (i * PI);   // OG: fild i; fmul pi; fmul step -- this association order
         table[i] = (float)sin(a + a);
     }
 }

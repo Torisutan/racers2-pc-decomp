@@ -412,12 +412,12 @@ void cLegoTyreMarks::AddSkidding(const Vector &pos, const Vector &vel, const cBG
 
 // cLegoTyreMarks::AddIceCracks(const Vector&, const Vector&)  (OG 0x0044c4f0, 0x13f; PS2 0x00353e80) -- lay a piece of the
 // crack trail in a random shade of light blue; a new trail also gets a width up to a fifth off f8 either way.
-// Residual: operand order in the first random draw.
 void cLegoTyreMarks::AddIceCracks(const Vector &pos, const Vector &normal)
 {
     cBGRA colour(20, 20, 50, 255);
     cBGRA extra(100, 100, 150, 255);
-    extra *= cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+    float draw = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+    extra *= draw;
     colour.r += extra.r;
     colour.g += extra.g;
     colour.b += extra.b;

@@ -965,7 +965,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance
                 }
             }
             Vector eye = position;
-            float speed = m_mobile->GetVel().GetLength() * 2.2374146f;
+            float speed = m_mobile->GetVel().GetLength() * g_2pt2374146_53189c;
             distance = speed * 0.4f + 24.0f;
             if (gpRaceData->m_world == 2 && distance > 32.0f)
                 distance = 32.0f;
@@ -1091,7 +1091,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance
 
     cLegoCheatDetector *cheats = gTheGameManager.m_secondaryMgr->m_cheatDetector;
     if ((cheats->activeCheats & 0x1000) && !(cheats->activeCheats & 0x400)) {
-        float fast = m_mobile->GetVel().GetLength() * 2.2374146f / 130.0f;
+        float fast = m_mobile->GetVel().GetLength() * g_2pt2374146_53189c / 130.0f;
         if (1.0f < fast)
             fast = 1.0f;
         m_camFov = (fast * 50.0f + 90.0f) * 0.25f + m_camFov * 0.75f;

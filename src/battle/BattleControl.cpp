@@ -293,7 +293,7 @@ void cBattleManager::EndBattle(int destroyTrack)
     gTheGameManager.StopMusic();
 }
 
-// The sentinel the ranking pass starts from: lower than any real score (g_neg1100_52f4a4, -1100.0f).
+// The ranking pass starts from -1100.0f, lower than any real score.
 #include "PoolConstants.h"
 
 // cBattleManager::UpdateBattleInfo()  (OG 0x00406710, 0xc1; PS2 UpdateBattleInfo__14cBattleManagerFv
@@ -316,7 +316,7 @@ void cBattleManager::UpdateBattleInfo()
     }
     int place = 1;
     while (1) {
-        float hi = g_neg1100_52f4a4;
+        float hi = -1100.0f;
         int best  = 0;
         int found = 0;
         for (int k = 0; k < gpRaceData->m_numRacers; k++) {

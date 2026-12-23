@@ -303,6 +303,7 @@ extern "C" double sin(double);
 // initializer order in .text (bob 0x00495ac0 before air 0x00495af0).
 const float g_bpBobPeriod = 0.75f;                    // 0x00534480
 float g_bpInvBobPeriod = 1.0f / g_bpBobPeriod;        // 0x005781f0, dynamic init 0x00495ac0
+const float g_bpBobHeight = 0.2f;                     // 0x00534484  [inferred]
 // CORRECTED 03.12.2026 by reloc_target_check: the OG's `rate` is `fld [0x00534470] (PI); fmul
 // [0x005781f0]`. The old `3.141593f * g_bpInvBobPeriod` was byte-identical under the masked relocs but put
 // the operands SWAPPED (fld inv; fmul PI). A literal always goes second in VC6, so the PI loaded FIRST is a
@@ -330,7 +331,7 @@ void cBonusPickup::StateActive(float dt)
     Vector bobPos = pos;
     float rate = g_bpInvBobPeriod * g_pi_534470;
     float ang = rate * m_bobPhase;
-    bobPos.y = (float)sin(ang + ang) * 0.2f + bobPos.y;
+    bobPos.y = (float)sin(ang + ang) * g_bpBobHeight + bobPos.y;
     m_spawn->SetPosition(bobPos);
 }
 
@@ -375,6 +376,7 @@ void cBonusPickup::StateActive(float dt)
 // (thunk 0x00495ae0). [LOCAL NAMES -- no oracle symbols.]
 const float g_bpAirTime = 1.0f;                  // 0x00534488
 float g_bpInvAirTime = 1.0f / g_bpAirTime;       // 0x005780d0, dynamic init 0x00495af0
+const float g_bpAirHeight = 3.0f;                // 0x0053448c  [inferred]
 
 void cBonusPickup::StateInAir(float dt)
 {
@@ -393,7 +395,7 @@ void cBonusPickup::StateInAir(float dt)
     Vector pos = spawnPos;
     Vector vel = spawnVel;
     vel *= t;
-    vel.y += (float)sin(t * 3.1415927f) * 3.0f;
+    vel.y += (float)sin(t * g_pi_534470) * g_bpAirHeight;
     pos += vel;
 
     m_spawn->SetPosition(pos);

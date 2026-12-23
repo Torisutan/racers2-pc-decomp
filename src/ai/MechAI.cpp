@@ -143,7 +143,7 @@ void cMechAIObject::CheckpointTest(float dt)
                     m_directionTime = 0.0f;
                 else
                     m_directionTime = m_directionTime + dt;
-                if (m_directionTime > 1.5f) {
+                if (m_directionTime > MaxOffLineTime) {
                     m_lineDirection = (m_lineDirection == 0);
                     m_directionTime = 0.0f;
                 }

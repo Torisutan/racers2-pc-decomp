@@ -130,6 +130,8 @@ static const float CarBuilder3DWidth = 0.365f;                   // 0x005327c8
 static const float CarBuilder3DHeight = 0.455f;                  // 0x005327cc
 static const float CarBuilderTopDownFov = 15.0f;                 // 0x0053291c
 static const float CarBuilder3DFov = 15.0f;                      // 0x00532920
+static const float CarBuilderHintTime = 20.0f;                   // 0x00532928  [inferred]
+static const float CarBuilderLeaveTime = 5.0f;                   // 0x0053292c  [inferred]
 static const sPoint CarBuilderString3DPos(CarBuilder3DLeft + CarBuilder3DWidth, CarBuilder3DTop - 0.08f);   // 0x005715e0
 static const sPoint CarBuilderStringBricksLeftPos(0.08f, 0.845f);  // 0x00571608
 
@@ -930,7 +932,7 @@ void cCarBuilderManager::UpdateCameras(float dt)
             }
             float depth = display->m_boundsMax.z - display->m_boundsMin.z;
             if (depth > 6.0f) {
-                depth *= 1.0f / 6.0f;
+                depth /= 6.0f;
                 zScale *= depth;
             }
             height = (display->m_boundsMin.z + display->m_boundsMax.z) * 0.5f + 0.2f;
@@ -951,7 +953,7 @@ void cCarBuilderManager::UpdateCameras(float dt)
     at += lookAt;
     m_cameras[0]->PointAtThereFromHere(eye, at, TopDownCameraUpDir);
 
-    Vector circle(((float)cos(m_orbitAngle) * 30.0f), 0.0f, ((float)sin(m_orbitAngle) * 30.0f));
+    Vector circle(((float)cos(m_orbitAngle) * g_30_532924), 0.0f, ((float)sin(m_orbitAngle) * g_30_532924));
     circle.x += ThreeDCameraCircleCentre.x;
     circle.y += ThreeDCameraCircleCentre.y;
     circle.z += ThreeDCameraCircleCentre.z;
@@ -1077,7 +1079,7 @@ int cCarBuilderManager::Update(float dt, cSecondaryControls *controls)
             m_timer = 0.0f;
         } else {
             m_timer += dt;
-            if (m_timer > 20.0f || (edge.buttonEdge & 1)) {
+            if (m_timer > CarBuilderHintTime || (edge.buttonEdge & 1)) {
                 m_timer = 0.0f;
                 m_state = 1;
                 m_menu.Show(m_iconTexture, 0);
@@ -1353,7 +1355,7 @@ int cCarBuilderManager::Update(float dt, cSecondaryControls *controls)
             m_timer = 0.0f;
         } else {
             m_timer += dt;
-            if (m_timer > 5.0f || (edge.buttonEdge & 1))
+            if (m_timer > CarBuilderLeaveTime || (edge.buttonEdge & 1))
                 result = 1;
         }
         break;

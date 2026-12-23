@@ -295,17 +295,22 @@ int ShaftsMaterialAnimator(cMaterial *material, int mode)
     if (mode == 0) {
         material->props.m_colour0 = sColour(0.0f, 0.0f, 0.0f, 0.0f);
         material->props.m_colour10 = sColour(0.0f, 0.0f, 0.0f, 0.0f);
-        material->props.m_lightColour = Emissive;
+        sColour &light = material->props.m_lightColour;
+        light = Emissive;
     } else if (mode == 1) {
         Angle += AngleDelta;
         if (Angle > PI + PI) {
             Angle -= PI + PI;
-            if (0.8f < cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat())
+            cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
+            if (random->GetNonCriticalRandFloat() > 0.8f) {
                 Scale = 0.4f;
-            else
-                Scale = 0.25f * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+            } else {
+                random = cRandomWrapper::GetRandomWrapper();
+                Scale = 0.25f * random->GetNonCriticalRandFloat();
+            }
         }
-        float e = (float)sin(Angle) * Scale + 0.5f;
+        float s = (float)sin(Angle);
+        float e = s * Scale + 0.5f;
         Emissive = sColour(e, e, 0.0f, 0.0f);
     }
     return 1;

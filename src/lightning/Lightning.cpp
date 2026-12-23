@@ -192,7 +192,7 @@ void cLightningThread::Initialise(sInitLightning &initData, int material, int te
     cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
     float turn = PI * 2.0f;
     phase = random->a1.GetScaledRand(turn);
-    phaseSpeed = PI * (1.0f / 60.0f);
+    phaseSpeed = PI / 60.0f;
     phaseStep = (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f + 1.0f) * PI / init->pointCount;
 
     renderGroup = new cRenderGroup;
