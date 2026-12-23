@@ -373,6 +373,107 @@ int cWeaponNemesis::UpdateObject(float dt)
     return 1;
 }
 
+#include "CollisionSystem.h"   // pCollisionSystem
+#include "RaceData.h"   // gpRaceData
+#include <math.h>   // sqrt
+
+// cWeaponNemesis::PreparePhysics()  (OG 0x00487e20, 0x4b9 bytes; PS2 0x002dfa70) -- while the tornado blows, everything
+// within its reach is dragged along: the other racers lose grip and are pushed sideways round it, loose objects are pulled in,
+// swept round and lifted.
+int cWeaponNemesis::PreparePhysics()
+{
+    if (state < 5) {
+        return StandardPreparePhysics();
+    }
+
+    double reach = NemesisReach;
+    float reachSquared = (float)(reach * reach);
+    static cAtomPhysics *pPhysObs[128];   // 0x00575698; the first word carries the capacity in
+    *(int *)pPhysObs = 128;
+
+    int i;
+    for (i = 0; i < gpRaceData->m_numRacers; i++) {
+        cLegoRacer *racer = gpRaceData->m_racers[i];
+        if (racer == m_target)
+            continue;
+        Vector offset = *racer->m_mobile->GetPosition();
+        offset -= m_origin;
+        float distance = offset.GetLengthSquared();
+        if (distance <= reachSquared) {
+            racer->m_gripLoss += 0.05f;
+            if (racer->m_gripLoss > 1.0f)
+                racer->m_gripLoss = 1.0f;
+            distance = (float)sqrt(distance);
+            float strength = (NemesisReach - distance) * NemesisReachScale;
+            float z = offset.z;
+            offset.y = 0.0f;
+            offset.z = -offset.x;
+            offset.x = z;
+            offset.Normalise();
+            sNemesisHit hit;
+            hit.m_direct = 0;
+            hit.m_strength = strength * 0.8f;
+            hit.m_direction = offset;
+            racer->HitRacerWithWeapon(m_kind, 0.0f, &hit);
+        }
+    }
+
+    int count = pCollisionSystem->GetClosestMobiles(m_origin, NemesisReach, pPhysObs);
+    cAtomPhysics **object = pPhysObs;
+    for (i = 0; i < count; i++, object++) {
+        cAtomPhysics *body = *object;
+        Vector pos = *body->GetPosition();
+        pos -= m_origin;
+        float distanceSquared = pos.GetLengthSquared();
+        if (distanceSquared > reachSquared)
+            continue;
+        int group = ((cGeneralMobile *)body->m_owner)->GetPhysicsGroup();
+        if (group >= 0x400 && (group & 0x7f) != 2)
+            continue;
+        if (group == -4)
+            continue;
+
+        cGeneralMobile *mobile = (cGeneralMobile *)body->m_owner;
+        Vector force = *mobile->GetPosition();
+        force -= m_origin;
+        float distance = force.GetLength();
+        float strength = (NemesisReach - distance) * NemesisReachScale;
+        float pull = strength * 2.0f;
+        strength -= 0.3f;
+        if (strength < 0.0f)
+            strength = 0.0f;
+        if (pull > 1.0f) {
+            if (pull > 1.5f)
+                pull = 1.0f - (pull - 1.0f);
+            else
+                pull = 1.0f;
+        }
+        if (pull < 0.0f)
+            pull = 0.0f;
+
+        force.y = 0.0f;
+        force *= 1.0f / distance;
+        force *= 1.0f / cMobilePhysics::DeltaTime;
+        Vector sweep = force;
+        force *= pull;
+        force *= -10.0f;
+        float z = sweep.z;
+        sweep.z = -sweep.x;
+        sweep.x = z;
+        sweep *= strength;
+        sweep *= 2.0f;
+        force += sweep;
+        if (mobile->cMobilePhysics::m_owner->m_control.IsSleeping())
+            mobile->cMobilePhysics::m_owner->m_control.SetFlag1(0);
+        force *= 0.2f;
+        float weight = m_mass;
+        weight *= cMobilePhysics::AccelDueToGravity;
+        force.y = -weight;
+        mobile->GetForce() += force;
+    }
+    return 0;
+}
+
 // cWeaponNemesis::Render()  (OG 0x004882e0, 0x575 bytes; PS2 0x002dfef0) -- the tornado is a stack of eight rings
 // that get wider and wobble, joined by seven bands of quads; a short piece of a second band turns around each of the
 // first seven rings (as cBonusVortex::Render). Until it is let go it hangs three units behind its racer.

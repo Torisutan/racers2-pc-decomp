@@ -29,8 +29,8 @@ Byte-identical: **83.4 %** of game functions `#########################.....`
 |---|---:|---:|
 | Byte-identical with the original | 6,020 (83.4 %) | 698,120 (66.1 %) |
 | Reimplemented, accepted near-match | 78 | 59,531 |
-| Written, not yet byte-identical | 129 | 149,676 |
-| Not yet written | 988 | 149,299 |
+| Written, not yet byte-identical | 130 | 150,885 |
+| Not yet written | 987 | 148,090 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -319,7 +319,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponBloodhound.cpp` | 39/41 | 78.6 % |
 | `src/weapons/WeaponCorkScrew.cpp` | 44/44 | 100.0 % |
 | `src/weapons/WeaponIcespikes.cpp` | 27/28 | 80.1 % |
-| `src/weapons/WeaponNemesis.cpp` | 32/34 | 54.3 % |
+| `src/weapons/WeaponNemesis.cpp` | 32/35 | 45.2 % |
 | `src/weapons/WeaponOilslick.cpp` | 17/18 | 61.5 % |
 | `src/weapons/WeaponPickups.cpp` | 22/22 | 100.0 % |
 | `src/weapons/WeaponShockwave.cpp` | 40/41 | 90.9 % |
