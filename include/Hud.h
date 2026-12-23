@@ -77,7 +77,7 @@ struct cHUD : cObject {
     // ADDED 2026-08-13 (tick 13u). Declared-only; the call site is a masked reloc. Signature attested.
     cHUD(sInitHUD *init);                   // 0x0042dfa0
     int          m_mode;                    // +0x58  HUD mode word (EndHUD sets 7; StartHUDOfMode7 scans for 7)
-    int          m_i5c;                     // +0x5c  [not yet read by any modelled body]
+    float        m_stateTime;               // +0x5c  seconds in the current mode (UpdateObject adds dt) [name inferred]
     cHUDManager *manager;                    // +0x60  back-pointer; its +0x64 is the cHUDPositions table
     struct cLegoRacer *ownerRacer;           // +0x64  this HUD's own racer (highlighted on the map)
     // +0x68 RETYPED 03.12.2026: it is the racer's cCheckPointObjectInfo -- UpdateRaceTimes/UpdateLap read its
@@ -191,6 +191,8 @@ struct cHUD : cObject {
     // 0x00490130 via `e8 2cd60500` @0x00432aff) and vcalls the answer. ONE epilogue
     // (`5f 5e 5d 5b 83 c4 1c` + BARE `c3` @0x00432c26) and it writes no EAX: thiscall, no stack args,
     // void.
+    virtual int UpdateObject(float dt);     // slot 6  0x00430300 (PS2 0x0033a510)
+    void  UpdateCPArrow(float dt);          // 0x004310a0 (PS2 UpdateCPArrow__4cHUDFf)
     void  UpdateStealWeaponIcons();         // 0x004328d0 (PS2 0x0033d680)
     void  UpdateWeaponIcon(float dt);       // 0x00432310 (PS2 0x33ce00)
     void  UpdateTarget();

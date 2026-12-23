@@ -29,8 +29,8 @@ Byte-identical: **83.4 %** of game functions `#########################.....`
 |---|---:|---:|
 | Byte-identical with the original | 6,019 (83.4 %) | 696,702 (65.9 %) |
 | Reimplemented, accepted near-match | 78 | 59,531 |
-| Written, not yet byte-identical | 126 | 146,076 |
-| Not yet written | 992 | 154,317 |
+| Written, not yet byte-identical | 127 | 147,221 |
+| Not yet written | 991 | 153,172 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -160,7 +160,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/genmobile/GenMobile.cpp` | 22/22 | 100.0 % |
 | `src/genstatic/GenStatic.cpp` | 11/11 | 100.0 % |
 | `src/geyser/Geyser.cpp` | 18/19 | 46.8 % |
-| `src/hud/Hud.cpp` | 69/71 | 73.6 % |
+| `src/hud/Hud.cpp` | 69/72 | 68.8 % |
 | `src/hud/HudMap.cpp` | 19/19 | 100.0 % |
 | `src/hud/HudPositions.cpp` | 11/11 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 18/18 | 100.0 % |

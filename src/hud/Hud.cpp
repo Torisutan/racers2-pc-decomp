@@ -95,7 +95,7 @@ void cHUD::SetRecordText()
 
 // 0x0042dfa0, PAL 0x003378c0. Start with an ended HUD and empty widget slots.
 cHUD::cHUD(sInitHUD *init)
-    : cObject(9, init, 0), m_mode(7), m_i5c(0), manager(init->manager),
+    : cObject(9, init, 0), m_mode(7), m_stateTime(0), manager(init->manager),
       ownerRacer(0), trackedEntity(0), m_camera(0), m_arrow(0),
       m_unknown1a4(0), m_unknown1a8(0), m_unknown1b8(0), m_rage(0),
       WeaponTimer(0), WeaponCountDownTimer(0), WeaponMode(-1), WeaponTimerCount(0), m_sound(0)
@@ -719,7 +719,7 @@ void cHUD::StartHUD(cLegoRacer *racer)
     m_screenScaleX = 0.5f / (float)tan(m_camera->m_proj1d0 * 0.5f);
     m_screenScaleY = 0.5f / (float)tan(m_camera->m_proj1d4 * 0.5f);
     m_mode = 0;
-    m_i5c = 0;
+    m_stateTime = 0.0f;
     m_rage = ownerRacer->GetRage();
     m_unknown1a4 = 0;
     m_unknown1a8 = 0;
@@ -1933,4 +1933,166 @@ void cHUD::SetUpHUD()
         break;
     }
     }
+}
+
+// cHUD::UpdateObject(float)  (OG 0x00430300, 0x479 bytes; PS2 0x0033a510, slot 6) -- run the display through its modes:
+// wait for the start, fade in, wait for the lights, race, show the results. Returns 1 while there is something to show.
+int cHUD::UpdateObject(float dt)
+{
+    int active = 0;
+
+    switch (m_mode) {
+    case 0: {
+        cRaceManager *raceMgr = gTheGameManager.m_raceMgr;
+        int ready;
+        if (gTheGameManager.m_gameMode == 4) {
+            ready = 0;
+            if (raceMgr->m_state == 1) {
+                if (raceMgr->m_startOfRace->m_state > 2)
+                    ready = 1;
+            } else if (raceMgr->m_state == 2) {
+                ready = 1;
+            }
+        } else {
+            ready = 1;
+        }
+        if (ready) {
+            m_stateTime = 0.0f;
+            if (raceMgr != 0 && raceMgr->m_restartArg != 0)
+                m_mode = 6;
+            else
+                m_mode = 1;
+            SetUpHUD();
+        }
+        break;
+    }
+    case 1: {
+        m_stateTime += dt;
+        dt = m_stateTime * HUDFadeRate;
+        if (dt >= 1.0f) {
+            dt = 1.0f;
+            m_stateTime = 0.0f;
+            m_mode = 2;
+            if (m_arrow != 0)
+                m_arrow->m_control.SetSleepingRender(0);
+        }
+        int i;
+        for (i = 0; i < 17; i++) {
+            if (m_texts[i] != 0)
+                m_texts[i]->SetAlpha(FloatToInt(dt * 255.0f));
+        }
+        for (i = 0; i < 59; i++) {
+            if (m_overlays[i] != 0) {
+                if (i != 34)
+                    m_overlays[i]->SetAlpha(FloatToInt(dt * 255.0f));
+                else
+                    m_overlays[34]->SetAlpha(FloatToInt(dt * 128.0f));
+            }
+        }
+        break;
+    }
+    case 2:
+        m_stateTime += dt;
+        if (manager->m_mapMode == 0 && gTheGameManager.m_gameMode == 4) {
+            int state = gTheGameManager.m_raceMgr->m_startOfRace->m_state;
+            if (state > 2 && state < 5) {
+                UpdateCPArrow(dt);
+            } else if (state == 5) {
+                m_mode = 3;
+                m_stateTime = 0.0f;
+            }
+        } else {
+            m_mode = 3;
+            m_stateTime = 0.0f;
+        }
+        active = 1;
+        break;
+    case 3:
+        m_stateTime += dt;
+        if (manager->m_mapMode == 0 && gTheGameManager.m_gameMode == 4) {
+            if (UpdateLap() <= gpRaceData->m_numLaps) {
+                UpdateRaceTimes();
+                UpdateRacePosition();
+                UpdateSpeedo();
+                UpdateCPArrow(dt);
+                UpdateMap();
+                UpdateRageGauge(dt);
+                UpdateGoldenBrick();
+                UpdateWeaponIcon(dt);
+                UpdateStealWeaponIcons();
+                UpdateTarget();
+                UpdateRecordLapDisplay(dt);
+            } else {
+                ClearHUD();
+                m_mode = 4;
+                m_stateTime = 0.0f;
+                SetUpHUD();
+            }
+        } else if (gTheGameManager.m_gameMode == 5) {
+            if (gTheGameManager.m_battleMgr->m_state < 4) {
+                if (gpRaceData->m_numRacers == 2)
+                    UpdateCPArrow(dt);
+                UpdateMap();
+                UpdateSpeedo();
+                UpdateRageGauge(dt);
+                UpdateWeaponIcon(dt);
+                UpdateRacePosition();
+            } else {
+                ClearHUD();
+                m_mode = 4;
+            }
+        } else if (gTheGameManager.m_gameMode == 6) {
+            UpdateSpeedo();
+            UpdateBonusTimer();
+            UpdateGoldenBrick();
+            gTheGameManager.m_bonusGameMgr->UpdateHUD();
+        } else {
+            UpdateSpeedo();
+            UpdateRageGauge(dt);
+            UpdateGoldenBrick();
+            UpdateCPArrow(dt);
+        }
+        active = 1;
+        break;
+    case 6:
+        if (manager->m_mapMode == 0 && trackedEntity->m_lap > gpRaceData->m_numLaps) {
+            ClearHUD();
+            m_mode = 4;
+            m_stateTime = 0.0f;
+            SetUpHUD();
+            for (int i = 0; i < 17; i++) {
+                if (m_texts[i] != 0)
+                    m_texts[i]->SetAlpha(255);
+            }
+            active = 1;
+        }
+        break;
+    case 4:
+        m_stateTime += dt;
+        if (manager->m_mapMode == 0) {
+            if (gpRaceData->m_mode == 2 && gTheGameManager.m_gameMode == 4)
+                UpdateNetworkRaceResultsText();
+            int finished;
+            if (gTheGameManager.m_gameMode == 4) {
+                cRaceManager *raceMgr = gTheGameManager.m_raceMgr;
+                finished = raceMgr->m_state == 6;
+                if (raceMgr->m_restartArg != 0)
+                    finished = 0;
+            } else {
+                finished = gTheGameManager.m_battleMgr->m_state == 6;
+            }
+            if (finished) {
+                m_texts[2]->SetFont(*gTheGameManager.m_fontMgr->m_fonts[3]);
+                m_texts[2]->SetText(0x2b, 1, 0.0f);
+                m_texts[2]->SetScale(manager->GetHUDPosition(0x39).x);
+                m_texts[2]->SetPosition(manager->GetHUDPosition(0x38), -1);
+                m_texts[2]->SetLayer(4);
+                m_mode = 5;
+                m_stateTime = 0.0f;
+            }
+        }
+        active = 1;
+        break;
+    }
+    return active;
 }
