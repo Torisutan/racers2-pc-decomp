@@ -569,10 +569,33 @@ float cTextString::GetScale() const
     return g_one52f2d0;
 }
 
+// [inferred] names. The three sizes of a font on the screen. The same products stand in GetStringHeight, Render, CalcStringWidth, the
+// special characters, the text box and the race display. Each is rounded to float on its own, as in Vector::Dot: the order of
+// the loads at 0x004b4061 and GetStringHeight need that.
+static inline float FontHeight(const cFont &font)
+{
+    return (float)(font.charHeight * font.scaleY);
+}
+static inline float FontSpaceWidth(const cFont &font)
+{
+    return (float)(font.spaceWidth * font.scaleX);
+}
+static inline float FontDigitWidth(const cFont &font)
+{
+    return (float)(font.digitWidth + font.baseline) * font.scaleX;
+}
+
+// [inferred] name. The test of one style bit in Render and CalcStringWidth. Its sites use up VC6's inline budget in Render: retail
+// calls the constructor of the record's texture there (0x004b3fe7).
+static inline int IsStyleSet(const cTextString &string, int style)
+{
+    return string.props.styleFlags & style;
+}
+
 // cTextString::GetStringHeight() const — OG FUN_004b3ec0. font.charHeight * font.scaleY * scale.
 float cTextString::GetStringHeight() const
 {
-    return GetScale() * (props.font->charHeight * props.font->scaleY);
+    return FontHeight(*props.font) * GetScale();
 }
 
 // cTextString::GetNumChars() const — OG FUN_004b3f10. Length of the inline wchar string @+4 (cap 0x100).
@@ -837,9 +860,9 @@ void cTextString::Render(cTextureBlends &blends)
     sOverlayProps overlay;
     cFont *font = props.font;
     sPoint cursor = props.position;
-    float lineHeight = font->charHeight * font->scaleY;
-    float spaceWidth = font->spaceWidth * font->scaleX;
-    float digitWidth = (font->digitWidth + font->baseline) * font->scaleX;
+    float lineHeight = FontHeight(*font);
+    float spaceWidth = FontSpaceWidth(*font);
+    float digitWidth = FontDigitWidth(*font);
     cBGRA colour = props.colour;
     unsigned short *p = text;
     int index = 0;
@@ -848,8 +871,9 @@ void cTextString::Render(cTextureBlends &blends)
     cSpecialCharManager *specialMgr = gOverlayManager.specialMgr;
     float scaleX = 1.0f;
     float scaleY = 1.0f;
+    float advance;
 
-    int scaling = (props.styleFlags & 8) != 0;
+    int scaling = IsStyleSet(*this, 8) != 0;
     if (scaling)
         scaleX = scaleY = props.scale;
     if (props.scalingEnabled) {
@@ -868,8 +892,8 @@ void cTextString::Render(cTextureBlends &blends)
         nextSpecial = specialIdx[0];
     overlay.clip[0] = props.clip[0];
     overlay.clip[1] = props.clip[1];
-    if (props.styleFlags & 0x40) // pulse the alpha
-        colour.a = (unsigned char)FloatToInt((float)sin(g_pi535c94 * animTime * 3.0f) * 95.0f + 160.0f);
+    if (IsStyleSet(*this, 0x40)) // pulse the alpha
+        colour.a = (unsigned char)FloatToInt(sinf(g_pi535c94 * animTime * 3.0f) * 95.0f + 160.0f);
     overlay.i44 = 7;
 
     unsigned short ch;
@@ -888,15 +912,14 @@ void cTextString::Render(cTextureBlends &blends)
         default: {
             overlay.colour = colour;
             overlay.corner[0] = cursor;
-            if (props.styleFlags & 0x20) {
-                float jitter = (float)sin(animTime * props.charPeriod + (index << 2)) * 0.01f;
+            if (IsStyleSet(*this, 0x20)) {
+                float jitter = sinf(animTime * props.charPeriod + (index << 2)) * 0.01f;
                 if (scaling)
                     jitter *= scaleY;
                 overlay.corner[0].y += jitter;
             }
 
             int special = 0;
-            float advance;
             // The listed characters show an icon instead of a glyph.
             if (index == nextSpecial) {
                 specialNumber++;
@@ -920,7 +943,7 @@ void cTextString::Render(cTextureBlends &blends)
                 overlay.corner[1] += overlay.corner[0];
             }
 
-            if ((props.styleFlags & 4) && ch >= '0' && ch <= '9') {
+            if (IsStyleSet(*this, 4) && ch >= '0' && ch <= '9') {
                 // Digits share one width: centre the glyph in it.
                 cursor.x += digitWidth;
                 float centre = (digitWidth - advance) * 0.5f;
@@ -1034,7 +1057,7 @@ float cTextString::CalcStringWidth()
     float width = 0.0f;
     int scaling = 0;
     float scaleF = 1.0f;
-    if (props.styleFlags & 8) {
+    if (IsStyleSet(*this, 8)) {
         scaleF = props.scale;
         scaling = 1;
     }
@@ -1054,9 +1077,9 @@ float cTextString::CalcStringWidth()
             if (mgr != 0)
                 charW = mgr->GetSpecialCharIconWidth(*p - 0xD903, props.font);
         } else if (*p == 0x20) {
-            charW = props.font->spaceWidth * props.font->scaleX;
-        } else if ((props.styleFlags & 4) && *p >= 0x30 && *p <= 0x39) {
-            charW = (props.font->baseline + props.font->digitWidth) * props.font->scaleX;
+            charW = FontSpaceWidth(*props.font);
+        } else if (IsStyleSet(*this, 4) && *p >= 0x30 && *p <= 0x39) {
+            charW = FontDigitWidth(*props.font);
         } else {
             props.font->GetCharacterWidth(p, len, charW);
         }

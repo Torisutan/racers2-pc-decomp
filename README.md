@@ -20,16 +20,16 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **86.6 %** of game code bytes `##########################....`  
+Byte-identical: **86.7 %** of game code bytes `##########################....`  
 Byte-identical: **97.6 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,305 (97.6 %) | 872,015 (86.6 %) |
-| Reimplemented, accepted near-match | 34 | 34,348 |
-| Written, not yet byte-identical | 59 | 69,789 |
+| Byte-identical with the original | 6,306 (97.6 %) | 872,487 (86.7 %) |
+| Reimplemented, accepted near-match | 34 | 34,885 |
+| Written, not yet byte-identical | 58 | 68,780 |
 | Not yet written | 63 | 30,545 |
 | **Game code total** | **6,461** | **1,006,697** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,432
 
 <details><summary>Per source file</summary>
 
@@ -65,7 +65,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/bonusgame/CCBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/LOMBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/SandyBonusGame.cpp` | 29/29 | 100.0 % |
-| `src/boulder/BoulderSpitter.cpp` | 8/9 | 43.7 % |
+| `src/boulder/BoulderSpitter.cpp` | 9/9 | 100.0 % |
 | `src/brick/BrickBuilder.cpp` | 51/51 | 100.0 % |
 | `src/brick/BrickCollision.cpp` | 10/10 | 100.0 % |
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |

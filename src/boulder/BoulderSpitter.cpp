@@ -72,7 +72,7 @@ static inline unsigned int CriticalRandInt(cRandomWrapper *random)
 
 // [inferred] 0 up to `scale`, 0 while the stream is off. PS2 UpdateObject 0x36c6a0 loads the scale before it tests the
 // switch, at all three draws. Kept here: as a cRandomWrapper member it changes the code of an unrelated Minifigs.cpp row.
-static inline float CriticalRandFloat(cRandomWrapper *random, float scale)
+static inline float CriticalRandFloat(float scale, cRandomWrapper *random)
 {
     if (random->m_randomEnabled == 0)
         return 0.0f;
@@ -87,17 +87,13 @@ int cBoulderSpitter::UpdateObject(float dt)
     m_timer += cAtomPhysics::PhysicsDeltaMS;
     if (m_timer >= m_nextSpawn && cRandomWrapper::GetRandomWrapper()->m_randomEnabled) {
         m_timer -= m_nextSpawn;
-        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-        if ((CriticalRandInt(random) & 3) == 0) {
+        if ((CriticalRandInt(cRandomWrapper::GetRandomWrapper()) & 3) == 0) {
             m_nextSpawn = 500.0f;
         } else {
-            random = cRandomWrapper::GetRandomWrapper();
-            m_nextSpawn = (CriticalRandFloat(random, m_init.m_spawnInterval) + m_init.m_spawnInterval * 0.5f) * 1000.0f;
+            m_nextSpawn = (CriticalRandFloat(m_init.m_spawnInterval, cRandomWrapper::GetRandomWrapper()) + m_init.m_spawnInterval * 0.5f) * 1000.0f;
         }
-        random = cRandomWrapper::GetRandomWrapper();
-        float angle = CriticalRandFloat(random, PI + PI);
-        random = cRandomWrapper::GetRandomWrapper();
-        float radius = CriticalRandFloat(random, m_init.m_unk50[0]);
+        float angle = CriticalRandFloat(PI + PI, cRandomWrapper::GetRandomWrapper());
+        float radius = CriticalRandFloat(m_init.m_unk50[0], cRandomWrapper::GetRandomWrapper());
         Vector pos = m_init.m_direction;
         pos.x += radius * (float)sin(angle);
         pos.z += radius * (float)cos(angle);
