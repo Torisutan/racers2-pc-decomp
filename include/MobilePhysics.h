@@ -37,7 +37,7 @@ struct sPhysicalSurfaceProps {
     float          m_f04;          // +0x04 seeded 0.0f
     float          m_magnitude;    // +0x08 seeded 0.0f; the contact-effect magnitude: cLegoCarBrick and
                                    //       cLegoWheel pass it to the effect spawner (wheel gates on >= 0.1f)
-    cBGRA          m_colour;       // +0x0c seeded 0 byte by byte; the contact-effect colour
+    cRGBA          m_colour;       // +0x0c seeded 0 byte by byte; the contact-effect colour
     short          m_surfaceId;    // +0x10 seeded 0; cLegoCar latches it into +0x2cc when > 0 [name inferred]
     unsigned short m_bit0 : 1;     // +0x12 bit 0, seeded 0
     unsigned short m_bit1 : 1;     //       bit 1, seeded 1

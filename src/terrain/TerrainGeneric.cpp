@@ -603,7 +603,7 @@ void cTerrain2::GetSurfacePropsAtPos(sPhysicalSurfaceProps &out, const Vector &p
 void cTerrain2::GetSurfacePropsCoverage(int minX, int minZ, int maxX, int maxZ, sPhysicalSurfaceProps &out)
 {
     float grip = 0.0f, slow = 0.0f, magnitude = 0.0f;
-    float blue = 0.0f, green = 0.0f, red = 0.0f;
+    float red = 0.0f, green = 0.0f, blue = 0.0f;
     int surfaceId = 0;
     float ice = 0.0f, skid = 0.0f, noIce = 0.0f, noSkid = 0.0f;
     float weightSum = 0.0f;
@@ -629,9 +629,9 @@ void cTerrain2::GetSurfacePropsCoverage(int minX, int minZ, int maxX, int maxZ, 
                 grip += material->m_f00 * weight;
                 slow += material->m_f04 * weight;
                 magnitude += material->m_magnitude * weight;
-                blue += material->m_colour.b * weight;
-                green += material->m_colour.g * weight;
                 red += material->m_colour.r * weight;
+                green += material->m_colour.g * weight;
+                blue += material->m_colour.b * weight;
                 if (material->m_bit0)
                     ice += weight;
                 else
@@ -656,9 +656,9 @@ void cTerrain2::GetSurfacePropsCoverage(int minX, int minZ, int maxX, int maxZ, 
     out.m_f00 = inverse * grip;
     out.m_f04 = inverse * slow;
     out.m_magnitude = inverse * magnitude;
-    out.m_colour.b = (unsigned char)FloatToInt(inverse * blue);
-    out.m_colour.g = (unsigned char)FloatToInt(inverse * green);
     out.m_colour.r = (unsigned char)FloatToInt(inverse * red);
+    out.m_colour.g = (unsigned char)FloatToInt(inverse * green);
+    out.m_colour.b = (unsigned char)FloatToInt(inverse * blue);
     out.m_surfaceId = surfaceId;
     out.m_bit0 = ice > noIce;
     out.m_bit1 = skid > noSkid;
@@ -680,9 +680,10 @@ void cTerrain2::CreateMipEdges()
             break;
         int width = grids[0].mip[level].width;
         int height = grids[0].mip[level].height;
+        int size = (width + height) * 2;
         int run = width + height;
-        int stride = run * 2;
-        int size = m_numGrids * stride * sizeof(unsigned short);
+        int stride = size;
+        size *= m_numGrids * sizeof(unsigned short);
         unsigned short *data = (unsigned short *)cMemorySystem::GetMemorySys()->GetMemoryHigh(
             size, "Terrain Edge Mip Data");
         int n = 0;
@@ -871,8 +872,9 @@ void cTerrain2::WriteTerrainData()
     for (i = 0; i < 4; i++) {
         if (i + 1 >= m_maxMipLevels)
             break;
-        srcs[i] = m_grids->mip[i].src;
-        file.Write((void *)srcs[i], (m_grids->mip[i].width + m_grids->mip[i].height) * m_numGrids * 4);
+        sGridInfo *grid = m_grids;
+        srcs[i] = grid->mip[i].src;
+        file.Write((void *)srcs[i], (grid->mip[i].width + grid->mip[i].height) * m_numGrids * 4);
     }
 
     for (i = 0; i < m_maxMipLevels; i++) {
@@ -1588,6 +1590,7 @@ void cTerrain2::InitialiseObject()
             m_heightMap = (sHMapPoint *)memory->GetMemory(m_dimZ * m_dimX * sizeof(sHMapPoint), "Terrain Height Data");
             unsigned char *pixels = (unsigned char *)bitmap.GetMipMapData();
             int x, z;
+            Vector normal;
             // Each height is the sum of the nine pixels around the point, spread over 14 bits.
             for (x = 0; x < GetDimX(); x++) {
                 for (z = 0; z < GetDimZ(); z++) {
@@ -1617,7 +1620,6 @@ void cTerrain2::InitialiseObject()
             ApplyOffsetHeights();
             for (x = 0; x < GetDimX(); x++) {
                 for (z = 0; z < GetDimZ(); z++) {
-                    Vector normal;
                     CalcSurfaceNormal(normal, x, z);
                     normal *= 127.0f;
                     sHMapPoint &point = GetHMapPoint(x, z);

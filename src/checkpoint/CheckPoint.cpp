@@ -306,23 +306,22 @@ int cCheckPointSupervisor::UpdateObject(float dt)
     if (!m_systemReset) {
         m_numFinished = 0;
         int firstActive = 0;
-        cCheckPointObjectInfo *record = m_objects;
-        for (int i = 0; i < m_numObjects; ++i, ++record) {
-            cCheckPointObjectInfo &info = *record;
-            info.m_flags = 0;
-            if (info.HasFinished()) {
+        cCheckPointObjectInfo *info = m_objects;
+        for (int i = 0; i < m_numObjects; ++i, ++info) {
+            info->ClearFlags();
+            if (info->HasFinished()) {
                 ++m_numFinished;
-                const int finishedRank = info.m_i3c;
+                const int finishedRank = info->m_i3c;
                 if (finishedRank >= firstActive)
                     firstActive = finishedRank;
                 continue;
             }
 
-            int rank = info.m_i3c;
+            int rank = info->m_i3c;
             if (rank == 0)
                 rank = i + 1;
             RacePositions[rank - 1] = i;
-            const int from = info.m_lastCheckPoint;
+            const int from = info->m_lastCheckPoint;
             const int *links;
             int linkCount;
             if (from == 0) {
@@ -340,7 +339,7 @@ int cCheckPointSupervisor::UpdateObject(float dt)
                 if (*links != 0) {
                     cCheckPoint *candidate = m_checkPoints[*links - 1];
                     float distanceSquared;
-                    if (candidate->DoObjectToCPCheck(&info, dt, distanceSquared) == 0) {
+                    if (candidate->DoObjectToCPCheck(info, dt, distanceSquared) == 0) {
                         if (distanceSquared >= 1.0e12f)
                             distanceSquared = 1.0e12f;
                         if (distanceSquared < nearestSquared) {
@@ -348,9 +347,9 @@ int cCheckPointSupervisor::UpdateObject(float dt)
                             next = *links;
                         }
                     } else {
-                        info.m_lastCheckPoint = *links;
+                        info->m_lastCheckPoint = *links;
                         crossed = 1;
-                        info.m_flags |= 1;
+                        info->m_flags |= 1;
                         next = *links;
                         nearestSquared = 0.0f;
                         break;
@@ -358,16 +357,16 @@ int cCheckPointSupervisor::UpdateObject(float dt)
                 }
             }
 
-            info.m_nextCheckPoint = next;
-            info.m_nextDistance = sqrtf(nearestSquared);
-            Vector &direction = info.m_toCheckPoint;
+            info->m_nextCheckPoint = next;
+            info->m_nextDistance = sqrtf(nearestSquared);
+            Vector &direction = info->m_toCheckPoint;
             direction = m_checkPoints[next - 1]->m_polygon.centre;
-            const Vector &position = *info.m_mobile->GetPosition();
+            const Vector &position = *info->m_mobile->GetPosition();
             direction -= position;
-            info.m_dirNormalised = 0;
-            info.m_lapPosition = CalculateLapLinePos(from, next, info.m_nextDistance, crossed);
+            info->m_dirNormalised = 0;
+            info->m_lapPosition = CalculateLapLinePos(from, next, info->m_nextDistance, crossed);
             if (crossed && next == m_lapCheckPoint)
-                info.IncrementLap(m_numLaps, m_wrapLaps);
+                info->IncrementLap(m_numLaps, m_wrapLaps);
         }
 
         if (m_numRacers > 0) {

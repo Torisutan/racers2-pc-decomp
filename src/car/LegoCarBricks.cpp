@@ -736,29 +736,7 @@ void cLegoCarBrick::ManageTextureAnimation(int on, cLegoCar *car)
 
 // ---------------------------------------------------------------------------------------------------
 // ---------------------------------------------------------------------------------------------------
-// UNNAMED 4-byte colour reorder, OG 0x004403d0, 0x1f bytes. __thiscall taking one pointer and returning
-// `this` in eax. It reverses the first three bytes and copies the fourth -- a BGR <- RGB swap -- and
-// 19d records that it builds the BY-VALUE argument of 0x004403f0 straight into the outgoing argument
-// area. A cBGRA {b,g,r,a} fits the shape, but LR2.MAP attests NO cBGRA constructor or operator=, so
-// the type is modelled LOCALLY and the method keeps a POSITIONAL name. Writing it as a constructor
-// would compile identically and would assert exactly the attribution the map refuses to support.
-struct sColour4View {
-    unsigned char v[4];
-    sColour4View *Helper4403d0(const unsigned char *src);
-};
-
-sColour4View *sColour4View::Helper4403d0(const unsigned char *src)
-{
-    v[2] = src[0];
-    v[1] = src[1];
-    v[0] = src[2];
-    v[3] = src[3];
-    return this;
-}
-
-#include "CollisionEffectSpawner.h"   // sReorderedColour (0x004403d0) + sCollisionEffectSpawner::Fn4403f0
-                                     // (0x004403f0) + g_collisionEffectSpawner5430f8 @0x005430f8.
-                                     // A new include in the .cpp does not widen any header's closure.
+#include "LegoCollisionEffects.h"   // MakeCollisionDust 0x004403f0 and cBGRA(const cRGBA &) 0x004403d0 come out here
 
 // (sBrickContactParty / sBrickEffectParams were views of cAtomPhysics and sPhysicalSurfaceProps; replaced
 // 30.11.2026 by the real types -- MobilePhysics.h.)
@@ -795,8 +773,7 @@ void cLegoCarBrick::CollisionEffectCallBack(cCollisionInfo *info)
     sPhysicalSurfaceProps p;   // inline ctor seeds {1.0f, 0, 0, colour 0, id 0, bits 0/1/0}
     other->GetSurfacePropsAtPos(p, a, 1.0f);
 
-    g_collisionEffectSpawner5430f8->Fn4403f0(a, info->impulse.GetLength(), sReorderedColour(p.m_colour),
-                                             p.m_magnitude);
+    gpLegoCollisionEffects->MakeCollisionDust(a, info->impulse.GetLength(), p.m_colour, p.m_magnitude);
 }
 
 // PC 0x0043ff70. The car body calls this after storing its material override.

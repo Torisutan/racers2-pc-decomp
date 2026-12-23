@@ -30,6 +30,7 @@
 #include "SoundEffect.h"
 #include "EffectsManager.h"
 #include "FlameTrail.h"     // cEffectFlameTrails
+#include "LegoCollisionEffects.h"
 
 // The spawn descriptors of the minifig bodies and of the minifig head.
 static sInitSkeleton MyInitSkel = sInitSkeleton(   // 0x0056f020
@@ -495,22 +496,6 @@ void cLegoMiniFig::UpdateShield()
 //
 // 0x004403a0 / 0x004403d0 / 0x004403f0 are called by EXACTLY the three CollisionEffectCallBacks and
 // nothing else (references_to, 19w): the PC outlines them, the PS2 inlined them into all three copies.
-// Neither 0x004403d0 nor 0x004403f0 has an oracle symbol under any permutation of its mangled signature,
-// so both are ADDRESS-NAMED here exactly as in src/car/LegoWheel.cpp. The declarations are deliberately
-// spelled the same in both TUs so they name ONE type and ONE function, not two.
-// PROMOTED 2026-08-14 to include/CollisionEffectSpawner.h, which src/car/LegoWheel.cpp also includes. The
-// deliberate `struct cBGRA;` forward declaration moved with them, so this TU's include graph is unchanged.
-#include "CollisionEffectSpawner.h"
-
-// 0x004403d0 -- reverses the first three bytes of a 4-byte colour and copies the fourth, returning
-// `this`. Modelled as a converting ctor because that is what BOTH call sites prove: the caller reserves
-// four bytes with a push, points ECX at that outgoing argument slot, and constructs in place.
-// (sReorderedColour now comes from the header included above.)
-
-// 0x004403f0 -- (const Vector&, float, 4-byte colour BY VALUE, float), `ret 0x10`, __thiscall on the
-// global at 0x005430f8. Signature derived by tracing esp push-by-push at the cLegoWheel call site (19w)
-// and attested again by this one (19y).
-// (sCollisionEffectSpawner and g_collisionEffectSpawner5430f8 now come from the header included above.)
 
 // (sSkelContactParty / sSkelEffectParams were views of cAtomPhysics and sPhysicalSurfaceProps; replaced
 // 30.11.2026 by the real types -- MobilePhysics.h.)
@@ -544,7 +529,7 @@ void cLegoSkeleton::CollisionEffectCallBack(cCollisionInfo *info)
     other->GetSurfacePropsAtPos(p, a, 1.0f);
 
     const Vector *rel = &info->impulse;
-    g_collisionEffectSpawner5430f8->Fn4403f0(a, rel->GetLength(), sReorderedColour(p.m_colour), p.m_magnitude);
+    gpLegoCollisionEffects->MakeCollisionDust(a, rel->GetLength(), p.m_colour, p.m_magnitude);
 
     // m_minifig is RE-READ at each use, not cached in a local: the OG loads `[ebx+0x344]` three separate
     // times (the guard, the TriggerShield call, and the tail store).
@@ -1443,8 +1428,8 @@ void cLegoMiniFig::InitialiseShield()
 }
 
 // ---------------------------------------------------------------------------------------------------
-// File-scope global at 0x0056f638 -- PS2-ATTESTED as `cAtomPhysics gLegoCollisionEffects` (Minifigs.cpp .bss
-// 0x004280b0, 0x5c B; __sinit_Minifigs.cpp builds it with the inline default ctor and registers its dtor).
+// File-scope global at 0x0056f638 -- PS2-ATTESTED name gLegoCollisionEffects (Minifigs.cpp .bss 0x004280b0, 0x5c B;
+// __sinit_Minifigs.cpp builds the cAtomPhysics inside it with the inline default ctor and registers ~cLegoCollisionEffects).
 // 0x00531c3c is cAtomPhysics's own vtable. MSVC emits the whole dynamic-init cluster from this one line
 // (obj labels as VC6 numbers them in this TU):
 //   _$E17 (OG 0x004515c0, 0xa)   init thunk: call _$E14, jmp _$E16
@@ -1453,7 +1438,8 @@ void cLegoMiniFig::InitialiseShield()
 //   _$E16 (OG 0x00451620, 0xc)   atexit(_$E15)
 //   _$E15 (OG 0x00451630, 0xb)   inline ~cAtomPhysics() on the global (vptr re-stamp only)
 // Replaces the hand-written sStatic56f638 view (vptr stores = raw) of 19z..29k.
-cAtomPhysics gLegoCollisionEffects;   // 0x0056f638
+cLegoCollisionEffects gLegoCollisionEffects;   // 0x0056f638
+cLegoCollisionEffects *gpLegoCollisionEffects = &gLegoCollisionEffects;   // 0x005430f8
 
 #include "String24.h"   // String24 + its INLINED operator== -- the whole of ProcessMessage below
 

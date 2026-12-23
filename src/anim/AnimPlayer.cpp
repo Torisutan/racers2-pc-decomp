@@ -9,6 +9,7 @@
 #include "AnimMaster.h"     // cAnimPlayer (the one header type; PS2 cAnimPlayer, size 0x34)
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys 0x004a3ed0 / GetMemoryHigh 0x004a4050 / FreeMemory 0x004a4150
 #include "MathsConstants.h"
+#include "FloatToInt.h"
 
 // TODO cAnimPlayer::cAnimPlayer(int) (OG FUN_004f6840, 87B): control-flow 100%, but UNFINISHED -- OG allocates
 // a zeroed 3-dword stack local (`sub esp` + 3x `mov [esp+#],eax`) that is not an arg to either call and whose
@@ -73,4 +74,119 @@ void cAnimPlayer::Activate(sAnimSlot *entry, float speed, float blend)
     m_blend = blend;
     m_frame.time = 0;
     m_active = 1;
+}
+
+// cAnimPlayer::UpdateAnim(float, int)  (OG 0x004f68f0, 0x4c5 bytes; PS2 0x002d1950) -- step the play position and work
+// out the pose there. A frame is the first bone's position, its movement and one rotation for each bone; the pose is a
+// blend of the two frames around the position. With flag bit 0 the position stays zero and the movement is summed over
+// the time that was played.
+void cAnimPlayer::UpdateAnim(float dt, int updateQuats)
+{
+    float numFrames = m_entry->numFramesF;
+    float step = m_entry->frameRate * m_speed * dt;
+    if (step == 0.0f)
+        return;
+
+    float time = m_frame.time;
+    time += step;
+    while (time < 0.0f)
+        time += numFrames;
+    while (time >= numFrames)
+        time -= numFrames;
+    m_frame.time = time;
+    if (m_blend == 0.0f)
+        return;
+
+    int   frame = FloatToInt(time);
+    if ((float)frame > time)
+        frame--;
+    int   next = frame + 1;
+    float weight = 1.0f - (time - (float)frame);
+    if (next >= m_entry->numFrames)
+        next = 0;
+
+    int   frameSize = m_entry->frameSize;
+    char *data = (char *)m_entry->data;
+    if (next == frame) {
+        Vector *source = (Vector *)(data + frame * frameSize);
+        if (m_entry->flags & 1) {
+            m_frame.rootPos = Vector(0.0f, 0.0f, 0.0f);
+            source++;
+            m_frame.rootMove = *source;
+            m_frame.rootMove *= m_speed;
+        } else {
+            m_frame.rootPos = *source;
+            m_frame.rootMove = Vector(0.0f, 0.0f, 0.0f);
+            source++;
+        }
+        if (updateQuats) {
+            Quaternion *from = (Quaternion *)(source + 1);
+            Quaternion *to = m_frame.quats;
+            for (int i = m_frameCount; i > 0; i--)
+                *to++ = *from++;
+        }
+    } else {
+        Vector *source = (Vector *)(data + frame * frameSize);
+        Vector *source2 = (Vector *)(data + next * frameSize);
+        if (m_entry->flags & 1) {
+            float end = time + step;
+            m_frame.rootPos = Vector(0.0f, 0.0f, 0.0f);
+            source++;
+            source2++;
+            Vector move(0.0f, 0.0f, 0.0f);
+            float pos = time;
+            while (pos < end) {
+                float part = end - pos;
+                if (part > 1.0f)
+                    part = 1.0f;
+                int   whole = FloatToInt(pos);
+                float left = (float)whole;
+                if (left > pos) {
+                    left -= 1.0f;
+                    whole--;
+                }
+                left = left + 1.0f - pos;
+                if (part > left)
+                    part = left;
+                Vector *frameMove = (Vector *)(data + whole * frameSize + sizeof(Vector));
+                move.AddScaled(part, *frameMove);
+                pos += part;
+                if (pos >= numFrames) {
+                    pos -= numFrames;
+                    end -= numFrames;
+                }
+            }
+            move *= m_speed / step;
+            m_frame.rootMove = move;
+        } else {
+            Vector pos(0.0f, 0.0f, 0.0f);
+            pos.AddScaled(weight, *source);
+            pos.AddScaled(1.0f - weight, *source2);
+            m_frame.rootPos = pos;
+            m_frame.rootMove = Vector(0.0f, 0.0f, 0.0f);
+            source++;
+            source2++;
+        }
+        if (updateQuats) {
+            Quaternion *from = (Quaternion *)(source + 1);
+            Quaternion *from2 = (Quaternion *)(source2 + 1);
+            Quaternion *to = m_frame.quats;
+            if (weight == 1.0f) {
+                for (int i = m_frameCount; i > 0; i--)
+                    *to++ = *from++;
+            } else {
+                if (weight == 0.0f) {
+                    for (int i = m_frameCount; i > 0; i--)
+                        *to++ = *from2++;
+                } else {
+                    for (int i = m_frameCount; i > 0; i--) {
+                        to->LinearInterpolatation(*from, *from2, weight);
+                        to++;
+                        from++;
+                        from2++;
+                    }
+                }
+            }
+        }
+    }
 }

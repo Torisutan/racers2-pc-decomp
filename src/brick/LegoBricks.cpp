@@ -8,6 +8,20 @@
 #include "MathsConstants.h"
 
 
+// Draw every group of the model as a wireframe, or no longer. Name [inferred]; Render expands it twice.
+static inline void SetWireframe(cModel *model, int on)
+{
+    for (int i = 0; i < model->m_detailCount; i++) {
+        cDetailLevel &level = model->m_detailLevels[i];
+        int numGroups = level.groupCount;
+        cRenderGroup *group = level.groups;
+        for (int j = 0; j < numGroups; j++, group++) {
+            group->SetFlag1(on);
+            group->SetFlag2(on);
+        }
+    }
+}
+
 // cLegoBrickObject::Render()  (OG 0x00403bf0, 0x113 -- pc_size CORRECTED in 28k from a wrong 0x15d;
 // vtable 0x0052f368 slot 12) -- the WIREFRAME-FADE pass. Decoded 28k, written 28l.
 //
@@ -17,71 +31,32 @@
 // SHAPES PINNED FROM --dump-og:
 //  (1) THE RENDER OBJECT IS RE-READ. It is loaded once for the null test, then loaded AGAIN from
 //      +0x48 after IsVisible returns (`mov ebp,[ebx+72]`) -- never cached in a local.
-//  (2) TWO NEAR-IDENTICAL NESTED LOOPS bracket the draw, and they are ASYMMETRIC: the first ORs with
-//      a BYTE op (`or byte ptr [eax],6`), the second ANDs with a WORD op (`and word ptr [eax],0xfff9`).
-//      The lvalue is byte-typed in one and short-typed in the other; do not unify them.
-//  (3) THE OUTER LOOP KEEPS A BYTE OFFSET *AND* A SEPARATE COUNTER BOTH LIVE (`add edx,20` alongside
-//      `inc edi`), and re-reads groupCount at the bottom of every pass.
-//  (4) THE MIDDLE IS A WHOLE-STRUCT ASSIGNMENT WITH ONE FIELD OVERWRITTEN: `Vector t = vecE0;` emits
+//  (2) THE SAME LOOP RUNS BEFORE AND AFTER THE DRAW, once to set two bits of every group's flags and once to clear them
+//      (SetWireframe above): retail merges the two bit fields into `or 6` and `and 0xfff9`.
+//  (3) THE MIDDLE IS A WHOLE-STRUCT ASSIGNMENT WITH ONE FIELD OVERWRITTEN: `Vector t = vecE0;` emits
 //      all three dword stores, then `t.y = fF0;` immediately overwrites [esp+20]. The dead store is
 //      the OG's, not an accident.
-//  (5) renderObj+0xc0 IS A FLOAT, not a pointer: the two masked 10-byte stores hold 0x00000000 and
+//  (4) renderObj+0xc0 IS A FLOAT, not a pointer: the two masked 10-byte stores hold 0x00000000 and
 //      0x3f000000, READ OUT OF THE IMAGE -- i.e. 0.0f then 0.5f. VC6 stores float literals as
 //      integer immediates, which is exactly that encoding.
 void cLegoBrickObject::Render()
 {
-    if (this->cObject::m_renderObject == 0)
-        return;
-    if (!((cObject *)this)->IsVisible())
+    if (m_renderObject == 0 || !IsVisible())
         return;
 
-    cRenderObject *ro = this->cObject::m_renderObject;
-    if ((m_stateFlags & 0x100) != 0) {
+    cRenderObject *ro = m_renderObject;
+    if (m_stateFlags & 0x100) {
+        cModel *model = ro->m_model;
+        SetWireframe(model, 1);
+        ro->m_fadeAmount = 0.0f;
+        ro->SetPosition(m_wireframeStart);
+        model->RenderDirectly(*ro);
 
-    cModel *model = ro->m_model;
-
-    int i;
-    i = 0;
-    if (model->m_detailCount > 0) {
-        do {
-            cDetailLevel *d = &model->m_detailLevels[i];
-            int n = d->groupCount;
-            cRenderGroup *g = d->groups;
-            if (n > 0) {
-                do {
-                    *(unsigned char *)&g->m_flags |= 6;
-                    g++;
-                } while (--n);
-            }
-            i++;
-        } while (i < model->m_detailCount);
-    }
-
-    ro->m_fadeAmount = 0.0f;
-    ro->SetPosition(m_wireframeStart);
-    model->RenderDirectly(*ro);
-
-    Vector t = m_wireframeStart;
-    t.y = m_wireframeY;
-
-    i = 0;
-    if (model->m_detailCount > 0) {
-        do {
-            cDetailLevel *d = &model->m_detailLevels[i];
-            int n = d->groupCount;
-            cRenderGroup *g = d->groups;
-            if (n > 0) {
-                do {
-                    g->m_flags.m_all &= 0xfff9;
-                    g++;
-                } while (--n);
-            }
-            i++;
-        } while (i < model->m_detailCount);
-    }
-
+        Vector end = m_wireframeStart;
+        end.y = m_wireframeY;
+        SetWireframe(model, 0);
         ro->m_fadeAmount = 0.5f;
-        ro->SetPosition(t);
+        ro->SetPosition(end);
         ro->Render();
     } else {
         ro->m_fadeAmount = 0.0f;

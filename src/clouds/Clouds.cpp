@@ -28,9 +28,16 @@ cClouds::cClouds(sInitClouds &init) : cObject(9, &init, 0), m_clouds(0), tex1e0(
 }
 
 // [inferred] A draw between two limits. The PS2 evaluates both limits first and calls GetScaledRand(high - low).
-static inline float RandomBetween(float low, float high)
+static inline float RandomBetween(cRandomWrapper *random, float low, float high)
 {
-    return low + cRandomWrapper::GetRandomWrapper()->a1.GetScaledRand(high - low);
+    return low + random->a1.GetScaledRand(high - low);
+}
+
+// [inferred] 0 up to `scale` through cRandqfloat::rand, as in cSteamPoint::UpdateObject: retail stores the scale between
+// GetRandomWrapper and rand at the first two draws below.
+static inline float NonCriticalRand(cRandomWrapper *random, float scale)
+{
+    return scale * random->a1.rand();
 }
 
 // cClouds::InitialiseObject()  (OG 0x0046aab0, 0x3aa; PS2 0x2f5470) -- load the two textures and scatter the clouds. All
@@ -40,10 +47,10 @@ static inline float RandomBetween(float low, float high)
 void cClouds::InitialiseObject()
 {
     cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-    float windAngle = random->GetNonCriticalRandFloat(PI + PI);
+    float windAngle = NonCriticalRand(random, PI + PI);
     float maxWidth = m_init.m_maxWidth;
-    float maxHeight = m_init.m_maxHeight;
     float minWidth = m_init.m_maxWidth - m_init.m_maxWidth * 0.125f;
+    float maxHeight = m_init.m_maxHeight;
     float minHeight = m_init.m_maxHeight - m_init.m_maxHeight * 0.125f;
 
     cObject::InitialiseObject();
@@ -56,37 +63,21 @@ void cClouds::InitialiseObject()
     cCloud *cloud = m_clouds;
     for (int i = 0; i < 3; i++) {
         random = cRandomWrapper::GetRandomWrapper();
-        float angle = windAngle + random->GetNonCriticalRandFloat(PI * 0.35f);
+        float angle = windAngle + NonCriticalRand(random, PI * 0.35f);
         float sine = (float)sin(angle);
         float cosine = (float)cos(angle);
-        for (int j = 0; j < m_init.m_layerClouds[i]; j++) {
-            random = cRandomWrapper::GetRandomWrapper();
-            float speed = m_init.m_layerSpeed[i] + (random->GetNonCriticalRandFloat(m_init.m_layerSpeed[i] * 0.25f) - 0.125f);
+        for (int j = 0; j < m_init.m_layerClouds[i]; j++, cloud++) {
+            float speed = m_init.m_layerSpeed[i] + (gRandom()->GetNonCriticalRandFloat(m_init.m_layerSpeed[i] * 0.25f) - 0.125f);
             Vector velocity(sine * speed, 0.0f, cosine * speed);
-            cloud->m_width = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(minWidth, maxWidth);
-            cloud->m_height = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(minHeight, maxHeight);
-            cloud->m_pos = Vector(RandomBetween(-m_init.m_halfWidth, m_init.m_halfWidth), m_init.m_layerHeight[i],
-                                  RandomBetween(-m_init.m_halfWidth, m_init.m_halfWidth));
+            cloud->m_width = RandomBetween(gRandom(), minWidth, maxWidth);
+            cloud->m_height = RandomBetween(gRandom(), minHeight, maxHeight);
+            cloud->m_pos = Vector(RandomBetween(gRandom(), -m_init.m_halfWidth, m_init.m_halfWidth), m_init.m_layerHeight[i],
+                                  RandomBetween(gRandom(), -m_init.m_halfWidth, m_init.m_halfWidth));
             cloud->m_vel = velocity;
             cloud->m_layer = m_init.m_layerOpacity[i];
             cloud->m_quad.m_mode = m_init.m_additive ? 6 : 2;
-            cPolygonVertex *vertex = cloud->m_quad.m_vertices;
-            cBGRA colour(0xffffffff);
-            vertex[0].m_colour = colour;
-            vertex[1].m_colour = colour;
-            vertex[2].m_colour = colour;
-            vertex[3].m_colour = colour;
-            cTextureRect rect(j & 1 ? tex1e0 : tex1e4);
-            cloud->m_quad.m_texture = rect.m_handle;
-            vertex[0].m_uv[0].u = rect.m_uv[0].u;
-            vertex[1].m_uv[0].u = rect.m_uv[1].u;
-            vertex[2].m_uv[0].u = rect.m_uv[0].u;
-            vertex[3].m_uv[0].u = rect.m_uv[1].u;
-            vertex[0].m_uv[0].v = rect.m_uv[0].v;
-            vertex[1].m_uv[0].v = rect.m_uv[0].v;
-            vertex[2].m_uv[0].v = rect.m_uv[1].v;
-            vertex[3].m_uv[0].v = rect.m_uv[1].v;
-            cloud++;
+            cloud->m_quad.SetColour(cBGRA(0xffffffff));
+            cloud->m_quad.SetTexture(cTextureRect(j & 1 ? tex1e0 : tex1e4, cTextureUV(0.0f, 0.0f), cTextureUV(1.0f, 1.0f)));
         }
     }
 }

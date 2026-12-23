@@ -415,6 +415,28 @@ void cGameController::ResetForceFeedback()
     CheckHR(diDevice, g_lastHR, "IDirectInputDevice8_SendForceFeedbackCommand");
 }
 
+// Makes the seven effects of the stick; the argument is never read. (OG 0x004ee190)
+void cGameController::CreateEffects(cGameController *unused)
+{
+    ResetForceFeedback();
+    m_effects[EFFECT_CONSTANT] = cForceEffect(GetDevice(), EFFECT_CONSTANT, m_numActuators);
+    CheckHR(GetDevice(), g_lastHR, "IDirectInputDevice8_CreateEffect");
+    m_effects[EFFECT_SINE] = cForceEffect(GetDevice(), EFFECT_SINE, m_numActuators);
+    CheckHR(GetDevice(), g_lastHR, "IDirectInputDevice8_CreateEffect");
+    m_effects[EFFECT_FRICTION] = cForceEffect(GetDevice(), EFFECT_FRICTION, m_numActuators);
+    CheckHR(GetDevice(), g_lastHR, "IDirectInputDevice8_CreateEffect");
+    m_effects[EFFECT_SPRING] = cForceEffect(GetDevice(), EFFECT_SPRING, m_numActuators);
+    CheckHR(GetDevice(), g_lastHR, "IDirectInputDevice8_CreateEffect");
+    m_effects[EFFECT_SQUARE] = cForceEffect(GetDevice(), EFFECT_SQUARE, m_numActuators);
+    CheckHR(GetDevice(), g_lastHR, "IDirectInputDevice8_CreateEffect");
+    m_effects[EFFECT_JOLT] = cForceEffect(GetDevice(), EFFECT_JOLT, m_numActuators);
+    CheckHR(GetDevice(), g_lastHR, "IDirectInputDevice8_CreateEffect");
+    m_effects[EFFECT_RUMBLE] = cForceEffect(GetDevice(), EFFECT_RUMBLE, m_numActuators);
+    CheckHR(GetDevice(), g_lastHR, "IDirectInputDevice8_CreateEffect");
+    Unacquire();
+    SetAutoCentre(0);
+}
+
 // OG 0x004ee3d0
 void cGameController::ApplyConstantForce(unsigned int dir, float mag)
 {

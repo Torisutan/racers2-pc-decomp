@@ -44,6 +44,7 @@ struct cDirectInputDevice : cInputDevice {
     DIDEVCAPS            caps;          // +0x90
 
     void GetDeviceInfo();               // 0x004af1e0
+    IDirectInputDevice8 *GetDevice() const { return diDevice; }   // [inferred], a read inline in cGameController::CreateEffects
 };
 
 // vtable 0x0053598c

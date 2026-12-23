@@ -278,7 +278,6 @@ static inline void Transform(Vector &v, const scPhysics &p)
 
 // cCollisionObject::RayIntersect(const Vector&, const Vector&, cCollisionInfo&)  (OG 0x004d81b0, 0x14b; PS2 0x00229c90) --
 // take the ray into the shell's own frame, test it there, and bring the hit point and normal back out.
-// Residual: the OG adds the y and z of `start` the other way round (operand order only).
 unsigned cCollisionObject::RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci)
 {
     scPhysics inverse;
@@ -286,17 +285,13 @@ unsigned cCollisionObject::RayIntersect(const Vector &a, const Vector &b, cColli
     inverse.mat.Transpose(p.mat);
     inverse.pos = p.pos;
     inverse.pos *= inverse.mat;
-    inverse.pos.x *= -1.0f;
-    inverse.pos.y *= -1.0f;
-    inverse.pos.z *= -1.0f;
+    inverse.pos *= -1.0f;
     Vector start = a;
     Vector dir = b;
-    start *= inverse.mat;
-    start.x += inverse.pos.x;
-    start.y += inverse.pos.y;
-    start.z += inverse.pos.z;
+    Transform(start, inverse);
     dir *= inverse.mat;
-    if (!m_shell->RayIntersect(start, dir, ci))
+    unsigned hit = m_shell->RayIntersect(start, dir, ci);
+    if (!hit)
         return 0;
     Transform(ci.hitPoint, m_physics);
     ci.normal *= m_physics.mat;

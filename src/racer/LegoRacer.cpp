@@ -636,9 +636,9 @@ void cLegoRacer::InitialiseObject()
     m_surfaceFX.m_f04 = 0.0f;
     m_surfaceFX.m_magnitude = 0.0f;
     unsigned char colour = (unsigned char)FloatToInt(0.0f);
-    m_surfaceFX.m_colour.b = colour;
-    m_surfaceFX.m_colour.g = colour;
     m_surfaceFX.m_colour.r = colour;
+    m_surfaceFX.m_colour.g = colour;
+    m_surfaceFX.m_colour.b = colour;
     m_surfaceFX.m_colour.a = colour;
     m_surfaceFX.m_surfaceId = 0;
     m_gripLoss = 0.0f;
@@ -927,20 +927,27 @@ extern "C" double sqrt(double x);   // CRT; intrinsic under /O2 -- compiles to a
 // 0x0028a080). The row's evidence banner is the section header at the top of this block;
 // this marker exists so the shared harvester resolves the marker subject to THIS body
 // instead of to the sRacerCamOwner view-struct declaration above it.
-int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance, float height)
+static inline int IsSameVector(const Vector &a, const Vector &b)
+{
+    return CamAbs(a.x - b.x) <= gRepeatWidthThreshold && CamAbs(a.y - b.y) <= gRepeatWidthThreshold &&
+           CamAbs(a.z - b.z) <= gRepeatWidthThreshold;
+}
+
+int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance, float pitch)
 {
     if (cCinematicDirector::Instance()->GetViewportState(m_playerSlot) == 1)
         return 0;
 
     if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x400) {
-        // The overhead camera, used while the racer is in the open. Elsewhere the normal camera below runs.
+        // The camera high above the car. It is left for the chase camera inside a tunnel or on a magna track, after
+        // five frames that agree.
         Vector position = *m_mobile->GetPosition();
-        int inOpen = ((cReverbAreaManager *)gTheGameManager.m_reverbAreaMgr)->GetReverbArea(position) == 0 && (m_flags & 4) == 0;
-        if (inOpen != m_cutCamState) {
+        int outside = ((cReverbAreaManager *)gTheGameManager.m_reverbAreaMgr)->GetReverbArea(position) == 0 && (m_flags & 4) == 0;
+        if (outside != m_cutCamState) {
             m_cutCamCounter++;
             if (m_cutCamCounter >= 5) {
                 m_cutCamCounter = 0;
-                m_cutCamState = !m_cutCamState;
+                m_cutCamState = m_cutCamState == 0;
                 m_camOneShot = 1;
             }
         } else if (m_cutCamCounter > 0) {
@@ -958,28 +965,27 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance
                 }
             }
             Vector eye = position;
-            float rise = m_mobile->m_vel.GetLength() * 2.2374146f; // metres per second to miles per hour
-            rise = rise * 0.4f + 24.0f;
-            if (gpRaceData->m_world == 2 && rise > 32.0f)
-                rise = 32.0f;
-            eye.y += rise;
+            float speed = m_mobile->GetVel().GetLength() * 2.2374146f;
+            distance = speed * 0.4f + 24.0f;
+            if (gpRaceData->m_world == 2 && distance > 32.0f)
+                distance = 32.0f;
+            eye.y += distance;
             cam->PointAtThereFromHere(eye, position, up);
 
-            Matrix *rot = m_mobile->GetRotationMat();
             Vector right;
-            rot->GetColumn(0, right);
-            right.z *= rise * 0.5f;
-            right.x *= rise * 0.66666f;
+            m_mobile->GetRotationMat()->GetColumn(0, right);
+            float along = right.z * distance * 0.5f;
+            float side = right.x * distance * 0.66666f;
             if (gpRaceData->m_mode == 1) {
-                right.z *= 0.5f;
-                right.x *= 0.5f;
+                along *= 0.5f;
+                side *= 0.5f;
             }
             if (!(m_flags & 0x100)) {
-                eye.x -= right.z;
-                eye.z += right.x;
+                eye.x -= along;
+                eye.z += side;
             } else {
-                eye.x += right.z;
-                eye.z -= right.x;
+                eye.x += along;
+                eye.z -= side;
             }
             if (m_camOneShot) {
                 m_camOneShot = 0;
@@ -999,28 +1005,28 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance
     }
 
     if (gpRaceData->m_mode == 1)
-        height *= 0.7f;
+        pitch *= 0.7f;
     switch (gTheGameManager.m_gameMode) {
-    case 4:
-        if (gTheGameManager.m_raceMgr->m_state < 2) {
-            distance *= 1.5f;
-            height = 0.0f;
-        }
-        break;
     case 5:
         if (gTheGameManager.m_battleMgr->m_state < 3) {
             distance *= 1.5f;
-            height = 0.0f;
+            pitch = 0.0f;
+        }
+        break;
+    case 4:
+        if (gTheGameManager.m_raceMgr->m_state < 2) {
+            distance *= 1.5f;
+            pitch = 0.0f;
         }
         break;
     }
 
-    Vector position = *m_mobile->GetPosition();
-    Matrix *rot = m_mobile->GetRotationMat();
-    Vector ahead;
-    rot->GetColumn(2, ahead);
+    Vector target = *m_mobile->GetPosition();
+    Matrix *rotation = m_mobile->GetRotationMat();
+    Vector forward;
+    rotation->GetColumn(2, forward);
     Vector carUp;
-    rot->GetColumn(1, carUp);
+    rotation->GetColumn(1, carUp);
     Vector up(0.0f, 1.0f, 0.0f);
     if (m_flags & 4) {
         float strength = m_magnaTrack.m_strength;
@@ -1032,71 +1038,69 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance
             up.Normalise();
         }
     }
-    if (CamAbs(up.x - ahead.x) <= 0.0001f && CamAbs(up.y - ahead.y) <= 0.0001f && CamAbs(up.z - ahead.z) <= 0.0001f)
-        ahead = Vector(0.0f, 0.0f, -1.0f);
+    if (IsSameVector(up, forward))
+        forward = Vector(0.0f, 0.0f, -1.0f);
     else
-        m_camUp = ahead;
+        m_camUp = forward;
 
-    position.AddScaled(3.0f, up);
-    Vector lastEye = m_camPos;
-    float lift = distance * height * 0.5f;
-    Vector eye;
-    eye.SetScaled(ahead, -distance);
-    eye.AddScaled(lift, carUp);
-    eye += position;
-
-    Vector offset = eye;
+    target.AddScaled(3.0f, up);
+    Vector eye = m_camPos;
+    float lift = distance * pitch * 0.5f;
+    Vector offset;
+    offset.SetScaled(forward, -distance);
+    offset.AddScaled(lift, carUp);
+    offset += target;
+    Vector move = offset;
     if (m_camOneShot) {
-        // A cut: take the wanted position at once, without easing towards it.
         m_camOneShot = 0;
-        lastEye = eye;
+        eye = move;
     } else {
-        offset -= lastEye;
+        // Move part of the way, faster when the car drives backwards, and stay within one and a half times the distance.
+        move -= eye;
         float rate = 0.04f;
-        float speed = m_mobile->m_vel.Dot(ahead);
+        float speed = forward.Dot(m_mobile->GetVel());
         if (speed < 0.0f) {
             float extra = speed * -0.01f;
             if (extra > 0.4f)
                 extra = 0.4f;
             rate += extra;
         }
-        offset *= rate;
-        lastEye += offset;
-        offset = lastEye;
-        offset -= position;
-        float length = offset.GetLength();
-        if (length > distance * 1.5f)
-            offset *= distance * 1.5f / length;
-        lastEye = position;
-        lastEye += offset;
+        move *= rate;
+        eye += move;
+        Vector arm = eye;
+        arm -= target;
+        float length = arm.GetLength();
+        float limit = distance * 1.5f;
+        if (length > limit)
+            arm *= limit / length;
+        eye = target;
+        eye += arm;
     }
-    eye = lastEye;
-    cam->PointAtThereFromHere(eye, position, up);
+    offset = eye;
+    cam->PointAtThereFromHere(offset, target, up);
     m_camPos = *cam->GetPosition();
 
     if (m_flags & 0x100) {
-        // Looking back.
-        eye = position;
-        position = eye;
-        eye.AddScaled(3.0f, up);
-        position.AddScaled(-10.0f, ahead);
-        cam->PointAtThereFromHere(eye, position, up);
+        // Look back.
+        offset = target;
+        target = offset;
+        offset.AddScaled(3.0f, up);
+        target.AddScaled(-10.0f, forward);
+        cam->PointAtThereFromHere(offset, target, up);
     }
 
-    int cheats = gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats;
-    if ((cheats & 0x1000) && !(cheats & 0x400)) {
-        float ratio = m_mobile->m_vel.GetLength() * 2.2374146f;
-        ratio /= 130.0f;
-        if (1.0f < ratio)
-            ratio = 1.0f;
-        m_camFov = m_camFov * 0.75f + (ratio * 50.0f + 90.0f) * 0.25f;
+    cLegoCheatDetector *cheats = gTheGameManager.m_secondaryMgr->m_cheatDetector;
+    if ((cheats->activeCheats & 0x1000) && !(cheats->activeCheats & 0x400)) {
+        float fast = m_mobile->GetVel().GetLength() * 2.2374146f / 130.0f;
+        if (1.0f < fast)
+            fast = 1.0f;
+        m_camFov = (fast * 50.0f + 90.0f) * 0.25f + m_camFov * 0.75f;
         cam->m_fov = m_camFov;
     } else {
         cam->m_fov = 90.0f;
     }
-
-    m_camAim = eye;
-    m_camAim -= position;
+    m_camAim = offset;
+    m_camAim -= target;
     mode = 1;
     return 1;
 }

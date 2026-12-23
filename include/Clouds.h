@@ -43,6 +43,26 @@ struct sCloudQuad {
     unsigned short m_unk0a;   // +0x0a
     int m_texture;            // +0x0c
     cPolygonVertex m_vertices[4]; // +0x10
+    // [inferred names] The same stores as sRenderQuad's; the PS2 hands the colour on by value and builds a texture rectangle.
+    void SetTexture(const cTextureRect &rect)
+    {
+        m_texture = rect.m_handle;
+        m_vertices[0].m_uv[0].u = rect.m_uv[0].u;
+        m_vertices[1].m_uv[0].u = rect.m_uv[1].u;
+        m_vertices[2].m_uv[0].u = rect.m_uv[0].u;
+        m_vertices[3].m_uv[0].u = rect.m_uv[1].u;
+        m_vertices[0].m_uv[0].v = rect.m_uv[0].v;
+        m_vertices[1].m_uv[0].v = rect.m_uv[0].v;
+        m_vertices[2].m_uv[0].v = rect.m_uv[1].v;
+        m_vertices[3].m_uv[0].v = rect.m_uv[1].v;
+    }
+    void SetColour(cBGRA colour)
+    {
+        m_vertices[0].m_colour = colour;
+        m_vertices[1].m_colour = colour;
+        m_vertices[2].m_colour = colour;
+        m_vertices[3].m_colour = colour;
+    }
 };
 typedef char _chk_cloud_quad[(sizeof(sCloudQuad) == 0x70) ? 1 : -1];
 

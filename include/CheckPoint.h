@@ -58,6 +58,8 @@ struct cCheckPointObjectInfo {
     int HasCountedLap() const { if (m_flags & 8) return 1; return 0; }
     int IsOnLastLap() const { if (m_lap == m_numLaps) return 1; return 0; }
     int HasFinished() const { if (m_lap > m_numLaps) return 1; return 0; }
+    // [inferred] name and inline form: cCheckPointSupervisor::UpdateObject 0x004bc225 stores the 0 before it reads the laps.
+    void ClearFlags() { m_flags = 0; }
     Vector &GetCPDir();                         // 0x004bca80 (PS2 0x00265940)
     void IncrementLap(int lapLimit, int wrap);  // 0x004bcba0 (PS2 IncrementLap__21cCheckPointObjectInfoFii)
     void ResetInfo();                           // 0x004bcb10 (PS2 0x002659d0)

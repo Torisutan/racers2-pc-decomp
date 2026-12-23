@@ -206,7 +206,7 @@ int cWeaponOilslick::UpdateObject(float dt)
 
 // cWeaponOilslick::DropASplat()  (OG 0x00488d90, 0x2c6; PS2 0x00361810) -- lay the slick flat on the ground under the
 // racer; 0 when there is no ground to lay it on.
-// OPEN (57%): retail builds the two cross products in another order and keeps the axis' y on the x87 stack.
+// OPEN: retail keeps the radius for the first scaling in a stack slot (0x00488ec1), VC6 here reads the constant again.
 int cWeaponOilslick::DropASplat()
 {
     Vector position = *m_target->GetPosition();
@@ -219,20 +219,27 @@ int cWeaponOilslick::DropASplat()
     if (gpRaceData->m_terrain == 0)
         return 0;
     ((cTerrain2 *)gpRaceData->m_terrain)->GetSupportPoint(position, support, normal);
+    if (support.y < position.y)
+        position = support;
     m_position = normal;
     m_position *= 0.1f;
     m_position += support;
     m_normal = normal;
-    Vector axis(0.0f, 0.0f, 1.0f);
-    if (normal.y == 0.0f)
-        axis.Set(0.0f, 1.0f, 0.0f);
+
+    // Any direction that is not the normal: the z axis, or the y axis on ground that stands upright.
+    Vector ahead(0.0f, 0.0f, 1.0f);
+    if (normal.y == 0.0f) {
+        float swap = ahead.y;
+        ahead.y = ahead.z;
+        ahead.z = swap;
+    }
+    float radius = OilslickRadius;
     Vector side;
-    Vector ahead;
-    side.CrossProduct(axis, normal);
+    side.CrossProduct(ahead, normal);
     ahead.CrossProduct(normal, side);
-    ahead *= OilslickRadius;
-    side *= OilslickRadius;
+    ahead *= radius;
     m_decal.v[3].m_position = ahead;
+    side *= radius;
     ahead *= -1.0f;
     m_decal.v[0].m_position = ahead;
     m_decal.v[2].m_position = side;

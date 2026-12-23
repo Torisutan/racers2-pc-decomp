@@ -436,29 +436,7 @@ void cLegoTyreMarks::AddIceCracks(const Vector &pos, const Vector &normal)
 #include "LegoCar.h"     // cLegoCar::racer -- the wheel's parent car
 #include "LegoRacer.h"   // cLegoRacer::m_surfaceFX
 
-// [ADDRESS-NAMED, and deliberately so.] 0x004403d0 is a 31-byte 4-byte-colour reorder -- it writes
-// dst[2]=src[0], dst[1]=src[1], dst[0]=src[2], dst[3]=src[3] and returns `this`, i.e. BGR from RGB on a
-// {b,g,r,a} quad. NO ORACLE NAME EXISTS: LR2.MAP (including .mwcats) has no `__ct__5cBGRA` and no
-// `__as__5cBGRA`; the only cBGRA operator anywhere in the map is `__amu__5cBGRAFf`. It is modelled as a
-// converting constructor because that is what the CALL SITE proves: the caller reserves four bytes with
-// `push ecx`, points ECX at that outgoing argument slot, and constructs in place -- the by-value class
-// argument shape. Declared-only, so MSVC emits the call and nothing else.
-// PROMOTED 2026-08-14 to include/CollisionEffectSpawner.h, which src/minifigs/Minifigs.cpp also includes --
-// the two TUs carried byte-identical copies of sReorderedColour and sCollisionEffectSpawner, and the
-// "one type, one spelling" intent both files stated is now structural instead of hand-maintained. The
-// declared-only copy ctor (the 20c lever) moved across verbatim.
-#include "CollisionEffectSpawner.h"
-
-// [ADDRESS-NAMED.] 0x004403f0, 471 bytes, `ret 0x10`, __thiscall on the global at 0x005430f8. The
-// signature is DERIVED, not guessed: tracing esp push-by-push across 0x0044c71a..0x0044c742 gives four
-// dwords -- (const Vector&, float, 4-byte colour BY VALUE, float) -- which is exactly the 16 bytes `ret
-// 0x10` cleans, and the callee's own body independently reads [ebp+0xc] and [ebp+0x14] as floats.
-// It is shared by exactly three callers (0x0044038c, 0x0044c742, 0x00451730 -- the three
-// CollisionEffectCallBacks) and has no oracle symbol under any permutation of its mangled signature.
-// NOT `cEffectSkidmarks::StartSkidmark` despite being 471 bytes against that function's 468 with the same
-// arity: the caller set contains nothing from Skidmark.cpp, arg2 here is a float where StartSkidmark's is
-// a `const Vector&`, and StartSkidmark is separately rowed at 0x0047a780.
-// (sCollisionEffectSpawner and g_collisionEffectSpawner5430f8 now come from the header included above.)
+#include "LegoCollisionEffects.h"
 
 // cLegoWheel::CollisionEffectCallBack(cCollisionInfo *)  (OG 0x0044c630, 0x11f, `ret 4`;
 // PS2 CollisionEffectCallBack__10cLegoWheelFP14cCollisionInfo, 764 bytes)
@@ -513,7 +491,7 @@ void cLegoWheel::CollisionEffectCallBack(cCollisionInfo *info)
 
     // ONE expression on purpose: the by-value colour is what makes VC6 reserve four bytes and construct
     // the argument in place.
-    g_collisionEffectSpawner5430f8->Fn4403f0(a, b.GetLength(), sReorderedColour(surf->m_colour), surf->m_magnitude);
+    gpLegoCollisionEffects->MakeCollisionDust(a, b.GetLength(), surf->m_colour, surf->m_magnitude);
 }
 
 #include "String24.h"   // String24 + its INLINED operator== -- the whole of ProcessMessage below

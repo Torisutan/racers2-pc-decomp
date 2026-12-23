@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **70.5 %** of game code bytes `#####################.........`  
-Byte-identical: **84.7 %** of game functions `#########################.....`
+Byte-identical: **71.2 %** of game code bytes `#####################.........`  
+Byte-identical: **84.8 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,108 (84.7 %) | 746,555 (70.5 %) |
-| Reimplemented, accepted near-match | 89 | 85,211 |
-| Written, not yet byte-identical | 103 | 119,269 |
-| Not yet written | 915 | 108,493 |
+| Byte-identical with the original | 6,116 (84.8 %) | 754,170 (71.2 %) |
+| Reimplemented, accepted near-match | 87 | 83,904 |
+| Written, not yet byte-identical | 99 | 116,049 |
+| Not yet written | 913 | 105,405 |
 | **Game code total** | **7,215** | **1,059,528** |
 
 Excluded from the totals: 23 statically linked library functions (163,991 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 1
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,431
 
 <details><summary>Per source file</summary>
 
@@ -49,7 +49,7 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 | `src/ai/CarAI.cpp` | 54/57 | 83.9 % |
 | `src/ai/MechAI.cpp` | 28/28 | 100.0 % |
 | `src/anim/AnimMaster.cpp` | 27/27 | 100.0 % |
-| `src/anim/AnimPlayer.cpp` | 6/7 | 12.4 % |
+| `src/anim/AnimPlayer.cpp` | 7/7 | 100.0 % |
 | `src/animhandler/AnimHandler.cpp` | 9/9 | 100.0 % |
 | `src/award/AwardDisplay.cpp` | 14/14 | 100.0 % |
 | `src/award/GoldenBrick.cpp` | 29/30 | 76.8 % |
@@ -83,13 +83,13 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 | `src/car/CarBuilderMenu.cpp` | 4/4 | 100.0 % |
 | `src/car/CarBuilderOverlays.cpp` | 4/4 | 100.0 % |
 | `src/car/LegoCar.cpp` | 85/89 | 78.6 % |
-| `src/car/LegoCarBricks.cpp` | 41/46 | 42.0 % |
+| `src/car/LegoCarBricks.cpp` | 42/46 | 49.0 % |
 | `src/car/LegoWheel.cpp` | 28/31 | 48.0 % |
 | `src/car/Wheel.cpp` | 19/20 | 56.5 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 82/84 | 76.2 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 34/35 | 87.6 % |
 | `src/characterbuilder/CharacterBuilderMenuTest.cpp` | 2/2 | 100.0 % |
-| `src/checkpoint/CheckPoint.cpp` | 32/34 | 59.0 % |
+| `src/checkpoint/CheckPoint.cpp` | 33/34 | 79.0 % |
 | `src/cinematicdirector/CinematicDirector.cpp` | 25/25 | 100.0 % |
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 17/17 | 100.0 % |
 | `src/circularthing/CircularThing.cpp` | 32/32 | 100.0 % |
@@ -108,7 +108,7 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 | `src/collision/ScOBBox.cpp` | 12/16 | 40.0 % |
 | `src/collision/ScPhysics.cpp` | 3/3 | 100.0 % |
 | `src/collision/ScShape.cpp` | 11/13 | 52.5 % |
-| `src/collision/ScShell.cpp` | 13/17 | 41.3 % |
+| `src/collision/ScShell.cpp` | 14/17 | 50.0 % |
 | `src/collision/ScSphere.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
 | `src/collision/ScTriangle.cpp` | 16/18 | 51.0 % |
@@ -120,7 +120,7 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 | `src/debug/DebugHandling.cpp` | 8/8 | 100.0 % |
 | `src/demo/DemoMode.cpp` | 19/19 | 100.0 % |
 | `src/dinput/DInput.cpp` | 15/15 | 100.0 % |
-| `src/dinput/DInputController.cpp` | 40/40 | 100.0 % |
+| `src/dinput/DInputController.cpp` | 41/41 | 100.0 % |
 | `src/dinput/DInputFormat.cpp` | 9/9 | 100.0 % |
 | `src/dinput/DInputKeyboard.cpp` | 4/4 | 100.0 % |
 | `src/dinput/DInputMouse.cpp` | 6/6 | 100.0 % |
@@ -295,7 +295,7 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 | `src/surface/SurfaceManager.cpp` | 9/9 | 100.0 % |
 | `src/terrain/TerrainCollision.cpp` | 8/11 | 34.9 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
-| `src/terrain/TerrainGeneric.cpp` | 35/39 | 62.3 % |
+| `src/terrain/TerrainGeneric.cpp` | 38/40 | 76.3 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 25/30 | 59.6 % |
 | `src/text/WideString.cpp` | 4/4 | 100.0 % |
 | `src/textbox/TextBox.cpp` | 49/49 | 100.0 % |
