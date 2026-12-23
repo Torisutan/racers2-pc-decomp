@@ -115,7 +115,8 @@ int cFont::Load(int fontSlot, char *name, unsigned char *charOrder, int charWidt
                                            bitmap.GetHeight() - 1, 1, bitmap.GetWidth());
     int height = bottom - top;
     int cellHeight = height + 3;
-    for (int cell = 0; cell < m_numGlyphs; cell++) {
+    sFontGlyph *glyph = glyphs;
+    for (int cell = 0; cell < m_numGlyphs; cell++, glyph++) {
         unsigned char *source = (unsigned char *)bitmap.GetData() + cell * charWidth * bytes;
         int left = FindFirstPixelInCharacter(texturePage.GetBitsPerPixel(), source, 1, charWidth - 1, bitmap.GetWidth(),
                                              bitmap.GetHeight() - 1);
@@ -146,11 +147,11 @@ int cFont::Load(int fontSlot, char *name, unsigned char *charOrder, int charWidt
         for (int row = 0; row < cellHeight - 2; row++)
             fmemcpy((unsigned char *)texturePage.GetData() + ((y + row + 1) * m_textureSize + x + 1) * bytes,
                     source + ((bottom - row) * bitmap.GetWidth() + left) * bytes, (cellWidth - 2) * bytes);
-        glyphs[cell].texture = texture;
-        glyphs[cell].u = x + 1;
-        glyphs[cell].v = y + 1;
-        glyphs[cell].width = width + 1;
-        glyphs[cell].height = cellHeight - 2;
+        glyph->texture = texture;
+        glyph->u = x + 1;
+        glyph->v = y + 1;
+        glyph->width = width + 1;
+        glyph->height = cellHeight - 2;
         x += cellWidth;
         count++;
     }
@@ -166,7 +167,7 @@ int cFont::Load(int fontSlot, char *name, unsigned char *charOrder, int charWidt
     }
     cMemorySystem::GetMemorySys()->FreeMemory(page);
     bitmap.ReleaseBitmap();
-    sFontGlyph *glyph = glyphs;
+    glyph = glyphs;
     for (int n = 0; n < count; n++) {
         glyph->u = glyph->u * (1.0f / m_textureSize) + 0.49f / m_textureSize;
         glyph->du = (glyph->width - 1.0f) * (1.0f / m_textureSize);
