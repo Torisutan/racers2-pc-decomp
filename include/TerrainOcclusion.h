@@ -103,7 +103,7 @@ struct cOcclusionDeterminer {
     // cursor +0x198, count +0x19c = 5), built by CreateViewingFrustumInformation(cCamera&) 0x004d46a0 and tested
     // by CompareGridToFrustum 0x004d4520. Name [inferred].
     cCullingPlanes m_frustum;          // +0x108
-    void  *rg1a0;                      // +0x1a0 render group (Teardown + delete)
+    cRenderGroup *m_cellGroup;         // +0x1a0 the triangles of the viewing cell (SetViewpoint) [inferred]
     char   pad1a4[0x1ac - 0x1a4];
     struct cSourceVertexBuffer *m_gridVertices;    // +0x1ac  one terrain grid's vertices (GetPolygons) [inferred]
     struct cSourceVertexBuffer *m_polygonVertices; // +0x1b0  four corners per quad of the cell (GetPolygons) [inferred]
@@ -117,8 +117,9 @@ struct cOcclusionDeterminer {
     }
     void SetupGridInformation(struct cTerrain2 &terrain);   // 0x004d3590 (PS2 0x0030cec0)
     // Point the determiner at the camera being made current. Named by the PS2 twin of cCamera::Use
-    // (SetViewpoint__20cOcclusionDeterminerFR7cCamera); thiscall, one pushed arg. [declared-only]
-    void SetViewpoint(struct cCamera &cam);   // 0x004d3a60
+    // (SetViewpoint__20cOcclusionDeterminerFR7cCamera); returns 0 when the
+    // viewing cell has no stored visibility [inferred].
+    int  SetViewpoint(struct cCamera &cam);   // 0x004d3a60
     // PS2 CompareGridToFrustum__20cOcclusionDeterminerFP18cOcclusionGridInfo: returns 0 / 4 / 8 (inside /
     // outside / straddling), which CreateViewingFrustumInformation stores at grid+0x1c and recurses on 8.
     int  CompareGridToFrustum(cOcclusionGridInfo *grid);                 // 0x004d4520

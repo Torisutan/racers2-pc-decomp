@@ -243,7 +243,7 @@ struct cPS2Renderer : cRenderer {
     virtual void SetRenderTarget(struct cTexture *);   // slot  60  -> PC 0x004dfd80
     virtual void RenderOverlay(struct sOverlayProps &, struct cTextureBlends &);   // slot  61  -> PC 0x004df260
     virtual int RenderTerrain(struct cTerrain2 *terrain);   // slot  62  -> PC 0x004ea690
-    virtual int GetTerrainGeometry(int, int, int, int, int, int);   // slot  63  -> PC 0x004eb9d0
+    virtual int GetTerrainGeometry(struct cTerrain2 &, Vector *, const Vector *, int, struct cRenderGroup &, int);   // slot  63  -> PC 0x004eb9d0
     virtual cPS2PrimitiveBuffer *CreatePrimitiveBuffer(ePrimitiveType, int); // slot 64 -> PC 0x004e9e10
     virtual int SetFog(int);   // slot  65  -> PC 0x004dc6e0
     virtual int SetFogColour(int);   // slot  66  -> PC 0x004dc740

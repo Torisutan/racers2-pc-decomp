@@ -58,11 +58,11 @@ static int                   Occluded;            // 0x0067ba68
 // clear the singleton pointer.
 cOcclusionDeterminer::~cOcclusionDeterminer()
 {
-    void *rg = rg1a0;
+    cRenderGroup *rg = m_cellGroup;
     if (rg != 0) {
         ((cRenderGroup *)rg)->~cRenderGroup();
         operator delete(rg);
-        rg1a0 = 0;
+        m_cellGroup = 0;
     }
     for (int i = count - 1; i >= 0; i--) {
         cMemorySystem *ms = cMemorySystem::GetMemorySys();
@@ -712,6 +712,141 @@ int cOcclusionDeterminer::GetOcclusionLink(const Vector &pos, float radius, cOcc
         }
     }
     return 0;
+}
+
+#include "PrimitiveBuffer.h"
+#include "Renderer.h"         // gpRenderer -- GetTerrainGeometry
+
+// cOcclusionDeterminer::SetViewpoint(cCamera&)  (OG 0x004d3a60, 0x3a6; PS2 0x0030d390) -- the camera has moved. Find the
+// cell it is in and, unless the camera is off the grid or above the cell, let that cell's stored visibility decide what
+// is drawn. A viewer below the ground of the cell sees by the visible-grid list instead: below its box, or on the back
+// of one of its triangles. Returns 1 if the stored visibility is used [inferred].
+int cOcclusionDeterminer::SetViewpoint(cCamera &cam)
+{
+    m_numVisibleGrids = 0;
+    m_resultTables = m_defaultTables;
+    m_underground = 0;
+    if (m_active == 0) {
+        CreateViewingFrustumInformation(cam);
+        return 0;
+    }
+
+    Vector p = cam.m_eyePos;
+    if (m_transformed == 1) {
+        p -= m_position;
+        p *= m_rotation;
+    }
+    p -= m_offset;
+    int x = FloatToInt(p.x * m_invCellX - 0.5f);
+    int z = FloatToInt(p.z * m_invCellZ - 0.5f);
+    if (x < 0 || z < 0 || x >= m_width || z >= m_depth) {
+        CreateViewingFrustumInformation(cam);
+        return 0;
+    }
+    cOcclusionGridInfo *grid = GetGridInfo(0, x, z);
+    if (m_viewerIncrement + grid->m_center.y + grid->m_halfExtent.y < p.y) {
+        CreateViewingFrustumInformation(cam);
+        return 0;
+    }
+
+    p.x += m_offset.x;
+    p.z += m_offset.z;
+    if (grid->m_center.y - grid->m_halfExtent.y > p.y) {
+        m_underground = 1;
+    } else {
+        cVertexBuffer *vertices = m_cellGroup->fc;
+        cPrimitiveBuffer *primitives = m_cellGroup->f10;
+        vertices->Open(0, 0, 1, 0);
+        primitives->Open(0, 0, 1);
+        Vector normal;
+        gpRenderer->GetTerrainGeometry(*m_terrain, &normal, &cam.m_eyePos, 1, *m_cellGroup, 1);
+        if (m_cellGroup->f0 > 1) {
+            unsigned short *index = primitives->indexBase;
+            for (int i = 0; i < m_cellGroup->f0; i++, index += 3) {
+                Vector toViewer = p;
+                toViewer -= *vertices->GetVector(index[0]);
+                Vector edge1 = *vertices->GetVector(index[1]);
+                edge1 -= *vertices->GetVector(index[0]);
+                Vector edge2 = *vertices->GetVector(index[2]);
+                edge2 -= *vertices->GetVector(index[0]);
+                Vector cross;
+                if (toViewer.Dot(cross.CrossProduct(edge1, edge2)) <= 0.0f) {
+                    m_underground = 1;
+                    break;
+                }
+            }
+        } else {
+            m_underground = 1;
+        }
+        primitives->Close(0, 1);
+        vertices->Close(0);
+    }
+    if (m_underground == 0)
+        m_resultTables = &bufac[(m_width * z + x) * count];
+    CreateViewingFrustumInformation(cam);
+    if (m_underground == 1) {
+        SetupVisibleGridList(p);
+        return 0;
+    }
+    return 1;
+}
+
+// cOcclusionDeterminer::IsPolygonBackFacing(int,Vector&)  (OG 0x004d5720, 0x4bc; PS2 0x0030f7f0) -- 1 if `point` is behind
+// a quad of the cell (GetPolygons), tested in each of its four corners.
+// OPEN (journal backfacing-inline-budget): retail expands the third corner whole but for the Dot call; ours stops earlier.
+int cOcclusionDeterminer::IsPolygonBackFacing(int polygon, Vector &point)
+{
+    polygon <<= 2;
+    Vector &a = *m_polygonVertices->GetVector(polygon++);
+    Vector &b = *m_polygonVertices->GetVector(polygon++);
+    Vector &c = *m_polygonVertices->GetVector(polygon++);
+    Vector &d = *m_polygonVertices->GetVector(polygon);
+    Vector edge1, edge2, origin, toPoint, normal;
+
+    origin = a;
+    edge1 = b;
+    edge2 = c;
+    toPoint = point;
+    edge1 -= origin;
+    edge2 -= origin;
+    toPoint -= origin;
+    normal.CrossProduct(edge2, edge1);
+    if (normal.Dot(toPoint) >= 0.0f)
+        return 0;
+
+    origin = b;
+    edge1 = d;
+    edge2 = a;
+    toPoint = point;
+    edge1 -= origin;
+    edge2 -= origin;
+    toPoint -= origin;
+    normal.CrossProduct(edge2, edge1);
+    if (normal.Dot(toPoint) >= 0.0f)
+        return 0;
+
+    origin = d;
+    edge1 = c;
+    edge2 = b;
+    toPoint = point;
+    edge1 -= origin;
+    edge2 -= origin;
+    toPoint -= origin;
+    normal.CrossProduct(edge2, edge1);
+    if (normal.Dot(toPoint) >= 0.0f)
+        return 0;
+
+    origin = c;
+    edge1 = a;
+    edge2 = d;
+    toPoint = point;
+    edge1 -= origin;
+    edge2 -= origin;
+    toPoint -= origin;
+    normal.CrossProduct(edge2, edge1);
+    if (normal.Dot(toPoint) >= 0.0f)
+        return 0;
+    return 1;
 }
 
 // cTerrain2::RayOccluded(const Vector&,const Vector&,float&,Vector&,Vector&)  (OG 0x004d6160, 0x12e bytes;

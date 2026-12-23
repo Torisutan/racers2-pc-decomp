@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **66.4 %** of game code bytes `####################..........`  
+Byte-identical: **66.5 %** of game code bytes `####################..........`  
 Byte-identical: **83.6 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,030 (83.6 %) | 701,512 (66.4 %) |
+| Byte-identical with the original | 6,031 (83.6 %) | 702,446 (66.5 %) |
 | Reimplemented, accepted near-match | 80 | 62,133 |
-| Written, not yet byte-identical | 140 | 166,811 |
+| Written, not yet byte-identical | 139 | 165,877 |
 | Not yet written | 965 | 126,170 |
 | **Game code total** | **7,215** | **1,056,626** |
 
@@ -295,7 +295,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/terrain/TerrainCollision.cpp` | 8/11 | 34.9 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 34/39 | 60.7 % |
-| `src/terrainocclusion/TerrainOclusion.cpp` | 22/30 | 36.2 % |
+| `src/terrainocclusion/TerrainOclusion.cpp` | 23/30 | 43.4 % |
 | `src/text/WideString.cpp` | 4/4 | 100.0 % |
 | `src/textbox/TextBox.cpp` | 49/49 | 100.0 % |
 | `src/textures/Textures.cpp` | 39/40 | 94.5 % |

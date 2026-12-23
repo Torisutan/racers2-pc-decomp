@@ -6,8 +6,8 @@
 // a body there, 0x002079c0). Modelled as cMDTimer's base FOR A LAYOUT REASON TOO: a class that owns its
 // vptr AND has __int64 members gets an 8-aligned first member under MSVC (vfptr padded to 8), which would
 // put m_depth at +0x08, but the OG reads it at +0x04 (StartTiming/StopTiming). A vptr-only base of size 4
-// is what puts it there. (The PC ctor 0x004b29b0 is not reconstructed yet; whether VC6 keeps a cTimer
-// vptr store in it is open.)
+// is what puts it there. VC6 drops the cTimer vptr store in the ctor,
+// as the OG does (0x004b29b0).
 struct cTimer {
     virtual void StartTiming() = 0;                                    // slot 0
     virtual unsigned __int64 StopTiming() = 0;                         // slot 1
