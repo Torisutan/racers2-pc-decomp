@@ -53,6 +53,7 @@ FREE_EXTRA = [
     # 2026-12-22: compiles a probe on sp5/base/rtm (private dirs) and holds the inline plan to the compiler listing.
     ("inline_plan_selftest", ["tools/inline_plan.py", "--selftest"]),
     ("why_c2_selftest", ["tools/why_c2.py", "--selftest"]),
+    ("layout_check_selftest", ["tools/layout_check.py", "--selftest"]),
     ("reloc_target_check_all", ["tools/reloc_target_check.py", "--all"]),
 ]
 
