@@ -29,8 +29,8 @@ Byte-identical: **83.7 %** of game functions `#########################.....`
 |---|---:|---:|
 | Byte-identical with the original | 6,036 (83.7 %) | 706,325 (66.8 %) |
 | Reimplemented, accepted near-match | 84 | 67,747 |
-| Written, not yet byte-identical | 134 | 160,054 |
-| Not yet written | 961 | 122,500 |
+| Written, not yet byte-identical | 135 | 161,472 |
+| Not yet written | 960 | 121,082 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -327,7 +327,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/weapons/WeaponSlizer.cpp` | 65/70 | 70.0 % |
 | `src/weapons/WeaponStealth.cpp` | 30/30 | 100.0 % |
 | `src/weapons/WeaponThunderBall.cpp` | 20/21 | 62.2 % |
-| `src/weapons/WeaponsManager.cpp` | 39/39 | 100.0 % |
+| `src/weapons/WeaponsManager.cpp` | 39/40 | 78.4 % |
 | `src/world/World.cpp` | 3/3 | 100.0 % |
 
 </details>

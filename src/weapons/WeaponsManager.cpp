@@ -26,6 +26,7 @@
 // cWeaponPickupBandRenderer — the pickup-band render effect (Weapons Manager.cpp). Two render groups (@+0x54,
 // +0xbc) plus two texture/material pairs (@+0x08/+0x0c and +0x70/+0x74). Its Teardown helper is the shared
 // render-primitive teardown (0x004a7cc0).
+#include "PrimitiveBuffer.h"
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 // cWeaponPickupBandRenderer is declared in WeaponsManager.h (embedded at cWeaponsManager+0x220).
 #include "LegoWeapon.h"      // cLegoWeapon m_kind @+0x180 / state @+0x184 (array element type)
@@ -620,6 +621,92 @@ void cBonusPickupRenderer::Shutdown()
     }
     gpRenderer->UnloadTexture(m_texture, 1);
     gpRenderer->UnloadMaterial(m_material);
+}
+
+// cWeaponPickupBandRenderer::Initialise()  (OG 0x00490830, 0x58a bytes; PS2 0x002e2270) -- set the hues and the spins
+// going, half the hue circle apart and turning opposite ways, then build the two layers: the band, a ring of quads as
+// one strip, and the shell, a sphere.
+// Open (journal pickup-band-blends-ctor): the original calls the constructor of cTextureBlends, here it is expanded.
+void cWeaponPickupBandRenderer::Initialise()
+{
+    cMaterialProps material;
+
+    m_band.m_hue = 0;
+    m_band.m_angles = Vector(0.0f, 0.0f, 0.0f);
+    m_band.m_hueStep = (360 << 16) / (cAtomPhysics::PhysicsFPS * 5);
+    m_band.m_angleStep = Vector(PI, PI * -2.0f, 0.0f);
+    m_band.m_angleStep *= 1.0f / (cAtomPhysics::PhysicsFPS * 2.0f);
+    m_numSegments = 32;
+
+    m_shell.m_hue = 180 << 16;
+    m_shell.m_angles = Vector(0.0f, 0.0f, 0.0f);
+    m_shell.m_brightness = 0.0f;
+    m_shell.m_hueStep = (360 << 16) / (cAtomPhysics::PhysicsFPS * 5);
+    m_shell.m_angleStep = Vector(-PI, PI * 2.0f, 0.0f);
+    m_shell.m_angleStep *= 1.0f / (cAtomPhysics::PhysicsFPS * 2.0f);
+
+    material.props.m_colour0     = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    material.props.m_colour10    = sColour(0.6f, 0.6f, 0.6f, 0.0f);
+    material.props.m_colour20    = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    material.props.m_lightColour = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    material.props.m_unknown40   = 0.0f;
+    material.props.m_unknown44   = 0.0f;
+    material.props.m_blendMode   = 1;
+    m_band.m_material = gpRenderer->LoadMaterial(&material, 0);
+    m_band.m_lightMaterial = gpRenderer->GetMaterial(m_band.m_material);
+    m_band.m_texture = gpRenderer->LoadTexture("game data\\common\\textures\\pickup band.tga", 0, -1, 1, 1);
+
+    m_band.m_renderGroup = new cRenderGroup;
+    int numVertices = m_numSegments * 2;
+    m_band.m_renderGroup->SetMaterial(m_band.m_material);
+    m_band.m_renderGroup->SetNumPrimitives(numVertices - 2);
+    m_band.m_renderGroup->SetNumVertices(numVertices);
+    m_band.m_renderGroup->SetVertexBuffer(gpRenderer->CreateVertexBuffer(0xb, numVertices, 1, 0));
+    m_band.m_renderGroup->SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_1, numVertices));
+    m_band.m_renderGroup->m_textureBlends.Clear();
+    m_band.m_renderGroup->m_textureBlends.AddBlend(0, m_band.m_texture, 0, 3);
+
+    cVertexBuffer *vertices = m_band.m_renderGroup->GetVertexBuffer();
+    if (vertices->Open(0, 0, 1, 0) == 1) {
+        float angle = 0.0f;
+        float angleStep = PI * 2.0f / m_numSegments;
+        float v = 1.0f;
+        float vStep = -2.0f / m_numSegments;
+        vertices->SetVertex(0);
+        for (int i = 0; i < m_numSegments; i++) {
+            Vector normal;
+            normal = Vector(-cosf(angle), 0.0f, sinf(angle));
+            vertices->SetVector(Vector(-cosf(angle) * 0.95f, 0.15f, sinf(angle) * 0.95f));
+            vertices->SetNormal(normal);
+            vertices->SetTextureCoord(0, cTextureUV(0.0f, v));
+            vertices->SetNextVertex();
+            vertices->SetVector(Vector(-cosf(angle) * 0.95f, -0.15f, sinf(angle) * 0.95f));
+            vertices->SetNormal(normal);
+            vertices->SetTextureCoord(0, cTextureUV(1.0f, v));
+            vertices->SetNextVertex();
+            v += vStep;
+            angle += angleStep;
+        }
+        vertices->Close(1);
+    }
+    cPrimitiveBuffer *primitives = m_band.m_renderGroup->GetPrimitiveBuffer();
+    if (primitives->Open(0, 0, 1) == 1) {
+        unsigned short *indices = (unsigned short *)cMemorySystem::GetMemorySys()->GetMemory(numVertices * sizeof(unsigned short), "Temp indices");
+        unsigned short *index = indices;
+        for (int i = 0; i < numVertices; i++)
+            *index++ = i;
+        primitives->AddIndices(indices, numVertices);
+        cMemorySystem::GetMemorySys()->FreeMemory(indices);
+        primitives->Close(1, 1);
+    }
+    gpRenderer->FinaliseRenderGroup(*m_band.m_renderGroup);
+
+    material.props.m_blendMode = 2;
+    m_shell.m_material = gpRenderer->LoadMaterial(&material, 0);
+    m_shell.m_lightMaterial = gpRenderer->GetMaterial(m_shell.m_material);
+    m_shell.m_texture = gpRenderer->LoadTexture("game data\\common\\textures\\pickup shell.tga", 0, -1, 1, 1);
+    gpRenderer->MakeSphere(m_shell.m_renderGroup, m_shell.m_material, m_shell.m_texture, gpRenderer->m_detailLevel < 5 ? 6 : 8, 1.34f, 2.0f);
+    Update();
 }
 
 // cBonusPickupRenderer::Initialise()  (OG 0x00491220, 0x23d bytes; PS2 0x002e3090) -- set the hue and the spin

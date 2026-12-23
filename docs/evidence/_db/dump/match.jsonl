@@ -9294,6 +9294,7 @@
 [4785904, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-18T08:05:36", "FindProbabilitySpread from PS2 0x2e2040; <=4/<=6 racer-count compares per PC cmp/jg; gWeaponPercentages* tables declared in WeaponsManager.h"]
 [4786160, "src/weapons/WeaponsManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/weapons/WeaponsManager.cpp:130 cWeaponsManager::DeActivateAllWeapons", "2026-11-27T09:05:49", null]
 [4786160, "src/weapons/WeaponsManager.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-02T18:37:42", null]
+[4786224, "src/weapons/WeaponsManager.cpp", "sp5", null, null, 95.1, 96.3, "REQUEUE", "match_function_2", "2026-12-23T10:47:10", "only difference: retail calls the cTextureBlends ctor 0x479490, ours expands it"]
 [4787792, "src/weapons/WeaponsManager.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T23:46:37", null]
 [4788288, "src/weapons/WeaponsManager.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T23:46:38", null]
 [4788704, "src/weapons/WeaponsManager.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:50:34", null]
