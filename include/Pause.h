@@ -48,6 +48,7 @@ struct cPauseModeDetector : cObject {
 
 // cPauseModeController -- what runs while the game is paused. The game registers one with cPauseMode.
 struct cPauseModeController {
+    cPauseModeController() : m_pausedObj(0) {}
     virtual void Initialise();                  // slot 0  0x004bb980 (PS2 0x2da7a0)
     virtual void ShutDown();                    // slot 1  0x004bb990 (PS2 0x2da7b0)
     virtual void BeginPauseMode(cObject *obj);  // slot 2  0x004bb9a0 (PS2 0x2da7c0)

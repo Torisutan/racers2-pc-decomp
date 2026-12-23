@@ -189,7 +189,6 @@ struct cRegisterAISupervisor : cClassRegistration {
 
 // cKillSphereSupervisor — AI System.cpp game object (size 0x258); ctor 0x004b5460, factory 0x004b6f70.
 // Holds two fixed 0x40-slot pointer arrays: spheres[]@+0x58, boxes[]@+0x158.
-struct sInitKillSphereSupervisor : sInitCObject {};
 struct cKillSphere;
 struct cKillBox;
 struct cKillSphereSupervisor : cObject {
@@ -197,7 +196,7 @@ struct cKillSphereSupervisor : cObject {
     cKillSphere *m_spheres[0x40];     // +0x58
     cKillBox    *m_boxes[0x40];       // +0x158
 
-    cKillSphereSupervisor(sInitKillSphereSupervisor &init);  // 0x004b5460 (PS2 0x002c2da0)
+    cKillSphereSupervisor(sInitCObject &init);  // 0x004b5460 (PS2 0x002c2da0)
     void InitialiseObject();          // 0x004b5490  zero both slot arrays + base init
     void ShutDownObject();            // 0x004b54c0  shut down every live entry (slot 7) + base teardown
     void AddSphere(void *s);          // 0x004b5510  store into first empty spheres[] slot

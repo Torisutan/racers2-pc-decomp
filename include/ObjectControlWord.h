@@ -27,8 +27,9 @@ struct cObjectControl {
         };
     };
 
-    cObjectControl(int p1, int p2, int p3, int p4, unsigned char p5,
-                   int p6, unsigned char p7, int p8, int p9, int p10);   // 0x00404150
+    // Body: ObjectControlInline.h. The PS2 callers give only the first one or two arguments.
+    cObjectControl(int p1, int p2 = 0, int p3 = 0, int p4 = 0, unsigned char p5 = 0,
+                   int p6 = 0, unsigned char p7 = 0, int p8 = 0, int p9 = 0, int p10 = 0);   // 0x00404150
 
     unsigned int GetEditorSleepAll();   // 0x004a3140 (PS2 0x002165c0)
     void         AdjustStateForGame();  // 0x004a3150 (PS2 0x002165d0)

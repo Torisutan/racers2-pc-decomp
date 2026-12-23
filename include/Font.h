@@ -34,6 +34,7 @@ struct cLegoFontManager {
     cFont    *m_fonts[4];   // +0x00..+0x0c  four cFont* slots (null until loaded)
     int m_fontDataIndex[4]; // +0x10..+0x1c  the dataIndex each loaded slot was built from
     cLegoFontManager();     // 0x0042ce60  null the 4 font slots
+    void Initialise();      // 0x00479030 (PS2 Initialise__16cLegoFontManagerFv; empty, folded)
     void ShutDown();        // 0x0042ce80  free every loaded font (unload its textures, then delete)
     void DestroyFonts(int mode);  // 0x0042d020  free the fonts in the mode-selected slot range
     // ORACLE-ATTESTED: cLegoFontManager::LoadFonts(eLegoFontMode) PS2 0x0035dca0 (Font.cpp). Param kept

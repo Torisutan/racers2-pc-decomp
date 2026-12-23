@@ -32,6 +32,7 @@ struct sSpecialCharString {
 
 struct cSpecialCharManager {
 public:
+    cSpecialCharManager() : m_numIcons(0), m_numStrings(0) {}
     virtual void Initialise() = 0;
     virtual void ShutDown() = 0;
     sSpecialCharIcon*   m_icons[20]; // +0x04

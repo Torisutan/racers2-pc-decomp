@@ -2,6 +2,7 @@
 #define LR2_LEGORACER_H
 
 #include "Renderer.h"   // cRenderer spine + gpRenderer (0x00549dfc)
+#include "RaceData.h"   // sRacePlayerRecord (sInitLegoRacer)
 
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 
@@ -137,6 +138,16 @@ struct sInitLegoRacer : sInitCObject {
     cCamera     *camera;        // +0x48  the viewport camera (gTheGameManager.m_cameras[m_viewport]) or 0
     cController *controller;    // +0x4c  <- m_controller
     float        upgrades[3];   // +0x50  <- m_upgrades
+
+    // Inline in cGameManager::InitialiseObject 0x00407250 (PS2 0x002b5ef0); unk38 is left alone there.
+    sInitLegoRacer(const sInitCObject &base, const sRacePlayerRecord &player)
+        : sInitCObject(base), playerIndex(player.m_playerIndex), racerKind(player.m_racerKind),
+          control(player.m_control), ghostHandle(player.m_unk18), camera(0), controller(player.m_controller)
+    {
+        upgrades[0] = player.m_upgrades[0];
+        upgrades[1] = player.m_upgrades[1];
+        upgrades[2] = player.m_upgrades[2];
+    }
 };
 struct cLegoRacer : cObject {
     // PC vtable 0x005318b0; cObject supplies slots 0..19. These declarations recover the named racer

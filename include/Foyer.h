@@ -117,7 +117,12 @@ struct cRegisterFoyerStartPos : cClassRegistration {
 //
 // Layout (PC == PS2 offsets; same model as the ctor TU src/foyer/FoyerCtor.cpp). Every field below is
 // read or written by a method of this TU; names are behavioural (no oracle field names exist).
+struct sInitFoyerManager : sInitCObject {
+    sInitFoyerManager(const sInitCObject &base) : sInitCObject(base) {}
+};
+
 struct cFoyerManager : cObject {
+    cFoyerManager(sInitFoyerManager *init);   // 0x0043a2f0 (PS2 0x00294a70), src/foyer/FoyerCtor.cpp
     int         m_state;              // +0x58  eFoyerStateType (2 script, 3 fading, 4 race, 5 world, 9 exit)
     int         m_stateParam;         // +0x5c  state to enter once the fade completes
     int         m_exitPoint;          // +0x60  jump-point exit code (world + 8), set by ActivateJumpPointScript

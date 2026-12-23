@@ -87,6 +87,7 @@ struct sMenuStackEntry {
 // The spawn record (PS2 __ct__12cMenuManagerFP16sInitMenuManager). Handed straight to the cObject base ctor,
 // so it is (or begins with) an sInitCObject; the ctor reads no own field.
 struct sInitMenuManager : sInitCObject {
+    sInitMenuManager(const sInitCObject &base) : sInitCObject(base) {}
 };
 
 struct cMenuManager : cObject {

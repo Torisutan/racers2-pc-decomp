@@ -33,6 +33,7 @@ struct sSCStringDef {
 };                      // 0x14
 extern sSCStringDef InitSpecialCharStrings[];   // 0x0053fe10 (PS2 InitSpecialCharStrings)
 struct cLegoSpecialCharManager : cSpecialCharManager {
+    cLegoSpecialCharManager() : m_iconData(0), m_stringData(0) {}
     sSpecialCharIcon*   m_iconData;    // +0x9c
     sSpecialCharString* m_stringData;  // +0xa0
 

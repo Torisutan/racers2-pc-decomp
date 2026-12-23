@@ -48,6 +48,7 @@ struct cDemoManager : cObject {
     int          m_demoIndex;   // +0x5c  rolling playlist index into Demos[] (StartDemoRace, mod 5)
     float        m_timer;       // +0x60  idle countdown (reset to gDemoTimerReset = 45.0f)
     cTextString *m_caption;     // +0x64  on-screen demo caption (StateActive creates, Sleep/StartTimer free)
+    int          m_unk68;       // +0x68  no Demo Mode.cpp body uses it; both platforms allocate 0x6c bytes [unknown]
     cDemoManager();             // 0x00406ab0 (PS2 0x00350e10)
     // State handler for the "menu" phase: a no-op that keeps the demo alive (returns 1 = continue).
     int  StateMenu(float dt);   // 0x00406cd0 (PS2 0x00351190) -- return 1
@@ -68,6 +69,7 @@ struct cDemoManager : cObject {
 };
 
 typedef char cDemoManager_state_at_0x58[((unsigned)&((cDemoManager *)0)->m_state == 0x58) ? 1 : -1];
+typedef char cDemoManager_size_is_0x6c[(sizeof(cDemoManager) == 0x6c) ? 1 : -1];
 typedef char cDemoManager_caption_at_0x64[((unsigned)&((cDemoManager *)0)->m_caption == 0x64) ? 1 : -1];
 
 void operator delete(void *p);   // 0x004a41b0

@@ -19,7 +19,9 @@ struct cTextBoxManager;      // the text-box pool manager (TextBox.h)
 // the wide-string length. Defined in src/npctext/NPCText.cpp.
 extern "C" int mywcslen(unsigned short *s);
 struct cTextBox;             // one dialogue box          (TextBox.h)
-struct sInitNPCTextManager;  // ctor init descriptor
+struct sInitNPCTextManager : sInitCObject {
+    sInitNPCTextManager(const sInitCObject &base) : sInitCObject(base) {}
+};
 
 // eNPCType / eNPCTextType — the attested enum parameter types of the PUBLIC StartNPCText entry
 // (LR2.MAP: cNPCTextManager::StartNPCText(eNPCType,eNPCTextType,float,int), PC 0x0045faf0 / PS2

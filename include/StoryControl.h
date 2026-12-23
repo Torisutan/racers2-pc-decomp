@@ -186,6 +186,7 @@ public:
                                            //   Unregister/GoldenBrickCollected, ActivateCheat)
 
     cStoryManager();                                  // 0x00410fc0  PS2 __ct__13cStoryManagerFv 0x34c2c0
+    void Initialise();                                // 0x00479030 (PS2 Initialise__13cStoryManagerFv; empty, folded)
 
     // 0x00411eb0 (PS2 ActivateCheat__13cStoryManagerFi) -- declared-only. Returns non-zero when the
     // story layer has consumed the cheat, in which case cLegoCheatDetector does not apply it itself.

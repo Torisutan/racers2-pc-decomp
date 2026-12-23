@@ -566,6 +566,7 @@
 [4223392, null, "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-20T21:59:11", null]
 [4223552, "src/gamecontrol/GameControl.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/gamecontrol/GameControl.cpp:577 auto_inline", "2026-11-27T09:48:06", null]
 [4223552, "src/gamecontrol/GameControl.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T15:31:43", null]
+[4223568, "src/gamecontrol/GameControl.cpp", "sp5", null, null, 100.0, 100.0, "REQUEUE", "match_function_2", "2026-12-23T15:14:42", "byte-identical in the parked version, needs an owner OK (gamemanager-init-parked)"]
 [4226880, "src/gamecontrol/GameControl.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/gamecontrol/GameControl.cpp:398 cGameManager::ShutDownObject", "2026-11-27T09:05:49", null]
 [4226880, "src/gamecontrol/GameControl.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:57:26", "raw cleanup 27.11.2026 (cGameManager members, matcher-12)"]
 [4227744, "src/gamecontrol/GameControl.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T23:22:17", null]

@@ -29,12 +29,16 @@ void operator delete(void *p);                        // 0x004a41b0
 struct cTextBox;
 
 // cTextBoxManager -- "Text Box Manager" cObject, 0x5c bytes, vtable 0x00530a68 (PS2 __vt__15cTextBoxManager).
+struct sInitTextBoxManager : sInitCObject {
+    sInitTextBoxManager(const sInitCObject &base) : sInitCObject(base) {}
+};
+
 struct cTextBoxManager : cObject {
     // +0x58 the box pool. PS2 InitialiseObject / StartTextBox loop `do {...} while (i < 1)` over it with a
     // 4-byte stride, and GetObjectSize = 0x5c leaves room for exactly ONE slot. [name inferred]
     cTextBox *m_boxes[1];                             // +0x58
 
-    cTextBoxManager(struct sInitTextBoxManager *init);   // 0x00438e50 (PS2 0x00340780)
+    cTextBoxManager(sInitTextBoxManager *init);   // 0x00438e50 (PS2 0x00340780)
     virtual ~cTextBoxManager();                       // 0x00438eb0 (??_G 0x00438e90 is compiler-emitted)
     int   GetObjectSize();                            // 0x00438e80
     void  InitialiseObject();                         // 0x00438ec0 (vtable slot 4) — build the pooled cTextBox @+0x58

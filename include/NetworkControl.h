@@ -51,6 +51,7 @@ void DeadPlayerCallbackPassthrough(int player, unsigned int time);   // 0x004937
 // The spawn record (PS2 __ct__15cNetworkControlFP19sInitNetworkControl). Passed straight to the cObject base
 // ctor, so it is (or begins with) an sInitCObject; no own field is read by the ctor.
 struct sInitNetworkControl : sInitCObject {
+    sInitNetworkControl(const sInitCObject &base) : sInitCObject(base) {}
 };
 
 // One LAN player record (0x334 bytes; 8 of them @cNetworkControl+0xe50). Offsets from the PC bodies, layout

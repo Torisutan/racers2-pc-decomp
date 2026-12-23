@@ -38,7 +38,9 @@ struct cTextString;   // Overlay.h (only held as a pointer here)
 // cScreenPrint : cObject (vtable 0x005325b8; GetObjectSize = 0x68). PS2 screenprint.cpp derives it from
 // cObject too (InitialiseObject/ShutDownObject chain the cObject bodies). The non-virtual views below keep
 // the qualified base calls direct; the retail slots stay the cObject objSlotN entries.
-struct sInitScreenPrint : sInitCObject {};   // [inferred] no field of its own is read
+struct sInitScreenPrint : sInitCObject {   // [inferred] no field of its own is read
+    sInitScreenPrint(const sInitCObject &base) : sInitCObject(base) {}
+};
 struct cScreenPrint : cObject { void FixUpFonts();                     // 0x0045f8d0
     // 0x0045f7a0 (slot 4; PS2 InitialiseObject__12cScreenPrintFv 0x278300) -- base init, then build the
     // four debug text strings @+0x58..+0x64 from one sTextStringProps whose p08.y steps by 0.04f per line.
@@ -119,6 +121,12 @@ struct cCredits {
     float        scrollSpeed;      // +0x2e8, computed from the last line's height [inferred]
     int          activeFlag;        // +0x2ec
 
+    cCredits() {                    // inline in cGameManager::InitialiseObject 0x00407250
+        for (int i = 0; i < 180; i++)
+            lines[i] = 0;
+        count = 0;
+        activeFlag = 0;
+    }
     void Stop();                    // 0x004086a0 (PS2 0x002b26f0)
     // [inferred], all three inlined in cGameManager::UpdateObject 0x004082a0
     float GetLineBottom(cTextString *&line);
@@ -200,6 +208,7 @@ struct cGameManager : cObject {
     cGameManager(sInitGameManager *init);                          // 0x00406fa0 (PS2 0x002b5a50)
 
     int  GetObjectSize();                                          // 0x004071c0 (vtable slot 20) -- return 0x9be0 (PS2 0x9bc8)
+    void InitialiseObject();                                       // 0x00407250 (PS2 0x002b5ef0) [slot 4]
     void LoadWorld();                                              // 0x00408710 (PS2 0x2b8580)
     void CreateInGameManagers(float from, float to);               // 0x00408bf0 (PS2 0x002b8960); moves the loading bar between the two
     void DestroyWorld();                                           // 0x00408850 (PS2 0x2b8750)

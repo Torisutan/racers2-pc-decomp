@@ -57,6 +57,10 @@ struct sBattleRecord {
     int   m_place;     // +0x08  awarded place 1..n, -1 = not yet placed (also the "fight position")
 };
 
+struct sInitBattleManager : sInitCObject {
+    sInitBattleManager(const sInitCObject &base) : sInitCObject(base) {}
+};
+
 class cBattleManager : public cObject {
 public:
     int           m_state;        // +0x58  battle phase: 0 after RestartBattle, 8 after EndBattle (HUD/pause read it)
@@ -64,7 +68,7 @@ public:
     sBattleRecord m_records[8];   // +0x60  indexed like gpRaceData->m_racers[8]
     float         m_loserScore;   // +0xc0  score of the next racer to drop out, -1000 upwards [inferred name]
 
-    cBattleManager(struct sInitBattleManager *init);   // 0x00406040 (PS2 0x002da850)
+    cBattleManager(sInitBattleManager *init);   // 0x00406040 (PS2 0x002da850)
     virtual int UpdateObject(float dt);        // 0x004060b0 (slot 6; PS2 0x002da940)
     void UpdateBattleInfo();                   // 0x00406710 (PS2 0x2db0e0)
     cLegoRacer *GetOpponent(cLegoRacer *racer);   // 0x004067e0 (returns an m_racers[] entry)

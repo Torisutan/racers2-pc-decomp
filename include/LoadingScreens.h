@@ -23,6 +23,7 @@ struct cLoadingScreensManager {
     float     m_brick3c[5];      // +0x3c  Begin zeroes
     cOverlay *m_overlays[18];    // +0x50  [4..6] bar left cap/fill/right cap; [2i+8]/[2i+9] glow/brick
     cLoadingScreensManager();   // 0x004338c0  zero fields + rep-stosd the 18-entry overlay array @+0x50
+    void Initialise();          // 0x00479030 (PS2 Initialise__22cLoadingScreensManagerFv; empty, folded)
     void End();                 // 0x004339a0  free each overlay (@+0x50 array) + RemoveLoadingScreenTextures
     // The loading-progress pair every loader drives: SetLoadingProgress posts the 0..1 fraction, then
     // Update pumps one frame of the screen. Named by the PS2 twin of cGameManager::LoadFoyer, which

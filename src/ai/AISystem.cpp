@@ -78,7 +78,7 @@ void *cRegisterKillSphereSupervisor::MakeGameObj(int version, void *initData)
 {
     cKillSphereSupervisor *obj = (cKillSphereSupervisor *)::operator new(0x258);
     if (obj != 0)
-        return new (obj) cKillSphereSupervisor(*(sInitKillSphereSupervisor *)initData);
+        return new (obj) cKillSphereSupervisor(*(sInitCObject *)initData);
     return 0;
 }
 
@@ -131,7 +131,7 @@ extern "C" void *memset(void *, int, unsigned int);
 #pragma intrinsic(memset)
 
 // cKillSphereSupervisor::cKillSphereSupervisor(sInitCObject&)  (OG 0x004b5460, 0x27; PS2 0x002c2da0)
-cKillSphereSupervisor::cKillSphereSupervisor(sInitKillSphereSupervisor &init)
+cKillSphereSupervisor::cKillSphereSupervisor(sInitCObject &init)
     : cObject(8, &init, 0)
 {
 }
