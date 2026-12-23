@@ -178,6 +178,7 @@ public:
     void UnregisterHotSpot(const cFoyerHotSpot* hs);  // 0x0043a420
     void RegisterStartPos(const cFoyerStartPos* sp);  // 0x0043a440
     void UnregisterStartPos(const cFoyerStartPos* sp);// 0x0043a460
+    void FollowTheArrow();                                              // LR2.MAP, unused; return type [inferred]
 };
 
 // The foyer's script/challenge tables. NAMES ATTESTED (LR2.MAP foyer.cpp): ScriptNames/ScriptNamePrefixes/ScriptNameDirs (.data 20 B = 5 ptrs: 'jump short'.., 'sandy'.., 'sandy island'..), Triggers/Racers (.data 16 B: '*challenge' triggers / the 4 characters), Positions (.data 32 B = 8 markers). Matched by size + contents read from the image.

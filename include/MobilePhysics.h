@@ -227,6 +227,7 @@ struct cAtomPhysics {
     sPhysicalSurfaceProps *GetSurfaceProps();               // 0x004a6440
     // GetSurfacePropsAtPos 0x004a6460 (`ret 0xc`, out-reference first) is VIRTUAL SLOT 3 -- declared in
     // the vtable block above since 30.11.2026.
+    int eGetSurfaceIndex();                                             // LR2.MAP, unused; return type [inferred]
 };
 
 // REBASED 17.12.2026: `cMobilePhysics : cAtomPhysics`, ATTESTED three ways (docs/ai/discovery/RigidPhysics.md):

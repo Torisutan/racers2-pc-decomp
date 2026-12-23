@@ -335,6 +335,7 @@ struct cLegoRacer : cObject {
     int  ProcessNormalRacerCamera(struct cCamera *cam, int &mode, float pitch, float speed);
     // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
     int  IsControllerStillConnected();             // PS2 0x0028c300
+    int HasAIReachedTarget();                                           // LR2.MAP, unused; return type [inferred]
 };
 // cLegoRacer::GetForceFeedbackDevice()  (PS2 0x002894c0; inlined on PC) -- the player's own device, if it can push back.
 inline cInputDevice *cLegoRacer::GetForceFeedbackDevice()

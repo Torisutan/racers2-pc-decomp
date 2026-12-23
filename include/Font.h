@@ -41,6 +41,8 @@ struct cLegoFontManager {
     // ORACLE-ATTESTED: cLegoFontManager::LoadFonts(eLegoFontMode) PS2 0x0035dca0 (Font.cpp). Param kept
     // `int` because eLegoFontMode's enumerator names are not attested anywhere (same call as eMapType).
     void LoadFonts(int mode);     // 0x0042cef0  [param TODO: eLegoFontMode]
+    int GetFontCharOrder(int /*eLegoFontHandle*/) const;                // LR2.MAP, unused; return type [inferred]
+    int IsCharInFont(int /*eLegoFontHandle*/, unsigned short) const;    // LR2.MAP, unused; return type [inferred]
 };
 
 // The font-manager singleton @0x005544c4. IDENTIFIED 2026-07-30 by collapsing four per-TU views that

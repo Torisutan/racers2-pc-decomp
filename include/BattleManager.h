@@ -82,6 +82,7 @@ public:
     virtual int GetObjectSize();                // 0x00406070 (slot 20, after cObject's 0..19)
     // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
     void InitialiseObject();                       // PS2 0x002da930
+    cLegoRacer *GetLoser(cLegoRacer *);                                 // LR2.MAP, unused; return type [inferred]
 };
 LR2_CHECK((unsigned)&((cBattleManager *)0)->m_state == 0x58);
 LR2_CHECK(sizeof(cBattleManager) == 0xc4);

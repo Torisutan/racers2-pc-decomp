@@ -177,6 +177,16 @@ void BroadcastMyName(int dest);                           // 0x004940c0 (PS2 0x0
     int  ReInitialisable();                        // PS2 0x00305de0
     void InitialiseObject();                       // PS2 0x00303be0
     void ShutDownObject();                         // PS2 0x00303bd0
+    void MessageHandler(void *, int, int);                              // LR2.MAP, unused; return type [inferred]
+    void ReceiveCarData(int, struct sPacket_CarData *);                 // LR2.MAP, unused; return type [inferred]
+    void ReceiveMinifigData(int, struct sPacket_MinifigData *);         // LR2.MAP, unused; return type [inferred]
+    void ReceiveName(int, struct sPacket_NameData *);                   // LR2.MAP, unused; return type [inferred]
+    void ReceiveRaceInformation(struct sPacket_RaceStarting *);         // LR2.MAP, unused; return type [inferred]
+    void RequestCarData(int);                                           // LR2.MAP, unused; return type [inferred]
+    void RequestMinifigData(int);                                       // LR2.MAP, unused; return type [inferred]
+    void SendPingResponse();                                            // LR2.MAP, unused; return type [inferred]
+    void SendRaceInfo(int);                                             // LR2.MAP, unused; return type [inferred]
+    void StartTheRace();                                                // LR2.MAP, unused; return type [inferred]
 };
 LR2_CHECK(sizeof(cNetworkControl) == 0x2b0c);
 

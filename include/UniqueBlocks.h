@@ -78,6 +78,12 @@ struct cBrickCollisionData {
     // (LR2.MAP:10880) with NO .text row -- inlined away on PS2 -- so it is the strongest CANDIDATE for
     // this PC body but is NOT attested for 0x00403770. TODO: revisit only with evidence for the address.
     unsigned char GetVoxelFlagsByte(int block, int rot, const sBCDGridVector &pos);   // 0x00403770
+    void ClearVoxelFlags(int, int, const sBCDGridVector &);             // LR2.MAP, unused; return type [inferred]
+    int FindVoxelFlags(int, int, const sBCDGridVector &);               // LR2.MAP, unused; return type [inferred]
+    void GetGridPosFromModelPos(int, int, const Vector &, sBCDGridVector &);  // LR2.MAP, unused; return type [inferred]
+    void ReMinMax(sBCDGridVector &, sBCDGridVector &);                  // LR2.MAP, unused; return type [inferred]
+    void SaveBlockCollisionData(int);                                   // LR2.MAP, unused; return type [inferred]
+    void SetVoxelFlags(int, int, const sBCDGridVector &, unsigned char);  // LR2.MAP, unused; return type [inferred]
 };
 LR2_CHECK(sizeof(cBrickCollisionData) == 0x100c);
 

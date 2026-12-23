@@ -44,6 +44,9 @@ struct cChatHandler {
     unsigned short *GetEditLine(int &valid); // FUN_00495130
     void            AddMyLine();         // FUN_00495150 (PS2 AddMyLine__12cChatHandlerFv)
     void            Update();            // 0x004952b0 (PS2 Update__12cChatHandlerFv @0x306240)
+    void AddNewLine(struct sPacket_ChatMessage *, int);                 // LR2.MAP, unused; return type [inferred]
+    void Initialise();                                                  // LR2.MAP, unused; return type [inferred]
+    void Shutdown();                                                    // LR2.MAP, unused; return type [inferred]
 };
 
 // cPacketTracker (0x280 bytes): a pool of 0x80 4-byte tracker entries with a parallel in-use byte array.
@@ -52,6 +55,8 @@ struct cPacketTracker {
     char m_inUse[0x80];      // +0x200
     unsigned int *GetTracker();   // 0x00495360 (PS2 0x00306380) -- the free entry, 0 when full; fed to TransmitMessage's unsigned int&
     void UpdateTrackers();        // 0x00495390 (PS2 0x003063c0)
+    void Initialise();                                                  // LR2.MAP, unused; return type [inferred]
+    void Shutdown();                                                    // LR2.MAP, unused; return type [inferred]
 };
 
 LR2_CHECK(sizeof(cKeyboardBuffer) == 0x8c);

@@ -85,6 +85,7 @@ struct cMenuBox {
     // sPoint fields and its +0x94 int. PS2 GetMenuBoxPosAndSize__8cMenuBoxFiR6sPointR6sPointR6sPointR6sPointRi.
     int  GetMenuBoxPosAndSize(int style, sPoint &pos, sPoint &size, sPoint &pos2, sPoint &size2,
                               int &out);   // 0x00419090 [declared-only]
+    void Fade();                                                        // LR2.MAP, unused; return type [inferred]
 };
 
 // g_menuManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)

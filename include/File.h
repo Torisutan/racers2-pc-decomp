@@ -79,6 +79,8 @@ struct cFile {
     int  Seek(int offset);                        // FUN_004a4740 (clamp to +/-Size; SetFilePointer; ret pos, 0 on fail)
     int  SeekToEnd();                             // FUN_004a4720 (SetFilePointer to FILE_END; ret pos, 0 on fail) [name inferred]
     int  InternalSeekCurrent(int offset);         // FUN_004a4790 (SetFilePointer FILE_CURRENT; ret pos, 0 on fail)
+    void ChangeFileExtension(const char *, const char *);               // LR2.MAP, unused; return type [inferred]
+    int IsCatFile();                                                    // LR2.MAP, unused; return type [inferred]
 };
 
 // A release-catalog record (0x88 bytes): the uppercased name, then the slice's archive offset and size.
@@ -124,6 +126,14 @@ struct cFileCat {
     int  SeekCurrent(cFile *f, int offset);                        // FUN_004a2d20; returns new pos
     void CloseFile(cFile *f);                                      // FUN_004a2c20 (loose: CloseHandle)
     int  GetFileSize(cFile *f);                                    // FUN_004a2c40 (loose: GetFileSize)
+    void AddFileToConcatBuild(const char *, int);                       // LR2.MAP, unused; return type [inferred]
+    void ConvertMipToNomip(char *);                                     // LR2.MAP, unused; return type [inferred]
+    void ConvertNomipToMip(char *);                                     // LR2.MAP, unused; return type [inferred]
+    int IsMipFile(char *);                                              // LR2.MAP, unused; return type [inferred]
+    int IsNomipFile(char *);                                            // LR2.MAP, unused; return type [inferred]
+    void ReadFlags();                                                   // LR2.MAP, unused; return type [inferred]
+    void RemoveFileFromConcatBuild(const char *);                       // LR2.MAP, unused; return type [inferred]
+    void StartANewConcatBuild();                                        // LR2.MAP, unused; return type [inferred]
 };
 
 int FileExists(const char *name);   // 0x004a2300, asks the catalog

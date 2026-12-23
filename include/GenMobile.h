@@ -128,6 +128,12 @@ struct cGeneralMobileReplayChecker {
     char  _unk08[8];      // +0x08 untouched
     int   m_unk10;        // +0x10 [inferred] zeroed by the ctor; no other user survives
     char  _unk14[0x124];  // +0x14 untouched (to 0x138)
+    int CheckMobile(int);                                               // LR2.MAP, unused; return type [inferred]
+    void DumpCheckObject(char *, cMobilePhysics *);                     // LR2.MAP, unused; return type [inferred]
+    void GenerateFilename(int);                                         // LR2.MAP, unused; return type [inferred]
+    void ReadInOneUberChunk(int);                                       // LR2.MAP, unused; return type [inferred]
+    void RegisterMobileForChecking(cGeneralMobile *);                   // LR2.MAP, unused; return type [inferred]
+    void WriteOutOneUberChunk(int);                                     // LR2.MAP, unused; return type [inferred]
 };
 LR2_CHECK(sizeof(cGeneralMobileReplayChecker) == 0x138);
 extern cGeneralMobileReplayChecker gTheReplayChecker; // 0x0067a090 (LR2.MAP GenMobile.cpp .bss; was g_mobileReplayChecker, guessed)

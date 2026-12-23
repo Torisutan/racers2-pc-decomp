@@ -143,6 +143,11 @@ public:
     void    ReturnCameras();                // 0x00469c10 — return the 2 checked-out 3D cameras
     int     GetChassisIndexFromChassisName(char *name);  // 0x0046a200 — index of `name` in the chassis table
     void    GetDriverPos(Vector &pos);                   // 0x0046a100 (PS2 GetDriverPos__18cCarBuilderManagerFR6Vector, `ret 4`)
+    void DestroyPreBuiltCars();                                         // LR2.MAP, unused; return type [inferred]
+    void DestroyWheelModels();                                          // LR2.MAP, unused; return type [inferred]
+    void GetBrickRootName(char *, char *);                              // LR2.MAP, unused; return type [inferred]
+    void GetCarBuilderWorldDir(int, char *);                            // LR2.MAP, unused; return type [inferred]
+    void MakeDividerMenuItem(int, int *, cScrollingMenu::sInitScrollingMenuItem &);  // LR2.MAP, unused; return type [inferred]
 };
 LR2_CHECK(offsetof(cCarBuilderManager, m_menu) == 0x490);
 LR2_CHECK(offsetof(cCarBuilderManager, m_cameraSlot) == 0x27a0);

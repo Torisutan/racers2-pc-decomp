@@ -28,6 +28,8 @@ struct scInfoList : scListPtr {
     int   Remove(scPartitionerInfo *info);      // 0x004f5180  base Remove, then returns -1
     void *GetInfo(int index) const;             // 0x004f5190  base GetItem
     void *GetObject(int index) const;           // 0x004f51a0  *GetInfo(index)
+    void AddInfo(scPartitionerInfo *);                                  // LR2.MAP, unused; return type [inferred]
+    void BuildObjectList(int &);                                        // LR2.MAP, unused; return type [inferred]
 };
 
 struct scPartitioner {
@@ -52,6 +54,8 @@ struct scPartitioner {
     void Intersect();                               // 0x004f5370
     int  GetClosestMobiles(const Vector &v, float radius, void *out); // 0x004f53a0
     unsigned RayIntersect(const Vector &a, const Vector &b, cCollisionInfo &ci); // 0x004f53e0
+    void BuildObjectList(int &);                                        // LR2.MAP, unused; return type [inferred]
+    void DrawPartitionInfo(cCollisionObject *);                         // LR2.MAP, unused; return type [inferred]
 };
 
 // LR2.MAP names this scInterface.cpp global pPartitioner (PAL 0x003a2924).

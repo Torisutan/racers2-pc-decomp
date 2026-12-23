@@ -59,6 +59,7 @@ struct cLegoCheatDetector {
     // The 16 cheat-code sequences. NAME ATTESTED: LR2.MAP cLegoCheatDetector::m_pLegoCheatInits, .data 64 B
     // (= 16 pointers; PC 0x0053ec88..0x0053ecc8). Declared, defined with the LegoCheatX tables (not yet).
     static const sCheatCodeRec *m_pLegoCheatInits[16];   // 0x0053ec88
+    void ShutDown();                                                    // LR2.MAP, unused; return type [inferred]
 };
 
 #endif // LR2_LEGOCHEATS_H

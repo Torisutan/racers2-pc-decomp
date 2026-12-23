@@ -118,6 +118,7 @@ struct cCheckPointSupervisor : cObject {
     void ChangeRegisteredObject(cGeneralMobile *from, cGeneralMobile *to);  // 0x004bc690
     // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
     int  ReInitialisable();                        // PS2 0x00265b30
+    void UnRegisterObject(cGeneralMobile *);                            // LR2.MAP, unused; return type [inferred]
 };
 
 LR2_CHECK((unsigned)&((cCheckPointSupervisor *)0)->m_objects == 0x140);

@@ -90,6 +90,7 @@ struct cStaticOverlayManager {
     // Linear inline-strcmp lookup: the overlay whose name (m_names[i]) equals `name`, else 0.
     cOverlay* FindOverlayByName(char* name);   // 0x00460970
 
+    cOverlay *GetOverlay(char *);                                       // LR2.MAP, unused; return type [inferred]
 };
 
 // cScrollingMenu (Builder Common.cpp) — the big scrolling icon/text menu. Only the fields touched by the
@@ -314,6 +315,7 @@ struct cScrollingMenu {
     // (object,global) found in Builder Common.cpp, .rodata. Screen aspect used to convert the
     // horizontal part-slide gap into a vertical one.
     static float ASPECT_RATIO;
+    void ShowIcons();                                                   // LR2.MAP, unused; return type [inferred]
 };
 
 // cCarDisplay (declared-only cross-TU view; Initialise = masked reloc). gSecMgr @0x554470 holds a pointer
@@ -369,6 +371,7 @@ public:
     void Update(float dt);                             // 0x00463af0
     void RepeatString(unsigned short* str, int arg, float f); // 0x00463a60
     void SetText(int textId, int arg, float f);        // 0x004639d0
+    void MovePosition(sPoint &);                                        // LR2.MAP, unused; return type [inferred]
 };
 
 // Layout guards (compile-time; negative array size on mismatch).

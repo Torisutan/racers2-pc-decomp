@@ -254,6 +254,8 @@ struct cBonusGameManager : cObject {
     static cBonusGameManager *Build(int type);  // FUN_00496760 (static factory; PS2 Build(int))
     // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
     void Render();                                 // PS2 0x00312990
+    int GetPickupIndex(cGeneralMobile *);                               // LR2.MAP, unused; return type [inferred]
+    void StatePostRaceMenu(float);                                      // LR2.MAP, unused; return type [inferred]
 };
 
 // Per-world subclasses (each its own PS2 .obj). Ctor installs the vtable + pickup model; dtor is trivial.

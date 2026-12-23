@@ -110,6 +110,9 @@ struct cCollisionInfo {
     };
 
     void SwapObjects(Vector *offset, cAtomPhysics *a, cAtomPhysics *b); // 0x004b96f0
+    void Draw(cCollisionInfo *, int);                                   // LR2.MAP, unused; return type [inferred]
+    void Inverse();                                                     // LR2.MAP, unused; return type [inferred]
+    void Transform(Matrix *, Vector *);                                 // LR2.MAP, unused; return type [inferred]
 };                               // 0x4c
 
 // (cContactBody -- the old slot-14 view of a collision body -- was replaced by cAtomPhysics 30.11.2026.)
@@ -157,6 +160,9 @@ struct scPhysics {
     Vector pos;               // +0x00
     Matrix mat;               // +0x0c (3x3)
     scPhysics();              // 0x004f50e0
+    int PositionHasChanged(const Vector &, const Matrix &) const;       // LR2.MAP, unused; return type [inferred]
+    scPhysics(const Vector &);                                          // LR2.MAP, unused
+    scPhysics(const Vector &, const Matrix &);                          // LR2.MAP, unused
 };
 
 // scCollisionManager::Intersect fills contacts at numContacts * sizeof(cCollisionInfo).
@@ -255,6 +261,7 @@ struct scShape {
     int Intersect(scOBox &box);                 // 0x004f9d50
     int RayIntersect(const Vector &origin, const Vector &direction, cCollisionInfo &info); // 0x004fa210 (PS2 0x002632b0)
     int ShapeBoxRayIntersect(scOBox &box, cCollisionInfo &contact); // 0x004fa2b0
+    int ByteAlloc();                                                    // LR2.MAP, unused; return type [inferred]
 };
 
 // scChilds -- the child-shell hierarchy embedded at cCollisionShell+0x38 (scHierarchy.cpp). 0x14 bytes;
@@ -272,6 +279,10 @@ struct scChilds {
     const scPhysics *GetPhysics(int id) const;   // 0x004fa8b0 (PS2 GetPhysics__8scChildsCFi 0x00336400)
     int Read(int base);                          // 0x004fa790 (PS2 Read__8scChildsFPc 0x00336220; kept int, see ScHierarchy.cpp)
     char *Write(char *buf, int &total, int mode);  // 0x004fa670 (PS2 Write__8scChildsFPcRii 0x00335DE0)
+    int ByteAlloc();                                                    // LR2.MAP, unused; return type [inferred]
+    int HasATerrain();                                                  // LR2.MAP, unused; return type [inferred]
+    int IsEmpty();                                                      // LR2.MAP, unused; return type [inferred]
+    scChilds(cCollisionObject **, int);                                 // LR2.MAP, unused
 };
 
 struct cCollisionObject {
@@ -311,6 +322,7 @@ struct cCollisionObject {
     // LR2.MAP / PS2 twins GetOBox__16cCollisionObjectCFR6scOBox, RayIntersect__16cCollisionObjectFRC6VectorT1R14cCollisionInfo
     void GetOBox(struct scOBox &box) const;                                     // OG 0x004d8330
     unsigned RayIntersect(const Vector &a, const Vector &b, struct cCollisionInfo &ci); // OG 0x004d81b0
+    const Vector &GetPosition() const;                                  // LR2.MAP, unused; return type [inferred]
 };
 
 struct Vector;    // forward-declared here too (the declaration below sits after cCollisionShell)
@@ -404,6 +416,10 @@ struct cCollisionShell {
     int Read(char *buf);                              // OG 0x004fa8f0
     unsigned RayIntersect(const Vector &a, const Vector &b, struct cCollisionInfo &ci); // OG 0x004d8190
     int LinkChildren(int base);                       // OG 0x004fa790 [inferred; recursively calls Read]
+    void Compact(cCollisionShell *&, int &);                            // LR2.MAP, unused; return type [inferred]
+    void Reset(cTerrain2 *);                                            // LR2.MAP, unused; return type [inferred]
+    cCollisionShell(scShape &);                                         // LR2.MAP, unused
+    cCollisionShell();                                                  // LR2.MAP, unused
 };
 
 // Layout guards (negative array size = VC6 static assert; emit no code).
@@ -465,6 +481,13 @@ struct cCollisionSystem {
     // `ChangeShell__16cCollisionSystemF...` (0x002292c0, `F` = non-static; param_1/this unused).
     // CORRECTED 2026-07-21 from evidence; the 0x004b9900 golden still byte-matches.
     cCollisionObject *ChangeShell(cCollisionObject *obj, cCollisionShell *shell); // 0x004b9900
+    void DeleteZone(cCollisionObject *&);                               // LR2.MAP, unused; return type [inferred]
+    float GetBoundingRadius(cCollisionShell *);                         // LR2.MAP, unused; return type [inferred]
+    int GetBoundingSphere(cCollisionObject *, Vector &, float &);       // LR2.MAP, unused; return type [inferred]
+    int IsUpToDate(cCollisionShell *);                                  // LR2.MAP, unused; return type [inferred]
+    cCollisionObject *NewZone(float, cAtomPhysics *);                   // LR2.MAP, unused; return type [inferred]
+    void UpdateZone(cCollisionObject *, const Vector &);                // LR2.MAP, unused; return type [inferred]
+    void Visualise(cCollisionObject *);                                 // LR2.MAP, unused; return type [inferred]
 };
 
 // The two allocators request eight bytes. The constructor writes only the virtual pointer.
@@ -491,6 +514,8 @@ struct ciCollisionSystem : cCollisionSystem {
 private:
     int Interfer(cCollisionObject *obj); // name inferred from the MAP and the RestObject probe
     unsigned char unknown04[4]; // extent observed on PC and PAL, purpose unknown
+public:
+    void VisualiseInternal(cCollisionObject *);                         // LR2.MAP, unused; return type [inferred]
 };
 
 // --- scInterface.cpp: public cCollisionSystem facade ------------------------------------------

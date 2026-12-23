@@ -60,6 +60,8 @@ struct cBestTimes {
     void       SetBestBonusTime(int world, int bonus, const sBestTime &t); // 0x0040af90  PS2 0x3250b0
     sBestTime *GetBestLapTime(int world, int track);                       // 0x0040afc0  PS2 0x325110
     sBestTime *GetBestBonusTime(int world, int bonus);                     // 0x0040afe0  PS2 0x325140
+    sBestTime *GetBestRaceTime(int, int);                               // LR2.MAP, unused; return type [inferred]
+    void SetBestRaceTime(int, int, const sBestTime &);                  // LR2.MAP, unused; return type [inferred]
 };
 
 struct sGameData {

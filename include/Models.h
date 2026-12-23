@@ -24,6 +24,7 @@ struct cDetailLevel {
 
     cDetailLevel();
     void Delete();
+    cRenderGroup *GetRenderGroups();                                    // LR2.MAP, unused; return type [inferred]
 };
 
 struct cModelResources {

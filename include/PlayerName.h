@@ -15,6 +15,7 @@ struct sPlayerName {
     sPlayerName();                          // 0x0040aef0 (PS2 0x324fb0)
     sPlayerName(const char *s);             // 0x0040af10 (PS2 0x324ff0)
     sPlayerName(const unsigned short *s);   // 0x0040af30 (PS2 0x325020)
+    int operator==(const sPlayerName &) const;                          // LR2.MAP, unused; return type [inferred]
 };
 
 #endif // LR2_PLAYERNAME_H

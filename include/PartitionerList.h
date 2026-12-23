@@ -38,6 +38,8 @@ struct scNodeBuffer {
     int        GetTag(scNodePtr *node);               // 0x005074f0  node's index in the pool
     int        Delete(scNodePtr *&node);              // 0x005074b0  free a node back to the pool
     int        Delete(void *item, scNodePtr *&head);  // 0x00507470  find, unlink + free; 0 if absent
+    int CheckDeletedNode(scNodePtr *) const;                            // LR2.MAP, unused; return type [inferred]
+    int CheckValidNode(scNodePtr *) const;                              // LR2.MAP, unused; return type [inferred]
 };
 
 // The sorted intrusive list view. `compare` (+0xc) orders insertions; a null comparator appends.
@@ -57,6 +59,8 @@ struct scListPtr {
     int   GetTag(scNodePtr *node) const;              // 0x00507770  buffer->GetTag(node)
     void  Remove(void *item);                         // 0x00507720  buffer->Delete(item, head)
     int   Remove(scNodePtr *node);                    // 0x00507740  fix head, buffer->Delete(node); 0/1 (PS2 0x2cabd0)
+    void BuildPointerList(int &) const;                                 // LR2.MAP, unused; return type [inferred]
+    scNodePtr *GetNode(int) const;                                      // LR2.MAP, unused; return type [inferred]
 };
 
 #endif // LR2_PARTITIONERLIST_H

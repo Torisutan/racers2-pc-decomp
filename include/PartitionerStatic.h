@@ -21,6 +21,7 @@ struct scVoxel {
     // LR2.MAP Add__7scVoxelFP17scPartitionerInfoP12scNodeBuffer (no address: inlined on PS2)
     void Add(scPartitionerInfo *info, scNodeBuffer *pool);   // 0x005084c0
     void RemoveInfo(scPartitionerInfo *info, void *pool);   // 0x005084e0 unlink info's node from this cell [DONE base]
+    void Delete(scPartitionerInfo *, scNodeBuffer *);                   // LR2.MAP, unused; return type [inferred]
 };
 
 // 0x24 bytes. Layout read off the ctor 0x00508690 (all names [inferred], PS2 map carries no members):
@@ -56,6 +57,8 @@ struct scPartitionerStatic {
     void Intersect(scPartitionerMobile *mobile);       // 0x005088b0
     unsigned RayIntersect(scPartitionerInfo *info, const Vector &a, const Vector &dir,
                           cCollisionInfo &ci);         // 0x005088f0
+    void AddUnique(int, int *, int &);                                  // LR2.MAP, unused; return type [inferred]
+    scVoxel *GetVoxel(int, int) const;                                  // LR2.MAP, unused; return type [inferred]
 };
 
 // State of the ray query RayIntersect hands to ProcessRayVoxel. Names from LR2.MAP, types [inferred].

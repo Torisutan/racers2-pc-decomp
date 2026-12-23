@@ -39,6 +39,7 @@ struct cSecondaryBackGroundManager {
     void Update(float dt);   // 0x00426820 (PS2 0x00311540)  follow the next menu's background, fade between two
     void Begin();            // 0x00426a30 (PS2 0x3118e0)  load the textures, create the 8 hidden overlays.
     void End();              // 0x00426b60 (PS2 0x311a90)  if active: reverse-free 8 overlays, clear flag, unload textures.
+    void DisplayBackground(int);                                        // LR2.MAP, unused; return type [inferred]
 };
 
 // Seconds a change of background takes. Name [inferred].

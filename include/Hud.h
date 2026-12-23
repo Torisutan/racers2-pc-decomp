@@ -289,6 +289,7 @@ struct cHUDManager : cObject {
     int   GetObjectSize();                  // 0x00432e80
     cHUDManager(struct sInitHUDManager *init);          // 0x00432e40 (PS2 __ct__11cHUDManagerFP15sInitHUDManager)
     virtual ~cHUDManager();                 // ??_G 0x00432e90 compiler-generated; 0x00432eb0 (virtual via cObject)
+    struct cHUD *GetHUDForRacer(cLegoRacer *);                          // LR2.MAP, no PC body identified; return type [inferred]
 };
 LR2_CHECK(sizeof(cHUDManager) == 0x3f4);   // GetObjectSize 0x00432e80 = 0x3f4
 

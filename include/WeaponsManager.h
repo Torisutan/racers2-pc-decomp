@@ -158,6 +158,7 @@ struct cWeaponsManager : cObject {
     void FindProbabilitySpread(struct sLegoWeaponProbSpread& spread, cLegoRacer* racer); // 0x004906f0
     void WeaponInstantAllocator(cLegoRacer* racer, int type);        // 0x004906a0
 
+    void RemoveWeaponFromActiveList(cLegoWeapon *);                     // LR2.MAP, unused; return type [inferred]
 };
 LR2_CHECK(offsetof(cWeaponsManager, m_active) == 0x1a0);
 LR2_CHECK(offsetof(cWeaponsManager, m_bandRenderer) == 0x220);

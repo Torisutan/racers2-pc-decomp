@@ -74,6 +74,8 @@ struct cSoundInterface {
     static void ObjectGetVelocityVector(void *object, Vector *velocity);                   // 0x004f1240
     static void ObjectGetOrientMat(void *object, Vector *right, Vector *up, Vector *front);   // 0x004f1270
     static float GetSecondsPerFrame();                                                     // 0x004f12e0
+    static void ObjectGetDirectionVector(void *, Vector *);             // LR2.MAP, no PC body identified; return type [inferred]
+    static int ObjectIsMobile(void *);                                  // LR2.MAP, no PC body identified; return type [inferred]
 };
 
 void ShutdownSoundSystem();   // 0x004af360 [inferred]: the engine's shutdown and the CRT's atexit both call it

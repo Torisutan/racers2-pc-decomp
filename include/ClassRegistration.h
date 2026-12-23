@@ -34,6 +34,7 @@ struct cClassRegistration {
     virtual int   GetVersionNum() { return 0; }               // slot 2  0x00403910 (ICF fold)
     virtual int   ConvertInitDataToNewFormat(void *data, unsigned int &size, int version,
                                              unsigned int avail) { return 0; }   // slot 3  0x0040eca0
+    void InsertSpace(char *, unsigned int, char *, unsigned int &, unsigned int);  // LR2.MAP, unused; return type [inferred]
 };
 LR2_CHECK(sizeof(cClassRegistration) == 0x1c);
 

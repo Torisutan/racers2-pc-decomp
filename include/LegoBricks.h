@@ -113,6 +113,11 @@ struct cLegoBrickObject : cGeneralStatic {
     void StartFadingWireframeEffect(const Vector &a, const Vector &b, int flag);  // 0x00403e00 (PS2 0x002c1820)
     // ??1 0x004039a0 + ??_G 0x00403980 + adjustor{88} thunk 0x00403fa0, all three from this one declaration.
     virtual ~cLegoBrickObject();
+    void ChangeBrickProperties(char *);                                 // LR2.MAP, unused; return type [inferred]
+    void HideBrick(int);                                                // LR2.MAP, unused; return type [inferred]
+    void TagBrick();                                                    // LR2.MAP, unused; return type [inferred]
+    void TurnMD2IntoALegoBrickObject(char *);                           // LR2.MAP, unused; return type [inferred]
+    void UntagBrick();                                                  // LR2.MAP, unused; return type [inferred]
 };
 
 // Build-time guards for the layout note above: the base subobject must be exactly 0xb4 so m_stateFlags keeps

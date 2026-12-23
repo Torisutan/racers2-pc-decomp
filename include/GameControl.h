@@ -60,6 +60,7 @@ struct cScreenPrint : cObject { void FixUpFonts();                     // 0x0045
     int  UpdateObject(float dt);  // 0x0045f8a0 (PS2 0x278480) if no font: clear all 4 + return 1, else 0
 
     cTextString *m_strings[4];   // +0x58..+0x64  the four debug lines (InitialiseObject creates, ShutDownObject frees)
+    void Print(char *, ...);                                            // LR2.MAP, unused; return type [inferred]
 };
 LR2_CHECK((unsigned)&((cScreenPrint *)0)->m_strings == 0x58);
 LR2_CHECK(sizeof(cScreenPrint) == 0x68);

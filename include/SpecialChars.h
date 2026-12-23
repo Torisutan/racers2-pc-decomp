@@ -57,6 +57,7 @@ public:
     float GetSpecialCharIconWidth(int index, cFont* font);        // 0x004c5090
     float GetSpecialCharIconWidth(unsigned short* text, int& len, cFont* font); // 0x004c5030
     void  SetSpecialCharOverlayInfo(int index, cTextString* ts, sOverlayProps& props, float& outW); // 0x004c4fc0
+    int IsCharASpecialCharIcon(unsigned short *, int &, cTextString *, sOverlayProps &, float &);  // LR2.MAP, unused; return type [inferred]
 };
 
 LR2_CHECK(sizeof(sSpecialCharIcon) == 0x3c && offsetof(sSpecialCharIcon, rect) == 0x20 &&

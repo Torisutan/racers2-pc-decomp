@@ -167,6 +167,8 @@ struct cBrickManager : cObject {
     // declared-only version could get away with void -- but the definition cannot.
     int  ChangeBrickToNewUniqueBlock(int id, int rotation);  // 0x004016c0 (PS2 0x2be300)
     int  ActivateANewBrick(int id, int rotation);            // 0x00401830 (PS2 0x2be4e0) 0 = no free brick
+    int GetCurrentChassisUniqueID();                                    // LR2.MAP, unused; return type [inferred]
+    void PositionSelectedBrick(Vector &, int);                          // LR2.MAP, unused; return type [inferred]
 };
 
 extern sFileName UniqueBrickNamesWorldSpecific[5];   // 0x00553140

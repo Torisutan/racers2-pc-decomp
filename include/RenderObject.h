@@ -116,6 +116,7 @@ struct cRenderObject {
     void *ScalarDeletingDtor(char flags);             // 0x0043b8a0  ??_G scalar deleting dtor
     // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
     void SetDistanceScalar(float a, float b);      // PS2 0x0020da60
+    void SetModelName(char *);                                          // LR2.MAP, unused; return type [inferred]
 };
 LR2_CHECK(sizeof(cRenderObject) == 0xe4);
 
