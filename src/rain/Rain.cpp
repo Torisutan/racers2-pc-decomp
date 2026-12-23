@@ -28,7 +28,7 @@
 // cWorldRain::RenderDirectly(void*)  (OG 0x0046cba0, 0x72e; PS2 0x002f32c0) -- keep the rain 10 units tip of the camera,
 // write one centre (and, with full detail, a small cross at its tip) for every drop that is not too close to the eye, and
 // draw both groups as bright as the rain is heavy.
-// OPEN: retail calls Vector::Dot 0x00431ef0 inside move.GetLength(), ours expands it.
+// NEAR (96.8%): the stack order of three ints and the operand order of centre += ahead.
 void cWorldRain::RenderDirectly(void *pView)
 {
     Vector ahead;
@@ -180,7 +180,7 @@ void cWorldRain::SetupRainDrops()
     intensity = outside == 0 ? 0.0f : 1.0f;
     Vector *drop = dropPositions;
     for (int i = 0; i < dropCount; i++) {
-        Vector spread((cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 20.0f, (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 20.0f, (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 20.0f);
+        Vector spread((gRandom()->GetNonCriticalRandFloat() - 0.5f) * 20.0f, (gRandom()->GetNonCriticalRandFloat() - 0.5f) * 20.0f, (gRandom()->GetNonCriticalRandFloat() - 0.5f) * 20.0f);
         *drop = origin;
         *drop += spread;
         drop++;
@@ -192,13 +192,13 @@ void cWorldRain::SetupRainDrops()
 // OPEN (93.5%): the order of a few loads and one add in the inlined random draws.
 void cScreenRain::Regenerate(float aspect)
 {
-    float size = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.01f) + 0.015f;
-    sPoint position((cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.1f) * 1.2f, (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.1f) * 1.2f);
+    float size = gRandom()->GetNonCriticalRandFloat(0.01f) + 0.015f;
+    sPoint position((gRandom()->GetNonCriticalRandFloat() - 0.1f) * 1.2f, (gRandom()->GetNonCriticalRandFloat() - 0.1f) * 1.2f);
     overlay1->SetPosition(position);
     overlay1->SetSize(sPoint(size, size * aspect));
     overlay2->SetPosition(position);
     overlay2->SetSize(sPoint(size, size * aspect));
-    life = FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 100.0f + 100.0f);
+    life = FloatToInt(gRandom()->GetNonCriticalRandFloat() * 100.0f + 100.0f);
     speed = 0;
     age = 0;
     targetSpeed = 0;
@@ -292,8 +292,8 @@ int cWorldRain::Update()
     low.z -= 10.0f;
 
     if (windTimer == -300) {
-        if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() > 0.995f) {
-            windStep = Vector((cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 0.15f, -0.3f, (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 0.15f);
+        if (gRandom()->GetNonCriticalRandFloat() > 0.995f) {
+            windStep = Vector((gRandom()->GetNonCriticalRandFloat() - 0.5f) * 0.15f, -0.3f, (gRandom()->GetNonCriticalRandFloat() - 0.5f) * 0.15f);
             windStep -= wind;
             windTimer = 400;
             windStep *= 0.0025f;
@@ -322,21 +322,21 @@ int cWorldRain::Update()
     }
 
     if (camera != 0) {
-        move = *camera->GetPosition();
+        move = *camera->MobilePhysics()->GetPosition();
         move -= cameraPosition;
-        cameraPosition = *camera->GetPosition();
+        cameraPosition = *camera->MobilePhysics()->GetPosition();
         cameraSpeed = move.GetLength();
-        Matrix rotation = *camera->GetRotationMat();
+        Matrix rotation = *camera->MobilePhysics()->GetRotationMat();
         Vector forward;
         rotation.GetColumn(2, forward);
         if (cameraSpeed > 0.005f) {
             if (forward.Dot(move) > 0.0f) {
-                float chance = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
+                float chance = gRandom()->GetNonCriticalRandFloat();
                 if (chance > 1.0f - (cameraSpeed < 1.0f ? cameraSpeed : 1.0f) * 0.5f)
                     splash = 1;
             }
         } else if (forward.Dot(wind) < 0.0f) {
-            if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() > 0.95f)
+            if (gRandom()->GetNonCriticalRandFloat() > 0.95f)
                 splash = 1;
         }
     }
@@ -344,7 +344,7 @@ int cWorldRain::Update()
     for (int j = 0; j < ScreenDropCount; j++) {
         if (drops[j].visible == 1) {
             if (drops[j].age++ >= 30) {
-                drops[j].targetSpeed = FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 8.0f) + 2;
+                drops[j].targetSpeed = FloatToInt(gRandom()->GetNonCriticalRandFloat() * 8.0f) + 2;
                 drops[j].age = 0;
             }
             if (drops[j].speed < drops[j].targetSpeed)
@@ -376,12 +376,12 @@ int cWorldRain::Update()
 
     thunderTimer--;
     if (thunderTimer < -120 && outside == 1)
-        thunderTimer = FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * cAtomPhysics::PhysicsFPS * 30.0f);
+        thunderTimer = FloatToInt(gRandom()->GetNonCriticalRandFloat() * cAtomPhysics::PhysicsFPS * 30.0f);
     if (thunderTimer == 0) {
-        flashEnabled = FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat());
+        flashEnabled = FloatToInt(gRandom()->GetNonCriticalRandFloat());
         thunder[flashEnabled]->StartSound();
         if (flashEnabled == 1) {
-            if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 4.0f <= 2.5f)
+            if (gRandom()->GetNonCriticalRandFloat() * 4.0f <= 2.5f)
                 flashEnabled = 0;
         }
     }

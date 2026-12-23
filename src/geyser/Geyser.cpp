@@ -107,8 +107,8 @@ int cGeyserObject::Update()
     static int TextureIndex = 0;   // 0x005726c4  PS2 TextureIndex$1686
 
     cParticle **slot = m_particles;
-    float dip = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.7f, 1.0f);
-    int chance = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandInt() & 0x7f;
+    float dip = gRandom()->GetNonCriticalRandFloat(0.7f, 1.0f);
+    int chance = gRandom()->GetNonCriticalRandInt() & 0x7f;
     Vector jet(0.0f, m_life * m_strength, 0.0f);
     int started = 0;
     if (slot[0] == 0)
@@ -170,7 +170,8 @@ int cGeyserObject::Update()
                 Vector way = pos;
                 way -= old;
                 p->m_pos = pos;
-                p->SetSize((4.0f - p->m_f4c) / 3.5f, way.GetLength() * 3.0f);
+                float length = way.GetLength();
+                p->SetSize((4.0f - p->m_f4c) / 3.5f, length * 3.0f);
 
                 Vector lastWind = gTheGameManager.m_effectsMgr->wind->m_lastWind;
                 lastWind *= 30.0f;
@@ -179,8 +180,8 @@ int cGeyserObject::Update()
                 p->m_vel -= lastWind;
                 p->m_vel += wind;
 
-                if (p->m_vel.y > 0.5f && (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandInt() & 0x7f) > 0x78) {
-                    float size = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.5f);
+                if (p->m_vel.y > 0.5f && (gRandom()->GetNonCriticalRandInt() & 0x7f) > 0x78) {
+                    float size = gRandom()->GetNonCriticalRandFloat(0.5f);
                     size += 0.5f;
                     ((cEffectDustPuffs *)gTheGameManager.m_effectsMgr->dustPuffs)->MakeDustParticle(pos, cBGRA(0x40, 0x40, 0x40, 0), size + 1.0f, size);
                 }
@@ -198,10 +199,10 @@ int cGeyserObject::Update()
             pos.y -= p->m_user58;
             p->m_pos = pos;
             cBGRA tint = p->m_colour;
-            tint.b = (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandInt() & 0x7f) + 0x80;
+            tint.b = (gRandom()->GetNonCriticalRandInt() & 0x7f) + 0x80;
             p->m_tint = tint;
             if ((i & 0xf) == 0) {
-                float size = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.5f);
+                float size = gRandom()->GetNonCriticalRandFloat(0.5f);
                 size += 0.5f;
                 ((cEffectDustPuffs *)gTheGameManager.m_effectsMgr->dustPuffs)->MakeDustParticle(pos, cBGRA(0x40, 0x40, 0x40, 0), size + 2.0f, size);
             }
@@ -209,8 +210,8 @@ int cGeyserObject::Update()
             p->m_tex = m_frames[TextureIndex & 3];
             p->m_f4c = 0.0f;
             p->m_fade = 0.1f;
-            p->m_f54 = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.2f) - 0.1f;
-            p->m_user58 = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.2f) - 0.1f;
+            p->m_f54 = gRandom()->GetNonCriticalRandFloat(0.2f) - 0.1f;
+            p->m_user58 = gRandom()->GetNonCriticalRandFloat(0.2f) - 0.1f;
             p->m_f5c = m_strength;
             started = 1;
         }

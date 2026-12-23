@@ -164,7 +164,11 @@ struct Vector {
     // 0x00476b0b, 0x00476c4f, 0x0047699d).
     float GetLength() const                                                              // 0x004403a0
     {
-        float length = (float)sqrt(GetLengthSquared());
+        // sqrtf is an inline of VC6's own math.h. Its call site halves the inline share of what is nested here, which is
+        // why retail calls Dot inside this in 0x0046cba0, 0x00449750 and 0x00477830 (inline_plan.py). One local for both steps:
+        // of eight spellings only this one keeps all byte-identical callers and schedules the root best in 0x00477830.
+        float length = GetLengthSquared();
+        length = sqrtf(length);
         return length;
     }
 

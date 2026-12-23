@@ -116,4 +116,7 @@ struct cRandomWrapper {
 typedef char _chk_cRandomWrapper_size[(sizeof(cRandomWrapper) == 0x4c) ? 1 : -1];
 
 
+// LR2.MAP gRandom__Fv (func,multidef; the Rain.cpp copy is PS2 0x2f3180, 8 bytes): a header inline.
+inline cRandomWrapper *gRandom() { return cRandomWrapper::GetRandomWrapper(); }
+
 #endif // LR2_RANDOM_H
