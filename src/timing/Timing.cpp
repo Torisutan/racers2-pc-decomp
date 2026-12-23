@@ -34,8 +34,6 @@
 // cMDTimer::cMDTimer  (OG 0x004b29b0, 0x192 bytes; the PS2 one, 0x002076a0, only clears its members)
 // Measure the clock: count TSC ticks over a quarter of a second, by the performance counter or, without one, by
 // timeGetTime, then time a small float loop for the CPU rating.
-// OPEN (journal timer-ctor-asm-loop): retail has a frame pointer and counts the float loop in ecx, as the functions with
-// an __asm block here do. The loop is C++ until the owner rules on that block.
 cMDTimer::cMDTimer()
 {
     m_depth = 0;
@@ -71,8 +69,18 @@ cMDTimer::cMDTimer()
     float d = 4.0f;
     float result;
     StartTiming();
-    for (int i = 0; i < 100000; i++)
-        result = a * b + c - d;
+    // 100000 times result = a * b + c - d. Inline asm by owner ruling timer-ctor-asm-loop.
+    __asm {
+        mov  ecx, 100000
+    again:
+        fld  a
+        fmul b
+        fadd c
+        fsub d
+        fstp result
+        dec  ecx
+        jnz  again
+    }
     __int64 cycles = StopTiming();
     cpuRating = cycles > 1000 ? (int)(10000000 / cycles) : 10000;
     SetPriorityClass(GetCurrentProcess(), NORMAL_PRIORITY_CLASS);

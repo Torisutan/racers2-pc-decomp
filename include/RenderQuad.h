@@ -72,7 +72,9 @@ struct sRenderQuad : sRenderPolyHeader {
     // SetTexture: name [inferred]; the same nine stores stand in cExplosionBlastRing::Initialise and cWeaponSlizer::InitialiseObject,
     // both byte-identical with it.
     void SetTexture(int material, const cTextureUV &low, const cTextureUV &high);
-    // [inferred, inlining evidence only], and only from that one function: owner question erase-quad-setters.
+    // [inferred, inlining evidence only], kept by owner ruling 23.12.2026: with the corners and the depth written out,
+    // EraseBackSurface has about ten inline calls fewer than retail, and Vector's own constructor or Set do not make up
+    // for them. That there were helpers is measured; how they were divided and named is not.
     void SetCorners(const sPoint &low, const sPoint &high);
     void SetDepth(float z);
 };

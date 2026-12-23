@@ -110,6 +110,18 @@ RULINGS = [
             "tools/user_rulings.py": ['"id": "commit-world-matrix-asm"'],
         },
     },
+    {
+        "id": "timer-ctor-asm-loop",
+        "date": "23.12.2026 (\"1. yes\", to: may the cMDTimer constructor's small float loop be inline assembly?)",
+        "ruling": "cMDTimer::cMDTimer 0x004b29b0 keeps its float loop as inline asm (`mov ecx,100000 / fld a / fmul b / fadd c / "
+                  "fsub d / fstp result / dec ecx / jnz`): it is byte-identical with it and 74% as a C++ loop. Eighth approved "
+                  "asm exception; it covers this one loop only.",
+        "pins": {
+            "src/timing/Timing.cpp": ["cMDTimer::cMDTimer()", "mov  ecx, 100000", "fmul b"],
+            "tools/audit_no_asm_raw.py": ["'fmul', ('cMDTimer::cMDTimer',)"],
+            "tools/user_rulings.py": ['"id": "timer-ctor-asm-loop"'],
+        },
+    },
 ]
 
 

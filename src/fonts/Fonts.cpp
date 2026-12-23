@@ -25,7 +25,7 @@ int FindFirstPixelInCharacter(int bitsPerPixel, unsigned char *pixels, int lineS
 // cFont::Load(int, char*, unsigned char*, int, int)  (OG 0x004c3540, 0x82f bytes; PS2 0x0022fd00) -- read a font image, one
 // character per cell of `charWidth`, trim the cells and pack them into square texture pages. `charOrder` names the character
 // of each cell; without one it is A-Z a-z 0-9 and LastCharacters. Parameter and local names [inferred].
-// OPEN: retail calls cBitmap's constructor (0x004c3d70) for `bitmap`, ours expands it, see journal `font-load-bitmap-sites`.
+// OPEN (journal font-load-bitmap-sites): same calls and control flow as retail; registers and stack slots still differ.
 int cFont::Load(int fontSlot, char *name, unsigned char *charOrder, int charWidth, int ignoreCase)
 {
     // The characters after the letters and digits in a font without an order of its own.
@@ -92,37 +92,37 @@ int cFont::Load(int fontSlot, char *name, unsigned char *charOrder, int charWidt
         m_textureSize = size;
     int textureSize = m_textureSize;
     m_textureSize = MIN(textureSize, gpRenderer->GetMaxTextureSize());
-    int bytes = bitmap.bitsPerPixel >> 3;
+    int bytes = bitmap.GetBitsPerPixel() >> 3;
     cMemorySystem *memory = cMemorySystem::GetMemorySys();
     unsigned char *page = (unsigned char *)memory->GetMemory(
         m_textureSize * m_textureSize * bytes, "Temp Font Bitmap");
     fmemset(page, 0, m_textureSize * m_textureSize * bytes);
-    texturePage.buf0 = bitmap.buf0;
-    texturePage.m_unk10 = bitmap.m_unk10;
-    texturePage.bitsPerPixel = bitmap.bitsPerPixel;
+    texturePage.SetPalette(bitmap.GetPalette());
+    texturePage.SetType(bitmap.GetType());
+    texturePage.SetBitsPerPixel(bitmap.GetBitsPerPixel());
     texturePage.SetNumColours(bitmap.m_numColours);
-    texturePage.m_width = m_textureSize;
-    texturePage.m_height = m_textureSize;
-    texturePage.buf4 = page;
+    texturePage.SetWidth(m_textureSize);
+    texturePage.SetHeight(m_textureSize);
+    texturePage.SetData(page);
     texturePage.SetMipMaps(1);
     m_numGlyphs = bitmap.GetWidth() / charWidth;
     unsigned char *pixels = (unsigned char *)bitmap.GetData();
-    int top = FindFirstPixelInCharacter(texturePage.bitsPerPixel, pixels, bitmap.GetWidth(), bitmap.GetHeight() - 1, 1,
+    int top = FindFirstPixelInCharacter(texturePage.GetBitsPerPixel(), pixels, bitmap.GetWidth(), bitmap.GetHeight() - 1, 1,
                                         bitmap.GetWidth());
     int bottom = bitmap.GetHeight() - 1 -
-                 FindFirstPixelInCharacter(texturePage.bitsPerPixel,
+                 FindFirstPixelInCharacter(texturePage.GetBitsPerPixel(),
                                            pixels + (bitmap.GetHeight() - 1) * bitmap.GetWidth() * bytes, -bitmap.GetWidth(),
                                            bitmap.GetHeight() - 1, 1, bitmap.GetWidth());
     int height = bottom - top;
     int cellHeight = height + 3;
     for (int cell = 0; cell < m_numGlyphs; cell++) {
         unsigned char *source = (unsigned char *)bitmap.GetData() + cell * charWidth * bytes;
-        int left = FindFirstPixelInCharacter(texturePage.bitsPerPixel, source, 1, charWidth - 1, bitmap.GetWidth(),
+        int left = FindFirstPixelInCharacter(texturePage.GetBitsPerPixel(), source, 1, charWidth - 1, bitmap.GetWidth(),
                                              bitmap.GetHeight() - 1);
         if (left == -1)
             break;
         int right = charWidth - 1 -
-                    FindFirstPixelInCharacter(texturePage.bitsPerPixel, source + (charWidth - 1) * bytes, -1,
+                    FindFirstPixelInCharacter(texturePage.GetBitsPerPixel(), source + (charWidth - 1) * bytes, -1,
                                               charWidth - 1, bitmap.GetWidth(), bitmap.GetHeight() - 1);
         int width = right - left;
         int cellWidth = width + 3;
@@ -133,7 +133,7 @@ int cFont::Load(int fontSlot, char *name, unsigned char *charOrder, int charWidt
             y += cellHeight;
         }
         if (y + cellHeight > m_textureSize) {
-            if (!gpRenderer->CreateTexture((eBitmapType)texturePage.m_unk10, texture, texturePage.GetWidth(), texturePage.GetHeight(), 1,
+            if (!gpRenderer->CreateTexture((eBitmapType)texturePage.GetType(), texture, texturePage.GetWidth(), texturePage.GetHeight(), 1,
                                            hasAlpha, 0))
                 return 0;
             ((cPS2Texture *)gpRenderer->GetTexture(texture))->UploadBitmap((cTGABitmap &)texturePage);
@@ -144,7 +144,7 @@ int cFont::Load(int fontSlot, char *name, unsigned char *charOrder, int charWidt
             m_textures[m_numTextures++] = texture;
         }
         for (int row = 0; row < cellHeight - 2; row++)
-            fmemcpy(page + ((y + row + 1) * m_textureSize + x + 1) * bytes,
+            fmemcpy((unsigned char *)texturePage.GetData() + ((y + row + 1) * m_textureSize + x + 1) * bytes,
                     source + ((bottom - row) * bitmap.GetWidth() + left) * bytes, (cellWidth - 2) * bytes);
         glyphs[cell].texture = texture;
         glyphs[cell].u = x + 1;
@@ -158,8 +158,8 @@ int cFont::Load(int fontSlot, char *name, unsigned char *charOrder, int charWidt
         int usedHeight = 1;
         while (usedHeight < y + cellHeight)
             usedHeight <<= 1;
-        texturePage.m_height = usedHeight;
-        if (!gpRenderer->CreateTexture((eBitmapType)texturePage.m_unk10, texture, texturePage.GetWidth(), texturePage.GetHeight(), 1,
+        texturePage.SetHeight(usedHeight);
+        if (!gpRenderer->CreateTexture((eBitmapType)texturePage.GetType(), texture, texturePage.GetWidth(), texturePage.GetHeight(), 1,
                                        hasAlpha, 0))
             return 0;
         ((cPS2Texture *)gpRenderer->GetTexture(texture))->UploadBitmap((cTGABitmap &)texturePage);
@@ -171,7 +171,7 @@ int cFont::Load(int fontSlot, char *name, unsigned char *charOrder, int charWidt
         glyph->u = glyph->u * (1.0f / m_textureSize) + 0.49f / m_textureSize;
         glyph->du = (glyph->width - 1.0f) * (1.0f / m_textureSize);
         if (glyph->texture == texture) {
-            glyph->v = glyph->v / texturePage.m_height + 0.49f / texturePage.GetHeight();
+            glyph->v = glyph->v / texturePage.GetHeight() + 0.49f / texturePage.GetHeight();
             glyph->dv = (glyph->height - 1.0f) * (1.0f / texturePage.GetHeight());
         } else {
             glyph->v = glyph->v * (1.0f / m_textureSize) + 0.49f / m_textureSize;

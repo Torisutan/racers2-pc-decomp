@@ -116,6 +116,8 @@ struct cMaterial : cMaterialProps {
     void SetLightColour(const sColour &colour) {
         props.m_lightColour = colour;
     }
+    // [inferred] ProcessAndRenderGeometry 0x004dd620 loads the member before the 1.0f it is subtracted from.
+    float GetTransparency() const { return props.m_unknown44; }
     void GetDeviceMaterial(struct _D3DMATERIAL8 *material);  // 0x004fb7f0 [inferred]
     void AddReference() { refcount++; }                    // [inferred]
     void Animate(int mode) { if (animator) animator(this, mode); } // [inferred]

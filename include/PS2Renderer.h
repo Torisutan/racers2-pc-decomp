@@ -296,6 +296,8 @@ struct cPS2Renderer : cRenderer {
     // [inferred name, inlining evidence only] Expanded in ProcessAndRenderGeometry (0x004dd528) and
     // ProcessAndRenderGeometryNoSetup (0x004dd90d): the first calls GetStreamInfo, the second expands it.
     void SetBuffers(cPS2VertexBuffer *vertices, cPrimitiveBuffer *primitives);
+    void SetGroupFlags(struct sRenderGroupFlags flags);   // [inferred, inlining evidence only] both expanded in 0x004dd460
+    void DrawPasses(struct cRenderGroup &group, struct cPrimitiveBuffer *primitives);
     void PrepareDefaultTexture(); // 0x004e1fa0 [inferred], reset two-stage modulation
     // [inferred] 0x004dfec0, float RGBA input cached as D3DRS_AMBIENT.
     void SetAmbientColour(const float *rgba);

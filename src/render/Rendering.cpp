@@ -2074,7 +2074,9 @@ inline void sRenderQuad::SetDepth(float z)
 
 // cPS2Renderer::EraseBackSurface(unsigned int)  (0x004dc9b0, slot 8; PS2 0x00227470, PS2 Renderer Setup.cpp, empty there).
 // Bit 0 = colour, 1 = depth, 2 = stencil. Bit 3 clears by drawing a black quad over the whole target instead of calling Clear.
-// The retail code never releases the surface that GetRenderTarget returns. PackColour: [inferred, inlining evidence only], see RenderQuad.h.
+// The retail code never releases the surface that GetRenderTarget returns.
+// PackColour [inferred name]: retail converts blue, green, red, alpha, the order in which VC6 evaluates the arguments of a
+// call (a, r, g, b). Written as one expression the order is the other way round.
 static inline DWord PackColour(int a, int r, int g, int b)
 {
     return ((((a << 8) | r) << 8 | g) << 8) | b;
@@ -2589,16 +2591,10 @@ inline void cPS2Renderer::SetBuffers(cPS2VertexBuffer *vertices, cPrimitiveBuffe
     GetDevice()->SetIndices((IDirect3DIndexBuffer8 *)primitives->GetHardwareBuffer(), stream.firstVertex);
 }
 
-// cPS2Renderer::ProcessAndRenderGeometry(cRenderGroup&)  (0x004dd460, slot 19; PS2 0x002040b0, where the set-up is a
-// vector-unit upload). Set the render states the group's flags ask for, draw every pass of its texture set-up, then once
-// more as a wireframe in the material's light colour if flag 1 is set, and put the states back.
-// OPEN: retail calls SetRenderState for the first eight states and expands it for most later ones, so the flag block and
-// probably the pass loop are inline helpers of their own there (journal geometry-pass-helpers).
-void cPS2Renderer::ProcessAndRenderGeometry(cRenderGroup &group)
+// [inferred names, inlining evidence only; owner ruling 23.12.2026] The two parts of ProcessAndRenderGeometry that retail
+// expands as functions of their own: the render states a group's flags ask for, and the passes of its texture set-up.
+inline void cPS2Renderer::SetGroupFlags(sRenderGroupFlags flags)
 {
-    cPS2VertexBuffer *vertices = (cPS2VertexBuffer *)group.GetVertexBuffer();
-    cPrimitiveBuffer *primitives = group.GetPrimitiveBuffer();
-    sRenderGroupFlags flags = group.m_flags;
     groupFlags = flags.m_all;
     if (flags.m_flag8)
         SetRenderState(D3DRS_CLIPPING, 0);
@@ -2618,18 +2614,32 @@ void cPS2Renderer::ProcessAndRenderGeometry(cRenderGroup &group)
             SetRenderState(D3DRS_COLORVERTEX, 1);
         }
     }
+}
+
+inline void cPS2Renderer::DrawPasses(cRenderGroup &group, cPrimitiveBuffer *primitives)
+{
+    if (group.GetMapTypes() & 8)
+        CreateBumpMapCoords(group);
+    sRenderSetup *setup = renderSetupCache.Lookup(group.GetMapTypes());
+    int numStages = setup->m_numStages;
+    for (int i = 0; i < numStages; i++) {
+        if (setup->m_stages[i].Apply(group.m_textureBlends) == 1)
+            GetDevice()->DrawIndexedPrimitive(gD3DPrimitiveTypes[primitives->GetType()], 0, group.GetNumVertices(), 0, group.GetNumPrimitives());
+    }
+}
+
+// cPS2Renderer::ProcessAndRenderGeometry(cRenderGroup&)  (0x004dd460, slot 19; PS2 0x002040b0, where the set-up is a
+// vector-unit upload). Set the render states the group's flags ask for, draw every pass of its texture set-up, then once
+// more as a wireframe in the material's light colour if flag 1 is set, and put the states back.
+void cPS2Renderer::ProcessAndRenderGeometry(cRenderGroup &group)
+{
+    cPS2VertexBuffer *vertices = (cPS2VertexBuffer *)group.GetVertexBuffer();
+    cPrimitiveBuffer *primitives = group.GetPrimitiveBuffer();
+    SetGroupFlags(group.m_flags);
     ApplyMaterial(group);
     SetBuffers(vertices, primitives);
-    if (!(group.GetFlags().m_flag2)) {
-        if (group.GetMapTypes() & 8)
-            CreateBumpMapCoords(group);
-        sRenderSetup *setup = renderSetupCache.Lookup(group.GetMapTypes());
-        int numStages = setup->m_numStages;
-        for (int i = 0; i < numStages; i++) {
-            if (setup->m_stages[i].Apply(group.m_textureBlends) == 1)
-                GetDevice()->DrawIndexedPrimitive(gD3DPrimitiveTypes[primitives->GetType()], 0, group.GetNumVertices(), 0, group.GetNumPrimitives());
-        }
-    }
+    if (!group.GetFlags().m_flag2)
+        DrawPasses(group, primitives);
     if (group.GetFlags().m_flag1) {
         cMaterial *material = GetMaterial((short)group.f4);
         sColour colour = material->props.m_lightColour;
@@ -2637,7 +2647,7 @@ void cPS2Renderer::ProcessAndRenderGeometry(cRenderGroup &group)
         packed.r = FloatToInt(colour.r * 255.0f);
         packed.g = FloatToInt(colour.g * 255.0f);
         packed.b = FloatToInt(colour.b * 255.0f);
-        packed.a = FloatToInt((1.0f - material->props.m_unknown44) * 255.0f);
+        packed.a = FloatToInt((1.0f - material->GetTransparency()) * 255.0f);
         SetMaterialColourOverride(*(int *)&packed);
         SetRenderState(D3DRS_FILLMODE, D3DFILL_WIREFRAME);
         ApplyMaterial(group);

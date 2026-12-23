@@ -27,10 +27,10 @@ Byte-identical: **83.6 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,033 (83.6 %) | 704,547 (66.7 %) |
-| Reimplemented, accepted near-match | 80 | 62,133 |
-| Written, not yet byte-identical | 137 | 163,776 |
-| Not yet written | 965 | 126,170 |
+| Byte-identical with the original | 6,035 (83.6 %) | 704,998 (66.7 %) |
+| Reimplemented, accepted near-match | 81 | 63,258 |
+| Written, not yet byte-identical | 135 | 162,249 |
+| Not yet written | 964 | 126,121 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -147,7 +147,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/firework/FireWorks.cpp` | 30/31 | 57.0 % |
 | `src/flare/cFlare.cpp` | 12/12 | 100.0 % |
 | `src/font/Font.cpp` | 6/6 | 100.0 % |
-| `src/fonts/Fonts.cpp` | 6/7 | 21.8 % |
+| `src/fonts/Fonts.cpp` | 7/8 | 23.2 % |
 | `src/force/BaseForceObjects.cpp` | 11/11 | 100.0 % |
 | `src/force/ForceObjects.cpp` | 11/12 | 38.2 % |
 | `src/force/MaterialPoint.cpp` | 9/10 | 79.4 % |
@@ -303,7 +303,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/thruster/ThrusterMobile.cpp` | 12/12 | 100.0 % |
 | `src/timerbars/TimerBars.cpp` | 5/5 | 100.0 % |
 | `src/timing/MultimediaTimer.cpp` | 14/14 | 100.0 % |
-| `src/timing/Timing.cpp` | 13/14 | 51.0 % |
+| `src/timing/Timing.cpp` | 14/14 | 100.0 % |
 | `src/trigger/ScriptTrigger.cpp` | 21/21 | 100.0 % |
 | `src/trigger/ScriptTriggerManager.cpp` | 16/16 | 100.0 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 17/17 | 100.0 % |

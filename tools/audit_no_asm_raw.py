@@ -78,11 +78,14 @@ APPROVED_ASM = {
     'include/FMemclear.h': '17.12.2026 user OK: LR2.MAP fmemclear__FPvi multidef header inline (jecxz-guarded rep stosd/stosb, zero fill)',
 }
 
-# USER-APPROVED asm inside NAMED FUNCTIONS of a normal source file: {file: (text the block must contain, functions)}.
+# USER-APPROVED asm inside NAMED FUNCTIONS of a normal source file: {file: (text the block must contain, functions)},
+# with further (text, functions) pairs behind the first if the file has more than one ruling.
 # Only an __asm block with that text, in one of those functions, is skipped; everything else in the file is judged.
 APPROVED_ASM_FUNCS = {
     # 22.12.2026 user OK ("do it, asm helper?"): the x86 cycle counter has no C++ form in VC6 (rdtsc-asm-timer)
-    'src/timing/Timing.cpp': ('rdtsc', ('ReadTSC', 'cMDTimer::StartTiming', 'cMDTimer::StopTiming')),
+    # 23.12.2026 user OK ("1. yes"): the float loop that the constructor times (timer-ctor-asm-loop)
+    'src/timing/Timing.cpp': ('rdtsc', ('ReadTSC', 'cMDTimer::StartTiming', 'cMDTimer::StopTiming'),
+                              'fmul', ('cMDTimer::cMDTimer',)),
     # 22.12.2026 user OK (journal wave15-offers): the 16-dword matrix copy of PC 0x004de110 (commit-world-matrix-asm)
     'src/render/Rendering.cpp': ('movsd', ('cPS2Renderer::CommitWorldMatrix',)),
 }
@@ -90,9 +93,10 @@ APPROVED_ASM_FUNCS = {
 
 def blank_approved(rel, text):
     """`text` of file `rel` with its approved __asm blocks blanked; length and line numbers stay the same."""
-    need, names = APPROVED_ASM_FUNCS.get(rel.replace('\\', '/'), (None, ()))
-    for name in names:
-        for m in re.finditer(r'^\w[^\n;{}()]*?(?<![\w:])' + re.escape(name) + r'\s*\([^;{}]*\)\s*\{', text, re.M):
+    entry = APPROVED_ASM_FUNCS.get(rel.replace('\\', '/'), ())
+    for need, name in [(n, f) for n, names in zip(entry[::2], entry[1::2]) for f in names]:
+        # a constructor has no return type in front of its name
+        for m in re.finditer(r'^(?:\w[^\n;{}()]*?(?<![\w:]))?' + re.escape(name) + r'\s*\([^;{}]*\)\s*\{', text, re.M):
             depth, end = 1, m.end()
             while end < len(text) and depth:
                 depth += {'{': 1, '}': -1}.get(text[end], 0)
