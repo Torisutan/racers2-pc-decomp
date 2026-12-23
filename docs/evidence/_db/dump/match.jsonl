@@ -2199,6 +2199,7 @@
 [4356464, "src/secondaries/Secondaries.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:32:36", "raw cleanup 27.11.2026"]
 [4356528, "src/secondaries/Secondaries.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/secondaries/Secondaries.cpp:877 cSecondaryManager::Begin", "2026-11-27T09:05:49", null]
 [4356528, "src/secondaries/Secondaries.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:32:35", "raw cleanup 27.11.2026"]
+[4356608, "src/secondaries/Secondaries.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-23T01:31:26", null]
 [4357520, "src/secondaries/Secondaries.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/secondaries/Secondaries.cpp:669 cSecondaryManager::StartMenu", "2026-11-27T09:05:49", null]
 [4357520, "src/secondaries/Secondaries.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-11-27T09:32:33", "raw cleanup 27.11.2026"]
 [4357616, "src/secondaries/Secondaries.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/secondaries/Secondaries.cpp:858 cSecondaryManager::RestartMenu", "2026-11-27T09:05:49", null]

@@ -27,10 +27,10 @@ Byte-identical: **83.4 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,018 (83.4 %) | 695,830 (65.9 %) |
+| Byte-identical with the original | 6,019 (83.4 %) | 696,702 (65.9 %) |
 | Reimplemented, accepted near-match | 78 | 59,531 |
 | Written, not yet byte-identical | 126 | 146,076 |
-| Not yet written | 993 | 155,189 |
+| Not yet written | 992 | 154,317 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -257,7 +257,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/screenfades/ScreenFades.cpp` | 7/7 | 100.0 % |
 | `src/screenprint/ScreenPrint.cpp` | 10/10 | 100.0 % |
 | `src/sea/Sea.cpp` | 13/15 | 37.0 % |
-| `src/secondaries/Secondaries.cpp` | 70/76 | 58.5 % |
+| `src/secondaries/Secondaries.cpp` | 71/77 | 60.8 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 11/11 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 8/8 | 100.0 % |
 | `src/selectcar/SelectCar.cpp` | 42/42 | 100.0 % |

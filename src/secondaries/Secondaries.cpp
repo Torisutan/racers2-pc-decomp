@@ -1758,6 +1758,138 @@ void cSecondaryManager::StartFrontEnd(int world)
     GetLoopTimeController().ResetTimer(0);
 }
 
+#include "PlayMovie.h"   // cVideoInterface
+// cSecondaryManager::UpdateObject(float)  (OG 0x00427a00, 0x368 bytes; PS2 0x002a1f70, slot 6) -- read the controls and run
+// whichever part of the front end is up: the start, the CD check, the menus, loading and saving, the character builder, the
+// car builder or a video. Returns 0 when there is nothing to do.
+int cSecondaryManager::UpdateObject(float dt)
+{
+    if (m_state == 9)
+        return 0;
+
+    int active = 1;
+    m_controls->ReadSecondaryControllerData(-1);
+    m_mouse->Update(m_controls->m_ctrl3Raw);
+    if (m_controls->AnyControllerActivity())
+        gTheGameManager.m_demoMgr->ResetTimer();
+
+    switch (m_state) {
+    case 0:
+        if (m_videoToPlay.name[0] != 0) {
+            m_state = 8;
+        } else {
+            StartFrontEnd(-1);
+            if (gTheGameManager.m_networkControl->m_netMode != 3) {
+                RestartMenu();
+            } else {
+                int menu = 1;
+                if (m_pendingMenu == 0) {
+                    if (!cApplication::GetApp()->IsNTSCBuild()) {
+                        int language;
+                        if (!gTheGameManager.RegistryLanguage(0, &language))
+                            menu = 0xb;
+                    }
+                    m_pendingMenu = 1;
+                }
+                StartMenu(menu);
+                if (menu == 0x2c)
+                    CheckMemCardSpace();
+            }
+        }
+        break;
+    case 1:
+        if (DoCDCheck(1)) {
+            gTheGameManager.PlayBootVideos();
+            DestroyStuffNeededForCDCheck();
+            m_state = 9;
+            Begin();
+        }
+        break;
+    case 2:
+        UpdateMenu(0, dt);
+        break;
+    case 3:
+    case 4:
+    case 5:
+        UpdateLoadSave(dt);
+        break;
+    case 6: {
+        int result = m_charBuilder->Update(dt, m_controls);
+        if (result != 0) {
+            m_charBuilder->End();
+            if (gpRaceData->m_storyActive != 0) {
+                if (result == -1)
+                    RestartMenu();
+                else
+                    StartCarBuilder(gTheGameManager.m_menuMgr->GetActivePlayer(), gpRaceData->m_world);
+            } else {
+                RestartMenu();
+            }
+        }
+        break;
+    }
+    case 7: {
+        int result = m_carBuilder->Update(dt, m_controls);
+        if (result == 1) {
+            m_carBuilder->End();
+            if (gpRaceData->m_storyActive != 0) {
+                cMenuManager *menuMgr = gTheGameManager.m_menuMgr;
+                if (gpRaceData->m_mode == 1 && menuMgr->GetActivePlayer() == 0) {
+                    if (gpRaceData->m_world == 0) {
+                        menuMgr->SetNextActivePlayers(2);
+                        StartMenu(0x1f);
+                    } else {
+                        StartCarBuilder(1, gpRaceData->m_world);
+                    }
+                } else {
+                    gTheGameManager.m_storyMgr->NotifySecondariesHaveFinished();
+                    menuMgr->ClearMenuStack();
+                    FinishFrontEnd(1);
+                    m_state = 9;
+                }
+            } else {
+                RestartMenu();
+            }
+        } else if (result == 2) {
+            m_carBuilder->End();
+            if (gpRaceData->m_storyActive != 0)
+                StartCharacterBuilder(gTheGameManager.m_menuMgr->GetActivePlayer());
+            else
+                RestartMenu();
+        }
+        break;
+    }
+    case 8: {
+        cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
+        if (!sound->IsSuspended())
+            sound->Suspend();
+        cVideoInterface::GetVideoPlayer()->PlayVideo(m_videoToPlay, 1);
+        sound->Restore();
+        GetLoopTimeController().ResetTimer(0);
+        if (gpRaceData->m_storyActive != 0) {
+            m_videoToPlay.name[0] = 0;
+            int world = gpRaceData->m_world;
+            if (gTheGameManager.m_storyMgr->m_current.GetCarCreationData(0, world)->m_lead == 0) {
+                StartFrontEnd(gpRaceData->m_world);
+                StartCarBuilder(0, gpRaceData->m_world);
+            } else {
+                gTheGameManager.m_storyMgr->NotifySecondariesHaveFinished();
+                m_state = 9;
+            }
+        }
+        break;
+    }
+    case 9:
+        active = 0;
+        break;
+    default:
+        active = 0;
+        break;
+    }
+    m_background->Update(dt);
+    return active;
+}
+
 // cSecondaryManager::UpdateMenu(sEdgeControlData *, float)  (OG 0x00427eb0, 0x382 bytes; PS2 0x002a25e0) -- update the
 // menus and do what the chosen item asks for: start or restart the race, open a builder, leave the game.
 void cSecondaryManager::UpdateMenu(sEdgeControlData *control, float dt)

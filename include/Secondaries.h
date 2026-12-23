@@ -54,7 +54,7 @@ struct cSecondaryManager : cObject {
     // Virtual overrides (vtable 0x005304e0 = PS2 0x0039c7f0, 21 slots; discovery Secondaries.md "Class model").
     // ReInitialisable / GetObjectSize are LR2.MAP (func,multidef) = header inlines.
     virtual int  ReInitialisable() { return 0; }      // slot 5  (ICF stub 0x00403910; PS2 0x2a7a80)
-    int  UpdateObject(float dt);                      // slot 6  0x00427a00 (PS2 0x2a1f70) [declared-only]
+    int  UpdateObject(float dt);                      // slot 6  0x00427a00 (PS2 0x2a1f70)
     void ShutDownObject();                            // slot 7  0x00427480 (PS2 0x2a16d0) [declared-only]
     virtual int  GetObjectSize() { return 0x4f8; }    // slot 20 0x00427060 (PS2 0x2a7a90) -- the first new slot
     // 0x00427910 (0x51) and 0x00427970 (0x36), both zero-arg, both attested only in LR2.MAP's
