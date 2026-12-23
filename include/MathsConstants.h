@@ -10,4 +10,8 @@
 // global at 0x006e4e7c (scPartitioner.cpp), and sharing its name bound all 31 copies to it in reloc_target_check.
 const float TWO_PI = PI + PI;
 
+// Exchange two floats through their bits: the three xors in 0x004f8470 and in each axis of 0x0050ad60. A macro of three statements: as an
+// inline function or as one expression RayTriangleIntersect 0x004f8470 gets too small an inline budget [inferred, inlining evidence only].
+#define SwapFloats(a, b) { *(int *)&(a) ^= *(int *)&(b); *(int *)&(b) ^= *(int *)&(a); *(int *)&(a) ^= *(int *)&(b); }
+
 #endif

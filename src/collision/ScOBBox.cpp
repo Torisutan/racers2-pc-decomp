@@ -160,8 +160,7 @@ static inline int IsNegative(float f)
 
 // scOBox::Intersect(scSphere&, int)  (OG 0x00505630, 0x481; PS2 0x0034e6a0) -- the contact of a sphere with the box.
 // With `reversed` the hit point moves to the other surface and the normal turns round.
-// OPEN (367 of 373 instructions, same control flow and calls): where two subtractions and the read of the distance's sign
-// stand to each other (0x005058e9, 0x00505923), and two loads of the radius at 0x005059da.
+// UNPROVEN, instruction order only: the brackets round `radius - depth` and `radius - length` leave no code but set VC6's scheduling (0x005058e9, 0x00505923, 0x005059da).
 int scOBox::Intersect(scSphere &sphere, int reversed)
 {
     const Vector *axes = m_axis;
@@ -225,15 +224,15 @@ int scOBox::Intersect(scSphere &sphere, int reversed)
         // Outside on two or three axes: from the centre to the nearest edge or corner.
         Vector nearest(0.0f, 0.0f, 0.0f);
         if (outside & 1) {
-            float step = IsNegative(distance[0]) ? radius - depth[0] : -(radius - depth[0]);
+            float step = IsNegative(distance[0]) ? (radius - depth[0]) : -(radius - depth[0]);
             nearest.AddScaled(step, axes[0]);
         }
         if (outside & 2) {
-            float step = IsNegative(distance[1]) ? radius - depth[1] : -(radius - depth[1]);
+            float step = IsNegative(distance[1]) ? (radius - depth[1]) : -(radius - depth[1]);
             nearest.AddScaled(step, axes[1]);
         }
         if (outside & 4) {
-            float step = IsNegative(distance[2]) ? radius - depth[2] : -(radius - depth[2]);
+            float step = IsNegative(distance[2]) ? (radius - depth[2]) : -(radius - depth[2]);
             nearest.AddScaled(step, axes[2]);
         }
         float lengthSquared = nearest.GetLengthSquared();
@@ -241,7 +240,7 @@ int scOBox::Intersect(scSphere &sphere, int reversed)
             return 0;
         float length = (float)sqrt(lengthSquared);
         nearest *= 1.0f / length;
-        contact.dist = radius - length;
+        contact.dist = (radius - length);
         contact.normal = nearest;
         contact.normalCopy = nearest;
         contact.hitPoint = sphere.centre;
@@ -522,7 +521,7 @@ int scOBox::Intersect(scOBox &box)
         box.FindMax(contact.normal, &high);
         Vector cross;
         cross.CrossProduct(contact.normal, B[boxAxis]);
-        float fraction = A[thisAxis].Dot(cross);
+        float fraction = A[thisAxis].DotProduct(cross);
         if (OBoxFAbs(fraction) < 1.0e-7f)
             return 0;
         contact.hitPoint = low;

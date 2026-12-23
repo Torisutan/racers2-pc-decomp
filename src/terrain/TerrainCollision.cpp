@@ -237,7 +237,7 @@ static inline float SupportFAbs(float value)
     return *(float *)&magnitude;
 }
 
-// PC 0x004c4200. Not matched (98.4 %): the copy of local into support is scheduled one instruction early.
+// PC 0x004c4200, PAL 0x00310530.
 // The support point is where the vertical line through pos meets the triangle's plane.
 int cTerrain2::GetSupportPoint(const Vector &pos, Vector &support, Vector &normal)
 {
@@ -276,8 +276,13 @@ int cTerrain2::GetSupportPoint(const Vector &pos, Vector &support, Vector &norma
         normal *= *m_physics->GetRotationMat();
         return 0;
     }
-    if (local.x - corners[0].x > 0.0001f
-        && (local.z - corners[0].z) / (local.x - corners[0].x) > (corners[3].z - corners[0].z) / (corners[3].x - corners[0].x))
+    // Which of the square's two triangles pos lies in. PS2 keeps the answer in a variable, too, and tests it afterwards.
+    float dx = local.x - corners[0].x;
+    float dz = local.z - corners[0].z;
+    int lower = 1;
+    if (dx > 0.0001f && dz / dx > (corners[3].z - corners[0].z) / (corners[3].x - corners[0].x))
+        lower = 0;
+    if (!lower)
         corners[2] = corners[3];
     else
         corners[1] = corners[3];
@@ -288,10 +293,13 @@ int cTerrain2::GetSupportPoint(const Vector &pos, Vector &support, Vector &norma
     Vector plane;
     plane.CrossProduct(a, b);
     Vector up(0.0f, 1.0f, 0.0f);
-    if (SupportFAbs(up.DotProduct(plane)) < 0.00001f)
+    // PS2 works out both of these before the test.
+    float distance = corners[0].DotProduct(plane);
+    float slope = plane.DotProduct(up);
+    if (SupportFAbs(slope) < 0.00001f)
         return 0;
     support = local;
-    support.AddScaled((plane.Dot(corners[0]) - local.Dot(plane)) / up.Dot(plane), up);
+    support.AddScaled((distance - local.DotProduct(plane)) / slope, up);
     plane.Normalise();
     normal = plane;
     support *= *m_physics->GetRotationMat();

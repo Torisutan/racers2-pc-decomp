@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **86.2 %** of game code bytes `##########################....`  
-Byte-identical: **97.5 %** of game functions `#############################.`
+Byte-identical: **86.6 %** of game code bytes `##########################....`  
+Byte-identical: **97.6 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,301 (97.5 %) | 867,370 (86.2 %) |
-| Reimplemented, accepted near-match | 35 | 35,707 |
-| Written, not yet byte-identical | 61 | 71,922 |
-| Not yet written | 64 | 31,698 |
+| Byte-identical with the original | 6,305 (97.6 %) | 872,015 (86.6 %) |
+| Reimplemented, accepted near-match | 34 | 34,348 |
+| Written, not yet byte-identical | 59 | 69,789 |
+| Not yet written | 63 | 30,545 |
 | **Game code total** | **6,461** | **1,006,697** |
 
 Excluded from the totals: 107 blocks of statically linked library code (169,430 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -106,7 +106,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/collision/ScInterface.cpp` | 14/14 | 100.0 % |
 | `src/collision/ScInterfaceImplementation.cpp` | 17/17 | 100.0 % |
 | `src/collision/ScMesh.cpp` | 11/11 | 100.0 % |
-| `src/collision/ScOBBox.cpp` | 14/16 | 50.1 % |
+| `src/collision/ScOBBox.cpp` | 15/17 | 57.3 % |
 | `src/collision/ScPhysics.cpp` | 3/3 | 100.0 % |
 | `src/collision/ScShape.cpp` | 11/13 | 52.5 % |
 | `src/collision/ScShell.cpp` | 14/17 | 50.0 % |
@@ -246,7 +246,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/racer/LegoRacer.cpp` | 50/52 | 63.6 % |
 | `src/rain/Rain.cpp` | 17/20 | 71.8 % |
 | `src/random/Random.cpp` | 6/6 | 100.0 % |
-| `src/raytracing/Raytracing.cpp` | 7/8 | 54.7 % |
+| `src/raytracing/Raytracing.cpp` | 8/8 | 100.0 % |
 | `src/render/AVIVideoFile.cpp` | 4/4 | 100.0 % |
 | `src/render/DeviceMaterial.cpp` | 3/3 | 100.0 % |
 | `src/render/OverlayRenderer.cpp` | 3/3 | 100.0 % |
@@ -268,7 +268,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/selectcar/SelectCar.cpp` | 42/42 | 100.0 % |
 | `src/selectracer/SelectRacer.cpp` | 48/48 | 100.0 % |
 | `src/shadows/Shadows.cpp` | 9/11 | 29.1 % |
-| `src/shootingstars/ShootingStars.cpp` | 11/12 | 51.7 % |
+| `src/shootingstars/ShootingStars.cpp` | 12/12 | 100.0 % |
 | `src/skeleton/Bone.cpp` | 4/4 | 100.0 % |
 | `src/skeleton/Skeleton.cpp` | 23/23 | 100.0 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 23/24 | 69.8 % |
@@ -320,7 +320,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/viz/VisualizationObjectsInternal.cpp` | 39/39 | 100.0 % |
 | `src/water/Water.cpp` | 18/18 | 100.0 % |
 | `src/watercourse/WaterCourses.cpp` | 15/17 | 59.2 % |
-| `src/waterfalls/Waterfalls.cpp` | 28/30 | 69.2 % |
+| `src/waterfalls/Waterfalls.cpp` | 29/30 | 79.7 % |
 | `src/waveforms/Waveforms.cpp` | 16/16 | 100.0 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 48/48 | 100.0 % |

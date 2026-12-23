@@ -12,49 +12,39 @@ inline float Absolute(float value)
     return *(float *)&bits;
 }
 
-// Exchange two floats through their bits. Name [inferred]; retail has the three xors in 0x004f8470 and in 0x0050ad60.
-// One expression: at this size VC6 expands it even where the inline budget is spent, as retail does.
-inline void SwapFloats(float &a, float &b)
-{
-    *(int *)&a ^= *(int *)&b ^= *(int *)&a ^= *(int *)&b;
-}
-
 // PC 0x004f8470, PS2 0x002fee30 -- ray (pos, t * dir) against triangle (a, b, c). The plane's distance has to lie between
 // those of the ray's two ends, then the start of the ray between two corners for each edge, seen along the ray.
-// NOT matched yet (92.0 %): same calls and inline expansions as retail; the factor order in the first cross product and the
-// x87 order of some dot products differ. Which dot product text the first three calls use rests on the inline cost only.
+// The first three products are DotProduct: the brackets round its sum end VC6's first scheduling window before &dir is loaded
+// (0x004f854e) and give the order of the products in the first axis' c.Dot(cross) at 0x004f8629.
 int RayTriangleIntersect(const Vector &pos, const Vector &dir, const Vector &a, const Vector &b, const Vector &c,
                          float &t, Vector &normal, Vector &hit)
 {
     Vector ab = b;
-    ab.x -= a.x;
-    ab.y -= a.y;
-    ab.z -= a.z;
+    ab -= a;
     Vector bc = c;
-    bc.x -= b.x;
-    bc.y -= b.y;
-    bc.z -= b.z;
+    bc -= b;
     normal.CrossProduct(ab, bc);
     float low = pos.DotProduct(normal);
     float high = dir.DotProduct(normal) * t + low;
-    float plane = a.DotProduct(normal);
+    float value = a.DotProduct(normal);
+    float plane = value;
     if (low > high)
-        SwapFloats(low, high);
-    if (plane >= low && plane <= high) {
+        SwapFloats(low, high)
+    if (value >= low && value <= high) {
         Vector cross;
         cross.CrossProduct(dir, ab);
-        float value = pos.Dot(cross);
+        value = pos.Dot(cross);
         low = a.Dot(cross);
         high = c.Dot(cross);
         if (low > high)
-            SwapFloats(low, high);
+            SwapFloats(low, high)
         if (value >= low && value <= high) {
             cross.CrossProduct(dir, bc);
             value = pos.Dot(cross);
             low = b.Dot(cross);
             high = a.Dot(cross);
             if (low > high)
-                SwapFloats(low, high);
+                SwapFloats(low, high)
             if (value >= low && value <= high) {
                 Vector ca = a;
                 ca.x -= c.x;
@@ -65,7 +55,7 @@ int RayTriangleIntersect(const Vector &pos, const Vector &dir, const Vector &a, 
                 low = c.Dot(cross);
                 high = b.Dot(cross);
                 if (low > high)
-                    SwapFloats(low, high);
+                    SwapFloats(low, high)
                 if (value >= low && value <= high) {
                     float distance = plane - pos.Dot(normal);
                     float slope = dir.Dot(normal);

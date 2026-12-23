@@ -282,11 +282,12 @@ static inline float NonCriticalRand(cRandomWrapper *random)
     return random->a1.rand();
 }
 
-// [inferred] 0 up to `scale`: cSteamPoint::UpdateObject 0x004d0480 stores the scale between GetRandomWrapper and rand; CreateWaterDrops
-// 0x004cf900 uses it for the spread.
-static inline float NonCriticalRand(cRandomWrapper *random, float scale)
+// [inferred] 0 up to `scale`: cSteamPoint::UpdateObject 0x004d0480 loads the scale after GetRandomWrapper, so the
+// stream is the last argument; CreateWaterDrops 0x004cf900 uses it for the spread.
+static inline float NonCriticalRand(float scale, cRandomWrapper *random)
 {
-    return scale * random->a1.rand();
+    float value = scale * random->a1.rand();
+    return value;
 }
 
 // cWaterFall::CreateWaterSplashes()  (OG 0x004cf2b0, 0x486; PS2 0x00326ca0) -- fill the free slots of both splash banks,
@@ -373,9 +374,9 @@ void cWaterFall::CreateWaterDrops()
                 pos *= along;
                 pos += edges[edge].m_pos;
                 Vector vel;
-                float spread = NonCriticalRand(cRandomWrapper::GetRandomWrapper(), 0.05f);
+                float spread = NonCriticalRand(0.05f, cRandomWrapper::GetRandomWrapper());
                 vel.x = (edges[edge].m_normal.x * 0.15f) + (spread - 0.025f);
-                vel.y = NonCriticalRand(cRandomWrapper::GetRandomWrapper(), 0.25f) + 0.2f;
+                vel.y = NonCriticalRand(0.25f, cRandomWrapper::GetRandomWrapper()) + 0.2f;
                 spread = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.05f);
                 vel.z = (edges[edge].m_normal.z * 0.15f) + (spread - 0.025f);
                 vel *= speed;
@@ -395,8 +396,6 @@ void cWaterFall::CreateWaterDrops()
 // cSteamPoint::UpdateObject(float)  (OG 0x004d0480, 0x410; PS2 UpdateObject__11cSteamPointFf 0x00328aa0, slot 6) -- start a
 // new puff in every free slot, at a random place in the disc round the emitter, and age the others: fade in, hold, fade
 // out, grow, turn and rise. A puff that starts further out ages faster.
-// OPEN (98.6%): two scheduling spots. The distance store sits two instructions later than in retail, and the last
-// statement adds the height before the turn is masked. About 440 spellings tried.
 int cSteamPoint::UpdateObject(float dt)
 {
     int moving;
@@ -415,26 +414,24 @@ int cSteamPoint::UpdateObject(float dt)
             if (*slot != 0) {
                 cParticle *p = *slot;
                 Vector pos = m_init.m_pos;
-                cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-                float angle = NonCriticalRand(random, PI + PI);
-                random = cRandomWrapper::GetRandomWrapper();
-                float distance = NonCriticalRand(random, m_init.m_size);
+                float angle = NonCriticalRand(PI + PI, cRandomWrapper::GetRandomWrapper());
+                float distance = NonCriticalRand(m_init.m_size, cRandomWrapper::GetRandomWrapper());
                 p->m_tex = cTextureRect(m_texture, cTextureUV(0.0f, 0.0f), cTextureUV(1.0f, 1.0f));
-                pos.x += (float)sin(angle) * distance;
-                pos.z += (float)cos(angle) * distance;
+                pos.x += sinf(angle) * distance;
+                pos.z += cosf(angle) * distance;
                 p->m_pos = pos;
                 p->m_vel = m_emitVel;
                 p->SetTint(0);
                 float rate = 1000.0f / cAtomPhysics::PhysicsDeltaMS * 0.001f;
-                random = cRandomWrapper::GetRandomWrapper();
+                cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
                 float extra = random->GetNonCriticalRandFloat(rate);
                 p->m_f4c = 0.0f;
                 p->m_fade = extra * 0.25f + rate;
                 random = cRandomWrapper::GetRandomWrapper();
                 p->m_f54 = random->GetNonCriticalRandFloat(m_riseSpeed * 0.5f) + m_riseSpeed * 0.75f;
-                distance = distance / m_init.m_size * 0.5f;
-                distance += 0.5f;
-                p->m_fade *= distance;
+                float speed = distance / m_init.m_size * 0.5f;
+                speed += 0.5f;
+                p->m_fade *= speed;
             }
         }
         cParticle *p = *slot;
@@ -466,7 +463,8 @@ int cSteamPoint::UpdateObject(float dt)
                 p->m_tint = colour;
                 p->SetSize(size, size);
                 p->m_f40 = FloatToInt(256.0f / (PI + PI) * (p->m_f4c * m_init.m_f70)) & 0xff;
-                p->m_pos.y += p->m_f54;
+                Vector &pos = p->m_pos;   // [inferred] the reference rests on instruction order only
+                pos.y += p->m_f54;
             } else {
                 gParticleManager.FreeParticle(p);
                 *slot = 0;

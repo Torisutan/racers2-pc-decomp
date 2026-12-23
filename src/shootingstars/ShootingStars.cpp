@@ -184,6 +184,14 @@ void cShootingStars::InitialiseObject()
 // How far a star's height falls with the square of its distance [inferred].
 const float StarDrop = -1.0f / 122880.0f;   // 0x005330d8
 
+// [inferred] 0 up to `scale` through cRandqfloat::rand, the same helper as in Clouds.cpp: retail stores the
+// scale after GetRandomWrapper (0x004799f7), so the stream is the last argument.
+static inline float NonCriticalRand(float scale, cRandomWrapper *random)
+{
+    float value = scale * random->a1.rand();
+    return value;
+}
+
 // cShootingStars::UpdateObject(float)  (OG 0x00479540, 0x54f; PS2 0x0036d060) -- move every live star on, lay its trail
 // as a strip of four vertices bent down with the distance, and now and then send a free star off.
 int cShootingStars::UpdateObject(float dt)
@@ -278,13 +286,10 @@ int cShootingStars::UpdateObject(float dt)
     vertices->SetDirectAccess(0);
 
     if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() > spawnThreshold && freeStar != 0) {
-        float perFrame = 1.0f / cAtomPhysics::PhysicsFPS * 1536.0f;
-        float speed = perFrame * 4.0f;
+        float speed = (1.0f / cAtomPhysics::PhysicsFPS * 1536.0f) * 4.0f;
         freeStar->age = 0.0f;
         freeStar->speed = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(speed * 0.75f, speed);
-        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-        float circle = PI + PI;
-        float angle = random->a1.rand() * circle;
+        float angle = NonCriticalRand(PI + PI, gRandom());
         float distance = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(1536.0f) + 3072.0f;
         freeStar->start.x = (float)sin(angle) * distance;
         freeStar->start.z = (float)cos(angle) * distance;

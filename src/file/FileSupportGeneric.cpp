@@ -131,6 +131,13 @@ int cFileCat::FileExists(const char *name)
     return 0;
 }
 
+// cFile::IsCatFile  (LR2.MAP, unused; retail and PS2 have it only inlined, in the four functions of cFileCat below)
+// Whether this file is a slice of the archive. field04 is -1 for a loose file.
+inline int cFile::IsCatFile()
+{
+    return field04 != -1;
+}
+
 // cFileCat::ReadData  (OG FUN_004a2ba0, 0x004a2ba0, 0x79 bytes)
 // Read `size` bytes into `buf` at the file's current position. A loose file reads directly; an
 // archive slice reads from the shared embedded archive file (cFileCat+0x2c), seeking it first when
@@ -139,7 +146,7 @@ int cFileCat::FileExists(const char *name)
 int cFileCat::ReadData(cFile *f, void *buf, int size, int count)
 {
     int offset = f->field08 + f->field0c;
-    if (f->field04 == -1)
+    if (!f->IsCatFile())
         return f->InternalRead(buf, size, offset, count);
     if (offset != field44 && m_archive.isArchive == 0)
         m_archive.Seek(offset);
@@ -154,7 +161,7 @@ int cFileCat::ReadData(cFile *f, void *buf, int size, int count)
 // `this` (the catalog) is unused. __thiscall.
 void cFileCat::CloseFile(cFile *f)
 {
-    if (f->field04 == -1)
+    if (!f->IsCatFile())
         f->InternalCloseFile();
 }
 
@@ -162,10 +169,9 @@ void cFileCat::CloseFile(cFile *f)
 // An archive slice carries its size in field04; a loose file (field04 == -1) queries the handle.
 int cFileCat::GetFileSize(cFile *f)
 {
-    int size = f->field04;
-    if (size == -1)
-        size = f->InternalSize();
-    return size;
+    if (f->IsCatFile())
+        return f->field04;
+    return f->InternalSize();
 }
 
 // cFile::cFile  (OG FUN_004a21b0, 0x004a21b0, 0x35 bytes)
@@ -231,7 +237,7 @@ int cFile::SeekCurrent(int offset)
 // tail and the two loads of the position sum come out in other registers.
 int cFileCat::SeekCurrent(cFile *f, int offset)
 {
-    if (f->field04 == -1)
+    if (!f->IsCatFile())
         return f->InternalSeekCurrent(offset);
     int pos = f->field0c + offset + f->field08;
     if (pos != field44 && m_archive.isArchive == 0)
