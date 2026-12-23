@@ -12151,6 +12151,7 @@
 [5104352, "src/render/Rendering.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T02:27:46", null]
 [5104736, "src/render/Rendering.cpp", "sp5", "/nologo /c /O2 /Oy- /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-23T09:49:30", null]
 [5106064, "src/render/Rendering.cpp", "sp5", null, null, 78.0, 90.0, "REQUEUE", "match_function_2", "2026-12-23T10:32:11", "GetBlend call/expand/call pattern; 98.5 lead needs single-use helpers without evidence"]
+[5106064, "src/render/Rendering.cpp", "sp5", null, null, 78.0, 81.3, "REQUEUE", "match_function_2", "2026-12-23T10:39:30", "CORRECTION: control flow measured 81.3; the earlier record's 90 was not measured. GetBlend call/expand/call pattern, see journal bumpcoords-getblend-budget"]
 [5107232, "src/render/Rendering.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/render/Rendering.cpp:637 cRenderer::SetState34Guarded", "2026-11-27T09:05:49", null]
 [5107232, "src/render/Rendering.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T13:28:36", null]
 [5107344, "src/render/Rendering.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/render/Rendering.cpp:625 cRenderer::ResetTexFilters", "2026-11-27T09:05:49", null]
