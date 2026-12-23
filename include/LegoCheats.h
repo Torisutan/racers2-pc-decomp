@@ -25,6 +25,9 @@ struct sCheatCodeRec {
 struct cSecondaryControls;   // SecondaryControls.h — the multi-controller aggregator Update() polls
 
 struct cLegoCheatDetector {
+    static const float m_TotalTimeLimit;       // 0x005301b8  seconds; these three: LR2.MAP, unused
+    static const float m_PressTimeLimit;       // 0x005301bc
+    static const float m_QuickPressTimeLimit;  // 0x005301c0
     sCheatButtonRec ring[0x14];   // +0x00..+0xef  (20-entry circular button-press history)
     int             head;         // +0xf0  oldest-valid index (-1 = empty)
     int             tail;         // +0xf4  write cursor

@@ -54,6 +54,10 @@ typedef char _chk_sInitLegoCar_inertia[((unsigned)&((sInitLegoCar *)0)->mobilePh
 typedef char _chk_sInitLegoCar_racer[((unsigned)&((sInitLegoCar *)0)->m_racer == 0x104) ? 1 : -1];
 
 struct cLegoCar : cCar {
+    static const float m_CloseCamDist;              // 0x00531590  these four: LR2.MAP, unused
+    static const float m_TurboCamDist;              // 0x00531594
+    static const float m_cMaxPitHumVol;             // 0x0053159c
+    static const float m_MinCollisionVelThreshold;  // 0x005315a0
     // TABLE A APPLIED 2026-10-17 (spine-apply-legocar-csea-lay3) from
     // docs/evidence/_audit/layout-legocar-csea-lay3-2026-10-17.md. Extent is PROVEN, not assumed:
     // GetObjectSize 0x00440950 is `mov eax,0x2d0; ret` (row DONE, pc_size 0x6), so sizeof(cLegoCar) must

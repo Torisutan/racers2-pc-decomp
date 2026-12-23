@@ -1144,6 +1144,14 @@ void cLegoMiniFig::ModeInitCarBuilder()
     cCollisionSystem::DisableCollisions(skeleton->m_collObj);
 }
 
+// Turn the head to another point near the front. Name [inferred, inlining evidence only].
+inline void cLegoMiniFig::LookSomewhereElse()
+{
+    Vector target(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.5f) - 0.25f,
+                  cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.3f) - 0.25f, 1.0f);
+    skeleton->SetHeadTarget(target);
+}
+
 // cLegoMiniFig::ModeInitBuilder()  (OG 0x0044fec0, 0x1a1; PS2 ModeInitBuilder__12cLegoMiniFigFv) -- enter
 // mode 3: idle anim in slot 0, figure at the origin, builder anim state reset, blink/look timers seeded
 // and a random head-look target. Statement order is the PS2 twin's (PositionFigHead inlined there).
@@ -1173,8 +1181,7 @@ void cLegoMiniFig::ModeInitBuilder()
     lookTimer = 0.0f;
     lookTime = 1.3f;
 
-    skeleton->SetHeadTarget(Vector(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.5f) - 0.25f,
-                                   cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.3f) - 0.25f, 1.0f));
+    LookSomewhereElse();
     cCollisionSystem::DisableCollisions(skeleton->m_collObj);
 }
 
@@ -1216,9 +1223,7 @@ void cLegoMiniFig::ModeBuilder(float dt)
     lookTimer += dt;
     if (lookTimer > lookTime) {
         lookTimer = 0.0f;
-        Vector target(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.5f) - 0.25f,
-                      cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.3f) - 0.25f, 1.0f);
-        skeleton->SetHeadTarget(target);
+        LookSomewhereElse();
         lookTime = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(1.5f) + 0.5f;
     }
     PositionFigHead();

@@ -54,13 +54,15 @@ extern "C" double sqrt(double x);   // CRT; MSVC /O2 folds this to a bare FSQRT,
 // axis projection between the two, so the pair forms a symmetric dead-zone. Address-named; nothing in
 // the tree or the oracle attests it. TODO name it when a second writer turns up.
 
-// The projection of a direction on an axis, z first as the OG sums it. [inferred] helper.
+// The projection of a direction on an axis. [inferred] helper; the PS2 twins expand it in Intersect(scOBox&) and add x, y, z.
+// The named products and the named sum are [inferred] from retail's operand order in FindMin and FindMax.
 static inline float Project(const Vector &dir, const Vector &axis)
 {
-    float r = dir.z * axis.z;
-    r += dir.y * axis.y;
-    r += dir.x * axis.x;
-    return r;
+    float dx = dir.x * axis.x;
+    float dy = dir.y * axis.y;
+    float dz = dir.z * axis.z;
+    float distance = dx + dy + dz;
+    return distance;
 }
 
 // scOBox::FindMin(const Vector&, Vector*) const  (OG 0x00505370, 0x15b; no PS2 body: LR2.MAP lists it as

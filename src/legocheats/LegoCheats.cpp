@@ -4,6 +4,10 @@
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
 
+const float cLegoCheatDetector::m_TotalTimeLimit = 10.0f;      // 0x005301b8
+const float cLegoCheatDetector::m_PressTimeLimit = 2.0f;       // 0x005301bc
+const float cLegoCheatDetector::m_QuickPressTimeLimit = 0.3f;  // 0x005301c0
+
 // cLegoCheatDetector::StoreButtonPress(int button, int player)  (OG 0x00417700, 0x86; PS2
 // StoreButtonPress__18cLegoCheatDetectorFii) -- advance the circular button-press history and record the press.
 // If the buffer is empty (head==-1) reset head/tail to 0; otherwise bump tail (wrapping at 0x14), push head
@@ -110,9 +114,9 @@ void cLegoCheatDetector::CheckForCheatsActivated()
                 if (press.button != rec->button || press.player != rec->player)
                     break;
                 float t = press.time;
-                if (now - t > 10.0f)
+                if (now - t > m_TotalTimeLimit)
                     break;
-                if (last - t > (repeat ? 0.3f : 2.0f))
+                if (last - t > (repeat ? m_QuickPressTimeLimit : m_PressTimeLimit))
                     break;
                 last = t;
                 if (--left <= 0) {

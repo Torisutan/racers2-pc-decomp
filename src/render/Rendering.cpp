@@ -3051,6 +3051,33 @@ void cPS2Renderer::ApplyMaterial(int index)
     SetTransparency(material->props.m_blendMode);
 }
 
+// 0x004dddc0 [inferred name], no PS2 counterpart. A rotation about the three axes as a D3D matrix, the elements of
+// Matrix::RotAnglesToMatrix 0x004a4f60.
+void CreateRotation(const Vector &angles, D3DMATRIX *matrix)
+{
+    float sx = sinf(angles.x), cx = cosf(angles.x);
+    float sy = sinf(angles.y), cy = cosf(angles.y);
+    float sz = sinf(angles.z), cz = cosf(angles.z);
+    float sysx = sy * sx;
+    float sycx = sy * cx;
+    matrix->_11 = cz * cy;
+    matrix->_12 = -(sz * cy);
+    matrix->_13 = sy;
+    matrix->_21 = (sysx * cz) + (sz * cx);
+    matrix->_22 = (cz * cx) - (sysx * sz);
+    matrix->_23 = -(cy * sx);
+    matrix->_31 = (sz * sx) - (sycx * cz);
+    matrix->_32 = (sycx * sz) + (cz * sx);
+    matrix->_33 = (cy * cx);
+    matrix->_14 = 0.0f;
+    matrix->_24 = 0.0f;
+    matrix->_34 = 0.0f;
+    matrix->_41 = 0.0f;
+    matrix->_42 = 0.0f;
+    matrix->_43 = 0.0f;
+    matrix->_44 = 1.0f;
+}
+
 // 0x004ddeb0. a = a * b
 void MultiplyMatrix(D3DMATRIX &a, const D3DMATRIX &b)
 {

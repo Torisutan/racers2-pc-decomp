@@ -1,8 +1,5 @@
 {
  "counts": {
-  "src/memory/Memory.cpp": {
-   "OFFSET": 1
-  },
   "src/menu/Menu.cpp": {
    "ADDRLIT": 7
   },

@@ -88,16 +88,18 @@ void cWeaponThunderBall::InitialiseObject()
         cPrimitiveBuffer *buffer = m_renderGroup->GetPrimitiveBuffer();
         if (buffer->Open(0, m_NumIndices, 1) == 1) {
             unsigned short *indices = (unsigned short *)cMemorySystem::GetMemorySys()->GetMemory(m_NumIndices * sizeof(unsigned short), "Temp indices");
-            int n = 0;
-            for (int y = 0; y < m_YComplexity; y++) {
-                int row = y * (m_XComplexity + 1);
-                for (int x = 0; x < m_XComplexity; x++) {
-                    indices[n++] = row + x;
-                    indices[n++] = row + (m_XComplexity + 1) + x + 1;
-                    indices[n++] = row + x + 1;
-                    indices[n++] = row + x;
-                    indices[n++] = row + (m_XComplexity + 1) + x;
-                    indices[n++] = row + (m_XComplexity + 1) + x + 1;
+            int n = 0, y, x;
+            for (y = 0; y < m_YComplexity; y++) {
+                int top = y * (m_XComplexity + 1);              // first vertex of this row and of the next [inferred names]
+                int bottom = (y + 1) * (m_XComplexity + 1);
+                for (x = 0; x < m_XComplexity; x++) {
+                    int right = x + 1;
+                    indices[n++] = top + x;
+                    indices[n++] = bottom + right;
+                    indices[n++] = top + right;
+                    indices[n++] = top + x;
+                    indices[n++] = bottom + x;
+                    indices[n++] = bottom + right;
                 }
             }
             buffer->AddIndices(indices, m_NumIndices);

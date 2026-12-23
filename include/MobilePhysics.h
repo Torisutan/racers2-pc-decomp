@@ -359,6 +359,14 @@ struct cMobilePhysics : cAtomPhysics {
     // 0x00549bb8 (UniqueFrameID, attested). Re-armed to 100 by ResetPhysicsValues.
     static int MobilePhysicsGroupValue; // 0x00549bb0
     static int NextMobileGroup;         // 0x00549bb4 (PS2 NextMobileGroup__14cMobilePhysics; initial 1; ctor ++)
+    // Names from LR2.MAP's unused symbols of Rigid Physics.cpp, in the order of the values in .rdata.
+    static const float DefaultAccelDueToGravity;    // 0x00535380
+    static const float m_SleepingMinVelSq;          // 0x00535384
+    static const float m_DampingMinwSq;             // 0x00535388
+    static const float m_SleepingMinwSq;            // 0x0053538c
+    static const int MobilePhysicsGroupValueMin;    // 0x00535390
+    static const int MobilePhysicsGroupValueMax;    // 0x00535394
+    static void BumpMobilePhysicsValue();           // 0x004a61b0
     // (GetPhysicsGroup / GetpParentPhysics / IsMobile / GetPosition / GetRotationMat / GetQuaternion /
     //  GetOldPQ / SetPosition / SetOrientation / StoreOldPQ were declared here as NON-virtual duplicates;
     //  they are the real vtable slots 0..17 and now live in the virtual block above. 2026-08-06.)

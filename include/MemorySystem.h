@@ -69,7 +69,7 @@ public:
     void    SetEngineShutDown();                            // FUN_004a4040 (sets field0c; from ShutdownEngineCore)
     void   *GetMemory(unsigned size, char *name);           // FUN_004a40d0 (low, InternalMalloc high=0)
     void   *GetMemoryHigh(unsigned size, char *name);       // FUN_004a4050 (high, InternalMalloc high=1)
-    int     ReadAllMemory();                                // FUN_004a4530 (debug heap-bounds walk)
+    void    ReadAllMemory();                                // 0x004a4530 (PS2 0x00200ca0) touches every byte
     // Next: heap init/ctor FUN_004a3f80.
 };
 

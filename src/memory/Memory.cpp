@@ -79,33 +79,26 @@ cMemorySystem::cMemorySystem()
     }
 }
 
-// cMemorySystem::ReadAllMemory  (OG FUN_004a4530, 0x004a4530, 53 bytes)
-// Debug memory-touch: walk the heap bounds via repeated inc/dec loops. Computes (dead)
-// heapStart+heapSize and returns heapEnd-heapSize (== heapStart), twice; the caller discards the
-// result. No memory side-effects. PS2 twin cMemorySystem::ReadAllMemory() @0x00200ca0 is an 8-byte
-// EMPTY stub (body stripped on PS2) — identified by inventory (sole unaccounted cMemorySystem method)
-// + caller passing the GetMemorySys() singleton, NOT by body-compare. TODO confirm intent.
-//
-// DEAD-CODE-ELIMINATION FLOOR (best CF 80%, skeleton ~44%, ours 18 vs OG 28 insns). The OG keeps a
-// FIRST induction loop whose result (heapStart+heapSize) is immediately overwritten and never used —
-// a dead loop the OG's C1XX kept but ALL 6 vendored backends strip via DCE, collapsing our body to a
-// single loop. Same shared-lowering divergence class as this TU's ctor loop-peel and EnterFunction
-// fused-compare floors. Cannot force VC6 to retain the dead register loop from clean C (a `volatile`
-// x homes it to the stack; the OG keeps it in eax/edi). Down-counting do-while shape below reproduces
-// the SECOND (returned) loop and the outer x2 correctly; the dead first loop is the irreducible gap.
-int cMemorySystem::ReadAllMemory()
+// cMemorySystem::ReadAllMemory  (OG 0x004a4530, 53 bytes; PS2 0x00200ca0, an empty body) -- touch every byte of the heap
+// twice: upwards from the start, then downwards from the end, each byte read and written back. VC6 drops the write of a
+// value just read, and with it the read, only after it has laid out the loops, so retail has the pointer steps alone.
+void cMemorySystem::ReadAllMemory()
 {
-    unsigned n = heapSize;    // +0x10
-    int r;
-    unsigned i, j;
-    int k;
-    for (k = 0; k < 2; k++) {
-        int x = (int)heapStart + 1;         // +0x00; dead
-        if (n > 1) { i = n - 1; do { x++; } while (--i); }   // x = heapStart + n (unused)
-        r = (int)heapEnd - 1;               // +0x04
-        if (n > 1) { j = n - 1; do { r--; } while (--j); }   // r = heapEnd - n
+    char *start = (char *)heapStart;
+    unsigned int size = heapSize;
+    for (int pass = 0; pass < 2; pass++) {
+        char *p = start + 1;
+        for (unsigned int i = 1; i < size; i++) {
+            char c = *p;
+            *p++ = c;
+        }
+        char *end = (char *)heapEnd;
+        p = end - 1;
+        for (i = 1; i < size; i++) {
+            char c = *p;
+            *p-- = c;
+        }
     }
-    return r;
 }
 
 // cMemorySystem::GetMemorySys  (OG FUN_004a3ed0, 0x004a3ed0, 65 bytes)

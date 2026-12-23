@@ -19,6 +19,10 @@
 // Was `extern const float g_defaultRadius;` -- the null-object fallback radius is just the shared
 // 0.0f pool constant; `const` also made it its own symbol (@@3MB). Collapsed 2026-07-30.
 
+// The smallest number of its own sizes that a target's distance shows. Nothing reads the second.
+const float cCinematicOperator::MIN_ZOOM_FACTOR = 6.0f;        // 0x005324d0
+const float cCinematicOperator::INV_INTERPOLATE_TIME = 0.5f;   // 0x005324dc
+
 // The three class-scope world axes (declared in CinematicOperator.h). Each is a ctor-initialised Vector,
 // so VC6 emits one load-time initializer per object, in definition order: 0x0045c5a0 / 0x0045c5d0 /
 // 0x0045c600 (three `mov dword [obj+k],imm32` + ret, 0x1f bytes; jmp thunk 0x10 below each). They follow
@@ -248,15 +252,15 @@ float cCinematicOperator::FixedValueZoom(float)
 
 // cCinematicOperator::FixedSizeZoom(float dist)  (OG 0x0045cd60, 0x22 bytes) -- the field of view that makes
 // an object of size m_targetSize subtend a constant fraction of the screen at `dist`: atan(size / dist) in
-// degrees, scaled by 6. The conversion factor is computed AT RUNTIME (`fld 180.0f; fdiv PI`) -- PI is an
+// degrees, scaled by MIN_ZOOM_FACTOR. The conversion factor is computed AT RUNTIME (`fld 180.0f; fdiv PI`) -- PI is an
 // `extern const float` (Maths.h) -- so `180.0f / PI` reproduces it.
 float cCinematicOperator::FixedSizeZoom(float dist)
 {
-    return (float)atan(m_targetSize / dist) * (180.0f / PI) * 6.0f;
+    return (float)atan(m_targetSize / dist) * (180.0f / PI) * MIN_ZOOM_FACTOR;
 }
 
 // cCinematicOperator::CustomSizeZoom(float dist)  (OG 0x0045cd90, 0x1f bytes) -- FixedSizeZoom with the
-// final scale taken from the shot's zoomValue instead of 6.0f.
+// final scale taken from the shot's zoomValue.
 float cCinematicOperator::CustomSizeZoom(float dist)
 {
     return (float)atan(m_targetSize / dist) * (180.0f / PI)

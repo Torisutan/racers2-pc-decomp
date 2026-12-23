@@ -131,6 +131,8 @@ typedef char _chk_cLegoCarBrick_size[(sizeof(cLegoCarBrick) == 0x1c0) ? 1 : -1];
 // names the object gDetachedBricksManager (0x44 bytes); the class and its members are [inferred]. The PS2
 // build inlines every method.
 struct cDetachedBricksManager {
+    static const float m_FadeTime;    // 0x00531458  these two: LR2.MAP, unused
+    static const float m_SleepTime;   // 0x0053145c
     cLegoCarBrick *m_bricks[16];            // +0x00
     int            m_next;                  // +0x40  slot the next brick goes into
 

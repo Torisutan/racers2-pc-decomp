@@ -74,11 +74,14 @@ static float kRaceFinishDelay = 5.0f; // 0x0052f72c
 static float kRaceFadeInTime = 1.0f;   // 0x0052f73c
 static float kDemoFadeOutTime = 3.0f;  // 0x0052f738
 
+// Name and inline form [inferred]: UpdateObject reads the word into the racer's own register at 0x0040c2d5, as it does after
+// an inline getter; LegoRacer.h has the same kind for its neighbours (GetNetworkPlayerId, GetPlayerSlot).
+static inline int GetRaceResult(const cLegoRacer *racer) { return racer->m_raceResult; }
+
 // 0x0040bb20, PAL 0x002ab600. PC additionally loads and saves ControlData.dat.
 int cRaceManager::UpdateObject(float dt)
 {
-    float elapsed = dt + m_elapsedTime;
-    m_elapsedTime = elapsed;
+    m_elapsedTime += dt;
 
     switch (m_state) {
     case 0: {
@@ -151,14 +154,11 @@ int cRaceManager::UpdateObject(float dt)
         if (gpRaceData->m_gameMode == 5) {
             cCheckPointObjectInfo *checkPoint = gpRaceData->m_racers[0]->m_checkPointInfo;
             if (checkPoint->HasCrossedLine()) {
-                float lastLap = checkPoint->m_timer->m_lastLap;
-                sGameData *game = gpGameData;
-                cBestTimes &times = game->m_bestTimes;
-                float previous = times.GetBestLapTime(gpRaceData->m_world, gpRaceData->m_track)->time;
+                float lastLap = (checkPoint->m_timer->m_lastLap);   // the brackets: copied through the FPU, 0x0040be42
+                float previous = gpGameData->m_bestTimes.GetBestLapTime(gpRaceData->m_world, gpRaceData->m_track)->time;
                 if (previous < 0.0f || lastLap < previous) {
-                    sGameData *game = gpGameData;
-                    sBestTime record(game->m_names[0], lastLap);
-                    game->m_bestTimes.SetBestLapTime(gpRaceData->m_world, gpRaceData->m_track, record);
+                    sBestTime record(gpGameData->m_names[0], lastLap);
+                    gpGameData->m_bestTimes.SetBestLapTime(gpRaceData->m_world, gpRaceData->m_track, record);
                 }
             }
         }
@@ -245,7 +245,7 @@ int cRaceManager::UpdateObject(float dt)
         AdjustDynamicCatchup();
         int buttonPressed = gTheGameManager.m_secondaryMgr->GetButtonPressed(-1);
         cCheckPointObjectInfo *checkPoint = gpRaceData->m_racers[0]->m_checkPointInfo;
-        int finished = checkPoint->m_lap > checkPoint->m_numLaps;
+        int finished = checkPoint->HasFinished();
         if (m_elapsedTime > 60.0f)
             finished = 1;
         if (buttonPressed || finished) {
@@ -271,8 +271,14 @@ int cRaceManager::UpdateObject(float dt)
     case 4:
         AdjustDynamicCatchup();
         if (m_elapsedTime >= kRaceFinishDelay) {
-            if (gpRaceData->m_mode == 2 && gTheGameManager.m_networkControl->m_netMode == 2) {
-                m_state = 8;
+            if (gpRaceData->m_mode == 2) {
+                if (gTheGameManager.m_networkControl->m_netMode == 2) {
+                    m_state = 8;
+                    m_restartArg = 0;
+                    m_elapsedTime = 0.0f;
+                    return 1;
+                }
+                m_state = 6;
                 m_restartArg = 0;
                 m_elapsedTime = 0.0f;
                 return 1;
@@ -291,7 +297,7 @@ int cRaceManager::UpdateObject(float dt)
                 AdjustDynamicDifficulty();
             m_eventList = 0;
             if (m_racer != 0)
-                m_eventList = GetEndOfRaceScript(m_racer->m_raceResult == 1);
+                m_eventList = GetEndOfRaceScript(GetRaceResult(m_racer) == 1);
 
             gTheGameManager.m_hudMgr->ClearAllHUDs();
             if (m_eventList != 0) {
@@ -332,7 +338,7 @@ int cRaceManager::UpdateObject(float dt)
         return 1;
 
     case 9:
-        if (elapsed > kDemoFadeOutTime)
+        if (m_elapsedTime > kDemoFadeOutTime)
             QuitRace(1);
         break;
     }

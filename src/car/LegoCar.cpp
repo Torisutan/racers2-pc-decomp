@@ -239,7 +239,7 @@ int cLegoCar::UpdateObject(float dt)
                 f_2ac = 0.0f;
                 soundObjects[5]->StopSound();
             }
-            float volume = (0.7f / gPitFixTimer) * f_2ac;
+            float volume = (m_cMaxPitHumVol / gPitFixTimer) * f_2ac;
             soundObjects[5]->SetVol(volume, volume);
         }
         if (f_22c > 0.0f) {
@@ -260,6 +260,10 @@ int cLegoCar::UpdateObject(float dt)
 }
 
 const float g_boostDecayRate = 0.1f; // 0x00531580 (declared extern in LegoCar.h)
+const float cLegoCar::m_CloseCamDist = 5.0f;              // 0x00531590
+const float cLegoCar::m_TurboCamDist = 8.0f;              // 0x00531594
+const float cLegoCar::m_cMaxPitHumVol = 0.7f;             // 0x0053159c
+const float cLegoCar::m_MinCollisionVelThreshold = 20.0f; // 0x005315a0
 
 void cLegoCar::FXSmoke()
 {
@@ -1422,9 +1426,6 @@ struct sRacerShieldView {
 extern "C" double sqrt(double x);   // CRT; intrinsic under /O2 -- compiles to a bare FSQRT, no call
 #pragma intrinsic(sqrt)
 
-// Read at run time by the divide in CollisionCallBack below, so it is a named const and not a literal.
-static const float MinCollisionImpact = 20.0f;   // 0x005315a0 [inferred]
-
 // cLegoCar::CollisionCallBack(cCollisionInfo*, cPhysicsCollInfo&)  (OG 0x00444a00, 0x32f;
 // PS2 CollisionCallBack__8cLegoCarFP14cCollisionInfoR16cPhysicsCollInfo 0x00286f60, 0x494)
 //
@@ -1476,13 +1477,13 @@ void cLegoCar::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &coll)
 
     float impact = info->impulse.GetLength() * mag;
 
-    if (((cLegoRacer *)racer)->m_shieldTexture != -1 && other->IsMobile(0) && impact > MinCollisionImpact)
+    if (((cLegoRacer *)racer)->m_shieldTexture != -1 && other->IsMobile(0) && impact > m_MinCollisionVelThreshold)
         ((cLegoRacer *)racer)->TriggerShield(5.0f);
 
     info->bodyA->GetPosition(); // slot 5; result unused -- retail makes the call anyway
     other->GetSurfaceProps();
 
-    if (gTheGameManager.m_gameMode != 6 && impact < MinCollisionImpact)
+    if (gTheGameManager.m_gameMode != 6 && impact < m_MinCollisionVelThreshold)
         return;
     if (gTheGameManager.m_gameMode == 3)
         return;
@@ -1500,7 +1501,7 @@ void cLegoCar::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &coll)
     float r = dir.Dot(nrm) * impact * -1.0f;
 
     if (!other->IsMobile(0)) {
-        if (r < MinCollisionImpact)
+        if (r < m_MinCollisionVelThreshold)
             return;
         impact = r;
     } else {
@@ -1518,7 +1519,7 @@ void cLegoCar::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &coll)
         int st = RaceData()->m_gameMode;
         if (st == 5)
             return;
-        float v = 1.0f / MinCollisionImpact * impact;
+        float v = 1.0f / m_MinCollisionVelThreshold * impact;
         if (st == 6 || st == 7)
             v *= 1.0f - f_220 * 0.9f;
         f_230 = v;
@@ -1739,9 +1740,6 @@ void cLegoCar::SpeedBoost(float amount)
     m_linMomentum += f;
 }
 
-// [inferred] name. 0x00531590 has two readers, SpecialCameraControl and InitialiseObject, which copies it with an integer move.
-static const float CameraTargetScale = 5.0f;   // 0x00531590
-
 // cLegoCar::SpecialCameraControl(cCamera*, int&)  (OG 0x00443c00, 0xc1; PS2 0x00285de0, 204)
 //
 // Ramp the camera pitch toward a speed-dependent target, then hand the whole thing to the racer's
@@ -1762,9 +1760,9 @@ int cLegoCar::SpecialCameraControl(cCamera *cam, int &mode)
     // INITIALISE-THEN-OVERWRITE, not a ternary (the 18h lever). The OG loads 5.0 UNCONDITIONALLY and
     // only then tests the bit, discarding it with `fstp st0` on the 8.0 path -- which is what a local
     // seeded above the branch looks like, not what a conditional expression looks like.
-    float target = CameraTargetScale;
+    float target = m_CloseCamDist;
     if ((unsigned char)flags_214 & 4)
-        target = 8.0f;
+        target = m_TurboCamDist;
     target = target * f_244;
 
     // DECLARED HERE, AFTER THE MULTIPLY, ON PURPOSE. The OG reads +0x244 TWICE: once as `fmul
@@ -2353,7 +2351,7 @@ void cLegoCar::InitialiseObject()
     f_2b4 = 12.0f;
     f_2b0 = f_2b8 + f_2b4;
     chassisHp = f_2b0;
-    f_240 = CameraTargetScale;
+    f_240 = m_CloseCamDist;
 
     int count = brickManager->m_brickCount;
     if (count == 0)

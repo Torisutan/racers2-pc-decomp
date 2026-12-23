@@ -566,10 +566,10 @@ void cCarBrickManager::AttatchBrickToCar(int idx, float dt)
 #include "EffectsManager.h"
 #include "Sparkles.h"
 #include <math.h>
-// How long a knocked-off brick lies about before it fades, and when it is gone. Names [inferred]; retail keeps the two
+// How long a knocked-off brick lies about before it fades, and when it is gone. Retail keeps the two
 // side by side at 0x00531458 and works out their difference at run time.
-const float BrickLooseTime = 5.0f;
-const float BrickGoneTime = 7.0f;
+const float cDetachedBricksManager::m_FadeTime = 5.0f;    // 0x00531458
+const float cDetachedBricksManager::m_SleepTime = 7.0f;   // 0x0053145c
 
 // cLegoCarBrick::UpdateObject(float)  (OG 0x0043f9b0, 0x5b2; PS2 0x002938d0, slot 6) -- a loose brick fades out after five
 // seconds and goes to sleep after seven; any other brick follows its place on the car, with the racer's fade, shield and
@@ -579,17 +579,17 @@ int cLegoCarBrick::UpdateObject(float dt)
 {
     if (m_state & 4) {
         m_looseTime += dt;
-        int hurry = (m_state >> 4) & 1; if (m_looseTime >= BrickLooseTime) hurry = 1;
+        int hurry = (m_state >> 4) & 1; if (m_looseTime >= cDetachedBricksManager::m_FadeTime) hurry = 1;
         if (hurry) {
-            if (m_looseTime < BrickLooseTime)
-                m_looseTime = BrickLooseTime;
+            if (m_looseTime < cDetachedBricksManager::m_FadeTime)
+                m_looseTime = cDetachedBricksManager::m_FadeTime;
             cCollisionSystem::DisableCollisions(m_collObj);
-            float fade = (m_looseTime - BrickLooseTime) / (BrickGoneTime - BrickLooseTime);
+            float fade = (m_looseTime - cDetachedBricksManager::m_FadeTime) / (cDetachedBricksManager::m_SleepTime - cDetachedBricksManager::m_FadeTime);
             SetFading(0);
             SetFadeAmount(fade);
             this->cObject::m_control.SetFlag1(1);
         }
-        int finished = (m_state >> 3) & 1; if (m_looseTime >= BrickGoneTime) finished = 1;
+        int finished = (m_state >> 3) & 1; if (m_looseTime >= cDetachedBricksManager::m_SleepTime) finished = 1;
         if (finished) {
             m_state |= 8;
             m_state &= ~0x10;

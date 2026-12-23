@@ -26,14 +26,14 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 // Fade, shard tilt and bobbing values. Names [inferred].
 const float BrickFadeTime = 0.2f;                                    // 0x00530ebc
 static const float BrickFadeRate = 1.0f / BrickFadeTime;             // 0x0056cbf8
-const int BrickNumShards = 6;                                        // 0x00530ec0 [inferred]
-const float BrickRingSpeed = 40.0f;                                  // 0x00530ec4 [inferred]
-const float BrickShardRadius = 1.3f;                                 // 0x00530ec8 [inferred]
-const float BrickShardHeight = 1.5f;                                 // 0x00530ecc [inferred]
+const int cGoldenBrick::m_NumShards = 6;                             // 0x00530ec0
+const float cGoldenBrick::m_ShardRotSpeed = 40.0f;                   // 0x00530ec4  turns a minute
+const float cGoldenBrick::m_ShardRadius = 1.3f;                      // 0x00530ec8
+const float cGoldenBrick::m_ShardOffsetY = 1.5f;                     // 0x00530ecc
 const float BrickBobHeight = 0.2f;                                   // 0x00530ed0 [inferred]
 const float BrickBobStep = 4.0f;                                     // 0x00530ed4 [inferred]
 const float BrickShardTiltTurns = 1.0f / 12.0f;                      // 0x00530ed8
-static const float BrickShardTilt = (PI + PI) * BrickShardTiltTurns; // 0x0056cc00
+const float cGoldenBrick::m_ShardTiltAngle = (PI + PI) * BrickShardTiltTurns; // 0x0056cc00
 static const float BrickBobRate = (PI + PI) * 2.0f;                  // 0x0056cbf0
 
 
@@ -74,12 +74,12 @@ void cGoldenBrick::InitialiseObject()
             }
             m_shardOrient = Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f);
             m_124 = 0;
-            CalculateRotationQuat(m_shardStep, Vector(0.0f, 1.0f, 0.0f), (PI + PI) * (1.0f / BrickNumShards));
-            float ringSpeed = BrickRingSpeed * PI * 2.0f;   // turns to radians, a minute
+            CalculateRotationQuat(m_shardStep, Vector(0.0f, 1.0f, 0.0f), (PI + PI) * (1.0f / m_NumShards));
+            float ringSpeed = m_ShardRotSpeed * PI * 2.0f;   // turns to radians, a minute
             ringSpeed *= 1.0f / 60.0f;                      // to a second
             CalculateRotationQuat(m_shardTurn, Vector(0.0f, -1.0f, 0.0f),
                                   ringSpeed * cAtomPhysics::PhysicsDeltaTime);
-            CalculateRotationQuat(m_shardSpin, Vector(1.0f, 0.0f, 0.0f), BrickShardTilt);
+            CalculateRotationQuat(m_shardSpin, Vector(1.0f, 0.0f, 0.0f), m_ShardTiltAngle);
         } else {
             SwitchVisOnOff(0);
         }
@@ -283,8 +283,8 @@ void cGoldenBrick::Render()
         m_renderObject->Render();
 
         Vector centre = *GetPosition();
-        centre.y += BrickShardHeight;
-        Vector offset(0.0f, 0.0f, BrickShardRadius);
+        centre.y += m_ShardOffsetY;
+        Vector offset(0.0f, 0.0f, m_ShardRadius);
         Matrix rotation;
         rotation = m_shardOrient;
         offset *= rotation;

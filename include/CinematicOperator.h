@@ -40,6 +40,8 @@ struct sCinematicShot {
 };
 
 struct cCinematicOperator {
+    static const float MIN_ZOOM_FACTOR;       // 0x005324d0  both: LR2.MAP, unused
+    static const float INV_INTERPOLATE_TIME;  // 0x005324dc
     int      m_viewportState;  // +0x00  cCinematicDirector::Get/SetViewportState (0 = off) [inferred name]; PS2 ctor leaves it
     cCamera *m_camera;         // +0x04  the camera this operator drives
     int      _unk08;           // +0x08  (PS2 ctor 0)

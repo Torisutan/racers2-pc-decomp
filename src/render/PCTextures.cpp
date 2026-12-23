@@ -417,6 +417,83 @@ void cPS2Renderer::RemoveTexture(int texture)
     }
 }
 
+// 0x004da240 [inferred name]. The entry of formatTable to use for a texture type: bits 0 and 1 of the type set the depth,
+// bit 2 asks for alpha. `hasCompressed` = the type already has a DXT format, so the plain one is only used where that
+// does not do, at full depth.
+int cPS2Renderer::ChooseTextureFormat(int type, int compressed, int hasCompressed)
+{
+    DWord bestGreen = 0;
+    int best = 0;
+    DWord bestAlpha = 0;
+    int depth = 32;
+    int i, j;
+    switch (type & 3) {
+    case 0:
+    case 1:
+        depth = 16;
+        break;
+    case 2:
+        depth = 24;
+        break;
+    case 3:
+        depth = 32;
+        break;
+    }
+    if (compressed == 0 && hasCompressed == 1) {
+        depth = 32;
+    } else {
+        if (compressed == 1) {
+            D3DFORMAT plainFormats[5] = { D3DFMT_DXT3, D3DFMT_DXT1, D3DFMT_DXT5, D3DFMT_DXT2, D3DFMT_DXT4 };
+            D3DFORMAT alphaFormats[5] = { D3DFMT_DXT3, D3DFMT_DXT5, D3DFMT_DXT2, D3DFMT_DXT4, D3DFMT_DXT4 };
+            D3DFORMAT *formats = (type & 4) ? alphaFormats : plainFormats;
+            for (i = 0; i < 5; i++, formats++) {
+                sTextureFormat *entry = formatTable;
+                for (j = 0; j < formatCount; j++, entry++) {
+                    if (entry->format == *formats) {
+                        entry->compressed = 1;
+                        return j;
+                    }
+                }
+            }
+        }
+        if (hasCompressed == 0 && (GetVideoRAMScheme() >= 5 || field_4d8 >= 6)) {
+            if (depth > 16)
+                depth = 16;
+        }
+    }
+    int bits;
+    if (type & 4) {
+        for (bits = depth; bits <= 32 && bestAlpha == 0; bits += 8) {
+            sTextureFormat *entry = formatTable;
+            for (j = 0; j < formatCount; j++, entry++) {
+                if ((entry->pixels.alphaMask >> entry->pixels.alphaShift) > 0 &&
+                    (entry->pixels.alphaMask >> entry->pixels.alphaShift) > bestAlpha &&
+                    entry->pixels.bitsPerPixel <= bits &&
+                    (entry->pixels.alphaMask >> entry->pixels.alphaShift) <= (entry->pixels.greenMask >> entry->pixels.greenShift)) {
+                    bestAlpha = entry->pixels.alphaMask >> entry->pixels.alphaShift;
+                    best = j;
+                }
+            }
+        }
+        if (bestAlpha != 0)
+            return best;
+    }
+    for (bits = depth; bits <= 32 && bestGreen == 0; bits += 8) {
+        sTextureFormat *entry = formatTable;
+        for (j = 0; j < formatCount; j++, entry++) {
+            if (entry->pixels.bitsPerPixel <= bits &&
+                (entry->pixels.greenMask >> entry->pixels.greenShift) > bestGreen &&
+                entry->pixels.alphaMask != 0 &&
+                (GetChannelBits(entry->pixels.greenMask >> entry->pixels.greenShift) >= 8 ||
+                 (entry->pixels.alphaMask >> entry->pixels.alphaShift) < 32)) {
+                bestGreen = entry->pixels.greenMask >> entry->pixels.greenShift;
+                best = j;
+            }
+        }
+    }
+    return best;
+}
+
 // 0x004da490 (slot 7). Lock the top level of the system copy.
 int cPS2Texture::Lock(void **pixels, int, int *pitch)
 {

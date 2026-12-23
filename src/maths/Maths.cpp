@@ -406,14 +406,12 @@ Matrix *Matrix::RotAnglesToMatrix(const Vector &angles)
     float sysx = sy * sx;
     float sycx = sy * cx;
     m[0] = cz * cy;
-    m[1] = -(sz * cy);
+    m[1] = -sz * cy;
     m[2] = sy;
     m[3] = sysx * cz + sz * cx;
-    float nsysxsz = -(sysx * sz);   // [inferred] local: VC6 folds the one-line form into a subtraction
-    m[4] = nsysxsz + cz * cx;
-    m[5] = -(cy * sx);
-    float nsycxcz = -(sycx * cz);
-    m[6] = nsycxcz + sz * sx;
+    m[4] = (-sysx * sz) + cz * cx;
+    m[5] = -cy * sx;
+    m[6] = (-sycx * cz) + sz * sx;
     m[7] = sycx * sz + cz * sx;
     m[8] = cy * cx;
     return this;

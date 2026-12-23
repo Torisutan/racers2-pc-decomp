@@ -27,10 +27,17 @@ float cMobilePhysics::MaxPhysicsAngSpeedSq = MaxPhysicsAngSpeed * MaxPhysicsAngS
 float cMobilePhysics::MaxPhysicsSpeedSq = MaxPhysicsSpeed * MaxPhysicsSpeed;          // 0x005790dc
 
 // Gravity starts at the default; a world's own value replaces it (ChangeGravity 0x004a6020).
-const float DefaultGravity = -9.81f;                                  // 0x00535380  [inferred]
-float cMobilePhysics::AccelDueToGravity = DefaultGravity;             // 0x005790cc
+const float cMobilePhysics::DefaultAccelDueToGravity = -9.81f;        // 0x00535380
+float cMobilePhysics::AccelDueToGravity = DefaultAccelDueToGravity;   // 0x005790cc
 float cMobilePhysics::PhysicsDampingConst = AccelDueToGravity / MaxPhysicsSpeed;   // 0x00579118
 float cMobilePhysics::DeltaTime = 1.0f / (float)cAtomPhysics::PhysicsFPS;   // 0x005790d4
+
+// Below these a body may fall asleep, or is slowed down (TryToSleep 0x004a6a60).
+const float cMobilePhysics::m_SleepingMinVelSq = 0.2f;                // 0x00535384
+const float cMobilePhysics::m_DampingMinwSq = 50.0f;                  // 0x00535388
+const float cMobilePhysics::m_SleepingMinwSq = 5.0f;                  // 0x0053538c
+const int cMobilePhysics::MobilePhysicsGroupValueMin = 100;           // 0x00535390
+const int cMobilePhysics::MobilePhysicsGroupValueMax = 499;           // 0x00535394
 
 // PC 0x004a6020, PAL 0x002142f0.
 void cMobilePhysics::ChangeGravity(float g)
@@ -40,7 +47,7 @@ void cMobilePhysics::ChangeGravity(float g)
 }
 
 // Rigid Physics.cpp .sdata run (LR2.MAP order; PC .data 0x00549bb0.., initial values read from the PC image).
-int cMobilePhysics::MobilePhysicsGroupValue = 100;    // 0x00549bb0
+int cMobilePhysics::MobilePhysicsGroupValue = MobilePhysicsGroupValueMin;    // 0x00549bb0
 int cMobilePhysics::NextMobileGroup = 1;              // 0x00549bb4 (PS2 NextMobileGroup__14cMobilePhysics 0x003a1260)
 int cAtomPhysics::UniqueFrameID = 0x40000000;         // 0x00549bb8
 
@@ -167,13 +174,13 @@ void cMobilePhysics::CheckIfObjectCanSleepNow()
 void cMobilePhysics::TryToSleep()
 {
     if (CanBePutToSleep() != 0) {
-        if (m_vel.x * m_vel.x + m_vel.y * m_vel.y + m_vel.z * m_vel.z <= 0.2f) {
+        if (m_vel.x * m_vel.x + m_vel.y * m_vel.y + m_vel.z * m_vel.z <= m_SleepingMinVelSq) {
             float speed = m_angVel.x * m_angVel.x + m_angVel.y * m_angVel.y + m_angVel.z * m_angVel.z;
-            if (speed < 5.0f) {
+            if (speed < m_SleepingMinwSq) {
                 flags |= 2;
                 return;
             }
-            if (speed < 50.0f) {
+            if (speed < m_DampingMinwSq) {
                 m_angMomentum *= 0.7f;
                 m_angVel *= 0.5f;
                 m_accum108 = Vector(0.0f, 0.0f, 0.0f);
@@ -198,15 +205,15 @@ int cMobilePhysics::AttachedPreparePhysics()
 void cMobilePhysics::ResetPhysicsValues()
 {
     if (cApplication::GetApp()->IsEditor() == 0)
-        MobilePhysicsGroupValue = 100;
+        MobilePhysicsGroupValue = MobilePhysicsGroupValueMin;
 }
 
-// 0x004a61b0 (0x1d) -- advance the group counter, wrapping 499 -> 100. PS2 inlines this into
-// InitMobilePhysics (0x214590 tail); the PC keeps it out of line. Name [inferred], file-local.
-static void NextMobilePhysicsGroupValue()
+// cMobilePhysics::BumpMobilePhysicsValue()  (OG 0x004a61b0, 0x1d) -- advance the group counter, wrapping 499 -> 100. PS2 inlines this into
+// InitMobilePhysics (0x214590 tail); the PC keeps it out of line. LR2.MAP lists the name as unused.
+void cMobilePhysics::BumpMobilePhysicsValue()
 {
-    if (++cMobilePhysics::MobilePhysicsGroupValue > 499)
-        cMobilePhysics::MobilePhysicsGroupValue = 100;
+    if (++MobilePhysicsGroupValue > MobilePhysicsGroupValueMax)
+        MobilePhysicsGroupValue = MobilePhysicsGroupValueMin;
 }
 
 // cMobilePhysics::InitMobilePhysics(cObject*)  (OG 0x004a61d0, 0x1d1; PS2 InitMobilePhysics__14cMobilePhysicsFP7cObject
@@ -230,7 +237,7 @@ void cMobilePhysics::InitMobilePhysics(cObject *owner)
     m_physGroup = MobilePhysicsGroupValue;
     m_98 = MobilePhysicsGroupValue;
     m_parentPhysics = 0;
-    NextMobilePhysicsGroupValue();
+    BumpMobilePhysicsValue();
     if (m_initData) {
         if (m_initData->mass > 999999.9f) {
             int immobile = 1;

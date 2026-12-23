@@ -11,6 +11,9 @@ int scAABBtree::RayIntersect(const Vector &origin, const Vector &direction, cCol
     return m_mesh.RayIntersect(origin, direction, info, TriList);
 }
 
+// Below this the ray runs along the slab. The file's own constant 0x0053760c, not the literal pool's 1e-5 at 0x0052f2f8.
+const float MinDirection = 1.0e-5f;   // 0x0053760c [inferred] name, as in Raytracing.cpp
+
 // Exchange two floats through their bits (the three xors in each axis of 0x0050ad60). Name [inferred].
 static inline void SwapFloats(float &a, float &b)
 {
@@ -22,11 +25,12 @@ static inline void SwapFloats(float &a, float &b)
 // Names [inferred]; Raytracing.cpp has a local ClipAxis(float, float, float, float&, float&) of the same kind (LR2.MAP).
 static inline int ClipRayAxis(float position, float direction, float low, float high, float &nearest, float &farthest)
 {
-    if (PointAbs(direction) < 1.0e-5f)
+    if (PointAbs(direction) < MinDirection)
         return position > low && position < high;
 
-    float t0 = (low - position) / direction;
-    float t1 = (high - position) / direction;
+    // The outer parentheses round each quotient; they rest on retail's operand order in the next axis only [inferred].
+    float t0 = ((low - position) / direction);
+    float t1 = ((high - position) / direction);
     if (t0 > t1)
         SwapFloats(t0, t1);
     if (t0 > farthest || t1 < nearest)

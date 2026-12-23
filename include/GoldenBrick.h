@@ -28,6 +28,11 @@ struct cModel;
 // ctor to be spelled as an explicit `Construct(...)` call in the ctor BODY. The brick name at +0x10 lives
 // inside the cObject subobject; its one consumer (StoryControl.cpp) now reaches it by offset.
 struct cGoldenBrick : cGeneralStatic {
+    static const int m_NumShards;          // 0x00530ec0  these five: LR2.MAP, unused
+    static const float m_ShardRotSpeed;    // 0x00530ec4
+    static const float m_ShardRadius;      // 0x00530ec8
+    static const float m_ShardOffsetY;     // 0x00530ecc
+    static const float m_ShardTiltAngle;   // 0x0056cc00
     int  m_state;                           // +0xb4  fade state (StartFade)
     float m_alpha;                          // +0xb8  fade alpha (StartFade: 1.0 in, 0 out)
     cModel *m_models[2];                    // +0xbc  cached models (ShutDownObject deletes [1] then [0], PS2 shape)

@@ -551,7 +551,6 @@ int cWeaponCorkScrew::UpdatePhysics()
 // cWeaponCorkScrew::UpdateObject(float)  (OG 0x00484a60, 0x6af; PS2 0x0031c910, slot 6) -- hold the drill over the racer for
 // half a second, then let it go. In flight its up axis follows the ground, the racer rides along behind it for as long as the
 // fire button is held, and it blows up after five seconds or when it hits something.
-// OPEN: retail reads the two button bytes the other way round (0x00484d75, 0x00484d7f).
 int cWeaponCorkScrew::UpdateObject(float dt)
 {
     Matrix held;
@@ -560,7 +559,7 @@ int cWeaponCorkScrew::UpdateObject(float dt)
     Quaternion carried;
     Vector above;
     int active = cLegoWeapon::UpdateObject(dt);
-    m_target->GetControlData(0);
+    cControlData *data = m_target->GetControlData(0);
     cInputDevice *device = m_target->GetForceFeedbackDevice();
 
     m_time += dt;
@@ -602,8 +601,7 @@ int cWeaponCorkScrew::UpdateObject(float dt)
         sub208->SetSensorPosition(next, m_up, m_vel);
     }
     case 3: {
-        cControlData *data = m_target->GetControlData(0);
-        int buttons = data->GetButtons();
+        int buttons = m_target->GetControlData(0)->GetButtons();
         m_up.x += (m_groundUp.x - m_up.x) * dt * 10.0f;
         m_up.y += (m_groundUp.y - m_up.y) * dt * 10.0f;
         m_up.z += (m_groundUp.z - m_up.z) * dt * 10.0f;
