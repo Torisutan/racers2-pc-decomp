@@ -5,7 +5,100 @@
 #include "DebugHandling.h"   // Fatal
 #include "MathsConstants.h"
 #include "File.h"
+#include "Application.h"
 #include <string.h>
+
+// cTGABitmap::LoadFile(const char*, int)  (OG 0x004f54a0, 0x513; PS2 0x00210b70) -- read an uncompressed palettised, grey or
+// true colour Targa file. The ID field of a .MIP file holds its mip-map settings, any other file gets the defaults. A
+// short file fills only part of the pixels.
+// OPEN (98.8%): retail multiplies colour count by entry size, ours entry size by colour count, in the palette read.
+int cTGABitmap::LoadFile(const char *name, int flags)
+{
+    int opened = 0;
+    unsigned char idField[256];
+    sBitmapInfo defaultInfo;
+    cFile file(name, kFileRead, &opened);
+    if (opened == 0)
+        return 0;
+
+    int size = file.Size() - sizeof(sTGAHeader);
+    defaultInfo.m_recommendCompression = 0;
+    defaultInfo.m_allowCompression = 1;
+    defaultInfo.m_alphaChannel = 0;
+    defaultInfo.m_mipMaps = 1;
+    sTGAHeader header;
+    file.Read(&header, sizeof(header), 1);
+    if (cApplication::GetApp()->IsEditor()) {
+        if (header.imageType != 1 && header.imageType != 3 && header.imageType != 2)
+            Fatal("'%s' is not an uncompressed palettised or true colour TGA", name);
+        if (header.bitsPerPixel != 8 && header.bitsPerPixel != 16 && header.bitsPerPixel != 24 && header.bitsPerPixel != 32)
+            Fatal("'%s' has %d bits per pixel (which is bad)", name, header.bitsPerPixel);
+    }
+    m_width = header.width;
+    m_height = header.height;
+    bitsPerPixel = header.bitsPerPixel;
+    SetNumColours(header.colourMapLength[0] | ((header.colourMapLength[1] & 1) << 8));
+    if (cApplication::GetApp()->IsEditor() && header.idLength > sizeof(idField))
+        Fatal("ID field too large in TGA");
+    file.Read(idField, header.idLength, 1);
+    size -= header.idLength;
+    sBitmapInfo *info = &defaultInfo;
+    if (header.idLength == sizeof(sBitmapInfo)) {
+        info = (sBitmapInfo *)idField;
+        if (info->m_magic != '1FIA')
+            info = &defaultInfo;
+    }
+    SetRecommendCompression(info->m_recommendCompression);
+    SetAllowCompression(info->m_allowCompression);
+    SetAlphaChannel(info->m_alphaChannel);
+    SetMipMaps(info->m_mipMaps);
+
+    if (header.bitsPerPixel == 8) {
+        m_unk10 = 2;
+        SetNumColours(256);
+        buf0 = cMemorySystem::GetMemorySys()->GetMemory(256 * sizeof(cBGRA), "Palette Data TGA::LoadFile");
+        buf4 = cMemorySystem::GetMemorySys()->GetMemory(GetRequiredMemory(), "BitMap Data TGA::LoadFile");
+        file.Read(buf0, m_numColours * (header.colourMapEntrySize >> 3), 1);
+        size -= m_numColours * (header.colourMapEntrySize >> 3);
+        switch (header.colourMapEntrySize) {
+        case 32:
+            break;
+        default:
+            if (cApplication::GetApp()->IsEditor() && header.imageType != 3)
+                Fatal("'%s' has %d bits per colour map entry (which is bad)", name, header.colourMapEntrySize);
+            break;
+        case 24: {
+            int entrySize = header.colourMapEntrySize >> 3;
+            unsigned char *source = &((unsigned char *)buf0)[255 * entrySize];
+            cBGRA *dest = (cBGRA *)buf0 + 255;
+            int i;
+            for (i = 0; i < 256; i++) {
+                dest->a = 0;
+                dest->r = source[2];
+                dest->g = source[1];
+                dest->b = source[0];
+                source -= entrySize;
+                dest--;
+            }
+            for (i = 0; i < 256; i++)
+                ((cBGRA *)buf0)[i].a = 0xff;
+            if (((unsigned int *)buf0)[255] == 0xff000000)
+                ((cBGRA *)buf0)[255].a = 0;
+            break;
+        }
+        }
+        file.Read(GetMipMapData(), size < GetRequiredMemory() ? size : GetRequiredMemory(), 1);
+    } else {
+        m_unk10 = 1;
+        SetNumColours(0);
+        buf0 = 0;
+        buf4 = cMemorySystem::GetMemorySys()->GetMemory(GetRequiredMemory(4), "BitMap Data TGA::LoadFile");
+        if (header.bitsPerPixel == 32)
+            SetAlphaChannel(1);
+        file.Read(GetMipMapData(), size < GetRequiredMemory() ? size : GetRequiredMemory(), 1);
+    }
+    return 1;
+}
 
 // cTGABitmap::ReleaseBitmap()  (OG 0x004f59c0, 0x3e; PS2 ReleaseBitmap__10cTGABitmapFv 0x2111b0) -- return the
 // two owned image buffers (+0x04 then +0x00) to the memory system, clearing each pointer.
@@ -47,11 +140,11 @@ int cTGABitmap::SaveFile(const char *name)
             header.colourMapEntrySize = 24;
             header.idLength = 0;
         }
-        header.colourMapLength = m_numColours;
+        *(unsigned short *)header.colourMapLength = m_numColours;
         header.descriptor = 0;
         header.originY = 0;
         header.originX = 0;
-        header.colourMapStart = 0;
+        *(unsigned short *)header.colourMapStart = 0;
         header.bitsPerPixel = bitsPerPixel;
         header.width = m_width;
         header.height = m_height;
@@ -74,7 +167,7 @@ int cTGABitmap::SaveFile(const char *name)
             for (int i = 0; i < m_numColours; i++)
                 file.Write(&((cBGRA *)buf0)[i], header.colourMapEntrySize >> 3);
         }
-        int size = GetSize();
+        int size = GetRequiredMemory();
         file.Write(GetBuffer(), size);
         return 1;
     }

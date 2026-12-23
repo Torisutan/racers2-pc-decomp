@@ -470,9 +470,9 @@ int cPS2Renderer::CreateMipMaps(const char *name, const char *extension, cTGABit
         bitmap.buf0 = cMemorySystem::GetMemorySys()->GetMemory(256 * sizeof(cBGRA), "MipMap Palette");
         fmemcpy(bitmap.buf0, source.buf0, 256 * sizeof(cBGRA));
     }
-    bitmap.buf4 = cMemorySystem::GetMemorySys()->GetMemory(bitmap.GetSize(), "MipMap Bitmap");
-    fmemclear(bitmap.GetData(), bitmap.GetSize());
-    fmemcpy(bitmap.GetData(), source.GetPixels(), source.GetSize());
+    bitmap.buf4 = cMemorySystem::GetMemorySys()->GetMemory(bitmap.GetRequiredMemory(), "MipMap Bitmap");
+    fmemclear(bitmap.GetData(), bitmap.GetRequiredMemory());
+    fmemcpy(bitmap.GetData(), source.GetMipMapData(), source.GetRequiredMemory());
 
     if (bitmap.m_bit0eb == 1 && bitmap.bitsPerPixel == 8) {
         // The brightest channel becomes the alpha.

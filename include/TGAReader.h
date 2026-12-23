@@ -34,33 +34,42 @@ struct cBitmap {
         m_unk10 = -1;
     }
     // [inferred] LoadFile 0x004f54a0 and CreateMipMaps 0x004da5e0 pass whole ints to them.
+    void SetNumColours(int count) { m_numColours = count; }
     void SetMipMaps(int count) { colorMapType = count; }
     void SetRecommendCompression(int on) { m_bit0e9 = on; }
     void SetAllowCompression(int on) { m_bit0ea = on; }
     void SetAlphaChannel(int on) { m_bit0eb = on; }
     void *GetData() const { return buf4; }   // [inferred]
-    // [inferred] The pixels, chosen by the number of levels with both arms alike (CreateMipMaps 0x004da8cd).
-    void *GetPixels() const
-    {
-        if ((unsigned char)colorMapType > 1)
-            return buf4;
-        else
-            return buf4;
-    }
-    // [inferred] The size of one mip level, and of all of them: SaveFile 0x004f5bb4, PrepareBitmap 0x004d9b8f and
+    // [inferred] The size of one mip level: SaveFile 0x004f5bb4, PrepareBitmap 0x004d9b8f and
     // CreateMipMaps 0x004da7b9 carry the same loop, with the level narrowed to a short.
     int GetWidth() const { return m_width; }     // [inferred] cTerrain2::InitialiseObject 0x004c88c8
     int GetHeight() const { return m_height; }
     int GetWidth(short level) const { return m_width >> level; }
     int GetHeight(short level) const { return m_height >> level; }
-    int GetSize() const
+    // PS2 GetRequiredMemory__7cBitmapFi 0x00210210 (multidef, a header inline): the bytes of all mip levels.
+    int GetRequiredMemory(int texelSize = 0) const
     {
         int size = 0;
         int levels = (unsigned char)colorMapType;
-        int texelSize = bitsPerPixel >> 3;
+        if (texelSize == 0)
+            texelSize = bitsPerPixel >> 3;
         for (int i = 0; i < levels; i++)
             size += GetWidth(i) * GetHeight(i) * texelSize;
         return size;
+    }
+    // PS2 GetMipMapData__7cBitmapFii 0x00211320 (multidef, a header inline): the pixels of one mip level. Level 0 leaves
+    // both arms alike, the dead compare in LoadFile 0x004f584b and CreateMipMaps 0x004da8cd.
+    void *GetMipMapData(int level = 0, int texelSize = 0) const
+    {
+        if (texelSize == 0)
+            texelSize = bitsPerPixel >> 3;
+        if ((unsigned char)colorMapType > 1) {
+            int offset = 0;
+            for (int i = 0; i < level; i++)
+                offset += GetWidth(i) * GetHeight(i) * texelSize;
+            return (unsigned char *)buf4 + offset;
+        } else
+            return buf4;
     }
 };
 
@@ -80,13 +89,12 @@ struct sBitmapInfo {
 };
 
 // The 18-byte Targa file header. Names [inferred] from the file format.
-#pragma pack(push, 1)
 struct sTGAHeader {
     unsigned char  idLength;             // +0x00
     unsigned char  colourMapType;        // +0x01
     unsigned char  imageType;            // +0x02
-    unsigned short colourMapStart;       // +0x03
-    unsigned short colourMapLength;      // +0x05
+    unsigned char  colourMapStart[2];    // +0x03  byte pairs: LoadFile puts the length together from its two bytes on both
+    unsigned char  colourMapLength[2];   // +0x05  platforms, and with them the record has its 18 bytes without packing
     unsigned char  colourMapEntrySize;   // +0x07
     unsigned short originX;              // +0x08
     unsigned short originY;              // +0x0a
@@ -95,7 +103,7 @@ struct sTGAHeader {
     unsigned char  bitsPerPixel;         // +0x10
     unsigned char  descriptor;           // +0x11
 };
-#pragma pack(pop)
+typedef char _chk_sTGAHeader_size[(sizeof(sTGAHeader) == 18) ? 1 : -1];
 
 struct cTGABitmap : cBitmap {
     cTGABitmap() {}         // header inline (LR2.MAP __ct__10cTGABitmapFv, multidef)
@@ -114,7 +122,7 @@ struct cTGABitmap : cBitmap {
             return buf4;
     }
     unsigned int GetBitmapData(int x, int y);   // 0x004f5c40
-    // 0x004f5cc0 (PS2 GetPixelColor__10cTGABitmapFii). Returns the colour BY VALUE: PC et 12 = hidden result
+    // 0x004f5cc0 (PS2 GetPixelColor__10cTGABitmapFii). Returns the colour BY VALUE: PC ret 12 = hidden result
     // pointer + x + y; the PS2 body fills its result pointer the same way.
     cBGRA GetPixelColor(int x, int y);           // 0x004f5cc0
 };

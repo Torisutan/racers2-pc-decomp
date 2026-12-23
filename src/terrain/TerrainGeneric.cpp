@@ -1204,7 +1204,7 @@ void cTerrain2::FillGridPixels(cTGABitmap &bitmap, int grid, int value)
     int height = (bitmap.m_height - 1) / m_gridCols;
     int row = grid % m_gridRows;
     int column = grid / m_gridRows;
-    char *pixels = (char *)bitmap.GetPixels() + bitmap.m_width * row * height + column * width;
+    char *pixels = (char *)bitmap.GetMipMapData() + bitmap.m_width * row * height + column * width;
     for (int i = 0; i < height; i++) {
         for (int j = 0; j < width; j++)
             pixels[j] = value;
@@ -1408,7 +1408,7 @@ void cTerrain2::InitialiseObject()
             m_centerZ = (float)(m_dimZ >> 1);
             cMemorySystem *memory = cMemorySystem::GetMemorySys();
             m_heightMap = (sHMapPoint *)memory->GetMemory(m_dimZ * m_dimX * sizeof(sHMapPoint), "Terrain Height Data");
-            unsigned char *pixels = (unsigned char *)bitmap.GetPixels();
+            unsigned char *pixels = (unsigned char *)bitmap.GetMipMapData();
             int x, z;
             // Each height is the sum of the nine pixels around the point, spread over 14 bits.
             for (x = 0; x < GetDimX(); x++) {
