@@ -186,7 +186,7 @@ typedef char scCollisionManager_size[(sizeof(scCollisionManager) == 0x4c70) ? 1 
 // scBoundingVolume -- NAME PS2-attested (scBoundingVolume::scBoundingVolume(const Vector&,const Vector&),
 // scInterface Implementation.cpp; the PC build inlines it). 7 dwords at cCollisionShell+0x1c. Field
 // names are ours: SetupAsRay stores the radius LAST into +0x00 and the min/max pair into +0x04/+0x10.
-// The default ctor is INLINE and zeroes in exactly this scrambled order -- both the PS2 and the PC shell
+// The default ctor is INLINE. One chained assignment gives the order of the stores -- both the PS2 and the PC shell
 // ctors emit these seven stores in this order between scShape() and scChilds().
 struct scBoundingVolume {
     float  radius;            // +0x00
@@ -221,7 +221,7 @@ struct scBoundingVolume {
         radius = (float)sqrt(farthest);
     }
     scBoundingVolume() {
-        radius = 0; max.z = 0; min.z = 0; max.y = 0; min.y = 0; max.x = 0; min.x = 0;
+        min.x = max.x = min.y = max.y = min.z = max.z = radius = 0.0f;
     }
 };
 

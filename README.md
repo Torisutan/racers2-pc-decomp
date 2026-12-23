@@ -29,8 +29,8 @@ Byte-identical: **83.4 %** of game functions `#########################.....`
 |---|---:|---:|
 | Byte-identical with the original | 6,018 (83.4 %) | 695,830 (65.9 %) |
 | Reimplemented, accepted near-match | 78 | 59,531 |
-| Written, not yet byte-identical | 124 | 144,769 |
-| Not yet written | 995 | 156,496 |
+| Written, not yet byte-identical | 125 | 145,488 |
+| Not yet written | 994 | 155,777 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -108,7 +108,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/collision/ScOBBox.cpp` | 12/15 | 44.6 % |
 | `src/collision/ScPhysics.cpp` | 3/3 | 100.0 % |
 | `src/collision/ScShape.cpp` | 11/12 | 68.8 % |
-| `src/collision/ScShell.cpp` | 13/16 | 50.9 % |
+| `src/collision/ScShell.cpp` | 13/17 | 41.3 % |
 | `src/collision/ScSphere.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
 | `src/collision/ScTriangle.cpp` | 16/18 | 51.0 % |

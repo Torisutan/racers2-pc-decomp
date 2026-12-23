@@ -12006,6 +12006,7 @@
 [5077264, "src/collision/ScShell.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T06:44:27", null]
 [5077952, "src/collision/ScShell.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/collision/ScShell.cpp:109 cCollisionShell", "2026-11-27T09:48:06", null]
 [5077952, "src/collision/ScShell.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T14:57:12", null]
+[5077984, "src/collision/ScShell.cpp", "sp5", null, null, 90.3, 90.0, "REQUEUE", "match_function_2", "2026-12-23T01:11:05", "Body complete, as on PS2 0x229590. Retail expands all 8 corner vectors in scBoundingVolume(low, high), ours calls the last two: 71..124 inline units short."]
 [5078704, "src/collision/ScShell.cpp", "sp5", null, null, 0.5, 0.8, "FLOOR-NEAR-REJECT", "task.py", "2026-12-16T22:53:40", null]
 [5078704, "src/collision/ScShell.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T08:26:22", null]
 [5078944, "src/collision/ScShell.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/collision/ScShell.cpp:121 cCollisionObject", "2026-11-27T09:48:06", null]

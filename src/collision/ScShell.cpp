@@ -96,6 +96,16 @@ cCollisionShell::~cCollisionShell()
 {
 }
 
+// cCollisionShell::cCollisionShell(cTerrain2*)  (OG 0x004d7be0, 0x2cf bytes; PS2 0x00229590) -- a shell round a terrain:
+// the shape takes the terrain, and the volume is measured from it.
+// OPEN (90%): retail expands all eight corner vectors in the volume's constructor, this build calls the last two: the
+// inline budget is 71 to 124 short here (journal shell-terrain-ctor-budget).
+cCollisionShell::cCollisionShell(cTerrain2 *terrain)
+    : m_type(0x82), m_shape(terrain), m_unk4c(0)
+{
+    m_bound = scBoundingVolume(m_shape.GetPmin(), m_shape.GetPmax());
+}
+
 // cCollisionObject::cCollisionObject(cCollisionShell*, cAtomPhysics*)  (OG 0x004d7eb0, 0xe2 bytes;
 // PS2 0x002296a0). Member ctors in declaration order (m_physics = scPhysics(), m_partInfo(this)), the
 // scheduled zeroing, then the shell-guarded child registration and the ray/score tail.
