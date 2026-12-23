@@ -1,8 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:Fonts.h", "lead", null, "2026-12-23T06:00:16", "2026-12-23T08:30:16"]
-["hdr:Hud.h", "lead", null, "2026-12-23T06:22:21", "2026-12-23T08:52:21"]
-["hdr:StoryControl.h", "lead", null, "2026-12-23T06:31:11", "2026-12-23T09:01:11"]
-["hdr:WalkerSkeleton.h", "lead", null, "2026-12-23T06:31:08", "2026-12-23T09:01:08"]
-["hdr:Wind.h", "lead", null, "2026-12-23T06:24:07", "2026-12-23T08:54:07"]
-["src/fonts/Fonts.cpp", "lead", null, "2026-12-23T05:58:24", "2026-12-23T08:28:24"]
-["src/overlay/Overlay.cpp", "lead", null, "2026-12-23T06:00:19", "2026-12-23T08:30:19"]
