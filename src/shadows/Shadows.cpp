@@ -41,6 +41,7 @@ typedef unsigned long DWord;
 #include "MemorySystem.h"  // cMemorySystem::GetMemorySys()->GetMemoryHigh (shadow face/edge tables)
 #include <string.h>      // memcpy -- the two variable-length shadow-table copies the OG inlines
 #include "FMemcpy.h"     // fmemcpy -- sShadowInfo::operator=
+#include "Terrain2.h"     // the terrains of the shadow list
 #include "RenderGroup.h"   // cRenderGroup
 #include "PrimitiveBuffer.h"
 #include "VertexBuffer.h"
@@ -542,6 +543,132 @@ sShadowInfo &sShadowInfo::operator=(const sShadowInfo &o)
     }
     m_refCount = m_refCount + 1;
     return *this;
+}
+
+// cRenderer::RenderShadowTexture(cRenderObject &)  (OG 0x004c6fe0, 0x5e1 bytes; PS2 0x00267c40) -- lay the model's shadow
+// picture over the terrain below the object: take the ground under the four turned corners from every terrain in the
+// shadow list, and give its vertices the picture's coordinates and a colour that fades with the drop.
+// OPEN (459 of 463): the tilt test stands two places too early, and the last dot product adds x before y.
+void cRenderer::RenderShadowTexture(cRenderObject &object)
+{
+    cBGRA colour(0xa0a0a0a0);
+    Vector work(0.0f, 0.0f, 0.0f);
+    sShadowInfo *info = object.m_model->m_shadowInfo;
+    if (info->m_enabled == 0 || m_shadowRefCount < 1)
+        return;
+
+    int texture = info->m_texture;
+    if (texture == -1)
+        texture = m_shadowTexture;
+    m_shadowGroup->m_textureBlends.m_blends[0].m_state.m_texture = (short)texture;
+    cVertexBuffer *vertices = m_shadowGroup->GetVertexBuffer();
+    cPrimitiveBuffer *primitives = m_shadowGroup->GetPrimitiveBuffer();
+
+    Matrix orientation;
+    orientation = object.m_orientation;
+    Vector up;
+    orientation.GetColumn(1, up);
+    Vector position;
+    position = object.m_position;
+    float upright;
+    if ((upright = up.Dot(Vector(0.0f, 1.0f, 0.0f))) < 0.5f)
+        return;
+    float alpha = (upright - 0.5f) * 2.0f;
+    float fade = object.m_fadeAmount;
+    alpha *= 1.0f - fade;
+    colour *= alpha;
+
+    // The two ground axes of the picture.
+    Vector along;
+    orientation.GetColumn(2, along);
+    along.y = 0.0f;
+    along.Normalise();
+    Vector across;
+    across.CrossProduct(along, Vector(0.0f, 1.0f, 0.0f));
+
+    Vector corners[4];
+    info->GetCorners(corners);
+    Vector scale;
+    scale.x = 1.0f / (info->m_halfX * 2.0f);
+    scale.z = 1.0f / (info->m_halfZ * 2.0f);
+    int i;
+    for (i = 0; i < 4; i++) {
+        Vector &corner = corners[i];
+        work.x = corner.Dot(across);
+        work.z = corner.Dot(along);
+        corner = work;
+        corner += position;
+    }
+
+    float top, bottom;
+    if (object.m_model->m_boundingBox) {
+        top = object.m_model->m_boundingBox->m_corners[0].y;
+        top += position.y;
+        bottom = object.m_model->m_boundingBox->m_corners[1].y;
+        bottom += position.y;
+    } else {
+        top = position.y + object.m_model->GetRadius();
+        bottom = position.y - object.m_model->GetRadius();
+    }
+
+    Vector offset;
+    offset = Vector(0.0f, 0.0f, 0.0f);
+    cTextureUV uv;
+    Vector vertex;
+    Matrix rotation;
+    Vector ground;
+    cBGRA vertexColour;
+    vertices->SetDirectAccess(1);
+    primitives->SetDirectAccess(1);
+    for (i = 0; i < terrainShadowList->count; i++) {
+        cTerrain2 *terrain = *(cTerrain2 **)terrainShadowList->GetElement(i);
+        const Vector *terrainPosition = terrain->m_physics->GetPosition();
+        ground = *terrainPosition;
+        const Matrix *terrainRotation = terrain->m_physics->GetRotationMat();
+        rotation = *terrainRotation;
+        m_shadowGroup->f0 = 0;
+        if (vertices->Open(0, 0, 0, 0) == 1) {
+            if (primitives->Open(0, 0, 1) == 1) {
+                GetTerrainGeometry(*terrain, &offset, corners, 4, *m_shadowGroup, 0);
+                int numVertices = m_shadowGroup->GetNumVertices();
+                offset *= rotation;
+                offset += ground;
+                ground -= position;
+                if (numVertices > 0 && top > offset.y) {
+                    float depth = bottom - offset.y;
+                    if (depth < 0.0f)
+                        depth = 0.0f;
+                    else if (depth > 10.0f)
+                        depth = 10.0f;
+                    vertexColour = colour;
+                    vertexColour *= alpha * (1.0f - depth * 0.1f);
+                    vertices->SetVertex(0);
+                    for (; numVertices > 0; numVertices--) {
+                        vertex = *vertices->GetVector();
+                        vertex *= rotation;
+                        vertex += ground;
+                        uv.u = vertex.Dot(across) * scale.x + 0.5f;
+                        uv.v = vertex.Dot(along) * scale.z + 0.5f;
+                        vertices->SetTextureCoord(0, uv);
+                        vertices->SetColour(vertexColour);
+                        vertices->SetNextVertex();
+                    }
+                } else {
+                    m_shadowGroup->f0 = 0;
+                }
+                primitives->Close(1, 0);
+            }
+            vertices->Close(1);
+        }
+        if (m_shadowGroup->GetNumPrimitives() > 0) {
+            terrainPosition = terrain->m_physics->GetPosition();
+            terrainRotation = terrain->m_physics->GetRotationMat();
+            SetWorldMatrix(terrainRotation, terrainPosition);
+            ProcessAndRenderGeometry(*m_shadowGroup);
+        }
+    }
+    primitives->SetDirectAccess(0);
+    vertices->SetDirectAccess(0);
 }
 
 // sShadowInfo::SetNoOffset()  (PC 0x004c7700, PAL 0x00268690) -- centre the shadow on the model's origin.

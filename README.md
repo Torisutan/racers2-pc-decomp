@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **82.9 %** of game code bytes `#########################.....`  
-Byte-identical: **96.5 %** of game functions `#############################.`
+Byte-identical: **83.8 %** of game code bytes `#########################.....`  
+Byte-identical: **96.8 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,237 (96.5 %) | 834,268 (82.9 %) |
+| Byte-identical with the original | 6,255 (96.8 %) | 843,924 (83.8 %) |
 | Reimplemented, accepted near-match | 50 | 47,681 |
-| Written, not yet byte-identical | 79 | 91,017 |
-| Not yet written | 97 | 33,961 |
+| Written, not yet byte-identical | 78 | 81,378 |
+| Not yet written | 80 | 33,944 |
 | **Game code total** | **6,463** | **1,006,927** |
 
 Excluded from the totals: 102 blocks of statically linked library code (169,217 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -311,7 +311,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/trigger/ScriptTriggerManager.cpp` | 16/16 | 100.0 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 17/17 | 100.0 % |
 | `src/uniqueblocks/UniqueModifier.cpp` | 14/15 | 82.1 % |
-| `src/unknown/tu_004e2850.cpp` | 28/32 | 19.1 % |
+| `src/unknown/tu_004e2850.cpp` | 46/49 | 72.4 % |
 | `src/video/MovieTextureRenderer.cpp` | 10/10 | 100.0 % |
 | `src/video/PlayMovie.cpp` | 4/4 | 100.0 % |
 | `src/viz/VisualizationObjects.cpp` | 36/36 | 100.0 % |

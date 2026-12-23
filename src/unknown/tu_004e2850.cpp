@@ -326,7 +326,8 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
     case 0: {
         s = Alloc(0);
         s->m_numStages = 1;
-        s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 0, 1, 1);
+        sStateNode *node = &m_nodes[m_numNodes++];
+        s->m_stages[0].AddStageState(node, 0, 1, 1);
         return 1;
     }
     case 1: {
@@ -400,10 +401,14 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
         AttachTable(s, 1, map200Reset, 1);
         s->m_stages[0].SetDecl(9, 0);
         s->m_stages[1].m_2c = 0;
-        if (gMDRenderer.AreCubeTexturesAvailable() == 0)
-            s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 0, 0x18, 2);
-        else
-            s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 0, 0x18, 3);
+        sStateNode *node;
+        if (gMDRenderer.AreCubeTexturesAvailable() == 0) {
+            node = &m_nodes[m_numNodes++];
+            s->m_stages[0].AddStageState(node, 0, 0x18, 2);
+        } else {
+            node = &m_nodes[m_numNodes++];
+            s->m_stages[0].AddStageState(node, 0, 0x18, 3);
+        }
         return Submit(s, rg, 1);
     }
     case 0x11: {
@@ -649,10 +654,14 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
             s->m_stages[0].SetDecl(0, 0);
             s->m_stages[0].SetDecl(9, 1);
             s->m_stages[1].m_2c = 0;
-            if (gMDRenderer.AreCubeTexturesAvailable() == 0)
-                s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 1, 0x18, 2);
-            else
-                s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 1, 0x18, 3);
+            sStateNode *node;
+            if (gMDRenderer.AreCubeTexturesAvailable() == 0) {
+                node = &m_nodes[m_numNodes++];
+                s->m_stages[0].AddStageState(node, 1, 0x18, 2);
+            } else {
+                node = &m_nodes[m_numNodes++];
+                s->m_stages[0].AddStageState(node, 1, 0x18, 3);
+            }
             return 1;
         }
         break;
@@ -694,10 +703,14 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
             s->m_stages[0].SetDecl(0, 0);
             s->m_stages[0].SetDecl(9, 1);
             s->m_stages[1].m_2c = 0;
-            if (gMDRenderer.AreCubeTexturesAvailable() == 0)
-                s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 1, 0x18, 2);
-            else
-                s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 1, 0x18, 3);
+            sStateNode *node;
+            if (gMDRenderer.AreCubeTexturesAvailable() == 0) {
+                node = &m_nodes[m_numNodes++];
+                s->m_stages[0].AddStageState(node, 1, 0x18, 2);
+            } else {
+                node = &m_nodes[m_numNodes++];
+                s->m_stages[0].AddStageState(node, 1, 0x18, 3);
+            }
             if (Submit(s, rg, 0) == 1)
                 return 1;
         }
@@ -739,10 +752,14 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
         s->m_stages[0].SetDecl(0, 0);
         s->m_stages[1].SetDecl(9, 0);
         s->m_stages[2].m_2c = 0;
-        if (gMDRenderer.AreCubeTexturesAvailable() == 0)
-            s->m_stages[1].AddStageState(&m_nodes[m_numNodes++], 0, 0x18, 2);
-        else
-            s->m_stages[1].AddStageState(&m_nodes[m_numNodes++], 0, 0x18, 3);
+        sStateNode *node;
+        if (gMDRenderer.AreCubeTexturesAvailable() == 0) {
+            node = &m_nodes[m_numNodes++];
+            s->m_stages[1].AddStageState(node, 0, 0x18, 2);
+        } else {
+            node = &m_nodes[m_numNodes++];
+            s->m_stages[1].AddStageState(node, 0, 0x18, 3);
+        }
         return Submit(s, rg, 1);
     }
     case 0x205: {
@@ -809,10 +826,14 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
             s->m_stages[0].SetDecl(0, 0);
             s->m_stages[0].SetDecl(9, 1);
             s->m_stages[1].m_2c = 0;
-            if (gMDRenderer.AreCubeTexturesAvailable() == 0)
-                s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 1, 0x18, 2);
-            else
-                s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 1, 0x18, 3);
+            sStateNode *node;
+            if (gMDRenderer.AreCubeTexturesAvailable() == 0) {
+                node = &m_nodes[m_numNodes++];
+                s->m_stages[0].AddStageState(node, 1, 0x18, 2);
+            } else {
+                node = &m_nodes[m_numNodes++];
+                s->m_stages[0].AddStageState(node, 1, 0x18, 3);
+            }
             return 1;
         }
         break;
