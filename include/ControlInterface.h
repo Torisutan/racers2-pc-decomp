@@ -69,7 +69,7 @@ struct cControlInterface {
     unsigned        fieldC;      // +0x0c  timing: seed divisor (Seed() = ticks / this / +1)
     int             count;       // +0x10
     int             field14;     // +0x14
-    int             field18;     // +0x18  current physics tick for the reader
+    volatile int    field18;     // +0x18  current physics tick for the reader; shared like field4 (Restart 0x004b7caa)
     int             field1c;     // +0x1c  input delay in cells for network reads
     float           field20;     // +0x20  frame scale: PollInputDevice reads it and the next one as floats
     float           field24;     // +0x24  frame scale

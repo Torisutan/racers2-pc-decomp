@@ -27,9 +27,9 @@ Byte-identical: **96.9 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,260 (96.9 %) | 846,500 (84.1 %) |
+| Byte-identical with the original | 6,261 (96.9 %) | 846,708 (84.1 %) |
 | Reimplemented, accepted near-match | 49 | 47,179 |
-| Written, not yet byte-identical | 76 | 79,306 |
+| Written, not yet byte-identical | 75 | 79,098 |
 | Not yet written | 78 | 33,942 |
 | **Game code total** | **6,463** | **1,006,927** |
 
@@ -113,7 +113,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
 | `src/collision/ScTriangle.cpp` | 19/21 | 77.8 % |
 | `src/collision/ScVisualisation.cpp` | 8/8 | 100.0 % |
-| `src/control/ControlGeneric.cpp` | 34/35 | 96.5 % |
+| `src/control/ControlGeneric.cpp` | 35/35 | 100.0 % |
 | `src/control/ControlInterface.cpp` | 8/8 | 100.0 % |
 | `src/control/SecondaryControls.cpp` | 11/11 | 100.0 % |
 | `src/controllerconfig/ControllerConfig.cpp` | 31/31 | 100.0 % |
