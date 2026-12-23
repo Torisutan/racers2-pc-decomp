@@ -19045,6 +19045,7 @@
 ["0x0046d2d0", "ps2_addr", "\"0x002f3990\""]
 ["0x0046d3c0", "evidence", "\"NEW ROW AT t749 FROM THE RANK-ALIGNMENT VEIN (t743 method, t744 scanner, t745 membership fix), found by the repo-wide sweep. This body sits in a gap between two ROWED rows of this compiland holding EXACTLY ONE unclaimed oracle symbol and EXACTLY ONE unrowed PC body, and it TILES the gap flush against the upper delimiter, so the identification is FORCED by the tiling. PC layout preserves PS2 declaration order for this TU, verified on all 10 rowed rows. The gap opens directly after the rowed cWorldRain::Shutdown(). ARITY CONFIRMED FROM THE PC TERMINATOR: a bare ret against zero declared parameters, matching the signature. Ratio 1.01 against PS2 0x002F3AA0 size 0x170, TESTED against this TU band of 0.08 to 1.06 over 10 rowed rows and inside it. The name was checked against a SUFFIX-STRIPPED claimed set (t739). NOTE the ratio 1.01 was carried forward as looking anomalous; MEASURING the band settled it, since this TU reaches 1.06 on a rowed row, so 1.01 is unremarkable here and the flag was unnecessary.\""]
 ["0x0046d3c0", "match", "\"NEAR-OK policy 27.11.2026: skel 98.2 regnorm 98.2 cf 100.0 changed 2/109 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 2, 'INSERT(ours)': 0, 'DELETE(og)': 0}\""]
+["0x0046d3c0", "obj_label", "\"?SetupRainDrops@cWorldRain@@QAEXXZ\""]
 ["0x0046d3c0", "og_size", "\"0x174\""]
 ["0x0046d3c0", "pc_addr", "\"0x0046d3c0\""]
 ["0x0046d3c0", "pc_size", "\"0x174\""]

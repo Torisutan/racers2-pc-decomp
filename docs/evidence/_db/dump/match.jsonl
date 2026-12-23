@@ -8252,6 +8252,7 @@
 [4641488, "src/rain/Rain.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-05T00:23:13", null]
 [4641728, "src/rain/Rain.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 80.2, null, "REQUEUE", "match_function_2", "2026-12-22T08:56:38", "new body from PS2 0x2f3aa0; open: this/counter registers swapped (edi/ebx), operand order of the first random step"]
 [4641728, "src/rain/Rain.cpp", "base", null, null, 98.2, 100.0, "NEAR-OK", "accept_near", "2026-12-23T23:29:32", "NEAR-OK policy 27.11.2026: skel 98.2 regnorm 98.2 cf 100.0 changed 2/109 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 2, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
+[4641728, "src/rain/Rain.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-23T23:54:04", null]
 [4642112, "src/rain/Rain.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T20:57:24", null]
 [4642256, "src/rain/Rain.cpp", null, null, null, null, null, "FLOOR-NEEDS-ASM", "demote_asm_raw: src/rain/Rain.cpp:224 cWorldRainManager::InitialiseObject", "2026-11-27T09:05:49", null]
 [4642256, "src/rain/Rain.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-06T21:43:06", null]

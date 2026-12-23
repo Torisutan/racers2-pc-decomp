@@ -170,6 +170,14 @@ void cWorldRain::Shutdown()
     }
 }
 
+// [inferred] A random value from -range to range; Camera Shaker, Wind.cpp and Explosion Effects have helpers of this purpose. PS2 multiplies
+// the centred draw by 10 and then by 2 at all three places (0x002f3b84 to 0x002f3bc8). The local `value` is known only from the bytes.
+static inline float RandomSpread(cRandomWrapper *random, float range)
+{
+    float value = (random->GetNonCriticalRandFloat() - 0.5f) * range * 2.0f;
+    return value;
+}
+
 // cWorldRain::SetupRainDrops()  (OG 0x0046d3c0, 0x174 bytes; PS2 0x002f3aa0) -- find out whether the camera is outside,
 // which sets the intensity, and scatter the drops up to 10 units around the origin along each axis.
 void cWorldRain::SetupRainDrops()
@@ -183,7 +191,7 @@ void cWorldRain::SetupRainDrops()
     intensity = outside == 0 ? 0.0f : 1.0f;
     Vector *drop = dropPositions;
     for (int i = 0; i < dropCount; i++, drop++) {
-        Vector spread((gRandom()->GetNonCriticalRandFloat() - 0.5f) * 20.0f, (gRandom()->GetNonCriticalRandFloat() - 0.5f) * 20.0f, (gRandom()->GetNonCriticalRandFloat() - 0.5f) * 20.0f);
+        Vector spread(RandomSpread(gRandom(), 10.0f), RandomSpread(gRandom(), 10.0f), RandomSpread(gRandom(), 10.0f));
         *drop = origin;
         *drop += spread;
     }

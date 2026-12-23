@@ -27,8 +27,8 @@ Byte-identical: **97.7 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,311 (97.7 %) | 878,404 (87.3 %) |
-| Reimplemented, accepted near-match | 34 | 33,794 |
+| Byte-identical with the original | 6,312 (97.7 %) | 878,776 (87.3 %) |
+| Reimplemented, accepted near-match | 33 | 33,422 |
 | Written, not yet byte-identical | 53 | 63,954 |
 | Not yet written | 63 | 30,545 |
 | **Game code total** | **6,461** | **1,006,697** |
@@ -37,7 +37,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -244,7 +244,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 51/52 | 93.0 % |
 | `src/racer/LegoRacer.cpp` | 51/52 | 76.8 % |
-| `src/rain/Rain.cpp` | 17/20 | 71.8 % |
+| `src/rain/Rain.cpp` | 18/20 | 75.8 % |
 | `src/random/Random.cpp` | 6/6 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 8/8 | 100.0 % |
 | `src/render/AVIVideoFile.cpp` | 4/4 | 100.0 % |
