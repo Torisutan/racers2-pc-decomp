@@ -23,17 +23,17 @@ matcher compares against.
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **85.9 %** of game code bytes `##########################....`  
-Byte-identical: **97.4 %** of game functions `#############################.`
+Byte-identical: **97.5 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,295 (97.4 %) | 864,750 (85.9 %) |
+| Byte-identical with the original | 6,297 (97.5 %) | 864,770 (85.9 %) |
 | Reimplemented, accepted near-match | 35 | 35,707 |
 | Written, not yet byte-identical | 65 | 74,522 |
-| Not yet written | 68 | 31,948 |
-| **Game code total** | **6,463** | **1,006,927** |
+| Not yet written | 64 | 31,698 |
+| **Game code total** | **6,461** | **1,006,697** |
 
-Excluded from the totals: 102 blocks of statically linked library code (169,217 bytes: C runtime, third-party SDKs), which are not reimplemented.
+Excluded from the totals: 107 blocks of statically linked library code (169,430 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
@@ -101,6 +101,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/collision/ScAABBtree.cpp` | 9/9 | 100.0 % |
 | `src/collision/ScAABBtreeAABBoxIntersection.cpp` | 14/15 | 74.3 % |
 | `src/collision/ScAABBtreeRayIntersection.cpp` | 6/6 | 100.0 % |
+| `src/collision/ScDebugOutput.cpp` | 2/2 | 100.0 % |
 | `src/collision/ScHierarchy.cpp` | 8/8 | 100.0 % |
 | `src/collision/ScInterface.cpp` | 14/14 | 100.0 % |
 | `src/collision/ScInterfaceImplementation.cpp` | 17/17 | 100.0 % |
