@@ -122,6 +122,8 @@ struct cSourceVertexBuffer {
     Vector *GetNormal() { return (Vector *)(m_currentVertex + offset04); }
     cBGRA *GetColour() { return (cBGRA *)(m_currentVertex + offset08); }
     cTextureUV *GetTextureCoord(int t) { return (cTextureUV *)(m_currentVertex + offset0c) + t; }
+    cTextureUV *GetTextureCoord(int i, int t) // [inferred], the interface's name; 0x004ab6f0 and 0x004ab820
+    { return (cTextureUV *)(m_data + i * size10 + offset0c) + t; }
     void SetTextureCoord(int i, int t, const cTextureUV &uv) { ((cTextureUV *)(m_data + i * size10 + offset0c))[t] = uv; }
     void Setup(unsigned int flags, int vertices, int uvCount, int align); // PC 0x4b5f10
 };
@@ -213,16 +215,18 @@ struct cPS2VertexBuffer : cVertexBuffer, cSourceVertexBuffer {
     virtual Vector *GetNormal(int i) { return (Vector *)(m_data + i * size10 + offset04); }
     virtual cBGRA *GetColour() { return (cBGRA *)(m_currentVertex + offset08); }
     virtual cBGRA *GetColour(int i) { return (cBGRA *)(m_data + i * size10 + offset08); }
-    virtual cTextureUV *GetTextureCoord(int t) { return (cTextureUV *)(m_currentVertex + offset0c) + t; }
-    virtual cTextureUV *GetTextureCoord(int i, int t) { return (cTextureUV *)(m_data + i * size10 + offset0c) + t; }
-    virtual void SetVector(const Vector &v) { *(Vector *)(m_currentVertex + offset00) = v; }
-    virtual void SetVector(int i, const Vector &v) { *(Vector *)(m_data + i * size10 + offset00) = v; }
+    // The texture coordinate functions 0x004ab6d0, 0x004ab6f0, 0x004ab7f0 and 0x004ab820 go through the base class getters:
+    // written out here, VC6 adds the index before the offset, retail adds it last. The setters of the vectors follow suit.
+    virtual cTextureUV *GetTextureCoord(int t) { return cSourceVertexBuffer::GetTextureCoord(t); }
+    virtual cTextureUV *GetTextureCoord(int i, int t) { return cSourceVertexBuffer::GetTextureCoord(i, t); }
+    virtual void SetVector(const Vector &v) { cSourceVertexBuffer::SetVector(v); }
+    virtual void SetVector(int i, const Vector &v) { cSourceVertexBuffer::SetVector(i, v); }
     virtual void SetNormal(const Vector &v) { *(Vector *)(m_currentVertex + offset04) = v; }
-    virtual void SetNormal(int i, const Vector &v) { *(Vector *)(m_data + i * size10 + offset04) = v; }
+    virtual void SetNormal(int i, const Vector &v) { cSourceVertexBuffer::SetNormal(i, v); }
     virtual void SetColour(const cBGRA &v) { *(cBGRA *)(m_currentVertex + offset08) = v; }
     virtual void SetColour(int i, const cBGRA &v) { *(cBGRA *)(m_data + i * size10 + offset08) = v; }
-    virtual void SetTextureCoord(int t, const cTextureUV &v) { ((cTextureUV *)(m_currentVertex + offset0c))[t] = v; }
-    virtual void SetTextureCoord(int i, int t, const cTextureUV &v) { ((cTextureUV *)(m_data + i * size10 + offset0c))[t] = v; }
+    virtual void SetTextureCoord(int t, const cTextureUV &v) { *cSourceVertexBuffer::GetTextureCoord(t) = v; }
+    virtual void SetTextureCoord(int i, int t, const cTextureUV &v) { *cSourceVertexBuffer::GetTextureCoord(i, t) = v; }
 
     unsigned GetFVF() const { return m_storage->fvf; }   // [inferred], see DrawCommitGeometry 0x004e6060
 

@@ -1220,9 +1220,9 @@ void cPS2Renderer::SetWorldMatrix(const Quaternion *rotation, const Vector *posi
 {
     const Quaternion &q = *rotation;
     float w2 = 2.0f * q.w;
-    float xx = 2.0f * (q.x * q.x);
-    float yy = 2.0f * (q.y * q.y);
-    float zz = 2.0f * (q.z * q.z);
+    float xx = 2.0f * q.x * q.x;
+    float yy = 2.0f * q.y * q.y;
+    float zz = 2.0f * q.z * q.z;
     float wx = w2 * q.x;
     float wy = w2 * q.y;
     float wz = w2 * q.z;
