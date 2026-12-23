@@ -701,6 +701,73 @@ int cPS2Renderer::IsTextureFormatSupported(DWord fmt)
                                    D3DRTYPE_TEXTURE, (D3DFORMAT)fmt) == 0;
 }
 
+// 0x004dc000 [inferred name], the counterpart of ReleaseDeviceResources. Make everything in video memory again, the
+// objects that change most first: render targets and bit 0 textures, dynamic vertex storage, modifiable index buffers, then
+// the rest. 0 as soon as one does not fit. OPEN: the OG counts the buffers of the first two groups (0x004dc09c, 0x004dc0e8)
+// and VC6 only keeps such a count when something reads it; what read it is not known, see journal `device-resource-counts`.
+int cPS2Renderer::CreateDeviceResources()
+{
+    int i;
+    int numVertexStorage = 0;
+    int numIndexBuffers = 0;
+    for (i = 0; i < 800; i++) {
+        if (resourcePool[i].m_inUse) {
+            if (resourcePool[i].m_bit2 == 1) {
+                if (CreateVideoTexture(&resourcePool[i]) == 0)
+                    return 0;
+            } else if (resourcePool[i].m_bit0 == 1) {
+                if (CreateVideoTexture(&resourcePool[i]) == 0)
+                    return 0;
+                resourcePool[i].UpdateVideoTexture();
+            }
+        }
+    }
+    for (i = 0; i < 128; i++) {
+        if (vertexStorage[i].allocated && vertexStorage[i].dynamic == 1) {
+            if (vertexStorage[i].CreateHardwareBuffer() == 0)
+                return 0;
+            vertexStorage[i].Upload();
+            numVertexStorage++;
+        }
+    }
+    for (i = 0; i < 5000; i++) {
+        if (indexBuffers[i].m_allocated && indexBuffers[i].m_modifiable == 1) {
+            if (indexBuffers[i].CreateHardwareBuffer() == 0)
+                return 0;
+            indexBuffers[i].Upload();
+            indexBuffers[i].m_directAccessEnabled = indexBuffers[i].m_directAccess;
+            numIndexBuffers++;
+        }
+    }
+    for (i = 0; i < 800; i++) {
+        if (resourcePool[i].m_inUse && resourcePool[i].m_bit2 == 0 && resourcePool[i].m_bit0 == 0) {
+            if (CreateVideoTexture(&resourcePool[i]) == 0)
+                return 0;
+            resourcePool[i].UpdateVideoTexture();
+        }
+    }
+    for (i = 0; i < 128; i++) {
+        if (vertexStorage[i].allocated && vertexStorage[i].dynamic == 0) {
+            if (vertexStorage[i].CreateHardwareBuffer() == 0)
+                return 0;
+            vertexStorage[i].Upload();
+        }
+    }
+    for (i = 0; i < 5000; i++) {
+        if (indexBuffers[i].m_allocated && indexBuffers[i].m_modifiable == 0) {
+            if (indexBuffers[i].CreateHardwareBuffer() == 0)
+                return 0;
+            indexBuffers[i].Upload();
+            indexBuffers[i].m_directAccessEnabled = indexBuffers[i].m_directAccess;
+        }
+    }
+    for (i = 0; i < 125; i++)
+        GetMaterial(i);
+    for (i = 0; i < 5000; i++)
+        vertexBuffers[i].m_bit1 = vertexBuffers[i].m_bit0;
+    return 1;
+}
+
 // cRenderer::DegradeVideoRAMScheme()  (OG 0x004dc250, slot 99; the PS2 body 0x00207440 only returns 0) -- the textures did
 // not fit: take the next measure that frees video memory. First anti-aliasing goes, then the third buffer, then the
 // larger texture formats, then a lower resolution, and at last every texture loses its largest level.

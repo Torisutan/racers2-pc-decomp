@@ -12096,6 +12096,7 @@
 [5093824, "src/render/PCTextures.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T13:40:48", null]
 [5094064, "src/render/Rendering.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T03:45:56", null]
 [5094064, "src/render/PCTextures.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T13:40:51", null]
+[5095424, "src/render/PCTextures.cpp", "sp5", null, null, 64.6, 98.9, "REQUEUE", "match_function_2", "2026-12-23T04:43:07", "dead counters: OG keeps inc ebp/ebx, plain counters are dropped by VC6; empty loops over both counts give 182/182 exact but are unevidenced (owner question)"]
 [5095952, "src/render/PCTextures.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T13:40:51", null]
 [5096016, "src/render/PCTextures.cpp", "sp5", null, null, 88.5, 100.0, "REQUEUE", "match_function_2", "2026-12-23T01:22:57", "Body complete, control flow 100. One cause left: retail keeps the constant 1 in ebx (loaded before the jump table and again at case 5), this build keeps 0."]
 [5096640, "src/render/PCTextures.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T13:40:51", null]
