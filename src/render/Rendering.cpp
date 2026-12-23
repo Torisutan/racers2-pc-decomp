@@ -2563,6 +2563,71 @@ D3DMATRIX gEnvMapFlip = {            // 0x0054add0
 IDirect3DSurface8 *gScreenTarget;    // 0x0067bd68
 D3DVIEWPORT8 *gScreenViewport;       // 0x0067bd6c
 
+// cPS2Renderer::SetScreenResolution(int, int, int, int)  (0x004ad640, slot 93; PS2 0x002253f0, PS2 Renderer Setup.cpp,
+// just returns 1). Full screen only: switch to the display mode, reset the device, show the loading picture while the
+// device objects are made again, and step the video memory scheme down until they fit. 0 when even the last one fails.
+int cPS2Renderer::SetScreenResolution(int width, int height, int bitDepth, int refreshRate)
+{
+    if (g_screenSize->fullScreen == 1) {
+        while (refreshRate != -1) {
+            if (FindDisplayMode(&width, &height, &bitDepth, &refreshRate) == 1) {
+                presentParameters.BackBufferWidth = displayMode.Width;
+                presentParameters.BackBufferHeight = displayMode.Height;
+                presentParameters.BackBufferFormat = displayMode.Format;
+                ChooseDepthFormat();
+                SetScreenMode(g_screenSize, displayMode.Width, displayMode.Height, field_808, g_screenSize->fullScreen);
+                SetViewport(defaultViewport, cRect(0, 0, displayMode.Width, displayMode.Height));
+                break;
+            }
+            if (refreshRate == 0)
+                refreshRate = -1;
+            else if (refreshRate > 0)
+                refreshRate = 0;
+        }
+        ReleaseDeviceResources();
+        while (1) {
+            if (pDevice->TestCooperativeLevel() == D3DERR_DEVICELOST)
+                return 1;
+            pDevice->Reset(&presentParameters);
+            pDevice->TestCooperativeLevel();
+            FlushRenderStates();
+            sOverlayProps props;
+            cTextureBlends blends;
+            props.texture = sOverlayTexture(field_810, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
+            props.corner[0] = sPoint(0.375f, 0.47f);
+            props.corner[1] = sPoint(0.625f, 0.53f);
+            blends.Clear();
+            blends.AddBlend(0, field_810, 0, 0);
+            if (field_810 != -1 && resourcePool[field_810].m_inUse) {
+                CreateVideoTexture(&resourcePool[field_810]);
+                resourcePool[field_810].UpdateVideoTexture();
+            }
+            for (int i = 0; i < 4; i++) {
+                EraseBackSurface(7);
+                if (field_810 != -1) {
+                    SetRenderPipeline((eRenderPipeline)9);
+                    RenderOverlay(props, blends);
+                    SetRenderPipeline((eRenderPipeline)10);
+                }
+                DisplayBackSurface();
+            }
+            if (field_810 != -1 && resourcePool[field_810].m_inUse)
+                resourcePool[field_810].ReleaseTexture(1);
+            RestoreLights();
+            CreateDynamicBuffers();
+            if (CreateDeviceResources() == 1)
+                break;
+            ReleaseDeviceResources();
+            if (DegradeVideoRAMScheme() == 0)
+                break;
+        }
+        FlushRenderStates();
+        if (GetVideoRAMScheme() == 8)
+            return 0;
+    }
+    return 1;
+}
+
 // 0x004ada60 [inferred name]. The display mode of the wanted depth and refresh rate (0 = any) that comes
 // closest to the wanted size without passing it; the size found goes back to the caller.
 int cPS2Renderer::FindDisplayMode(int *width, int *height, int *bitDepth, int *refreshRate)
