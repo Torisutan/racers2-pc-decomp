@@ -23,17 +23,17 @@ matcher compares against.
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **80.9 %** of game code bytes `########################......`  
-Byte-identical: **95.3 %** of game functions `#############################.`
+Byte-identical: **95.5 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,195 (95.3 %) | 815,996 (80.9 %) |
+| Byte-identical with the original | 6,195 (95.5 %) | 815,996 (80.9 %) |
 | Reimplemented, accepted near-match | 53 | 52,167 |
 | Written, not yet byte-identical | 84 | 95,684 |
-| Not yet written | 166 | 45,410 |
-| **Game code total** | **6,498** | **1,009,257** |
+| Not yet written | 156 | 44,724 |
+| **Game code total** | **6,488** | **1,008,571** |
 
-Excluded from the totals: 67 blocks of statically linked library code (166,887 bytes: C runtime, third-party SDKs), which are not reimplemented.
+Excluded from the totals: 77 blocks of statically linked library code (167,573 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
