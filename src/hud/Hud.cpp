@@ -1354,9 +1354,9 @@ const float WeaponIconMinTime = 0.3f;         // 0x0053076c  [inferred]
 const float WeaponIconFlashAlpha = 0.7f;      // 0x00530770  [inferred]
 const float WeaponIconFlashScale = 1.1f;      // 0x00530774  [inferred]
 
-// cHUD::GetWeaponIconTime(cLegoWeapon*)  (OG 0x00432260, 0x33) -- a sixth of the weapon's effect time,
+// cHUD::CalcCountDownTimeForWeapon(cLegoWeapon*)  (OG 0x00432260, 0x33) -- a sixth of the weapon's effect time,
 // which counts as WeaponIconMinTime at least.
-float cHUD::GetWeaponIconTime(cLegoWeapon *weapon)
+float cHUD::CalcCountDownTimeForWeapon(cLegoWeapon *weapon)
 {
     float time = 0.0f;
     if (weapon != 0)
@@ -1366,12 +1366,12 @@ float cHUD::GetWeaponIconTime(cLegoWeapon *weapon)
     return time * (1.0f / 6.0f);
 }
 
-// cHUD::GetWeaponIconFlashTime(cLegoWeapon*)  (OG 0x004322a0, 0x69) -- half of one flash: the flash length
+// cHUD::CalcPulseTimeForWeapon(cLegoWeapon*)  (OG 0x004322a0, 0x69) -- half of one flash: the flash length
 // closest to twice WeaponIconMinTime that fits a whole number of times into the icon time.
-float cHUD::GetWeaponIconFlashTime(cLegoWeapon *weapon)
+float cHUD::CalcPulseTimeForWeapon(cLegoWeapon *weapon)
 {
     float flash = WeaponIconMinTime + WeaponIconMinTime;
-    float time = GetWeaponIconTime(weapon);
+    float time = CalcCountDownTimeForWeapon(weapon);
     float count = (float)FloatToInt(1.0f / flash * time);
     if (count < 1e-05f)
         return 0.0f;
@@ -1468,8 +1468,8 @@ void cHUD::UpdateWeaponIcon(float dt)
             WeaponTimer = 0.0f;
             WeaponTimerCount = 0;
             WeaponCountDownTimer = 0.0f;
-            CountDownTime = GetWeaponIconTime(weapon);
-            PulseTime = GetWeaponIconFlashTime(weapon);
+            CountDownTime = CalcCountDownTimeForWeapon(weapon);
+            PulseTime = CalcPulseTimeForWeapon(weapon);
             if (PulseTime > 0.0f)
                 InvPulseTime = 1.0f / PulseTime;
         }

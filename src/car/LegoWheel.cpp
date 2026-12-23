@@ -349,9 +349,9 @@ cLegoTyreMarks::cLegoTyreMarks(float w, float b, float lo, float hi)
     hiBound = hi;
 }
 
-// cLegoTyreMarks::FadeRatio(float)  (OG 0x0044c300, 0x36; the PS2 inlines it, so the name is [inferred]) --
+// cLegoTyreMarks::CalculateIntensity(float)  (OG 0x0044c300, 0x36; expanded in place on PS2, name from LR2.MAP) --
 // how far `t` lies between the two bounds: just below zero when under the lower one, never over the upper one.
-float cLegoTyreMarks::FadeRatio(float t)
+float cLegoTyreMarks::CalculateIntensity(float t)
 {
     float ratio = (t - loBound) / (hiBound - loBound);
     if (ratio < 0.0f)
@@ -393,7 +393,7 @@ void cLegoTyreMarks::StopIceCracks()
 // source shape; it is why there are two cBGRA locals here rather than one.
 void cLegoTyreMarks::AddSkidding(const Vector &pos, const Vector &vel, const cBGRA &colour, float t)
 {
-    float ratio = FadeRatio(t);
+    float ratio = CalculateIntensity(t);
     if (ratio <= 0.0f) {
         StopSkidding();
         return;

@@ -560,14 +560,11 @@ void cCarBuilderManager::ClearPreBuiltCars()
 // `mov ecx,0xbd` + `rep movsd` (0xbd dwords), and NO fields are claimed. LoadPreBuiltCars walks the same
 // records with the same 0x2f4 stride.
 
-// cCarBuilderManager::StoreBuildToSavedSlot(int)  (OG 0x00467f80, 0x66 bytes, `ret 4` at 0x00467fe3 then
+// cCarBuilderManager::SaveCarToGarage(int)  (OG 0x00467f80, 0x66 bytes, `ret 4` at 0x00467fe3 then
 // TEN `90`) -- copy the current build into the world's 8-slot saved-car bank. `slot == -1` means "first
 // free slot"; any other value indexes directly.
 //
-// **THE ORACLE NAMES THIS: `SaveCarToGarage__18cCarBuilderManagerFi (Car Builder.cpp)`** -- an
-// address-less LR2.MAP symbol row, the same class that names DestroyPreBuiltCars, and `Fi` = one int,
-// which matches `ret 4`. The header's "the PS2 twin INLINES this ... so the oracle has no name for it"
-// is therefore wrong, exactly as it was for 0x00467f50. **The rename is batched, not taken here.**
+// Named by LR2.MAP (expanded in place on PS2, so it has no PS2 address there).
 //
 // SHAPES PINNED FROM THE BYTES:
 //  (1) The world-region arithmetic is the SAME strength-reduced `* 0x17a0` LoadPreBuiltCars uses
@@ -578,7 +575,7 @@ void cCarBuilderManager::ClearPreBuiltCars()
 //      that is provably false there. Writing the redundant post-loop check is what produces both.
 //  (3) The copy is a STRUCT ASSIGNMENT, not a memcpy call: `rep movsd` with a literal count and no
 //      call, which is the size-forced codegen of a 0x2f4-byte type (33b).
-void cCarBuilderManager::StoreBuildToSavedSlot(int slot)
+void cCarBuilderManager::SaveCarToGarage(int slot)
 {
     sCarCreationData *rec = gpGameData->m_savedCars[m_world];
     if (slot == -1) {
@@ -898,7 +895,7 @@ void cCarBuilderManager::DisableMenuItems()
 // (car + look-offset); the orbit camera walks a 30-unit circle around ThreeDCameraCircleCentre using the
 // angle at +0x27b0, aimed at car + ThreeDCameraTargetOffset. Finally the orbit angle advances by
 // +0x27b4 * dt.
-// Not matched (97.8 %): same 224 instructions, a few near the end in another order.
+// The parentheses round the circle's two products only round them to float; retail's instruction order needs both [inferred].
 void cCarBuilderManager::UpdateCameras(float dt)
 {
     float xScale = 1.0f;
@@ -954,8 +951,10 @@ void cCarBuilderManager::UpdateCameras(float dt)
     at += lookAt;
     m_cameras[0]->PointAtThereFromHere(eye, at, TopDownCameraUpDir);
 
-    Vector circle((float)cos(m_orbitAngle) * 30.0f, 0.0f, (float)sin(m_orbitAngle) * 30.0f);
-    circle += ThreeDCameraCircleCentre;
+    Vector circle(((float)cos(m_orbitAngle) * 30.0f), 0.0f, ((float)sin(m_orbitAngle) * 30.0f));
+    circle.x += ThreeDCameraCircleCentre.x;
+    circle.y += ThreeDCameraCircleCentre.y;
+    circle.z += ThreeDCameraCircleCentre.z;
     circle *= zScale;
     Vector orbit = car;
     orbit += circle;
@@ -1183,7 +1182,7 @@ int cCarBuilderManager::Update(float dt, cSecondaryControls *controls)
                                 m_menu.MoveDown(11);
                                 selectSaved = 1;
                             } else {
-                                StoreBuildToSavedSlot(i);
+                                SaveCarToGarage(i);
                                 m_state = 3;
                             }
                         } else {
@@ -1192,7 +1191,7 @@ int cCarBuilderManager::Update(float dt, cSecondaryControls *controls)
                         gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)3, -1.0f, m_player);
                     } else if (item.type == 11) {
                         sound = 0;
-                        StoreBuildToSavedSlot(item.value);
+                        SaveCarToGarage(item.value);
                         m_carDisplay->SetNewCar(&gpGameData->m_savedCars[m_world][item.value], CarBuilderCarPosition,
                                                 Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0);
                         m_state = 3;
@@ -1273,7 +1272,12 @@ int cCarBuilderManager::Update(float dt, cSecondaryControls *controls)
             } else if ((edge.buttonEdge & 0xc) && (m_subState & 4) && m_brickMgr->numActiveBricks > 0
                        && item.type != 3 && item.type != 9) {
                 sound = 9;
-                m_brickMgr->CycleThruActiveBricks((edge.buttonEdge & 8) ? 1 : -1);
+                int step;
+                if (edge.buttonEdge & 8)
+                    step = 1;
+                else
+                    step = -1;
+                m_brickMgr->CycleThruActiveBricks(step);
                 m_brickMgr->RemoveCurrentBrick();
                 if (m_brickMgr->numActiveBricks == 1) {
                     m_menu.MoveDown(3);
@@ -1328,7 +1332,12 @@ int cCarBuilderManager::Update(float dt, cSecondaryControls *controls)
         } else if (edge.buttonEdge & 0xc) {
             if (m_brickMgr->PlaceCurrentBrick()) {
                 sound = 9;
-                m_brickMgr->CycleThruActiveBricks((edge.buttonEdge & 8) ? 1 : -1);
+                int step;
+                if (edge.buttonEdge & 8)
+                    step = 1;
+                else
+                    step = -1;
+                m_brickMgr->CycleThruActiveBricks(step);
                 m_brickMgr->RemoveCurrentBrick();
             } else {
                 sound = 2;

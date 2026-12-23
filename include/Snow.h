@@ -20,18 +20,18 @@ struct sInitSnow : sInitCObject {  // 0x3c; same shape as Rain's sInitRain
 struct cCamera;                    // opaque owning camera (cWorldSnow+0x4)
 
 struct cOverlay;
-struct sSnowFlake {          // 0x1c bytes; its ctor clears the first dword (the 15-step loop in the cWorldSnow ctor)
+struct cScreenSnow {          // 0x1c bytes; its ctor clears the first dword (the 15-step loop in the cWorldSnow ctor)
     cOverlay *a;             // +0x00  the flake overlay (Render shows/hides it, ShutDown frees it)
     int   m_i04;             // +0x04  Reset 0
     int   m_i08;             // +0x08  Reset 0
     int   m_i0c;             // +0x0c  Reset 0
-    int   m_life;            // +0x10  Reset 150 to 250 [inferred]
+    int   m_life;            // +0x10  Regenerate 150 to 250 [inferred]
     int   visible;           // +0x14  visibility handed to SetVisibility when the camera matches [inferred name]
-    float m_turn;            // +0x18  Reset -1 to 1 [inferred]
+    float m_turn;            // +0x18  Regenerate -1 to 1 [inferred]
 
-    float RandomPosition();  // 0x0046d7f0 [inferred name]
-    void  Reset(float aspect);   // 0x0046d880 [inferred name]
-    sSnowFlake() : a(0) {}   // [inferred] same shape as Rain's cScreenRain() : overlay1(0), overlay2(0)
+    float GetRandomPos();    // 0x0046d7f0 (LR2.MAP Snow.cpp)
+    void  Regenerate(float aspect);   // 0x0046d880 (LR2.MAP Snow.cpp)
+    cScreenSnow() : a(0) {}   // [inferred] same shape as Rain's cScreenRain() : overlay1(0), overlay2(0)
 };
 
 // cEffectRenderer: the ONE shared abstract, vtable-only base (EffectRenderer.h, vtable 0x00532a3c).
@@ -39,7 +39,7 @@ struct sSnowFlake {          // 0x1c bytes; its ctor clears the first dword (the
 // __forceinline ctor clearing it. The fields are cWorldSnow's own: VC6 runs member initialisers BETWEEN the
 // base and the derived vptr stores, exactly as the byte-DONE sibling cWorldRain ctor 0x0046b470 shows
 // (base vptr, mem-inits + cScreenRain loop, derived vptr, body), so `: field8(0), fieldc(0)` + the
-// sSnowFlake ctor reproduce the retail ctor 0x0046d830 without a stand-in base.
+// cScreenSnow ctor reproduce the retail ctor 0x0046d830 without a stand-in base.
 #include "EffectRenderer.h"
 #include "Particles.h"        // cParticle
 
@@ -60,12 +60,12 @@ struct cWorldSnow : cEffectRenderer {
     int       m_outside;          // +0x50  the camera is in the open: no roof of terrain or reverb area [inferred]
     float     m_fade;             // +0x54  1 outside, 0 inside [inferred]
     float     m_aspect;           // +0x58  width / height of the view [inferred]
-    sSnowFlake flakes[15];        // +0x5c..0x1ff  (15 * 0x1c)
+    cScreenSnow flakes[15];        // +0x5c..0x1ff  (15 * 0x1c)
 
     cWorldSnow(sInitSnow *pInit, cCamera *cam);   // 0x0046d830 (PS2 0x26b300)
     ~cWorldSnow() {}
-    float RandomOffset();                         // 0x0046d9e0 [inferred name]
-    void  SetupVelocity(Vector &velocity);        // 0x0046e650 [inferred name]
+    float GetRandomPos();                         // 0x0046d9e0 (LR2.MAP Snow.cpp)
+    void  SetupParticle(cParticle *particle);     // 0x0046e650 (LR2.MAP Snow.cpp)
     void  SetupParticles();                       // 0x0046e770 (PS2 0x26c7b0)
     virtual void Initialise();                    // slot 0  0x0046da20 (PS2 0x26b3c0)
     virtual int  Update();                        // slot 1  0x0046dcd0 (PS2 0x26b780)

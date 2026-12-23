@@ -101,7 +101,7 @@ struct sGameData {
     cBestTimes     m_bestTimes;            // +0x244 (0x708 bytes; cHUD::SetRecordText)
     // +0x94c  the saved-car (garage) bank: 8 sCarCreationData records per world, 5 worlds (0x17a0 per world,
     //        0x2f4 per record; exactly fills +0x94c..+0x7f6c). PS2 LoadPreBuiltCars 0x26d890 walks it with
-    //        the 0xbd-int record stride; PC LoadPreBuiltCars/StoreBuildToSavedSlot by world*0x17a0. Name [inferred].
+    //        the 0xbd-int record stride; PC LoadPreBuiltCars/SaveCarToGarage by world*0x17a0. Name [inferred].
     sCarCreationData m_savedCars[5][8];
     sCharacterInfo m_characters[2];       // +0x7f6c
     // +0x7f8c.. the front-end's remembered selections (Menu.cpp CreateMenu / SelectMenuItem). Names [inferred].

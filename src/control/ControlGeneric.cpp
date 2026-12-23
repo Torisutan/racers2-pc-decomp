@@ -809,15 +809,15 @@ void cControlInterface::ReadController(void *obj, void *data, int mode, int forc
     }
 }
 
-// cControlInterface::StartStopWatch() [inferred]  (OG 0x004b9030, 0x0d bytes)
-void cControlInterface::StartStopWatch()
+// cControlInterface::StartRetry()  (OG 0x004b9030, 0x0d bytes)
+void cControlInterface::StartRetry()
 {
     GetTime(m_stopWatchStart);
 }
 
-// cControlInterface::GetStopWatch(unsigned int &, unsigned int &) [inferred]  (OG 0x004b9040, 0x6c bytes) -- the time since
-// StartStopWatch, borrowing whole seconds like GetTime.
-void cControlInterface::GetStopWatch(unsigned int &sec, unsigned int &usec)
+// cControlInterface::GetRetryTime(unsigned int &, unsigned int &)  (OG 0x004b9040, 0x6c bytes) -- the time since
+// StartRetry, borrowing whole seconds like GetTime.
+void cControlInterface::GetRetryTime(unsigned int &sec, unsigned int &usec)
 {
     GetClock_4b2960()->GetRawTime(&m_stopWatchTime.m_sec, &m_stopWatchTime.m_usec);
     m_stopWatchTime -= m_stopWatchStart;
@@ -825,9 +825,9 @@ void cControlInterface::GetStopWatch(unsigned int &sec, unsigned int &usec)
     usec = m_stopWatchTime.m_usec;
 }
 
-// PC 0x004b90b0 [inferred name]. The PAL Control Generic.cpp cluster goes
+// PC 0x004b90b0, LR2.MAP name. The PAL Control Generic.cpp cluster goes
 // from SetPaused straight to ReplayAllowed, and its race finish has no save call.
-void cControlInterface::SaveControlData(int, const sFileName &name)
+void cControlInterface::SaveController(cObject *, const sFileName &name)
 {
     struct {
         unsigned int signature;
@@ -864,7 +864,7 @@ void cControlInterface::SaveControlData(int, const sFileName &name)
 
 // PC 0x004b9190. PAL's race phase 0 goes directly from replay-checker setup
 // to the story/restart logic. Only the PC race manager reads ControlData.dat.
-void cControlInterface::LoadControlData(int, const sFileName &name)
+void cControlInterface::LoadController(cObject *, const sFileName &name)
 {
     struct {
         unsigned int signature;

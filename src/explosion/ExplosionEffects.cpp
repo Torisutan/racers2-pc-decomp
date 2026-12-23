@@ -766,11 +766,11 @@ void cExplosionHotFragments::Initiate(const Vector &pos, float speed, float life
         float azim = random->GetNonCriticalRandFloat(PI + PI);
         random = cRandomWrapper::GetRandomWrapper();
         float polar = random->GetNonCriticalRandFloat(PI + PI);
-        float sp = sin(polar);
-        Vector vel(sin(azim) * sp * speed, -(cos(polar) * speed), cos(azim) * sp * speed);
-        vel.x = offset.x + vel.x;
-        vel.y = offset.y + vel.y;
-        vel.z = offset.z + vel.z;
+        Vector vel;
+        vel.x = speed * (sinf(azim) * sinf(polar));
+        vel.y = speed * -cosf(polar);
+        vel.z = speed * (sinf(polar) * cosf(azim));
+        vel += offset;
         (*slot)->m_vel = vel;
         slot++;
     }

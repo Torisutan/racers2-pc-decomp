@@ -42,8 +42,8 @@ int InitialiseEngine()
     return 1;
 }
 
-// ShutdownEngine() [inferred]  (OG 0x004f6360, 0x37 bytes) -- the opposite, called by WinMain (0x004c302a) at the end.
-void ShutdownEngine()
+// ShutDownEngine()  (OG 0x004f6360, 0x37 bytes) -- the opposite, called by WinMain (0x004c302a) at the end.
+void ShutDownEngine()
 {
     cMemorySystem::GetMemorySys()->SetEngineShutDown();
     ShutDownAllObjects();

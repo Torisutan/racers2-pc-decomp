@@ -48,7 +48,7 @@ struct sBrickCreationBrick {
 };
 
 struct sBrickCreationWrapper {
-    int    m_lead;          // +0x00  number of bricks, the chassis last; 0 = empty slot (LoadPreBuiltCars / StoreBuildToSavedSlot)
+    int    m_lead;          // +0x00  number of bricks, the chassis last; 0 = empty slot (LoadPreBuiltCars / SaveCarToGarage)
     int    m_f04;           // +0x04
     int    m_f08;           // +0x08
     // +0x0c / +0x18  the car's bounding box, filled by cBrickManager::CalcCarBounds; cCarBuilderManager::

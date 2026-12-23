@@ -108,9 +108,9 @@ struct cHUD : cObject {
     int          LastWeaponID;              // +0x1d4 the icon shown, 0..6
     int          NumWeaponsCycled;          // +0x1d8 icons shown so far while drawing
     float        WeaponsCycleChangeTime;    // +0x1dc time each icon stays while drawing
-    float        CountDownTime;             // +0x1e0 GetWeaponIconTime
+    float        CountDownTime;             // +0x1e0 CalcCountDownTimeForWeapon
     int          WeaponTimerCount;          // +0x1e4 blocks gone, 0..7
-    float        PulseTime;                 // +0x1e8 GetWeaponIconFlashTime
+    float        PulseTime;                 // +0x1e8 CalcPulseTimeForWeapon
     float        InvPulseTime;              // +0x1ec 1 / PulseTime
     int          PulseCount;                // +0x1f0 flashes since the last block
     float        m_shownSpeed;               // +0x1f4 the speed the speedo displays (hysteresis)  (UpdateSpeedo)
@@ -157,8 +157,8 @@ struct cHUD : cObject {
     void  UpdateGoldenBrick();
     // The two timings UpdateWeaponIcon 0x00432310 takes for the icon of the weapon in use. The PS2 has no
     // such functions; names [inferred].
-    float GetWeaponIconTime(struct cLegoWeapon *weapon);       // 0x00432260
-    float GetWeaponIconFlashTime(struct cLegoWeapon *weapon);  // 0x004322a0
+    float CalcCountDownTimeForWeapon(struct cLegoWeapon *weapon);       // 0x00432260
+    float CalcPulseTimeForWeapon(struct cLegoWeapon *weapon);  // 0x004322a0
     // 0x00430ad0 (PS2 UpdateRaceTimes__4cHUDFv 0x33b040) -- refresh the three race-time readouts.
     // Name corroborated by callees, all byte-matched: cTimerText::cTimerText 0x004c1650,
     // cTimerText::ConvertTimeToText 0x004c16a0, cHUDPositions::GetHUDPosition 0x0042dd40,

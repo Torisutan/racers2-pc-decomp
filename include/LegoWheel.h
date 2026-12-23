@@ -15,7 +15,7 @@ struct cLegoTyreMarks {
     float hiBound;
 
     cLegoTyreMarks(float w, float b, float lo, float hi);  // 0x0044c2d0
-    float FadeRatio(float t);                            // 0x0044c300
+    float CalculateIntensity(float t);                            // 0x0044c300
     void AddSkidding(const Vector &pos, const Vector &vel, const cBGRA &colour, float t); // 0x0044c340
     void StopSkidding();                                 // 0x0044c4b0
     void StopIceCracks();                                 // 0x0044c4d0

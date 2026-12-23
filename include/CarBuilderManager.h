@@ -134,7 +134,7 @@ public:
     // 0x00467f80 -- PC-ONLY FACTORED HELPER: copy the current build into the 8-slot saved-car bank
     // (slot -1 = first free). The PS2 twin INLINES this at both of its call sites, so the oracle has
     // no name for it. TODO: name is LOCAL/low-confidence -- the oracle cannot attest it.
-    void    StoreBuildToSavedSlot(int slot);   // TODO local name
+    void    SaveCarToGarage(int slot);
     int     GetState(int &out);             // 0x0046a000 — map internal state@+8 to an external state code
     int     GetChooseBrickState();          // 0x0046a040 (jump-table state map; called by GetState) DONE
     void    SetUpLights();                  // 0x00469920 — borrow 1 ambient + 3 directional lights and load them

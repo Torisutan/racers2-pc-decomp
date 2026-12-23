@@ -121,8 +121,8 @@ struct cControlInterface {
     int  PollInputDevice(cController *ctl, unsigned int frame);
     int  PollInputDevices(int force);                      // 0x004b85a0, PAL 0x0021d940
     // PC-only replay files. The race manager passes mode 0 and a file name by reference.
-    void SaveControlData(int mode, const struct sFileName &name);  // 0x004b90b0 [inferred name]
-    void LoadControlData(int mode, const struct sFileName &name);  // 0x004b9190 [inferred name]
+    void SaveController(struct cObject *object, const struct sFileName &name);  // 0x004b90b0 (LR2.MAP name)
+    void LoadController(struct cObject *object, const struct sFileName &name);  // 0x004b9190 (LR2.MAP name)
     int  ReplayAllowed();                      // FUN_004b9280 (PS2 0x21f210)
     // ATTESTED and UNIQUE in LR2.MAP: cControlInterface::ReadController(cObject*,cControlData&,int,int)
     // (Control Generic.cpp). Two TUs invented cBGCtrlRead / cCtrlIfaceRead views for it, each CASTING
@@ -138,8 +138,8 @@ struct cControlInterface {
     void GetTime(struct cPhysicsTimeInfo &info);
     void GetRealTimePhysicsFrame(unsigned int &sec, unsigned int &usec, unsigned int &ticks);
     int  GetRealTimeInputFrame();
-    void StartStopWatch();                                       // 0x004b9030 [inferred]: notes the time in +0x9c
-    void GetStopWatch(unsigned int &sec, unsigned int &usec);    // 0x004b9040 [inferred]: time since then
+    void StartRetry();                                       // 0x004b9030 (LR2.MAP name): notes the time in +0x9c
+    void GetRetryTime(unsigned int &sec, unsigned int &usec);    // 0x004b9040 (LR2.MAP name): time since then
     int  GetInputDelay() { return field1c; }   // [inferred]
 };
 

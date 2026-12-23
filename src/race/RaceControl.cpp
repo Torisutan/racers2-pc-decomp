@@ -86,9 +86,14 @@ int cRaceManager::UpdateObject(float dt)
         gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, fadeTime);
         m_checkPoints->SetLaps(gpRaceData->m_numLaps, gpRaceData->m_gameMode == 5);
         m_racer = 0;
-        gTheReplayChecker.SetMobileReplayCheckerMode(m_restartArg ? 2 : 1);
+        int mode;
+        if (m_restartArg)
+            mode = 2;
+        else
+            mode = 1;
+        gTheReplayChecker.SetMobileReplayCheckerMode(mode);
         if (CmdLine_HasArg("/loadcontroldata")) {
-            g_controlInterface->LoadControlData(0, sFileName("ControlData.dat"));
+            g_controlInterface->LoadController(0, sFileName("ControlData.dat"));
             m_restartArg = 1;
         }
         if (m_restartArg == 0 && gpRaceData->m_gameMode == 6)
@@ -193,7 +198,7 @@ int cRaceManager::UpdateObject(float dt)
         for (i = 0; i < gpRaceData->m_numRacers; i++)
             gTheGameManager.SetHumanInputRecorded(gpRaceData->m_racers[i], 0);
         if (CmdLine_HasArg("/savecontroldata"))
-            g_controlInterface->SaveControlData(0, sFileName("ControlData.dat"));
+            g_controlInterface->SaveController(0, sFileName("ControlData.dat"));
 
         if (m_restartArg != 0) {
             gTheGameManager.m_secondaryMgr->StartMenu(0x29);

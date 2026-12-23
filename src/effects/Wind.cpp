@@ -20,21 +20,26 @@ cEffectWind::cEffectWind()
     m_time = 0.0f;
 }
 
+// [inferred] name and inline form. A random value between -limit and limit; Camera Shaker draws with the same expression.
+// Update proves the by-value argument: the doubled force is one shared value there, and retail copies it once more for the
+// third draw (0x0047b2f4). The parentheses only round the doubled draw to float; retail's instruction order needs it [inferred].
+static inline float RandomSpread(float limit)
+{
+    return (2.0f * cRandomWrapper::GetRandomWrapper()->a1.GetScaledRand(limit)) - limit;
+}
+
 // cEffectWind::Update()  (OG 0x0047b260, 0x194; PS2 0x002cfd20) -- remember the last wind; draw a new change when the timer
 // runs out (half as strong upwards), otherwise add a tenth of the change to the wind.
-// OPEN (89%): the OG copies depth onto itself after the second draw, and finishes x and z in another order.
 void cEffectWind::Update()
 {
     m_lastWind = m_wind;
     m_time -= cAtomPhysics::PhysicsDeltaTime;
     if (m_time <= 0.0f) {
-        float height = gustScale * 0.01f;
-        height *= cAtomPhysics::PhysicsDeltaTime;
-        float depth = height * 2.0f;
-        float width = height * 2.0f;
-        float x = width * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f - width;
-        float y = height * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f - height;
-        float z = depth * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f - depth;
+        float force = gustScale * 0.01f;
+        force *= cAtomPhysics::PhysicsDeltaTime;
+        float x = RandomSpread(force * 2.0f);
+        float y = RandomSpread(force);
+        float z = RandomSpread(force * 2.0f);
         m_change = Vector(x, y, z);
         cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
         m_time = random->GetNonCriticalRandFloat(gustBias) + 0.3f;

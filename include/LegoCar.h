@@ -258,7 +258,7 @@ struct cLegoCar : cCar {
     // 0x00444530 -- DamageCar's OUTLINED TAIL, not a function the oracle names. PS2 inlines this block at
     // the end of DamageCar; MSVC outlined it, and references_to gives it exactly ONE caller, 0x00444954,
     // inside DamageCar itself.  [name inferred]
-    void  ApplyChassisDamage(float dmg); // 0x00444530
+    void  DamageChassis(float dmg); // 0x00444530
 };
 
 // Fatal(const char*,...) -- Debug Handling.cpp, 0x004ab2a0 (varargs; the true LR2.MAP signature).

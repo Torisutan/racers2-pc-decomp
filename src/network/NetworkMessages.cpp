@@ -780,7 +780,7 @@ void cNetworkManager::StopForData(cController *controller, unsigned int frame)
     }
     if (m_stopPlayer != 0) {
         g_controlInterface->SetPaused(1);
-        g_controlInterface->StartStopWatch();
+        g_controlInterface->StartRetry();
         while (HasStopFrameArrived(0) == 0)
             Update();
         g_controlInterface->SetPaused(0);
@@ -801,10 +801,10 @@ int cNetworkManager::HasStopFrameArrived(int unused)
     }
     unsigned int sec;
     unsigned int usec;
-    g_controlInterface->GetStopWatch(sec, usec);
+    g_controlInterface->GetRetryTime(sec, usec);
     if (sec > 0 || usec > 90000) {
         RequestControlData(m_stopController, m_stopFrame);
-        g_controlInterface->StartStopWatch();
+        g_controlInterface->StartRetry();
     }
     return 0;
 }

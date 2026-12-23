@@ -29,6 +29,7 @@ struct cSoundSystemBlock { cSoundInterface *Construct(void *arg); };   // FUN_00
 #include "File.h"               // cFile
 #include "IntConstants.h"
 #include "MathsConstants.h"
+#include "InitSoundEffect.h"
 
 
 extern "C" void sound_atexit_thunk();      // 0x004af2e0
@@ -87,13 +88,14 @@ cPS2SoundInterface::~cPS2SoundInterface()
 
 // ---- the sound system ----
 
+// The low bound is tested twice: VC6 joins the two tests, which leaves `value = low` behind other code (0x004affd0).
 inline float Clamp(float value, float low, float high)   // [inferred]
 {
-    if (value >= low) {
-        if (value > high)
+    if (value < low || value > high) {
+        if (value < low)
+            value = low;
+        else
             value = high;
-    } else {
-        value = low;
     }
     return value;
 }
@@ -185,6 +187,13 @@ void cPS2SoundInterface::SetQuality(SoundQuality q)
     }
 }
 
+// OG 0x004af710
+void cPS2SoundInterface::MasterSetVolume(float left, float right)
+{
+    m_masterVolLeft = Clamp(left, 0.0f, 1.0f);
+    m_masterVolRight = Clamp(right, 0.0f, 1.0f);
+}
+
 // OG 0x004af790
 void cPS2SoundInterface::MasterGetVolume(float &left, float &right)
 {
@@ -259,6 +268,182 @@ void cPS2SoundInterface::UpdateActiveEffects()
         effect = effect->m_nextActive;
     }
 }
+
+// The next change comes after a random time between the two limits. [inferred], always inlined
+inline void cPS2SoundEffect::WaitOffTime()
+{
+    if (m_offTimeB - m_offTimeA == 0.0f)
+        m_duration = m_offTimeA;
+    else
+        m_duration = rand() % FloatToInt(m_offTimeB - m_offTimeA) + m_offTimeA + 1.0f;
+}
+
+inline void cPS2SoundEffect::WaitOnTime()
+{
+    if (m_onTimeB - m_onTimeA == 0.0f)
+        m_duration = m_onTimeA;
+    else
+        m_duration = rand() % FloatToInt(m_onTimeB - m_onTimeA) + m_onTimeA + 1.0f;
+}
+
+// Moves every effect with on and off times through its cycle, then picks the ones to play: those within hearing, best
+// rank first. (OG 0x004af980)
+void cPS2SoundInterface::UpdateEffects()
+{
+    m_firstActive = 0;
+    cPS2SoundEffect *effect = m_effects;
+    for (int i = 0; i < 0x200; i++, effect++) {
+        effect->m_nextActive = 0;
+        effect->m_paused = 0;
+        if ((effect->m_flags & 0x200) && effect->m_onTimeB != 0.0f) {
+            if (effect->m_onTimeB - effect->m_onTimeA >= 0.0f && effect->m_offTimeB - effect->m_offTimeA >= 0.0f) {
+                effect->m_timer += m_frameTime;
+                switch (effect->m_fadeState) {
+                case 0:
+                    if (effect->m_timer >= effect->m_duration) {
+                        if (effect->m_started != 1 && effect->m_stopped != 1) {
+                            if (effect->m_fadeTimeB == 0.0f) {
+                                effect->m_fadeState = 0;
+                                effect->m_timer = 0.0f;
+                                effect->WaitOffTime();
+                                effect->StopSound();
+                            } else {
+                                effect->m_fadeState = 1;
+                                effect->m_timer = 0.0f;
+                                effect->m_duration = effect->m_fadeTimeB;
+                            }
+                        } else {
+                            if (effect->m_fadeTimeA == 0.0f) {
+                                effect->m_fadeState = 0;
+                                effect->m_timer = 0.0f;
+                                effect->WaitOnTime();
+                                effect->StartSound();
+                            } else {
+                                effect->StartSound();
+                                effect->m_fadeState = 2;
+                                effect->m_timer = 0.0f;
+                                effect->m_duration = effect->m_fadeTimeA;
+                            }
+                        }
+                    }
+                    break;
+                case 1:
+                    if (effect->m_fadeLevel <= 0.0f) {
+                        effect->StopSound();
+                        effect->m_timer = 0.0f;
+                        effect->WaitOnTime();
+                        effect->m_fadeState = 0;
+                        break;
+                    }
+                    effect->m_fadeLevel = 1.0f - effect->m_timer / effect->m_duration;
+                    break;
+                case 2:
+                    if (effect->m_fadeLevel >= 1.0f) {
+                        effect->StartSound();
+                        effect->m_timer = 0.0f;
+                        effect->WaitOffTime();
+                        effect->m_fadeState = 0;
+                        break;
+                    }
+                    effect->m_fadeLevel = effect->m_timer / effect->m_duration;
+                    break;
+                }
+            }
+        } else {
+            effect->m_fadeLevel = 1.0f;
+        }
+        gpSoundOutput->UpdateEffect(effect);
+
+        if (effect->m_inUse && effect->m_stopped == 0 && (effect->m_flags & 0x10) && (m_paused == 0 || (effect->m_flags & 0x4000))) {
+            if (effect->m_silent) {
+                effect->m_buffer->SetVolume(-8000);
+                if (effect->m_owner == 0)
+                    effect->m_owner = ObjectGetFromName(effect->m_ownerName);
+                effect->m_silent = 0;
+            }
+            IDirectSoundBuffer *buffer = effect->m_buffer;
+            if ((effect->m_flags & 0x400) || effect->m_started || gpSoundOutput->IsPlaying(buffer)) {
+                if (effect->m_flags & 0x80) {
+                    sSoundVector position;
+                    sSoundVector listenerPosition;
+                    if (effect->m_hasOwner == 0)
+                        position = effect->m_velocity;
+                    else if (ObjectHasPhysics(effect->m_owner))
+                        ObjectGetPositionVector(effect->m_owner, &position);
+                    else
+                        position = effect->m_position;
+                    GetNearestListenerPosition(&position, &listenerPosition);
+                    position -= listenerPosition;
+                    effect->m_distance = position.GetLength();
+                    if (effect->m_maxDistance + 50.0f < effect->m_distance)
+                        continue;
+                }
+
+                cPS2SoundEffect **link = &m_firstActive;
+                for (int n = 0; n < m_maxActive; n++) {
+                    cPS2SoundEffect *other = *link;
+                    if (other == 0 || other->GetRank() > effect->GetRank() || (effect->m_flags & 0x80) == 0) {
+                        effect->m_nextActive = other;
+                        *link = effect;
+                        break;
+                    }
+                    link = &other->m_nextActive;
+                }
+            }
+        }
+    }
+
+    effect = m_firstActive;
+    for (int n = 0; n < m_maxActive && effect; n++) {
+        effect->m_paused = 1;
+        effect = effect->m_nextActive;
+    }
+}
+
+// OG 0x004aff40
+void cPS2SoundInterface::SfxAddSound(sInitSoundEffect *init, void *owner, unsigned int flags)
+{
+    cPS2SoundEffect *effect = GetFreeEffect();
+    if (effect) {
+        effect->m_owner = owner;
+        effect->m_ownerName = init->m_objName;
+        effect->m_name = init->m_name;
+        if (strcmp(effect->m_ownerName.d, "NON C OBJECT") == 0)
+            effect->m_hasOwner = 0;
+        else
+            effect->m_hasOwner = 1;
+        effect->m_volLeft = Clamp(init->m_volumeC8, 0.0f, 1.0f);
+        effect->m_volRight = Clamp(init->m_volumeCC, 0.0f, 1.0f);
+        effect->m_pitch = Clamp(init->m_pitchD0, 0.0f, 4.0f);
+        effect->m_flags = (init->m_flags114 ? 0x4000 : 0) | (init->m_flagsF0 ? 0x400 : 0) | (init->m_flagsF4 ? 0x210 : 0)
+            | (init->m_flagsDC ? 0x100 : 0) | (init->m_flagsD8 ? 0x80 : 0) | (init->m_flagsD4 ? 0x40 : 0)
+            | (init->m_flagsEC ? 0x10 : 0) | (init->m_priorityE0 & 0xf);
+        effect->m_offTimeA = init->m_valueFC;
+        effect->m_offTimeB = init->m_value100;
+        effect->m_onTimeA = init->m_value104;
+        effect->m_onTimeB = init->m_value108;
+        effect->m_fadeTimeA = init->m_value10C;
+        effect->m_fadeTimeB = init->m_value110;
+        if (init->m_maxDistanceE8 >= 0.0f && init->m_minDistanceE4 >= 0.0f) {
+            effect->m_maxDistance = init->m_maxDistanceE8;
+            effect->m_minDistance = init->m_minDistanceE4;
+        }
+        effect->m_started = 1;
+        effect->m_stopped = 0;
+        effect->m_rewind = 0;
+        effect->m_silent = 1;
+        effect->m_inUse = 1;
+
+        cSoundSample *sample = LoadSample(&init->m_file);
+        if (sample) {
+            effect->m_buffer = gpSoundOutput->DuplicateBuffer(sample->m_buffer);
+            effect->m_frequency = sample->m_frequency;
+            effect->m_sample = sample;
+            sample->m_refCount++;
+        }
+    }
+}
+
 
 // OG 0x004b01e0
 void cPS2SoundInterface::SfxRemoveSound(cSoundEffect *sound)
@@ -472,6 +657,13 @@ void cPS2SoundEffect::SetFadeTimes(float a, float b)
 {
     m_fadeTimeA = a;
     m_fadeTimeB = b;
+}
+
+// OG 0x004b0670
+void cPS2SoundEffect::SetVol(float left, float right)
+{
+    m_volLeft = Clamp(left, 0.0f, 1.0f);
+    m_volRight = Clamp(right, 0.0f, 1.0f);
 }
 
 // OG 0x004b0700
@@ -694,6 +886,16 @@ void cPS2SoundInterface::ListenerReverb(void *listener, int reverb)
     cSoundListener *entry = FindListener(listener);
     if (entry)
         entry->m_reverb = reverb;
+}
+
+// OG 0x004b0ce0
+void cPS2SoundInterface::ListenerVol(void *listener, float left, float right)
+{
+    cSoundListener *entry = FindListener(listener);
+    if (entry) {
+        entry->m_volLeft = Clamp(left, 0.0f, 1.0f);
+        entry->m_volRight = Clamp(right, 0.0f, 1.0f);
+    }
 }
 
 // OG 0x004b0d80

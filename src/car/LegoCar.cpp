@@ -663,13 +663,13 @@ void cLegoCar::EnableCar()
 }
 
 // [inferred] view of an object vcalled on its slot-13 (vtable +0x34) leg. TWO call sites use it, on two
-// DIFFERENT fields: NotifyPitFix below on the pit object at +0x280, and ApplyChassisDamage here on the
+// DIFFERENT fields: NotifyPitFix below on the pit object at +0x280, and DamageChassis here on the
 // object at +0x28c. Declared once, up here, so the earlier of the two functions can see it -- minting a
 // second identical view would have created a duplicate symbol for one slot.
 // (sPitFixView -> UNIFIED 30.11.2026: both receivers are cLegoCar::soundObjects[] entries, [5] pit hum and
 // [8] chassis broken, and slot 13 is cSoundEffect::StartSound.)
 
-// cLegoCar::ApplyChassisDamage(float)  (OG 0x00444530, 0x49)  [name inferred -- see below]
+// cLegoCar::DamageChassis(float)  (OG 0x00444530, 0x49)  [LR2.MAP name]
 // -- take `dmg` off the chassis health, and if that empties it, zero the field, blow every brick off the
 // car, and tell the object at +0x28c.
 //
@@ -681,7 +681,7 @@ void cLegoCar::EnableCar()
 // caller, 0x00444906, and this function has exactly ONE caller, 0x00444954 -- both inside the SAME
 // function starting at **0x004447f0**, which opens with the twin's two guards verbatim. So 0x004447f0 IS
 // DamageCar and this is its OUTLINED TAIL, the same parent/leaf split as SetBricks in
-// LegoCarBricks.cpp. The oracle has no name for it; ApplyChassisDamage is local and unattested.
+// LegoCarBricks.cpp. LR2.MAP names it among the functions PS2 dropped.
 //
 // SIZE 0x49 RE-DERIVED: `ret 4` at 0x00444576, then 7 bytes of 90 to RepairChassis at 0x00444580.
 //
@@ -693,7 +693,7 @@ void cLegoCar::EnableCar()
 // +0x28c's slot 13 (+0x34) is the same slot sPitFixView above already names, so that view is reused rather
 // than minting a second identical one. Note +0x2a8 -- the pit-fix latch NotifyPitFix sets -- is what gates
 // this whole path from inside DamageCar: a car being repaired takes no damage.
-void cLegoCar::ApplyChassisDamage(float dmg)
+void cLegoCar::DamageChassis(float dmg)
 {
     float health = chassisHp - dmg;
     chassisHp = health;
@@ -865,7 +865,7 @@ int cLegoCar::PreventCollisionImpulse(cCollisionInfo *info)
 // is paid in BRICKS: walk a cursor down from the current surplus to the new one in +0x2c0-sized steps,
 // blowing one brick off each time the cursor crosses the next brick's threshold. Whatever damage is left
 // over once the bricks are gone (or all of it, if health was already below the split) goes to the chassis
-// through the outlined ApplyChassisDamage.
+// through the outlined DamageChassis.
 //
 // TWO GUARDS, TAKEN VERBATIM FROM THE TWIN (18e): return if health is not strictly positive, and return if
 // +0x2a8 -- the pit-fix latch NotifyPitFix sets -- is non-zero. **A car being repaired takes no damage.**
@@ -922,7 +922,7 @@ void cLegoCar::DamageCar(float dmg)
     }
 
     if (spend != g_zero52f2f0)
-        ApplyChassisDamage(spend);
+        DamageChassis(spend);
 }
 
 // cLegoCar::ZeroKineticEnergy()  (OG 0x004449a0, 0x34; PS2 ZeroKineticEnergy__8cLegoCarFv 0x00286ed0, 0x64)

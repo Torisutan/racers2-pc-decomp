@@ -340,8 +340,8 @@ void cReverbAreaManager::SetDefaultsAndInitialise(int a, float b, float c)
 // 0x004c4200 -- a __thiscall on the object behind gpRaceData+0x48 (the pointer the body has just
 // null-checked), taking the query point and TWO out-Vectors. Positional: the oracle names nothing at this
 // address, and only the SECOND out-parameter is read here (its .y), so even its role is half-observed.
-// cReverbAreaManager::HasJumped(int, Vector)  (OG 0x0043d870) [inferred]
-int cReverbAreaManager::HasJumped(int slot, Vector pos)
+// cReverbAreaManager::CameraHasJumped(int, Vector)  (OG 0x0043d870)
+int cReverbAreaManager::CameraHasJumped(int slot, Vector pos)
 {
     const Vector &last = m_listenerPos[slot];
     float dx = pos.x - last.x;
@@ -370,7 +370,7 @@ int cReverbAreaManager::UpdateObject(float dt)
         cCamera *camera = (cCamera *)cObjectList::GetpObjList()->GetWorldCamera(i);
         const Vector &cameraPos = *camera->GetPosition();
         Vector pos = cameraPos;
-        if (m_listenerCut == 0 && !HasJumped(i, cameraPos)) {
+        if (m_listenerCut == 0 && !CameraHasJumped(i, cameraPos)) {
             Vector delta = pos;
             delta.x -= m_listenerPos[i].x;
             delta.y -= m_listenerPos[i].y;

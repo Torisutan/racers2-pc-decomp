@@ -96,7 +96,7 @@ struct cBrickManager : cObject {
     cLegoUniqueBlocks *uniqueBlocks;   // +0x1a0
     int            field_1a4;          // +0x1a4
     // +0x1a8 -- the creation wrapper StoreOutCarCreationData packs the build into (0x2f4 bytes, ends at +0x49c).
-    // cCarBuilderManager::StoreBuildToSavedSlot copies it whole into gpGameData->m_savedCars. Name [inferred].
+    // cCarBuilderManager::SaveCarToGarage copies it whole into gpGameData->m_savedCars. Name [inferred].
     // An array of one: Initialise 0x00467ba0 calls the vector constructor iterator for its bricks (0x00467ccf). VC6 only
     // leaves that call standing inside another array's expanded iterator; a plain member's is expanded to nothing.
     sCarCreationData m_creation[1];    // +0x1a8

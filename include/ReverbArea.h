@@ -150,7 +150,7 @@ struct cReverbAreaManager : cObject {
     void ListenerHasCutToNewPosition();   // 0x0043dc30 (PS2 0x356e10)
     cReverbAreaManager(sInitCObject *init);   // 0x0043d720 (PS2 0x356500)
     int  UpdateObject(float dt);            // 0x0043d8d0 (slot 6)
-    int  HasJumped(int slot, Vector pos); // 0x0043d870 [inferred]: moved more than two units since the last update
+    int  CameraHasJumped(int slot, Vector pos); // 0x0043d870: moved more than two units since the last update
     void Reset();                         // 0x0043d750 (PS2 0x3565b0)
     int  IsOutsideAllAreas(void *cam);    // 0x0043d830 (PS2 0x3566c0)
     void EnterPauseMode();                // 0x0043dba0 (PS2 0x356c10)

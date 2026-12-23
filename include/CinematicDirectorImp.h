@@ -43,8 +43,8 @@ struct cCinematicDirectorImp {
     void SelectShot(int viewport);                  // 0x0045c010
     cCinematicCamera *FindCameraForShot(sCinematicShot *shot);   // 0x0045bdd0 (PS2 0x279590)
     // The next two are inlined into SelectShot on PS2 and carry no name there; PC keeps them out of line.
-    void SortShots();                                         // 0x0045bfb0 [name inferred] m_shotPtrs by _unk04, highest first
-    int  IsNewCamera(int viewport, sCinematicShot *shot);     // 0x0045bda0 [name inferred]
+    void SortShotList();                                         // 0x0045bfb0 m_shotPtrs by _unk04, highest first
+    int  VerifyProposedShot(int viewport, sCinematicShot *shot);     // 0x0045bda0
     int  RangeForDistanceSquared(float distSq);     // 0x0045c1d0 (PS2 0x279ce0) 0 near / 1 mid / 2 far
 };
 

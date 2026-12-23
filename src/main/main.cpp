@@ -21,7 +21,7 @@ sWindowsInfo gWindowsInfo;   // 0x0067a4a0
 int ShutdownGame()
 {
     gWindowsInfo.running = 0;
-    ShutdownEngine();
+    ShutDownEngine();
     return 0;
 }
 

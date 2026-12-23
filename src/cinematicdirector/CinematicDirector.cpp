@@ -318,9 +318,9 @@ cCinematicCamera *cCinematicDirectorImp::FindCameraForShot(sCinematicShot *shot)
     return best;
 }
 
-// cCinematicDirectorImp::IsNewCamera(int,sCinematicShot*)  (OG 0x0045bda0, 0x25 bytes; inlined on PS2) -- a
+// cCinematicDirectorImp::VerifyProposedShot(int,sCinematicShot*)  (OG 0x0045bda0, 0x25 bytes; inlined on PS2) -- a
 // shot cuts only when its camera is not the one the viewport is already filming through.
-int cCinematicDirectorImp::IsNewCamera(int viewport, sCinematicShot *shot)
+int cCinematicDirectorImp::VerifyProposedShot(int viewport, sCinematicShot *shot)
 {
     cCinematicCamera *current = m_viewports[viewport].m_shot.camera;
     if (current && current == shot->camera)
@@ -328,9 +328,9 @@ int cCinematicDirectorImp::IsNewCamera(int viewport, sCinematicShot *shot)
     return 1;
 }
 
-// cCinematicDirectorImp::SortShots()  (OG 0x0045bfb0, 0x5e bytes; inlined on PS2) -- insertion sort of the
+// cCinematicDirectorImp::SortShotList()  (OG 0x0045bfb0, 0x5e bytes; inlined on PS2) -- insertion sort of the
 // shot pointers, highest _unk04 first.
-void cCinematicDirectorImp::SortShots()
+void cCinematicDirectorImp::SortShotList()
 {
     if (m_numShots <= 1)
         return;
@@ -352,7 +352,7 @@ void cCinematicDirectorImp::SortShots()
 void cCinematicDirectorImp::SelectShot(int viewport)
 {
     m_numShots = m_gameInterface->BuildShotList(viewport, 16, m_shots);
-    SortShots();
+    SortShotList();
     for (int i = 0; i < m_numShots; i++) {
         sCinematicShot *shot = m_shotPtrs[i];
         if (m_shotAdvanced == 1 && shot->_unk04 <= m_viewports[viewport].m_shot._unk04)
@@ -363,7 +363,7 @@ void cCinematicDirectorImp::SelectShot(int viewport)
         if (camera) {
             shot->camera = camera;
             SetShotParameters(shot);
-            if (IsNewCamera(viewport, shot)) {
+            if (VerifyProposedShot(viewport, shot)) {
                 m_viewports[viewport].m_shot = *shot;
                 m_viewports[viewport].InitializeShot();
                 return;

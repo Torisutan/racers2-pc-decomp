@@ -19,15 +19,15 @@
 
 
 // PC 0x0046d7f0. A random overlay coordinate, just off either screen edge at the extremes (-0.12 to 1.08).
-// Name [inferred]; called on the flake when it restarts.
-float sSnowFlake::RandomPosition()
+// Name and class from the PS2 link map (unused there: expanded everywhere); called on the flake when it restarts.
+float cScreenSnow::GetRandomPos()
 {
     return (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.1f) * 1.2f;
 }
 
 // PC 0x0046d9e0. A random distance from the middle of the snow, -25 to 25 units; SetupParticles takes one for each
-// axis of a new particle. Name [inferred].
-float cWorldSnow::RandomOffset()
+// axis of a new particle. Name from the PS2 link map (unused there: expanded in SetupParticles).
+float cWorldSnow::GetRandomPos()
 {
     return (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 50.0f;
 }
@@ -50,7 +50,7 @@ float cWorldSnow::RandomOffset()
 //  (4) THE DEPTH KEY IS THE LITERAL 1, not computed from anything.
 void cWorldSnow::Render()
 {
-    sSnowFlake *rec = flakes;
+    cScreenSnow *rec = flakes;
     int i = 15;
     if (camera != gCurrentCamera) {
         do {
@@ -73,7 +73,7 @@ void cWorldSnow::Render()
 // free the particle buffer, then unload the two snow textures (+0x14, +0x10).
 void cWorldSnow::Shutdown()
 {
-    sSnowFlake *rec = flakes;
+    cScreenSnow *rec = flakes;
     int i = 0;
     do {
         rec->a->Free();
@@ -290,12 +290,12 @@ inline cRegisterWorldSnowReg::cRegisterWorldSnowReg()
 
 cRegisterWorldSnowReg gRegisterWorldSnow;    // 0x00571ba0
 
-// sSnowFlake::Reset(float)  (OG 0x0046d880, 0x152 bytes; name [inferred]) -- put a flake somewhere new on the screen
+// cScreenSnow::Regenerate(float)  (OG 0x0046d880, 0x152 bytes; name from the PS2 link map) -- put a flake somewhere new on the screen
 // with a new size, angle, life and turning speed. `aspect` keeps it square.
-void sSnowFlake::Reset(float aspect)
+void cScreenSnow::Regenerate(float aspect)
 {
     float size = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 0.03f + 0.05f;
-    a->SetPosition(sPoint(RandomPosition(), RandomPosition()));
+    a->SetPosition(sPoint(GetRandomPos(), GetRandomPos()));
     a->SetSize(sPoint(size, size * aspect));
     cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
     float turn = PI * 2.0f;
@@ -364,10 +364,10 @@ void cWorldSnow::SetupParticles()
     for (int i = 0; i < 2; i++) {
         int texture = i == 0 ? field10 : field14;
         for (int j = 0; j < fieldc >> 1; j++, p++) {
-            SetupVelocity((*p)->m_vel);
+            SetupParticle(*p);
             (*p)->m_tint = colour;
             (*p)->m_mode = (eTransparencyType)2;
-            Vector offset(RandomOffset(), RandomOffset(), RandomOffset());
+            Vector offset(GetRandomPos(), GetRandomPos(), GetRandomPos());
             (*p)->m_pos = m_centre;
             (*p)->SetSize(0.5f, 0.5f);
             (*p)->m_size = 0.04f;
@@ -425,14 +425,14 @@ void cWorldSnow::Initialise()
     }
 }
 
-// cWorldSnow::SetupVelocity(Vector&)  (OG 0x0046e650, 0x11c; name [inferred]) -- the speed of a new particle: straight down
-// in calm snow, else down with a little to each side.
-void cWorldSnow::SetupVelocity(Vector &velocity)
+// cWorldSnow::SetupParticle(cParticle*)  (OG 0x0046e650, 0x11c; name from the PS2 link map, expanded in SetupParticles
+// there) -- the speed of a new particle: straight down in calm snow, else down with a little to each side.
+void cWorldSnow::SetupParticle(cParticle *particle)
 {
     if (field4c == 1) {
-        velocity = Vector(0.0f, -0.1f, 0.0f);
+        particle->m_vel = Vector(0.0f, -0.1f, 0.0f);
     } else {
-        velocity = Vector((cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 0.1f,
+        particle->m_vel = Vector((cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 0.1f,
                           (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 0.05f - 0.1f,
                           (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 0.1f);
     }
@@ -560,7 +560,7 @@ int cWorldSnow::Update()
         } else if (land == 1) {
             land = 0;
             if (m_outside == 1) {
-                flakes[i].Reset(m_aspect);
+                flakes[i].Regenerate(m_aspect);
                 flakes[i].visible = 1;
             }
         }

@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **72.6 %** of game code bytes `######################........`  
-Byte-identical: **85.0 %** of game functions `##########################....`
+Byte-identical: **73.2 %** of game code bytes `######################........`  
+Byte-identical: **85.1 %** of game functions `##########################....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,133 (85.0 %) | 768,779 (72.6 %) |
-| Reimplemented, accepted near-match | 74 | 74,585 |
-| Written, not yet byte-identical | 95 | 110,759 |
-| Not yet written | 913 | 105,405 |
+| Byte-identical with the original | 6,141 (85.1 %) | 775,334 (73.2 %) |
+| Reimplemented, accepted near-match | 73 | 71,849 |
+| Written, not yet byte-identical | 94 | 109,883 |
+| Not yet written | 907 | 102,462 |
 | **Game code total** | **7,215** | **1,059,528** |
 
 Excluded from the totals: 23 statically linked library functions (163,991 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 1
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,432
 
 <details><summary>Per source file</summary>
 
@@ -86,7 +86,7 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 | `src/car/LegoCarBricks.cpp` | 42/46 | 49.0 % |
 | `src/car/LegoWheel.cpp` | 28/31 | 48.0 % |
 | `src/car/Wheel.cpp` | 19/20 | 56.5 % |
-| `src/carbuilder/CarBuilderManager.cpp` | 82/84 | 76.2 % |
+| `src/carbuilder/CarBuilderManager.cpp` | 84/84 | 100.0 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 35/35 | 100.0 % |
 | `src/characterbuilder/CharacterBuilderMenuTest.cpp` | 2/2 | 100.0 % |
 | `src/checkpoint/CheckPoint.cpp` | 33/34 | 79.0 % |
@@ -132,7 +132,7 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 | `src/effects/FlareFX.cpp` | 11/11 | 100.0 % |
 | `src/effects/Skidmark.cpp` | 21/23 | 71.7 % |
 | `src/effects/Sparkles.cpp` | 8/8 | 100.0 % |
-| `src/effects/Wind.cpp` | 3/4 | 20.4 % |
+| `src/effects/Wind.cpp` | 4/5 | 66.8 % |
 | `src/engine/EngineLinking.cpp` | 3/3 | 100.0 % |
 | `src/engine/EnsureObjectsLinked.cpp` | 3/3 | 100.0 % |
 | `src/engine/InitEngine.cpp` | 4/4 | 100.0 % |
@@ -273,7 +273,7 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 | `src/snow/Snow.cpp` | 17/19 | 74.8 % |
 | `src/sound/CdMusic.cpp` | 16/16 | 100.0 % |
 | `src/sound/CommentaryStream.cpp` | 12/12 | 100.0 % |
-| `src/sound/SoundEngine.cpp` | 75/77 | 83.7 % |
+| `src/sound/SoundEngine.cpp` | 80/82 | 88.4 % |
 | `src/sound/SoundEngineExternal.cpp` | 8/8 | 100.0 % |
 | `src/sound/SoundHelpers.cpp` | 10/10 | 100.0 % |
 | `src/sound/SoundOutput3D.cpp` | 17/17 | 100.0 % |

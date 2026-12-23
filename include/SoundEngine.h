@@ -140,6 +140,10 @@ struct cPS2SoundEffect : cSoundEffect {
     void Reset();                    // 0x004b03b0
     void Release();                  // 0x004b04e0
     void ReleaseBuffer();            // 0x004b0500
+    void WaitOffTime();              // [inferred], always inlined
+    void WaitOnTime();               // [inferred], always inlined
+    // [inferred] The lower, the sooner it plays: priority first, then distance.
+    float GetRank() const { return (10.0f - (m_flags & 0xf)) * 50.0f + m_distance; }
 
     sSoundVector        m_velocity;  // +0x04
     sSoundVector        m_position;  // +0x10
@@ -313,6 +317,7 @@ struct cPS2SoundInterface : cSoundInterface {
     virtual void MasterGetVolume(float &left, float &right);                 // 0x004af790
     virtual void MasterSetReverb(float a, float b);                          // 0x004af7b0
     virtual void MasterPauseSounds(int pause);                               // 0x004af7e0
+    virtual void SfxAddSound(sInitSoundEffect *init, void *owner, unsigned int flags);   // 0x004aff40
     virtual void SfxRemoveSound(cSoundEffect *sound);                        // 0x004b01e0
     virtual void SfxRemoveAllFromObj(void *obj);                             // 0x004b01f0
     virtual cSoundEffect *SfxGetSound(void *owner, String24 *name);          // 0x004b0220
