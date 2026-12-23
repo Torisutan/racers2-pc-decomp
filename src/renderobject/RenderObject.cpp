@@ -261,37 +261,12 @@ void cRenderObject::ChangeDetailLevel(int level)
     cRenderObject::DefaultFadeBack = cRenderObject::DefaultFadeFront + 50.0f;
 }
 
-// [inferred name] The model's box, turned and moved into the world. SetPosition, SetOrientation and Initialise hold the same
-// text on both platforms. A function of its own because of Initialise: VC6 calls Vector::Max 0x0043f200 at 0x004a9aa0, for
-// which CalculateCircular has to be expanded one level deeper than in Initialise itself.
-static inline void MoveBox(cBoundingBox *box, const cBoundingBox *modelBox, const Quaternion &orientation, const Vector &position)
-{
-    Vector *corner = box->m_corners;
-    const Vector *source = modelBox->m_corners;
-    Matrix rotation;
-    rotation = orientation;
-    for (int i = 0; i < 8; i++) {
-        *corner = *source;
-        *corner *= rotation;
-        *corner += position;
-        corner++;
-        source++;
-    }
-    box->m_centre = box->m_corners[6];
-    box->m_centre -= box->m_corners[1];
-    box->m_centre *= 0.5f;
-    box->m_centre += box->m_corners[1];
-    float radius = modelBox->m_unk70;
-    box->m_unk70 = radius;
-    box->CalculateCircular();
-}
-
 // cRenderObject::SetPosition(const Vector &)  (OG 0x004a9d90, 0x25c; PS2 0x0020d530) -- set the place and move the world-space box with it.
 void cRenderObject::SetPosition(const Vector &pos)
 {
     m_position = pos;
     if (m_bbox != 0)
-        MoveBox(m_bbox, m_model->m_boundingBox, m_orientation, m_position);
+        m_bbox->Transform(*m_model->m_boundingBox, m_position, m_orientation);
 }
 
 // cRenderObject::SetOrientation(const Quaternion &)  (OG 0x004a9ff0, 0x268; PS2 0x0020d6e0) -- set the turn and move the world-space box with it.
@@ -299,7 +274,7 @@ void cRenderObject::SetOrientation(const Quaternion &rot)
 {
     m_orientation = rot;
     if (m_bbox != 0)
-        MoveBox(m_bbox, m_model->m_boundingBox, m_orientation, m_position);
+        m_bbox->Transform(*m_model->m_boundingBox, m_position, m_orientation);
 }
 
 // cRenderObject::Initialise()  (OG 0x004a9880, 0x2bc; PS2 0x0020cfc0) -- load the named model once, cast its shadow, keep
@@ -323,6 +298,6 @@ void cRenderObject::Initialise()
     }
     if (model->m_boundingBox != 0) {
         m_bbox = new cBoundingBox;
-        MoveBox(m_bbox, model->m_boundingBox, m_orientation, m_position);
+        m_bbox->Transform(*model->m_boundingBox, m_position, m_orientation);
     }
 }

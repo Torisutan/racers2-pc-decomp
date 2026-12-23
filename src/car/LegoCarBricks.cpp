@@ -177,28 +177,6 @@ void cCarBrickManager::InitialiseObject()
     m_unk74 = 0;
 }
 
-// Vector::Min(const Vector &)  (PC 0x0043f1c0)
-void Vector::Min(const Vector &v)
-{
-    if (x > v.x)
-        x = v.x;
-    if (y > v.y)
-        y = v.y;
-    if (z > v.z)
-        z = v.z;
-}
-
-// Vector::Max(const Vector &)  (PC 0x0043f200)
-void Vector::Max(const Vector &v)
-{
-    if (x < v.x)
-        x = v.x;
-    if (y < v.y)
-        y = v.y;
-    if (z < v.z)
-        z = v.z;
-}
-
 // cLegoCarBrick::InitialiseObject()  (OG 0x0043f920, 0x48 bytes; PS2 0x002937e0, slot 4) -- run the
 // cGeneralMobile base init, stamp the brick's state field, then hook this brick's render object (+0x48) into
 // the game manager's shield animator. The exact mirror of ShutDownObject below, which unhooks it again

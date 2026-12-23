@@ -130,7 +130,7 @@ void cCubicSpline::CreateFirstDerivative()
 
 // cSpline::UpdateNormal(Vector&, Vector*)  (OG 0x004d1800, 0xbc bytes) -- LR2.MAP lists the name as unused; the PS2 build
 // has it in place. Turns the normal square to the direction; a normal along the direction is left as it was. Static:
-// retail passes no object. NEAR-OK: retail multiplies the first cross product the other way round.
+// retail passes no object.
 void cSpline::UpdateNormal(Vector &direction, Vector *normal)
 {
     Vector old = *normal;

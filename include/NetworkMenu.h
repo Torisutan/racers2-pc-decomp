@@ -9,6 +9,9 @@
 
 #include "MenuItems.h"   // cMenuItem base (0x48 bytes, polymorphic)
 
+// What the display shows. The type name is from LR2.MAP, the enumerators are [inferred].
+enum eLobbyDetailsMode { LOBBYDETAILS_RACE, LOBBYDETAILS_SERVER, LOBBYDETAILS_PLAYERS };
+
 struct cLobbyDetailsDisplay : cMenuItem {
     int          m_mode;         // +0x48  eLobbyDetailsMode: 0 race, 1 server, 2 players [name and meaning inferred]
     sPoint       m_position;     // +0x4c  top left corner, the origin of FindMenuItemBounds [name inferred]

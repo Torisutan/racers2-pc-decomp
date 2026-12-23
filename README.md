@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **79.2 %** of game code bytes `########################......`  
-Byte-identical: **94.5 %** of game functions `############################..`
+Byte-identical: **80.4 %** of game code bytes `########################......`  
+Byte-identical: **94.6 %** of game functions `############################..`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,179 (94.5 %) | 801,471 (79.2 %) |
-| Reimplemented, accepted near-match | 56 | 54,957 |
-| Written, not yet byte-identical | 83 | 104,735 |
-| Not yet written | 224 | 50,990 |
+| Byte-identical with the original | 6,189 (94.6 %) | 814,171 (80.4 %) |
+| Reimplemented, accepted near-match | 53 | 52,167 |
+| Written, not yet byte-identical | 85 | 95,788 |
+| Not yet written | 215 | 50,027 |
 | **Game code total** | **6,542** | **1,012,153** |
 
 Excluded from the totals: 23 blocks of statically linked library code (163,991 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -83,7 +83,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/car/CarBuilderMenu.cpp` | 4/4 | 100.0 % |
 | `src/car/CarBuilderOverlays.cpp` | 4/4 | 100.0 % |
 | `src/car/LegoCar.cpp` | 88/89 | 96.1 % |
-| `src/car/LegoCarBricks.cpp` | 42/46 | 49.0 % |
+| `src/car/LegoCarBricks.cpp` | 40/46 | 47.2 % |
 | `src/car/LegoWheel.cpp` | 30/31 | 57.4 % |
 | `src/car/Wheel.cpp` | 19/20 | 56.5 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 84/84 | 100.0 % |
@@ -183,13 +183,13 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/localisation/LocalisationStrings.cpp` | 10/10 | 100.0 % |
 | `src/magnatrack/MagnaTrack.cpp` | 17/17 | 100.0 % |
 | `src/main/main.cpp` | 10/10 | 100.0 % |
-| `src/materialanimators/MaterialAnimators.cpp` | 35/37 | 58.9 % |
+| `src/materialanimators/MaterialAnimators.cpp` | 42/43 | 92.2 % |
 | `src/maths/Bezier.cpp` | 4/4 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
 | `src/maths/Maths.cpp` | 27/30 | 71.1 % |
 | `src/mech/StomperMech.cpp` | 30/30 | 100.0 % |
 | `src/memory/Memory.cpp` | 19/20 | 97.9 % |
-| `src/menu/Menu.cpp` | 89/92 | 33.5 % |
+| `src/menu/Menu.cpp` | 90/92 | 72.5 % |
 | `src/menu/MenuCtor.cpp` | 6/6 | 100.0 % |
 | `src/menu_box/MenuBox.cpp` | 55/55 | 100.0 % |
 | `src/menu_items/MenuItems.cpp` | 62/64 | 82.1 % |
@@ -216,7 +216,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/object/ObjectRendering.cpp` | 8/11 | 33.3 % |
 | `src/object/TimeController.cpp` | 2/2 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 57/58 | 83.4 % |
-| `src/overlaytextures/OverlayTextures.cpp` | 35/36 | 80.7 % |
+| `src/overlaytextures/OverlayTextures.cpp` | 34/36 | 62.3 % |
 | `src/parser/AsciiParser.cpp` | 8/8 | 100.0 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 13/13 | 100.0 % |
 | `src/parser/ScriptParsing.cpp` | 35/35 | 100.0 % |
@@ -251,7 +251,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/render/Rendering.cpp` | 147/157 | 86.1 % |
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
 | `src/render/VertexBuffers.cpp` | 33/33 | 100.0 % |
-| `src/renderobject/RenderObject.cpp` | 14/16 | 44.3 % |
+| `src/renderobject/RenderObject.cpp` | 17/17 | 100.0 % |
 | `src/reverb/cReverbArea.cpp` | 44/44 | 100.0 % |
 | `src/scfileread/scFileRead.cpp` | 8/8 | 100.0 % |
 | `src/scfilewrite/scFileWrite.cpp` | 8/8 | 100.0 % |
@@ -287,7 +287,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/spinner/cSpinner.cpp` | 10/10 | 100.0 % |
 | `src/splinelinker/SplineLinker.cpp` | 13/13 | 100.0 % |
 | `src/splines/SplineDefaults.cpp` | 8/8 | 100.0 % |
-| `src/splines/Splines.cpp` | 28/29 | 76.9 % |
+| `src/splines/Splines.cpp` | 29/30 | 77.4 % |
 | `src/splineskeleton/SplineSkeleton.cpp` | 13/13 | 100.0 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 9/9 | 100.0 % |
 | `src/story/StoryControl.cpp` | 68/68 | 100.0 % |
@@ -296,7 +296,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/terrain/TerrainCollision.cpp` | 8/11 | 34.9 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 38/40 | 76.3 % |
-| `src/terrainocclusion/TerrainOclusion.cpp` | 26/30 | 69.1 % |
+| `src/terrainocclusion/TerrainOclusion.cpp` | 27/31 | 69.2 % |
 | `src/text/WideString.cpp` | 4/4 | 100.0 % |
 | `src/textbox/TextBox.cpp` | 49/49 | 100.0 % |
 | `src/textures/Textures.cpp` | 39/40 | 94.5 % |

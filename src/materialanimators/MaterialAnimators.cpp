@@ -401,20 +401,13 @@ int PortalMaterialAnimator(cMaterial *material, int mode)
                     group->SetFlag5(1);
                     if (buffer->Open(0, 0, 0, 0) == 1) {
                         Vector min, max;
-                        int vertex;
 
                         buffer->SetVertex(0);
                         min = Vector(2147483648.0f, 2147483648.0f, 2147483648.0f);
                         max = Vector(-2147483648.0f, -2147483648.0f, -2147483648.0f);
-                        for (vertex = buffer->GetNumVertices(); vertex > 0; vertex--) {
-                            const Vector *point = buffer->GetVector();
-                            if (min.x > point->x) min.x = point->x;
-                            if (min.y > point->y) min.y = point->y;
-                            if (min.z > point->z) min.z = point->z;
-                            point = buffer->GetVector();
-                            if (max.x < point->x) max.x = point->x;
-                            if (max.y < point->y) max.y = point->y;
-                            if (max.z < point->z) max.z = point->z;
+                        for (int vertex = buffer->GetNumVertices(); vertex > 0; vertex--) {
+                            min.Min(*buffer->GetVector());
+                            max.Max(*buffer->GetVector());
                             buffer->SetNextVertex();
                         }
                         max -= min;
@@ -422,7 +415,7 @@ int PortalMaterialAnimator(cMaterial *material, int mode)
                         max.y = 1.0f / max.y;
 
                         buffer->SetVertex(0);
-                        for (vertex = buffer->GetNumVertices(); vertex > 0; vertex--) {
+                        for (int remaining = buffer->GetNumVertices(); remaining > 0; remaining--) {
                             pos.u = ((buffer->GetVector()->x - min.x) * max.x - 0.5f + XOffset) * Scale;
                             pos.v = ((buffer->GetVector()->y - min.y) * max.y - 0.5f + YOffset) * Scale;
                             uv.u = 0.5f + (pos.u * Right.x + pos.v * Right.y);

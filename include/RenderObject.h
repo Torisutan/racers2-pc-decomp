@@ -127,6 +127,9 @@ struct cBoundingBox {
     Vector m_centre;       // +0x64
     float  m_unk70;        // +0x70
     cBoundingBox() : m_unk60(1), m_unk70(0.0f) {} // PC/PAL cModel::operator= inlines this
+    // [inferred name] The box of a model, turned and moved into the world: one text in cRenderObject::Initialise 0x004a9880,
+    // SetPosition 0x004a9d90 and SetOrientation 0x004a9ff0 on both platforms.
+    void Transform(const cBoundingBox &source, const Vector &position, const Quaternion &orientation);
     void CalculateCircular(); // PC 0x004a8ed0, PAL Models.cpp 0x0020be90
 };
 LR2_CHECK(sizeof(cBoundingBox) == 0x74);
@@ -142,12 +145,8 @@ inline void cBoundingBox::CalculateCircular()
     Vector low(2147483647.0f, 2147483647.0f, 2147483647.0f);
     Vector high(-2147483647.0f, -2147483647.0f, -2147483647.0f);
     for (int i = 0; i < 8; ++i) {
-        if (low.x > m_corners[i].x) low.x = m_corners[i].x;
-        if (low.y > m_corners[i].y) low.y = m_corners[i].y;
-        if (low.z > m_corners[i].z) low.z = m_corners[i].z;
-        if (high.x < m_corners[i].x) high.x = m_corners[i].x;
-        if (high.y < m_corners[i].y) high.y = m_corners[i].y;
-        if (high.z < m_corners[i].z) high.z = m_corners[i].z;
+        low.Min(m_corners[i]);
+        high.Max(m_corners[i]);
     }
     float width = high.x - low.x;
     float depth = high.z - low.z;
@@ -158,6 +157,28 @@ inline void cBoundingBox::CalculateCircular()
         if (width > 0.0f && depth / width > 0.5f)
             m_unk60 = 0;
     }
+}
+
+inline void cBoundingBox::Transform(const cBoundingBox &source, const Vector &position, const Quaternion &orientation)
+{
+    Vector *corner = m_corners;
+    const Vector *from = source.m_corners;
+    Matrix rotation;
+    rotation = orientation;
+    for (int i = 0; i < 8; i++) {
+        *corner = *from;
+        *corner *= rotation;
+        *corner += position;
+        corner++;
+        from++;
+    }
+    m_centre = m_corners[6];
+    m_centre -= m_corners[1];
+    m_centre *= 0.5f;
+    m_centre += m_corners[1];
+    float radius = source.m_unk70;
+    m_unk70 = radius;
+    CalculateCircular();
 }
 
 #endif // LR2_RENDEROBJECT_H

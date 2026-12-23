@@ -29,6 +29,9 @@ struct sCharacterInfo {
     // ctors (cGameManager 0x00406fa0, cStoryManager) are declared-only, so no reconstructed body changed.
     // No `= {...}` aggregate inits of this type exist (it is no longer an aggregate).
     sCharacterInfo() : head(0), face(0), torso(0), legs(0) {}
+    // [inferred] cMenuManager::CreateMenu builds one as a temporary for each figure of the menu: 0x0041fa6e, a stack slot of
+    // its own like the sPoint temporaries of that function.
+    sCharacterInfo(int headId, int faceId, int torsoId, int legsId) : head(headId), face(faceId), torso(torsoId), legs(legsId) {}
 };
 
 #endif // LR2_CHARACTERINFO_H

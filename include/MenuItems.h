@@ -62,6 +62,8 @@ struct cMenuItem {
     sPoint    bounds2Max;        // +0x40  cMenuItem::FindMenuItemBounds 0x00419a30. Role [inferred]/TODO.
     cMenuItem(int a);                                       // 0x004196f0
     ~cMenuItem();                                           // 0x00419730  non-virtual; compiler restores vt_cMenuItem @+0
+    // Where the item is drawn. Name [inferred]; expanded five times in cMenuManager::CreateMenu (0x00420103).
+    void GetMenuItemBounds(sPoint &mn, sPoint &mx) const { mn = boundsMin; mx = boundsMax; }
     void Begin();                                           // 0x00419740
     void RemoveArrowOverlays();                             // 0x00419910
     int  UpdateArrows(const sEdgeControlData &ec, int flag);// 0x00419940 (PS2 0x2a7e20)

@@ -132,30 +132,39 @@ struct Vector {
     // uses it too. Without this level GetLength loses CreateLineOfSightOri 0x004a5850 and RenderDirectly 0x0046e3a0.
     float SquaredLength() const { return DotProduct(*this); }
 
-    // The cross product of a and b, written into this vector, which may be one of them. Name [inferred]. The four
-    // expansions in cMaterialPoint::CacheAccelVec 0x004cdff0 are byte-identical with this text. PC 0x004d5be0 is the
-    // out-of-line copy, laid out after its first caller cOcclusionDeterminer::IsPolygonBackFacing 0x004d5720; it is
-    // NOT matched yet (retail loads a.x first in a.x * b.z and a.x * b.y).
+    // The cross product of a and b, written into this vector, which may be one of them. Name [inferred]. PC 0x004d5be0 is the
+    // out-of-line copy, laid out after its first caller cOcclusionDeterminer::IsPolygonBackFacing 0x004d5720. Each product is
+    // rounded on its own, as in Dot; z is stored first, as in the PS2 expansions (cMaterialPoint::GetWorldVel).
     Vector &CrossProduct(const Vector &a, const Vector &b)
     {
-        float left = a.y * b.z;
-        float right = a.z * b.y;
-        float cx = left - right;
-        left = a.z * b.x;
-        right = a.x * b.z;
-        float cy = left - right;
-        left = a.x * b.y;
-        right = a.y * b.x;
-        z = left - right;
+        float cx = (float)(a.y * b.z) - (float)(a.z * b.y);
+        float cy = (float)(a.z * b.x) - (float)(a.x * b.z);
+        z = (float)(a.x * b.y) - (float)(a.y * b.x);
         x = cx;
         y = cy;
         return *this;
     }
 
-    // Grow a bounding box, one component at a time. Names [inferred]; cCarBrickManager::InitialiseObject and
-    // cRenderObject::Initialise call them.
-    void Min(const Vector &v);                               // 0x0043f1c0
-    void Max(const Vector &v);                               // 0x0043f200
+    // Grow a bounding box, one component at a time. Names [inferred]. Header inlines: cRenderObject::Initialise 0x004a9880
+    // expands Min and calls Max; the copies stand behind cCarBrickManager::InitialiseObject 0x0043eb90, which calls both.
+    void Min(const Vector &v)                                // 0x0043f1c0
+    {
+        if (x > v.x)
+            x = v.x;
+        if (y > v.y)
+            y = v.y;
+        if (z > v.z)
+            z = v.z;
+    }
+    void Max(const Vector &v)                                // 0x0043f200
+    {
+        if (x < v.x)
+            x = v.x;
+        if (y < v.y)
+            y = v.y;
+        if (z < v.z)
+            z = v.z;
+    }
 
     // DELIBERATELY NOT DECLARED — the copy ctor and copy-assign. LR2.MAP lists
     // Vector::Vector(const Vector&) and Vector::operator=(const Vector&), but a compiler emits its

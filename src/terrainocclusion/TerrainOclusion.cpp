@@ -1104,7 +1104,8 @@ int cOcclusionDeterminer::SetViewpoint(cCamera &cam)
                 Vector edge2 = *vertices->GetVector(index[2]);
                 edge2 -= *vertices->GetVector(index[0]);
                 Vector cross;
-                if (toViewer.Dot(cross.CrossProduct(edge1, edge2)) <= 0.0f) {
+                cross.CrossProduct(edge1, edge2);
+                if (toViewer.Dot(cross) <= 0.0f) {
                     m_underground = 1;
                     break;
                 }

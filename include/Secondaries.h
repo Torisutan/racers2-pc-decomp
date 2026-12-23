@@ -46,6 +46,13 @@ struct sScreenRes {
     int width;
     int height;
     int depth;
+
+    // Name [inferred]: cMenuManager::CreateMenu looks for the current mode in the sorted table (0x0041e84f).
+    int operator<(const sScreenRes &other) const
+    {
+        return width < other.width
+            || (width == other.width && (height < other.height || (height == other.height && depth < other.depth)));
+    }
 };
 
 struct cSecondaryManager : cObject {
