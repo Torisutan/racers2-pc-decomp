@@ -38965,7 +38965,7 @@
 ["0x004fce50", "pc_size", "\"0x1\""]
 ["0x004fce50", "ps2_addr", "null"]
 ["0x004fce60", "evidence", "\"PS2 Update__16cLightningThreadFv @0x370f40; twin/PC size ratio 1.10\""]
-["0x004fce60", "match", "\"NOT ATTEMPTED -- DECLINED ON THE LARGE-FN CLASS. 1432B, in the bucket where ~3 functions have EVER byte-matched, against a TU whose only measurement is the 41.1% just recorded for its sibling. Size checked; no hard stop. **Twin/PC ratio 1.10, so the bodies DO correspond and the twin would be real guidance** -- this is a decline purely on size and it stays a legitimate future target. It calls UpdateBezier 0x004fcba0, so the layout and both names banked there carry straight over.\""]
+["0x004fce60", "match", "\"NEAR-OK policy 27.11.2026: skel 99.0 regnorm 99.0 cf 100.0 changed 4/411 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 4, 'INSERT(ours)': 0, 'DELETE(og)': 0}\""]
 ["0x004fce60", "notes", "\"void cLightningThread::Update() -- the per-frame driver for one lightning thread; calls UpdateBezier 0x004fcba0 and owns the rest of the bolt animation.\""]
 ["0x004fce60", "pc_addr", "\"0x004fce60\""]
 ["0x004fce60", "pc_size", "\"0x598\""]

@@ -398,3 +398,80 @@ inline cRegisterLightning::cRegisterLightning()
 }
 
 cRegisterLightning gRegisterLightning;   // 0x006f99d0
+
+static inline float LightningAbs(float value)   // [inferred]
+{
+    int bits = *(int *)&value & 0x7fffffff;
+    return *(float *)&bits;
+}
+
+// cLightningThread::Update()  (OG 0x004fce60, 0x598; PS2 0x00370f40) -- lay the bolt's points along the straight line from
+// start to end, each off by up to half the jitter, then push them sideways by the current curve and a travelling wave
+// that dies out at both ends. Last, the bounding sphere.
+int cLightningThread::Update()
+{
+    float halfJitter = init->jitter * 0.5f;
+    UpdateBezier(0);
+
+    Vector step = init->end;
+    step -= init->start;
+    Vector direction = step;
+    step *= 1.0f / init->pointCount;
+    direction.Normalise();
+
+    Vector pos = init->start;
+    points[0] = init->start;
+    points[init->pointCount - 1] = init->end;
+    cRandomWrapper *random;
+    int i;
+    for (i = 1; i < init->pointCount - 1; i++) {
+        pos += step;
+        random = cRandomWrapper::GetRandomWrapper();
+        points[i].x = pos.x + random->GetNonCriticalRandFloat(init->jitter) - halfJitter;
+        random = cRandomWrapper::GetRandomWrapper();
+        points[i].y = pos.y + random->GetNonCriticalRandFloat(init->jitter) - halfJitter;
+        random = cRandomWrapper::GetRandomWrapper();
+        points[i].z = pos.z + random->GetNonCriticalRandFloat(init->jitter) - halfJitter;
+    }
+
+    Vector axis;
+    axis = Vector(0.0f, 0.0f, 1.0f);
+    float dot = axis.Dot(direction);
+    if (LightningAbs(dot) > 0.9f)
+        axis = Vector(0.0f, 1.0f, 0.0f);
+    offsetA.CrossProduct(axis, direction);
+    offsetA.Normalise();
+    offsetB.CrossProduct(offsetA, direction);
+    offsetB.Normalise();
+    orientation.SetColumn(0, offsetA);
+    orientation.SetColumn(1, direction);
+    orientation.SetColumn(2, offsetB);
+
+    Vector offset;
+    int angle = 0;
+    int angleStep = (128 << 16) / (init->pointCount - 1);
+    float wave = phase;
+    Vector waveOffset;
+    waveOffset.x = init->waveRadius;
+    waveOffset.y = 0.0f;
+    waveOffset.z = 0.0f;
+    for (i = 0; i < init->pointCount; i++) {
+        float scale = sinf(wave) * SineLut(angle >> 16);
+        angle += angleStep;
+        wave += phaseStep;
+        offset.x = (interpolated[i].x + waveOffset.x) * scale;
+        offset.y = (interpolated[i].y + waveOffset.y) * scale;
+        offset.z = (interpolated[i].z + waveOffset.z) * scale;
+        offset *= orientation;
+        points[i] += offset;
+    }
+    phase += phaseSpeed;
+
+    centre = init->end;
+    centre -= init->start;
+    centre *= 0.5f;
+    radius = (centre.GetLength() > init->jitter * 0.5f + init->spread + init->waveRadius ? centre.GetLength() : init->jitter * 0.5f + init->spread + init->waveRadius) + init->particleSize * 2.0f;
+    centre += init->start;
+    verticesUpdated = 0;
+    return 1;
+}
