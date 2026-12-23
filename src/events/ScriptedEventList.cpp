@@ -628,17 +628,7 @@ void cEventList::Activate(cLegoRacer *racer, int a)
         Start();
     }
 
-    // Inlined cObjectControl::SetSleepingRender(1) on the trigger manager (its 0x2000000 arm is dead here).
-    unsigned int *tf = &cTriggerManager::Instance()->m_objControl;
-    unsigned int f = *tf;
-    if ((f & 8) != 8) {
-        f |= 8;
-        *tf = f;
-        if ((f & 8) == 0) {
-            f |= 0x2000000;
-            *tf = f;
-        }
-    }
+    cTriggerManager::Instance()->m_control.SetSleepingRender(1);
 
     gTheGameManager.m_menuMgr->FinishMenu(1);
     gTheGameManager.m_npcTextMgr->RemoveNPCText();

@@ -74,45 +74,25 @@ int cObject::IsVisible()
 // GetNumWorldCameras__11cObjectListFv for this exact address, and the two cross-TU call sites
 // (src/rain, src/reverb) that the earlier note cited as the reason to defer moved with it.
 //
-// SHAPES PINNED FROM THE BYTES:
-//  (1) `ret` with NO stack cleanup and ecx never touched -- a thiscall method that ignores `this`.
-//  (2) THE MASKED FIELD IS READ TWICE, NOT CACHED. Instructions at +25 and +42 are byte-identical
-//      (`mov ebp,[ecx+4]` / `and ebp,0xffffff00`), so the source writes the expression out at BOTH
-//      uses rather than hoisting it into a local.
-//  (3) THE TWO COMPARISONS DIFFER IN SIGNEDNESS AND THAT IS LOAD-BEARING: the range test is `jl`
-//      (SIGNED, so the masked value is an int) while the loop bound is `jbe`/`jb` (UNSIGNED, so the
-//      counter and cObjectList::NumOfWorldObjects are unsigned).
-//  (4) cObjectList::NumOfWorldObjects is read into a register as the VERY FIRST instruction, before the guard.
-//  (5) The list base is loaded ONCE and walked with `add edx,4` against a separate counter -- MSVC's
-//      own two-induction-variable form, which it builds from a plain indexed `for` (31b). No cursor
-//      is written by hand.
-//  (6) The early `return` sits INSIDE the loop: a type above the band aborts the whole scan.
+// The first type test goes through the list, the second through the camera taken from it: retail reads the type twice
+// here, in GetWorldCamera and in RenderAllObjects (VC6 joins the two reads only when both go through the same expression).
+// A type above the cameras ends the scan. Neither function touches `this`.
+//
 // cObjectList::GetWorldCamera(int)  (OG 0x004ab220, 0x60; PS2 GetWorldCamera__11cObjectListFi 0x00219AD0)
-// -- return the index-th live world camera, or 0. Same scan as GetNumWorldCameras() above, same globals, same
-// early-abort; it just carries a match counter and returns the element instead of the tally.
-//
-// THE MASK IS ENCODED DIFFERENTLY HERE AND IT IS NOT A SOURCE DIFFERENCE: this body emits
-// `and bl,0` (three bytes, byte-wise) where GetNumWorldCameras() emits `and ebp,0xffffff00` (six).
-// Both are
-// `x & 0xffffff00`; MSVC picks the short form only when the value lives in a register that HAS a
-// byte half. GetNumWorldCameras()'s temp landed in ebp, which has none in 32-bit x86, so it got
-// the long form.
-// The C expression is identical in both -- do not try to spell the difference.
-//
-// `index` is read ONCE, after the zero-trip guard and before the loop body.
+// -- return the index-th live world camera, or 0.
 void *cObjectList::GetWorldCamera(int index)
 {
     int n = 0;
-    for (unsigned int i = 0; i < cObjectList::NumOfWorldObjects; i++) {
-        cObject *o = cObjectList::MainpObjectList[i];
-        if ((int)(o->m_objType & 0xffffff00) >= 0x300) {
-            if ((o->m_objType & 0xffffff00) != 0x300)
-                return 0;
-            if (!o->m_control.active && ((cCamera *)o)->m_affectsWorld != 0) {
-                if (n == index)
-                    return o;
-                n++;
-            }
+    for (unsigned int i = 0; i < NumOfWorldObjects; i++) {
+        if ((MainpObjectList[i]->m_objType >> 8) < 3)
+            continue;
+        cCamera *camera = (cCamera *)MainpObjectList[i];
+        if ((camera->m_objType >> 8) != 3)
+            return 0;
+        if (!camera->m_control.active && camera->m_affectsWorld != 0) {
+            if (n == index)
+                return camera;
+            n++;
         }
     }
     return 0;
@@ -121,14 +101,14 @@ void *cObjectList::GetWorldCamera(int index)
 int cObjectList::GetNumWorldCameras()
 {
     int n = 0;
-    for (unsigned int i = 0; i < cObjectList::NumOfWorldObjects; i++) {
-        if ((int)(cObjectList::MainpObjectList[i]->m_objType & 0xffffff00) >= 0x300) {
-            if ((cObjectList::MainpObjectList[i]->m_objType & 0xffffff00) != 0x300)
-                return n;
-            if (!cObjectList::MainpObjectList[i]->m_control.active
-                && ((cCamera *)cObjectList::MainpObjectList[i])->m_affectsWorld != 0)
-                n++;
-        }
+    for (unsigned int i = 0; i < NumOfWorldObjects; i++) {
+        if ((MainpObjectList[i]->m_objType >> 8) < 3)
+            continue;
+        cCamera *camera = (cCamera *)MainpObjectList[i];
+        if ((camera->m_objType >> 8) != 3)
+            break;
+        if (!camera->m_control.active && camera->m_affectsWorld != 0)
+            n++;
     }
     return n;
 }
@@ -248,9 +228,7 @@ int cCullingPlanes::IsSphereInside(const Vector *pos, float radius)
 
 // cObjectList::RenderAllObjects(float)  (OG 0x004aa8e0, 0x8d8 bytes; PS2 0x00218e40) -- the frame: put the render objects
 // in place, draw the world and the first overlays through every active camera, then the overlays on top.
-// Not matched: retail reads the camera's type from memory for each of the two tests, as GetWorldCamera and
-// GetNumWorldCameras do. `volatile` gives that, and makes those two byte-identical, but PS2 reads it once in all three
-// (0x00219a6c), so the shared source did not have it.
+// The type of a camera is tested as in GetNumWorldCameras.
 void cObjectList::RenderAllObjects(float subFrame)
 {
     if (cObject::ObjectsNeedOccluding != 0) {
@@ -272,9 +250,9 @@ void cObjectList::RenderAllObjects(float subFrame)
         unsigned int i;
         unsigned int firstCamera = -1;
         for (i = 0; i < NumOfWorldObjects; i++) {
-            cCamera *camera = (cCamera *)MainpObjectList[i];
-            if ((camera->m_objType >> 8) < 3)
+            if ((MainpObjectList[i]->m_objType >> 8) < 3)
                 continue;
+            cCamera *camera = (cCamera *)MainpObjectList[i];
             if ((camera->m_objType >> 8) != 3)
                 break;
             if (camera->m_active == 0 || camera->m_control.active)

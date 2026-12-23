@@ -578,31 +578,21 @@ void cScrollingMenu::NewLinkedListEntry(int tier, sMenuItemInternal* item, int c
 }
 
 // cScrollingMenu::SetItemEnabled(int tier, int id, int enable, int col)  (OG 0x00461c20, 0x98 bytes; PS2 0x2749f0)
-// Walk the (tier,col) row's item list; for the item whose id (@+0x3c) matches, flip its enable bit (1<<col in the
-// flag word @+0x44) to `enable`, and when that actually changes state, bump the tier row's enabled-count (@+0x18)
-// by delta = enable?+1:-1. `delta` is precomputed branchlessly (neg/sbb/and 2/dec); the row index (tier*0x1d+col)
-// addresses the this-relative fields while `col` addresses the item's next-pointer (@+0x14+col*4); count (@+4) is
-// re-read each iteration; the loop counter spills to the stack under register pressure. The `1<<col` mask is only
-// used inside the match, so it is computed there (MSVC sinks it into the conditional).
-// REIMPLEMENTED — behaviorally exact, control-flow 85.7% (right structure, all branchless idioms reproduced:
-// delta neg/sbb/and2/dec, bit-test bool normalize, count re-read, counter-on-stack), but a register-allocation
-// FLOOR (~35% skeleton, invariant base/sp5/rtm; pack worse): the OG colors this=EBX / rowidx=EBP / count=EAX /
-// item=EDX and pushes EBX,EBP,ESI+EDI, whereas VC6 colors this=EDI / rowidx=EBX / count=EDX / item=EAX and
-// pushes EBX,ESI,EDI+EBP — a full 6-register transposition that changes nearly every modrm byte. Two source
-// read-order reorderings did not flip it (same class as MakeSureCurrentItemIsEnabled).
+// Walk the list of column `col` in the tier; the item with this id gets its enable bit set or cleared, and the tier's count of
+// enabled items in that column moves by one when the state really changes. As in SetTierIconPositions, the PS2 makes the item's
+// 0/1 answer first and compares it afterwards: IsEnabled.
 void cScrollingMenu::SetItemEnabled(int tier, int id, int enable, int col)
 {
     sMenuItemInternal *item = m_tiers[tier].head[col];
     int delta = enable ? 1 : -1;
     for (int i = 0; i < m_tiers[tier].count[col]; i++) {
         if (item->id == id) {
-            unsigned int mask = 1 << col;
-            if (enable != ((item->enableMask & mask) != 0))
+            if (enable != item->IsEnabled(col))
                 m_tiers[tier].enabled[col] += delta;
-            if (enable == 0)
-                item->enableMask &= ~mask;
+            if (enable)
+                item->enableMask |= 1 << col;
             else
-                item->enableMask |= mask;
+                item->enableMask &= ~(1 << col);
         }
         item = item->next[col];
     }

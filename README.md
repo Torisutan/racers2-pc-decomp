@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **85.9 %** of game code bytes `##########################....`  
+Byte-identical: **86.2 %** of game code bytes `##########################....`  
 Byte-identical: **97.5 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,297 (97.5 %) | 864,770 (85.9 %) |
+| Byte-identical with the original | 6,301 (97.5 %) | 867,370 (86.2 %) |
 | Reimplemented, accepted near-match | 35 | 35,707 |
-| Written, not yet byte-identical | 65 | 74,522 |
+| Written, not yet byte-identical | 61 | 71,922 |
 | Not yet written | 64 | 31,698 |
 | **Game code total** | **6,461** | **1,006,697** |
 
@@ -71,7 +71,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 10/10 | 100.0 % |
 | `src/brick/LegoBricks.cpp` | 26/26 | 100.0 % |
-| `src/builder/BuilderCommon.cpp` | 83/84 | 98.9 % |
+| `src/builder/BuilderCommon.cpp` | 84/84 | 100.0 % |
 | `src/builder/BuilderOverlays.cpp` | 2/2 | 100.0 % |
 | `src/builder/CarDisplay.cpp` | 13/13 | 100.0 % |
 | `src/camera/Camera.cpp` | 44/44 | 100.0 % |
@@ -216,7 +216,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/nvr/NVRsystem.cpp` | 8/8 | 100.0 % |
 | `src/object/AppMainLoop.cpp` | 2/2 | 100.0 % |
 | `src/object/ObjectControl.cpp` | 28/29 | 93.4 % |
-| `src/object/ObjectRendering.cpp` | 8/11 | 33.3 % |
+| `src/object/ObjectRendering.cpp` | 11/11 | 100.0 % |
 | `src/object/TimeController.cpp` | 2/2 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 57/58 | 83.4 % |
 | `src/overlaytextures/OverlayTextures.cpp` | 34/36 | 62.3 % |

@@ -1,1 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["src/builder/BuilderCommon.cpp", "port1", null, "2026-12-23T22:32:38", "2026-12-23T18:02:38"]
+["src/events/ScriptedEventList.cpp", "port1", null, "2026-12-23T22:32:42", "2026-12-23T18:02:42"]
+["src/firework/FireWorks.cpp", "port1", null, "2026-12-23T22:32:46", "2026-12-23T18:02:46"]
+["src/object/ObjectRendering.cpp", "port1", null, "2026-12-23T22:32:50", "2026-12-23T18:02:50"]

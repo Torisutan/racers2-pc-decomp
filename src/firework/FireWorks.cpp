@@ -379,12 +379,14 @@ void cFireWork::SetNextTrailParticle(Vector pos)
 // cFireWork::Update()  (OG 0x00474e70, 0xa31; PS2 0x00348880; slot 1) -- wait for the delay, launch the rocket in one of four
 // colours, let it rise and fall with a trail behind it, blow it up in one of three ways in turn, and fade the particles.
 // Returns 0 while there is nothing to draw.
-// OPEN (92%): the control flow matches. Left are the operand order of three random draws and of the squares in
-// way.GetLength(), two swapped registers in the explosion, and the stack slots of the last loop.
+// OPEN (98%): 770 of 783. Left are the operand order of the squares in way.GetLength() and of one sum in m_rocketPos += m_rocketVel,
+// and the place of three moves before the first switch.
+// As in the PS2 twin: the explosion sets `p` itself and copies the colour once, the direction is scaled by 1.0, the life is
+// drawn with its scale, and the last loop writes the colours through the address of the tint.
 // The jump into case 0: cases 0 and 2 run one copy of the explosion and every other value skips it, on both platforms.
 int cFireWork::Update()
 {
-    cParticle **p = m_trail;
+    cParticle **p;
     if (m_trail[0] == 0)
         return 0;
 
@@ -448,23 +450,25 @@ int cFireWork::Update()
             m_f30 = 0;
             m_f2c = 1;
         explode: {
+            p = m_trail;
             float segment = (PI + PI) / 16.0f;
             float slice = PI / 16.0f;
-            for (int ring = 0; ring < 16; ring++) {
-                float ringAngle = ring * slice;
+            cBGRA colour = m_colour;
+            for (i = 0; i < 16; i++) {
+                float ringAngle = i * slice;
                 float ringSin = sinf(ringAngle);
-                cBGRA colour = m_colour;
                 gRandom()->GetNonCriticalRandInt();
                 for (int spoke = 0; spoke < 32; spoke++) {
-                    if ((spoke & 1) == (ring & 1)) {
-                        float life = gRandom()->GetNonCriticalRandFloat();
+                    if ((spoke & 1) == (i & 1)) {
+                        float life = gRandom()->GetNonCriticalRandFloat(2.0f);
                         float angle = spoke * segment;
-                        Vector direction(sinf(angle) * ringSin, -cosf(ringAngle), -(cosf(angle) * ringSin));
+                        Vector direction(sinf(angle) * ringSin, -cosf(ringAngle), -cosf(angle) * ringSin);
                         direction.Normalise();
+                        direction *= 1.0f;
                         (*p)->m_tint = colour;
                         (*p)->m_pos = m_rocketPos;
                         (*p)->m_vel = direction;
-                        (*p)->m_f4c = life * 2.0f;
+                        (*p)->m_f4c = life;
                         (*p)->m_live = 1;
                         (*p)->m_f54 = 0.5f;
                         (*p)->m_visible = 1;
@@ -526,6 +530,7 @@ int cFireWork::Update()
             Vector pos = particle->m_pos;
             Vector velocity = particle->m_vel;
             pos += velocity;
+            cBGRA &tint = particle->m_tint;
             unsigned int count;
             switch (particle->m_live) {
             case 1:
@@ -589,11 +594,10 @@ int cFireWork::Update()
                             if (i & 1)
                                 ((cSoundEffect *)m_sounds[4])->StartSound();
                             ((cEffectDustPuffs *)gTheGameManager.m_effectsMgr->dustPuffs)->MakeDustParticle(particle->m_pos, cBGRA(0x40, 0x40, 0x40, 0x40), 1.0f, 1.0f);
-                            particle->m_f4c = 0.0f;
                         } else {
                             particle->m_live = 0;
-                            particle->m_f4c = 0.0f;
                         }
+                        particle->m_f4c = 0.0f;
                     }
                 }
                 break;
@@ -615,9 +619,9 @@ int cFireWork::Update()
             particle->SetSize(particle->m_f54, particle->m_f54);
             particle->m_pos = pos;
             particle->m_vel = velocity;
-            particle->m_tint.r = r;
-            particle->m_tint.g = g;
-            particle->m_tint.b = b;
+            tint.r = r;
+            tint.g = g;
+            tint.b = b;
         }
     }
     return 1;
