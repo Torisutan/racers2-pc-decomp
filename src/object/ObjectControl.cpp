@@ -454,46 +454,25 @@ void cObjectList::BroadcastFrameNotify(float dt)
 }
 
 
-// cObjectList::ShutDownAllObjects()  (OG FUN_004a3710, 0x67 bytes) [inferred, PC-factored] -- walk the master
-// list and shut down every object that is not flagged persistent (bit22 @+0x08), calling its own shutdown
-// virtual (slot 7). A shutdown may remove one or more objects from the list (the count drops), so after each
-// call the loop re-reads the count and, if it shrank, searches backward from the current slot to find where
-// this object migrated to and rewinds the index accordingly. `this` (the list) is dead. PS2 inlines this into
-// AppMainLoop -> no distinct PS2 symbol -> [inferred] name.
-// REIMPL FLOOR (behaviorally exact): the inner backward-search rotation and the outer bit22-skip block layout
-// are in tension across backends -- pack reaches skeleton-100% but the bit22 `jne` lands one branch-distance
-// off (compaction block scheduled inline), while base nails the outer layout but rotates the inner loop the
-// other way (`jg` forward-exit vs OG `jle` back-edge). No backend satisfies both; ~97.7% base / 1-byte pack.
-// No golden.
+// cObjectList::ShutDownAllObjects()  (OG 0x004a3710, 0x68 bytes; no PS2 body) -- call ShutDownObject (slot 7) on every
+// object whose bit 22 of m_objControl is clear. A shutdown can take objects out of the list; the index then follows the
+// object to its new place, or stays where it is if the object itself is gone.
 void cObjectList::ShutDownAllObjects()
 {
-    unsigned int i = 0;
-    unsigned int count = cObjectList::NumOfWorldObjects;
-    if (0 < count) {
-        do {
-            unsigned int prevCount = count;
-            cObject *obj = cObjectList::MainpObjectList[i];
-            if ((obj->m_objControl & 0x400000) == 0) {
-                obj->ShutDownObject();
-                count = cObjectList::NumOfWorldObjects;
-            }
-            if (prevCount != count) {
-                int delta = (int)(prevCount - count);
-                int k = 0;
-                if (delta >= 0) {
-                    cObject **q = &cObjectList::MainpObjectList[i];
-                    do {
-                        if ((unsigned)((int)i - k) < count && *q == obj) {
-                            i -= k;
-                            break;
-                        }
-                        k++;
-                        q--;
-                    } while (k <= delta);
+    for (unsigned int i = 0; i < cObjectList::NumOfWorldObjects; i++) {
+        unsigned int prevCount = cObjectList::NumOfWorldObjects;
+        cObject *obj = cObjectList::MainpObjectList[i];
+        if ((obj->m_objControl & 0x400000) == 0)
+            obj->ShutDownObject();
+        if (prevCount != cObjectList::NumOfWorldObjects) {
+            int removed = prevCount - cObjectList::NumOfWorldObjects;
+            for (int k = 0; k <= removed; k++) {
+                if (i - k < cObjectList::NumOfWorldObjects && cObjectList::MainpObjectList[i - k] == obj) {
+                    i -= k;
+                    break;
                 }
             }
-            i++;
-        } while (i < count);
+        }
     }
 }
 

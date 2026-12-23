@@ -833,7 +833,7 @@ void cCarBuilderManager::GoBackToScrollingMenu()
     m_menu.MakeSureCurrentItemIsEnabled();
     m_brickMgr->DeselectCurrentBrick();
     m_state = 1;
-    gTheGameManager.m_npcTextMgr->StartNPCText(0, 3, -1.0f, m_player);
+    gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)3, -1.0f, m_player);
 }
 
 // cCarBuilderManager::DisableMenuItems()  (OG 0x004696e0, 0xb5 bytes; PS2
@@ -1383,17 +1383,18 @@ void cCarBuilderManager::BuildScrollingMenu()
             int first = FirstCarsPerWorld[world];
             int last = first + NumCarsPerWorld[world] - 1;
             sBrickCreationWrapper **cars = gTheGameManager.m_secondaryMgr->m_carCreationData;
-            for (int car = first; car <= last; car++) {
-                MakePreBuiltCarMenuItem(car - first, car, cars[car], item);
+            for (i = first; i <= last; i++) {
+                MakePreBuiltCarMenuItem(i - first, i, cars[i], item);
                 menu->AddItem(item, column);
             }
-            int count = last - first + 1;
-            for (int saved = 0; saved < 8; saved++) {
-                sCarCreationData *savedCar = &gpGameData->m_savedCars[world][saved];
-                MakePreBuiltCarMenuItem(count + saved, saved + 0x25, savedCar, item);
+            int lastId = last - first;
+            for (i = 0; i < 8; i++) {
+                sCarCreationData *savedCar = &gpGameData->m_savedCars[world][i];
+                MakePreBuiltCarMenuItem(lastId + 1, i + 0x25, savedCar, item);
                 menu->AddItem(item, column);
-                MakeGarageCarMenuItem(saved, savedCar, item);
+                MakeGarageCarMenuItem(i, savedCar, item);
                 menu->AddItem(item, column);
+                lastId++;
             }
         }
     }

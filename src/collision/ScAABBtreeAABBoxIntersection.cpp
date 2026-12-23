@@ -135,20 +135,21 @@ inline int scAABBtree::GetChildMask2D(const float *pos, float minX, float maxX, 
 // scAABBtree::Subdivide2D -- Subdivide1D for two axes, four children.
 inline void scAABBtree::Subdivide2D(float minX, float minY, float maxX, float maxY, const scBranch *branch, scStack *stack) const
 {
-    int want = GetChildMask2D(branch->m_pos, minX, maxX, minY, maxY);
+    const float *pos = branch->m_pos;
+    int mask = GetChildMask2D(pos, minX, maxX, minY, maxY);
     int children = m_nodes[branch->m_node];
-    want &= children;
+    int want = children & mask;
     if (want) {
+        const scPoint *corner = m_cornerPairs;
         const unsigned short *child = &m_nodes[branch->m_node + 1];
         int scale = branch->m_scale * 2;
         float step = 1.0f / scale;
-        const scPoint *corner = m_cornerPairs;
         scBranch *top = stack->Top();
         for (int bit = 1, n = 4; n > 0; n--, bit <<= 1, corner++) {
             if (children & bit) {
                 if (want & bit) {
-                    top->Pos(0) = branch->Pos(0) + step * corner->x;
-                    top->Pos(1) = branch->Pos(1) + step * corner->y;
+                    top->Pos(0) = pos[0] + step * corner->x;
+                    top->Pos(1) = pos[1] + step * corner->y;
                     top->m_scale = scale;
                     top->m_node = branch->m_node + *child;
                     top = stack->Push();
@@ -204,21 +205,22 @@ inline int scAABBtree::GetChildMask3D(const float *pos, float minX, float maxX, 
 inline void scAABBtree::Subdivide3D(float minX, float minY, float minZ, float maxX, float maxY, float maxZ,
                                     const scBranch *branch, scStack *stack) const
 {
-    int want = GetChildMask3D(branch->m_pos, minX, maxX, minY, maxY, minZ, maxZ);
+    const float *pos = branch->m_pos;
+    int mask = GetChildMask3D(pos, minX, maxX, minY, maxY, minZ, maxZ);
     int children = m_nodes[branch->m_node];
-    want &= children;
+    int want = children & mask;
     if (want) {
+        const Vector *corner = m_corners;
         const unsigned short *child = &m_nodes[branch->m_node + 1];
         int scale = branch->m_scale * 2;
         float step = 1.0f / scale;
-        const Vector *corner = m_corners;
         scBranch *top = stack->Top();
         for (int bit = 1, n = 8; n > 0; n--, bit <<= 1, corner++) {
             if (children & bit) {
                 if (want & bit) {
-                    top->Pos(0) = branch->Pos(0) + step * corner->x;
-                    top->Pos(1) = branch->Pos(1) + step * corner->y;
-                    top->Pos(2) = branch->Pos(2) + step * corner->z;
+                    top->Pos(0) = pos[0] + step * corner->x;
+                    top->Pos(1) = pos[1] + step * corner->y;
+                    top->Pos(2) = pos[2] + step * corner->z;
                     top->m_scale = scale;
                     top->m_node = branch->m_node + *child;
                     top = stack->Push();

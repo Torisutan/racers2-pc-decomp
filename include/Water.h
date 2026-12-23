@@ -9,6 +9,7 @@
 #include "ScratchName.h"       // DAT_553888
 #include "Textures.h"          // cMaterialProps
 #include "PrimitiveBuffer.h"   // cPrimitiveBuffer (one index buffer per LOD)
+#include "TextureUV.h"         // cTextureUV
 
 // Water.cpp — cWaterSheet object-registry factory (PS2 twin Water.cpp / cRegisterWaterSheet). cRegisterWaterSheet::MakeGameObj
 // correlated to the PS2 factory by unique object size 0x3a8. Backend base.
@@ -29,7 +30,7 @@ struct sInitWaterSheet : sInitCObject {
     int            m_columns;        // +0x150  given as log2 - 3; the ctor replaces it with the point count
     int            m_rows;           // +0x154  likewise, plus one
     float          m_size[2];        // +0x158
-    float          m_uvScale[2];     // +0x160  the ctor divides these by m_size
+    cTextureUV     m_uvScale;        // +0x160  the ctor divides these by m_size
     float          m_dropDepth;      // +0x168  Drop pushes nine cells down by it [inferred]
     int            _unk16c;          // +0x16c  copied to cWaterSheet+0x80
     float          m_damping;        // +0x170  per-step velocity decay
@@ -48,7 +49,7 @@ struct sRipplePair { float h, v; };
 struct cWaterSheet : cObject {
     float         m_width;           // +0x058  the descriptor's m_size [inferred]
     float         m_length;          // +0x05c
-    float         m_uvPerUnit[2];    // +0x060  texture repeats per unit of width and length [inferred]
+    cTextureUV    m_uvPerUnit;       // +0x060  texture repeats per unit of width and length [inferred]
     float         m_radius;          // +0x068  cull radius, also the LOD distance scale
     float         m_aspect;          // +0x06c  length over width [inferred]; Drop picks the edge to disturb by it
     float         m_totalHeight;     // +0x070  accumulated by the ripple step

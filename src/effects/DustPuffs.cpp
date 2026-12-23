@@ -223,9 +223,8 @@ void cEffectDustPuffs::MakeDustParticle(const Vector &pos, const cBGRA &colour, 
         cParticle *p = GetFreeParticle();
         if (p != 0) {
             p->m_tint = colour;
-            p->m_colour = colour;
-            p->m_f38 = scale;
-            p->m_f3c = scale;
+            p->SetColour(colour);
+            p->SetSize(scale, scale);
             p->m_size = 0.25f;
             p->m_pos = pos;
             p->m_f4c = 0.0f;

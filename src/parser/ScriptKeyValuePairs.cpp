@@ -140,8 +140,8 @@ int cEventList::ValueForKey(int token_type)
     KeyValuePair *pairs;
     switch (token_type) {
     case NPC_TOKENS:        pairs = NPCTokens;        break;
-    case ZOOM_TOKENS:       pairs = ZoomTokens;       break;
     case SHOT_TOKENS:       pairs = ShotTokens;       break;
+    case ZOOM_TOKENS:       pairs = ZoomTokens;       break;
     case EXPRESSION_TOKENS: pairs = ExpressionTokens; break;
     case ACTOR_TOKENS:      pairs = ActorTokens;      break;
     case STORY_TOKENS:      pairs = StoryTokens;      break;

@@ -24,7 +24,6 @@ void cEffectCarSmoke::Initialise()
 // cEffectCarSmoke::Update()  (OG 0x00470190, 0x1f8; PS2 0x002d01d0) -- every puff grows, follows the change of the wind,
 // and lives through two phases: m_frame 1 waits m_f4c seconds, 2 fades out over m_fade seconds. A dead puff is replaced
 // by the last one, which then waits for the next update.
-// Residual: the OG reads y and z of the velocity later (instruction order only).
 int cEffectCarSmoke::Update()
 {
     cParticle **slot = particles;
@@ -32,8 +31,7 @@ int cEffectCarSmoke::Update()
     Vector wind = gTheGameManager.m_effectsMgr->wind->m_wind;
     for (int i = 0; i < count; i++) {
         cParticle *p = *slot;
-        p->m_f38 += 0.005f;
-        p->m_f3c += 0.005f;
+        p->SetSize(p->m_f38 + 0.005f, p->m_f3c + 0.005f);
         Vector vel = p->m_vel;
         vel -= lastWind;
         vel += wind;

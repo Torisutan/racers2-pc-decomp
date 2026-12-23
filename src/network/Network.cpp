@@ -32,7 +32,7 @@
 #include "ControlInterface.h"  // g_controlInterface
 #include "ControlGeneric.h"   // cController (its +0x178 flag RegisterController writes)
 #include <objbase.h>       // CoCreateInstance
-#include <stdlib.h>        // atoi
+#include <stdlib.h>        // atol
 #include <string.h>
 #include "FMemclear.h"     // fmemclear (owner-approved asm helper, LR2.MAP fmemclear__FPvi)
 #include "DebugHandling.h"  // MyPrintf
@@ -722,10 +722,10 @@ int cNetworkManager::SelectServiceProvider(int provider, int numValues, signed c
             strcpy(text, (char *)values[i]);
             break;
         case 2:
-            value = atoi((char *)values[i]);
+            value = atol((char *)values[i]);
             break;
         case 3:
-            value = atoi((char *)values[i]);
+            value = atol((char *)values[i]);
             if (value >= m_numDevices)
                 return 0;
             break;

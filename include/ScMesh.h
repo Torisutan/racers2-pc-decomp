@@ -123,7 +123,8 @@ struct scList16 {
         cursor->next = next;
         count++;
     }
-    // PS2 InsertSortedArray__8scList16FPCUsi 0x0036f5d0.  0x0050a110
+    // PS2 InsertSortedArray__8scList16FPCUsi 0x0036f5d0.  0x0050a110. The second cursor lives to the end of the function:
+    // where this is expanded (0x0050a470, 0x0050a8b0, 0x0050b090) it has a stack slot of its own, the first one shares.
     void InsertSortedArray(const unsigned short *values, int num)
     {
         if (count + num > capacity) {
@@ -136,13 +137,13 @@ struct scList16 {
         if (IsEmpty()) {
             Node *cursor = &head;
             InsertArrayAfter(values, num, cursor);
-        } else {
-            Node *cursor = &head;
-            const unsigned short *source = values;
-            for (int i = 0; i < num; i++) {
-                InsertSorted(*source, cursor);
-                source++;
-            }
+            return;
+        }
+        Node *cursor = &head;
+        const unsigned short *source = values;
+        for (int i = 0; i < num; i++) {
+            InsertSorted(*source, cursor);
+            source++;
         }
     }
 };

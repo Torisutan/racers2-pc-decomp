@@ -403,7 +403,8 @@ void cLegoCar::ProcessSounds()
     float vol0 = 0.8f - revs;
 
     if (stateSelector == 1 || stateSelector == 2) {
-        soundObjects[0]->SetPitch(speed / 85.0f + 0.75f);
+        float pitch = speed / 85.0f;
+        soundObjects[0]->SetPitch(0.75f + pitch);
         soundObjects[1]->SetPitch(revs + 0.6f);
     } else if (stateSelector == 0) {
         revs = speed / 90.0f;
@@ -422,7 +423,8 @@ void cLegoCar::ProcessSounds()
             vol1 = f_224 * 0.1f;
             vol1 = vol1 / 5.0f + speed / 128.0f;
         }
-        soundObjects[0]->SetPitch(speed / 85.0f + 0.8f);
+        float pitch = speed / 85.0f;
+        soundObjects[0]->SetPitch(0.8f + pitch);
         soundObjects[1]->SetPitch(revs + 0.5f);
     }
     soundObjects[0]->SetVol(vol0, vol0);
@@ -436,7 +438,8 @@ void cLegoCar::ProcessSounds()
                 skid += 0.1f;
             else
                 skid = 0.6f;
-            soundObjects[2]->SetPitch((slip - 3.0f) / 1024.0f + 0.8f);
+            float pitch = (slip - 3.0f) / 1024.0f;
+            soundObjects[2]->SetPitch(0.8f + pitch);
             float vol = skid + 0.4f;
             soundObjects[2]->SetVol(vol, vol);
             soundObjects[2]->StartSound();

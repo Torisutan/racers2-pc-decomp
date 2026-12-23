@@ -268,11 +268,12 @@ void cSecondaryManager::ChooseCars()
                 player.m_carData = *m_carCreationData[cars[i]];
                 player.m_character = characters[i];
             } else if (gpRaceData->m_storyActive) {
-                player.m_character = *gTheGameManager.m_storyMgr->m_current.GetCharacter(i != 0, player.m_characterId);
+                int human = i ? 1 : 0;
+                player.m_character = *gTheGameManager.GetStoryManager()->m_current.GetCharacter(human, player.m_characterId);
                 if (gpRaceData->m_gameMode == 4 && gpRaceData->m_world == 0)
                     player.m_carData = *m_carCreationData[45];
                 else
-                    player.m_carData = *gTheGameManager.m_storyMgr->m_current.GetCarCreationData(i != 0, gpRaceData->m_world);
+                    player.m_carData = *gTheGameManager.GetStoryManager()->m_current.GetCarCreationData(human, gpRaceData->m_world);
             }
         } else if (player.m_control == 2) {
             player.m_carData = *m_carCreationData[cars[i]];

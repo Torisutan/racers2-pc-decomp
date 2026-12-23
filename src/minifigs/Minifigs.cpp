@@ -1613,13 +1613,13 @@ int cLegoMiniFig::UpdateObject(float dt)
     case 1:
         ModeDriving(dt);
         break;
-    case 2:
+    case 3:
         ModeBuilder(dt);
         break;
-    case 3:
+    case 4:
         ModeCarBuilder(dt);
         break;
-    case 4:
+    case 2:
         ModeOnFoot(dt);
         break;
     case 6:

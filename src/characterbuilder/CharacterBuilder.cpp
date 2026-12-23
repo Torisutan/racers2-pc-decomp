@@ -351,7 +351,7 @@ void cCharacterBuilderManager::DrawPartOverlays(float dt)
     // The OG emits TWO multiplies here (fmul 0.25 / fmul 0.5); written as one expression MSVC
     // reassociates and folds 0.25f*0.5f into 0.125f. A block-scoped intermediate keeps both.
     { float q = cScrollingMenu::ASPECT_RATIO * 0.25f;
-      a.y = 0.53f - q * 0.5f; }
+      a.y = 0.55f - q * 0.5f; }
     b = a;
 
     if (m_scrollTime > dt) {
@@ -369,14 +369,14 @@ void cCharacterBuilderManager::DrawPartOverlays(float dt)
             break;
         case 4: {
             float s = cScrollingMenu::ASPECT_RATIO * 0.25f;
-            s = ((0.722f - s) - (0.53f - s * 0.5f)) + s;
+            s = ((0.762f - s) - (0.55f - s * 0.5f)) + s;
             a.y = f * s + b.y;
             b.y = b.y - (1.0f - f) * s;
             break;
         }
         case 3: {
             float s = cScrollingMenu::ASPECT_RATIO * 0.25f;
-            s = ((0.722f - s) - (0.53f - s * 0.5f)) + s;
+            s = ((0.762f - s) - (0.55f - s * 0.5f)) + s;
             a.y = b.y - f * s;
             b.y = (1.0f - f) * s + b.y;
             break;
@@ -511,16 +511,16 @@ void cCharacterBuilderManager::Initialise(cFont *font)
     m_texts[3]->SetLayer(5);
     m_texts[3]->SetColour(cBGRA(0, 0, 0, 0x80));
 
-    tsp.scale = 0.685f;
+    tsp.scale = 0.6857143f;
     m_texts[4] = gOverlayManager.GetTextString(tsp, -1);
     m_texts[4]->SetPosition(sPoint(0.225f, 0.9f), -1);
     m_texts[4]->SetLayer(6);
-    m_texts[4]->SetScale(0.685f);
+    m_texts[4]->SetScale(0.6857143f);
 
     sOverlayProps op;
-    op.colour = cBGRA(255, 255, 255, 255);
     op.flags = 0;
     op.i44 = 0;
+    op.colour = cBGRA(255, 255, 255, 255);
     op.texture.m_handle = -1;
     op.corner[0] = sPoint(0.0f, 0.0f);
     op.corner[1] = sPoint(0.25f, cScrollingMenu::ASPECT_RATIO * 0.25f);

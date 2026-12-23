@@ -56,9 +56,9 @@ cWaterSheet::cWaterSheet(sInitWaterSheet &init) : cObject(9, &init, 0)
     }
 
     m_width = init.m_size[0];
-    m_uvPerUnit[0] = init.m_uvScale[0] / init.m_size[0];
+    m_uvPerUnit.u = init.m_uvScale.u / init.m_size[0];
     m_length = init.m_size[1];
-    m_uvPerUnit[1] = init.m_uvScale[1] / init.m_size[1];
+    m_uvPerUnit.v = init.m_uvScale.v / init.m_size[1];
     float half = __max(m_width, m_length) * 0.5f;
     m_radius = (float)sqrt(half * half * 2.0f);
 
@@ -372,8 +372,8 @@ void cWaterSheet::UpdateVertexBuffer()
     float rowScale = 1.0f / (float)(rows - 1);
     float stepX = columnScale * m_width;
     float stepZ = rowScale * m_length;
-    float stepU = columnScale * m_init.m_uvScale[0];
-    float stepV = rowScale * m_init.m_uvScale[1];
+    float stepU = columnScale * m_init.m_uvScale.u;
+    float stepV = rowScale * m_init.m_uvScale.v;
 
     if (m_vertexBuffer->Open(0, columns * rows, 1, 0) == 1) {
         int vertexSize = m_vertexBuffer->GetVertexSize();
@@ -549,8 +549,8 @@ int cRegisterWaterSheet::ConvertInitDataToNewFormat(void *data, unsigned int &si
         sInitWaterSheet *init = (sInitWaterSheet *)data;
         init->_unk16c = old._unk14c;
         init->m_texture = old.m_texture;
-        init->m_uvScale[0] = old.m_uvScale;
-        init->m_uvScale[1] = old.m_uvScale;
+        init->m_uvScale.u = old.m_uvScale;
+        init->m_uvScale.v = old.m_uvScale;
         init->m_columns = old.m_columns;
         init->m_rows = old.m_rows;
         init->m_materialProps.Convert(old.m_shadeProps);

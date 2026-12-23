@@ -229,7 +229,7 @@ static inline float DistanceSquared(const Vector &a, const Vector &b)
     return offset.Dot(offset);
 }
 
-// Not matched (97.1 %): operand order in the dot products and in the halfway point.
+// Not matched (98.8 %): the place of two products in the first and in the last dot product.
 // 0x004bbb70 (PAL 0x00264510). Also reports distance when the radius test misses.
 int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo *info, float, float &distanceSquared)
 {
@@ -243,13 +243,14 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo *info, float, flo
     previousPosition = info->m_lastPos;
     Vector current;
     current = *mobile->m_physics->GetPosition();
+    Vector gap;
+    gap = m_polygon.centre;
+    gap -= previousPosition;
+    const float from = Dot(gap, m_polygon.normal);
+    gap = m_polygon.centre;
+    gap -= current;
+    const float to = Dot(gap, m_polygon.normal);
     Vector point;
-    point = m_polygon.centre;
-    point -= previousPosition;
-    const float from = Dot(point, m_polygon.normal);
-    point = m_polygon.centre;
-    point -= current;
-    const float to = Dot(point, m_polygon.normal);
     if (from == 0.0f) {
         if (to == 0.0f) {
             point = previousPosition;
@@ -309,7 +310,7 @@ int cCheckPointSupervisor::UpdateObject(float dt)
         for (int i = 0; i < m_numObjects; ++i, ++record) {
             cCheckPointObjectInfo &info = *record;
             info.m_flags = 0;
-            if (info.m_lap > info.m_numLaps) {
+            if (info.HasFinished()) {
                 ++m_numFinished;
                 const int finishedRank = info.m_i3c;
                 if (finishedRank >= firstActive)
@@ -317,7 +318,9 @@ int cCheckPointSupervisor::UpdateObject(float dt)
                 continue;
             }
 
-            const int rank = info.m_i3c ? info.m_i3c : i + 1;
+            int rank = info.m_i3c;
+            if (rank == 0)
+                rank = i + 1;
             RacePositions[rank - 1] = i;
             const int from = info.m_lastCheckPoint;
             const int *links;
@@ -387,9 +390,8 @@ int cCheckPointSupervisor::UpdateObject(float dt)
         }
 
         if (m_numRacers != 0) {
-            cCheckPoint **checkPoint = m_checkPoints;
-            for (int id = 1; id <= m_numCheckPoints; ++id, ++checkPoint) {
-                cCheckPoint *cp = *checkPoint;
+            for (int id = 1; id <= m_numCheckPoints; ++id) {
+                cCheckPoint *cp = m_checkPoints[id - 1];
                 cp->m_renderObject->m_model = cp->m_savedModel;
             }
             if (m_objects[0].m_lap <= m_numLaps) {
@@ -416,7 +418,7 @@ int cCheckPointSupervisor::UpdateObject(float dt)
     cCheckPointObjectInfo *snapshot = m_objects;
     for (int obj = 0; obj < m_numObjects; ++obj, ++snapshot) {
         if (snapshot->m_mobile)
-            snapshot->m_lastPos = *static_cast<cMobilePhysics *>(snapshot->m_mobile)->GetPosition();
+            snapshot->m_lastPos = *snapshot->m_mobile->GetPosition();
     }
     m_systemReset = 0;
     return 1;

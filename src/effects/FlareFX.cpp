@@ -123,9 +123,10 @@ static inline void SetTint(cParticle *particle, cBGRA tint)
 // The twin's empty per-slot ctor loop is likewise absent from the PC build.
 int cEffectFlares::StartFlare(sInitFlare &init)
 {
-    int i = 0;
-    for (; i < 0x100; i++) {
-        if (flares[i].particle == 0)
+    sFlareContainer *slot = flares;
+    int i;
+    for (i = 0; i < 0x100; i++, slot++) {
+        if (slot->particle == 0)
             break;
     }
     if (i == 0x100)
@@ -136,7 +137,7 @@ int cEffectFlares::StartFlare(sInitFlare &init)
         return -1;
 
     field1804++;
-    sFlareContainer *slot = &flares[i];
+    slot = &flares[i];
     slot->particle = p;
     slot->parent = init.f0c;
 

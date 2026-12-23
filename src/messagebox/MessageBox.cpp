@@ -172,46 +172,47 @@ void cMessageBox::Begin(int text, const sPoint &centre, float maxWidth)
 
     unsigned short *string = 0;
     gTheGameManager.m_localisationMgr->GetString(text, string);
-    if (string != 0) {
-        sPoint position = centre;
-        float scale = MessageScale;
+    if (string == 0)
+        return;
+
+    sPoint position = centre;
+    float scale = MessageScale;
+    m_str[0]->SetScale(scale);
+    m_str[0]->SetPosition(position, -1);
+    m_str[0]->SetText(string, 9, 0.0f);
+    if (m_str[0]->cachedWidth > maxWidth) {
+        int length = 0;
+        unsigned short *from = string;
+        while (*from++ != 0)
+            length++;
+        int split = FindSplit(string, length >> 1);
+        unsigned short *to = TextBuffer;
+        from = string;
+        for (i = 0; i <= split; i++)
+            *to++ = *from++;
+        *to++ = 0;
+        m_str[0]->SetScale(scale);
+        m_str[0]->SetText(TextBuffer, 9, 0.0f);
+        float width = m_str[0]->GetStringWidth();
+        if (width > maxWidth)
+            scale = maxWidth / width * scale;
+
+        unsigned short *second = to;
+        for (i = split + 1; i < length; i++)
+            *to++ = *from++;
+        *to = 0;
+        m_str[1]->SetScale(scale);
+        m_str[1]->SetText(second, 9, 0.0f);
+        width = m_str[1]->GetStringWidth();
+        if (width > maxWidth)
+            scale = maxWidth / width * scale;
+
         m_str[0]->SetScale(scale);
         m_str[0]->SetPosition(position, -1);
-        m_str[0]->SetText(string, 9, 0.0f);
-        if (m_str[0]->cachedWidth > maxWidth) {
-            int length = 0;
-            unsigned short *from = string;
-            while (*from++ != 0)
-                length++;
-            int split = FindSplit(string, length >> 1);
-            unsigned short *to = TextBuffer;
-            from = string;
-            for (i = 0; i <= split; i++)
-                *to++ = *from++;
-            *to++ = 0;
-            m_str[0]->SetScale(scale);
-            m_str[0]->SetText(TextBuffer, 9, 0.0f);
-            float width = m_str[0]->GetStringWidth();
-            if (width > maxWidth)
-                scale = maxWidth / width * scale;
-
-            unsigned short *second = to;
-            for (i = split + 1; i < length; i++)
-                *to++ = *from++;
-            *to = 0;
-            m_str[1]->SetScale(scale);
-            m_str[1]->SetText(second, 9, 0.0f);
-            width = m_str[1]->GetStringWidth();
-            if (width > maxWidth)
-                scale = maxWidth / width * scale;
-
-            m_str[0]->SetScale(scale);
-            m_str[0]->SetPosition(position, -1);
-            m_str[0]->SetText(TextBuffer, 9, 0.0f);
-            position.y += scale * MessageLineHeight;
-            m_str[1]->SetScale(scale);
-            m_str[1]->SetPosition(position, -1);
-            m_str[1]->SetText(second, 9, 0.0f);
-        }
+        m_str[0]->SetText(TextBuffer, 9, 0.0f);
+        position.y += scale * MessageLineHeight;
+        m_str[1]->SetScale(scale);
+        m_str[1]->SetPosition(position, -1);
+        m_str[1]->SetText(second, 9, 0.0f);
     }
 }

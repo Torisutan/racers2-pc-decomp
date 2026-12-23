@@ -84,14 +84,9 @@ int cRaceManager::UpdateObject(float dt)
     case 0: {
         float fadeTime = kRaceFadeInTime;
         gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, fadeTime);
-        cCheckPointSupervisor *checkPoints = m_checkPoints;
-        const sRaceData *race = gpRaceData;
-        int laps = race->m_numLaps;
-        int wrapLaps = race->m_gameMode == 5;
-        checkPoints->m_numLaps = laps;
-        checkPoints->m_wrapLaps = wrapLaps;
+        m_checkPoints->SetLaps(gpRaceData->m_numLaps, gpRaceData->m_gameMode == 5);
         m_racer = 0;
-        gTheReplayChecker.SetMobileReplayCheckerMode(m_restartArg == 0 ? 1 : 2);
+        gTheReplayChecker.SetMobileReplayCheckerMode(m_restartArg ? 2 : 1);
         if (CmdLine_HasArg("/loadcontroldata")) {
             g_controlInterface->LoadControlData(0, sFileName("ControlData.dat"));
             m_restartArg = 1;
@@ -139,8 +134,8 @@ int cRaceManager::UpdateObject(float dt)
                 g_inputManager->Reset(1);
             m_checkPoints->ResetTimers();
             m_checkPoints->StartTimers();
-            m_elapsedTime = 0.0f;
             m_state = gpRaceData->m_gameMode == 8 ? 3 : 2;
+            m_elapsedTime = 0.0f;
             gTheGameManager.PlayMusic(1, gpRaceData->m_track == 5 ? 4 : 2);
             return 1;
         }
@@ -150,7 +145,7 @@ int cRaceManager::UpdateObject(float dt)
         AdjustDynamicCatchup();
         if (gpRaceData->m_gameMode == 5) {
             cCheckPointObjectInfo *checkPoint = gpRaceData->m_racers[0]->m_checkPointInfo;
-            if (checkPoint->m_flags & 4) {
+            if (checkPoint->HasCrossedLine()) {
                 float lastLap = checkPoint->m_timer->m_lastLap;
                 sGameData *game = gpGameData;
                 cBestTimes &times = game->m_bestTimes;
@@ -167,7 +162,7 @@ int cRaceManager::UpdateObject(float dt)
         for (int i = 0; i < gpRaceData->m_numRacers; i++) {
             cLegoRacer *racer = gpRaceData->m_racers[i];
             if (racer->m_racerControl == 1 || racer->m_racerControl == 3) {
-                if (racer->m_checkPointInfo->m_lap > racer->m_checkPointInfo->m_numLaps) {
+                if (racer->m_checkPointInfo->HasFinished()) {
                     cNetworkControl *network = gTheGameManager.m_networkControl;
                     if ((network->m_serverState >= 7 && network->m_serverState < 10) ||
                         (network->m_clientState >= 9 && network->m_clientState < 12)) {

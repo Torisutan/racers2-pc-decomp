@@ -170,6 +170,7 @@ struct cGameManager : cObject {
     cBodypartManager            *m_bodypartMgr;        // +0x9c
     cLegoUniqueBlocks           *m_uniqueBlocks;       // +0xa0  (CreateInGameManagers)
     cEffectsManager             *m_effectsMgr;         // +0xa4  (CreateInGameManagers)
+    cStoryManager *GetStoryManager() { return m_storyMgr; }   // [inferred]
     cEffectsManager *GetEffectsManager() { return m_effectsMgr; }   // [inferred] 0x00496120
     cSecondaryEffectsManager    *m_secondaryFxMgr;     // +0xa8
     cWeaponsManager             *m_weaponsMgr;         // +0xac  (CreateInGameManagers)

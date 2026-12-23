@@ -394,6 +394,7 @@ int cWeaponNemesis::PreparePhysics()
     int i;
     for (i = 0; i < gpRaceData->m_numRacers; i++) {
         cLegoRacer *racer = gpRaceData->m_racers[i];
+        sNemesisHit hit;
         if (racer == m_target)
             continue;
         Vector offset = *racer->m_mobile->GetPosition();
@@ -410,7 +411,6 @@ int cWeaponNemesis::PreparePhysics()
             offset.z = -offset.x;
             offset.x = z;
             offset.Normalise();
-            sNemesisHit hit;
             hit.m_direct = 0;
             hit.m_strength = strength * 0.8f;
             hit.m_direction = offset;

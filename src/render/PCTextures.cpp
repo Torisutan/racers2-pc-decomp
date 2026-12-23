@@ -772,7 +772,6 @@ int cPS2Renderer::CreateDeviceResources()
 // not fit: take the next measure that frees video memory. First anti-aliasing goes, then the third buffer, then the
 // larger texture formats, then a lower resolution, and at last every texture loses its largest level.
 // Returns 1 when the device has to be reset for it.
-// OPEN (88.5%): retail keeps the constant 1 in ebx, this build keeps 0 (journal degrade-vram-constant).
 int cPS2Renderer::DegradeVideoRAMScheme()
 {
     int i;
@@ -802,6 +801,7 @@ int cPS2Renderer::DegradeVideoRAMScheme()
         return 0;
     case 5:
         field_7ec = 6;
+    case 6:
         if (g_screenSize->fullScreen == 1) {
             int bitDepth = field_808;
             int refreshRate = displayMode.RefreshRate;
@@ -819,13 +819,12 @@ int cPS2Renderer::DegradeVideoRAMScheme()
                         return 1;
                     }
                     if (refreshRate == 0)
-                        break;
-                    if (refreshRate > 0)
+                        refreshRate = -1;
+                    else if (refreshRate > 0)
                         refreshRate = 0;
                 }
             }
         }
-    case 6:
         field_7ec = 7;
         for (i = 0; i < 800; i++) {
             if (resourcePool[i].m_inUse)

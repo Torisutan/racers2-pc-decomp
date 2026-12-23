@@ -889,10 +889,9 @@ void cCarAIObject::ResetObject()
         m_section = m_supervisor->m_sections[0];
         m_sectionNode = 0;
     }
-    float halfSpeed = MaxCornerSpeed * 0.5f;
-    float speed = halfSpeed * gpRaceData->m_difficulty;
-    speed += halfSpeed;
-    m_speedThreshold = speed;
+    const float halfSpeed = MaxCornerSpeed * 0.5f;
+    float scaled = gpRaceData->m_difficulty * halfSpeed;
+    m_speedThreshold = scaled + halfSpeed;
     m_state = 0;
     m_stateTimer = 10000.0f;
     m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);
@@ -935,8 +934,8 @@ void cCarAIObject::ResetObject()
     m_f248 = GetProfileValue(AIProfiles[m_instanceIndex - 1].m_f248);
     m_skill = GetProfileValue(AIProfiles[m_instanceIndex - 1].m_skill) * gpRaceData->m_difficulty;
     m_f250 = GetProfileValue(AIProfiles[m_instanceIndex - 1].m_f250);
-    m_control.m_axis[0] = 0;
-    m_control.m_axis[1] = 0;
+    m_control.SetAxis(0, 0.0f);
+    m_control.SetAxis(1, 0.0f);
     m_control.SetButton(1, 0);
     m_control.SetButton(2, 0);
     m_control.SetButton(4, 0);
@@ -1204,15 +1203,14 @@ int cCarAIObject::DoCarInteraction()
         ((cLegoCar *)m_tracked->m_owner)->racer->m_i80 == 0)
         return 0;
     Vector at = *m_tracked->GetPosition();
-    float radius = m_tracked->m_owner->m_renderObject->m_model->m_radius;
-    float t = ApproxCollisionPredict(at, radius);
-    m_velocity = m_mobile->m_vel;
+    float t = ApproxCollisionPredict(at, m_tracked->m_owner->m_renderObject->m_model->GetRadius());
+    m_velocity = m_mobile->GetVel();
     Vector myDir = m_velocity;
     if (myDir.GetLengthSquared() > 0.001f)
         myDir.Normalise();
-    Vector theirDir = ((cGeneralMobile *)m_tracked->m_owner)->m_vel;
-    float closing = m_speed - (myDir.x * theirDir.x + theirDir.y * myDir.y + theirDir.z * myDir.z);
-    if (!(theirDir.GetLengthSquared() < 0.001f))
+    Vector theirDir = ((cGeneralMobile *)m_tracked->m_owner)->GetVel();
+    float closing = m_speed - theirDir.Dot(myDir);
+    if (theirDir.GetLengthSquared() >= 0.001f)
         theirDir.Normalise();
     if (t < 1.0) {
         Vector mp = *m_mobile->GetPosition();

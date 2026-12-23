@@ -548,25 +548,10 @@ int cWeaponCorkScrew::UpdatePhysics()
 #include "LegoCar.h"
 #include "Explosion.h"
 
-// [inferred] The player's own device, if it can push back. PS2 0x0031c9a0 has the same chain of tests.
-static inline cInputDevice *GetForceFeedbackDevice(cLegoRacer *racer)
-{
-    if (racer->m_racerControl != 1)
-        return 0;
-    cController *controller = g_controlInterface->GetController(racer, 0, 0, 1);
-    if (controller == 0)
-        return 0;
-    cInputDevice *device = (cInputDevice *)controller->GetRealDevice();
-    if (device == 0)
-        return 0;
-    return device->IsAForceFeedbackDevice() ? device : 0;
-}
-
 // cWeaponCorkScrew::UpdateObject(float)  (OG 0x00484a60, 0x6af; PS2 0x0031c910, slot 6) -- hold the drill over the racer for
 // half a second, then let it go. In flight its up axis follows the ground, the racer rides along behind it for as long as the
 // fire button is held, and it blows up after five seconds or when it hits something.
-// OPEN: retail keeps its own copy of the way out for the first half second (ours shares the last one), and reads the two
-// button bytes the other way round.
+// OPEN: retail reads the two button bytes the other way round (0x00484d75, 0x00484d7f).
 int cWeaponCorkScrew::UpdateObject(float dt)
 {
     Matrix held;
@@ -576,7 +561,7 @@ int cWeaponCorkScrew::UpdateObject(float dt)
     Vector above;
     int active = cLegoWeapon::UpdateObject(dt);
     m_target->GetControlData(0);
-    cInputDevice *device = GetForceFeedbackDevice(m_target);
+    cInputDevice *device = m_target->GetForceFeedbackDevice();
 
     m_time += dt;
     if (m_time <= 0.5f) {
@@ -601,8 +586,9 @@ int cWeaponCorkScrew::UpdateObject(float dt)
         pos *= held;
         pos += *m_target->GetPosition();
         m_hold.y += 0.1f;
+        active = 1;
         if (m_time < 0.5f)
-            return 1;
+            break;
         if (device != 0)
             device->ApplyJolt(0.5f);
         m_linMomentum.AddScaled(dt, m_drive);
@@ -668,7 +654,8 @@ int cWeaponCorkScrew::UpdateObject(float dt)
         }
         m_driveSpeed = 50.0f - (m_time < 4.0f ? m_time : 4.0f) * 2.5f;
         UpdateEngineEffect();
-        return 1;
+        active = 1;
+        break;
     }
     }
     return active;

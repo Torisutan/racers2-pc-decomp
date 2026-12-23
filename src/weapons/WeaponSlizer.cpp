@@ -649,8 +649,8 @@ int cWeaponSlizer::UpdatePhysics()
 
 static inline float SensorAbs(float value)
 {
-    *(int *)&value &= 0x7fffffff;
-    return value;
+    int bits = *(int *)&value & 0x7fffffff;
+    return *(float *)&bits;
 }
 
 // cWeaponSensor::PreventCollisionImpulse(cCollisionInfo*)  (OG 0x0048d6c0, 0x16a; PS2 0x002fd680) -- cMobilePhysics
@@ -677,9 +677,8 @@ int cWeaponSensor::PreventCollisionImpulse(cCollisionInfo *info)
             if (m_hitDist > d) {
                 m_hitDist = d;
                 m_hitNormal = info->normal;
-                Vector &n = m_hitNormal;
-                if (n.x * m_facing.x + n.y * m_facing.y + n.z * m_facing.z < 0.0f)
-                    n *= -1.0f;
+                if (m_hitNormal.Dot(m_facing) < 0.0f)
+                    m_hitNormal *= -1.0f;
             }
         }
     }
@@ -701,13 +700,13 @@ static inline float DistanceSquared(const Vector &a, const Vector &b)
 
 // cWeaponSlizer::DeactivateWeapon()  (OG 0x0048bf10, 0x14e; PS2 0x002fbe80, slot 24) -- blow the slizer up unless it is
 // far from the racer who fired it, then put it and its sensor to sleep.
-// OPEN (82%): retail calls Vector::Dot 0x00431ef0 out of line for the distance, as cWorldSnow::RenderDirectly does; ours expands it.
+// The accessors of the two managers leave Vector::Dot too little inline budget, so it is called, as in retail.
 void cWeaponSlizer::DeactivateWeapon()
 {
     const Vector &racer = *m_target->GetPosition();
     if (DistanceSquared(*GetPosition(), racer) < 1000.0f * 1000.0f) {
-        gTheGameManager.m_effectsMgr->explosion->InitiateFireball(pos, 1.0f);
-        gTheGameManager.m_effectsMgr->explosion->InitiateHotFragments(pos, 1.5f, 3.0f, 256, cBGRA(64, 64, 255, 0), 1.0f);
+        gTheGameManager.GetEffectsManager()->GetExplosionManager()->InitiateFireball(pos, 1.0f);
+        gTheGameManager.GetEffectsManager()->GetExplosionManager()->InitiateHotFragments(pos, 1.5f, 3.0f, 256, cBGRA(64, 64, 255, 0), 1.0f);
         m_snd2cb4->StartSound();
     }
     m_control.SetSleepingRender(1);

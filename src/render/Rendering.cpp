@@ -2371,69 +2371,83 @@ int cPS2Renderer::CreateNormalMap(const char *name, cTGABitmap &bitmap)
     return 1;
 }
 
-// cPS2Renderer::RenderOverlay(sOverlayProps&, cTextureBlends&)  (0x004df260, slot 61; PS2 0x00260280, PS2 Overlay
-// Renderer.cpp). One overlay as two triangles in screen space, clipped to its window first and turned about its middle.
-// The angle is tested as an integer (0x004df3db `cmp [esi+40h],ebx`; the compiler loads a float it compares with 0.0f).
-// OPEN: four inline calls of the OG are still unknown, see journal `renderoverlay-inline-sites`.
-void cPS2Renderer::RenderOverlay(sOverlayProps &overlay, cTextureBlends &blends)
+// [inferred] The two coordinates of a point turned about the origin.
+static inline float TurnedX(float x, float y, float s, float c)
+{
+    float along = x * c;
+    float across = y * s;
+    return along - across;
+}
+static inline float TurnedY(float x, float y, float s, float c)
+{
+    float along = y * c;
+    float across = x * s;
+    return across + along;
+}
+
+// cPS2Renderer::RenderOverlay(sOverlayProps &, cTextureBlends &)  (0x004df260, slot 61; PS2 0x00260280). Draw one overlay
+// as a textured rectangle, cut to its clip window or turned about its centre.
+// The angle is tested as an integer (0x004df3db). Near: `centre += half` loads centre.y first in retail (0x004df439), half.y here.
+void cPS2Renderer::RenderOverlay(sOverlayProps &props, cTextureBlends &blends)
 {
     sScreenVertex vertices[4];
     sOverlayProps clipped;
-    sOverlayProps *props = &overlay;
-    if (props->corner[0].x < props->clip[0].x || props->corner[0].y < props->clip[0].y ||
-        props->corner[1].x > props->clip[1].x || props->corner[1].y > props->clip[1].y) {
-        clipped = *props;
+    sOverlayProps *overlay = &props;
+    if (overlay->corner[0].x < overlay->clip[0].x || overlay->corner[0].y < overlay->clip[0].y ||
+        overlay->corner[1].x > overlay->clip[1].x || overlay->corner[1].y > overlay->clip[1].y) {
+        clipped = *overlay;
         if (ClipOverlay(clipped) == 0)
             return;
-        props = &clipped;
+        overlay = &clipped;
     }
-    int transparency = props->i44;
-    if (transparency == 7 && props->colour.a == 255)
+    int transparency = overlay->i44;
+    if (transparency == 7 && overlay->colour.a == 255)
         transparency = 0;
     SetTransparency(transparency);
     SetRenderState(D3DRS_ZWRITEENABLE, 0);
     renderSetupCache.ApplyStage(blends, 0);
-    if (*(int *)&props->angle != 0) {
-        float s = (float)sin(-props->angle);
-        float c = (float)cos(-props->angle);
-        sPoint size = props->corner[1];
-        sPoint pos = props->corner[0];
-        size -= props->corner[0];
-        size *= 0.5f;
-        pos += size;
-        pos.x *= viewportSize.x;
-        pos.y *= viewportSize.y;
-        pos += viewportMin;
-        size.x *= viewportSize.x;
-        size.y *= viewportSize.y;
-        vertices[0].x = pos.x + (-size.x * c - -size.y * s);
-        vertices[0].y = pos.y + (-size.y * c) + (-size.x * s);
-        vertices[1].x = pos.x + (size.x * c - -size.y * s);
-        vertices[1].y = pos.y + (-size.y * c) + (size.x * s);
-        vertices[2].x = pos.x + (-size.x * c - size.y * s);
-        vertices[2].y = pos.y + (size.y * c) + (-size.x * s);
-        vertices[3].x = pos.x + (size.x * c - size.y * s);
-        vertices[3].y = pos.y + (size.y * c) + (size.x * s);
+    if (*(int *)&overlay->angle != 0) {
+        float angle = -overlay->angle;
+        float s = (float)sin(angle);
+        float c = (float)cos(angle);
+        sPoint half = overlay->corner[1];
+        half -= overlay->corner[0];
+        half *= 0.5f;
+        sPoint centre = overlay->corner[0];
+        centre += half;
+        centre.x *= viewportSize.x;
+        centre.y *= viewportSize.y;
+        centre += viewportMin;
+        half.x *= viewportSize.x;
+        half.y *= viewportSize.y;
+        vertices[0].x = TurnedX(-half.x, -half.y, s, c) + centre.x;
+        vertices[0].y = TurnedY(-half.x, -half.y, s, c) + centre.y;
+        vertices[1].x = TurnedX(half.x, -half.y, s, c) + centre.x;
+        vertices[1].y = TurnedY(half.x, -half.y, s, c) + centre.y;
+        vertices[2].x = TurnedX(-half.x, half.y, s, c) + centre.x;
+        vertices[2].y = TurnedY(-half.x, half.y, s, c) + centre.y;
+        vertices[3].x = TurnedX(half.x, half.y, s, c) + centre.x;
+        vertices[3].y = TurnedY(half.x, half.y, s, c) + centre.y;
     } else {
-        vertices[0].x = props->corner[0].x * viewportSize.x + viewportMin.x;
-        vertices[0].y = props->corner[0].y * viewportSize.y + viewportMin.y;
-        vertices[1].x = props->corner[1].x * viewportSize.x + viewportMin.x;
-        vertices[1].y = props->corner[0].y * viewportSize.y + viewportMin.y;
-        vertices[2].x = props->corner[0].x * viewportSize.x + viewportMin.x;
-        vertices[2].y = props->corner[1].y * viewportSize.y + viewportMin.y;
-        vertices[3].x = props->corner[1].x * viewportSize.x + viewportMin.x;
-        vertices[3].y = props->corner[1].y * viewportSize.y + viewportMin.y;
+        vertices[0].x = overlay->corner[0].x * viewportSize.x + viewportMin.x;
+        vertices[0].y = overlay->corner[0].y * viewportSize.y + viewportMin.y;
+        vertices[1].x = overlay->corner[1].x * viewportSize.x + viewportMin.x;
+        vertices[1].y = overlay->corner[0].y * viewportSize.y + viewportMin.y;
+        vertices[2].x = overlay->corner[0].x * viewportSize.x + viewportMin.x;
+        vertices[2].y = overlay->corner[1].y * viewportSize.y + viewportMin.y;
+        vertices[3].x = overlay->corner[1].x * viewportSize.x + viewportMin.x;
+        vertices[3].y = overlay->corner[1].y * viewportSize.y + viewportMin.y;
     }
-    vertices[0].uv = props->texture.m_uv[0];
-    vertices[1].uv.u = props->texture.m_uv[1].u;
-    vertices[1].uv.v = props->texture.m_uv[0].v;
-    vertices[2].uv.u = props->texture.m_uv[0].u;
-    vertices[2].uv.v = props->texture.m_uv[1].v;
-    vertices[3].uv = props->texture.m_uv[1];
+    vertices[0].uv = overlay->texture.m_uv[0];
+    vertices[1].uv.u = overlay->texture.m_uv[1].u;
+    vertices[1].uv.v = overlay->texture.m_uv[0].v;
+    vertices[2].uv.u = overlay->texture.m_uv[0].u;
+    vertices[2].uv.v = overlay->texture.m_uv[1].v;
+    vertices[3].uv = overlay->texture.m_uv[1];
     for (int i = 0; i < 4; i++) {
         vertices[i].z = 1.0f;
         vertices[i].rhw = 1.0f;
-        vertices[i].diffuse = props->colour;
+        vertices[i].diffuse = overlay->colour;
         vertices[i].specular = cBGRA(0, 0, 0, 0);
     }
     SetStreamSource(0, sizeof(sScreenVertex), D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1);

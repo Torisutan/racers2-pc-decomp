@@ -908,8 +908,10 @@ void cModel::RenderShadowVolume(cRenderObject &object) const
     if (m_shadowInfo) {
         float radius = m_radius;
         radius += 50.0f;
-        if (IsSphereInside(gCurrentCamera->m_cullingPlanes, &object.m_position, radius))
-            gpRenderer->shadowCache->Add((eRenderType)1, &object, 0, 0);
+        if (IsSphereInside(gCurrentCamera->m_cullingPlanes, &object.m_position, radius)) {
+            cRenderer *renderer = gpRenderer;
+            renderer->shadowCache->Add((eRenderType)1, &object, 0, 0);
+        }
     }
 }
 
@@ -939,6 +941,7 @@ static inline int FirstTexture(cTextureBlends &blends)
 
 void cModel::Render(cRenderObject &obj)
 {
+    Vector position;
     int clipped = SphereClipped(gCurrentCamera, &obj.m_position, m_radius);
     obj.m_flags = (obj.m_flags & ~8) | ((clipped & 1) << 3);
     int zOrder;
@@ -962,16 +965,15 @@ void cModel::Render(cRenderObject &obj)
         const Vector *offset = detail->groupData;
         if (offset != 0) {
             for (; group < end; ++group, ++offset) {
-                Vector position;
-                position = Vector(obj.m_position.x + offset->x,
+                position = Vector(offset->x + obj.m_position.x,
                                   offset->y + obj.m_position.y,
                                   offset->z + obj.m_position.z);
                 int z = gpRenderer->GetZOrder(gCurrentCamera->GetZOrder(&position));
-                ((cRenderCache *)gpRenderer->device)->Add((eRenderType)0, &obj, group, z);
+                gpRenderer->AddSorted(0, (int)&obj, group, z);
             }
         } else {
             for (; group < end; ++group)
-                ((cRenderCache *)gpRenderer->device)->Add((eRenderType)0, &obj, group, zOrder);
+                gpRenderer->AddSorted(0, (int)&obj, group, zOrder);
         }
     } else {
         cRenderGroup *group = detail->groups;
@@ -979,7 +981,7 @@ void cModel::Render(cRenderObject &obj)
         for (; group < end; ++group) {
             cMaterial *material = gpRenderer->GetMaterial((short)group->f4);
             if (material->props.m_blendMode != 0)
-                ((cRenderCache *)gpRenderer->device)->Add((eRenderType)0, &obj, group, zOrder);
+                gpRenderer->AddSorted(0, (int)&obj, group, zOrder);
             else
                 gpRenderer->groupedCache->Add((eRenderType)0, &obj, group, FirstTexture(group->m_textureBlends));
         }

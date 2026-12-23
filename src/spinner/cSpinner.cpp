@@ -101,9 +101,9 @@ static inline void Scale(Vector &out, float scale)
 
 // cSpinner::InitialiseObject()  (OG 0x004d7510, 0x169; PS2 0x002fe760) -- hold the parent still, take the spin from the
 // spawn record and, when it also asks for a slide, move the parent to where the slide starts.
-// Residual: the OG loads the vtable for SetPosition later (instruction order only).
 void cSpinner::InitialiseObject()
 {
+    Vector start;
     cObject::InitialiseObject();
     if (m_objParent)
         m_objParent->m_physics->SetImmobile(1);
@@ -123,7 +123,7 @@ void cSpinner::InitialiseObject()
             if (physics) {
                 Vector *position = physics->GetPosition();
                 m_slideOrigin = *position;
-                Vector start = *position;
+                start = *position;
                 start.AddScaled(m_slidePos, ((sInitSpinner *)m_objInit)->slideDir);
                 physics->SetPosition(start);
             }

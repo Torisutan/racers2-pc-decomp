@@ -330,10 +330,10 @@ void cTerrain2::CreateMip4Accels(cFile *file)
     m_baseMaterial = gpRenderer->LoadMaterial(shade, 0);
 
     // The PS2 loads this texture into m_mipTexture; the PC builds the name and stops there.
-    char name[128];
-    strcpy(name, "TerrainMipped.tga");
-    sFileName fileName;
-    dataDir.GetFileName(fileName, name);
+    char fileName[128];
+    strcpy(fileName, "TerrainMipped.tga");
+    sFileName name;
+    dataDir.GetFileName(name, fileName);
 
     char *data = 0;
     void *fileData = 0;

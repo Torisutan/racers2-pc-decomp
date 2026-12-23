@@ -142,7 +142,7 @@ int cScriptTrigger::UpdateObject(float dt)
         cGeneralMobile *mobile = racer->m_mobile;
         Vector offset = m_pos;
         offset -= *mobile->GetPosition();
-        int inside = offset.Dot(offset) < m_radiusSq;
+        int inside = offset.GetLengthSquared() < m_radiusSq;
 
         switch (m_fired) {
         case 2:

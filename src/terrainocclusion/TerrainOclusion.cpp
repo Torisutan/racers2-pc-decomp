@@ -1041,9 +1041,9 @@ int cOcclusionDeterminer::GetOcclusionLink(const Vector &pos, float radius, cOcc
         if (minX >= lo.x && maxX <= hi.x && minZ >= lo.z && maxZ <= hi.z &&
             maxY >= lo.y && hi.y + m_cellIncrement >= maxY) {
             int cell = (z << bufac[level].m_rowShift) + x;
-            link.m_level = level;
             link.m_shift = (cell & 3) << 1;
             link.m_index = cell >> 2;
+            link.m_level = level;
             return 1;
         }
     }

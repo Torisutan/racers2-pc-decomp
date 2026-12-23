@@ -19,7 +19,13 @@
 
 void operator delete(void* p);                  // 0x004a41b0
 
-// The start-grid markers of the world file ("cRaceStartPos" records) are plain directional objects.
+// cRaceStartPos -- a start-grid marker of the world file: a directional object with its own vtable (0x0052f7f4) and
+// nothing added. Its GetObjectSize shares 0x0040ed50 with cDirectionalObj's.
+struct cRaceStartPos : cDirectionalObj {
+    cRaceStartPos(sInitDirectionalObj *init) : cDirectionalObj(init) {}
+    virtual int GetObjectSize() { return 0x74; }
+};
+
 struct cRegisterRaceStartPos : cClassRegistration {
     cRegisterRaceStartPos() : cClassRegistration("cRaceStartPos") {}
     void *MakeGameObj(int version, void *initData);   // 0x0040ecb0 (PS2 0x002b58c0)
@@ -34,7 +40,7 @@ void *cRegisterRaceStartPos::MakeGameObj(int version, void *initData)
     sInitDirectionalObj *init = (sInitDirectionalObj *)initData;
     if ((init->ctl & 4) != 4)
         init->ctl |= 4;
-    return new cDirectionalObj(init);
+    return new cRaceStartPos(init);
 }
 
 int CmdLine_HasArg(char *arg);                   // 0x004b4a60 [inferred PC name]

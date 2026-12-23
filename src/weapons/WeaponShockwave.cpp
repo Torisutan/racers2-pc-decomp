@@ -491,8 +491,8 @@ static inline Vector &CloudOffset(cParticle *p)
 
 // cShockwaveParticles::Initialise(float,float)  (OG 0x0048ae20, 0x298; PS2 0x002e6ed0) -- a cloud of 250 particles on
 // random spots 10 to 15 units out, each with the speed that brings it to 3 units in the given time.
-// OPEN (86%): retail calls the array helper for the rect's two corners. VC6 expands it here with 2 units of inline budget to
-// spare, so one more inline call is missing from this text.
+// OPEN: one instruction, the copy of the particle pointer for its velocity, comes two places later than in retail
+// (0x0048b009).
 void cShockwaveParticles::Initialise(float buildTime, float totalTime)
 {
     cTextureRect tex(m_texture, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
@@ -506,11 +506,9 @@ void cShockwaveParticles::Initialise(float buildTime, float totalTime)
         cParticle *p = gParticleManager.GetParticle();
         if (p == 0)
             return;
-        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-        float theta = NonCriticalRand(random, PI + PI);
-        random = cRandomWrapper::GetRandomWrapper();
-        float phi = NonCriticalRand(random, PI + PI);
-        float radius = NonCriticalRand(cRandomWrapper::GetRandomWrapper(), 5.0f) + 10.0f;
+        float theta = NonCriticalRand(gRandom(), PI + PI);
+        float phi = NonCriticalRand(gRandom(), PI + PI);
+        float radius = NonCriticalRand(gRandom(), 5.0f) + 10.0f;
         offset.x = radius * sinf(phi) * sinf(theta);
         offset.y = radius * -cosf(phi);
         offset.z = radius * sinf(phi) * cosf(theta);

@@ -102,8 +102,7 @@ struct cSea : cObject {
     float wavePhase;     // +0x22c advances and wraps at 2*pi (0x004fe3bc..0x004fe3df)
     float sinAmp;        // +0x230 sin(wavePhase) * amplitude(+0x1a8) (0x004fe3eb)
     float threshold2;    // +0x234 2.0f, a compare threshold (0x004fde32 / fcomp 0x004fe8da)
-    float sinPhase075;   // +0x238 sin(wavePhase)*0.075 (0x004fe401)
-    float sinPhase1p015; // +0x23c sin(wavePhase+1.0f)*0.15 (0x004fe415)
+    cTextureUV m_uvOffset; // +0x238 sways with the waves; RenderGrid adds it to the grid's texture position [inferred]
     cBGRA packedColor;   // +0x240 the descriptor's colour, opaque, as the vertex buffer stores it (InitialiseObject 0x004fde47..0x004fde76, 0x004fe2fe)
     unsigned short *idxWriteCursor; // +0x244 index write cursor, BYTE address, steps += 2 (0x004fec20..0x004fec3a)
     cTerrain2 *terrain;  // +0x248  CreateRequiredGrids calls cTerrain2::GetGridInfo on this object

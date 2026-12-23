@@ -2136,12 +2136,12 @@ void cMenuManager::FindMenuBounds()
                 m_menuMax.y = mx.y;
         }
     }
-    float left = -1.0f;
-    float right = -1.0f;
+    sPoint low(-1.0f, -1.0f);
+    sPoint high(-1.0f, -1.0f);
     switch (m_currentMenu) {
     case 0x16:
-        left = m_menuPos.x - 0.25f;
-        right = m_menuPos.x + 0.25f;
+        low.x = m_menuPos.x - 0.25f;
+        high.x = m_menuPos.x + 0.25f;
         break;
     case 0x17:
         if (gTheGameManager.m_networkControl->m_netMode == 1) {
@@ -2160,10 +2160,10 @@ void cMenuManager::FindMenuBounds()
         }
         break;
     }
-    if (left >= 0.0f)
-        m_menuMin.x = left;
-    if (right >= 0.0f)
-        m_menuMax.x = right;
+    if (low.x >= 0.0f)
+        m_menuMin.x = low.x;
+    if (high.x >= 0.0f)
+        m_menuMax.x = high.x;
 }
 
 // cMenuManager::UpdateMenuTab(int)  (OG 0x0041d1e0, 0x176; PS2 UpdateMenuTab__12cMenuManagerFi 0x00297af0) --

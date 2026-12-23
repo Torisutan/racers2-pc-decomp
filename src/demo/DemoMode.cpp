@@ -135,8 +135,8 @@ int cDemoManager::UpdateObject(float dt)
     switch (m_state) {
     case 0: return 0;
     case 1: return StateCountdown(dt);
-    case 2: return StateMenu(dt);    // retail call 0x00406b51 -> 0x00406cd0
-    case 3: return StateActive(dt);  // retail call 0x00406b5e -> 0x00406bb0
+    case 3: return StateMenu(dt);
+    case 2: return StateActive(dt);
     default: return 0;
     }
 }

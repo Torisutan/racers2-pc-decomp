@@ -126,8 +126,8 @@ int cSea::UpdateObject(float)
         wavePhase -= 2.0f * PI;
 
     sinAmp = initData.waveAmplitude * sinf(wavePhase);
-    sinPhase075 = 0.075f * sinf(wavePhase);
-    sinPhase1p015 = 0.15f * sinf(wavePhase + 1.0f);
+    m_uvOffset.u = 0.075f * sinf(wavePhase);
+    m_uvOffset.v = 0.15f * sinf(wavePhase + 1.0f);
     return 0;
 }
 
@@ -274,8 +274,8 @@ void cSea::RenderGrid(cSeaGrid *g)
     step.y = g->size.z * mesh->step.v;
     cTextureUV start = g->uv;
     cTextureUV uv;
-    start.u += sinPhase075;
-    uv.v = start.v + sinPhase1p015;
+    start.u += m_uvOffset.u;
+    uv.v = start.v + m_uvOffset.v;
     cTextureUV uvStep;
     uvStep.u = step.x * texelStep;
     uvStep.v = step.y * texelStep;

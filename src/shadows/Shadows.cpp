@@ -337,6 +337,80 @@ void cModel::ProduceShadowInfo(int flag, const char *name)
     }
 }
 
+// cModel::BuildShadowVolume(cRenderObject&) const  (OG 0x004c6980, 0x305 bytes; PS2 0x00267230) -- draw the volume that the
+// model throws away from the light: a quad, drawn out along the light, from every edge between a lit face and one that
+// is not (or none).
+void cModel::BuildShadowVolume(cRenderObject &object) const
+{
+    Matrix rotation;
+    rotation = object.m_orientation;
+    Vector light = object.m_activeLights.direction;
+    if (gpRenderer->UsesShadowVolumes() && HasShadowVolume() && m_shadowInfo->m_enabled) {
+        Matrix inverse;
+        inverse.Transpose(rotation);
+        light *= inverse;
+        Vector away = light;
+        away *= 50.0f;
+
+        // How far each face looks towards the light. Up to the next object, gRegisterCar 0x0067b638, there is room for
+        // exactly 1000. PS2 has the same function-local static.
+        static float Facing[1000];   // 0x0067a698
+        int numFaces = m_shadowInfo->m_numFaces;
+        const Vector *normal = (const Vector *)m_shadowInfo->m_faces;
+        float *facing = Facing;
+        for (; numFaces > 0; numFaces--) {
+            *facing = light.x * normal->x + light.y * normal->y + light.z * normal->z;
+            normal++;
+            facing++;
+        }
+
+        sShadowEdge *end = (sShadowEdge *)m_shadowInfo->m_edges + m_shadowInfo->m_numEdges;
+        cVertexBuffer *buffer = (cVertexBuffer *)gpRenderer->GetShadowBuffer();
+        int numVertices = 0;
+        if (buffer && buffer->Open(0, 0, 1, 1) == 1) {
+            char *vertex = buffer->GetVertexOffset(0) + buffer->GetVectorOffset();
+            int stride = buffer->GetVertexSize();
+            buffer->SetVertex(0);
+            int start;
+            for (sShadowEdge *edge = (sShadowEdge *)m_shadowInfo->m_edges; edge < end; edge++) {
+                int lit = 0;
+                if (!(*(unsigned int *)&Facing[edge->face[0]] & 0x80000000)) {
+                    lit = 1;
+                    start = edge->reversed[0];
+                }
+                if (edge->count == 2 && !(*(unsigned int *)&Facing[edge->face[1]] & 0x80000000)) {
+                    if (lit == 0) {
+                        start = edge->reversed[1];
+                        lit = 1;
+                    } else {
+                        lit = 0;
+                    }
+                }
+                if (lit == 1) {
+                    Vector *a = &edge->point[start];
+                    Vector *b = &edge->point[1 - start];
+                    Vector farA(away.x + a->x, away.y + a->y, away.z + a->z);
+                    Vector farB(away.x + b->x, away.y + b->y, away.z + b->z);
+                    *(Vector *)vertex = *a;
+                    vertex += stride;
+                    *(Vector *)vertex = *b;
+                    vertex += stride;
+                    *(Vector *)vertex = farA;
+                    vertex += stride;
+                    *(Vector *)vertex = farB;
+                    vertex += stride;
+                    numVertices += 4;
+                }
+            }
+            buffer->Close(1);
+            if (numVertices > 0) {
+                gpRenderer->SetWorldMatrix(&object.m_orientation, &object.m_position);
+                gpRenderer->RenderShadowVolume(numVertices);
+            }
+        }
+    }
+}
+
 // cModel::ReadShadowInfo(cFile&, tag, size)  (OG 0x004c6e80, 0x15e bytes; PS2 cModel::ReadShadowInfo 0x267a60) —
 // consume a SHA0 chunk. Only when the renderer reports shadow volumes available (slot 100 == 1): build the shared
 // shadow material (PrepareShadow), allocate a 0x38-byte shadow-info record (@this+0x28), and stream in its face

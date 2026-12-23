@@ -194,7 +194,7 @@ int cExplosionFireball::Update()
 // Fade the full-screen flash overlay by the camera's distance from the blast.
 //
 // The frame pointer comes from the inlined FloatToInt (0x00473092 fstp/fld/fistp), not from a build switch.
-// Residual: the OG tests a copy of the squared length (fld st(0) / fcomp), ours the value itself (fcom).
+// The squared length is stored inside the test (fld st(0) / fcomp), as in cPS2Renderer::CreateBumpMapDirections.
 //
 // SHAPES PINNED FROM --dump-og:
 //  (1) THE POSITION IS COPIED BY VALUE, not used through the returned pointer: the OG moves three
@@ -220,8 +220,8 @@ void cExplosionScreenFlash::Render()
         const Vector &p = *gCurrentCamera->GetPosition();
         Vector d = p;
         d -= m_pos;
-        float dist = d.GetLengthSquared();
-        if (dist > 0.01f)
+        float dist;
+        if ((dist = d.GetLengthSquared()) > 0.01f)
             dist = (float)sqrt(dist);
         else
             dist = 0.0f;
@@ -741,15 +741,15 @@ void cExplosionHotFragments::Initiate(const Vector &pos, float speed, float life
     m_colour.a = 0xff;
     age = 0;
     fade = 0;
-    fadeRate = g_pi532d3c * g_four5303a4 * cAtomPhysics::PhysicsDeltaTime;
+    fadeRate = cAtomPhysics::PhysicsDeltaTime * (PI * 4.0f);
     if (gpRenderer->m_detailLevel < 8)
         count = FloatToInt((1.0f - (8 - gpRenderer->m_detailLevel) * 0.09f) * count);
     if (count > 1000)
         count = 1000;
 
-    int i;
+    int i = 0;
     cParticle **slot = particles;
-    for (i = 0; i < count; i++) {
+    for (; i < count; i++) {
         cParticle *p = gParticleManager.GetParticle();
         *slot = p;
         if (p == 0)
