@@ -778,13 +778,15 @@ void cNetworkControl::ServerStartingRace()
     gpNetworkManager->GetActiveGameIDs(ids, numPlayers);
 
     int i;
-    int shuffles = FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 10.0f);
-    for (i = 0; i < shuffles; i++) {
-        for (int j = 0; j < numPlayers - 1; j++) {
-            if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() > 0.5f) {
-                int id = ids[j + 1];
-                ids[j + 1] = ids[j];
-                ids[j] = id;
+    int shuffles = FloatToInt(cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(10.0f));
+    if (shuffles > 0) {   // the PS2 tests it once in front of the outer loop, unlike the other loops here
+        for (i = 0; i < shuffles; i++) {
+            for (int j = 0; j < numPlayers - 1; j++) {
+                if (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() > 0.5f) {
+                    int id = ids[j + 1];
+                    ids[j + 1] = ids[j];
+                    ids[j] = id;
+                }
             }
         }
     }

@@ -760,7 +760,7 @@ void cFoyerManager::SetChallengePositions(int mode)
     }
 
     if (mode == 1
-        && gTheGameManager.m_storyMgr->m_current.m_trackLock.HasWorldBeenVisited(0)) {
+        && gTheGameManager.GetStoryManager()->m_current.m_trackLock.HasWorldBeenVisited(0)) {
         cEventList *events = cEventList::GetEventList("intro");
         cSkeleton *sparky = (cSkeleton *)events->GetActorSkeleton(1);
         cDirectionalObj *marker = (cDirectionalObj *)EnsureGetcObject(String24("intro2_sparkypos"), 1, 0);

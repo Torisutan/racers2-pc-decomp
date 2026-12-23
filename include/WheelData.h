@@ -15,6 +15,53 @@ struct sWheelData {
     // 0x00467380 is the copy for the half of the table VC6 no longer expands in place
     sWheelData(int kind, const Vector &offset, const Vector &spread, const Vector &seat)
         : m_kind(kind), m_offset(offset), m_spread(spread), m_seat(seat) {}
+
+    // [inferred] name and inline form: where wheel `wheel` (0 to 3) sits. The same text, both switches included, is expanded in
+    // cScrollingMenu::SetTierIconPositions 0x004626e0, cCarDisplay::BuildCar 0x0046a500, cBrickManager::ActivateANewBrick
+    // 0x00401830 and cLegoCar::InitialiseObject 0x004409a0; only this way does the first one get its operand order.
+    void GetWheelOffset(int wheel, Vector &offset) const
+    {
+        if (m_kind >= 2 && m_kind <= 8) {
+            switch (wheel) {
+            case 0:
+                offset.x = m_offset.x + m_spread.x;
+                offset.z = m_offset.z + m_spread.z;
+                break;
+            default:
+                offset.x = m_offset.x - m_spread.x;
+                offset.z = m_offset.z + m_spread.z;
+                break;
+            case 2:
+                offset.x = m_offset.x + m_spread.x;
+                offset.z = m_offset.z - m_spread.z;
+                break;
+            case 3:
+                offset.x = m_offset.x - m_spread.x;
+                offset.z = m_offset.z - m_spread.z;
+                break;
+            }
+        } else {
+            switch (wheel) {
+            default:
+                offset.x = m_offset.x - m_spread.x;
+                offset.z = m_offset.z + m_spread.z;
+                break;
+            case 1:
+                offset.x = m_offset.x + m_spread.x;
+                offset.z = m_offset.z + m_spread.z;
+                break;
+            case 2:
+                offset.x = m_offset.x - m_spread.x;
+                offset.z = m_offset.z - m_spread.z;
+                break;
+            case 3:
+                offset.x = m_offset.x + m_spread.x;
+                offset.z = m_offset.z - m_spread.z;
+                break;
+            }
+        }
+        offset.y = m_offset.y;
+    }
 };
 typedef char _chk_sWheelData_size[(sizeof(sWheelData) == 0x28) ? 1 : -1];
 

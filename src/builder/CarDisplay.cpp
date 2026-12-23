@@ -126,46 +126,7 @@ void cCarDisplay::BuildCar(sBrickCreationWrapper *car, const Vector &pos, const 
         flipped *= rot;
         for (int k = 0; k < 4; k++) {
             Vector position;
-            if (wheels->m_kind >= 2 && wheels->m_kind <= 8) {
-                switch (k) {
-                case 0:
-                    position.x = wheels->m_offset.x + wheels->m_spread.x;
-                    position.z = wheels->m_offset.z + wheels->m_spread.z;
-                    break;
-                default:
-                    position.x = wheels->m_offset.x - wheels->m_spread.x;
-                    position.z = wheels->m_offset.z + wheels->m_spread.z;
-                    break;
-                case 2:
-                    position.x = wheels->m_offset.x + wheels->m_spread.x;
-                    position.z = wheels->m_offset.z - wheels->m_spread.z;
-                    break;
-                case 3:
-                    position.x = wheels->m_offset.x - wheels->m_spread.x;
-                    position.z = wheels->m_offset.z - wheels->m_spread.z;
-                    break;
-                }
-            } else {
-                switch (k) {
-                default:
-                    position.x = wheels->m_offset.x - wheels->m_spread.x;
-                    position.z = wheels->m_offset.z + wheels->m_spread.z;
-                    break;
-                case 1:
-                    position.x = wheels->m_offset.x + wheels->m_spread.x;
-                    position.z = wheels->m_offset.z + wheels->m_spread.z;
-                    break;
-                case 2:
-                    position.x = wheels->m_offset.x - wheels->m_spread.x;
-                    position.z = wheels->m_offset.z - wheels->m_spread.z;
-                    break;
-                case 3:
-                    position.x = wheels->m_offset.x + wheels->m_spread.x;
-                    position.z = wheels->m_offset.z - wheels->m_spread.z;
-                    break;
-                }
-            }
-            position.y = wheels->m_offset.y;
+            wheels->GetWheelOffset(k, position);
             Matrix matrix;
             matrix = rot;
             position *= matrix;

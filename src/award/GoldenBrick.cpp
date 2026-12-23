@@ -188,8 +188,7 @@ float cRandqfloat::rand()
 // -- while the brick is active: turn the shard ring by its per-frame step (renormalising every 0x2000 frames),
 // advance the bob angle, and for every elapsed sparkle interval recycle the next particle of the ring buffer
 // onto a random point of a 1.5-unit sphere round the brick; age every sparkle; then run the fade (3 = in,
-// 2 = out). Statement order of the sparkle = the PS2 twin's. Open: retail builds both parts of the rectangle's second
-// corner together, before the first corner.
+// 2 = out). Statement order of the sparkle = the PS2 twin's, which calls sinf and cosf.
 int cGoldenBrick::UpdateObject(float dt)
 {
     if (m_state != 0) {
@@ -216,9 +215,8 @@ int cGoldenBrick::UpdateObject(float dt)
                 float azimuth = random->a1.rand() * range;
                 random = cRandomWrapper::GetRandomWrapper();
                 float elevation = random->GetNonCriticalRandFloat(PI + PI);
-                float s = (float)sin(elevation);
-                Vector offset((float)sin(azimuth) * s * 1.5f, (float)cos(elevation) * -1.5f,
-                              (float)cos(azimuth) * s * 1.5f);
+                float s = sinf(elevation);
+                Vector offset((sinf(azimuth) * s) * 1.5f, cosf(elevation) * -1.5f, (cosf(azimuth) * s) * 1.5f);
                 offset += *GetPosition();
                 p->m_f38 = 0.25f;
                 p->m_f3c = 0.25f;

@@ -411,7 +411,7 @@ cEventList *cStartOfRace::GetStartOfRaceScript()
     switch (gpRaceData->m_gameMode) {
     case 6:
         if (gpRaceData->m_track == 5) {
-            if (!gTheGameManager.m_storyMgr->HasBossBeenDefeated(gpRaceData->m_world))
+            if (!gTheGameManager.GetStoryManager()->HasBossBeenDefeated(gpRaceData->m_world))
                 return cEventList::GetEventList("boss_intro");
         } else {
             return cEventList::GetEventList("standard_intro");

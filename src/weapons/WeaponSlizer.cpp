@@ -604,7 +604,8 @@ void cWeaponSensor::SetSensorPosition(const Vector &pos, const Vector &dir, cons
     side.CrossProduct(vel, up);
     side.Normalise();
 
-    float d = side.x * dir.x + side.y * dir.y + side.z * dir.z;
+    // The parentheses count: VC6 rounds each product to float, as retail does (the stores of `pos` stand where they do only then).
+    float d = (side.x * dir.x) + (side.y * dir.y) + (side.z * dir.z);
     m_facing = dir;
     m_facing -= Vector(side.x * d, side.y * d, side.z * d);
     m_facing.Normalise();
@@ -744,7 +745,7 @@ int cWeaponSlizer::UpdateObject(float dt)
         m_v1b0.z += (m_sensorHit.z - m_v1b0.z) * dt * 10.0f;
         m_v1b0.Normalise();
 
-        Vector spin((float)sin(m_spinAngle), 0.0f, (float)cos(m_spinAngle));
+        Vector spin(sinf(m_spinAngle), 0.0f, cosf(m_spinAngle));
         Vector side;
         side.CrossProduct(m_v1b0, spin);
         side.Normalise();

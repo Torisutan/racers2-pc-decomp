@@ -293,7 +293,7 @@ int cWeaponNemesis::UpdateObject(float dt)
     }
 
     if (_unk4594 & 1) {
-        Vector pos = *m_target->m_mobile->GetPosition();
+        Vector pos = *m_target->GetMobile()->GetPosition();
         Vector behind(0.0f, 0.0f, -3.0f);
         Matrix rotation;
         rotation = *m_target->GetOrientation();

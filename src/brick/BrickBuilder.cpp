@@ -343,46 +343,7 @@ int cBrickManager::ActivateANewBrick(int id, int rotation)
                 Quaternion straight(Vector(0.0f, 0.0f, 0.0f), 1.0f);
                 for (k = 0; k < 4; k++) {
                     Vector pos;
-                    if (wheels->m_kind >= 2 && wheels->m_kind <= 8) {
-                        switch (k) {
-                        case 0:
-                            pos.x = wheels->m_offset.x + wheels->m_spread.x;
-                            pos.z = wheels->m_offset.z + wheels->m_spread.z;
-                            break;
-                        default:
-                            pos.x = wheels->m_offset.x - wheels->m_spread.x;
-                            pos.z = wheels->m_offset.z + wheels->m_spread.z;
-                            break;
-                        case 2:
-                            pos.x = wheels->m_offset.x + wheels->m_spread.x;
-                            pos.z = wheels->m_offset.z - wheels->m_spread.z;
-                            break;
-                        case 3:
-                            pos.x = wheels->m_offset.x - wheels->m_spread.x;
-                            pos.z = wheels->m_offset.z - wheels->m_spread.z;
-                            break;
-                        }
-                    } else {
-                        switch (k) {
-                        default:
-                            pos.x = wheels->m_offset.x - wheels->m_spread.x;
-                            pos.z = wheels->m_offset.z + wheels->m_spread.z;
-                            break;
-                        case 1:
-                            pos.x = wheels->m_offset.x + wheels->m_spread.x;
-                            pos.z = wheels->m_offset.z + wheels->m_spread.z;
-                            break;
-                        case 2:
-                            pos.x = wheels->m_offset.x - wheels->m_spread.x;
-                            pos.z = wheels->m_offset.z - wheels->m_spread.z;
-                            break;
-                        case 3:
-                            pos.x = wheels->m_offset.x + wheels->m_spread.x;
-                            pos.z = wheels->m_offset.z - wheels->m_spread.z;
-                            break;
-                        }
-                    }
-                    pos.y = wheels->m_offset.y;
+                    wheels->GetWheelOffset(k, pos);
                     pos += gridPos;
                     pos += offset;
 

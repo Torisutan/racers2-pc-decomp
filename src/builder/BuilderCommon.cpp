@@ -1537,7 +1537,6 @@ void cScrollingMenu::Destroy()
 // cScrollingMenu::SetTierIconPositions(int, sMenuItemInternal *, float, float)  (OG 0x004626e0, 0x97a bytes; PS2
 // 0x00275800) -- lay out one tier's icons around `item`, moved by the offsets: a picture, a model (a chassis with its four
 // wheels) or a whole car, each with its number under it. It takes them from the icon pools in order.
-// NEAR-OK 99.7: one commuted addition (wheelPosition.x + position.x).
 void cScrollingMenu::SetTierIconPositions(int tier, sMenuItemInternal *item, float xOffset, float yOffset)
 {
     int column = m_tiers[tier].curCol;
@@ -1595,46 +1594,7 @@ void cScrollingMenu::SetTierIconPositions(int tier, sMenuItemInternal *item, flo
                             cGeneralStatic *wheelObject = (cGeneralStatic *)m_poolA[m_numIcons++];
                             wheelObject->m_renderObject->m_model = model;
                             Vector wheelPosition;
-                            if (wheel->m_kind >= 2 && wheel->m_kind <= 8) {
-                                switch (i) {
-                                case 0:
-                                    wheelPosition.x = wheel->m_offset.x + wheel->m_spread.x;
-                                    wheelPosition.z = wheel->m_offset.z + wheel->m_spread.z;
-                                    break;
-                                default:
-                                    wheelPosition.x = wheel->m_offset.x - wheel->m_spread.x;
-                                    wheelPosition.z = wheel->m_offset.z + wheel->m_spread.z;
-                                    break;
-                                case 2:
-                                    wheelPosition.x = wheel->m_offset.x + wheel->m_spread.x;
-                                    wheelPosition.z = wheel->m_offset.z - wheel->m_spread.z;
-                                    break;
-                                case 3:
-                                    wheelPosition.x = wheel->m_offset.x - wheel->m_spread.x;
-                                    wheelPosition.z = wheel->m_offset.z - wheel->m_spread.z;
-                                    break;
-                                }
-                            } else {
-                                switch (i) {
-                                default:
-                                    wheelPosition.x = wheel->m_offset.x - wheel->m_spread.x;
-                                    wheelPosition.z = wheel->m_offset.z + wheel->m_spread.z;
-                                    break;
-                                case 1:
-                                    wheelPosition.x = wheel->m_offset.x + wheel->m_spread.x;
-                                    wheelPosition.z = wheel->m_offset.z + wheel->m_spread.z;
-                                    break;
-                                case 2:
-                                    wheelPosition.x = wheel->m_offset.x - wheel->m_spread.x;
-                                    wheelPosition.z = wheel->m_offset.z - wheel->m_spread.z;
-                                    break;
-                                case 3:
-                                    wheelPosition.x = wheel->m_offset.x + wheel->m_spread.x;
-                                    wheelPosition.z = wheel->m_offset.z - wheel->m_spread.z;
-                                    break;
-                                }
-                            }
-                            wheelPosition.y = wheel->m_offset.y;
+                            wheel->GetWheelOffset(i, wheelPosition);
                             Matrix matrix;
                             matrix = rotation;
                             wheelPosition *= matrix;

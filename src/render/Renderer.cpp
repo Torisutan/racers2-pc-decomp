@@ -44,14 +44,14 @@ void cPrimitiveBuffer::SetRectangleStripIndices(int width, int height)
     int rows = height - 1;
     unsigned short *p = indexBase;
     unsigned short top = 0;
-    unsigned short bottom = width;
+    unsigned short bottom = top + width;
     int needed = (2 * width + 1) * rows;
     int used = nextIndex - p;
     if (used < needed)
         nextIndex = p + needed;
 
     // The counters are 16 bits wide on both targets (PC `add cx-reg,0ffffh`, PS2 `andi 0xffff`), and the row that walks
-    // back has its own pair. Open: retail has the operands of `low + width` the other way round in one lea.
+    // back has its own pair. The same strip loop stands in cSea::RenderGrid 0x004fe700.
     int j;
     for (int i = 0; i < rows >> 1; i++) {
         for (j = 0; j < width; j++) {

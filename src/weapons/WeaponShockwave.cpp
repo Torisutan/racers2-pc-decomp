@@ -477,10 +477,10 @@ void cShockwaveParticles::RenderDirectly(void *ctx)
 }
 
 // [inferred] A draw of 0 up to `scale` from the second stream, through cRandqfloat::rand: Initialise 0x0048ae20 works the
-// limit out between fetching the wrapper and the call.
+// limit out between fetching the wrapper and the call. The parentheses round the result to float once more, as retail does.
 static inline float NonCriticalRand(cRandomWrapper *random, float scale)
 {
-    return random->a1.rand() * scale;
+    return (random->a1.rand() * scale);
 }
 
 // [inferred] The particle's place in the cloud, before the cloud's rotation: the per-effect words +0x4c..+0x54.
@@ -491,8 +491,6 @@ static inline Vector &CloudOffset(cParticle *p)
 
 // cShockwaveParticles::Initialise(float,float)  (OG 0x0048ae20, 0x298; PS2 0x002e6ed0) -- a cloud of 250 particles on
 // random spots 10 to 15 units out, each with the speed that brings it to 3 units in the given time.
-// OPEN: one instruction, the copy of the particle pointer for its velocity, comes two places later than in retail
-// (0x0048b009).
 void cShockwaveParticles::Initialise(float buildTime, float totalTime)
 {
     cTextureRect tex(m_texture, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));

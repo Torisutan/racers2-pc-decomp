@@ -487,7 +487,6 @@ void cCharacterBuilderManager::ClipOverlayToViewport(cOverlay *ov)
 //
 // The two drop shadows get colour 0,0,0,0x80 (black at half alpha) and sit one layer BELOW their label
 // (5 vs 6), which is what makes them read as shadows.
-// Not matched (99.5 %): one fmul (the overlay height) is scheduled three instructions late.
 void cCharacterBuilderManager::Initialise(cFont *font)
 {
     m_font = font;
@@ -523,7 +522,7 @@ void cCharacterBuilderManager::Initialise(cFont *font)
     op.colour = cBGRA(255, 255, 255, 255);
     op.texture.m_handle = -1;
     op.corner[0] = sPoint(0.0f, 0.0f);
-    op.corner[1] = sPoint(0.25f, cScrollingMenu::ASPECT_RATIO * 0.25f);
+    op.corner[1] = sPoint(0.25f, (0.25f * cScrollingMenu::ASPECT_RATIO));
 
     m_partOverlays[0] = gOverlayManager.GetOverlay(op);
     m_partOverlays[1] = gOverlayManager.GetOverlay(op);

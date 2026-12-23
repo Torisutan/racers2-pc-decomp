@@ -365,7 +365,10 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
 
         Vector carUp;
         rotation->GetColumn(1, carUp);
-        float alignment = carUp.Dot(up);
+        float dx = carUp.x * up.x;
+        float dy = carUp.y * up.y;
+        float dz = carUp.z * up.z;
+        float alignment = dx + dy + dz;
         if (alignment < 0.0f)
             alignment = 0.0f;
         orientation.LinearInterpolatation(target, orientation, (1.0f - alignment) * 0.08f);
@@ -2283,46 +2286,7 @@ void cLegoCar::InitialiseObject()
     for (unsigned int i = 0; i < 4; i++) {
         cLegoWheel *wheel = wheels[i];
         Vector offset;
-        if (kindDescriptor->m_kind >= 2 && kindDescriptor->m_kind <= 8) {
-            switch (i) {
-            default:
-                offset.x = kindDescriptor->m_offset.x - kindDescriptor->m_spread.x;
-                offset.z = kindDescriptor->m_offset.z + kindDescriptor->m_spread.z;
-                break;
-            case 0:
-                offset.x = kindDescriptor->m_offset.x + kindDescriptor->m_spread.x;
-                offset.z = kindDescriptor->m_offset.z + kindDescriptor->m_spread.z;
-                break;
-            case 3:
-                offset.x = kindDescriptor->m_offset.x - kindDescriptor->m_spread.x;
-                offset.z = kindDescriptor->m_offset.z - kindDescriptor->m_spread.z;
-                break;
-            case 2:
-                offset.x = kindDescriptor->m_offset.x + kindDescriptor->m_spread.x;
-                offset.z = kindDescriptor->m_offset.z - kindDescriptor->m_spread.z;
-                break;
-            }
-        } else {
-            switch (i) {
-            default:
-                offset.x = kindDescriptor->m_offset.x - kindDescriptor->m_spread.x;
-                offset.z = kindDescriptor->m_offset.z + kindDescriptor->m_spread.z;
-                break;
-            case 1:
-                offset.x = kindDescriptor->m_offset.x + kindDescriptor->m_spread.x;
-                offset.z = kindDescriptor->m_offset.z + kindDescriptor->m_spread.z;
-                break;
-            case 2:
-                offset.x = kindDescriptor->m_offset.x - kindDescriptor->m_spread.x;
-                offset.z = kindDescriptor->m_offset.z - kindDescriptor->m_spread.z;
-                break;
-            case 3:
-                offset.x = kindDescriptor->m_offset.x + kindDescriptor->m_spread.x;
-                offset.z = kindDescriptor->m_offset.z - kindDescriptor->m_spread.z;
-                break;
-            }
-        }
-        offset.y = kindDescriptor->m_offset.y;
+        kindDescriptor->GetWheelOffset(i, offset);
 
         Vector mount;
         switch (i) {

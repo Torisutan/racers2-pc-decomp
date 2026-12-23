@@ -272,7 +272,7 @@ static inline float Spread(const float &k, float scale)
 {
     cRandomWrapper *w = cRandomWrapper::GetRandomWrapper();
     float range = k * scale;
-    return w->m_randomEnabled == 0 ? 0.0f : 2.0f * w->a0.GetScaledRand(range) - range;
+    return w->m_randomEnabled == 0 ? 0.0f : (2.0f * w->a0.GetScaledRand(range)) - range;
 }
 // cWeaponIcespikes::ShatterSpike()  (OG 0x00486700, 0x314; PS2 ShatterSpike__16cWeaponIcespikesFv 0x363ce0)
 // -- body-confirmed. Break the spike into its 16 shards and scatter them.

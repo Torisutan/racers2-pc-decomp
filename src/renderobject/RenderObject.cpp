@@ -121,20 +121,22 @@ void cRenderObject::ShutDown()
 // the projected size, ask for the lights again (mask -1) around the bounding-box centre or, without a box,
 // around the object's position, draw the shadow volume when shadowable and big enough, then the model.
 // Statement order and both SetupLights spellings are the PS2 twin's. The OG loads the model pointer once
-// before the box test and uses it in both arms, hence the local. REQUEUE 95.7%: the bbox arm pushes the
-// solid-shadow int before re-reading `extent`, and the significance fstp sits after `lea &m_activeLights`
-// (an `int` local for the solid flag reaches 98.6% but has no evidence, so it is not written).
+// before the box test and uses it in both arms, hence the local; PS2 keeps the box in a register from before the
+// test. The projected size goes through a local as in RenderShadow below.
 void cRenderObject::Render()
 {
     if (m_model != 0) {
         float depth = m_depth;
         float radius = m_model->m_radius;
-        m_shadowSignificance = gpRenderer->GetProjectedSize(radius, depth);
+        float d = gpRenderer->GetProjectedSize(radius, depth);
+        m_shadowSignificance = d;
         m_activeLights.mask = 0xffffffff;
-        cModel *model = m_model;
-        if (m_bbox != 0) {
-            float extent = m_bbox->m_unk70;
-            gpRenderer->SetupLights(GetCentreOffset(), extent, model->m_solidShadow, m_activeLights);
+        const cBoundingBox *bbox = m_bbox;
+        const cModel *model = m_model;
+        if (bbox != 0) {
+            float extent = bbox->m_unk70;
+            int solidShadow = model->m_solidShadow;
+            gpRenderer->SetupLights(GetCentreOffset(), extent, solidShadow, m_activeLights);
         } else {
             gpRenderer->SetupLights(&m_position, model->GetRadius(), model->m_solidShadow, m_activeLights);
         }

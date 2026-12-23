@@ -721,16 +721,14 @@ void cSpline::GetNormal(Vector &out, int section, float t) const
             afterNext = m_numSections - 1;
     }
 
-    float w0 = m_cubic->m_basis[0][0];
-    float w1 = m_cubic->m_basis[1][0];
-    float w2 = m_cubic->m_basis[2][0];
-    float w3 = m_cubic->m_basis[3][0];
-    float t2 = t * t;
-    float t3 = t2 * t;
-    w0 += m_cubic->m_basis[0][3] * t3 + m_cubic->m_basis[0][2] * t2 + m_cubic->m_basis[0][1] * t;
-    w1 += m_cubic->m_basis[1][3] * t3 + m_cubic->m_basis[1][2] * t2 + m_cubic->m_basis[1][1] * t;
-    w2 += m_cubic->m_basis[2][3] * t3 + m_cubic->m_basis[2][2] * t2 + m_cubic->m_basis[2][1] * t;
-    w3 += m_cubic->m_basis[3][3] * t3 + m_cubic->m_basis[3][2] * t2 + m_cubic->m_basis[3][1] * t;
+    float t2 = t;
+    t2 *= t;
+    float t3 = t2;
+    t3 *= t;
+    float w0 = m_cubic->m_basis[0][0] + m_cubic->m_basis[0][1] * t + m_cubic->m_basis[0][2] * t2 + m_cubic->m_basis[0][3] * t3;
+    float w1 = m_cubic->m_basis[1][0] + m_cubic->m_basis[1][1] * t + m_cubic->m_basis[1][2] * t2 + m_cubic->m_basis[1][3] * t3;
+    float w2 = m_cubic->m_basis[2][0] + m_cubic->m_basis[2][1] * t + m_cubic->m_basis[2][2] * t2 + m_cubic->m_basis[2][3] * t3;
+    float w3 = m_cubic->m_basis[3][0] + m_cubic->m_basis[3][1] * t + m_cubic->m_basis[3][2] * t2 + m_cubic->m_basis[3][3] * t3;
     out = m_sections[previous].b;
     Scale(out, w0);
     AddScaled(out, m_sections[section].b, w1);
