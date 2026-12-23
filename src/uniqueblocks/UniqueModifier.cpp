@@ -196,7 +196,6 @@ void cLegoUniqueBlocks::ShutDownUniqueModelBlocks()
 #pragma intrinsic(strlen)
 
 #include "RenderGroup.h"   // cRenderGroup — the texture-slot table UniquePinTypeTextureExists walks
-int __cdecl FindStringInString(const char *haystack, const char *needle);   // 0x004059a0 (defined below)
 
 // Texture-name fragments matched by the two *TextureExists predicates. Pushed by ADDRESS, so these are the
 // string bodies themselves, not pointers. The CONTENTS are read straight out of the binary, so the names
@@ -228,10 +227,10 @@ int cLegoUniqueBlocks::UniqueSeatPosTextureExists(cRenderGroup *group)
     return 0;
 }
 
-// cLegoUniqueBlocks::FindStringInString(const char*, const char*)  (OG 0x004059a0, 0x5c bytes; dead-this ->
-// __cdecl on PC) — naive substring search: slide the first string across the second; return 1 if the first is
+// cLegoUniqueBlocks::FindStringInString(const char*, const char*)  (OG 0x004059a0, 0x5c bytes; PS2 0x002bd1b0;
+// a static member: the callers set no ecx) — naive substring search: slide the first string across the second; return 1 if the first is
 // found fully as a substring of the second, else 0. Both lengths via inline strlen.
-int __cdecl FindStringInString(const char *haystack, const char *needle)
+int cLegoUniqueBlocks::FindStringInString(const char *haystack, const char *needle)
 {
     int alen = (int)strlen(haystack);
     int blen = (int)strlen(needle);

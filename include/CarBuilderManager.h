@@ -156,9 +156,5 @@ LR2_CHECK(sizeof(cCarBuilderManager) == 0x27e4);
 // The 41-entry chassis-name table GetChassisIndexFromChassisName scans (0x00546b94 .. 0x00546c38).
 extern const char *g_chassisNames[41];   // 0x00546b94
 
-// cLegoUniqueBlocks::FindStringInString (dead-this -> compiled __cdecl on PC). Declared free here; reloc-masked.
-// The chassis-name table is g_chassisNames @0x00546b94 (41 const char*; table end 0x00546c38).
-int __cdecl FindStringInString(const char *haystack, const char *needle);   // 0x004059a0
-
 
 #endif // LR2_CARBUILDERMANAGER_H

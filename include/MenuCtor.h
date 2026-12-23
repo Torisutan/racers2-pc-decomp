@@ -170,8 +170,8 @@ struct cMenuManager : cObject {
     float FindMenuMaxStringWidth(float a, float b);  // 0x00423540
     // DEAD-THIS member: the caller at 0x00416c48 loads ecx = g_menuManager, which proves __thiscall.
     float GetMaxTrackNameWidth(int which, cTextString *text);   // 0x00423100 (PS2 0x2a0200)
-    void SetClipWindow(const sPoint &mn, const sPoint &mx);     // 0x00423710
-    void Method420be0(int p2);               // 0x00420be0 RemoveMenu
+    void SetTabClipWindow(const sPoint &mn, const sPoint &mx);  // 0x00423710
+    void RemoveMenu(int p2);               // 0x00420be0
     void CreateMenu(int type, int arg);      // 0x0041dec0
     // 0x0041caf0 (PS2 0x00297210 UpdateMenu__12cMenuManagerFf16eMenuControllersP16sEdgeControlDataP18cSecondaryControls)
     int  UpdateMenu(float dt, int controllers, sEdgeControlData *control, struct cSecondaryControls *secondary);

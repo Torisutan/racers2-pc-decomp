@@ -87,7 +87,7 @@ void cObject::UnlinkFromParent(int flag)
     }
     m_objParent = 0;
     if (flag == 0)
-        objVirt3();   // slot 3: post-unlink notify
+        YouveBeenUnlinked();   // slot 3: post-unlink notify
 }
 
 

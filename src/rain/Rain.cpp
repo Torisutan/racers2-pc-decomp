@@ -528,9 +528,10 @@ int cWorldRain::Update()
                 drops[j].speed++;
             else if (drops[j].speed > drops[j].targetSpeed)
                 drops[j].speed--;
-            sPoint fall(0.0f, drops[j].speed * 0.000125f);
             sPoint position = drops[j].overlay1->props.corner[0];
-            sPoint slide((position.x - 0.5f) * (cameraSpeed * 0.012f), (position.y + 1.0f) * (cameraSpeed * 0.005f) + fall.y);
+            sPoint slide(0.0f, drops[j].speed / 8000.0f);
+            slide.x = (position.x - 0.5f) * (cameraSpeed * 0.012f);
+            slide.y += (position.y + 1.0f) * (cameraSpeed * 0.005f);
             drops[j].overlay1->MovePosition(slide);
             drops[j].overlay2->MovePosition(slide);
             if (--drops[j].life <= 0)

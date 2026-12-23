@@ -77,7 +77,7 @@ struct cFile {
     int  InternalReadFile(void *buf, int size, int offset, int count);  // FUN_004a4ac0
     int  Write(const void *buf, int size);        // FUN_004a4b00 (WriteFile; returns all-written)
     int  Seek(int offset);                        // FUN_004a4740 (clamp to +/-Size; SetFilePointer; ret pos, 0 on fail)
-    int  SeekToEnd();                             // FUN_004a4720 (SetFilePointer to FILE_END; ret pos, 0 on fail) [name inferred]
+    int  GetToEndOfFile();                             // FUN_004a4720 (LR2.MAP; SetFilePointer to FILE_END; ret pos, 0 on fail)
     int  InternalSeekCurrent(int offset);         // FUN_004a4790 (SetFilePointer FILE_CURRENT; ret pos, 0 on fail)
     void ChangeFileExtension(const char *, const char *);               // LR2.MAP, unused; return type [inferred]
     int IsCatFile();                                                    // LR2.MAP, unused; return type [inferred]
@@ -117,7 +117,7 @@ struct cFileCat {
 
     cFileCat();                                                    // FUN_004a2560
     static cFileCat *GetFileCat();                                 // FUN_004a2500
-    void SetMounted(int a, int b);                                 // FUN_004a2d80 [inferred] (mount-state flags)
+    void SetFlags(unsigned int flags, int on);                          // 0x004a2d80 (LR2.MAP: unsigned int, int) set or clear flag bits
     void Initialise(int);                                          // FUN_004a25c0 (loads FILELIST/COMPRESS)
     int  FileExists(const char *name);                             // FUN_004a2c60
     int  OpenReleaseFile(const char *name, int &slot, cFile *f);   // FUN_004a2a30

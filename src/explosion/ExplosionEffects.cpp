@@ -61,11 +61,17 @@ void cExplosionFireball::Shutdown()
     ((cEffectObj *)this)->Reinitialise();
 }
 
-// cExplosionFireball::Init4712c0(const Vector&, float, int, int)  (OG 0x004712c0, 0x18a; PS2 0x002ebcd0) -- arm
+// [inferred] name and form, as in Flare FX.cpp and Sparkles.cpp: the PS2 copies the colour into a by-value argument.
+static inline void SetTint(cParticle *particle, cBGRA tint)
+{
+    particle->m_tint = tint;
+}
+
+// cExplosionFireball::Initiate(const Vector&, float, int, int)  (OG 0x004712c0, 0x18a; PS2 0x002ebcd0) -- arm
 // the fireball: lifetime in physics steps (count * scale ms), a 16.16 cursor stepping through `count` atlas
 // frames over `scale` ms, then claim a particle: 5x5 quad, size 2, full white, additive, at m_pos, slightly
 // pulled toward the camera. Update() then builds the first frame's UVs.
-void cExplosionFireball::Init4712c0(const Vector &pos, float scale, int count, int host)
+void cExplosionFireball::Initiate(const Vector &pos, float scale, int count, int host)
 {
     field18 = 0;
     m_pos = pos;
@@ -81,23 +87,16 @@ void cExplosionFireball::Init4712c0(const Vector &pos, float scale, int count, i
     field2c = host;
     particle = gParticleManager.GetParticle();
     if (particle != 0) {
-        particle->m_f38 = 5.0f;
-        particle->m_f3c = 5.0f;
+        particle->SetSize(5.0f, 5.0f);
         particle->m_size = 2.0f;
-        unsigned char c = FloatToInt(255.0f);
-        cBGRA tint;
-        tint.a = c;
-        tint.b = c;
-        tint.g = c;
-        tint.r = c;
-        particle->m_tint = tint;
+        SetTint(particle, cBGRA(1.0f));
         particle->m_pos = m_pos;
         particle->m_tex = cTextureRect(-1, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
         particle->m_mode = TRANSPARENCY_ADDITIVE;
         particle->m_vel = Vector(0.0f, 0.0f, 0.0f);
         particle->m_depthBias = -0.005f;
+        Update();
     }
-    Update();
 }
 
 // cExplosionFireball::Render()  (OG 0x00471280, 0x31) — submit the live particle to the device.
@@ -955,12 +954,6 @@ void cExplosionBlastRing::Initiate(const Vector &pos, float radius, float width,
 // [inferred] A random value within +-range: the six draws of GetNewParticle are one expression, evaluated z, y, x (PS2
 // 0x2edffc..0x2ee120); PC `lea ecx,[eax+20]` before each rand() call needs the wrapper passed to an inline.
 static inline float RandomSpread(cRandomWrapper *random, float range) { return random->a1.rand() * (range + range) - range; }
-
-// [inferred] name and form, as in Flare FX.cpp and Sparkles.cpp: the PS2 copies the colour into a by-value argument.
-static inline void SetTint(cParticle *particle, cBGRA tint)
-{
-    particle->m_tint = tint;
-}
 
 // cExplosionSmokingDebris::GetNewParticle()  (OG 0x00472900, 0x26e; PS2 0x002edf70) -- claim a free slot and a
 // pool particle, scatter it around the debris object (+-0.4 when textured, +-0.3 otherwise), give it a slow

@@ -29,7 +29,7 @@ void cAnimMaster::InitialiseObject()
     } while (i != 0);
     m_handler = cAnimHandler::GetHandler();
     SetupAllAnimsInSkeleton();
-    Helper4c54f0();
+    ActivateAllAnims();
     m_mode = 2;
     m_runState = 0;
     m_speed = 0x3f800000;                           // 1.0f, stored as the raw dword (see m_speed)
@@ -52,14 +52,14 @@ int cAnimMaster::UpdateObject(float dt)
 {
     switch (m_mode) {
     case 2:
-        Helper4c5b50(dt);
+        ProcessAutoAnimation(dt);
     case 1: {
         int reset = 0;
         if (m_owner->m_skelFlags & 0x4000) {
             m_owner->ClearAnimReset();
             reset = 1;
         }
-        Helper4c5750(dt, reset);
+        ProcessActiveAnims(dt, reset);
         BlendActiveAnims(reset);
         return 1;
     }
@@ -67,11 +67,11 @@ int cAnimMaster::UpdateObject(float dt)
     return 0;
 }
 
-// cAnimMaster::Helper4c5750(float, int)  (OG 0x004c5750, 0x32) -- the first of the two per-frame slot walks
+// cAnimMaster::ProcessActiveAnims(float, int)  (OG 0x004c5750, 0x32) -- the first of the two per-frame slot walks
 // UpdateObject drives: advance every non-idle anim slot (@+0x90) by dt, forwarding the reset flag. Same
 // strength-reduced do-while cursor over the 4-element array as ResetAnimations directly below, which is why
-// it is written as that sibling's shape. UNATTRIBUTED -- keeps the file's Helper<addr> convention.
-void cAnimMaster::Helper4c5750(float dt, int reset)
+// it is written as that sibling's shape. (PS2 0x002d1260.)
+void cAnimMaster::ProcessActiveAnims(float dt, int reset)
 {
     cAnimPlayer **slot = m_elems;
     int i = 4;
@@ -83,10 +83,10 @@ void cAnimMaster::Helper4c5750(float dt, int reset)
     } while (i != 0);
 }
 
-// cAnimMaster::Helper4c5b50(float)  (OG 0x004c5b50, 0x36 bytes, `ret 4` at 0x004c5b83 then TEN `90`) --
+// cAnimMaster::ProcessAutoAnimation(float)  (OG 0x004c5b50, 0x36 bytes, `ret 4` at 0x004c5b83 then TEN `90`) --
 // latch the master into the RUN state, ONCE: if the state word @+0x88 is not already 1, bind "RUN_LOOP"
 // into slot 0, push the stored speed @+0x8c into slot 0's manual speed, and set @+0x88 to 1.
-// UNATTRIBUTED -- keeps the file's Helper<addr> convention, same as Helper4c5750 above.
+// PS2 0x002d17b0, the same steps.
 //
 // **THE FLOAT PARAMETER IS DEAD.** Nothing in the body reads `[esp+K]`; the `ret 4` is its only trace.
 // AnimMaster.h already declares it as `float dt`, and a dead argument still costs the callee cleanup, so
@@ -101,7 +101,7 @@ void cAnimMaster::Helper4c5750(float dt, int reset)
 // K the lowest case label (here 1, so the subtract degenerates to `dec`). An `if (state != 1)` folds the
 // whole test into `cmp dword ptr [esi+0x88],1` and never materialises the register, which is exactly the
 // one-instruction residual 35b parked at 90.3 (and a named local for the field folded straight back).
-void cAnimMaster::Helper4c5b50(float dt)
+void cAnimMaster::ProcessAutoAnimation(float dt)
 {
     switch (m_runState) {
     case 1:
@@ -194,12 +194,12 @@ void cAnimMaster::SetupAllAnimsInSkeleton()
     m_animData = 0;
 }
 
-// cAnimMaster::Helper4c54f0()  (OG 0x004c54f0, 0x37) -- the mirror image of FreeAllAnims directly below:
+// cAnimMaster::ActivateAllAnims()  (OG 0x004c54f0, 0x37) -- the mirror image of FreeAllAnims directly below:
 // walk the SAME index list @+0xa8 with the SAME count @+0xa4, but FORWARD, and ACTIVATE each animation
 // through the handler @+0xa0 instead of releasing it. Run once from InitialiseObject.
 // The count @+0xa4 is RE-READ every iteration (the OG reloads it into eax inside the loop), and the handler
-// @+0xa0 is likewise reloaded per iteration, exactly as FreeAllAnims does. UNATTRIBUTED -- Helper<addr>.
-void cAnimMaster::Helper4c54f0()
+// @+0xa0 is likewise reloaded per iteration, exactly as FreeAllAnims does. PS2 0x002d0ec0.
+void cAnimMaster::ActivateAllAnims()
 {
     for (int i = 0; i < m_numAnims; i++)
         m_handler->ActivateAnim(m_animIds[i]);
@@ -228,7 +228,7 @@ void cAnimMaster::FreeAllAnims()
 void cAnimMaster::ShutDownObject()
 {
     FreeAllAnims();
-    AnimMaster_FreeHandler();
+    cAnimHandler::FreeHandler();
     cAnimPlayer **p = &m_elems[3];
     int i = 4;
     do {

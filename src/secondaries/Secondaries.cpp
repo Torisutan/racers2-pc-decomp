@@ -630,7 +630,7 @@ void cSecondaryManager::FindAndStoreAvailableScreenReses()
     m_numScreenReses = 0;
     int numModes = gpRenderer->GetNumScreenResolutions();
     for (int i = 0; i < numModes; i++) {
-        sScreenRes res;
+        sScreenResStore res;
         int refresh;
         gpRenderer->GetScreenResolution(i, res.width, res.height, res.depth, refresh);
         if (res.depth != 16 && res.depth != 32)
@@ -653,7 +653,7 @@ void cSecondaryManager::FindAndStoreAvailableScreenReses()
             int add = 1;
             int j;
             for (j = 0; j < m_numScreenReses; j++) {
-                sScreenRes &r = m_screenReses[j];
+                sScreenResStore &r = m_screenReses[j];
                 if (res.width == r.width && res.height == r.height && res.depth == r.depth) {
                     add = 0;
                     break;
@@ -670,7 +670,7 @@ void cSecondaryManager::FindAndStoreAvailableScreenReses()
             if (j < 0 || j >= 50)
                 continue;
 
-            sScreenRes *dst, *src;
+            sScreenResStore *dst, *src;
             int n, step;
             if (grow) {
                 int last = m_numScreenReses;
@@ -1591,7 +1591,7 @@ int cSecondaryManager::CopyLoadedDataFromBuffer()
 int cSecondaryManager::BeginLoadGame()
 {
     int loaded = 0;
-    cFileCat::GetFileCat()->SetMounted(1, 1);
+    cFileCat::GetFileCat()->SetFlags(1, 1);
     sDirectoryName path;
     gTheGameManager.GetLR2DirectoryPath(path, 0);
     strcat(path.path, "\\");
@@ -1608,7 +1608,7 @@ int cSecondaryManager::BeginLoadGame()
                 loaded = CopyLoadedDataFromBuffer();
         }
     }
-    cFileCat::GetFileCat()->SetMounted(1, 0);
+    cFileCat::GetFileCat()->SetFlags(1, 0);
     if (loaded)
         SetUpStuffAfterLoadingGameData();
     return loaded;
@@ -1630,10 +1630,10 @@ void cSecondaryManager::SetUpStuffAfterLoadingGameData()
     SetNewLanguage(gpGameData->m_language);
 }
 
-// cSecondaryManager::SetScreenRes(sScreenRes *)  (OG 0x00429620, 0x104 bytes; no PS2 counterpart) -- full screen only:
+// cSecondaryManager::SetScreenResolution(const sScreenResStore &)  (OG 0x00429620, 0x104 bytes; LR2.MAP, unused on PS2) -- full screen only:
 // change the display mode, or go back to the old one when that fails; the game ends when even that is refused. The
 // picture shown meanwhile is the "Loading" word, once the menus are loaded. Nonzero when the new mode is set.
-int cSecondaryManager::SetScreenRes(sScreenRes *res)
+int cSecondaryManager::SetScreenResolution(const sScreenResStore &res)
 {
     if (g_screenSize->fullScreen == 0)
         return 0;
@@ -1643,15 +1643,15 @@ int cSecondaryManager::SetScreenRes(sScreenRes *res)
     gpRenderer->SetLoadingTexture(picture);
     sAppGraphicsSettings settings = cApplication::GetApp()->GetGraphicsSettings();
     sAppGraphicsSettings old(settings.width, settings.height, settings.bpp);
-    int changed = gpRenderer->SetScreenResolution(res->width, res->height, res->depth, 0);
+    int changed = gpRenderer->SetScreenResolution(res.width, res.height, res.depth, 0);
     if (changed == 0 && gpRenderer->SetScreenResolution(old.width, old.height, old.bpp, 0) == 0) {
         RequestExitGame();
     } else {
         ResetCameraViewport();
         if (changed) {
-            settings.width = res->width;
-            settings.height = res->height;
-            settings.bpp = res->depth;
+            settings.width = res.width;
+            settings.height = res.height;
+            settings.bpp = res.depth;
             cApplication::GetApp()->SetGraphicsSettings(settings, 0);
         }
     }

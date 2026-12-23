@@ -135,7 +135,7 @@ static sInitMobilePhysics CamPhysInit(   // 0x00679eb8
 int cCamera::GetObjectSize() { return 0x350; }
 int cCamera::GetCameraMode() { return 3; }
 // Tail-jumps through the target object's slot 16 (`mov ecx,[ecx+0x180]; mov eax,[ecx]; jmp [eax+0x40]`).
-int cCamera::GetTargetCameraMode() { return m_target->objSlot16(); }   // cObject slot 16 = GetCameraMode
+int cCamera::GetTargetCameraMode() { return m_target->GetCameraMode(); }   // cObject slot 16
 // Both are the SAME 7-byte body `fld [0x0052f2f0]; ret` and ICF-fold onto one address (0x004ba130).
 // 0x0052f2f0 is the pooled 0.0f (PoolConstants.h g_zero52f2f0) -- VC6 sources a float literal from the
 // constant pool rather than emitting fldz.
@@ -256,17 +256,6 @@ float cCamera::GetZOrder(const Vector *v)
 // PointAtObjectFromHost 00209210). They are declared on cCamera in Camera.h, so UpdatePhysics calls
 // them directly -- no invented-view alias class (the old cCamModeHandlers view made even the already
 // implemented LookFromObjectCentre an unresolved external).
-// --- views used to reproduce the OG's VIRTUAL dispatch in cCamera::UpdatePhysics ------------------
-// The object cCamera holds at +0x180 (its current target). Only slot 17 is reached, and the OG calls it
-// with (this, &mode) -- exactly the SpecialCameraControl(cCamera*, int&) that slot 17 was pinned to.
-struct cCamTargetView {
-    virtual void t00(); virtual void t01(); virtual void t02(); virtual void t03();
-    virtual void t04(); virtual void t05(); virtual void t06(); virtual void t07();
-    virtual void t08(); virtual void t09(); virtual void t10(); virtual void t11();
-    virtual void t12(); virtual void t13(); virtual void t14(); virtual void t15();
-    virtual void t16();
-    virtual int  SpecialCameraControl(cCamera *cam, int &mode);   // slot 17 -> call [eax+0x44]
-};
 
 // cCamera::UpdatePhysics()  (OG 0x004ba930; CODE size 0x9d, then a 0x14-byte jump table at 0x004ba9d0)
 // -- vtable slot 8 / secondary slot 11 (its @88@ thunk 0x004bb190 jumps here).
@@ -278,7 +267,7 @@ struct cCamTargetView {
 // same way; sorting them numerically would swap two blocks.
 int cCamera::UpdatePhysics()
 {
-    cCamTargetView *target = (cCamTargetView *)m_target;
+    cObject *target = m_target;
     if (target == 0)
         return 0;
 

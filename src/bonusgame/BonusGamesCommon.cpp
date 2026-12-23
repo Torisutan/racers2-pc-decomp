@@ -890,8 +890,8 @@ void cBonusGameManager::UpdateMapHUDItems()
 
 #include <stdio.h>       // sprintf
 
-// cBonusGameManager::UpdateScoreHUDText()  (OG 0x00497d20, 0x58) -- "collected/wanted" next to its icon
-void cBonusGameManager::UpdateScoreHUDText()
+// cBonusGameManager::UpdateScoreHUDItems()  (OG 0x00497d20, 0x58) -- "collected/wanted" next to its icon
+void cBonusGameManager::UpdateScoreHUDItems()
 {
     char text[16];
     sprintf(text, "%d/%d", f74, count);
@@ -910,16 +910,14 @@ void cBonusGameManager::UpdateScoreHUDText()
 // vtable slots 33 and 34, and slot 34 was ALREADY ROWED as UpdateCarriedHUDItems 0x00497ee0. The only
 // remaining oracle name that DRIVES the carried-HUD updater rather than being driven by it is UpdateHUD.
 //
-// ⚠ The first call is DIRECT, not virtual, and its target 0x00497d20 has NO ORACLE NAME -- see the
-// header: the compiland's set is closed without it, so it is a PC-only extracted helper carrying an
-// explicitly `[inferred, PC-only]` tag. **That tag is not an attestation.**
+// The first call is DIRECT, not virtual: UpdateScoreHUDItems 0x00497d20, which the PS2 twin has inlined here.
 //
 // The two virtual calls are written unqualified: VC6 does not devirtualise a call on `this`, so
 // `UpdateMapHUDItems()` emits `mov eax,[esi]; call [eax+0x84]` exactly as the OG has it. Writing
 // `cBonusGameManager::UpdateMapHUDItems()` would have forced a DIRECT call and broken the match.
 void cBonusGameManager::UpdateHUD()
 {
-    UpdateScoreHUDText();
+    UpdateScoreHUDItems();
     UpdateMapHUDItems();
     UpdateCarriedHUDItems();
 }

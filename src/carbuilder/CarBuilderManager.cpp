@@ -698,7 +698,7 @@ int cCarBuilderManager::GetChassisIndexFromChassisName(char *name)
     const char **p = g_chassisNames;
     const char **end = g_chassisNames + 41;
     do {
-        if (FindStringInString(*p, name))
+        if (cLegoUniqueBlocks::FindStringInString(*p, name))
             return i;
         p++;
         i++;

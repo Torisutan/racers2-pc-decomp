@@ -1,8 +1,5 @@
 {
  "counts": {
-  "src/menu/Menu.cpp": {
-   "ADDRLIT": 7
-  },
   "src/partitioner/Unimplemented.cpp": {
    "ASM": 1
   }

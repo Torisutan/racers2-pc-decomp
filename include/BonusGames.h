@@ -238,7 +238,7 @@ struct cBonusGameManager : cObject {
     // PC-only extracted helper, the same class as CheckForNewRecordTime. The name describes the body
     // (sprintf the score into the +0x11c cTextString and show the +0x118 overlay); it is NOT an
     // attestation and must not be laundered into one.
-    void UpdateScoreHUDText();                 // 0x00497d20  [inferred, PC-only]
+    void UpdateScoreHUDItems();                 // 0x00497d20  (LR2.MAP; PS2 inlines it into UpdateHUD)
     // DropPickup (slot 30) and DropAllPickups (slot 27) are virtual -- declared in the slot list above.
     // RETURNS int, not void: the OG sets EAX to 1 on the record-was-beaten path (mov eax,ebp with
     // ebp=1) and to 0 on the early-out (mov eax,esi with esi=0). PrepareEndState discards it, which is

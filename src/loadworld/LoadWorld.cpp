@@ -400,7 +400,7 @@ void cLegoRacer2Application::SetGraphicsSettings(const sAppGraphicsSettings &s, 
 
 #include <string.h>   // strcat -> inlined by /O2 /Oi to the OG's scasb+rep-movs append form
 
-// File subsystem — cFile / cFileCat (+ SetMounted) / sFileName / sDirectoryName from the spine header.
+// File subsystem — cFile / cFileCat (+ SetFlags) / sFileName / sDirectoryName from the spine header.
 // Unified 2026-07-19 (was local thin cFile/cFileCat copies); cFile now carries the real ~cFile (0x4a22d0)
 // this TU's config loader relies on for scope-exit teardown, so File.h is a drop-in for the local models.
 #include "File.h"
@@ -430,7 +430,7 @@ void cLegoRacer2Application::LoadConfigFile()
 {
     m_graphicsSettings = sAppGraphicsSettings(0x280, 0x1e0, 0x10);
 
-    cFileCat::GetFileCat()->SetMounted(1, 1);
+    cFileCat::GetFileCat()->SetFlags(1, 1);
 
     sDirectoryName dir;
     gTheGameManager.GetLR2DirectoryPath(dir, 0);
@@ -450,7 +450,7 @@ void cLegoRacer2Application::LoadConfigFile()
         }
     }
 
-    cFileCat::GetFileCat()->SetMounted(1, 0);
+    cFileCat::GetFileCat()->SetFlags(1, 0);
 }
 
 // ===== cLegoRacer2Application::SaveConfigFile =======================================================
@@ -467,7 +467,7 @@ void cLegoRacer2Application::LoadConfigFile()
 // record, and write it out.  EBX = this+4 (the display triple), same base-pointer idiom as LoadConfigFile.
 void cLegoRacer2Application::SaveConfigFile()
 {
-    cFileCat::GetFileCat()->SetMounted(1, 1);
+    cFileCat::GetFileCat()->SetFlags(1, 1);
 
     sDirectoryName dir;
     gTheGameManager.GetLR2DirectoryPath(dir, 0);
@@ -489,7 +489,7 @@ void cLegoRacer2Application::SaveConfigFile()
     f.Write(&g_configMagic, 0x10);
     f.CloseFile();
 
-    cFileCat::GetFileCat()->SetMounted(1, 0);
+    cFileCat::GetFileCat()->SetFlags(1, 0);
 }
 
 #include <stdio.h>          // sprintf

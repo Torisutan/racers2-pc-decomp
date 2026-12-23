@@ -71,10 +71,8 @@ struct cMenuBox {
     void SetUpShrinkGrow(int mode);   // 0x00418a10  (PS2 cMenuBox::SetUpShrinkGrow(eMenuBoxFadeMode))
     int  GetNextMenuType(int &type, int &arg);   // 0x00418fd0  (PS2 GetNextMenuType__8cMenuBoxFRiRi 0x00319df0)
                                                  // returns the next menu type: Update 0x004182a3 compares eax with +0x64
-    void Fn418260();     // 0x00418260 [DONE base] 19B wrapper: +0x4c=-1, +0x54=0, tail-call ClearMenuBox.
-                         // PC-ONLY -- the PS2 twin INLINES this whole body, so it has no PS2 name. Keep
-                         // the placeholder; do NOT bless `ClearMenuBox` on it (that is 0x004189a0).
-    void Fn418230();     // 0x00418230 [inferred, PC-ONLY] guard + SetUpShrinkGrow(1); PS2 inlines it too.
+    void End();          // 0x00418260 (LR2.MAP; PS2 inlines it) +0x4c=-1, +0x54=0, tail-call ClearMenuBox
+    void Fade();         // 0x00418230 (LR2.MAP; PS2 inlines it) guard + SetUpShrinkGrow(1)
     // ATTESTED 2026-08-08 from the PS2 twin of Begin (0x00318a30), which names both callees outright.
     void SetClipWindow();  // 0x004187f0 (PS2 cMenuBox::SetClipWindow() @0x00319520) [declared-only] 0x196
                            // Attested by the twin's tail: Begin ends GrabOverlays(...) then SetClipWindow(),
@@ -85,7 +83,6 @@ struct cMenuBox {
     // sPoint fields and its +0x94 int. PS2 GetMenuBoxPosAndSize__8cMenuBoxFiR6sPointR6sPointR6sPointR6sPointRi.
     int  GetMenuBoxPosAndSize(int style, sPoint &pos, sPoint &size, sPoint &pos2, sPoint &size2,
                               int &out);   // 0x00419090 [declared-only]
-    void Fade();                                                        // LR2.MAP, unused; return type [inferred]
 };
 
 // g_menuManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)

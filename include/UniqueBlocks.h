@@ -219,6 +219,7 @@ public:
     int   FindSeatPosition(int chassis, int seat, Vector &out, int flag);   // 0x00405cf0
     int   GetObjectSize();              // 0x00409180
     int   IsBlockActive(int idx);       // 0x004048e0
+    static int FindStringInString(const char *haystack, const char *needle);   // 0x004059a0 (PS2 0x002bd1b0) 1 = haystack is part of needle
     // 0x00404fd0 (PS2 GetUniqueModel__17cLegoUniqueBlocksFii) -- NAMED 2026-08-01 from the
     // ChangeBrickToNewUniqueBlock twin. Hands back the model for one (block, rotation) pair.
     struct cModel *GetUniqueModel(int block, int rotation);

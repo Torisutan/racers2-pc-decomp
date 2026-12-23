@@ -86,7 +86,6 @@ int cTerrain2::BuildCollisionVertices(scTerrain &terrain, int minX, int minZ, in
 }
 
 // PC 0x004c4970, PAL 0x00310e80.
-// Not matched (93.4 %): same instructions as retail; only the two pointer steps to the next triangle are scheduled elsewhere.
 void cTerrain2::BuildCollisionTriangles(scTerrain &terrain, int width, int depth, float)
 {
     int rowStride = depth + 2;
@@ -118,14 +117,14 @@ void cTerrain2::BuildCollisionTriangles(scTerrain &terrain, int width, int depth
                 triangle->v1 = b;
                 triangle->v2 = c;
                 float nx, ny, nz, inverseLength;
-                nx = by * cz - bz * cy;
-                ny = bz * cx - bx * cz;
-                nz = bx * cy - by * cx;
-                inverseLength = 1.0f / (float)sqrt(nz * nz + ny * ny + nx * nx);
+                nx = (float)(by * cz) - (float)(bz * cy);
+                ny = (float)(bz * cx) - (float)(bx * cz);
+                nz = (float)(bx * cy) - (float)(by * cx);
+                inverseLength = 1.0f / (float)sqrt((float)(nx * nx) + (float)(ny * ny) + (float)(nz * nz));
                 nx *= inverseLength;
                 ny *= inverseLength;
                 nz *= inverseLength;
-                triangle->planeK = nz * originZ + ny * originY + nx * originX;
+                triangle->planeK = (float)(nx * originX) + (float)(ny * originY) + (float)(nz * originZ);
                 triangle->normal.x = nx;
                 triangle->normal.y = ny;
                 triangle->normal.z = nz;
@@ -133,14 +132,14 @@ void cTerrain2::BuildCollisionTriangles(scTerrain &terrain, int width, int depth
                 triangle->v0 = a;
                 triangle->v1 = c;
                 triangle->v2 = d;
-                nx = cy * dz - cz * dy;
-                ny = cz * dx - cx * dz;
-                nz = cx * dy - cy * dx;
-                inverseLength = 1.0f / (float)sqrt(nz * nz + ny * ny + nx * nx);
+                nx = (float)(cy * dz) - (float)(cz * dy);
+                ny = (float)(cz * dx) - (float)(cx * dz);
+                nz = (float)(cx * dy) - (float)(cy * dx);
+                inverseLength = 1.0f / (float)sqrt((float)(nx * nx) + (float)(ny * ny) + (float)(nz * nz));
                 nx *= inverseLength;
                 ny *= inverseLength;
                 nz *= inverseLength;
-                triangle->planeK = nz * originZ + ny * originY + nx * originX;
+                triangle->planeK = (float)(nx * originX) + (float)(ny * originY) + (float)(nz * originZ);
                 triangle->normal.x = nx;
                 triangle->normal.y = ny;
                 triangle->normal.z = nz;

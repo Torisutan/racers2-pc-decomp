@@ -41,14 +41,14 @@ struct sInitSecondaryManager : sInitCObject {
 };
 
 // [inferred] one entry of the screen-resolution table at +0x264 (PS2 FindAndStoreAvailableScreenReses
-// 0x2a7670: stride 0xc, cap 0x32, depth 16/32). Type name unattested.
-struct sScreenRes {
+// 0x2a7670: stride 0xc, cap 0x32, depth 16/32). Type name from cSecondaryManager::SetScreenResolution(const sScreenResStore &).
+struct sScreenResStore {
     int width;
     int height;
     int depth;
 
     // Name [inferred]: cMenuManager::CreateMenu looks for the current mode in the sorted table (0x0041e84f).
-    int operator<(const sScreenRes &other) const
+    int operator<(const sScreenResStore &other) const
     {
         return width < other.width
             || (width == other.width && (height < other.height || (height == other.height && depth < other.depth)));
@@ -115,7 +115,7 @@ struct cSecondaryManager : cObject {
     int  m_memCardResult;        // +0x250 cleared by CheckMemCardSpace
     char _pad254[0x258 - 0x254]; // +0x254 untouched by every body
     struct cTextString *m_loadSaveText[3];   // +0x258 freed by UpdateLoadSave once the message is done [inferred name]
-    sScreenRes m_screenReses[50];   // +0x264 FindAndStoreAvailableScreenReses table
+    sScreenResStore m_screenReses[50];   // +0x264 FindAndStoreAvailableScreenReses table
     int  m_numScreenReses;       // +0x4bc its count (cap 50); cMenuManager::CreateMenu case 0x0a reads it
                                  //        as the slider's entry count (<= 1 skips the slider)
     int  m_cdMessageShown;       // +0x4c0 set while DoCDCheck asks for the disc [inferred name]
@@ -202,7 +202,7 @@ struct cSecondaryManager : cObject {
     unsigned short *GetButtonString(const struct sLegoControllerMappings &mappings, int button);   // 0x00415570 (PS2 0x003295b0)
     void FindKeyboardLayoutType();                   // 0x0042ab00
     void FindAndStoreAvailableScreenReses();         // 0x0042a870 (defined in Secondaries.cpp)
-    int  SetScreenRes(sScreenRes *res);              // 0x00429620 [inferred name] nonzero = the mode changed
+    int  SetScreenResolution(const sScreenResStore &res);  // 0x00429620 (LR2.MAP) nonzero = the mode changed
     int  BeginLoadGame();                            // 0x00429400
 };
 

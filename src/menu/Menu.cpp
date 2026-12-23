@@ -483,7 +483,7 @@ void cMenuManager::StartMenu(int type, int ctrl)
 // argument ONE and the literal 0 is the controller.
 void cMenuManager::FinishMenuMode(int a)
 {
-    Method420be0(1);
+    RemoveMenu(1);
     ClearMenuStack();
     StartMenu(a, 0);
 }
@@ -920,10 +920,10 @@ void cMenuManager::DestroyMenuItems(int mode)
     DestroyUbiquitousMenuItems();
 }
 
-// cMenuManager::Method420be0(int)  (OG FUN_00420be0, 156B) -- RemoveMenu: on p2==0 run the state-conditional
+// cMenuManager::RemoveMenu(int)  (OG 0x00420be0, 156B; PS2 0x0029bc20) -- on p2==0 run the state-conditional
 // teardown for menu states {0xd,0xe,0x27,0x26}, else save menu data; then reset the 14 update slots, clear the
 // 14 text lines, hide the scrolling overlay (+0x268), and teardown (slot 3) each of the 18 item widgets (+0x26c).
-void cMenuManager::Method420be0(int p2)
+void cMenuManager::RemoveMenu(int p2)
 {
     if (p2 != 0) {
         SaveMenuData();
@@ -957,7 +957,7 @@ void cMenuManager::Method420be0(int p2)
 // (Was mislabelled [inferred] "Reset" -- confirmed FinishMenu via the CleanupPossiblePauseLock tail-call.)
 void cMenuManager::FinishMenu(int p2)
 {
-    Method420be0(1);
+    RemoveMenu(1);
     if (p2 != 0)
         ClearMenuStack();
     m_fadePhase = 1;
@@ -1025,13 +1025,12 @@ struct cRaceManager;
                               // 0x004937f0 StartServer, 0x004938b0 StopServer, 0x00493930 StopClient,
                               // 0x004939c0 ConnectToServer(int), 0x004943b0 ServerStartingPreRace.
 
-// cMenuManager::SetClipWindow(const sPoint&, const sPoint&)  (OG 0x00423710, 0x5c bytes, ends 0x0042376c
+// cMenuManager::SetTabClipWindow(const sPoint&, const sPoint&)  (OG 0x00423710; PS2 0x002a09e0, 0x5c bytes, ends 0x0042376c
 // then FOUR `90`) -- push one clip rectangle into every widget the menu draws through.
 //
 // BOTH CALLEES ARE ALREADY BYTE-MATCHED IN src/overlay/Overlay.cpp AND BOTH ARE LITERALLY NAMED
 // SetClipWindow: cTextString::SetClipWindow (0x004b3ee0) for the five text lines at +0x254, and
-// cOverlay::SetClipWindow (0x004b3090) for the scrolling overlay at +0x268. That pins this function's own
-// name and both parameter types without any inference.
+// cOverlay::SetClipWindow (0x004b3090) for the scrolling overlay at +0x268.
 //
 // THE FIVE TEXT LINES ARE A COUNTED do/while OVER A WALKING POINTER (`lea esi,[ecx+0x254]`, `mov ebp,5`,
 // `add esi,4` / `dec ebp` / `jnz`) -- MSVC builds that from the plain loop. `this` is spilled to the
@@ -1040,7 +1039,7 @@ struct cRaceManager;
 // THE THIRD TARGET IS DOUBLE-GUARDED: the @+0x2b0 widget must be non-null AND its own +0xc must be
 // non-zero before slot 5 (+0x14) is dispatched. Both guards jump to the SAME epilogue, so the arms fall
 // through in source order.
-void cMenuManager::SetClipWindow(const sPoint &mn, const sPoint &mx)
+void cMenuManager::SetTabClipWindow(const sPoint &mn, const sPoint &mx)
 {
     cTextString **line = &m_text[9];
     int n = 5;
@@ -2482,13 +2481,13 @@ int cMenuManager::UpdateMenu(float dt, int controllers, sEdgeControlData *contro
 // cMenuManager::UpdateMenuFade(float)  (OG 0x0041d100, 211B; PS2 0x002979d0) -- advance the between-menu fade
 // timer (accumulator @+0x1ac, phase @+0x1a8). Each call adds dt to the accumulator; once a half-period
 // (g_half52f408*g_pt5_530284 -- that operand ORDER is pinned by reloc_target_check: OG loads 0x530284 first)
-// elapses in phase 1, tear the old menu down (Method420be0(0)) and, if a
+// elapses in phase 1, tear the old menu down (RemoveMenu(0)) and, if a
 // menu is stacked (+0x198>0) with a real type (+0x1a0!=-1), create the next one, then enter phase 2. When a
 // second half-period elapses in phase 2, reset the fade and return the pending action (+0x1d8); else return 0.
 //
 // BYTE-IDENTICAL 2026-12-04 (base) in the PS2 0x002979d0 shape: one `int ret = 0` local returned at the end and
 // both phase tests as `phase == N && time-compare` conditions. That local IS the zero the OG keeps in EDI (it
-// also feeds the Method420be0(0) arg, the depth test and the resets); the old early-`return ret` form had no
+// also feeds the RemoveMenu(0) arg, the depth test and the resets); the old early-`return ret` form had no
 // such value and floored at 84.1% as a 'register-zero-materialisation floor'.
 int cMenuManager::UpdateMenuFade(float dt)
 {
@@ -2496,7 +2495,7 @@ int cMenuManager::UpdateMenuFade(float dt)
     float accum = dt + m_fadeTime;
     m_fadeTime = accum;
     if (m_fadePhase == 1 && accum >= g_half52f408 * g_pt5_530284) {
-        Method420be0(0);
+        RemoveMenu(0);
         if (m_depth > 0) {
             int mt = m_nextMenu;
             m_currentMenu = mt;
@@ -3288,7 +3287,7 @@ void cMenuManager::CreateMenu(int type, int option)
                 for (int i = 0; i < numReses; i++)
                     sprintf(names[i].d, "%d x %d x %d", secondary->m_screenReses[i].width, secondary->m_screenReses[i].height,
                             secondary->m_screenReses[i].depth);
-                sScreenRes current;
+                sScreenResStore current;
                 current.width = g_screenSize->w;
                 current.height = g_screenSize->h;
                 current.depth = g_screenSize->depth;
@@ -4146,13 +4145,13 @@ void cMenuManager::SaveMenuData()
         int numReses = gTheGameManager.m_secondaryMgr->m_numScreenReses;
         if (numReses > 1) {
             int index = FloatToInt(GetSliderValue(3) * (numReses - 1));
-            sScreenRes *res = &gTheGameManager.m_secondaryMgr->m_screenReses[index];
-            sScreenRes current;
+            sScreenResStore *res = &gTheGameManager.m_secondaryMgr->m_screenReses[index];
+            sScreenResStore current;
             current.width = g_screenSize->w;
             current.height = g_screenSize->h;
             current.depth = g_screenSize->depth;
             if (res->width != current.width || res->height != current.height || res->depth != current.depth) {
-                if (gTheGameManager.m_secondaryMgr->SetScreenRes(res) != 0)
+                if (gTheGameManager.m_secondaryMgr->SetScreenResolution(*res) != 0)
                     changed = 1;
             }
         }

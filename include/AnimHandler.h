@@ -47,6 +47,7 @@ struct cAnimHandler {
     cAnimHandler();                        // 0x004f6440
     ~cAnimHandler();                       // 0x004f6490 (PS2 ~cAnimHandler, non-virtual) FreeAnim every live slot
     static cAnimHandler *GetHandler();     // 0x004f63c0  lazy singleton accessor
+    static void FreeHandler();             // 0x004f6410 (PS2 0x002d1f00) drop one use; the last one deletes the handler
     void FreeAnim(int idx);                // 0x004f67e0 [DONE base; ORACLE-ATTESTED t237:
                                            //  FreeAnim__12cAnimHandlerFi] drop one ref on entry
                                            // idx (stride 0x148), free its data via the memory system at 0 refs

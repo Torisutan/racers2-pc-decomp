@@ -192,7 +192,7 @@ struct cExplosionRenderer : cEffectRenderer {
 // the one virtual dispatch (Shutdown's tail-call) goes through the cEffectObj vtable cast.
 struct cExplosionFireball : cExplosionRenderer {
     cExplosionFireball() {}
-    cParticle *particle;  // +0x08  owned while the effect is live (Init4712c0 / Update / Reinitialise)
+    cParticle *particle;  // +0x08  owned while the effect is live (Initiate / Update / Reinitialise)
     Vector m_pos;    // +0x0c  [inferred] Render's GetZOrder key (attested Vector by GetZOrder's signature)
     // POSITIONAL NAMES -- nothing attests these six. Read only by Update (0x004711b0): +0x18/+0x1c are
     // a pre-incremented life counter and its limit; +0x20/+0x24/+0x28 are a 16.16 cursor, its per-frame
@@ -213,7 +213,7 @@ struct cExplosionFireball : cExplosionRenderer {
     // 0x004712c0 [declared-only, POSITIONAL name -- unattested]. Arms a freshly claimed fireball slot.
     // Called only from cExplosionManager::InitiateFireball, which supplies a LITERAL 80.0f for the
     // second argument and 0x10 for the third; the fourth is the manager's field at +0xbc.
-    void Init4712c0(const Vector &pos, float scale, int count, int host);
+    void Initiate(const Vector &pos, float scale, int count, int host);
 };
 
 // cExplosionHotFragments — effect subclass holding a particle array + live count. Shutdown ICF-

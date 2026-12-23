@@ -58,7 +58,7 @@ struct sInitCamera {
 struct sScreenSize {
     int w;              // +0x00
     int h;              // +0x04
-    int depth;          // +0x08  colour depth (cMenuManager::SaveMenuData compares it with sScreenRes::depth)
+    int depth;          // +0x08  colour depth (cMenuManager::SaveMenuData compares it with sScreenResStore::depth)
     int fullScreen;     // +0x0c  [inferred] CreateMainWindow (0x004b472c) passes it to the function that opens the window
     int m_unknown10;    // +0x10  cleared by cPS2Renderer::Initialise
     float aspect;       // +0x14  height / width, stored by cPS2Renderer::Initialise (0x004ac130)

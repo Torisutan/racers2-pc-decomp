@@ -402,7 +402,7 @@ void cExplosionManager::InitiateFireball(const Vector &pos, float scale)
     cExplosionFireball *fb =
         (cExplosionFireball *)AddToList(&m_fireballs);
     if (fb != 0)
-        fb->Init4712c0(pos, 80.0f, 0x10, m_texExplosion);
+        fb->Initiate(pos, 80.0f, 0x10, m_texExplosion);
 }
 
 // cExplosionManager::Initiate(const Vector&, float, int)  (OG 0x004741d0, 0xaf bytes; PS2

@@ -188,12 +188,12 @@ int cFile::OpenFileForAppending(const char *name)
     if (OpenFileForAll(name) == 0)
         return 0;
     if (hFile != 0)
-        SeekToEnd();
+        GetToEndOfFile();
     return 1;
 }
 
-// cFile::SeekToEnd  (OG FUN_004a4720, 0x19 bytes) — SetFilePointer to FILE_END; ret pos, 0 on fail.
-int cFile::SeekToEnd()
+// cFile::GetToEndOfFile  (OG FUN_004a4720, 0x19 bytes) — SetFilePointer to FILE_END; ret pos, 0 on fail.
+int cFile::GetToEndOfFile()
 {
     unsigned long pos = SetFilePointer(hFile, 0, 0, 2 /*FILE_END*/);
     return (pos != 0xffffffff) ? pos : 0;

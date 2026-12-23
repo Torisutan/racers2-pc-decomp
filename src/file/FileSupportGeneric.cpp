@@ -241,7 +241,7 @@ int cFileCat::SeekCurrent(cFile *f, int offset)
     return f->field0c;
 }
 
-// cFileCat::SetMounted  (OG FUN_004a2d80, 0x004a2d80, 0x28 bytes, ends 0x004a2da8 then EIGHT `90`)
+// cFileCat::SetFlags  (OG FUN_004a2d80, 0x004a2d80, 0x28 bytes, ends 0x004a2da8 then EIGHT `90`)
 // Set or clear a mask of bits in the flags word at +0x48 -- the same word OpenReleaseFile tests `&1`
 // against to decide the archive is disabled. Sits immediately after SeekCurrent (0x004a2d20 + 0x5e =
 // 0x004a2d7e), so the compiland was never in doubt.
@@ -252,12 +252,12 @@ int cFileCat::SeekCurrent(cFile *f, int offset)
 // BOTH ARMS END IN THEIR OWN `ret 8`: MSVC duplicates a bare epilogue rather than jumping over the
 // else. The `jz` targets the CLEAR arm, so the SET arm is the fall-through and therefore the `if`
 // body in source (branch-arm order = fall-through). `not edx` + `and` is plain `&= ~mask`.
-void cFileCat::SetMounted(int a, int b)
+void cFileCat::SetFlags(unsigned int flags, int on)
 {
-    if (b != 0)
-        field48 = field48 | a;
+    if (on != 0)
+        field48 = field48 | flags;
     else
-        field48 = field48 & ~a;
+        field48 = field48 & ~flags;
 }
 
 // cFileCat::OpenReleaseFile  (OG FUN_004a2a30, 0x004a2a30, 0x170 bytes)

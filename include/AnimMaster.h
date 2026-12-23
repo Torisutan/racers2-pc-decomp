@@ -36,7 +36,7 @@ struct cAnimPlayer {
     ~cAnimPlayer();                                         // 0x004f68a0  (PS2 0x2D18D0, non-virtual)
     void Activate(sAnimSlot *entry, float speed, float blend); // 0x004f68c0  (PS2 0x2D1930)
     void ResetAnim();   // 0x004f6dc0  (PS2 0x2D1EA0; ResetAnimations calls this on each non-idle slot)
-    void UpdateAnim(float dt, int reset);  // 0x004f68f0  (PS2 0x2D1950; Helper4c5750 calls it per non-idle slot)
+    void UpdateAnim(float dt, int reset);  // 0x004f68f0  (PS2 0x2D1950; ProcessActiveAnims calls it per non-idle slot)
     int        m_active;      // +0x00  Activate sets 1; StopAnim clears it
     sAnimSlot *m_entry;       // +0x04  the active loader entry (Activate arg 1)
     int        m_frameCount;  // +0x08  ctor arg (sizes the +0x30 block: count << 4)
@@ -63,10 +63,6 @@ void operator delete(void *p);          // 0x004a41b0
 // Skeleton.h for them.)
 struct cSkeleton;
 
-// cAnimHandler::FreeHandler — on PC ShutDownObject calls it with NO ecx setup (it acts on a global handler,
-// not this-in-ecx), so model it as a free function to emit a bare `call`. Declared-only, reloc-masked.
-extern void AnimMaster_FreeHandler();   // 0x004f6410
-
 // LAYOUT (2026-11-27, from the PC ctor 0x004c51b0, SetupAllAnimsInSkeleton 0x004c53a0 and every body in this TU):
 // cObject base 0x58 (Object.h), then the members below; total 0x1ac = GetObjectSize, asserted after.
 struct cAnimMaster : cObject {
@@ -75,7 +71,7 @@ struct cAnimMaster : cObject {
     sAnimFrame    m_frame;          // +0x060  BlendTwoFrames' output; quats = the "QSpace for anim master" block
     int           m_animBufSize;    // +0x080  copied from owner+0x190, handed to every player ctor
     int           m_mode;           // +0x084  state: UpdateObject runs only in 1/2 (ScriptActor sets 1)
-    int           m_runState;       // +0x088  1 once Helper4c5b50 has bound RUN_LOOP
+    int           m_runState;       // +0x088  1 once ProcessAutoAnimation has bound RUN_LOOP
     // +0x08c  1.0f stored/forwarded as a RAW DWORD (SetManualSpeed takes int); cSplineSkeleton::ResetAnimParams
     // stores a real float into it (fld/fstp) -> float view in a layout-neutral anonymous union (03.12.2026).
     union {
@@ -94,7 +90,7 @@ struct cAnimMaster : cObject {
     void  FreeAllAnims();                // 0x004c5530 [DONE base] release each active anim via the handler @+0xa0
     cAnimMaster(cSkeleton *owner, unsigned char *animData);   // 0x004c51b0 (PS2 __ct__11cAnimMasterFP9cSkeletonPUc)
     void  SetupAllAnimsInSkeleton();     // 0x004c53a0 (PS2 SetupAllAnimsInSkeleton__11cAnimMasterFv)
-    void  Helper4c54f0();                // 0x004c54f0 (declared-only, thiscall)
+    void  ActivateAllAnims();                // 0x004c54f0 (declared-only, thiscall)
     int   GetObjectSize();   // 0x004c51f0 (PS2 cAnimMaster::GetObjectSize) -- return 0x1ac
     virtual ~cAnimMaster();              // 0x004c5220 (vtable 0x536604 + tail-jmp to ~cObject 0x4a2ed0); its compiler-generated ??_G is 0x004c5200 (slot 0)
 
@@ -120,8 +116,8 @@ struct cAnimMaster : cObject {
     // The three thiscall callees UpdateObject drives, resolved from its own call displacements
     // (0x004c5363+0x7ed, 0x004c538b+0x3c5, 0x004c5393+0x43d). Declared-only; UNATTRIBUTED, so they keep
     // the file's existing Helper<addr> convention rather than an invented name.
-    void  Helper4c5b50(float dt);                        // 0x004c5b50
-    void  Helper4c5750(float dt, int reset);             // 0x004c5750
+    void  ProcessAutoAnimation(float dt);                        // 0x004c5b50
+    void  ProcessActiveAnims(float dt, int reset);             // 0x004c5750
     void  BlendActiveAnims(int reset);                   // 0x004c57d0 (PS2 BlendActiveAnims__11cAnimMasterFi)
     void  ApplyFrameToSkeleton(int reset, cAnimPlayer *player);   // 0x004c58c0 (PS2 Fi P11cAnimPlayer)
     void  BlendTwoFrames(sAnimFrame &frame1, sAnimFrame &frame2, float weight, int reset);   // 0x004c59b0

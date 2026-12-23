@@ -46,7 +46,7 @@ struct cController {
     void AddNewData(cControlData &data, unsigned lo, unsigned hi); // 0x004b7f20 (LR2.MAP AddNewData__11cControllerFR12cControlDataUiUi; was the invented SetDataRange)
     char *GetData(unsigned index);                      // FUN_004b7e40 [inferred]
     char *GetLastUsedData();                                // FUN_004b7eb0 [inferred]
-    void SetIds(void *owner, void *mode, int unused);   // FUN_004b7d80 [inferred] (3rd arg ignored)
+    void AssignObject(void *owner, void *mode, int unused);   // 0x004b7d80 (LR2.MAP: cObject *, int, int; 3rd arg ignored)
 };
 
 // sEdgeControlData — one frame of decoded control state (4 masks). Spine type (oracle: Control Generic.cpp).

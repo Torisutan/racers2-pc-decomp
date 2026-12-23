@@ -13,8 +13,8 @@ extern "C" double sqrt(double);
 #include "MobilePhysics.h"
                                // new (OG 0x004a4190) and placement new, formerly declared locally here
 
-// cWheel::objVirt3()  (OG 0x004cca40, 0x0b bytes; cObject slot 3) -- unlinked: nothing to link back to.
-void cWheel::objVirt3()
+// cWheel::YouveBeenUnlinked()  (OG 0x004cca40, 0x0b bytes; cObject slot 3) -- unlinked: nothing to link back to.
+void cWheel::YouveBeenUnlinked()
 {
     m_requestedParent = 0;
 }
@@ -93,7 +93,6 @@ int cWheel::PreparePhysics()
 }
 
 // PC 0x004ccc40, PAL 0x002220b0.
-// Not matched (96.6 %): retail keeps the z sum on the FPU stack into the next dot product; some operand order.
 int cWheel::UpdatePhysics()
 {
     if (!m_objParent)
@@ -113,8 +112,7 @@ int cWheel::UpdatePhysics()
     }
 
     cAtomPhysics *body = m_objParent->m_physics;
-    const Vector &localSpringAxis = m_suspensionAxis;
-    Vector springAxis = localSpringAxis;
+    Vector springAxis = m_suspensionAxis;
     springAxis *= *body->GetRotationMat();
 
     int groundIndex = 0;
@@ -129,9 +127,8 @@ int cWheel::UpdatePhysics()
     mount += *body->GetPosition();
     mount -= contact;
     float length = mount.Dot(springAxis);
-    float maxLength = m_restLength + m_restLength;
-    if (length > maxLength)
-        length = maxLength;
+    if (length > 2.0f * m_restLength)
+        length = 2.0f * m_restLength;
     if (length < 0.0f)
         length = 0.0f;
 
@@ -169,32 +166,28 @@ int cWheel::UpdatePhysics()
     tread.CrossProduct(m_axleAxis, m_suspensionAxis);
     tread *= rotation;
     m_treadVelocity = tread;
-    float treadSpeed = m_f260 * m_radius;
-    m_treadVelocity *= treadSpeed;
+    m_treadVelocity *= m_f260 * m_radius;
     slip += m_treadVelocity;
+    slip.AddScaled(-m_contactNormal.Dot(slip), m_contactNormal);
+    m_f284 = slip.GetLength();
 
     Vector friction(0.0f, 0.0f, 0.0f);
     float roadTorque = 0.0f;
-    float normalSpeed = -slip.Dot(m_contactNormal);
-    slip.AddScaled(normalSpeed, m_contactNormal);
     float slipSpeed = slip.GetLength();
-    m_f284 = slipSpeed;
     if (slipSpeed > 0.0001f) {
         grip *= load;
         if (slipSpeed < 0.25f) {
-            float ratio = slipSpeed * 4.0f;
+            float ratio = slipSpeed / 0.25f;
             grip *= ratio;
         }
-        grip /= slipSpeed;
-        friction.SetScaled(slip, grip);
+        friction.SetScaled(slip, grip / slipSpeed);
         roadTorque = -(friction.Dot(tread) * m_radius);
     }
 
-    cMaterialPoint &wheel = pts[1 - groundIndex];
-    Vector lever = wheel.m_pos;
+    Vector lever = pts[1 - groundIndex].m_pos;
     lever.y *= m_forceLeverScale;
-    wheel.m_pos = lever;
-    wheel.CacheWorldRelPos();
+    pts[1 - groundIndex].m_pos = lever;
+    pts[1 - groundIndex].CacheWorldRelPos();
 
     int contactAge = m_contactAge;
     if (m_partnerWheel && m_partnerWheel->m_grounded)

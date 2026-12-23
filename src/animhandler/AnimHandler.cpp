@@ -159,14 +159,13 @@ void cAnimHandler::ActivateAnim(int idx)
 
 // MOVED HERE AT t250 from src/anim/AnimMaster.cpp: LR2.MAP attributes this function to the
 // *Anim Handler.cpp* compiland, which is THIS TU (it already owns the other 5 rows of that
-// compiland). It is a FREE function (the call site sets no ecx) declared in include/AnimMaster.h,
-// so its caller in AnimMaster.cpp still resolves through that header. It sits BEFORE
+// compiland). It is a static member (the call site sets no ecx). It sits BEFORE
 // ~cAnimHandler below on purpose: only the DECLARATION is visible here, so VC6 cannot
 // inline the dtor into this body and change its codegen.
-// AnimMaster_FreeHandler()  (OG 0x004f6410, 0x2a bytes) — drop one reference to the shared anim handler; only on the
-// last reference (count reaches 0) AND if the handler still exists, tear it down and delete it. Free function (the
-// call site sets no ecx). The handler is loaded inside the count guard (nested ifs, not &&).
-void AnimMaster_FreeHandler()
+// cAnimHandler::FreeHandler()  (OG 0x004f6410, 0x2a bytes; PS2 0x002d1f00) — drop one reference to the shared
+// anim handler; only on the last reference (count reaches 0) AND if the handler still exists, tear it down and delete it.
+// The handler is loaded inside the count guard (nested ifs, not &&).
+void cAnimHandler::FreeHandler()
 {
     g_animHandlerCount--;
     if (g_animHandlerCount == 0) {

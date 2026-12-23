@@ -37,7 +37,7 @@ float g_flt561170 = g_half5301d4 * 0.15f;      // 0x00561170  = 0.075f  (init 0x
 // Operand order is measured, not cosmetic: VC6 loads the RIGHT operand of this object*object product
 // first, so `0.35f * 0.5f` is what yields the OG's fld [0.5f] / fmul [0.35f] (reloc_target_check).
 float g_flt56118c = g_pt35_5301d8 * g_half5301d4;   // 0x0056118c  = 0.175f  (init 0x00417a60)
-// 0x005611d0 -- .bss dword copied straight into cMenuBox::timer (+0x60, a float) by Fn418230. The OG moves
+// 0x005611d0 -- .bss dword copied straight into cMenuBox::timer (+0x60, a float) by Fade. The OG moves
 // it with mov/mov, which is exactly what VC6 /O2 emits for a plain float-to-float copy.
 float g_flt5611d0 = g_half5301d4;              // 0x005611d0  = 0.5f    (init 0x00417a90)
 float g_flt561188 = g_flt5611d0 - g_flt561170;  // 0x00561188  = 0.425f  (init 0x00417ab0)
@@ -161,9 +161,9 @@ void cMenuBox::ShutDown()
     ReturnOverlays();
 }
 
-// cMenuBox::Fn418260()  (OG 0x00418260, 0x13 bytes) -- reset the selection id (@+0x4c = -1) and a flag (@+0x54 = 0),
+// cMenuBox::End()  (OG 0x00418260, 0x13 bytes) -- reset the selection id (@+0x4c = -1) and a flag (@+0x54 = 0),
 // then clear the box (tail-call ClearMenuBox).
-void cMenuBox::Fn418260()
+void cMenuBox::End()
 {
     boxMode = -1;
     fadeMode = 0;
@@ -271,7 +271,7 @@ void cMenuBoxManager::SwitchOnOff(int on)
             m_boxes[0]->Begin(0, gTheGameManager.m_menuMgr);
         } else {
             for (int i = 0; i < 6; i++)
-                m_boxes[i]->Fn418260();
+                m_boxes[i]->End();
         }
     }
 }
@@ -302,12 +302,12 @@ void cMenuBoxManager::Update(float dt)
             }
         }
         for (; box <= 5; box++)
-            m_boxes[box]->Fn418260();
+            m_boxes[box]->End();
     }
     if (menu->m_nextMenu != m_field24) {
         m_field24 = menu->m_nextMenu;
         for (i = 3; i <= 5; i++)
-            m_boxes[i]->Fn418230();
+            m_boxes[i]->Fade();
     }
 
     cMenuBox *popup = m_boxes[2];
@@ -315,7 +315,7 @@ void cMenuBoxManager::Update(float dt)
         if (popup->boxMode == -1)
             popup->Begin(2, menu->m_yesNo);
     } else if (popup->boxMode != -1) {
-        popup->Fn418260();
+        popup->End();
     }
 
     cMessageBox *message = gTheGameManager.m_secondaryMgr->m_messageBox;
@@ -327,7 +327,7 @@ void cMenuBoxManager::Update(float dt)
     } else {
         int fade = m_boxes[1]->fadeMode;
         if (mode != -1 && fade != 1 && fade != 2)
-            m_boxes[1]->Fn418230();
+            m_boxes[1]->Fade();
     }
 
     for (i = 0; i < 6; i++)
@@ -355,11 +355,11 @@ cMenuBox::cMenuBox()
     } while (n < 9);
 }
 
-// cMenuBox::Fn418230()  (OG 0x00418230, 0x26 bytes) -- PC-ONLY: the PS2 twin inlines this whole body,
-// so there is no oracle name and the header's placeholder stands. Guard on the mode at +0x4c:
+// cMenuBox::Fade()  (OG 0x00418230, 0x26 bytes) -- PS2 inlines it into cMenuBoxManager::Update;
+// LR2.MAP lists ShutDown, Fade, End of this class as unused, in the order of the bodies here. Guard on the mode at +0x4c:
 // -1 means "no box", so do nothing; otherwise mark +0x54 active, and for a non-zero mode also latch
 // +0x60 from the global and kick off the shrink/grow animation.
-void cMenuBox::Fn418230()
+void cMenuBox::Fade()
 {
     int mode = boxMode;
     if (mode == -1)
@@ -535,7 +535,7 @@ void cMenuBox::SetClipWindow()
             sPoint tabTopLeft = tabOriginCur;
             sPoint tabBottomRight = tabTopLeft;
             tabBottomRight += tabSizeCur;
-            menu->SetClipWindow(tabTopLeft, tabBottomRight);
+            menu->SetTabClipWindow(tabTopLeft, tabBottomRight);
         }
         break;
     }
@@ -862,7 +862,7 @@ void cMenuBox::Update(float dt)
                     GrabOverlays(pendingStyle != -1, tabEnabledTarget);
                 }
             } else {
-                Fn418260();
+                End();
             }
         }
     }

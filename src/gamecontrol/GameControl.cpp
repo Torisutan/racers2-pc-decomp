@@ -1281,10 +1281,10 @@ int cGameManager::IsCDPresent()
     if (gTheGameManager.GetInstallPath(&path, 1)) {
         sFileName file;
         sprintf(file.name, "%slanguage\\export.Swe", path);
-        cFileCat::GetFileCat()->SetMounted(1, 1);
+        cFileCat::GetFileCat()->SetFlags(1, 1);
         if (FileExists(file.name) && GetDriveKind(file.name) == 4)
             present = 1;
-        cFileCat::GetFileCat()->SetMounted(1, 0);
+        cFileCat::GetFileCat()->SetFlags(1, 0);
     }
     return present;
 }

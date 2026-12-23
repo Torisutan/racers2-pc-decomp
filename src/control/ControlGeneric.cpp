@@ -114,7 +114,7 @@ cController *cControlInterface::GetController(void *owner, void *mode, int creat
     }
     cController *nc = new cController(deviceId);
     controllers[count] = nc;
-    controllers[count]->SetIds(owner, mode, 0);
+    controllers[count]->AssignObject(owner, mode, 0);
     cController *ret = controllers[count];
     ++count;
     return ret;
@@ -234,10 +234,10 @@ char *cController::GetData(unsigned index)
     return (char *)&dataBuffer[index & 0x3fff];
 }
 
-// SetIds(owner, mode, unused)  (OG FUN_004b7d80, 0x004b7d80, 0x11 bytes; [inferred])
+// AssignObject(owner, mode, unused)  (OG 0x004b7d80, 0x11 bytes; LR2.MAP, unused on PS2)
 // Stash the requesting object + mode on the controller (p4/p8). The 3rd arg is consumed (ret 0xc) but
 // unused - GetController passes 0, the assign-controls path passes 1.
-void cController::SetIds(void *owner, void *mode, int unused)
+void cController::AssignObject(void *owner, void *mode, int unused)
 {
     p4 = owner;
     p8 = mode;
@@ -286,14 +286,14 @@ void cController::AddNewMapping(const cControllerMapper &m)
 // hand it the new owner/mode ids.
 //
 // THE SEVEN PUSHES ARE TWO INTERLEAVED ARGUMENT LISTS, not one seven-argument call. VC6 pushes
-// SetIds' three arguments FIRST (1, d, b), then GetController's four (1, 0, c, a), calls
-// GetController, and only then does `mov ecx,eax` and calls SetIds -- which consumes the three
+// AssignObject' three arguments FIRST (1, d, b), then GetController's four (1, 0, c, a), calls
+// GetController, and only then does `mov ecx,eax` and calls AssignObject -- which consumes the three
 // arguments that were already sitting on the stack. Both callees are byte-verified rows of this TU
-// (GetController 0x004b7f60, SetIds 0x004b7d80), and `this` is never reloaded, so GetController is
+// (GetController 0x004b7f60, AssignObject 0x004b7d80), and `this` is never reloaded, so GetController is
 // invoked on the incoming `this`.
 void cControlInterface::ReassignController(void *a, void *b, int c, int d)
 {
-    GetController(a, (void *)c, 0, 1)->SetIds(b, (void *)d, 1);
+    GetController(a, (void *)c, 0, 1)->AssignObject(b, (void *)d, 1);
 }
 
 // cControlInterface::AssignControls(cObject*, int, int, int)  (OG 0x004b8040, 0x1d1 bytes; PS2 0x0021ce50) -- make the
