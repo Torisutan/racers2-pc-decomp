@@ -339,6 +339,91 @@ scOBox::scOBox()
     m_halfExtent = Vector(0.0f, 0.0f, 0.0f);
 }
 
+// scOBox::Intersect(scOBox&)  (OG 0x005066f0, 0x2cf; PS2 0x0034f9a0) -- add the contact between two boxes: the corner of
+// one inside a face of the other, or where two edges cross.
+// OPEN (89.8%): retail indexes the second box's axes without folding the member offset into the index, as if the axis were
+// used twice; only the x87 order of the edge case follows from that.
+int scOBox::Intersect(scOBox &box)
+{
+    Vector offset;
+    Vector axis;
+    float depth;
+    int axisIndex;
+    if (!FindMinBoxOverlap(box, offset, axis, depth, axisIndex))
+        return 0;
+
+    cCollisionInfo &contact = pCollisionManager->contacts[pCollisionManager->numContacts];
+    switch (axisIndex) {
+    case 0:
+    case 1:
+    case 2:
+        box.FindMax(axis, &contact.hitPoint);
+        contact.f4a &= ~2;
+        contact.normal = axis;
+        contact.normalCopy = axis;
+        contact.dist = depth;
+        contact.hitPoint.AddScaled(-depth, contact.normal);
+        {
+            scCollisionManager *manager = pCollisionManager;
+            if (manager->numContacts < 255)
+                manager->numContacts++;
+        }
+        break;
+    case 3:
+    case 4:
+    case 5:
+        FindMin(axis, &contact.hitPoint);
+        contact.f4a &= ~2;
+        contact.normal = axis;
+        contact.normalCopy = axis;
+        contact.dist = depth;
+        {
+            scCollisionManager *manager = pCollisionManager;
+            if (manager->numContacts < 255)
+                manager->numContacts++;
+        }
+        break;
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+    case 14: {
+        int index = axisIndex - 6;
+        int boxAxis = index / 3;
+        int thisAxis = index - boxAxis * 3;
+        contact.f4a &= ~2;
+        contact.normal = axis;
+        contact.normalCopy = axis;
+        contact.dist = depth;
+        const Vector *A = m_axis;
+        const Vector *B = box.m_axis;
+        Vector low;
+        Vector high;
+        FindMin(contact.normal, &low);
+        box.FindMax(contact.normal, &high);
+        Vector cross;
+        cross.CrossProduct(contact.normal, B[boxAxis]);
+        float fraction = A[thisAxis].Dot(cross);
+        if (OBoxFAbs(fraction) < 1.0e-7f)
+            return 0;
+        contact.hitPoint = low;
+        float t = (high.Dot(cross) - low.Dot(cross)) / fraction;
+        contact.hitPoint.AddScaled(t, A[thisAxis]);
+        {
+            scCollisionManager *manager = pCollisionManager;
+            if (manager->numContacts < 255)
+                manager->numContacts++;
+        }
+        break;
+    }
+    }
+    return 1;
+}
+
 // scOBox::GetBoundingSphere(scSphere&) const  (OG 0x005069e0, 0x43; PS2 0x00350450) -- the sphere that
 // encloses the box: the box's centre, and a radius equal to the LENGTH OF THE HALF-EXTENT (the corner
 // distance). This is the function that proves +0x00/+0x30 are centre/halfExtent rather than min/max --

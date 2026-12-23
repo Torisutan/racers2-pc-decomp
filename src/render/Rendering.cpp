@@ -2074,7 +2074,7 @@ inline void sRenderQuad::SetDepth(float z)
 
 // cPS2Renderer::EraseBackSurface(unsigned int)  (0x004dc9b0, slot 8; PS2 0x00227470, PS2 Renderer Setup.cpp, empty there).
 // Bit 0 = colour, 1 = depth, 2 = stencil. Bit 3 clears by drawing a black quad over the whole target instead of calling Clear.
-// The retail code never releases the surface that GetRenderTarget returns. PackColour: name and argument order [inferred].
+// The retail code never releases the surface that GetRenderTarget returns. PackColour: [inferred, inlining evidence only], see RenderQuad.h.
 static inline DWord PackColour(int a, int r, int g, int b)
 {
     return ((((a << 8) | r) << 8 | g) << 8) | b;

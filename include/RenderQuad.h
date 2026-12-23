@@ -67,11 +67,12 @@ struct sRenderQuad : sRenderPolyHeader {
         v[2].colour = colour;
         v[3].colour = colour;
     }
-    // [inferred names, inlining evidence] Expanded in cPS2Renderer::EraseBackSurface 0x004dc9b0: the store order, the height
-    // copied through an integer register (a point passed by reference) and the array-ctor CALL there need these inline sites.
-    // Defined inline in Rendering.cpp, their only user: the bodies in this header change the code of
-    // cLegoMiniFig::SetupLegodudeFootsteps 0x00450e70.
+    // Expanded in cPS2Renderer::EraseBackSurface 0x004dc9b0. Defined inline in Rendering.cpp, their only user: more
+    // symbols in this header tip a scheduling tie in cLegoMiniFig::SetupLegodudeFootsteps 0x00450e70.
+    // SetTexture: name [inferred]; the same nine stores stand in cExplosionBlastRing::Initialise and cWeaponSlizer::InitialiseObject,
+    // both byte-identical with it.
     void SetTexture(int material, const cTextureUV &low, const cTextureUV &high);
+    // [inferred, inlining evidence only], and only from that one function: owner question erase-quad-setters.
     void SetCorners(const sPoint &low, const sPoint &high);
     void SetDepth(float z);
 };

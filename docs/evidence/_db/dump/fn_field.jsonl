@@ -39630,6 +39630,7 @@
 ["0x00506580", "pc_size", "\"0x170\""]
 ["0x00506580", "ps2_addr", "\"0x0034f7a0\""]
 ["0x005066f0", "evidence", "\"ATTESTED 2026-08-08q by ORDER + ARITY. Terminator \\u0007dd esp,0x3c + c2 04 00 = RET 4 = ONE dword arg; Intersect(scOBox&) is the only single-argument scOBox symbol left, and this is the last unclaimed slot before GetBoundingSphere (PS2 #7). Size 0x2cf (719) vs PS2 2732 -- a large shrink (ratio 0.26), so the size is NOT corroborating here; the arity and the order are.\""]
+["0x005066f0", "obj_label", "\"?Intersect@scOBox@@QAEHAAU1@@Z\""]
 ["0x005066f0", "pc_addr", "\"0x005066f0\""]
 ["0x005066f0", "pc_size", "\"0x2cf\""]
 ["0x005066f0", "ps2_addr", "\"0x0034f9a0\""]

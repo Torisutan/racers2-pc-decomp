@@ -377,6 +377,9 @@ struct scOBox {
     void  FindMin(const Vector &dir, Vector *out) const;                   // OG 0x00505370
     float FindCollisionDepth(const Vector &a, const Vector &b) const;      // OG 0x00506cf0
     int Intersect(scSphere &sphere, int reversed); // PC 0x00505630, PAL scOBBox.cpp
+    int Intersect(scOBox &box);                   // OG 0x005066f0 (PS2 0x0034f9a0)
+    void Draw(const scPhysics *physics) const;    // LR2.MAP Draw__6scOBoxCFPC9scPhysics, no PC body; return type unattested
+    scOBox(const Vector &centre, const Vector &halfExtent, const Matrix &rotation); // LR2.MAP __ct__6scOBoxFRC6VectorRC6VectorRC6Matrix, no PC body; names [inferred]
     // Separating-axis test against `box` (PS2 0x0034ecf0). Fills the 15 candidate axes and their
     // overlaps; returns 0 at the first separating axis. Return type unattested (MAP gives params only).
     int Overlap(const scOBox &box, Vector &offset, Vector *axes, float *overlaps) const; // OG 0x00505ae0
