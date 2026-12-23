@@ -5,12 +5,11 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
-// Seconds a slick lies there, and seconds it takes to fade before that. Names [inferred].
-const float OilslickLifeTime = 20.0f;                                        // 0x00533910
-const float OilslickFadeTime = 10.0f;                                        // 0x00533914
-// Reach of the slick, squared. Names [inferred].
-const float OilslickRadius = 3.5f;                                           // 0x00533918
-static const float OilslickRadiusSquared = OilslickRadius * OilslickRadius;  // 0x005758d8
+// Seconds a slick lies there, seconds it takes to fade before that, and its reach.
+const float cWeaponOilslick::m_MaxOilTime = 20.0f;                       // 0x00533910
+const float cWeaponOilslick::m_FadeDownTime = 10.0f;                     // 0x00533914
+const float cWeaponOilslick::m_SplatSize = 3.5f;                         // 0x00533918
+const float cWeaponOilslick::m_SplatSizeSQ = m_SplatSize * m_SplatSize;  // 0x005758d8
 
 // cWeaponOilslick::cWeaponOilslick(sInitLegoWeapon*)  (OG 0x00488970, 0x61 bytes)
 cWeaponOilslick::cWeaponOilslick(sInitLegoWeapon *init) : cLegoWeapon(init)
@@ -170,15 +169,15 @@ int cWeaponOilslick::UpdateObject(float dt)
     switch (f188) {
     case 2:
         timer += dt;
-        if (timer > OilslickLifeTime - OilslickFadeTime) {
-            unsigned char v = FloatToInt((1.0f - (timer - OilslickFadeTime) * (1.0f / OilslickLifeTime)) * 255.0f);
+        if (timer > m_MaxOilTime - m_FadeDownTime) {
+            unsigned char v = FloatToInt((1.0f - (timer - m_FadeDownTime) * (1.0f / m_MaxOilTime)) * 255.0f);
             cBGRA c;
             c.a = v;
             c.b = v;
             c.g = v;
             c.r = v;
             m_decal.SetColour(c);
-            if (timer >= OilslickLifeTime)
+            if (timer >= m_MaxOilTime)
                 DeactivateWeapon();
         }
         break;
@@ -193,7 +192,7 @@ int cWeaponOilslick::UpdateObject(float dt)
         if (racer->m_cameraMode == 1 && racer != m_target) {
             Vector gap = *racer->m_mobile->MobilePhysics()->GetPosition();
             gap -= m_position;
-            if (gap.GetLengthSquared() <= OilslickRadiusSquared && racer->m_gripLoss < 1.0f)
+            if (gap.GetLengthSquared() <= m_SplatSizeSQ && racer->m_gripLoss < 1.0f)
                 racer->m_gripLoss = 1.0f;
         }
     }
@@ -233,7 +232,7 @@ int cWeaponOilslick::DropASplat()
         ahead.y = ahead.z;
         ahead.z = swap;
     }
-    float radius = OilslickRadius;
+    float radius = m_SplatSize;
     Vector side;
     side.CrossProduct(ahead, normal);
     ahead.CrossProduct(normal, side);

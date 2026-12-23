@@ -113,7 +113,7 @@ struct cWeaponCorkScrew : cLegoWeapon {
     void  UseWeapon();                 // 0x00484750 (PS2 0x0031c3b0)
     void  InitEngineEffect();          // 0x00485270 (PS2 0x0031d270)
     void  DeactivateWeapon();          // 0x00484960
-    void  UpdateFurrow(const Vector &position, int faint);   // 0x00485160 [inferred]
+    void  AddFurrow(const Vector &position, int faint);      // 0x00485160 (LR2.MAP, unused)
     void  StopFurrow();                // 0x00485240
     void  UpdateEngineEffect();        // 0x004852e0 (PS2 UpdateEngineEffect__16cWeaponCorkScrewFv)
 };

@@ -32,9 +32,14 @@ struct cWeaponNemesis : cLegoWeapon {
     virtual int PreparePhysics();    // secondary slot 12 -> @88@ thunk 0x00488890
     // The effect phases. LR2.MAP .rodata order m_GrowTime, m_ReleaseTime, m_FadeTime (PS2 0x0038b6c8/d0/d8 =
     // 2.0/6.0/3.0) == PC .rdata 0x00533834/38/3c = 2.0/6.0/3.0. (Grow/Release were swapped before 16.12.2026.)
+    static const float m_EffectRadius;         // 0x00533830  this and the names below: LR2.MAP, unused
+    static float m_OneOverEffectRadius;        // 0x005753f8
     static const float m_GrowTime;      // 0x00533834
     static const float m_ReleaseTime;   // 0x00533838
     static const float m_FadeTime;      // 0x0053383c
+    static const float m_WhorlMaxSize;          // 0x00533840
+    static const float m_WhorlMaxSizeAttached;  // 0x00533844
+    static float m_WhorlCircleAngle;            // 0x00575260
     cWeaponNemesis(sInitLegoWeapon *init);   // 0x00486b90 (PS2 0x002ddf10)
     // 0x00486c60 (PS2 cWeaponNemesis::InitialiseObject() 0x002de080). Overrides cLegoWeapon's
     // slot 4 -- the pointer dword at .rdata 0x005338a8 (vtable base 0x00533898 + 0x10) is the ONLY

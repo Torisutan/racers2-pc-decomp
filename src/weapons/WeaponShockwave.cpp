@@ -24,8 +24,8 @@
 const float cWeaponShockwave::m_ShockBuildTime = 3.0f;   // 0x00533aac
 const float cWeaponShockwave::m_ShockFireTime = 4.0f;    // 0x00533ab0
 
-// A sixteenth of the fire time, worked out at start-up. Name [inferred].
-static float ShockInterval = cWeaponShockwave::m_ShockFireTime * 0.0625f;   // 0x00575cec
+const int   cWeaponShockwave::m_TotalShocks = 8;         // 0x00533ab4
+float cWeaponShockwave::m_NextShockTime = m_ShockFireTime / (m_TotalShocks * 2);   // 0x00575cec
 
 // cWeaponShockwave::cWeaponShockwave(sInitLegoWeapon*)  (OG 0x00489ae0, 0x5c bytes; PS2 0x2e5510) — run the
 // cLegoWeapon base ctor, then install the sub-effect field/vtable inits (particles @+0x194, ring @+0x5b4),
@@ -596,13 +596,13 @@ int cWeaponShockwave::UpdateObject(float dt)
                 m_ringRadius[i] -= m_f6a0;
         }
         m_f6a0 *= 1.01f;
-        if (m_shockCount < 8) {
+        if (m_shockCount < m_TotalShocks) {
             if (m_shockCount == 2)
                 m_sound[2]->StartSound();
             m_f6a8 += dt;
-            if (m_f6a8 >= ShockInterval) {
+            if (m_f6a8 >= m_NextShockTime) {
                 ShockThemCars();
-                m_f6a8 -= ShockInterval;
+                m_f6a8 -= m_NextShockTime;
             }
         }
         m_f6a4 += dt;

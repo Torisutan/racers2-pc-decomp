@@ -17,7 +17,7 @@ struct scNodePtr {
     scNodePtr();                                      // 0x00507310  zero the node
     void Set(void *item, scNodePtr *next);            // 0x00507320  link in BEFORE `next`
     void SetAfter(void *item, scNodePtr *prev);       // 0x00507350  link in AFTER `prev`
-    void Unlink();                                    // 0x00507380  detach from neighbours
+    void Delete();                                    // 0x00507380  detach from neighbours
                                                       //   [inferred: inlined on PS2, name unattested]
 };
 

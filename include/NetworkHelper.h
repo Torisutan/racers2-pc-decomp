@@ -38,7 +38,7 @@ struct cChatHandler {
     cChatHandler();                      // FUN_00495020
     void            ClearEditLine();     // FUN_00495060
     void            ClearLines();        // FUN_00495080
-    void            AdvanceLine();       // FUN_004950c0 (TODO PS2 name)
+    void            ScrollEmUp();        // 0x004950c0 (LR2.MAP, unused)
     unsigned short *GetChatLine(int n);  // FUN_00495100
     unsigned short *GetEditLine(int &valid); // FUN_00495130
     void            AddMyLine();         // FUN_00495150 (PS2 AddMyLine__12cChatHandlerFv)

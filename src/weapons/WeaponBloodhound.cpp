@@ -17,18 +17,18 @@
 #include "Explosion.h"
 #include "Random.h"
 
-// Launch: the hound rises at m_LaunchSpeed and slows to a stop over m_LaunchTime. Names [inferred].
-const float cWeaponBloodhound::m_LaunchTime = 1.2f;                     // 0x0053356c
-static const float m_LaunchSpeed = 4.5f;                                // 0x00533570
-static const float m_FullPower = 1.0f;                                  // 0x00533574
-static const float m_HuntTime = 45.0f;                                  // 0x00533578
-static const float m_MaxSpeed = 90.0f;                                  // 0x0053357c
-static const float m_MinSpeed = 10.0f;                                  // 0x00533580
-static const float m_Acceleration = 15.0f;                              // 0x00533584
-static const float m_AttackRangeSquared = 2500.0f;                      // 0x00533588
-static const float m_MinTrackTime = 2.0f;                               // 0x0053358c
-static const float m_LaunchDeceleration = -(m_LaunchSpeed / cWeaponBloodhound::m_LaunchTime);   // 0x00573228
-static const float m_EngineSoundDelay = cWeaponBloodhound::m_LaunchTime - 1.0f;            // 0x00573790
+// Launch: the hound rises at m_LaunchStartVel and slows to a stop over m_LaunchTime.
+const float cWeaponBloodhound::m_LaunchTime = 1.2f;                                // 0x0053356c
+const float cWeaponBloodhound::m_LaunchStartVel = 4.5f;                            // 0x00533570
+const float cWeaponBloodhound::m_LaunchVelStep = -(m_LaunchStartVel / m_LaunchTime);   // 0x00573228
+const float cWeaponBloodhound::m_MaxEngineFlare = 1.0f;                            // 0x00533574
+const float cWeaponBloodhound::m_FlareStartTime = m_LaunchTime - 1.0f;             // 0x00573790
+const float cWeaponBloodhound::m_MaxFlyTime = 45.0f;                               // 0x00533578
+const float cWeaponBloodhound::m_MaxSpeed = 90.0f;                                 // 0x0053357c
+const float cWeaponBloodhound::m_MinSpeed = 10.0f;                                 // 0x00533580
+const float cWeaponBloodhound::m_AccelVal = 15.0f;                                 // 0x00533584
+const float cWeaponBloodhound::m_StrikeRangeSQ = 2500.0f;                          // 0x00533588
+const float cWeaponBloodhound::m_MinFlyTime = 2.0f;                                // 0x0053358c
 // cWeaponBloodhound::m_FlareOffset in LR2.MAP.
 const Vector cWeaponBloodhound::m_FlareOffset(0.0f, 0.3f, -2.2f);                  // 0x005736f8
 const cBGRA cWeaponBloodhound::m_EngineColour = 0xfff88328;            // 0x005737b4  orange
@@ -354,7 +354,7 @@ void cWeaponBloodhound::FlyTowardsPoint(Vector &to, int attacking)
         slowDot = 0.99f;
         fastDot = 0.99f;
     }
-    float step = m_Acceleration * DeltaTime;
+    float step = m_AccelVal * DeltaTime;
     if (dot < slowDot) {
         m_speed -= step * 2.0f;
         if (m_speed < m_MinSpeed)
@@ -494,7 +494,7 @@ int cWeaponBloodhound::UpdateObject(float dt)
         SetPosition(start);
         SetOrientation(facing);
         mat = quat;
-        m_launchSpeed = m_LaunchSpeed;
+        m_launchSpeed = m_LaunchStartVel;
         cGeneralMobile *vehicle = m_target->m_mobile;
         cAISupervisor *supervisor = (cAISupervisor *)gTheGameManager.m_raceMgr->m_aiSupervisor;
         cAIObject *ai = (cAIObject *)supervisor->GetAIObject(vehicle);
@@ -503,17 +503,17 @@ int cWeaponBloodhound::UpdateObject(float dt)
         f188 = 2;
     }
     case 2: {
-        if (m_time > m_EngineSoundDelay) {
+        if (m_time > m_FlareStartTime) {
             m_enginePower += dt;
-            if (m_enginePower > m_FullPower)
-                m_enginePower = m_FullPower;
+            if (m_enginePower > m_MaxEngineFlare)
+                m_enginePower = m_MaxEngineFlare;
         }
         float volume = m_enginePower;
         m_trail->SetVol(volume, volume);
         if (m_launchSpeed <= 0.0f)
             m_launchSpeed = 0.0f;
         else
-            m_launchSpeed += m_LaunchDeceleration * dt;
+            m_launchSpeed += m_LaunchVelStep * dt;
         SetOrientation(*m_target->m_mobile->GetQuaternion());
         mat = quat;
         m_time += dt;
@@ -528,10 +528,10 @@ int cWeaponBloodhound::UpdateObject(float dt)
     }
     case 3: {
         int reached = TrackTarget();
-        if (m_time > m_MinTrackTime && reached)
+        if (m_time > m_MinFlyTime && reached)
             f188 = 4;
         m_time += dt;
-        if (m_time > m_HuntTime)
+        if (m_time > m_MaxFlyTime)
             f188 = 5;
         break;
     }
@@ -539,7 +539,7 @@ int cWeaponBloodhound::UpdateObject(float dt)
         if (AttackTarget())
             f188 = 5;
         m_time += dt;
-        if (m_time > m_HuntTime)
+        if (m_time > m_MaxFlyTime)
             f188 = 5;
         break;
     case 5:
@@ -585,7 +585,7 @@ int cWeaponBloodhound::TrackTarget()
         Vector gap = *prey->GetPosition();
         gap -= *GetPosition();
         float distance = gap.GetLengthSquared();
-        if (distance < m_AttackRangeSquared)
+        if (distance < m_StrikeRangeSQ)
             return 1;
     }
     return 0;

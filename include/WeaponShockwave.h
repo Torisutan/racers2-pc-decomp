@@ -122,6 +122,8 @@ struct cWeaponShockwave : cLegoWeapon {
     // LR2.MAP .rodata cWeaponShockwave::m_ShockBuildTime/m_ShockFireTime (PS2 3.0/4.0 == PC .rdata).
     static const float m_ShockBuildTime;   // 0x00533aac
     static const float m_ShockFireTime;    // 0x00533ab0
+    static const int m_TotalShocks;        // 0x00533ab4  LR2.MAP, unused
+    static float m_NextShockTime;          // 0x00575cec  LR2.MAP, unused
     cWeaponShockwave(sInitLegoWeapon *init);   // 0x00489ae0 (ctor: base ctor + vtables + field inits)
     int   GetObjectSize();              // 0x00489b40 (PS2 cWeaponShockwave::GetObjectSize) -- return 0x6bc
     float GetTotalWeaponEffectTime();   // 0x00489b50 (PS2 cWeaponShockwave::GetTotalWeaponEffectTime) sum of 2 static float(s)

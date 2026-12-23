@@ -46,9 +46,9 @@ unsigned short *cChatHandler::GetEditLine(int &valid)
     return m_edit;
 }
 
-// cChatHandler::AdvanceLine()  (OG FUN_004950c0, 0x3e bytes)  TODO: PS2 name (NewLine/scroll?)
+// cChatHandler::ScrollEmUp()  (OG 0x004950c0, 0x3e bytes) -- LR2.MAP lists the name as unused code of this file.
 // Bump the write cursor (mod 10) and blank the line it now points at.
-void cChatHandler::AdvanceLine()
+void cChatHandler::ScrollEmUp()
 {
     m_curLine = m_curLine + 1;
     if (m_curLine == 10)
@@ -219,7 +219,7 @@ void cChatHandler::AddMyLine()
         sNetChatMessage msg;
         msg.type = 1;
         sPlayerName *name = network->FindPlayerName(m_myPlayerId);
-        AdvanceLine();
+        ScrollEmUp();
         m_lines[m_curLine][0] = msg.text[0] = name->name[0];
         m_lines[m_curLine][1] = msg.text[1] = name->name[1];
         m_lines[m_curLine][2] = msg.text[2] = name->name[2];

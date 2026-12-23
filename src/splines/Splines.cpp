@@ -128,23 +128,24 @@ void cCubicSpline::CreateFirstDerivative()
     }
 }
 
-// OG 0x004d1800 [inferred name], no PS2 counterpart. Turns the normal square to the direction; a normal along the
-// direction is left as it was. NEAR-OK: retail multiplies the first cross product the other way round.
-void SquareUpNormal(const Vector &direction, Vector &normal)
+// cSpline::UpdateNormal(Vector&, Vector*)  (OG 0x004d1800, 0xbc bytes) -- LR2.MAP lists the name as unused; the PS2 build
+// has it in place. Turns the normal square to the direction; a normal along the direction is left as it was. Static:
+// retail passes no object. NEAR-OK: retail multiplies the first cross product the other way round.
+void cSpline::UpdateNormal(Vector &direction, Vector *normal)
 {
-    Vector old = normal;
+    Vector old = *normal;
     Vector side;
-    side.CrossProduct(direction, normal);
-    normal.CrossProduct(side, direction);
-    if (normal.x * normal.x + normal.y * normal.y + normal.z * normal.z != 0.0f)
-        normal.Normalise();
+    side.CrossProduct(direction, *normal);
+    normal->CrossProduct(side, direction);
+    if (normal->x * normal->x + normal->y * normal->y + normal->z * normal->z != 0.0f)
+        normal->Normalise();
     else
-        normal = old;
+        *normal = old;
 }
 
-// PC 0x004d18c0 [inferred name]. The material and texture of the editor's direction arrows; the caller
+// PC 0x004d18c0. The material and texture of the editor's direction arrows; the caller
 // 0x004d2670 passes cSpline::MaterialIndex and BitMapNum.
-void LoadArrowMaterial(short &material, short &texture)
+void LoadSplineMaterial(short &material, short &texture)
 {
     cShadeProps shade;
     shade.f04 = cRGBA(46, 46, 46, 46);
@@ -171,7 +172,7 @@ void cSpline::MakeSectionVertices(int &idx, int seg) const
         GetPoint(pos, seg, t);
         GetNormal(normal, seg, t);
         GetDirection(dir, seg, t);
-        SquareUpNormal(dir, normal);
+        UpdateNormal(dir, &normal);
         AddVerticesForCrossSection(idx, pos, dir, normal);
     }
 }
@@ -217,9 +218,9 @@ float cSpline::ReCalculateSplineLength()
     return total;
 }
 
-// cSpline::AddStartVertices(int&)  (OG 0x004d1f70, 0x48 bytes) - the cross-section that closes the start of
-// an open spline. Not a separate function on PS2.
-void cSpline::AddStartVertices(int &idx) const
+// cSpline::MakeInitialVertices(int&) const  (OG 0x004d1f70, 0x48 bytes) - the cross-section that closes the start of
+// an open spline. LR2.MAP lists the name as unused.
+void cSpline::MakeInitialVertices(int &idx) const
 {
     Vector pos;
     Vector dir;
@@ -306,7 +307,7 @@ void cSpline::MakeModel(cModel *pModel)
     unsigned short k;
     int vertex = 0;
     if (!m_closed)
-        AddStartVertices(vertex);
+        MakeInitialVertices(vertex);
     for (int i = 0; i < m_numSections - 1; i++)
         MakeSectionVertices(vertex, i);
     if (m_closed)

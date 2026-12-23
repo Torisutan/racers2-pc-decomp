@@ -43,6 +43,10 @@ proof that it can:
                        FAILED field while the byte layer still PASSes; QUIET requires that a callee out
                        of scope stays UNRESOLVED -- the arm must never invent a target.
 
+  CONTROL 11 (literal addend) an addend that prints as a number (`Table[i - 1]` = `[edx*4-4]`) is closed only
+                       when declared address + addend is retail's dword. A wrong index, an unknown or ambiguous
+                       address and a displacement without a relocation must all still FAIL.
+
   CONTROL 8 (rel32)    a REL32 callee whose signature does not locate uniquely in retail
                       must be COUNTED (sig_ambiguous + rel32_ambiguous) and must stay
                       UNRESOLVED, never FAILED. The DIR32-only increment made every
@@ -180,6 +184,87 @@ def control_distinct_array_fields(src="src/legospecialchars/LegoSpecialChars.cpp
     changed[offset:offset + 4] = (4).to_bytes(4, "little")
     if attributed(bytes(changed)) == "BYTE-OK":
         raise AssertionError("a correct icon table field admitted a call with the wrong displacement")
+
+
+# (source, label, pc, size, table, its address): each reads the table one element below its start.
+LITERAL_ROWS = [
+    ("src/foyer/Foyer.cpp", "?SetChallengePositions@cFoyerManager@@QAEXH@Z", 0x0043b1f0, 0x173,
+     "Positions", 0x00530c7c),
+    ("src/secondaries/Secondaries.cpp", "?SetRaceData@cSecondaryManager@@QAEXXZ", 0x00428650, 0x552,
+     "DefaultNumberOfLapsPerTrack", 0x0053ee68),
+]
+
+
+def control_literal_addend(src, name, pc, size, table, address):
+    """Declared address + addend == retail closes the operand; everything else leaves the literal, and the FAIL."""
+    from unittest.mock import patch
+
+    def need(truth, what):
+        if not truth:
+            raise AssertionError(f"{name}: {what}")
+
+    obj = M.compile_obj(os.path.join(M.ROOT, src), "sp5", FLAGS, INC)
+    with open(obj, "rb") as fh:
+        data = fh.read()
+    coff = M.coff_obj(data)
+    sym = next((s for s in coff["symbols"] if s["name"] == name and s["secnum"] > 0), None)
+    if sym is None:
+        return "no body in this tree, skipped"
+    retail = M.normalize_all(M.JT.retile_retail(M.extract_va_range(M.og_disasm_cached(), pc, size), pc, size,
+                                                M.retail_read))
+    section = coff["sections"][sym["secnum"] - 1]
+    slot = [k for k, (rva, s, _t) in enumerate(section["relocs"])
+            if sym["value"] <= rva < sym["value"] + size
+            and coff["symbols"][s]["name"].startswith(f"?{table}@@")]
+    need(len(slot) == 1, f"{len(slot)} references to {table}, expected one")
+    field = section["ptrraw"] + section["relocs"][slot[0]][0]
+    need(data[field:field + 4] == b"\xfc\xff\xff\xff", "the table is not read at -4")
+
+    def run(blob, claims):
+        path = os.path.join(M.CACHE, f"literal-{os.getpid()}.obj")
+        with open(path, "wb") as fh:
+            fh.write(blob)
+        try:
+            triples = M.JT.retile_obj(M.extract_obj_func(M.disasm(path, "sp5"), name, size), M.coff_obj(blob),
+                                      name, size)
+        finally:
+            os.remove(path)
+        ours = M.mask_static_reloc_literals(blob, name, triples, M.normalize_all(triples))
+        with patch.object(M, "_reloc_data_claims", return_value={table: claims}):
+            ok, verdict, reloc, text = run_compare(ours, retail, blob, name, triples, pc)
+        state = next(((f["status"], f["base_src"]) for f in reloc["fields"]
+                      if f["sym"].startswith(f"?{table}@@")), None)
+        return ok, M.reloc_upgrade(retail, ours, reloc), state, text
+
+    ok, upgrade, state, _text = run(data, {address})
+    need(state == ("CLOSED", "declared-address"), f"the operand did not close: {state}")
+    equal = "pass, both paths"
+    if not (ok and upgrade):    # SetRaceData's registers depend on the header state; its operand must close anyway
+        need(name.startswith("?SetRaceData@"), "the row does not pass")
+        equal = "operand closes (the row differs elsewhere in this header state)"
+
+    def refused(what, blob, claims, want):
+        ok, upgrade, state, text = run(blob, claims)
+        need(not ok and not upgrade and state == want, f"{what} was accepted: {state}")
+        return text
+
+    for addend in (-8, 4):      # the element before and one behind the right one
+        blob = data[:field] + addend.to_bytes(4, "little", signed=True) + data[field + 4:]
+        text = refused(f"index with addend {addend}", blob, {address}, ("UNPROVEN", None))
+        need("RESULT: FAIL" in text and "!= OG imm32" in text, "the wrong index is not reported")
+    refused("a declared address off by one element", data, {address + 4}, ("UNPROVEN", None))
+    refused("an unknown address", data, set(), ("UNPROVEN", None))
+    refused("an ambiguous address", data, {address, address + 4}, ("UNPROVEN", None))
+    # The same bytes without the relocation: a plain displacement is compared literally.
+    raw = bytearray(data)
+    entries = [k for k in range(len(data) - 10)
+               if data[k:k + 4] == section["relocs"][slot[0]][0].to_bytes(4, "little")
+               and data[k + 4:k + 8] == section["relocs"][slot[0]][1].to_bytes(4, "little")
+               and data[k + 8:k + 10] == b"\x06\x00"]
+    need(len(entries) == 1, "relocation entry not found")
+    raw[entries[0] + 8:entries[0] + 10] = b"\x00\x00"        # IMAGE_REL_I386_ABSOLUTE: no fixup
+    refused("a displacement without a relocation", bytes(raw), {address}, None)
+    return equal
 
 
 def main() -> int:
@@ -793,6 +878,17 @@ def main() -> int:
         print("   Correct target confirmed, wrong addend rejected, unsupported identities unresolved.")
     except (AssertionError, KeyError, StopIteration, SystemExit) as exc:
         failures.append(f"control 10: {exc}")
+
+    print("\n== CONTROL 11: an addend printed as a number closes only at the declared address")
+    lines = [M.norm_insn(t) for t in ("mov eax,dword ptr [esi-4]", "mov eax,dword ptr [esi-8]",
+                                      "mov eax,dword ptr [esi+530C78h]")]
+    if len(set(lines)) != 3 or not lines[0].endswith("[esi-4]"):
+        failures.append(f"control 11: plain negative displacements are not literal: {lines}")
+    for row in LITERAL_ROWS:
+        try:
+            print(f"   0x{row[2]:08x} {control_literal_addend(*row)}")
+        except (AssertionError, KeyError, StopIteration, SystemExit) as exc:
+            failures.append(f"control 11: {exc}")
 
     print()
     if failures:

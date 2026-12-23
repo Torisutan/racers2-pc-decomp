@@ -27,6 +27,16 @@ struct cWeaponBloodhound : cLegoWeapon {
     static const cBGRA m_EngineColour;    // 0x005737b4
     // LR2.MAP: .rodata cWeaponBloodhound::m_LaunchTime (PS2 0x0038c038); PC .rdata.
     static const float m_LaunchTime;      // 0x0053356c
+    static const float m_LaunchStartVel;  // 0x00533570  this and the names below: LR2.MAP, unused
+    static const float m_LaunchVelStep;   // 0x00573228
+    static const float m_MaxEngineFlare;  // 0x00533574
+    static const float m_FlareStartTime;  // 0x00573790
+    static const float m_MaxFlyTime;      // 0x00533578
+    static const float m_MaxSpeed;        // 0x0053357c
+    static const float m_MinSpeed;        // 0x00533580
+    static const float m_AccelVal;        // 0x00533584
+    static const float m_StrikeRangeSQ;   // 0x00533588
+    static const float m_MinFlyTime;      // 0x0053358c
     static const Vector m_FlareOffset;    // 0x005736f8  LR2.MAP
     // OWN DATA (03.12.2026, raw cleanup). Object size 0x4f0 (GetObjectSize). Offsets read off the PC bodies
     // (== PS2 twins); names [inferred]. The gaps are not touched by any reconstructed body yet.

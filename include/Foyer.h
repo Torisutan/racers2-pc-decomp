@@ -180,6 +180,6 @@ extern char *ScriptNamePrefixes[];   // 0x00541c20
 extern char *ScriptNameDirs[];     // 0x00541c34
 extern char *Racers[];        // 0x00541c58 -- 4 character names ("policeman" @0x00541c68)
 extern char *Triggers[];         // 0x00541c48 -- 4 trigger names ("policemanchallenge" @0x0053eba8)
-extern char *Positions[];         // 0x00541c7c -- 8 marker names, two per character
+extern char *Positions[];         // 0x00530c7c -- 8 marker names, two per character
 
 #endif // LR2_FOYER_H

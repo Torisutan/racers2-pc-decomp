@@ -190,9 +190,9 @@ void cWeaponCorkScrew::DeactivateWeapon()
     m_phase = 0;
 }
 
-// cWeaponCorkScrew::UpdateFurrow(const Vector&, int)  (OG 0x00485160, 0xd5 bytes; the PS2 build has it inside
-// PreparePhysics, name [inferred]) -- open the furrow trail behind the drill, or lengthen it. A faint piece starts it.
-void cWeaponCorkScrew::UpdateFurrow(const Vector &position, int faint)
+// cWeaponCorkScrew::AddFurrow(const Vector&, int)  (OG 0x00485160, 0xd5 bytes; the PS2 build has it inside
+// PreparePhysics, LR2.MAP lists the name as unused) -- open the furrow trail behind the drill, or lengthen it. A faint piece starts it.
+void cWeaponCorkScrew::AddFurrow(const Vector &position, int faint)
 {
     Vector place = position;
     cEffectSkidmarks *furrows = gTheGameManager.m_effectsMgr->corkFurrow;
@@ -498,7 +498,7 @@ int cWeaponCorkScrew::PreparePhysics()
             Vector ground = *sub208->GetPosition();
             ground.AddScaled(-info.dist, sub208->m_facing);
             m_furrowUp = m_groundUp;
-            UpdateFurrow(ground, 0);
+            AddFurrow(ground, 0);
         } else {
             StopFurrow();
             m_collided = 1;

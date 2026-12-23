@@ -21,13 +21,13 @@
 //   0x00506b90 0x159  scOBox::GetPmax() const   <- twin of GetPmin
 //   0x00506cf0 0x170  scOBox::FindCollisionDepth(const Vector&,const Vector&) const  [ATTESTED 2026-08-08j]
 //   0x00506e60 0x2bf  scOBox::BuildBoundingBox(cCollisionObject**,int,const Vector*,const Vector*)
-//   0x00507120 0x42   OBoxExpandMin  [this file, BANKED]
-//   0x00507170 0x42   OBoxExpandMax  [this file, BANKED]
+//   0x00507120 0x42   GetMin  [this file, BANKED]
+//   0x00507170 0x42   GetMax  [this file, BANKED]
 //   0x005071c0 0x127  scEdge::ComputeDepthAndNormal(scOBox*,cCollisionInfo*)
 //
 // CLUSTER FULLY RESOLVED 2026-08-08q. All 12 oracle symbols are placed and the arithmetic closes
-// exactly: 15 PC functions - 12 oracle symbols = 3 PC-ONLY (0x005054d0, OBoxExpandMin 0x00507120,
-// OBoxExpandMax 0x00507170). Every placement rests on PC-order == PS2-order plus the
+// exactly: 15 PC functions - 12 oracle symbols = 3 PC-ONLY (0x005054d0, GetMin 0x00507120,
+// GetMax 0x00507170). Every placement rests on PC-order == PS2-order plus the
 // TERMINATOR ARITY, which is decisive here because the five candidates have five different arg counts:
 //   0x005054d0 0x15b  ret 8     PC-ONLY helper [INFERRED -- no oracle name left]
 //   0x00505630 0x481  ret 8     Intersect(scSphere&,int)                    PS2 0x0034e6a0 1616
@@ -558,31 +558,31 @@ void scOBox::GetBoundingSphere(scSphere &out) const
 }
 
 // The component-wise accumulators of BuildBoundingBox, which hands them the corners by value (0x00506f09, 0x00506f31).
-// Free helpers, names [inferred]: the PS2 twin has the comparisons in place.
+// Free helpers: the PS2 twin has the comparisons in place, LR2.MAP lists the names as unused.
 
 // 0x00507120 -- pull `dst` down to the component-wise minimum.
-void OBoxExpandMin(Vector *dst, Vector v)
+void GetMin(Vector &dst, Vector v)
 {
-    if (v.x < dst->x)
-        dst->x = v.x;
-    if (v.y < dst->y)
-        dst->y = v.y;
-    if (v.z < dst->z)
-        dst->z = v.z;
+    if (v.x < dst.x)
+        dst.x = v.x;
+    if (v.y < dst.y)
+        dst.y = v.y;
+    if (v.z < dst.z)
+        dst.z = v.z;
 }
 
 // 0x00507170 -- push `dst` up to the component-wise maximum. Same shape as the minimum above; the only
 // difference in the OG is the status-word mask: `test ah,1` (C0 = "less") for the minimum versus
 // `test ah,0x41` (C0|C3 = "less or equal") plus an inverted branch here, which is exactly what `>`
 // compiles to. VERIFIED INDIVIDUALLY, not assumed from its twin.
-void OBoxExpandMax(Vector *dst, Vector v)
+void GetMax(Vector &dst, Vector v)
 {
-    if (v.x > dst->x)
-        dst->x = v.x;
-    if (v.y > dst->y)
-        dst->y = v.y;
-    if (v.z > dst->z)
-        dst->z = v.z;
+    if (v.x > dst.x)
+        dst.x = v.x;
+    if (v.y > dst.y)
+        dst.y = v.y;
+    if (v.z > dst.z)
+        dst.z = v.z;
 }
 
 // scOBox::FindCollisionDepth(const Vector&, const Vector&) const  (OG 0x00506cf0, 0x16d bytes; PS2 0x00350600) -- how
@@ -635,8 +635,8 @@ void scOBox::BuildBoundingBox(cCollisionObject **objs, int count, const Vector *
             objs[i]->GetOBox(box);
             Vector boxHigh = box.GetPmax();
             Vector boxLow = box.GetPmin();
-            OBoxExpandMin(&low, boxLow);
-            OBoxExpandMax(&high, boxHigh);
+            GetMin(low, boxLow);
+            GetMax(high, boxHigh);
         }
     }
     if (low.x > high.x || low.y > high.y || low.z > high.z) {

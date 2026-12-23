@@ -585,9 +585,9 @@ void cWeaponSlizer::InitTrailParticles()
     m_i2a0 = 0;
 }
 
-// cWeaponSensor::ResetSensorInfo()  (OG 0x0048d830, 0x4d; the PS2 inlines it, name [inferred]) -- forget the
+// cWeaponSensor::Reset()  (OG 0x0048d830, 0x4d; the PS2 inlines it, LR2.MAP lists the name as unused) -- forget the
 // last hit.
-void cWeaponSensor::ResetSensorInfo()
+void cWeaponSensor::Reset()
 {
     m_hitNormal = Vector(0.0f, 0.0f, 0.0f);
     m_hitDist = 3.402823466e+38f;
@@ -613,7 +613,7 @@ void cWeaponSensor::SetSensorPosition(const Vector &pos, const Vector &dir, cons
     this->pos = pos;
     this->pos.AddScaled(2.0f, m_facing);
     quat.CreateReorientationQuat(up, m_facing);
-    ResetSensorInfo();
+    Reset();
 }
 
 // cWeaponSensor::GetSensorInfo(cCollisionInfo*)  (OG 0x0048d880, 0x42) -- the last hit, if there is one.

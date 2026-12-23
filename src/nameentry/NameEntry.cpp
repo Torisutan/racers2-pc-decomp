@@ -155,9 +155,9 @@ void cNameEntry::AddNameChar(int row, int col)
     HighlightUnderString(1);
 }
 
-// cNameEntry::RemoveNameChar() [inferred]  (OG 0x00424c40, 0x40 bytes) -- step back one slot, end the name there and
+// cNameEntry::DeleteNameChar()  (OG 0x00424c40, 0x40 bytes) -- step back one slot, end the name there and
 // clear the slot's text string.
-void cNameEntry::RemoveNameChar()
+void cNameEntry::DeleteNameChar()
 {
     HighlightUnderString(0);
     m_player--;
@@ -435,7 +435,7 @@ int cNameEntry::Update(int &result, const sEdgeControlData &ec)
             case 1:
                 addChar = 0;
                 if (m_player != 0) {
-                    RemoveNameChar();
+                    DeleteNameChar();
                     result = 1;
                 } else {
                     result = 2;
@@ -556,7 +556,7 @@ void cNameEntry::CheckForKeyboardTyping(int &result, int &row, int &col)
     if (key == 14) {
         if (m_player > 0) {
             result = 0;
-            RemoveNameChar();
+            DeleteNameChar();
             if (m_player == 0) {
                 row = 5;
                 col = 1;

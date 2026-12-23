@@ -259,8 +259,8 @@ void cWheelTrack::Close()
     m_inUse = 0;
     m_quadIndex = 0;
 }
-// cEffectSkidmarks::GetNumRingQuads()  (OG 0x0047a810, 0xd; the PS2 has no such function, name [inferred])
-int cEffectSkidmarks::GetNumRingQuads()
+// cEffectSkidmarks::GetRealNumQuads() const  (OG 0x0047a810, 0xd) -- quads written so far. LR2.MAP lists it as unused.
+int cEffectSkidmarks::GetRealNumQuads() const
 {
     int n = writeIndex;
     if (n > m_ringQuads)
@@ -281,7 +281,7 @@ void cEffectSkidmarks::AddSkidmark(int handle, const Vector &a, const Vector &b,
         sSkidQuad quad;
         if (m_tracks[handle].GenerateStrip(quad, a, b, c, this) != 0
             && quad.SetQuad(m_renderGroup) != 0) {
-            int n = GetNumRingQuads();
+            int n = GetRealNumQuads();
             m_renderGroup->f0 = (unsigned short)(n + n);
             m_renderGroup->f2 = (unsigned short)(n * 4);
         }

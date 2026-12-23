@@ -75,8 +75,8 @@ void scNodePtr::SetAfter(void *it, scNodePtr *p)
         p->next = this;
 }
 
-// scNodePtr::Unlink()  (OG 0x00507380, 0x1b bytes) — bridge this node's neighbours across it. [inferred]
-void scNodePtr::Unlink()
+// scNodePtr::Delete()  (OG 0x00507380, 0x1b bytes) — bridge this node's neighbours across it.
+void scNodePtr::Delete()
 {
     if (prev != 0)
         prev->next = next;
@@ -107,7 +107,7 @@ int scNodeBuffer::GetTag(scNodePtr *node)
 int scNodeBuffer::Delete(scNodePtr *&node)
 {
     if (node != 0)
-        node->Unlink();
+        node->Delete();
     node->next = freeHead;
     int c = count - 1;
     freeHead = node;

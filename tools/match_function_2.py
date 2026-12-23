@@ -1148,6 +1148,27 @@ def _reloc_data_claims():
         return {}
 
 
+def declared_addend_base(symbol: dict, addend: int, og_imm: int):
+    """The declared address of a named external data object, for an operand whose addend shows as a number.
+
+    A nonzero addend, negative ones included (`Table[i - 1]` = `[edx*4-4]`), prints as a literal where retail
+    prints an address. Returns (base, "") only if the tree and the index claim exactly ONE address for the name
+    (the identity reloc_target_check uses) and that address + addend IS retail's dword. Otherwise (None, why):
+    an unknown address or a wrong index masks nothing."""
+    if symbol["sclass"] != IMAGE_SYM_CLASS_EXTERNAL or symbol["type"] & 0x20:
+        return None, "not a named external data symbol: its address is not known here"
+    import reloc_target_check
+    bases = _reloc_data_claims().get(reloc_target_check.ident_of(symbol["name"]) or "", ())
+    if len(bases) != 1:
+        return None, ("%d declared addresses for this symbol: symbol + addend cannot be checked, the operand is "
+                      "not masked" % len(bases))
+    base = next(iter(bases))
+    got = (base + addend) & 0xffffffff
+    if got != og_imm:
+        return None, "declared address 0x%08x + addend 0x%x = 0x%08x != OG imm32 0x%08x" % (base, addend, got, og_imm)
+    return base, ""
+
+
 def _reloc_witness_object(src, backend, flags):
     """Compile a ledger-owned witness in its own directory so the caller's object stays intact."""
     import verify_tu
@@ -1781,6 +1802,22 @@ def reloc_verify(obj_path: str, func: str, ours_triples: list, og_pairs: list,
             corroborated = True
         return base if corroborated else None
 
+    ours_skel = [p[0] for p in normalize_all(ours_triples)]
+
+    def addend_shows(i):
+        """Our operand prints differently from retail's masked address, so its addend is still a literal."""
+        return len(ours_skel) == len(og_pairs) and ours_skel[i] != og_pairs[i][0] and "#" in og_pairs[i][0]
+
+    def plain_bytes_equal(i):
+        """Every byte of the instruction outside its relocation fields equals retail's, at full length."""
+        start, n = spans[i]
+        want = retail_read(og_va + og_off[i], n)
+        if n != og_len[i] or want is None or len(want) != n:
+            return False
+        got = data[sec["ptrraw"] + start:sec["ptrraw"] + start + n]
+        field = {r - start + k for r, _s, _t in sec["relocs"] if start <= r < start + n for k in range(4)}
+        return all(got[k] == want[k] for k in range(n) if k not in field)
+
     fields, failed, closed_by, failed_by = [], [], {}, {}
     c = empty["counts"]
     coff_md5 = coff.get("_md5")
@@ -1891,6 +1928,20 @@ def reloc_verify(obj_path: str, func: str, ours_triples: list, og_pairs: list,
                         continue
                     c["xobj_refused"] += 1
                     f["id_why"] = idwhy
+                literal_why = ""
+                if (not cands and raw and addend_shows(i) and plain_bytes_equal(i)
+                        and all(add in (0, raw) for _s, _r, add, _o in off_func.get(name, []))):
+                    # Used only where the operand would FAIL as a literal, so no masked operand changes. It can
+                    # only close the field; a disagreement leaves the literal difference standing. A symbol read
+                    # at another offset elsewhere in this obj is judged by declared_cross_base above, not here.
+                    base, literal_why = declared_addend_base(symbol, raw, og_imm)
+                    if base is not None:
+                        cands.append((base, "declared-address", False))
+                if not cands and literal_why:
+                    f["status"], f["why"] = "UNPROVEN", literal_why     # stays a literal, so the row FAILS on it
+                    fields.append(f)
+                    c["dir32_unproven"] += 1
+                    continue
                 if not cands:
                     f["why"] = ("no anchor: this is the only DIR32 site of the symbol and no "
                                 "addend-0 sibling site exists in this obj")

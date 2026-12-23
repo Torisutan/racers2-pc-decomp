@@ -45,6 +45,10 @@ struct sOilslickQuad : sRenderPolyHeader {
 // 04.12.2026: a real cLegoWeapon subclass (base 0x194, as cWeaponStealth). Own data from InitialiseObject /
 // Render / ShutDownObject; names [inferred]. Size 0x220 = GetObjectSize.
 struct cWeaponOilslick : cLegoWeapon {
+    static const float m_MaxOilTime;     // 0x00533910  these four: LR2.MAP, unused
+    static const float m_FadeDownTime;   // 0x00533914
+    static const float m_SplatSize;      // 0x00533918
+    static const float m_SplatSizeSQ;    // 0x005758d8
     int         m_texture;      // +0x194  oilslick.tga handle (loaded once; unloaded by ShutDownObject)
     sOilslickQuad m_decal;      // +0x198  the slick quad: m_mode 5, m_material = m_texture, UVs (0,0)(1,0)(0,1)(1,1)
     Vector      m_position;     // +0x208  the middle of the slick, a little above the ground [inferred]

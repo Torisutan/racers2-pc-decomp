@@ -54,7 +54,8 @@ struct cSpline : cObject {
     float GetPointAtDistance(Vector &out, float distance, int &section);  // 0x004d1d90 (PS2 0x0021b4c0) [declared-only]
     void  GetNormal(Vector &out, int section, float t) const;      // 0x004d1390 (PS2 0x0021aa10) [declared-only]
     void  AddVerticesForCrossSection(int &idx, const Vector &pos, const Vector &dir, const Vector &up) const; // 0x004d1fc0 (PS2 0x0021b770)
-    void  AddStartVertices(int &idx) const;       // 0x004d1f70 -- PC-only, name [inferred]
+    void  MakeInitialVertices(int &idx) const;    // 0x004d1f70 (LR2.MAP, unused)
+    static void UpdateNormal(Vector &direction, Vector *normal);   // 0x004d1800 (LR2.MAP, unused) makes `normal` square
     // Header inline (no PS2 symbol, so name [inferred]): cCinematicSpline::GetPoint 0x0045db10 reads
     // m_length through it -- the OG loads m_length first, after the arg pushes, which no direct
     // member read in any matched golden does.
@@ -80,8 +81,5 @@ struct cSpline : cObject {
 typedef char _chk_cSpline_sections[(offsetof(cSpline, m_sections) == 0x58) ? 1 : -1];
 typedef char _chk_cSpline_size[(sizeof(cSpline) == 0x17c) ? 1 : -1];
 typedef char _chk_cSpline_length[(offsetof(cSpline, m_length) == 0x68) ? 1 : -1];
-
-// 0x004d1800, inlined on PS2: replaces `normal` by its part at right angles to `direction`. [inferred name]
-void SquareUpNormal(const Vector &direction, Vector &normal);
 
 #endif // LR2_SPLINE_H

@@ -8,15 +8,15 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
-// The tornado's reach, one over it, and the step between the sixteen funnel slices. Names [inferred].
-const float NemesisReach = 30.0f;                    // 0x00533830
-static float NemesisReachScale = 1.0f / NemesisReach;   // 0x005753f8
-static float NemesisSliceAngle = (PI + PI) * 0.0625f;   // 0x00575260
+// The tornado's reach and one over it; below, the step between the sixteen funnel slices.
+const float cWeaponNemesis::m_EffectRadius = 30.0f;                      // 0x00533830
+float cWeaponNemesis::m_OneOverEffectRadius = 1.0f / m_EffectRadius;     // 0x005753f8
 const float cWeaponNemesis::m_GrowTime = 2.0f;      // 0x00533834
 const float cWeaponNemesis::m_ReleaseTime = 6.0f;   // 0x00533838
 const float cWeaponNemesis::m_FadeTime = 3.0f;      // 0x0053383c
-const float NemesisLargestSize = 1.3f;              // 0x00533840 [inferred]
-const float NemesisFullSize = 0.4f;                 // 0x00533844 [inferred]
+const float cWeaponNemesis::m_WhorlMaxSize = 1.3f;           // 0x00533840
+const float cWeaponNemesis::m_WhorlMaxSizeAttached = 0.4f;   // 0x00533844
+float cWeaponNemesis::m_WhorlCircleAngle = (PI + PI) * 0.0625f;   // 0x00575260
 
 // cWeaponNemesis::GetObjectSize()  (OG 0x00486c30; PS2 cWeaponNemesis::GetObjectSize) -- the object size.
 int cWeaponNemesis::GetObjectSize()
@@ -326,10 +326,10 @@ int cWeaponNemesis::UpdateObject(float dt)
         break;
     case 4:
         m_stateTime += dt;
-        if (m_f1a4 < NemesisLargestSize) {
+        if (m_f1a4 < m_WhorlMaxSize) {
             m_f1a4 += dt * m_growRate;
-            if (m_f1a4 > NemesisLargestSize)
-                m_f1a4 = NemesisLargestSize;
+            if (m_f1a4 > m_WhorlMaxSize)
+                m_f1a4 = m_WhorlMaxSize;
         }
         if (m_stateTime > m_ReleaseTime) {
             f188 = 5;
@@ -357,7 +357,7 @@ int cWeaponNemesis::UpdateObject(float dt)
         break;
     }
 
-    float size = m_f1a4 / NemesisLargestSize;
+    float size = m_f1a4 / m_WhorlMaxSize;
     float volume = size * 0.5f + 0.5f;
     m_sounds[1]->SetPitch(size * 1.5f + 0.5f);
     m_sounds[1]->SetVol(volume, volume);
@@ -386,7 +386,7 @@ int cWeaponNemesis::PreparePhysics()
         return StandardPreparePhysics();
     }
 
-    double reach = NemesisReach;
+    double reach = m_EffectRadius;
     float reachSquared = (float)(reach * reach);
     static cAtomPhysics *pPhysObs[128];   // 0x00575698; the first word carries the capacity in
     *(int *)pPhysObs = 128;
@@ -405,7 +405,7 @@ int cWeaponNemesis::PreparePhysics()
             if (racer->m_gripLoss > 1.0f)
                 racer->m_gripLoss = 1.0f;
             distance = (float)sqrt(distance);
-            float strength = (NemesisReach - distance) * NemesisReachScale;
+            float strength = (m_EffectRadius - distance) * m_OneOverEffectRadius;
             float z = offset.z;
             offset.y = 0.0f;
             offset.z = -offset.x;
@@ -418,7 +418,7 @@ int cWeaponNemesis::PreparePhysics()
         }
     }
 
-    int count = pCollisionSystem->GetClosestMobiles(m_origin, NemesisReach, pPhysObs);
+    int count = pCollisionSystem->GetClosestMobiles(m_origin, m_EffectRadius, pPhysObs);
     cAtomPhysics **object = pPhysObs;
     for (i = 0; i < count; i++, object++) {
         cAtomPhysics *body = *object;
@@ -437,7 +437,7 @@ int cWeaponNemesis::PreparePhysics()
         Vector force = *mobile->GetPosition();
         force -= m_origin;
         float distance = force.GetLength();
-        float strength = (NemesisReach - distance) * NemesisReachScale;
+        float strength = (m_EffectRadius - distance) * m_OneOverEffectRadius;
         float pull = strength * 2.0f;
         strength -= 0.3f;
         if (strength < 0.0f)
@@ -498,7 +498,7 @@ void cWeaponNemesis::Render()
         static Vector CirclePoints[7][14];     // 0x005744e0
         int i, j;
 
-        float scale = m_f1a4 / NemesisFullSize;
+        float scale = m_f1a4 / m_WhorlMaxSizeAttached;
         if (scale > 1.0f)
             scale = 1.0f;
         for (i = 0; i < 8; i++) {
@@ -524,8 +524,8 @@ void cWeaponNemesis::Render()
                 point->x = (float)cos(angle) * radius + middle.x;
                 point->y = (float)cos(wobble) * radius * 0.1f + middle.y;
                 point->z = (float)sin(angle) * radius + middle.z;
-                angle += NemesisSliceAngle;
-                wobble += NemesisSliceAngle;
+                angle += m_WhorlCircleAngle;
+                wobble += m_WhorlCircleAngle;
             }
             if (i != 7) {
                 point = CirclePoints[i];
