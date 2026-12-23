@@ -514,9 +514,8 @@ LR2_CHECK(sizeof(sModelBitmapRecord) == 0x108);
 // the renderer), the cModelResources id tables, the material list, and the GE0/GE1 render-group tree (detail
 // levels -> render groups -> per-group texstage remap + vertex/index buffers). `b` (param4) seeds the per-group
 // colour flag; `c` (param5) rides through to the collision-embed handler; `name` is unused by the parser.
-// Not matched (48 %; 90 % with registers and stack slots left out). Retail takes the count of the new groups from the
-// local at 0x004a887c, where AllocateRenderGroups reads the member. Retail also clears only the
-// vertex count and data of the source buffer here, while cPS2VertexBuffer 0x004abde0 proves the longer constructor.
+// Not matched (61 %; 92 % with registers and stack slots left out): retail keeps `this` and the file on the stack from
+// the texture loop on, ours holds them in ebx and ebp.
 // See docs/evidence/render/ModelLoading.md.
 // CalculateBoundingBox__6cModelFR6VectorR6VectorR6VectorRf in LR2.MAP (stripped on PS2; parameter names [inferred]):
 // the eight corners of a box turned about y and moved, then its centre and radius. Expanded in ReadModel, its one use.
@@ -560,9 +559,9 @@ static inline int GetNumIndices(const cRenderGroup &group, ePrimitiveType type)
     return numIndices;
 }
 
-inline void cModel::AllocateRenderGroups(int level)
+inline void cModel::AllocateRenderGroups(int level, int count)
 {
-    DetailLevel(level).groups = new cRenderGroup[DetailLevel(level).groupCount];
+    DetailLevel(level).groups = new cRenderGroup[count];
 }
 
 void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
@@ -570,11 +569,12 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
     int platformGeometry = 0;
     int totalVertices = 0;
     int totalGroups = 0;
+    unsigned tag;
+    int size;
 
     file.Read(&m_magic, 4, 1);
     if (m_magic >= 0x314c444d) { // "MDL1"
-        int unused;
-        file.Read(&unused, 4, 1);
+        file.Read(&size, 4, 1);
     }
     file.Read(&m_unknown34, 12, 1);
     file.Read(&m_radius, 4, 1);
@@ -640,21 +640,19 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
         m_resources.SetMaterial(i, gpRenderer->LoadMaterial(&props, 1));
     }
 
-    unsigned tag;
-    int size;
     if (m_magic >= 0x314c444d) {
         file.Read(&tag, 4, 1);
         file.Read(&size, 4, 1);
-        if (tag == 0x30473250) { // "P2G0", geometry for one platform
-            if (gpRenderer->InitialisePlatformSpecificGeometry((int)&file, (int)this, 0x30473250, size, dynamic, c) != 0)
-                platformGeometry = 1;
-            else
-                file.SeekCurrent(size);
-            file.Read(&tag, 4, 1);
-            file.Read(&size, 4, 1);
-        }
     } else {
         tag = 0x304f4547; // "GEO0"
+    }
+    if (tag == 0x30473250) { // "P2G0", geometry for one platform
+        if (gpRenderer->InitialisePlatformSpecificGeometry((int)&file, (int)this, tag, size, dynamic, c) != 0)
+            platformGeometry = 1;
+        else
+            file.SeekCurrent(size);
+        file.Read(&tag, 4, 1);
+        file.Read(&size, 4, 1);
     }
 
     if (tag == 0x304f4547 || tag == 0x314f4547) { // "GEO0", "GEO1"
@@ -673,7 +671,7 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
                 file.Read(&numGroups, 4, 1);
                 DetailLevel(level).groupCount = numGroups;
             }
-            AllocateRenderGroups(level);
+            AllocateRenderGroups(level, numGroups);
             cRenderGroup *group = DetailLevel(level).groups;
             totalGroups += numGroups;
 
@@ -702,16 +700,17 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
                     if (gpRenderer->DoesMapTypeHaveCoordSet(blends.m_blends[stage].m_mapType) == 0)
                         blends.m_blends[stage].m_state.m_b6 = 0xf;
                 int highest = 0;
-                for (stage = 0; stage < blends.m_count; stage++) {
-                    int set = blends.m_blends[stage].m_state.m_b6 & 0xf;
+                for (short used = 0; used < blends.m_count; used++) {
+                    int set = blends.m_blends[used].m_state.m_b6 & 0xf;
                     if (set != 0xf && set > highest)
                         highest = set;
                 }
                 blends.m_b7 = (unsigned char)(highest + 1);
                 for (stage = 0; stage < blends.m_count; stage++) {
+                    cTextureBlend &blend = blends.m_blends[stage];
                     int set = 0;
-                    if (gpRenderer->DoesMapTypeHaveCoordSet(blends.m_blends[stage].m_mapType) == 1) {
-                        set = blends.m_blends[stage].m_state.m_b6 & 0xf;
+                    if (gpRenderer->DoesMapTypeHaveCoordSet(blend.m_mapType) == 1) {
+                        set = blend.m_state.m_b6 & 0xf;
                         if (set == 0xf) {
                             for (set = 0; set < 4; set++) {
                                 int other;
@@ -725,7 +724,7 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
                                 blends.m_b7 = (unsigned char)(set + 1);
                         }
                     }
-                    blends.m_blends[stage].m_state.m_b6 = (unsigned char)set;
+                    blend.m_state.m_b6 = (unsigned char)set;
                 }
 
                 cSourceVertexBuffer source;
@@ -736,9 +735,9 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
                     source.m_data = 0;
                     source.m_ownsData = 0;
                 } else {
+                    int vertexSize = source.GetVertexSize();   // loaded before the call, 0x004a8ada
                     cMemorySystem *vertexMemory = cMemorySystem::GetMemorySys();
-                    source.m_data = (char *)vertexMemory->GetMemory(source.GetVertexSize() * source.GetNumVertices(),
-                                                                    "Temporary vertex buffer");
+                    source.m_data = (char *)vertexMemory->GetMemory(source.GetNumVertices() * vertexSize, "Temporary vertex buffer");
                     source.m_ownsData = 0;
                     file.Read(source.m_data, source.GetVertexSize() * source.GetNumVertices(), 1);
                     int flags = gpRenderer->GetAdditionalVertexFlags(blends.m_mapTypes);
@@ -746,7 +745,8 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
                     group->SetVertexBuffer(gpRenderer->CreateVertexBuffer(
                         source.GetFlags() | flags, source.GetNumVertices(), (char)blends.m_b7, changes));
                     group->GetVertexBuffer()->AddVertices(source, 0);
-                    cMemorySystem::GetMemorySys()->FreeMemory(source.m_data);
+                    vertexMemory = cMemorySystem::GetMemorySys();
+                    vertexMemory->FreeMemory(source.m_data);
                 }
 
                 int type;
@@ -754,8 +754,8 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
                 if (m_magic >= 0x314c444d) {
                     int header[3];
                     file.Read(header, sizeof(header), 1);
-                    type = header[0];
-                    numIndices = header[1];
+                    type = header[1];
+                    numIndices = header[2];
                     switch (type) {
                     case 0: group->SetNumPrimitives((numIndices / 3)); break;
                     case 1:
@@ -859,7 +859,7 @@ cModel &cModel::operator=(const cModel &other)
     AllocateDetailLevels(m_detailCount);
     for (int level = 0; level < m_detailCount; ++level) {
         DetailLevel(level).groupCount = other.DetailLevel(level).groupCount;
-        AllocateRenderGroups(level);
+        AllocateRenderGroups(level, DetailLevel(level).groupCount);
         cRenderGroup *src = other.DetailLevel(level).groups;
         cRenderGroup *dst = DetailLevel(level).groups;
         for (int group = 0; group < DetailLevel(level).groupCount; ++group)

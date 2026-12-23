@@ -75,14 +75,14 @@ struct cBitmap {
     void *GetMipMapData(int level = 0, int texelSize = 0) const
     {
         if (texelSize == 0)
-            texelSize = bitsPerPixel >> 3;
+            texelSize = GetBitsPerPixel() >> 3;
         if ((unsigned char)colorMapType > 1) {
             int offset = 0;
             for (int i = 0; i < level; i++)
                 offset += GetWidth(i) * GetHeight(i) * texelSize;
-            return (unsigned char *)buf4 + offset;
+            return (unsigned char *)GetData() + offset;
         } else
-            return buf4;
+            return GetData();
     }
 };
 

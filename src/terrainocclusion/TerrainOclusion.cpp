@@ -1141,9 +1141,9 @@ int cOcclusionDeterminer::IsPolygonBackFacing(int polygon, Vector &point)
     origin = a;
     edge1 = b;
     edge2 = c;
-    toPoint = point;
     edge1 -= origin;
     edge2 -= origin;
+    toPoint = point;
     toPoint -= origin;
     normal.CrossProduct(edge2, edge1);
     if (normal.Dot(toPoint) >= 0.0f)
@@ -1152,9 +1152,9 @@ int cOcclusionDeterminer::IsPolygonBackFacing(int polygon, Vector &point)
     origin = b;
     edge1 = d;
     edge2 = a;
-    toPoint = point;
     edge1 -= origin;
     edge2 -= origin;
+    toPoint = point;
     toPoint -= origin;
     normal.CrossProduct(edge2, edge1);
     if (normal.Dot(toPoint) >= 0.0f)
@@ -1163,9 +1163,9 @@ int cOcclusionDeterminer::IsPolygonBackFacing(int polygon, Vector &point)
     origin = d;
     edge1 = c;
     edge2 = b;
-    toPoint = point;
     edge1 -= origin;
     edge2 -= origin;
+    toPoint = point;
     toPoint -= origin;
     normal.CrossProduct(edge2, edge1);
     if (normal.Dot(toPoint) >= 0.0f)
@@ -1174,9 +1174,9 @@ int cOcclusionDeterminer::IsPolygonBackFacing(int polygon, Vector &point)
     origin = c;
     edge1 = a;
     edge2 = d;
-    toPoint = point;
     edge1 -= origin;
     edge2 -= origin;
+    toPoint = point;
     toPoint -= origin;
     normal.CrossProduct(edge2, edge1);
     if (normal.Dot(toPoint) >= 0.0f)

@@ -588,7 +588,6 @@ int cNetRingBuffer::Reserve(int bytes, int *used)
 }
 
 // Queue a DirectPlay message behind its length; what a received packet points at is copied behind the record. (OG 0x004f3f20)
-// OPEN (170 of 179 instructions): retail tests base in eax against a 0 in ecx, here the registers are exchanged.
 int cNetRingBuffer::Push(sNetworkMessage *msg)
 {
     while (guard == 1)
@@ -598,9 +597,9 @@ int cNetRingBuffer::Push(sNetworkMessage *msg)
         guard = 0;
         return 0;
     }
+    int size = msg->size;
     int receivedSize = 0;
     void *received = 0;
-    int size = msg->size;
     int used = bytesUsed;
     int length = size + sizeof(sNetworkMessage);
     void *data = msg->data;

@@ -522,20 +522,22 @@ static inline int CapitalOffset(unsigned short letter)
     return offset;
 }
 
-// [inferred] Where a letter is in the grid, -1 and -1 if it is not there.
+// [inferred] Where a letter is in the grid; row and col stay as they are if it is not there.
 static inline void FindLetter(const unsigned short (*chars)[10], int lastRow, unsigned short letter, int &row, int &col)
 {
+    int found = 0;
     for (int i = 0; i <= lastRow; i++) {
         for (int j = 0; j < 10; j++) {
             if (chars[i][j] == letter) {
                 row = i;
                 col = j;
-                return;
+                found = 1;
+                break;
             }
         }
+        if (found)
+            break;
     }
-    row = -1;
-    col = -1;
 }
 
 // cNameEntry::CheckForKeyboardTyping(int&, int&, int&)  (OG 0x004251e0, 0x22e; empty on the PS2, 0x00320cb0) -- a new key on the

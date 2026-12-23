@@ -114,7 +114,7 @@ struct cModel {
     cDetailLevel &DetailLevel(int index) const { return m_detailLevels[index]; }
     // [inferred name] The same step for the render groups of one level. Inline; the body stands in Models.cpp, because
     // cRenderGroup is not complete here.
-    void AllocateRenderGroups(int level);
+    void AllocateRenderGroups(int level, int count);
     void Render(struct cRenderObject &object); // PC 0x004a7250, PAL 0x00209a90
     void RenderDirectly(struct cRenderObject &object) const; // PC 0x004a7510, PAL 0x00209e80
 

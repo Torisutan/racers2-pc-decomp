@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **82.5 %** of game code bytes `#########################.....`  
+Byte-identical: **82.9 %** of game code bytes `#########################.....`  
 Byte-identical: **96.5 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,234 (96.5 %) | 830,988 (82.5 %) |
+| Byte-identical with the original | 6,237 (96.5 %) | 834,268 (82.9 %) |
 | Reimplemented, accepted near-match | 50 | 47,681 |
 | Written, not yet byte-identical | 79 | 91,017 |
-| Not yet written | 100 | 37,241 |
+| Not yet written | 97 | 33,961 |
 | **Game code total** | **6,463** | **1,006,927** |
 
 Excluded from the totals: 102 blocks of statically linked library code (169,217 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -202,12 +202,12 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/models/Models.cpp` | 36/38 | 54.2 % |
 | `src/motion/ObjectMotion.cpp` | 13/13 | 100.0 % |
 | `src/mousecontrol/MouseControl.cpp` | 16/16 | 100.0 % |
-| `src/nameentry/NameEntry.cpp` | 24/24 | 100.0 % |
+| `src/nameentry/NameEntry.cpp` | 25/25 | 100.0 % |
 | `src/network/Network.cpp` | 45/45 | 100.0 % |
 | `src/network/NetworkControl.cpp` | 47/47 | 100.0 % |
 | `src/network/NetworkHelper.cpp` | 20/20 | 100.0 % |
 | `src/network/NetworkMenu.cpp` | 14/14 | 100.0 % |
-| `src/network/NetworkMessages.cpp` | 38/40 | 90.9 % |
+| `src/network/NetworkMessages.cpp` | 39/41 | 91.5 % |
 | `src/network/Networking.cpp` | 3/3 | 100.0 % |
 | `src/npctext/NPC.cpp` | 2/2 | 100.0 % |
 | `src/npctext/NPCText.cpp` | 16/16 | 100.0 % |
@@ -248,7 +248,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/render/AVIVideoFile.cpp` | 4/4 | 100.0 % |
 | `src/render/DeviceMaterial.cpp` | 3/3 | 100.0 % |
 | `src/render/OverlayRenderer.cpp` | 3/3 | 100.0 % |
-| `src/render/PCTextures.cpp` | 33/34 | 94.5 % |
+| `src/render/PCTextures.cpp` | 34/35 | 95.6 % |
 | `src/render/Renderer.cpp` | 27/28 | 78.3 % |
 | `src/render/Rendering.cpp` | 147/157 | 86.1 % |
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |

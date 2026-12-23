@@ -64,10 +64,18 @@ struct cSourceVertexBuffer {
 
     cSourceVertexBuffer()
     {
+        field1a = 0;
+        m_data = 0;
+    }
+    // [inferred] An empty buffer whose format is already set, built by cPS2VertexBuffer's constructor 0x004abde0 before it
+    // stores its vtable; cModel::ReadModel 0x004a8a8c and its PS2 twin store only the two fields above. The offsets are
+    // those of Setup below for position, normal and texture coordinates (0xb).
+    cSourceVertexBuffer(unsigned int flags, int uvCount)
+    {
         m_ownsData = 0;
         field1a = 0;
-        count14 = 1;
-        flags18 = 0xb;
+        count14 = uvCount;
+        flags18 = (unsigned short)flags;
         offset00 = 0;
         offset04 = 0xc;
         offset0c = 0x18;
@@ -166,7 +174,7 @@ struct cVertexBuffer {
 // members are PC-only, inferred from its 0x50-byte array stride and constructor.
 struct cPS2VertexBuffer : cVertexBuffer, cSourceVertexBuffer {
     // PC 0x4abde0, inline like all element constructors of the renderer: the copies follow its constructor 0x004ab9e0.
-    cPS2VertexBuffer()
+    cPS2VertexBuffer() : cSourceVertexBuffer(0xb, 1)
     {
         m_storage = 0;
         m_revision = 0;

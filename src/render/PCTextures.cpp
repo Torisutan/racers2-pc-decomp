@@ -682,8 +682,6 @@ int FindNumberAfter(const char *text, const char *key, int *number)
 
 // 0x004dac90 [inferred name], no PS2 counterpart. Work out one level of an image from the level above it: each texel is
 // the average of four. An image with a palette gets the palette entry closest to the average.
-// OPEN (718 of 732 instructions, same control flow and calls): operand order of four sums and one register in the 16-bit case. All
-// of them come right when the function has 16 to 30 more symbols; which locals or inlines those are is not known.
 int cPS2Renderer::CreateMipLevel(int level, cTGABitmap &bitmap)
 {
     int width = bitmap.GetWidth(level);
@@ -732,7 +730,8 @@ int cPS2Renderer::CreateMipLevel(int level, cTGABitmap &bitmap)
                 unsigned int g = (g0 + g1 + g2 + g3) >> 2;
                 unsigned int b = (b0 + b1 + b2 + b3) >> 2;
                 unsigned int a = (a0 + a1 + a2 + a3) >> 2;
-                *out++ = (((((a << 5) | r) << 5) | g) << 5) | b;
+                unsigned short colour = (((((a << 5) | r) << 5) | g) << 5) | b;
+                *out++ = colour;
                 in += 2;
             }
         }
