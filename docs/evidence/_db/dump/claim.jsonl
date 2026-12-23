@@ -1,5 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["hdr:VertexBuffer.h", "port1", null, "2026-12-23T21:07:33", "2026-12-23T16:37:33"]
-["src/ai/AISystem.cpp", "port1", null, "2026-12-23T21:07:22", "2026-12-23T16:37:22"]
-["src/ai/CarAI.cpp", "port1", null, "2026-12-23T21:07:25", "2026-12-23T16:37:25"]
-["src/render/VertexBuffers.cpp", "port1", null, "2026-12-23T21:07:29", "2026-12-23T16:37:29"]
