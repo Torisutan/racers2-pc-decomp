@@ -127,90 +127,12 @@ static sInitMobilePhysics CamPhysInit(   // 0x00679eb8
     sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.5f, 0.5f, 0),
     1.0f, MatDiag(1.0f, 1.0f, 1.0f));
 
-// --- cCamera accessors -------------------------------------------------------------------------
-// Constants below are READ FROM THE OG, not remembered: GetObjectSize `b8 50 03 00 00` = 0x350,
-// GetCameraMode `b8 03 00 00 00` = 3, GetPoleParams stores 0xc0800000/0x3fc00000 = -4.0f/1.5f, and
-// GetBackAndAboveParams stores 0xc0e00000/0x40200000 = -7.0f/2.5f. Note the OG writes those floats with
-// `mov dword ptr [eax],imm32`, which is what VC6 /O2 does for a constant store.
-int cCamera::GetObjectSize() { return 0x350; }
-int cCamera::GetCameraMode() { return 3; }
-// Tail-jumps through the target object's slot 16 (`mov ecx,[ecx+0x180]; mov eax,[ecx]; jmp [eax+0x40]`).
-int cCamera::GetTargetCameraMode() { return m_target->GetCameraMode(); }   // cObject slot 16
-// Both are the SAME 7-byte body `fld [0x0052f2f0]; ret` and ICF-fold onto one address (0x004ba130).
-// 0x0052f2f0 is the pooled 0.0f (PoolConstants.h g_zero52f2f0) -- VC6 sources a float literal from the
-// constant pool rather than emitting fldz.
-float cCamera::GetRequiredQuatInterpolant() { return 0.0f; }
-float cCamera::GetTargetInterpolant()       { return 0.0f; }
-// PS2 GetRequiredQuat__7cCamera 0x00208b40 (8 bytes, a bare null return); the PC folds it onto the shared
-// `xor eax,eax; ret` stub 0x00403910. Only a subclass that overrides slot 23 takes LookFromObjectCentre's lerp arm.
-Quaternion *cCamera::GetRequiredQuat() { return 0; }
+// Constants read from the original: -4.0f/1.5f and -7.0f/2.5f. The getters for the modes and interpolants are inlines in Camera.h.
 void cCamera::GetPoleParams(float &pole, float &height)        { pole = -4.0f; height = 1.5f; }
 void cCamera::GetBackAndAboveParams(float &back, float &above) { back = -7.0f; above = 2.5f; }
 
-// --- cMobilePhysics accessors (this TU owns them; see status.json, audited BY ADDRESS) -----------
-// Field map used below, all read off the OG: +0x0c flags, +0x10 quaternion, +0x20 position,
-// +0x2c rotation matrix, +0x5c old position, +0x68 old quaternion, +0x9c physics group,
-// +0xa4 parent-physics pointer. Every one of the parent-aware accessors has the same shape: when a
-// parent exists the call is FORWARDED to it as a TAIL JUMP, otherwise a pointer to this object's own
-// field is returned.
-int cMobilePhysics::GetPhysicsGroup()   { return m_physGroup; }
-int cMobilePhysics::GetpParentPhysics() { return (int)m_parentPhysics; }
-// `cmp [esp+4],0; jne; push 1; pop eax; jmp; mov eax,[ecx+0xc]; not eax; and eax,1`.
-int cMobilePhysics::IsMobile(int checkMobileFlag) const
-{
-    if (checkMobileFlag == 0)
-        return 1;
-    return ~flags & 1;
-}
-// THE PARENT BRANCH DELEGATES TO A SIBLING HELPER, IT DOES NOT RECURSE. Two wrong readings were tried and
-// measured before the bytes settled it: calling the same method through the parent pointer emits a VIRTUAL
-// dispatch (`mov edx,[eax]`) where the OG has a direct `jmp`, and qualifying it (`p->cMobilePhysics::...`)
-// lets MSVC turn the tail recursion into a LOOP (control flow 100% -> 40%). The OG's `jmp` at 0x0042f2be
-// resolves to 0x004A6E00, which MobilePhysics.h already names GetAttachedPos -- and `ecx` is UNCHANGED at
-// the jump, so the callee receives `this`, not the parent. Each of the five delegates to its own
-// GetAttached*/SetAttached* helper. Reading the +0xa4 field ONCE (just for the test) is what emits the
-// OG's `mov eax,[ecx+0A4h]; test eax,eax`.
-// GetPosition (0x0042f2b0) and GetQuaternion (0x0042f2f0) are header inlines in include/MobilePhysics.h
-// (LR2.MAP multidef); this TU emits their COMDATs through the cMobilePhysics vtable.
-Matrix *cMobilePhysics::GetRotationMat() const
-{
-    if (m_parentPhysics == 0)
-        return (Matrix *)&mat;
-    return GetAttachedMat();
-}
-// Struct assignments, NOT copy loops: the OG emits inline `movs` runs (3 dwords for the Vector, 4 for
-// the Quaternion), which is what a whole-struct assign compiles to.
-int cMobilePhysics::GetOldPQ(Vector &pos, Quaternion &q) const
-{
-    pos = m_oldPos;
-    q   = m_oldQuat;
-    return 1;
-}
-inline void cMobilePhysics::SetPosition(const Vector &p)
-{
-    if (m_parentPhysics == 0)
-        pos = p;
-    else
-        SetAttachedPos(p);
-}
-// The no-parent arm ALSO refreshes the rotation matrix from the new quaternion: after the 16-byte copy
-// the OG does `add ecx,0x2c` and calls with the quaternion pushed -- Matrix::operator=(const Quaternion&).
-inline void cMobilePhysics::SetOrientation(const Quaternion &q)
-{
-    if (m_parentPhysics == 0) {
-        quat = q;
-        mat = quat;
-    } else {
-        SetAttachedQ(q);
-    }
-}
-// Latch position and orientation through the VIRTUAL getters (slots 5 and 7 -> `call [eax+0x14]` and
-// `call [eax+0x1c]`), so a parented object stores its parent's values.
-inline void cMobilePhysics::StoreOldPQ()
-{
-    m_oldPos  = *GetPosition();
-    m_oldQuat = *GetQuaternion();
-}
+// The one-line virtuals of cMobilePhysics (0x0042f190..0x0042f350, 0x00496120) are header inlines in include/MobilePhysics.h;
+// this file emits copies of them through the cMobilePhysics vtable.
 
 // cCamera::cCamera(sInitCamera*)  (OG 0x004b9e40, 0x2bd bytes; PS2 0x00207a90) -- place the camera where the record
 // says and give it the default view.
@@ -528,25 +450,6 @@ void cCamera::InitialiseObject()
 
 // cRenderObject's vtable slot 1 is the actual draw. cRenderObject declares no virtuals (adding one
 // would change its layout for every owner), so the dispatch goes through a .cpp-local placeholder view.
-
-// cMobilePhysics::ZeroKineticEnergy()  (OG 0x0042f240, 0x6d bytes; PS2 0x002095a0, 88 bytes)
-//
-// Slot 19 of the physics vtable and the BASE that 26 of the 30 classes take, so this one body serves most
-// of the hierarchy. Named from the rowed exemplar cLegoCar::ZeroKineticEnergy 0x004449a0 sitting in the
-// same slot, and LR2.MAP attests ZeroKineticEnergy__14cMobilePhysicsFv in Camera.cpp -- which is this TU.
-//
-// Zero the four velocity/acceleration Vectors at +0xcc, +0xc0, +0xb4 and +0xa8, in that DESCENDING order.
-// The `sub esp,0xc` frame plus the `mov [esp+N],0` / `mov reg,[esp+N]` shuffle is ONE stack-built
-// `Vector(0,0,0)` being copy-assigned four times -- not twelve separate float stores. Writing it as four
-// struct assignments from a single named temporary is what produces that frame.
-void cMobilePhysics::ZeroKineticEnergy()
-{
-    Vector z(0.0f, 0.0f, 0.0f);
-    m_angVel      = z;   // +0xcc
-    m_vel         = z;   // +0xc0
-    m_angMomentum = z;   // +0xb4
-    m_linMomentum = z;   // +0xa8
-}
 
 // cCamera::PointAtThereFromHere(const Vector&, const Vector&, const Vector&)  (OG 0x004bb120, 0x66 bytes,
 // ret 0xc; PS2 0x00209450) -- the camera's position is set to `from`, its current quaternion is copied,

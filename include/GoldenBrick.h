@@ -52,7 +52,7 @@ struct cGoldenBrick : cGeneralStatic {
     int  m_124;                             // +0x124
 
     cGoldenBrick(sInitGoldenBrick &init);   // 0x0043b4e0 [declared-only ctor; masked reloc]
-    int  GetObjectSize();                   // 0x0043b540 (PS2 cGoldenBrick::GetObjectSize) -- return 0x128
+    virtual int  GetObjectSize() { return 0x128; }                   // 0x0043b540 (PS2 cGoldenBrick::GetObjectSize) -- return 0x128
     void GoldenBrickCollected();            // 0x0043c190  forward to StartFade(0) (fade the brick out)
     void StartFade(int fade);               // 0x0043c140  fade in (fade!=0) or out (fade==0): sets state @+0xb4 + alpha @+0xb8
     // ORACLE-ATTESTED t322 (was the invented `FadeVisHelper`): LR2.MAP has

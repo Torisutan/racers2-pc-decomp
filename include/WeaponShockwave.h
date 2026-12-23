@@ -126,7 +126,7 @@ struct cWeaponShockwave : cLegoWeapon {
     static const int m_TotalShocks;        // 0x00533ab4  LR2.MAP, unused
     static float m_NextShockTime;          // 0x00575cec  LR2.MAP, unused
     cWeaponShockwave(sInitLegoWeapon *init);   // 0x00489ae0 (ctor: base ctor + vtables + field inits)
-    int   GetObjectSize();              // 0x00489b40 (PS2 cWeaponShockwave::GetObjectSize) -- return 0x6bc
+    virtual int   GetObjectSize() { return 0x6bc; }              // 0x00489b40 (PS2 cWeaponShockwave::GetObjectSize) -- return 0x6bc
     float GetTotalWeaponEffectTime();   // 0x00489b50 (PS2 cWeaponShockwave::GetTotalWeaponEffectTime) sum of 2 static float(s)
     // 0x00489b60, 0x5e4 bytes (PS2 cWeaponShockwave::InitialiseObject() 0x002e55c0 / LR2.MAP:17542).
     // vtable vtShockwaveMain slot 4. Sole initialiser of the three shock SFX groups.

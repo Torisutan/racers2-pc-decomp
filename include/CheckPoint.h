@@ -93,7 +93,7 @@ struct cCheckPointSupervisor : cObject {
     // editor, build the lap-timer manager into +0x58 from an sInitCObject descriptor; then the cObject
     // base init; then (again outside the editor) run the sub-object own InitialiseObject.
     void InitialiseObject();
-    int  GetObjectSize();                       // 0x004bbff0  return 0x368
+    virtual int  GetObjectSize() { return 0x368; }                       // 0x004bbff0  return 0x368
     void ShutDownObject();                      // 0x004bc110 (slot 7) editor-gated sub-obj shutdown + base + sub-obj delete
     void RegisterCheckPoint(cCheckPoint *cp);   // 0x004bc580  checkpoints[cp->id] = cp
     // [inferred] The record of a registered object, or 0 (inlined in cHUD::StartHUD 0x0042f490).
@@ -117,7 +117,7 @@ struct cCheckPointSupervisor : cObject {
     void StartTimers();                         // 0x004bc760  un-pause each registered object's timer
     void ChangeRegisteredObject(cGeneralMobile *from, cGeneralMobile *to);  // 0x004bc690
     // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
-    int  ReInitialisable();                        // PS2 0x00265b30
+    int  ReInitialisable() { return 0; }                        // PS2 0x00265b30
     void UnRegisterObject(cGeneralMobile *);                            // LR2.MAP, unused; return type [inferred]
 };
 
@@ -177,12 +177,12 @@ struct cCheckPoint : cGeneralStatic {
     cModel *m_savedModel;                       // +0x178 render model saved at init, restored at shutdown
     cModel *m_savedModel2;                      // +0x17c
     cCheckPoint(sInitCheckPoint &init);         // 0x004bb9f0
-    virtual int GetObjectSize();                       // 0x004bbb00  return 0x180
+    virtual int GetObjectSize() { return sizeof(cCheckPoint); }                       // 0x004bbb00  return 0x180
     virtual void InitialiseObject();                    // 0x004bbb10  (vtable slot 4): base init + flags + helper
     virtual void ShutDownObject();                      // 0x004bbb50  restore the saved render model, tail-call teardown
     int DoObjectToCPCheck(const cCheckPointObjectInfo *info, float dt, float &distanceSquared); // 0x004bbb70
     // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
-    int  ReInitialisable();                        // PS2 0x00265bc0
+    int  ReInitialisable() { return 1; }                        // PS2 0x00265bc0
 };
 LR2_CHECK((unsigned)&((cCheckPoint *)0)->m_id == 0xb8);
 LR2_CHECK((unsigned)&((cCheckPoint *)0)->m_linePos == 0xdc);

@@ -71,12 +71,6 @@ void cWeaponPickup::ShutDownObject()
         delete m_spawn;     // virtual: `push 1; call [vt+0]`
 }
 
-// cWeaponPickup::GetObjectSize()  (OG 0x00489250; PS2 cWeaponPickup::GetObjectSize) -- the object size.
-int cWeaponPickup::GetObjectSize()
-{
-    return 0xd0;
-}
-
 // cRegisterWeaponPickup::MakeGameObj(int, void*)  (OG 0x004899d0, 0x25 bytes) — allocate a cWeaponPickup (0xd0
 // = its GetObjectSize) and construct from init data; null on alloc fail. Correlated to PS2 by unique size 0xd0.
 void *cRegisterWeaponPickup::MakeGameObj(int version, void *initData)

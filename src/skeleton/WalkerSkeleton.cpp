@@ -21,12 +21,6 @@ cWalkerSkeleton::cWalkerSkeleton(sInitSkeleton &init)
 {
 }
 
-// cWalkerSkeleton::GetObjectSize()  (OG 0x004524b0; PS2 cWalkerSkeleton::GetObjectSize) -- the object size.
-int cWalkerSkeleton::GetObjectSize()
-{
-    return 0x39c;
-}
-
 
 #include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "SoundEffect.h"   // cSoundEffect::StartSound (slot 13) on the footstep sounds

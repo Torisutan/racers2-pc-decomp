@@ -360,10 +360,6 @@ void cHUD::UpdateRacePosition()
     }
 }
 
-// cHUDManager::GetObjectSize()  (OG 0x00432e80, 6B) — sizeof cHUDManager (vtable slot). PS2 twin
-// cHUDManager::GetObjectSize @0x33e740. `mov eax,imm; ret` is opt/backend-invariant.
-int cHUDManager::GetObjectSize() { return 0x3f4; }
-
 // cHUDManager::NotifyBonusHasBeenAwarded()  (OG 0x00433130) -- run the per-HUD upgrade re-scan on
 // every HUD that is not already ended.
 //
@@ -528,9 +524,6 @@ void cHUDManager::ShutDownObject()
     gTheGameManager.m_overlayTextureMgr->RemoveHUDTextures(m_mapMode);
     cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
-
-// cHUD::GetObjectSize()  (OG 0x004472f0, 6B) — sizeof cHUD (vtable slot). PS2 twin cHUD::GetObjectSize @0x33e750.
-int cHUD::GetObjectSize() { return 0x208; }
 
 // cHUD::ShutDownObject()  (OG 0x0042f3f0, 0xb0 bytes; PS2 0x003391a0, vtable slot 7) — stop the HUD sound (@+0x1fc,
 // slot 15), free the 59 overlay elements (@+0xb4..+0x19c, backward, null-checked) and the 17 text strings

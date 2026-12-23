@@ -52,12 +52,6 @@ cWeaponSlizer::cWeaponSlizer(sInitWeaponSlizer *init) : cLegoWeapon(init)
     m_kind = 5;
 }
 
-// cWeaponSlizer::GetObjectSize()  (OG 0x0048b8c0; PS2 cWeaponSlizer::GetObjectSize) -- the object size.
-int cWeaponSlizer::GetObjectSize()
-{
-    return 0x2cb8;
-}
-
 // cWeaponSlizer::InitialiseObject()  (OG 0x0048b8d0, 0x14f bytes; PS2 0x002fb620) -- the first time, load the
 // two trail textures and the sounds and make the ray sensor; every time, start hidden and idle and set up the
 // trail quads.

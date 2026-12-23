@@ -16,12 +16,6 @@ cThePits::cThePits(sInitThePits *init)
 }
 #pragma auto_inline(on)
 
-// cThePits::GetObjectSize()  (OG 0x00451b60; PS2 cThePits::GetObjectSize) -- the object size.
-int cThePits::GetObjectSize()
-{
-    return 0xb4;
-}
-
 // cThePits::~cThePits()  (OG 0x00451b90, 0x12 bytes) — restore both vtables (primary 0x00531cf0 @+0,
 // secondary 0x00531ca0 @+0x58) then tail-call (jmp) the cGeneralStatic base dtor 0x004a3db0.
 // auto_inline(off) keeps it out-of-line so the ??_G thunk emits a real masked-reloc CALL.

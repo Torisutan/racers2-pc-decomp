@@ -33,7 +33,7 @@ struct cLegoMechRacer : cLegoRacer {
     cLegoMechRacer(sInitLegoRacer *init);   // 0x00445ef0
     void InitialiseObject();       // 0x00445f40 (PS2 0x0032fc80), vtable slot 4
     int  UpdateObject(float dt);   // 0x004461e0 (PS2 0x00330070), vtable slot 6
-    int  GetObjectSize();       // 0x00445f30 (vtable slot 20) -- return 0x228 (PS2 0x22c, racer -4)
+    virtual int  GetObjectSize() { return 0x228; }       // 0x00445f30 (vtable slot 20) -- return 0x228 (PS2 0x22c, racer -4)
     void InitModeRunning();     // 0x004464c0  mode@+0xdc = 7
     void InitModeStanding();    // 0x00446410  mode@+0xdc = 6
     // 0x004463b0 (PS2 0x003302d0, 0x54). ORACLE-ATTESTED. Reset to the default (standing) mode: copy the
@@ -44,8 +44,8 @@ struct cLegoMechRacer : cLegoRacer {
     // closed 15.12.2026). PS2 __vt slot names + PC vtable 0x0053175c (tools/vtable_pair.py). Declared-only.
     void SetPosition(const Vector &pos, int update);                     // slot 23  0x00446640 (PS2 0x00330630)
     void SetOrientation(const Quaternion &q, int update);                // slot 24  0x0043e710 ICF w/ berg (PS2 0x003306e0)
-    void RepairRacer();                                                  // slot 25  0x004038d0 ICF stub (PS2 0x003317c0)
-    void HitThePits(float dt);                                           // slot 26  0x00403930 ICF stub (PS2 0x003317d0)
+    void RepairRacer() {}                                                  // slot 25  0x004038d0 ICF stub (PS2 0x003317c0)
+    void HitThePits(float dt) {}                                           // slot 26  0x00403930 ICF stub (PS2 0x003317d0)
     void TurboBoost(float amount);                                       // slot 27  0x004ef550 ICF (PS2 0x00330620)
     void StopPlayerMoving(int stop);                                     // slot 29  0x004ef550 ICF (PS2 0x003305f0)
     void KillPlayerMotion();                                             // slot 30  0x00479030 ICF stub (PS2 0x00330600)

@@ -114,7 +114,7 @@ public:
     virtual ~cNetworkControl() {}
     cNetworkControl(sInitNetworkControl *init);   // 0x004935b0 (PS2 0x303a40)
 
-    int  GetObjectSize();              // 0x00493680
+    virtual int  GetObjectSize() { return sizeof(cNetworkControl); }              // 0x00493680
     int  FindPlayer(int id)
     {
         for (int i = 0; i < 8; i++) {
@@ -174,7 +174,7 @@ void BroadcastMyName(int dest);                           // 0x004940c0 (PS2 0x0
     // destroy the member @+0xdc0, then chain the cObject base dtor 0x004a2ed0.
     void *ScalarDeletingDtor(char flags);
     // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
-    int  ReInitialisable();                        // PS2 0x00305de0
+    int  ReInitialisable() { return 0; }                        // PS2 0x00305de0
     void InitialiseObject();                       // PS2 0x00303be0
     void ShutDownObject();                         // PS2 0x00303bd0
     void MessageHandler(void *, int, int);                              // LR2.MAP, unused; return type [inferred]

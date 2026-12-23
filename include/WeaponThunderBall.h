@@ -96,7 +96,7 @@ struct cWeaponThunderBall : cLegoWeapon {
     // hide/sleep flag @+8 with the literal never-taken re-test and its dead 0x2000000 follow-up (the
     // BrickBuilder idiom), run the cLegoWeapon base deactivate, then clear the counter @+0x1b0.
     void  DeactivateWeapon();                  // 0x0048f190
-    int   GetObjectSize();              // 0x0048e510 (PS2 GetObjectSize; ICF fold w/ cKillSphereSupervisor) return 0x258
+    virtual int   GetObjectSize() { return 0x258; }              // 0x0048e510 (PS2 GetObjectSize; ICF fold w/ cKillSphereSupervisor) return 0x258
     float GetTotalWeaponEffectTime();   // 0x0048e520 (PS2 GetTotalWeaponEffectTime) m_ThunderBuildTime + m_ThunderFireTime
     int   UpdateObject(float dt);       // 0x0048f1d0 (PS2 0x00301890, slot 6)
     void  GenerateVertices(float radius, int mode);   // 0x0048f850 (PS2 0x00302210)

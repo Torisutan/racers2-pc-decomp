@@ -27,17 +27,17 @@ Byte-identical: **97.4 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,294 (97.4 %) | 864,745 (85.9 %) |
+| Byte-identical with the original | 6,295 (97.4 %) | 864,750 (85.9 %) |
 | Reimplemented, accepted near-match | 35 | 35,707 |
 | Written, not yet byte-identical | 65 | 74,522 |
-| Not yet written | 69 | 31,953 |
+| Not yet written | 68 | 31,948 |
 | **Game code total** | **6,463** | **1,006,927** |
 
 Excluded from the totals: 102 blocks of statically linked library code (169,217 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -70,7 +70,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/brick/BrickCollision.cpp` | 10/10 | 100.0 % |
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 10/10 | 100.0 % |
-| `src/brick/LegoBricks.cpp` | 25/25 | 100.0 % |
+| `src/brick/LegoBricks.cpp` | 26/26 | 100.0 % |
 | `src/builder/BuilderCommon.cpp` | 83/84 | 98.9 % |
 | `src/builder/BuilderOverlays.cpp` | 2/2 | 100.0 % |
 | `src/builder/CarDisplay.cpp` | 13/13 | 100.0 % |

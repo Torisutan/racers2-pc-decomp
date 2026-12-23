@@ -66,7 +66,7 @@ struct cWalkerSkeleton : cSkeleton {
     virtual int PreparePhysics();           // secondary slot 12 -> @88@ thunk 0x0043e9e0
     int PreventCollisionImpulse(struct cCollisionInfo *info);   // 0x00452b30, secondary slot 13, `this` = the +0x58 subobject
     cWalkerSkeleton(sInitSkeleton &init);   // 0x00452460 (PS2 __ct__15cWalkerSkeletonFR13sInitSkeleton)
-    int GetObjectSize();   // 0x004524b0 (PS2 cWalkerSkeleton::GetObjectSize) -- return 0x39c
+    virtual int GetObjectSize() { return 0x39c; }   // 0x004524b0 (PS2 cWalkerSkeleton::GetObjectSize) -- return 0x39c
     // 0x004524c0 (PS2 InitialiseWalkingValues__15cWalkerSkeletonFP10cLegoRaceri 0x0034afd0)
     void InitialiseWalkingValues(struct cLegoRacer *racer, int flag);
     // 0x00452a80 (PS2 SteerWalkerSkeletonByAngle__15cWalkerSkeletonFf 0x0034b4e0)

@@ -48,7 +48,7 @@ struct cCar : cGeneralMobileFadable {
     // VIRTUAL since 02.12.2026: primary slot 20 (cObject declares 0..19, cGeneralMobile/Fadable add none).
     // Declared so that RequestKillMotion lands at slot 21, where cLegoNormalRacer::KillPlayerMotion
     // 0x00447b70 vcalls it (`call [eax+0x54]`). cLegoCar's same-signature members become the overrides.
-    virtual int GetObjectSize();              // 0x004c7c90 (PS2 cCar::GetObjectSize) -- return 0x1b8
+    virtual int GetObjectSize() { return 0x1b8; }              // 0x004c7c90 (PS2 cCar::GetObjectSize) -- return 0x1b8
     // 0x004c7cb0 (PS2 InitialiseObject__4cCarFv 0x00220CC0), primary vtable slot 4. NON-VIRTUAL named view
     // on purpose: cObject spells slot 4 as `InitialiseObject`, so this name does not collide and stays a direct call.
     void  InitialiseObject();

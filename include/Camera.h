@@ -128,15 +128,15 @@ struct cCamera : cObject, cMobilePhysics {
     // Quaternion&) at PS2 0x00208760 / 0xB8. The PC terminator `c2 08 00` = two pushed args, which is
     // exactly two references -- so the signature is confirmed by the binary, not just the map.
     void  StoreSubFrameState(const Vector &pos, const Quaternion &quat);
-    int   GetCameraMode();                     // 0x004ba110  (vtable +0x40)
+    int   GetCameraMode() { return 3; }                     // 0x004ba110  (vtable +0x40)
     // cCamera's OWN virtuals, slots 20..26 of the primary vtable 0x00536050 (read 2026-12-11: 0x004ba100,
     // 0x004ba120, 0x004ba130, 0x00403910, 0x004ba130, 0x004bac60, 0x004bab40). Every name is PS2-attested
     // (Camera.cpp); declaration order = slot order.
-    virtual int         GetObjectSize();               // slot 20 (+0x50) 0x004ba100
-    virtual int         GetTargetCameraMode();         // slot 21 (+0x54) 0x004ba120
-    virtual float       GetRequiredQuatInterpolant();  // slot 22 (+0x58) 0x004ba130 (ICF-folded with slot 24)
-    virtual Quaternion *GetRequiredQuat();             // slot 23 (+0x5c) PS2 0x00208b40 bare `return 0`; PC ICF stub 0x00403910
-    virtual float       GetTargetInterpolant();        // slot 24 (+0x60) 0x004ba130
+    virtual int         GetObjectSize() { return 0x350; }               // slot 20 (+0x50) 0x004ba100
+    virtual int         GetTargetCameraMode() { return m_target->GetCameraMode(); }         // slot 21 (+0x54) 0x004ba120
+    virtual float       GetRequiredQuatInterpolant() { return 0.0f; }  // slot 22 (+0x58) 0x004ba130 (ICF-folded with slot 24)
+    virtual Quaternion *GetRequiredQuat() { return 0; }             // slot 23 (+0x5c) PS2 0x00208b40 bare `return 0`; PC ICF stub 0x00403910
+    virtual float       GetTargetInterpolant() { return 0.0f; }        // slot 24 (+0x60) 0x004ba130
     virtual void        GetBackAndAboveParams(float &back, float &above);   // slot 25 (+0x64) 0x004bac60
     virtual void        GetPoleParams(float &pole, float &height);          // slot 26 (+0x68) 0x004bab40
     // 0x004baa90, 0xa6 bytes. Camera-mode handler for CASE 0 of the switch in cCamera::UpdatePhysics

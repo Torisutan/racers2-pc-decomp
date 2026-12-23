@@ -133,7 +133,7 @@ struct cCarAIObject : cLegoAIObject {
     cCarAIObject(sInitCObject &init);       // 0x00455ca0 [inferred from the PC base-ctor argument]
     // The real virtual destructor decrements RefCount; VC6 supplies the deleting destructor in slot 0.
     virtual ~cCarAIObject() { --RefCount; } // PS2 __dt__12cCarAIObjectFv; PC deleting body 0x00455d20
-    int GetObjectSize();   // 0x00455ce0 (PS2 cCarAIObject::GetObjectSize) -- return 0x32c
+    virtual int GetObjectSize() { return 0x32c; }   // 0x00455ce0 (PS2 cCarAIObject::GetObjectSize) -- return 0x32c
     virtual void InitialiseObject();   // 0x00455d60  InitialiseObject
     virtual void ResetObject();
     virtual void PinkMe();

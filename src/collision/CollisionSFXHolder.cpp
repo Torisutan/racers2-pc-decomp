@@ -16,12 +16,6 @@ cCollisionSFXManager::cCollisionSFXManager(sInitCObject *init)
 {
 }
 
-// cCollisionSFXManager::GetObjectSize()  (OG 0x0043ca00; PS2 cCollisionSFXManager::GetObjectSize) -- the object size.
-int cCollisionSFXManager::GetObjectSize()
-{
-    return 0xdc;
-}
-
 // cCollisionSFXManager::InitialiseObject()  (OG 0x0043ca10, 0x264 bytes; PS2 0x003696f0) -- load the impact sounds
 // Col01 to Col14.
 void cCollisionSFXManager::InitialiseObject()

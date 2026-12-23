@@ -139,7 +139,7 @@ struct cMenuManager : cObject {
     // vcall through the class shifts. The attested names are kept in the comments.
     virtual void InitialiseObject();                 // slot 4  = InitialiseObject 0x0041c430 (PS2 0x296710)
     virtual void ShutDownObject();                 // slot 7  = ShutDownObject   0x0041c4d0 (PS2 0x2967e0)
-    virtual int  GetObjectSize();            // slot 20 (0x0041c3f0; ret 0x2b4) — ICF-FOLDED with
+    virtual int  GetObjectSize() { return 0x2b4; }            // slot 20 (0x0041c3f0; ret 0x2b4) — ICF-FOLDED with
                                              //  cBonusAIObject's, which reaches it at ITS slot 21.
 
     // --- menu logic (src/menu/Menu.cpp; non-virtual) ---

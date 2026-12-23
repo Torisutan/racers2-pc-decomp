@@ -22,7 +22,7 @@ struct sInitThePits : sInitGeneralStatic {
 // fields, everything is reached by `(char *)this + off` casts.
 struct cThePits : cGeneralStatic {
     cThePits(sInitThePits *init);       // 0x00451b30 (inlined on PAL)
-    int   GetObjectSize();   // 0x00451b60 (PS2 cThePits::GetObjectSize) -- return 0xb4
+    virtual int   GetObjectSize() { return 0xb4; }   // 0x00451b60 (PS2 cThePits::GetObjectSize) -- return 0xb4
     void  InitialiseObject();           // 0x00451bb0  (slot 4) base init + set state flag bit 3 (@+8)
     void  ShutDownObject();             // 0x00451be0  (slot 7) tail-call the cGeneralStatic base teardown
     // 0x00451bf0 (PS2 cThePits::PreventCollisionImpulse 0x002d5d00). OVERRIDE of the cAtomPhysics slot-13

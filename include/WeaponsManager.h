@@ -119,7 +119,7 @@ struct cWeaponsManager : cObject {
     int          UpdateObject(float dt);                             // 0x0048ff80 (slot 6; PS2 0x2e1590) tick the 2 embedded renderers (slot 1), return 1; ignores dt
     void         ShutDownObject();                                   // 0x0048ff30 (slot 7) shut down child array + base + destroy weapons + 2 embedded sub-objs
     void         DestroyAllWeaponsForThisGame();                     // 0x00490570 [DONE base]
-    int          GetObjectSize();                                    // 0x0048fe60 (vtable 0x534150 slot 20) return 0x498
+    virtual int          GetObjectSize() { return 0x498; }                                    // 0x0048fe60 (vtable 0x534150 slot 20) return 0x498
     void         RegisterPickup(cWeaponPickup* pickup);               // 0x004900a0
     void         WeaponIsActive(cLegoWeapon* weapon, cLegoRacer* racer); // 0x00490170
     cLegoWeapon* DoesRacerHaveAWeapon(cLegoRacer* racer);             // 0x00490130

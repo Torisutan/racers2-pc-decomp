@@ -372,10 +372,6 @@ void cLegoRacer::StartSequenceInitiated()
     obj->StartSequenceInitiated();
 }
 
-// cLegoRacer::GetObjectSize()  (OG 0x004487a0, 0x6 bytes; PS2 0x0028c420, vtable slot 20) -- the cObject size of
-// a cLegoRacer. PC 0x1f4 == PS2 0x1f8 minus the 4-byte racer layout shift (same as cLegoBergRacer/cLegoMechRacer).
-int cLegoRacer::GetObjectSize() { return 0x1f4; }
-
 char *RacerSoundFiles[6] = {
     "Game Data\\sounds\\common\\Checkpt.vag",
     "Game Data\\sounds\\fanfare\\ff_flap.vag",

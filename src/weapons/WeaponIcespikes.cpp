@@ -16,12 +16,6 @@ sInitLegoWeapon DefaultLWIcespikesInit = sInitGeneralMobile(   // 0x005740a8
         10.0f, MatDiag(0.1f, 0.1f, 0.1f)),
     sFileName("game data\\arctic\\objects\\models\\bergs_icicle.md2"));
 
-// cWeaponIcespikes::GetObjectSize()  (OG 0x00485d20; PS2 cWeaponIcespikes::GetObjectSize) -- the object size.
-int cWeaponIcespikes::GetObjectSize()
-{
-    return 0x9f8;
-}
-
 // cWeaponIcespikes::GetTotalWeaponEffectTime()  (OG 0x00485d30; PS2 cWeaponIcespikes::GetTotalWeaponEffectTime)
 // -- constant 1.0f on-screen time (PS2 returns 0x3f800000; PC loads the pooled 1.0f constant).
 float cWeaponIcespikes::GetTotalWeaponEffectTime()

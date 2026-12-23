@@ -46,17 +46,6 @@ cMenuManager::~cMenuManager()
 }
 #pragma auto_inline(on)
 
-// cMenuManager::GetObjectSize()  (slot 20; OG 0x0041c3f0) -- the object's size.
-//
-// ⛔ THIS BODY IS AN ICF FOLD AND CANNOT NAME A CLASS BY ITSELF. cBonusAIObject is also 0x2b4 bytes, so
-// its `mov eax,0x2b4; ret` folded onto this one; its vtable 0x00531fd4 reaches it at SLOT 21 while
-// cMenuManager reaches it at SLOT 20. It is emitted here because this is the .obj it physically sits in
-// (0x0041c3f0 is inside Menu.cpp's contribution, between the ctor and the ??_G).
-int cMenuManager::GetObjectSize()
-{
-    return 0x2b4;
-}
-
 // cMenuManager::ShutDownObject()  (slot 7; OG 0x0041c4d0; PS2 ShutDownObject__12cMenuManagerFv @0x002967e0,
 // 0x5c) -- release the 14 owned text-string handles at handles[] (+0x230), highest index first, then run
 // the cObject base teardown.

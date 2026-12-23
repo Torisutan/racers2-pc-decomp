@@ -188,7 +188,7 @@ struct cBonusGameManager : cObject {
     virtual void InitialiseObject();             // slot 4  = InitialiseObject 0x00496860
     virtual int  UpdateObject(float dt);     // slot 6  = UpdateObject      0x00496e70 (state dispatcher)
     virtual void ShutDownObject();             // slot 7  = ShutDownObject    0x00496e10
-    virtual int  GetObjectSize();        // slot 20 (0x004954a0; ret 0x15c)
+    virtual int  GetObjectSize() { return 0x15c; }        // slot 20 (0x004954a0; ret 0x15c)
     virtual void Begin(int arg);         // slot 21 (0x00496f00) — base reset/start (takes a difficulty arg)
     virtual void Restart();              // slot 22 (0x00497090)
     virtual void QuitBonus(int keepPhase);  // slot 23 (0x004971d0, PS2 0x00314400) -- ATTESTED name.
@@ -207,7 +207,7 @@ struct cBonusGameManager : cObject {
     // holds 0x004954b0, the ICF-folded cBonusGameManager::BonusGameGravity() that the other FIVE vtables
     // (base + CC + LOM + Sandy + Adventurers) all point at -- exactly the five compilands LR2.MAP lists a
     // .mwcats_BonusGameGravity__17cBonusGameManagerFv COMDAT copy for. Anchored on slots 28 and 30.
-    virtual float BonusGameGravity();    // slot 29 (0x004954b0; cArcticBonusGame overrides at 0x00495830)
+    virtual float BonusGameGravity() { return cMobilePhysics::AccelDueToGravity; }    // slot 29 (0x004954b0; cArcticBonusGame overrides at 0x00495830)
     virtual void DropPickup();                      // slot 30 (0x004974f0)
     virtual int  StateActive(float dt);  // slot 31 (0x004973c0; subclasses override)
     // Slots 32/33/35 NAMED t308 FROM THE VTABLE at 0x00534574, anchored on two already-rowed slots

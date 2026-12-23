@@ -56,7 +56,7 @@ struct cWeaponNemesis : cLegoWeapon {
     // (0x004878b0). Note it HIDES cLegoWeapon::DeactivateWeapon, which the body calls through a base cast.
     void  UseWeapon();                 // 0x00487730 (PS2 0x002df170)
     void  DeactivateWeapon();          // 0x00487860
-    int   GetObjectSize();              // 0x00486c30 (PS2 cWeaponNemesis::GetObjectSize) -- return 0x45a8
+    virtual int   GetObjectSize() { return 0x45a8; }              // 0x00486c30 (PS2 cWeaponNemesis::GetObjectSize) -- return 0x45a8
     float GetTotalWeaponEffectTime();   // 0x00486c40 (PS2 cWeaponNemesis::GetTotalWeaponEffectTime) sum of 3 static float(s)
 
     // Own data (04.12.2026), from ShutDownObject's two unload loops and the four StopSound calls.

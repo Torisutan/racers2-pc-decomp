@@ -206,12 +206,6 @@ void cLegoCarBrick::ShutDownObject()
     cGeneralMobile::ShutDownObject();   // cGeneralMobile::ShutDownObject PC 0x004bcef0 / PS2 0x00303760
 }
 
-// cLegoCarBrick::GetObjectSize()  (OG 0x0043f910; PS2 cLegoCarBrick::GetObjectSize) -- the object size.
-int cLegoCarBrick::GetObjectSize()
-{
-    return 0x1c0;
-}
-
 // cLegoCarBrick::GetInitPosition() const  (OG 0x00440060, 7 bytes; PS2 0x00294080) -- return the stored
 // init-position pointer at +0x190 (where the brick flies to during assembly).
 const Vector *cLegoCarBrick::GetInitPosition() const

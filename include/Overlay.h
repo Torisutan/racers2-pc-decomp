@@ -288,7 +288,7 @@ struct cOverlayManager : cObject {
     void UnregisterLocalisationManager(cLocalisationStringsManager *m); // 0x004b3890
     void RegisterSpecialCharManager(cSpecialCharManager *m);           // 0x004b38b0
     void UnregisterSpecialCharManager(cSpecialCharManager *m);         // LR2.MAP, unused; return type [inferred]
-    virtual int  GetObjectSize();                                      // slot 20  0x004b3320 (ret 0x24950)
+    virtual int  GetObjectSize() { return 0x24950; }                                      // slot 20  0x004b3320 (ret 0x24950)
     // 0x004b3370 (vtable slot 6; PS2 UpdateObject__15cOverlayManagerFf 0x0022df00) -- tick every ACTIVE
     // entry in the 200-slot cTextString bank at +0x711c. The bank's stride IS sizeof(cTextString) = 0x254,
     // which is how the element type is known: GetStringHeight/GetStringBounds already reach a float at

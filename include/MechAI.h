@@ -29,7 +29,7 @@ struct cMechAIObject : cLegoAIObject {
     virtual void InitialiseObject();                // 0x00459950 InitialiseObject, folded with Berg
     virtual int UpdateObject(float dt);         // 0x00459ad0 UpdateObject
     virtual void ResetObject();             // 0x004599a0
-    virtual int GetObjectSize();            // 0x00459940
+    virtual int GetObjectSize() { return sizeof(cMechAIObject); }            // 0x00459940
     virtual void StartSequenceInitiated();  // 0x00459ab0
     virtual void PinkMe();                  // 0x0045ae60
     void ExaminePerception();               // 0x0045a740 (PS2 ExaminePerception__13cMechAIObjectFv)

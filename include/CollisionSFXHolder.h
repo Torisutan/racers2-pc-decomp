@@ -9,7 +9,7 @@ struct Vector;
 
 struct cCollisionSFXManager : cObject {
     cCollisionSFXManager(sInitCObject *init);    // 0x0043c9d0 (PS2 0x00369670)
-    int GetObjectSize();                         // 0x0043ca00
+    virtual int GetObjectSize() { return 0xdc; }                         // 0x0043ca00
     void InitialiseObject();                     // 0x0043ca10 (PS2 0x003696f0)
     void ShutDownObject();                       // 0x0043cc80
     void StartCollSFX(int id, Vector *at, float volume); // 0x0043ccc0

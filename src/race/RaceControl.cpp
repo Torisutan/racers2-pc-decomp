@@ -51,12 +51,6 @@ cRaceManager::~cRaceManager()
 {
 }
 
-// cRaceManager::GetObjectSize()  (OG 0x0040ba00; PS2 cRaceManager::GetObjectSize) -- the object size.
-int cRaceManager::GetObjectSize()
-{
-    return 0x7c;
-}
-
 // cRaceManager::ShutDownObject()  (OG 0x0040baf0, 0x2c bytes; PS2 0x2ab590) -- tear down the
 // sub-object @+0x6c (Cleanup() then the deleting-dtor with flag 1), null it, then chain to the
 // cObject base ShutDownObject.

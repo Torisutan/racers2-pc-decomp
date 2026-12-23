@@ -68,12 +68,6 @@ void cLegoWheel::MoveTheWheel(float length, float roadTorque)
     m_relQuat = direction;
 }
 
-// cLegoWheel::GetObjectSize()  (OG 0x0044b350; PS2 cLegoWheel::GetObjectSize) -- the object size.
-int cLegoWheel::GetObjectSize()
-{
-    return 0x2c8;
-}
-
 // cLegoWheel::InitialiseObject()  (OG 0x0044bdc0, 0x14 bytes; PS2 0x00353420) — run the base cWheel init,
 // then zero the wheel's own field @+0x2ac. Body-confirmed vs PS2 0x353420. Found via tools/worklist.py.
 void cLegoWheel::InitialiseObject()

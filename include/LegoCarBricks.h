@@ -96,7 +96,7 @@ struct cLegoCarBrick : cGeneralMobileFadable {
     // ShutDownObject below, which unhooks it through the same cLegoRacer::CanHaveShield chain.
     void  InitialiseObject();
     void  ShutDownObject();  // 0x0043f970 (slot 7)
-    int   GetObjectSize();   // 0x0043f910 (PS2 cLegoCarBrick::GetObjectSize) -- return 0x1c0
+    virtual int   GetObjectSize() { return 0x1c0; }   // 0x0043f910 (PS2 cLegoCarBrick::GetObjectSize) -- return 0x1c0
     // 0x004402b0 (PS2 CollisionEffectCallBack__13cLegoCarBrickFP14cCollisionInfo). Spawn this brick's
     // collision effect. NOTE `this` is the PHYSICS SUB-OBJECT here: the body reads its own contact party
     // as `*((cAtomPhysics **)this - 1)`, i.e. [ebx-4], which is the documented sub-object idiom.

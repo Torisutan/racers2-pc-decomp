@@ -218,7 +218,7 @@ struct cGameManager : cObject {
 
     cGameManager(sInitGameManager *init);                          // 0x00406fa0 (PS2 0x002b5a50)
 
-    int  GetObjectSize();                                          // 0x004071c0 (vtable slot 20) -- return 0x9be0 (PS2 0x9bc8)
+    virtual int  GetObjectSize() { return 0x9be0; }                                          // 0x004071c0 (vtable slot 20) -- return 0x9be0 (PS2 0x9bc8)
     void InitialiseObject();                                       // 0x00407250 (PS2 0x002b5ef0) [slot 4]
     void LoadWorld();                                              // 0x00408710 (PS2 0x2b8580)
     void CreateInGameManagers(float from, float to);               // 0x00408bf0 (PS2 0x002b8960); moves the loading bar between the two

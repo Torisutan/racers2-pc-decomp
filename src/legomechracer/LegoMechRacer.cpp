@@ -174,10 +174,6 @@ void cLegoMechRacer::SetIgnorePlayerInputs(int ignore)
     SetIgnoreControllerInputs(ignore);
 }
 
-// cLegoMechRacer::GetObjectSize()  (OG 0x00445f30, 0x6 bytes; PS2 0x003317b0, vtable slot 20) -- the cObject
-// size of a cLegoMechRacer. PC 0x228 == PS2 0x22c minus the 4-byte racer layout shift. LR2.MAP: multidef.
-int cLegoMechRacer::GetObjectSize() { return 0x228; }
-
 // cRenderObject::SetShadowable as this teardown uses it. Per-TU view with a unique name, matching the
 // established pattern for 0x004aa260 (cf. cBergRenderObj, cMiniFigShadowObj, cStomperRenderObj).
 #include "RenderObject.h"   // cRenderObject (SetShadowable 0x004aa260, PS2-attested)   // 0x004aa260

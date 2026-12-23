@@ -131,12 +131,6 @@ void cAnimMaster::ResetAnimations()
         m_runState = 0;
 }
 
-// cAnimMaster::GetObjectSize()  (OG 0x004c51f0; PS2 cAnimMaster::GetObjectSize) -- the object size.
-int cAnimMaster::GetObjectSize()
-{
-    return 0x1ac;
-}
-
 // The animation-list blob SetupAllAnimsInSkeleton reads (the skeleton file's contents, or the buffer handed
 // to the ctor): +0x18 the number of animations, +0x1c the byte offset of a table of 0x20-byte name records.
 // Both binaries read exactly these two fields (PS2 0x2d0d20 lw +0x18/+0x1c, PC 0x004c540a/0x004c5417) and

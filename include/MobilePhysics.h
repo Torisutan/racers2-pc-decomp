@@ -117,15 +117,16 @@ struct cAtomPhysics {
     // Entries (ICF stubs by `ret` form): 0 0x00403900 · 1 0x00403910 · 2 0x00403920 · 3 0x004a6460 ·
     // 4 0x00403930 · 5 0x00403940 · 6 0x00403950 · 7 0x00403960 · 8 0x004a63b0 · 9 0x004a63f0 ·
     // 10-12 0x00403910 · 13 0x00403900 · 14 0x00403930 · 15 0x004038e0 · 16 0x004038d0 · 17 0x004038f0 ·
-    // 18 0x00451600 · 19 0x004038d0. All declared-only (vtable entries are masked relocs). Layout is
+    // 18 0x00451600 · 19 0x004038d0. The one-line bodies are header inlines (LR2.MAP lists each in many files, Lego
+    // Bricks.cpp among them; its .obj is the first in the link, so the folded copies 0x004038d0..0x00403930 lie there). Layout is
     // unchanged: still exactly one vptr at +0x00. Callers that read slot 0 (`IsMobile(0)` on a body whose
     // static type is cAtomPhysics -- cObject::m_physics) now dispatch through a real member.
-    virtual int         IsMobile(int checkMobileFlag) const;   // slot  0  0x00403900 (static body: 0)
-    virtual int         GetPhysicsGroup();                     // slot  1
-    virtual int         CanBePutToSleep();                     // slot  2  0x00403920 (PS2 0x00209610, attested)
+    virtual int         IsMobile(int checkMobileFlag) const { return 0; }   // slot  0  0x00403900 (static body: 0)
+    virtual int         GetPhysicsGroup() { return 0; }        // slot  1
+    virtual int         CanBePutToSleep() { return 1; }        // slot  2  0x00403920 (PS2 0x00209610, attested)
     virtual void        GetSurfacePropsAtPos(sPhysicalSurfaceProps &out,
                                              const Vector &pos, float r);   // slot 3  0x004a6460
-    virtual void        CollisionEffectCallBack(struct cCollisionInfo *info);   // slot 4 (stub `ret 4`)
+    virtual void        CollisionEffectCallBack(struct cCollisionInfo *info) {}   // slot 4 (stub `ret 4`)
     // Slots 5-7 are HEADER INLINES (18.12.2026): LR2.MAP tags GetPosition/GetQuaternion/GetRotationMat
     // __C12cAtomPhysicsFv as 8-byte bodies first emitted in Camera.cpp (PS2 0x208b10/0x208b20/0x208cf0,
     // `addiu v0,a0,N`); the PC COMDATs 0x00403940/50/60 (`lea eax,[ecx+N]; ret`) sit ahead of Lego Bricks.cpp.
@@ -134,15 +135,15 @@ struct cAtomPhysics {
     virtual Quaternion *GetQuaternion() const { return (Quaternion *)&quat; }   // slot  7  0x00403960
     virtual void        SetPosition(const Vector &p);          // slot  8  0x004a63b0
     virtual void        SetOrientation(const Quaternion &q);   // slot  9  0x004a63f0
-    virtual int         GetpParentPhysics();                   // slot 10
-    virtual int         UpdatePhysics();                       // slot 11
-    virtual int         PreparePhysics();                      // slot 12
-    virtual int         PreventCollisionImpulse(struct cCollisionInfo *info);   // slot 13
-    virtual void        StoreSpecialContact(struct cCollisionInfo *info);       // slot 14
+    virtual int         GetpParentPhysics() { return 0; }      // slot 10
+    virtual int         UpdatePhysics() { return 0; }          // slot 11
+    virtual int         PreparePhysics() { return 0; }         // slot 12
+    virtual int         PreventCollisionImpulse(struct cCollisionInfo *info) { return 0; }   // slot 13
+    virtual void        StoreSpecialContact(struct cCollisionInfo *info) {}       // slot 14
     virtual void        CollisionCallBack(struct cCollisionInfo *info,
-                                          struct cPhysicsCollInfo &coll);       // slot 15
-    virtual void        StoreOldPQ();                          // slot 16
-    virtual int         GetOldPQ(Vector &pos, Quaternion &q) const;   // slot 17
+                                          struct cPhysicsCollInfo &coll) {}     // slot 15
+    virtual void        StoreOldPQ() {}                        // slot 16
+    virtual int         GetOldPQ(Vector &pos, Quaternion &q) const { return 0; }   // slot 17
     // slot 18: 0x00451600 is the ??_GcAtomPhysics COMDAT (the vtable entry), with this body inlined into it.
     // INLINE `{}` (04.12.2026): retail never calls an out-of-line ~cAtomPhysics -- ??_G 0x00451600, the
     // gLegoCollisionEffects atexit teardown 0x00451630 and ~cGeneralStatic 0x004a3db0 all inline the bare
@@ -188,7 +189,7 @@ struct cAtomPhysics {
         quat.Normalise();
         mat = quat;
     }
-    virtual void        ZeroKineticEnergy();                   // slot 19
+    virtual void        ZeroKineticEnergy() {}                 // slot 19
     // Static data member @0x005790d0, NAME ATTESTED (PS2 PhysicsDeltaTime__12cAtomPhysics). It is a
     // FLOAT: cLegoRacer::UpdateShield subtracts it from the shield timer. src/object/AppMainLoop.cpp
     // used to declare the same object as `extern unsigned int g_physicsDeltaTime`, which both invented
@@ -266,8 +267,13 @@ struct cMobilePhysics : cAtomPhysics {
     // Unnamed slots are ICF-folded stubs, identified by their `ret` form (their status.json names are
     // fold-winners and meaningless): 0x004038e0 `ret 8` · 0x00403900 `xor eax,eax; ret 4` ·
     // 0x00403910 `xor eax,eax; ret` · 0x00403920 `mov eax,1; ret` · 0x00403930 `ret 4`.
-    virtual int         IsMobile(int checkMobileFlag) const;   // slot  0  0x0042f210
-    virtual int         GetPhysicsGroup();                     // slot  1  0x0042f230
+    virtual int         IsMobile(int checkMobileFlag) const // slot  0  0x0042f210
+    {
+        if (checkMobileFlag == 0)
+            return 1;
+        return ~flags & 1;
+    }
+    virtual int         GetPhysicsGroup() { return m_physGroup; }                     // slot  1  0x0042f230
     // slots 2 CanBePutToSleep / 3 GetSurfacePropsAtPos / 4 CollisionEffectCallBack: inherited from cAtomPhysics (PS2 cMobilePhysics::__vt 0x0039aae0 holds the cAtomPhysics entries 0x209610/0x214830/0x209620).
     // Slots 5/7 are HEADER INLINES (16.12.2026): LR2.MAP tags GetPosition__14cMobilePhysicsCFv and
     // GetQuaternion__14cMobilePhysicsCFv `(func,multidef)`, first emitted in Camera.cpp (the PC COMDATs
@@ -280,22 +286,50 @@ struct cMobilePhysics : cAtomPhysics {
             return (Vector *)&pos;
         return GetAttachedPos();
     }
-    virtual Matrix     *GetRotationMat() const;                // slot  6  0x0042f2d0
+    virtual Matrix     *GetRotationMat() const             // slot  6  0x0042f2d0
+    {
+        if (m_parentPhysics == 0)
+            return (Matrix *)&mat;
+        return GetAttachedMat();
+    }
     virtual Quaternion *GetQuaternion() const                  // slot  7  0x0042f2f0
     {
         if (m_parentPhysics == 0)
             return (Quaternion *)&quat;
         return GetAttachedQ();
     }
-    virtual void        SetPosition(const Vector &p);          // slot  8  0x0042f310
-    virtual void        SetOrientation(const Quaternion &q);   // slot  9  0x0042f350
-    virtual int         GetpParentPhysics();                   // slot 10  0x00496120
+    virtual void        SetPosition(const Vector &p)       // slot  8  0x0042f310
+    {
+        if (m_parentPhysics == 0)
+            pos = p;
+        else
+            SetAttachedPos(p);
+    }
+    virtual void        SetOrientation(const Quaternion &q) // slot  9  0x0042f350
+    {
+        if (m_parentPhysics == 0) {
+            quat = q;
+            mat = quat;
+        } else {
+            SetAttachedQ(q);
+        }
+    }
+    virtual int         GetpParentPhysics() { return (int)m_parentPhysics; }                   // slot 10  0x00496120
     // slots 11 UpdatePhysics / 12 PreparePhysics / 13 PreventCollisionImpulse / 14 StoreSpecialContact /
     // 15 CollisionCallBack: inherited from cAtomPhysics (PS2 0x0039aae0 = cAtomPhysics entries 0x209720/0x209630/
     // 0x209640/0x209650/0x209660). Slots 11/12 are ALSO declared on cObject (primary slots 8/9): that, not who
     // introduces them here, is what makes cGeneralMobile's overrides take the primary `this` + `@88@` thunks.
-    virtual void        StoreOldPQ();                          // slot 16  0x0042f190
-    virtual int         GetOldPQ(Vector &pos, Quaternion &q) const;  // slot 17  0x0042f1d0
+    virtual void        StoreOldPQ()                       // slot 16  0x0042f190
+    {
+        m_oldPos  = *GetPosition();
+        m_oldQuat = *GetQuaternion();
+    }
+    virtual int         GetOldPQ(Vector &pos, Quaternion &q) const // slot 17  0x0042f1d0
+    {
+        pos = m_oldPos;
+        q   = m_oldQuat;
+        return 1;
+    }
     // SLOT 18 -- and the inline `{}` is load-bearing: retail inlines this to the single guarded vptr store
     // in ~cGeneralMobile / ~cCamera / ~cTerrain2. Making it declared-only breaks all three (56% -> 87.5%).
     virtual ~cMobilePhysics() {}                            // slot 18  0x00451600  ATTESTED __dt__14cMobilePhysicsFv
@@ -310,7 +344,14 @@ struct cMobilePhysics : cAtomPhysics {
     // overrides of this secondary-only virtual, so MSVC compiles them with `this` = the +0x58 subobject --
     // the bodies that "regressed" were written against the PRIMARY `this`. Rewritten against members, the
     // derived bodies emit the retail displacements (e.g. cLegoCar's wheels +0x1c0 -> [ecx+0x168]).
-    virtual void        ZeroKineticEnergy();                   // slot 19  0x0042f240 (Camera.cpp)
+    virtual void        ZeroKineticEnergy()                // slot 19  0x0042f240 (Camera.cpp)
+    {
+        Vector z(0.0f, 0.0f, 0.0f);
+        m_angVel      = z;   // +0xcc
+        m_vel         = z;   // +0xc0
+        m_angMomentum = z;   // +0xb4
+        m_linMomentum = z;   // +0xa8
+    }
     // =============================== end of vtable ===============================
     // 0x004a64c0 -- ATTESTED `UpdateVelAndw__14cMobilePhysicsFv (func,global) found in Rigid
     // Physics.cpp`. Recompute the derived velocity/angular-velocity after the raw vectors at

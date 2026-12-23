@@ -71,7 +71,7 @@ struct cStartLightsManager : cObject {
     void LoadStartSounds();              // 0x0040f7e0 (PS2 0x2b4290) -- declared-only
     // The PAL map names sInitStartLightsManager for this constructor. The current declaration uses its base.
     cStartLightsManager(sInitCObject *init);   // 0x0040f320
-    int GetObjectSize();   // 0x0040f390 (PS2 cStartLightsManager::GetObjectSize) -- return 0xb8
+    virtual int GetObjectSize() { return 0xb8; }   // 0x0040f390 (PS2 cStartLightsManager::GetObjectSize) -- return 0xb8
     void ShutDownObject();                  // 0x0040f790 (vtable slot 7)
     void RemoveStartSounds();               // 0x0040fb70 — stop the two start sounds @+0xa4/+0xa0
     virtual int UpdateObject(float dt);       // 0x0040fdd0 (PAL 0x002b4980)

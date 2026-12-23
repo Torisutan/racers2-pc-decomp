@@ -1066,12 +1066,6 @@ float cLegoCar::GetSurfaceGrip()
     return g;
 }
 
-// cLegoCar::GetObjectSize()  (OG 0x00440950; PS2 cLegoCar::GetObjectSize) -- the object size.
-int cLegoCar::GetObjectSize()
-{
-    return 0x2d0;
-}
-
 // cCarShellManager::FatalIfInitialised() const  (OG 0x004451e0, 0x26 bytes; PS2 0x00287b30)
 // Assert the shell manager has been shut down: if ANY of the four owned pointers is still live, abort
 // with Fatal(). Field order is the OG's test order (+0x4, +0x0, +0x14, +0xc) = PS2 [1],[0],[5],[3].

@@ -71,15 +71,6 @@ void cBonusGameManager::InitialiseObject()
     statePhase = 8;
 }
 
-// cBonusGameManager::GetObjectSize()  (OG FUN_004954a0, 6B: mov eax,0x15c; ret) -- vtable slot 20; the shared
-// query size for every bonus game. All five per-world subclasses inherit this base slot (no override), so a
-// single non-inlined leaf serves all. PS2 twin @0x312980 (`li v0,0x15c; jr ra`). This PC address is ICF-folded
-// with another class returning 0x15c (sibling vtable @0x00530ea4).
-int cBonusGameManager::GetObjectSize()
-{
-    return 0x15c;
-}
-
 // cBonusGameManager::NotifyBonusHasBeenAwarded()  (OG FUN_00497280, 0x1f) -- flag the award: enter state phase
 // 6 (award/post-award), reset the state timer, then refresh the HUD's car-upgrade icons via the global cHUD
 // singleton (tail-call cHUDManager::NotifyBonusHasBeenAwarded, 0x00433130 -- RE-ATTRIBUTED 2026-08-01
@@ -1054,27 +1045,6 @@ int cBonusGameManager::GetNumberOfRacers(int mode)
 {
     int racers[5] = { 8, 8, 8, 8, 8 };
     return racers[mode];
-}
-
-// ---------------------------------------------------------------------------------------------------
-// cBonusGameManager::BonusGameGravity()  (OG 0x004954b0, 7 bytes; PS2 BonusGameGravity__17cBonusGameManagerFv
-// @0x00284d60, 0x8) -- vtable slot 29. The default bonus-game gravity: just the global magnitude.
-//
-// ⭐⭐ **THIS IS AN ICF-FOLDED COMDAT BODY, AND FIVE VTABLES PROVE IT.** references_to 0x004954b0 returns
-// 0x005343a8 / 0x005345e8 / 0x00534684 / 0x00534720 / 0x005347f4 -- the base plus CarCraze, LOM, Sandy and
-// Adventurers, every subclass EXCEPT cArcticBonusGame, which overrides at 0x00495830. That is exactly the
-// five compilands LR2.MAP lists a `.mwcats_BonusGameGravity__17cBonusGameManagerFv` COMDAT copy for.
-//
-// ⚠⚠ **THE `found in <compiland>` LIST IS NOT A CLASS'S FULL METHOD SET.** This method's `(func,multidef)`
-// entry is homed to `Lego Car.cpp`, so enumerating `found in Bonus Games Common.cpp` never showed it --
-// which is how t315 could call that compiland complete while this base virtual sat unrowed. The COMDAT
-// copies are only visible on the `.mwcats_` lines. Same neighbourhood precedent as GetObjectSize
-// 0x004954a0, which is likewise a multidef homed here.
-//
-// The global is the same 0x005790cc that ArcticBonusGame.cpp's Begin/Restart already store into f15c.
-float cBonusGameManager::BonusGameGravity()
-{
-    return cMobilePhysics::AccelDueToGravity;
 }
 
 void cBonusGameManager::InitCarriedHUDItems()

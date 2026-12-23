@@ -58,9 +58,6 @@ cAISupervisor::cAISupervisor(sInitAISupervisor &init)
 {
 }
 
-// cAISupervisor::GetObjectSize()  (OG 0x004b6050; PS2 cAISupervisor::GetObjectSize) -- the object size.
-int cAISupervisor::GetObjectSize() { return 0x90c; }
-
 // cRegisterAISupervisor::MakeGameObj(int, void*)  (OG 0x004b6c80, 0x25 bytes) — allocate a cAISupervisor (0x90c
 // = its GetObjectSize) and construct from init data; null on alloc fail. Correlated to PS2 by unique size 0x90c.
 void *cRegisterAISupervisor::MakeGameObj(int version, void *initData)
@@ -81,9 +78,6 @@ void *cRegisterKillSphereSupervisor::MakeGameObj(int version, void *initData)
         return new (obj) cKillSphereSupervisor(*(sInitCObject *)initData);
     return 0;
 }
-
-// cAIQuad::GetObjectSize()  (OG 0x004b5850; PS2 cAIQuad::GetObjectSize) -- the object size.
-int cAIQuad::GetObjectSize() { return 0xc0; }
 
 // cAIQuad::ShutDownObject()  (OG 0x004b59f0, 0x57 bytes; PS2 0x002c3540, vtable slot 7) — when running in the
 // editor (GetApp()->IsEditor(), slot 5) AND this quad owns a render object (@+0x48), tear that render object
@@ -371,12 +365,6 @@ void cAISupervisor::ChangeRegisteredObject(cGeneralMobile *from, cGeneralMobile 
         obj->m_numTargets = 0;
     }
 }
-
-// cAISection::GetObjectSize()  (OG 0x004b56d0; PS2 cAISection::GetObjectSize) -- the object size.
-int cAISection::GetObjectSize() { return 0x1c8; }
-
-// cKillBox::GetObjectSize()  (OG 0x004b6f30; PS2 cKillBox::GetObjectSize) -- the object size.
-int cKillBox::GetObjectSize() { return 0x84; }
 
 // cKillBox::PointInBox(const Vector&)  (OG 0x004b53a0, 0xb6 bytes) -- the per-box AABB test that
 // cKillSphereSupervisor::TestPosition delegates to. The PS2 build INLINES this into

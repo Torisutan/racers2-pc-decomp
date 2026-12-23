@@ -98,7 +98,7 @@ struct cWeaponCorkScrew : cLegoWeapon {
 
     cWeaponCorkScrew(sInitLegoWeapon *init);   // 0x00483a50 (PS2 0x0031b1f0)
     virtual ~cWeaponCorkScrew();       // 0x00483b00 (+ ??_G 0x00483ae0 + adjustor thunk 0x00485a00)
-    int   GetObjectSize();             // 0x00483ac0 (PS2 cWeaponCorkScrew::GetObjectSize) -- return 0x5bc
+    virtual int   GetObjectSize() { return 0x5bc; }             // 0x00483ac0 (PS2 cWeaponCorkScrew::GetObjectSize) -- return 0x5bc
     // 0x00485980 (PS2 CollisionCallBack__16cWeaponCorkScrewFP14cCollisionInfoR16cPhysicsCollInfo
     // 0x0031dbf0, 12 bytes). OVERRIDE of cMobilePhysics slot 15 (secondary-only virtual, 30.11.2026):
     // `this` = the +0x58 subobject. Overriding adds no slot -- the slot belongs to cMobilePhysics.

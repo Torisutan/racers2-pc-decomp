@@ -36,7 +36,7 @@ struct sInitDirectionalObj : sInitPositionalObj {     // [inferred]
 struct cPositionalObj : cObject {
     Vector m_position;     // +0x58
     cPositionalObj(sInitPositionalObj *init) : cObject(9, init, 0), m_position(init->position) {}
-    virtual int GetObjectSize();   // 0x0040ed40 (PS2 cPositionalObj::GetObjectSize) -- return 0x64
+    virtual int GetObjectSize() { return 0x64; }   // 0x0040ed40 (PS2 cPositionalObj::GetObjectSize) -- return 0x64
 };
 
 // cDirectionalObj — a directional cObject in foyer.cpp (derives from the positional base). Its
@@ -49,7 +49,7 @@ struct cDirectionalObj : cPositionalObj {
     // passes the same +0x64 of its marker to SetOrientation__12cScriptActorFRC10Quaternion.
     Quaternion m_orientation;   // +0x64..+0x73
     cDirectionalObj(sInitDirectionalObj *init) : cPositionalObj(init), m_orientation(init->orientation) {}
-    virtual int GetObjectSize();   // 0x0040ed50 (PS2 cDirectionalObj::GetObjectSize) -- return 0x74
+    virtual int GetObjectSize() { return 0x74; }   // 0x0040ed50 (PS2 cDirectionalObj::GetObjectSize) -- return 0x74
 };
 
 // cFoyerHotSpot — a foyer hotspot trigger (owner TU src/foyer/Hotspots.cpp: position +0x58, squared

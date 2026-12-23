@@ -48,7 +48,7 @@ struct cWeaponStealth : cLegoWeapon {
 
     cWeaponStealth(sInitLegoWeapon *init);   // 0x0048db50 (PS2 __ct__14cWeaponStealthFP15sInitLegoWeapon)
     virtual ~cWeaponStealth();   // 0x0048dbd0 (+ ??_G 0x0048dbb0 + adjustor thunk 0x0048e460)
-    int   GetObjectSize();              // 0x0048db80 (PS2 cWeaponStealth::GetObjectSize) -- return 0x1b0
+    virtual int   GetObjectSize() { return 0x1b0; }              // 0x0048db80 (PS2 cWeaponStealth::GetObjectSize) -- return 0x1b0
     float GetTotalWeaponEffectTime();   // 0x0048db90 (PS2 cWeaponStealth::GetTotalWeaponEffectTime) sum of 3 static float(s)
     void  ShutDownObject();             // 0x0048dfe0, 0x34 (slot 7) base teardown + stop the 2 stealth sounds (@+0x1ac/+0x1a8)
     // 0x0048e020, 0xd bytes. ORACLE-ATTESTED: cWeaponStealth::ActivateWeapon(cLegoRacer*) (PS2 0x00354e90,

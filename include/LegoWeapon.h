@@ -117,8 +117,8 @@ struct cLegoWeapon : cGeneralMobile {
     // (+0x68 is the float pi, not a code pointer -- so slot 25 is the LAST entry of this table.)
     // Names: PAL __vt__11cLegoWeapon 0x0039e090 ends GetObjectSize, GetTotalWeaponEffectTime, ActivateWeapon,
     // UseWeapon, DeactivateWeapon, GetWeaponTarget -- PC slots 20..25 in the same order (07.12.2026).
-    virtual int   GetObjectSize();                    // slot 20 (+0x50) 0x00481400
-    virtual float GetTotalWeaponEffectTime();         // slot 21 (+0x54) 0x004ba130 (ICF-folded constant return)
+    virtual int   GetObjectSize() { return 0x194; }                    // slot 20 (+0x50) 0x00481400
+    virtual float GetTotalWeaponEffectTime() { return 0.0f; }         // slot 21 (+0x54) 0x004ba130 (ICF-folded constant return)
     virtual void  ActivateWeapon(cLegoRacer *racer);  // slot 22 (+0x58) 0x004814b0
     virtual void  UseWeapon();                        // slot 23 (+0x5c) 0x00479030 (ICF-folded bare ret)
     virtual void  DeactivateWeapon();                 // slot 24 (+0x60) 0x00481500  idle the weapon + sleep collision
@@ -133,7 +133,7 @@ struct cLegoWeapon : cGeneralMobile {
     // arity matches the mangling; the same stub family is catalogued at include/Object.h:90-91, and the
     // PS2 twin LR2.MAP:17451 @0x002e0760 is 8 bytes = the same "no target" answer), and the caller
     // consumes EAX as a flag with `85 c0` test eax,eax @0x00432b29.
-    virtual int GetWeaponTarget(cLegoRacer *&racer);   // slot 25 (PRIMARY vtable 0x005334ec +0x64)
+    virtual int GetWeaponTarget(cLegoRacer *&racer) { return 0; }   // slot 25 (PRIMARY vtable 0x005334ec +0x64)
 };
 
 #endif // LR2_LEGOWEAPON_H

@@ -12,12 +12,6 @@
 #include "Wheel.h"
 
 
-// cCar::GetObjectSize()  (OG 0x004c7c90; PS2 cCar::GetObjectSize) -- the object size.
-int cCar::GetObjectSize()
-{
-    return 0x1b8;
-}
-
 // cCar::GetEngineTorque(float, float)  (OG 0x004c7fd0, 0x3e bytes; PS2 0x2210e0, 60B)
 //     f * (engine coeff(+0x18c) / max(fabs(revs), 12.0f))
 // The engine coefficient at +0x18c is the sibling of steer(+0x190) and brake(+0x194) used just below.

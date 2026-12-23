@@ -153,7 +153,7 @@ struct sInitLegoRacer : sInitCObject {
 struct cLegoRacer : cObject {
     // PC vtable 0x005318b0; cObject supplies slots 0..19. These declarations recover the named racer
     // slots directly from the reviewed hierarchy and race call-site evidence.
-    virtual int GetObjectSize();
+    virtual int GetObjectSize() { return 0x1f4; }
     virtual Vector *GetPosition();
     virtual Quaternion *GetOrientation();
     virtual void SetPosition(const Vector &pos, int update) = 0;

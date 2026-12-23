@@ -223,21 +223,6 @@ void cFoyerManager::Begin()
     gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, fadeTime);
 }
 
-// cPositionalObj::GetObjectSize()  (OG 0x0040ed40; PS2 cPositionalObj::GetObjectSize) -- the object size.
-int cPositionalObj::GetObjectSize()
-{
-    return 0x64;
-}
-
-// cDirectionalObj::GetObjectSize()  (OG 0x0040ed50; PS2 cDirectionalObj::GetObjectSize) -- object size 0x74.
-// ICF/COMDAT-folded body: cRaceStartPos (Race Start.cpp) emits the identical `mov eax,0x74;ret` and folds
-// onto this PC address; the linker kept THIS (foyer.cpp) copy -- the fold body sits directly below
-// cPositionalObj::GetObjectSize at 0x0040ed40 in the foyer.cpp cluster. cRaceStartPos recorded as alias.
-int cDirectionalObj::GetObjectSize()
-{
-    return 0x74;
-}
-
 // EndFoyer callees: the cGameManager singleton (@0x5543f8; StopMusic + DestroyFoyer), the HUD manager singleton
 // (@0x554480; ClearAllHUDs), and a global sub-object (@0x549e80) whose vtable slot 0 is pinged with 0.
 #include "GameControl.h"   // cGameManager + gTheGameManager @0x005543f8 (object, not pointer)

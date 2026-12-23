@@ -34,9 +34,6 @@ cTextBoxManager::cTextBoxManager(sInitTextBoxManager *init)
     m_boxes[0] = 0;
 }
 
-// cTextBoxManager::GetObjectSize()  (OG 0x00438e80, 6B) — sizeof cTextBoxManager (vtable slot). PS2 twin @0x340ce0.
-int cTextBoxManager::GetObjectSize() { return 0x5c; }
-
 // cTextBox::cTextBox(sInitTextBox *)  (OG 0x00437970, 0x75 bytes; PS2 0x0033eb70) -- a closed box with no
 // speaker, no jibber and no overlays.
 cTextBox::cTextBox(sInitCObject *init)
@@ -49,9 +46,6 @@ cTextBox::cTextBox(sInitCObject *init)
     for (i = 0; i < 11; i++)
         m_overlays[i] = 0;
 }
-
-// cTextBox::GetObjectSize()  (OG 0x004379f0, 6B) — sizeof cTextBox (vtable slot). PS2 twin @0x340d00.
-int cTextBox::GetObjectSize() { return 0x18e0; }
 
 static const float LineHoldTime = 0.6f;      // 0x00530a08  [inferred]
 

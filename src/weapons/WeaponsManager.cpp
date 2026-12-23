@@ -99,12 +99,6 @@ void cWeaponPickupBandRenderer::RenderDirectly(void *ctx)
     gpRenderer->ProcessAndRenderGeometry(*m_band.m_renderGroup);
 }
 
-// cWeaponsManager::GetObjectSize()  (OG 0x0048fe60, vtable slot 20; PS2 cWeaponsManager::GetObjectSize) -- size.
-int cWeaponsManager::GetObjectSize()
-{
-    return 0x498;
-}
-
 // cWeaponsManager::UpdateObject(float)  (OG 0x0048ff80, 0x2a bytes; PS2 UpdateObject__15cWeaponsManagerFf
 // 0x002e1590, vtable slot 6) — tick the two EMBEDDED renderer sub-objects @+0x220 and @+0x2f8 via their own
 // vtable slot 1, then return 1. The dt argument is ignored (matches the OG: no forward). PS2 calls the subs'

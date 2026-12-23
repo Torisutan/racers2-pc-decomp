@@ -63,12 +63,6 @@ void cLegoBrickObject::Render()
     }
 }
 
-// cLegoBrickObject::GetObjectSize()  (OG 0x00403970; PS2 cLegoBrickObject::GetObjectSize) -- the object size.
-int cLegoBrickObject::GetObjectSize()
-{
-    return 0x104;
-}
-
 // cLegoBrickObject::Activate()  (OG 0x00403d10, 0x3d; PS2 0xb0) -- the exact complement of
 // cLegoBrickObject::Deactivate (0x00403d50, banked byte-identical in src/brick/BrickBuilder.cpp): clear the
 // placement counter @+0xdc, SET flag bits 4|5 @+0xb4, then clear the two hide/sleep bits (3 and 2) @+8.

@@ -52,12 +52,6 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 
 int cCarAIObject::RefCount; // 0x0056f818; PS2 LR2.MAP names cCarAIObject::RefCount
 
-// cCarAIObject::GetObjectSize()  (OG 0x00455ce0; PS2 cCarAIObject::GetObjectSize) -- the object size.
-int cCarAIObject::GetObjectSize()
-{
-    return 0x32c;
-}
-
 // cRegisterCarAIObject::MakeGameObj(int, void*)  (OG 0x00455c70, 0x25 bytes) — allocate a cCarAIObject (0x32c
 // = its GetObjectSize) and construct from init data; null on alloc fail. Correlated to PS2 by unique size 0x32c.
 void *cRegisterCarAIObject::MakeGameObj(int version, void *initData)

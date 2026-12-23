@@ -32,12 +32,6 @@ cLegoStomperMech::cLegoStomperMech(sInitLegoStomperMech &init)
     m_cycleEnd = 0;
 }
 
-// cLegoStomperMech::GetObjectSize()  (OG 0x00491aa0; PS2 cLegoStomperMech::GetObjectSize) -- the object size.
-int cLegoStomperMech::GetObjectSize()
-{
-    return 0x31c;
-}
-
 // cLegoStomperMech::InitialiseObject()  (OG 0x00491ab0, 0x1691; PS2 0x002f7fa0, vtable slot 4) -- on the first call,
 // tell the kind of walker from the start of the object's name and load its footstep sounds and step table. Then the
 // skeleton set-up and, on the first call, the small shadow. The descriptor names are the PS2 statics.

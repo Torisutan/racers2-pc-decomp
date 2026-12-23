@@ -1128,18 +1128,6 @@ void cBrickManager::CreateEscapeList()
     escapeReady = 1;
 }
 
-// ===========================================================================
-// ROW 0x00467da0  size 0x6  state DONE
-//   ps2_name : cBrickManager::GetObjectSize()  [PS2 0x2c0e90]
-//   golden   : src/brick/goldens/cBrickManager.GetObjectSize.match
-// ===========================================================================
-// [VERBATIM] -- corpus frag 276 abs_off 955861 (dup 277 / 958033), comment + one-line body together.
-// Cross-checked against the golden bytes b8 50050000 c3 = `mov eax,0x550; ret`. 0x550 is
-// sizeof(cBrickManager) per the header layout (grid @+0x54c + 4).
-// cBrickManager::GetObjectSize()  (OG 0x00467da0, 6B) -- sizeof cBrickManager (vtable slot). PS2 twin
-// cBrickManager::GetObjectSize @0x2c0e90. `mov eax,imm; ret` is opt/backend-invariant.
-int cBrickManager::GetObjectSize() { return 0x550; }
-
 // OG scalar deleting destructor 0x00467db0; PAL 0x0026ef30.
 // A real virtual destructor generates ??_G, including the conditional delete.
 cBrickManager::~cBrickManager() {}

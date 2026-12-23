@@ -86,7 +86,7 @@ struct cWheel : cGeneralMobileFadable, cPassiveForceObject {
     virtual int UpdatePhysics();     // secondary slot 11 -> @88@ thunk 0x004cd780
     virtual int PreparePhysics();    // secondary slot 12 -> @88@ thunk 0x004cd790
     cWheel(sInitWheel &init);   // 0x004cc820 -- DEFINED in the .cpp to emit the vtable (see there)
-    int GetObjectSize();   // 0x004cc930 (PS2 cWheel::GetObjectSize) -- return 0x294
+    virtual int GetObjectSize() { return 0x294; }   // 0x004cc930 (PS2 cWheel::GetObjectSize) -- return 0x294
     void InitialiseObject();    // 0x004cc940 (the base init cLegoWheel::InitialiseObject calls)
     // 0x004cca60 (PS2 PreventCollisionImpulse__6cWheelFP14cCollisionInfo). Slot 13 of the SECONDARY
     // vtable 0x00536814 -- an override of the cMobilePhysics virtual (`this` = +0x58 subobject).

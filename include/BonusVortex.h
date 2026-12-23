@@ -95,7 +95,7 @@ struct cBonusVortex : cGeneralStatic {
     // cAtomPhysics slot-13 virtual (full cAtomPhysics vtable modelled 30.11.2026), so `this` is the +0x58
     // subobject. Overriding an inherited slot adds none -- the _chk_ size guards below still hold.
     int  PreventCollisionImpulse(struct cCollisionInfo *info); // 0x00439b10
-    virtual int  GetObjectSize();            // slot 20 (0x00439670; ret 0x3170)
+    virtual int  GetObjectSize() { return 0x3170; }            // slot 20 (0x00439670; ret 0x3170)
 };
 
 // Build-time guard for the layout note above: the base subobject must end exactly at +0xb4 so m_bonusId

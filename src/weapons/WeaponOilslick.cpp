@@ -36,12 +36,6 @@ void cWeaponOilslick::DeactivateWeapon()
     }
 }
 
-// cWeaponOilslick::GetObjectSize()  (OG 0x004889e0; PS2 cWeaponOilslick::GetObjectSize) -- the object size.
-int cWeaponOilslick::GetObjectSize()
-{
-    return 0x220;
-}
-
 // cWeaponOilslick::ShutDownObject()  (OG 0x00485f90, **0x1e bytes** -- was recorded as 0x18; PS2 0x00361330,
 // vtable slot 7) — run the cLegoWeapon base teardown, then unload the oilslick's texture (@+0x194).
 //

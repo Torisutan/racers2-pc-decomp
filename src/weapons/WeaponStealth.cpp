@@ -64,12 +64,6 @@ cWeaponStealth::~cWeaponStealth()
 }
 #pragma auto_inline(on)
 
-// cWeaponStealth::GetObjectSize()  (OG 0x0048db80; PS2 cWeaponStealth::GetObjectSize) -- the object size.
-int cWeaponStealth::GetObjectSize()
-{
-    return 0x1b0;
-}
-
 // cWeaponStealth::GetTotalWeaponEffectTime()  (OG 0x0048db90; PS2 cWeaponStealth::GetTotalWeaponEffectTime) -- sum of the effect-time
 // components (3 static floats). Operand order from the PS2 twin (computes FadeDown+Stealth, then +FadeUp);
 // VC6 loads a `+` chain right to left, matching the OG FadeUp(0x533d60), Stealth(0x533d5c), FadeDown(0x533d58).

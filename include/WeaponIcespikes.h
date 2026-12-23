@@ -64,7 +64,7 @@ struct cWeaponIcespikes : cLegoWeapon {
     virtual int UpdatePhysics();     // secondary slot 11 -> @88@ thunk 0x00486a80
     // Defined in the .cpp purely to force vtable emission -- a converted BASE alone emits nothing.
     cWeaponIcespikes(struct sInitLegoWeapon *init);
-    int   GetObjectSize();             // 0x00485d20 (PS2 cWeaponIcespikes::GetObjectSize) -- return 0x9f8
+    virtual int   GetObjectSize() { return 0x9f8; }             // 0x00485d20 (PS2 cWeaponIcespikes::GetObjectSize) -- return 0x9f8
     float GetTotalWeaponEffectTime();  // 0x00485d30 (PS2 cWeaponIcespikes::GetTotalWeaponEffectTime) -- return 1.0f
     void  InitialiseObject();                  // 0x00485d40 (PS2 0x00362f40) slot 4
     void  ActivateWeapon(cLegoRacer *racer);   // 0x00488b00 (PS2 0x003632c0)

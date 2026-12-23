@@ -94,7 +94,7 @@ struct cWeaponBloodhound : cLegoWeapon {
     int   GetWeaponTarget(cLegoRacer *&racer);    // 0x004834c0 (PS2 0x003245f0, slot 25)
     int   AttackTarget();                         // 0x00483030 (PS2 0x3240a0)
     void  FlyTowardsPoint(struct Vector &to, int mode);   // 0x00483110 (PS2 0x003241b0)
-    int   GetObjectSize();              // 0x004819d0 (PS2 cWeaponBloodhound::GetObjectSize) -- return 0x4f0
+    virtual int   GetObjectSize() { return 0x4f0; }              // 0x004819d0 (PS2 cWeaponBloodhound::GetObjectSize) -- return 0x4f0
     float GetTotalWeaponEffectTime();   // 0x004819e0 (PS2 cWeaponBloodhound::GetTotalWeaponEffectTime) sum of 1 static float(s)
 };
 LR2_CHECK(sizeof(cWeaponBloodhound) == 0x4f0);

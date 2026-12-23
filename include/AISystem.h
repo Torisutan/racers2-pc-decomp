@@ -134,7 +134,7 @@ struct cAISupervisor : cObject {
     cAISection *GetSection(int id) const { return m_sections[id - 1]; }
 
     cAISupervisor(sInitAISupervisor &init);      // 0x004b5ff0
-    int  GetObjectSize();                        // 0x004b6050 (PS2 cAISupervisor::GetObjectSize) -- return 0x90c
+    virtual int  GetObjectSize() { return 0x90c; }                        // 0x004b6050 (PS2 cAISupervisor::GetObjectSize) -- return 0x90c
     void InitialiseObject();                     // 0x004b6060  copy init fields + zero the two arrays
     void RegisterAISection(void *sec);           // 0x004b60c0  sections[sec->f5c] = sec
     void *GetAIObject(cGeneralMobile *mobile);   // 0x004b61f0  objects[]@+0x88c (32) whose +0x58 == mobile
@@ -291,7 +291,7 @@ struct cAIQuad : cObject {
     char    _pad98[0xc0 - 0x98];
     cAIQuad(sInitAIQuad *init);          // 0x004b57f0 (LR2.MAP takes the record by pointer)
     void  InitialiseObject();            // 0x004b5880 (PS2 0x002c3390, slot 4)
-    int   GetObjectSize();               // 0x004b5850 (PS2 cAIQuad::GetObjectSize) -- return 0xc0
+    virtual int   GetObjectSize() { return 0xc0; }               // 0x004b5850 (PS2 cAIQuad::GetObjectSize) -- return 0xc0
     virtual ~cAIQuad();                  // ??_G 0x004b5860 compiler-generated; 0x004b5a50  (virtual via cObject: vtable 0x535dc0 restore + jmp 0x4a2ed0)
     void  ShutDownObject();              // 0x004b59f0 (slot 7) editor-gated render-object teardown + base shutdown
     void  MakeModel();                   // 0x004b5a60 (PS2 MakeModel__7cAIQuadFv 0x002C3620) build the editor debug quad model
@@ -342,7 +342,7 @@ struct cAISection : cObject {
     }
 
     cAISection(sInitAISection &init);            // 0x004b5680
-    int GetObjectSize();                         // 0x004b56d0 (PS2 cAISection::GetObjectSize) -- return 0x1c8
+    virtual int GetObjectSize() { return 0x1c8; }                         // 0x004b56d0 (PS2 cAISection::GetObjectSize) -- return 0x1c8
     // 0x004b56e0, 0xee bytes (re-derived 06.12.2026): ends at the `c3` at 0x004b57cd. The `jmp` at
     // 0x004b57d0 is the separate static-initializer thunk row (-> 0x004b57e0), not part of this body.
     void InitialiseObject();                     // 0x004b56e0
@@ -388,7 +388,7 @@ struct cKillBox : cObject {
     unsigned char m_layer;           // +0x7c
     Vector *m_corners;               // +0x80  editor-only corner buffer (UpdateObject draws, ShutDownObject frees)
     void InitialiseObject();   // 0x004b5150 (PS2 0x002c2a20, slot 4)
-    int GetObjectSize();       // 0x004b6f30 (PS2 cKillBox::GetObjectSize)      -- return 0x84
+    virtual int GetObjectSize() { return 0x84; }       // 0x004b6f30 (PS2 cKillBox::GetObjectSize)      -- return 0x84
     void ShutDownObject();       // 0x004b52b0 (slot 7) base + (non-editor) RemoveBox + (editor) free the @+0x80 buffer
     // 0x004b5330 (slot 6; PS2 UpdateObject__8cKillBoxFf 0x002c2d00). EDITOR-ONLY, the exact twin of
     // cKillSphere::UpdateObject: same guards, same colour, but draws the @+0x80 corner buffer as a mesh.

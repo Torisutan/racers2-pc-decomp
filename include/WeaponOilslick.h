@@ -60,7 +60,7 @@ struct cWeaponOilslick : cLegoWeapon {
     int  DropASplat();              // 0x00488d90 [declared-only]
     void DeactivateWeapon();        // 0x00488b70
     int  UpdateObject(float dt);    // 0x00488bb0 (PS2 0x00361530) slot 6
-    int GetObjectSize();   // 0x004889e0 (PS2 cWeaponOilslick::GetObjectSize) -- return 0x220
+    virtual int GetObjectSize() { return 0x220; }   // 0x004889e0 (PS2 cWeaponOilslick::GetObjectSize) -- return 0x220
     // 0x004889f0 (slot 4; PS2 InitialiseObject__15cWeaponOilslickFv 0x3610e0) -- load the slick texture the
     // first time through, chain cLegoWeapon::InitialiseObject, then fill the four decal-corner records
     // (colour + two scales each) and raise three render-flag bits on the flags word @+8.

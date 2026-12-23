@@ -41,7 +41,7 @@ struct cTextBoxManager : cObject {
 
     cTextBoxManager(sInitTextBoxManager *init);   // 0x00438e50 (PS2 0x00340780)
     virtual ~cTextBoxManager();                       // 0x00438eb0 (??_G 0x00438e90 is compiler-emitted)
-    int   GetObjectSize();                            // 0x00438e80
+    virtual int   GetObjectSize() { return 0x5c; }                            // 0x00438e80
     void  InitialiseObject();                         // 0x00438ec0 (vtable slot 4) — build the pooled cTextBox @+0x58
     float GetDefaultTextBoxCharTime();                // 0x00439060  return 0.1f
     void  OverrideTextBoxCharTime(float t);           // 0x00439050  textbox[0]->charTime(+0x18dc) = t
@@ -112,7 +112,7 @@ struct cTextBox : cObject {
     // spelling it here would be an unattested guess about the relationship, so the real layout is used and the
     // oracle's name is recorded. Compare cLapTimerManager, whose twin really does say sInitCObject.
     cTextBox(sInitCObject *init);                     // 0x00437970
-    int   GetObjectSize();                            // 0x004379f0
+    virtual int   GetObjectSize() { return 0x18e0; }                            // 0x004379f0
     int   UpdateObject(float dt);                     // 0x00437ac0 [slot 6]
     // 0x00438940 (PS2 CopyOverText__8cTextBoxFPUsPUsiRiRi) -- NAMED 2026-08-01 from the SplitUpText twin.
     // Copy up to `max` wide chars of `src` into `dst`, reporting how many source units were consumed

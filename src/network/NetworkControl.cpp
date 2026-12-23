@@ -10,9 +10,6 @@
 #include "RaceStartConstants.h"
 #include "MiniFigConstants.h"
 
-// cNetworkControl::GetObjectSize()  (OG 0x00493680, 6B) — sizeof cNetworkControl (vtable slot). PS2 twin
-// cNetworkControl::GetObjectSize @0x305df0. `mov eax,imm; ret` is opt/backend-invariant.
-int cNetworkControl::GetObjectSize() { return sizeof(cNetworkControl); }   // 0x2b0c
 #include <string.h>
 #include "GameData.h"   // gpGameData @0x0053e3bc + gpRaceData @0x0053e3c0 (both oracle-attested)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)

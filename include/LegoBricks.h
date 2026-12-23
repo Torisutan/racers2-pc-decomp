@@ -83,7 +83,7 @@ struct cLegoBrickObject : cGeneralStatic {
     float  m_wireframeTime;    // +0x100
 
     cLegoBrickObject(sInitLegoBrickObject &init);  // 0x00403890 (PS2 0x002c0fa0) -- base ctor + vtables + clear +0xd8
-    int  GetObjectSize();            // 0x00403970 (PS2 cLegoBrickObject::GetObjectSize) -- return 0x104
+    virtual int  GetObjectSize() { return 0x104; }            // 0x00403970 (PS2 cLegoBrickObject::GetObjectSize) -- return 0x104
     void SelectBrick();              // 0x00403da0 (PS2 0x002c1720) -- set flag bit 0x20 @+0xb4
     void EndFadingWireframeEffect(); // 0x00403f90 (PS2 0x002c19a0) -- clear flag bit 0x100 @+0xb4
     void InitialiseObject();         // 0x004039c0 (PS2 0x002c10a0) -- reset state + fetch model + Deactivate

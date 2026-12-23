@@ -46,10 +46,6 @@ cLegoWeapon::cLegoWeapon(sInitLegoWeapon *init) : cGeneralMobile(0xb, init), sta
 // cLegoWeapon::GetObjectSize returns it.
 LR2_CHECK(sizeof(cLegoWeapon) == 0x194);
 
-// cLegoWeapon::GetObjectSize()  (OG 0x00481400, 6B) — sizeof cLegoWeapon (vtable slot). PS2 twin
-// cLegoWeapon::GetObjectSize @0x2e7cc0. `mov eax,imm; ret` is opt/backend-invariant.
-int cLegoWeapon::GetObjectSize() { return 0x194; }
-
 // cLegoWeapon::SelectWeapon()  (OG 0x004814f0, 0x0b bytes) — mark the weapon selected. PS2 0x2e7b80.
 void cLegoWeapon::SelectWeapon()
 {

@@ -70,7 +70,7 @@ struct cWeaponSlizer : cLegoWeapon {
     static int m_PolygonTextureIndex;    // 0x00548c84
     cWeaponSlizer(sInitWeaponSlizer *init);  // 0x0048b850 (ctor: base ctor + 64-record bank build + vtables)
     void InitialiseObject();    // 0x0048b8d0 (PS2 0x002fb620) slot 4: textures, sounds, ray sensor, trail quads
-    int  GetObjectSize();       // 0x0048b8c0 (PS2 cWeaponSlizer::GetObjectSize) -- return 0x2cb8
+    virtual int  GetObjectSize() { return 0x2cb8; }       // 0x0048b8c0 (PS2 cWeaponSlizer::GetObjectSize) -- return 0x2cb8
     // ===== OWN DATA MEMBERS (layout 02.12.2026, WeaponSlizer.cpp raw cleanup; names [inferred]) =====
     float         m_flightTime;    // +0x194 seconds armed, then seconds in flight; UseWeapon 0
     float         m_spinAngle;     // +0x198 one turn every SLIZER_SPIN_TIME

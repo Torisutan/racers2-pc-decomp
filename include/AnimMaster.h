@@ -91,7 +91,7 @@ struct cAnimMaster : cObject {
     cAnimMaster(cSkeleton *owner, unsigned char *animData);   // 0x004c51b0 (PS2 __ct__11cAnimMasterFP9cSkeletonPUc)
     void  SetupAllAnimsInSkeleton();     // 0x004c53a0 (PS2 SetupAllAnimsInSkeleton__11cAnimMasterFv)
     void  ActivateAllAnims();                // 0x004c54f0 (declared-only, thiscall)
-    int   GetObjectSize();   // 0x004c51f0 (PS2 cAnimMaster::GetObjectSize) -- return 0x1ac
+    virtual int   GetObjectSize() { return 0x1ac; }   // 0x004c51f0 (PS2 cAnimMaster::GetObjectSize) -- return 0x1ac
     virtual ~cAnimMaster();              // 0x004c5220 (vtable 0x536604 + tail-jmp to ~cObject 0x4a2ed0); its compiler-generated ??_G is 0x004c5200 (slot 0)
 
     // The slot pointer array lives at this+0x90; Elem(i) is the i-th element pointer.

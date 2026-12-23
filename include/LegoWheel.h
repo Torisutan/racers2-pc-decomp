@@ -41,7 +41,7 @@ struct cLegoWheel : cWheel {
     // The destructor is the compiler's own: ??_G 0x0044b360 stores no table of cLegoWheel or cWheel, only those of the bases
     // that write one (cPassiveForceObject, cGeneralMobileFadable). `@88@` thunk 0x0044ca30.
     cLegoWheel(struct sInitWheel &init);   // 0x0044b2f0 -- defined in the .cpp to emit the vtable
-    int GetObjectSize();   // 0x0044b350 (PS2 cLegoWheel::GetObjectSize) -- return 0x2c8
+    virtual int GetObjectSize() { return 0x2c8; }   // 0x0044b350 (PS2 cLegoWheel::GetObjectSize) -- return 0x2c8
     void InitialiseObject();   // 0x0044bdc0  base cWheel::InitialiseObject + zero @+0x2ac
     // 0x0044c630 (PS2 CollisionEffectCallBack__10cLegoWheelFP14cCollisionInfo 0x00353110). CORRECTED
     // 30.11.2026: it IS in a vtable -- secondary 0x00531a38 slot 4 -- and overrides cMobilePhysics slot 4,

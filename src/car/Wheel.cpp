@@ -291,12 +291,6 @@ void cWheel::MoveTheWheel(float length, float roadTorque)
     m_relQuat = direction;
 }
 
-// cWheel::GetObjectSize()  (OG 0x004cc930; PS2 cWheel::GetObjectSize) -- the object size.
-int cWheel::GetObjectSize()
-{
-    return 0x294;
-}
-
 
 // cWheel::InitialiseObject()  (OG 0x004cc940, 0xcc; PS2 InitialiseObject__6cWheelFv 0x221d70, vtable slot 4) --
 // run the cGeneralMobile base init, set the wheel's category bits (+0x08), clear the per-frame contact/force

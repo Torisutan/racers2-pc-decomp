@@ -18,12 +18,6 @@ const float cWeaponNemesis::m_WhorlMaxSize = 1.3f;           // 0x00533840
 const float cWeaponNemesis::m_WhorlMaxSizeAttached = 0.4f;   // 0x00533844
 float cWeaponNemesis::m_WhorlCircleAngle = (PI + PI) * 0.0625f;   // 0x00575260
 
-// cWeaponNemesis::GetObjectSize()  (OG 0x00486c30; PS2 cWeaponNemesis::GetObjectSize) -- the object size.
-int cWeaponNemesis::GetObjectSize()
-{
-    return 0x45a8;
-}
-
 // cWeaponNemesis::GetTotalWeaponEffectTime()  (OG 0x00486c40; PS2 cWeaponNemesis::GetTotalWeaponEffectTime) -- sum of the effect-time
 // components (3 static floats). Operand order from the PS2 twin (computes Grow+Release, then +Fade);
 // VC6 loads a `+` chain right to left, matching the OG Fade(0x53383c), Release(0x533838), Grow(0x533834).

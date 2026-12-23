@@ -43,12 +43,6 @@ cBonusVortex::~cBonusVortex()
 }
 #pragma auto_inline(on)
 
-// cBonusVortex::GetObjectSize()  (slot 20; OG 0x00439670; PS2 @0x362df0 `li v0,0x3170`) -- the object's size.
-int cBonusVortex::GetObjectSize()
-{
-    return 0x3170;
-}
-
 // cBonusVortex::ShutDownObject()  (slot 7; OG 0x004399d0; PS2 cBonusVortex::ShutDownObject @0x362490) -- run
 // the cGeneralStatic base teardown, then hand every loaded texture back to the renderer, high index first: the
 // six handles at texA (+0x3158) then the sixteen at texB (+0x23f8). Renderer singleton *(cRenderer**)0x549dfc.

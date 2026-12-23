@@ -423,12 +423,6 @@ cEventList *cStartOfRace::GetStartOfRaceScript()
     return 0;
 }
 
-// cStartLightsManager::GetObjectSize()  (OG 0x0040f390; PS2 cStartLightsManager::GetObjectSize) -- object size.
-int cStartLightsManager::GetObjectSize()
-{
-    return 0xb8;
-}
-
 // cStartOfRace::GetObjectSize()  (OG 0x00410380; PS2 cStartOfRace::GetObjectSize) -- object size 0x68.
 // ICF/COMDAT-folded body: the identical `mov eax,0x68;ret` for cScreenPrint (screenprint.cpp) folds onto
 // this PC address; the linker kept THIS (Race Start.cpp) copy — the fold body sits directly above the

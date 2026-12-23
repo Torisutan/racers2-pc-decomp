@@ -96,7 +96,7 @@
 struct cLegoSkeleton : cWalkerSkeleton {
     virtual int UpdatePhysics();   // secondary slot 11 -> @88@ thunk 0x00451a80, target 0x004518d0
     cLegoSkeleton(struct sInitSkeleton &init);   // oracle __ct__13cLegoSkeletonFR13sInitSkeleton
-    int GetObjectSize();   // 0x00445ee0 (PS2 cLegoSkeleton::GetObjectSize 0x292230, multidef) -- return 0x3a0
+    virtual int GetObjectSize() { return 0x3a0; }   // 0x00445ee0 (PS2 cLegoSkeleton::GetObjectSize 0x292230, multidef) -- return 0x3a0
     // 0x00451640 (PS2 CollisionEffectCallBack__13cLegoSkeletonFP14cCollisionInfo 0x291830). Override of
     // cMobilePhysics slot 4 (30.11.2026) -- the negative `this` offset is the +0x58 subobject `this`.
     void CollisionEffectCallBack(struct cCollisionInfo *info);
@@ -248,7 +248,7 @@ struct cLegoMiniFig : cObject {
     void DoSeatPositionThing(Vector *pos);          // 0x0044f820 (PS2 0x0028efc0)
     void SetNextBuilderAnim(char *anim, float speed, int head);  // 0x00450300 (PS2 0x0028ffe0)
     void TellMiniFigAboutCarHit(Vector *hit);  // 0x0044fe60
-    int  GetObjectSize();               // 0x0044f530  return 0x198 (vtable slot +0x50)
+    virtual int  GetObjectSize() { return 0x198; }               // 0x0044f530  return 0x198 (vtable slot +0x50)
     void ResetForcedTexture();          // 0x00451280  *(this+0x180) = -1
     void ResetForcedMaterial();         // 0x00451290  *(this+0x188) = -1
     // NAMES INFERRED, NOT ORACLE-ATTESTED. These two are the setter counterparts of the Reset* pair

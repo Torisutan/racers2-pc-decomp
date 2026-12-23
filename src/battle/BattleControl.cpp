@@ -198,10 +198,6 @@ int cBattleManager::UpdateObject(float dt)
     return 1;
 }
 
-// cBattleManager::GetObjectSize()  (OG 0x00406070, 6 bytes) — sizeof cBattleManager (vtable slot). PS2 twin
-// cBattleManager::GetObjectSize @0x2db4f0. `mov eax,imm; ret` is opt/backend-invariant.
-int cBattleManager::GetObjectSize() { return 0xc4; }
-
 // cBattleManager::GetOpponent(cLegoRacer*)  (OG 0x004067e0, 0x2c bytes)
 // Return the other racer in the session (the one that isn't `racer`).
 // PS2 0x2db1f0 shape (indexed for over gpRaceData->m_racers): byte-identical.

@@ -17,12 +17,6 @@ void *cRegisterAwardDisplay::MakeGameObj(int version, void *initData)
     return new cAwardDisplay((sInitAwardDisplay *)initData);
 }
 
-// cAwardDisplay::GetObjectSize()  (OG 0x004391b0; PS2 cAwardDisplay::GetObjectSize) -- the object size.
-int cAwardDisplay::GetObjectSize()
-{
-    return 0x1c4;
-}
-
 // cAwardDisplay::InitialiseObject()  (OG 0x004391e0, 0x69 bytes; PS2 0x294630, vtable slot 4) -- unless the
 // object is flagged out (+0x8 bit 23), load the two award models whose names live at +0xb4 and +0x134;
 // then run the cGeneralStatic base init; then, if the award is ALREADY on, latch it shown (+0x1c0 = 1) and

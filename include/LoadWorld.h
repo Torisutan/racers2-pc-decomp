@@ -18,7 +18,7 @@ struct sFileName;  // 128-byte source-file name buffer (FileName.h); the cLegoWo
 #include "String24.h"   // 24-byte fixed name buffer (cLayerManager::m_layerNames; spine value type)
 struct cLayerManager : cObject {
     cLayerManager(sInitLayerManager &init);   // 0x004e6540 [declared-only ctor; masked reloc]
-    int GetObjectSize();   // 0x004e6600
+    virtual int GetObjectSize();   // 0x004e6600
     int  GetLayerMask(const String24 &name, cLayerMask &out);   // 0x004e6610 (returns 1 if found)
 
     // Own members after the 0x58-byte cObject base; sizeof 0x288 (GetObjectSize 0x004e6600). The ctor

@@ -222,12 +222,6 @@ void cShockwaveRing::Shutdown()
     gpRenderer->UnloadMaterial(m_material);
 }
 
-// cWeaponShockwave::GetObjectSize()  (OG 0x00489b40; PS2 cWeaponShockwave::GetObjectSize) -- the object size.
-int cWeaponShockwave::GetObjectSize()
-{
-    return 0x6bc;
-}
-
 // cWeaponShockwave::GetTotalWeaponEffectTime()  (OG 0x00489b50; PS2 cWeaponShockwave::GetTotalWeaponEffectTime) -- sum of the effect-time
 // components (2 static floats). Names from SLES; addresses are relocs (masked).
 float cWeaponShockwave::GetTotalWeaponEffectTime()

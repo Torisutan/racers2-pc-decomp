@@ -1194,10 +1194,6 @@ void cGameManager::SetDefaultControllerMappings(sLegoControllerMappings *map, in
     }
 }
 
-// cGameManager::GetObjectSize()  (OG 0x004071c0, 0x6 bytes; PS2 0x002bbaa0, vtable slot 20) -- the cObject size
-// of the cGameManager god-object. PC 0x9be0 == PS2 0x9bc8 + 0x18 (extra PC-side fields).
-int cGameManager::GetObjectSize() { return 0x9be0; }
-
 // ⛔⛔ 0x004278d0 MOVED TO src/secondaries/Secondaries.cpp AT t1245. LR2.MAP puts
 // RemoveSounds__17cSecondaryManagerFv in Secondaries.cpp (PS2 .text 0x002A1DC0, immediately
 // after LoadSounds 0x002A1B60 -- and the PC holds the same pair in the same order at

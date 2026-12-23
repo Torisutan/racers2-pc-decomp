@@ -91,7 +91,7 @@ public:
 
     virtual ~cBodypartManager();                // slot  0 (PS2 0x0028dbd0; PC folded into cObject's ??_G 0x004534e0)
     virtual void InitialiseObject();            // slot  4  0x0044cd00 (PS2 0x0028c430)
-    virtual int  ReInitialisable();             // slot  5  0x00403910 ICF stub `xor eax,eax; ret` (PS2 0x0028dc30)
+    virtual int  ReInitialisable() { return 0; }             // slot  5  0x00403910 ICF stub `xor eax,eax; ret` (PS2 0x0028dc30)
     virtual int  UpdateObject(float dt);        // slot  6  0x004047a0 ICF fold (PS2 0x0028cd00)
     virtual void ShutDownObject();              // slot  7  0x004ba270 ICF fold (PS2 0x0028ccf0)
     virtual int  GetObjectSize();               // slot 20  0x00407f30 (PS2 0x0028dc40)

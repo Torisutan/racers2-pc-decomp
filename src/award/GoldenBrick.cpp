@@ -125,12 +125,6 @@ void cGoldenBrick::ShutDownObject()
     if (gTheGameManager.m_storyMgr != 0)
         gTheGameManager.m_storyMgr->UnregisterGoldenBrick(this);
 }
-// cGoldenBrick::GetObjectSize()  (OG 0x0043b540; PS2 cGoldenBrick::GetObjectSize) -- the object size.
-int cGoldenBrick::GetObjectSize()
-{
-    return 0x128;
-}
-
 // cRegisterGoldenBrick::MakeGameObj(int, void*)  (OG 0x0043b4b0, 0x25 bytes) — allocate a cGoldenBrick
 // (0x128 = its GetObjectSize) and construct it from the init data; null on allocation failure. Correlated to
 // the PS2 cRegisterGoldenBrick::MakeGameObj by unique object size 0x128 (== cGoldenBrick::GetObjectSize).

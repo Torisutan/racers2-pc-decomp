@@ -103,12 +103,6 @@ void cLegoMiniFig::TellMiniFigAboutCarHit(Vector *hit)
 // (27.11.2026: the chain is now spelled through real members -- cObject::m_renderObject (+0x48) and
 // cRenderObject::m_model (+0x08) -- instead of the former PART_MODEL offset macro.)
 
-// cLegoMiniFig::GetObjectSize()  (OG 0x0044f530, 6B) — the object size, for the game-object allocator.
-int cLegoMiniFig::GetObjectSize()
-{
-    return 0x198;
-}
-
 // The Pick* part setters (OG 0x0044f5d0/610/650/690). Each resolves a part from the global part
 // manager and swaps it in for the current part, storing the new one.
 
@@ -849,10 +843,6 @@ void cLegoMiniFig::MakeTheMiniFigLookSomewhereInteresting()
         }
     }
 }
-
-// cLegoSkeleton::GetObjectSize()  (OG 0x00445ee0, 0x6 bytes; PS2 0x00292230) -- the cObject size of a
-// cLegoSkeleton. LR2.MAP marks it multidef (ICF-folded across 3 skeleton vtables); Minifigs.cpp is its owner.
-int cLegoSkeleton::GetObjectSize() { return 0x3a0; }
 
 // cLegoMiniFig::ModeInitDriving()  (OG 0x0044f960, 0x15f bytes; PS2 ModeInitDriving__12cLegoMiniFigFv
 // 0x0028f1d0) -- switch the minifig into the in-car driving pose. Set the mode flag (+0x58) and clear the

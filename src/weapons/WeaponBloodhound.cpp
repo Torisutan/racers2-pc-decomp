@@ -192,12 +192,6 @@ void cWeaponBloodhound::DeactivateWeapon()
     cLegoWeapon::DeactivateWeapon();
 }
 
-// cWeaponBloodhound::GetObjectSize()  (OG 0x004819d0; PS2 cWeaponBloodhound::GetObjectSize) -- the object size.
-int cWeaponBloodhound::GetObjectSize()
-{
-    return 0x4f0;
-}
-
 // cWeaponBloodhound::GetTotalWeaponEffectTime()  (OG 0x004819e0; PS2 cWeaponBloodhound::GetTotalWeaponEffectTime) -- sum of the effect-time
 // components (1 static float). Names from SLES; addresses are relocs (masked).
 float cWeaponBloodhound::GetTotalWeaponEffectTime()

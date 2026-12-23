@@ -37,7 +37,7 @@ struct cAwardDisplay : cGeneralStatic {
     // base init; then, if the award is already on, latch it shown and hand the award model to its host.
     void InitialiseObject();
     void ShutDownObject();       // 0x00439250 (PS2 ShutDownObject__13cAwardDisplayFv, slot 7)
-    int GetObjectSize();   // 0x004391b0 (PS2 cAwardDisplay::GetObjectSize) -- return 0x1c4
+    virtual int GetObjectSize() { return 0x1c4; }   // 0x004391b0 (PS2 cAwardDisplay::GetObjectSize) -- return 0x1c4
     int UpdateObject(float dt);  // 0x00439290 (PS2 0x294710, slot 6) latch the award-shown model into its host
     int IsAwardOn();             // 0x004392d0 (declared-only; award-active predicate)
 };

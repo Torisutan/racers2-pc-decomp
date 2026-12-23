@@ -50,9 +50,10 @@ struct cSkeleton : cGeneralMobileFadable {
     // each thunk's jmp operand is a masked reloc.
     virtual int UpdatePhysics();        // slot 11 -> @88@ thunk 0x00493420
     virtual int PreparePhysics();       // slot 12 -> @88@ thunk 0x00493430
+    virtual int CanBePutToSleep() { return 0; }   // secondary vtable 0x00536500 slot 2 = 0x00403910 (PS2 CanBePutToSleep__9cSkeletonFv)
     cSkeleton(sInitSkeleton &init);   // 0x004c1ee0 [declared-only ctor; masked reloc]
     void InitialiseObject();            // 0x004c1f50 (PS2 0x0021f9e0), vtable slot 4
-    int GetObjectSize();   // 0x004c1f40 (PS2 cSkeleton::GetObjectSize) -- return 0x2a4
+    virtual int GetObjectSize() { return 0x2a4; }   // 0x004c1f40 (PS2 cSkeleton::GetObjectSize) -- return 0x2a4
     void HeadOverride(int i);   // 0x004c26e0 (thiscall)
     void SetHeadMaxViewAngle(float degrees);   // 0x004c2770
     // [inferred] name and inline form: the target and the full blend weight are always set together, through one

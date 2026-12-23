@@ -192,12 +192,6 @@ void cWeaponThunderBall::ActivateWeapon(cLegoRacer *racer)
     m_stage = 0;
 }
 
-// cWeaponThunderBall::GetObjectSize()  (OG 0x0048e510; PS2 cWeaponThunderBall::GetObjectSize) -- the object size.
-int cWeaponThunderBall::GetObjectSize()
-{
-    return 0x258;
-}
-
 // cWeaponThunderBall::GetTotalWeaponEffectTime()  (OG 0x0048e520; PS2 cWeaponThunderBall::GetTotalWeaponEffectTime)
 // -- build-up time + fire time. Names from SLES; addresses are relocs (masked).
 float cWeaponThunderBall::GetTotalWeaponEffectTime()

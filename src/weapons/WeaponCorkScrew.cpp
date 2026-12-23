@@ -286,12 +286,6 @@ void cWeaponCorkScrew::ShutDownObject()
     snd->SfxRemoveSound(snd5ac);
 }
 
-// cWeaponCorkScrew::GetObjectSize()  (OG 0x00483ac0; PS2 cWeaponCorkScrew::GetObjectSize) -- the object size.
-int cWeaponCorkScrew::GetObjectSize()
-{
-    return 0x5bc;
-}
-
 // cWeaponCorkScrew::GetTotalWeaponEffectTime()  (OG 0x00483ad0; PS2 cWeaponCorkScrew::GetTotalWeaponEffectTime)
 // -- total on-screen time = build-up time + fire time. PS2 returns m_CorkBuildTime + m_CorkFireTime.
 float cWeaponCorkScrew::GetTotalWeaponEffectTime()

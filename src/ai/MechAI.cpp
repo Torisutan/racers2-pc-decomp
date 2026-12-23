@@ -17,12 +17,6 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // The registration object; its inline ctor is the load-time initializer. Name [inferred].
 cRegisterMechAIObject gRegisterMechAIObject;   // 0x0056f828
 
-// cMechAIObject::GetObjectSize()  (OG 0x00459940; PS2 cMechAIObject::GetObjectSize) -- the object size.
-int cMechAIObject::GetObjectSize()
-{
-    return sizeof(cMechAIObject);
-}
-
 // cRegisterMechAIObject::MakeGameObj(int, void*)  (OG 0x004598e0, 0x25 bytes) — allocate a cMechAIObject (0x2e0
 // = its GetObjectSize) and construct from init data; null on alloc fail. Correlated to PS2 by unique size 0x2e0.
 void *cRegisterMechAIObject::MakeGameObj(int version, void *initData)

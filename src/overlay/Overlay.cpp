@@ -32,11 +32,6 @@ extern "C" double sin(double);
 
 cOverlayManager gOverlayManager(&sInitCObject(11, String24("Global Overlay Manager"), String24("")));   // 0x00655228
 
-// cOverlayManager::GetObjectSize()  (OG 0x004b3320, 6B) — sizeof cOverlayManager (vtable slot; the class
-// embeds the 128-slot overlay banks, hence the large size). PS2 twin cOverlayManager::GetObjectSize
-// @0x22fc00. `mov eax,imm; ret` is opt/backend-invariant.
-int cOverlayManager::GetObjectSize() { return 0x24950; }
-
 
 
 extern "C" double fabs(double);

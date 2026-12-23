@@ -207,7 +207,7 @@ struct cHUD : cObject {
     int   CalcScreenPosOfObject(cObject *obj, struct sPoint &pt, float &dist);
     void  ShutDownObject();                 // 0x0042f3f0 (slot 7) stop sound + free overlay/text arrays + sub-obj + base
     int   GetSTNDTHTextID(int place);       // 0x00432e00 (place 1..3 -> st/nd/rd string id, else 4th)
-    int   GetObjectSize();                  // 0x004472f0
+    virtual int   GetObjectSize() { return 0x208; }                  // 0x004472f0
     virtual ~cHUD();                        // ??_G 0x0042e040 compiler-generated; 0x0042e060 (virtual via cObject)
 };
 
@@ -286,7 +286,7 @@ struct cHUDManager : cObject {
     // declare this one function on four invented classes (cBGHudMgr, cBattleHUDMgr, cFoyerHudMgr, and a
     // BonusGames cHUD view) -- four mangled names for it. Collapsed here 2026-07-30.
     void  ClearAllHUDs();                   // 0x00433090  [PS2-attested cHUDManager::ClearAllHUDs]
-    int   GetObjectSize();                  // 0x00432e80
+    virtual int   GetObjectSize() { return 0x3f4; }                  // 0x00432e80
     cHUDManager(struct sInitHUDManager *init);          // 0x00432e40 (PS2 __ct__11cHUDManagerFP15sInitHUDManager)
     virtual ~cHUDManager();                 // ??_G 0x00432e90 compiler-generated; 0x00432eb0 (virtual via cObject)
     struct cHUD *GetHUDForRacer(cLegoRacer *);                          // LR2.MAP, no PC body identified; return type [inferred]

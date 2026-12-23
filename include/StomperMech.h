@@ -33,7 +33,7 @@ struct sStomperStep {
 // tiles +0x2b4..+0x314 exactly. Member names are repo-local [inferred] from UpdateObject 0x00493260.
 struct cLegoStomperMech : cSkeleton {
     cLegoStomperMech(sInitLegoStomperMech &init); // 0x00491a60
-    int  GetObjectSize();   // 0x00491aa0 (PS2 cLegoStomperMech::GetObjectSize) -- return 0x31c
+    virtual int  GetObjectSize() { return 0x31c; }   // 0x00491aa0 (PS2 cLegoStomperMech::GetObjectSize) -- return 0x31c
     void InitialiseObject();     // 0x00491ab0 (slot 4) footstep sounds and step table by kind of walker
     void ShutDownObject();       // 0x00493240 (slot 7) un-shadow render obj @+0x48 + cSkeleton base teardown
     int  UpdateObject(float dt);  // 0x00493260 (slot 6) advance the stomp cycle + camera shake

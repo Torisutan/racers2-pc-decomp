@@ -73,7 +73,7 @@ struct cWeaponPickup : cGeneralStatic {
     // visibility gate passes, let the weapons manager draw this pickup's band. Near-clone of the
     // byte-matched cBonusPickup::Render 0x00496140; only the manager method differs.
     void  Render();
-    int   GetObjectSize();   // 0x00489250 (PS2 cWeaponPickup::GetObjectSize) -- return 0xd0
+    virtual int   GetObjectSize() { return 0xd0; }   // 0x00489250 (PS2 cWeaponPickup::GetObjectSize) -- return 0xd0
     // ??1 0x00489280 + ??_G 0x00489260 + adjustor{88} thunk 0x00489a00, all three from this one
     // declaration. Restores both vtables (0x00533a38 @+0, 0x005339e8 @+0x58) then tail-jmps ~cGeneralStatic 0x004a3db0.
     virtual ~cWeaponPickup();

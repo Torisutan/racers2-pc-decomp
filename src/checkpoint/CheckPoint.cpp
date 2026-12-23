@@ -66,12 +66,6 @@ void *cRegisterCheckPointSupervisor::MakeGameObj(int version, void *initData)
     return 0;
 }
 
-// cCheckPointSupervisor::GetObjectSize()  (OG 0x004bbff0, 6B) — the supervisor object size.
-int cCheckPointSupervisor::GetObjectSize()
-{
-    return 0x368;
-}
-
 // cCheckPointSupervisor::ShutDownObject()  (OG 0x004bc110, 0x41 bytes; PS2 0x00264bb0, vtable slot 7) — outside
 // the editor, shut the sub-object @+0x58 down (its own ShutDownObject, vtable slot 7); always run the cObject
 // base teardown; then (still outside the editor, if the sub-object still exists) delete it via its scalar-
@@ -186,12 +180,6 @@ void cCheckPointSupervisor::ChangeRegisteredObject(cGeneralMobile *from, cGenera
     cCheckPointObjectInfo *info = GetObjectInfo(from);
     if (info != 0)
         info->SetMobile(to);
-}
-
-// 0x004bbb00. PC vtable slot 20.
-int cCheckPoint::GetObjectSize()
-{
-    return sizeof(cCheckPoint);
 }
 
 // 0x004bbb10 (PAL 0x002644a0). InitialiseObject, engine slot 4.
