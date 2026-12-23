@@ -32,21 +32,13 @@ struct cLegoWheel : cWheel {
     // bodies are not reconstructed and each thunk's jmp operand is a masked reloc.
     virtual int UpdatePhysics();        // slot 11 -> @88@ thunk 0x0044ca10
     virtual int PreparePhysics();       // slot 12 -> @88@ thunk 0x0044ca20
-    // LR2.MAP attests BOTH `@88@__dt__10cLegoWheelFv` and `@396@__dt__10cLegoWheelFv`. Declaring the
-    // destructor makes MSVC emit ??1 + ??_G + the 8-byte `@88@` thunk ??_E (0x0044ca30, `sub ecx,0x58;
-    // jmp ??_G`) -- that thunk is the bankable part. The `@396@` twin needs cPassiveForceObject at +0x18c
-    // to be a real base, which Wheel.h deliberately does not model, so it is not emitted (harmless: its
-    // vtable is not emitted either). OG ??_G 0x0044b360 is a documented FLOOR -- retail INLINES the real
-    // dtor into it and null-guards the +0x18c third-base vptr store (`lea eax,[esi+18ch]` / `xor eax,eax`),
-    // neither of which is reproducible without that base.
     // 0x0044c040 (PS2 PreventCollisionImpulse__10cLegoWheelFP14cCollisionInfo). Slot 13 of the
     // SECONDARY (cMobilePhysics) vtable 0x00531a38 (+0x34 = 0x0044c040, read 30.11.2026): an OVERRIDE of
     // the cMobilePhysics virtual, so `this` is the +0x58 subobject (the body never reads it).
     void StoreSubFrameState(const Vector &pos, const Quaternion &rot);   // 0x0044bde0, PAL 0x00353450
     int PreventCollisionImpulse(struct cCollisionInfo *info);   // 0x0044c040
-    // Header inline: LR2.MAP lists __dt__10cLegoWheelFv as multidef (copy in Lego Car.cpp); the OG ??_G 0x0044b360
-    // inlines it together with the inline base dtors (cWheel, cPassiveForceObject, cGeneralMobileFadable).
-    virtual ~cLegoWheel() {}               // ??_E `@88@` thunk 0x0044ca30 -> ??_G 0x0044b360
+    // The destructor is the compiler's own: ??_G 0x0044b360 stores no table of cLegoWheel or cWheel, only those of the bases
+    // that write one (cPassiveForceObject, cGeneralMobileFadable). `@88@` thunk 0x0044ca30.
     cLegoWheel(struct sInitWheel &init);   // 0x0044b2f0 -- defined in the .cpp to emit the vtable
     int GetObjectSize();   // 0x0044b350 (PS2 cLegoWheel::GetObjectSize) -- return 0x2c8
     void InitialiseObject();   // 0x0044bdc0  base cWheel::InitialiseObject + zero @+0x2ac

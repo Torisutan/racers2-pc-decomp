@@ -155,7 +155,7 @@ struct scXSpanList : scListPtr {
     scXSpanList(scInfoList *master, scNodeBuffer *buffer); // 0x00507be0 [DONE base] vtable 0x005375cc
     virtual void Update(scNodePtr *node);        // vtable[1] override -> 0x00508010
     scNodePtr *AddInfo(scPartitionerInfo *info);   // 0x00508330  returns the node swapped last
-    int   CanCollide(scNodePtr *a, scNodePtr *b);  // 0x00507c20  LR2.MAP CanCollide__11scXSpanListFP9scNodePtrP9scNodePtr [declared-only]
+    int   CanCollide(scNodePtr *a, scNodePtr *b);  // 0x00507c20  CanCollide__11scXSpanListFP9scNodePtrP9scNodePtr
     void Remove(scNodePtr *node);                // 0x00507ca0 (ICF-folded with scZSpanList::Remove)
     // The four bound accessors + the tag accessor read straight out of the scPartitionerInfo that
     // node->item points at; the retail bodies (0x00507c10/0x00507c90/0x00507ce0/0x00507cf0) differ

@@ -64,32 +64,7 @@ cVideoInterface *cVideoInterface::GetVideoPlayer()
 
 #include "PS2Renderer.h" // gMDRenderer and the concrete PC texture-stage setup
 
-// 0x00499500 -- the function that actually plays the movie. **UNROWED AND UNATTESTED**, so it keeps an
-// address-based name. It lives in the same 0x00499450..0x0049a490 gap as this .obj. It is __cdecl,
-// which is read off the frame and not assumed: the caller pushes two arguments and cleans them itself
-// with `add esp,8` (contrast 0x0040a600 in GameControl.cpp, which pushes two and cleans neither).
-//
-// **35t READ IT AND REJECTED IT FOR RECONSTRUCTION -- 0x416 bytes (`ret` at 0x00499915), `sub esp,0x34c`,
-// and COM-heavy. It is the DIRECTSHOW graph builder, and that is now evidence rather than inference:**
-//   - `CoCreateInstance` via the IAT at 0x0052f2ac with CLSID @**0x00534cc8** -> {E436EBB3-524F-11CE-
-//     9F53-0020AF0BA770}, which is **CLSID_FilterGraph**, the DirectShow Filter Graph Manager,
-//     requesting IID @0x00534b68 -> {56A868A9-0AD4-11CE-B03A-0020AF0BA770} = **IID_IGraphBuilder**.
-//     (**35t first wrote this address as 0x0053ecc8, which was wrong.** 0x0053ecc8 is a COMMAND-LINE
-//     ARGUMENT string: the body passes it to 0x004b4a60, already banked as `CmdLine_HasArg` in
-//     src/platform/CmdLine.cpp, and sets a flag from the result. The GUID value was read correctly;
-//     only the address citation was wrong. 35u corrected it here, in the row and in the tick doc.)
-//   - A second CoCreateInstance takes CLSID @0x00534cb8 -> {336475D0-942A-11CE-A870-00AA002FEAB5}
-//     (**GUID RECORDED VERBATIM; ITS NAME IS NOT ASSERTED HERE**) for IID @0x00534bf8 ->
-//     {56A86895-0AD4-11CE-B03A-0020AF0BA770}.
-//   - 0x00534b68..0x00534c08 is a TABLE OF TEN CONSECUTIVE DirectShow IIDs -- the PC video stack's whole
-//     COM vocabulary sits there. Mine it before hand-identifying any interface in this subsystem.
-// This settles the project-facts claim that the PC middleware is DX8 + DirectShow + WINMM: the movie
-// path is plain DirectShow, with no Bink or other third-party decoder anywhere in the body.
-//
-// **THE RETURN TYPE IS int, NOT void** -- `mov eax,1` immediately precedes the epilogue. 35s declared it
-// `void` because PlayVideo discards the result, and the match was byte-identical either way (a __cdecl
-// caller that ignores eax cannot tell). Corrected here so the next reader does not inherit the error.
-int Fn499500(const sFileName &name, int notFirst);
+#include "MovieTextureRenderer.h"   // PlayMovieFile 0x00499500
 
 // cVideoInterface::PlayVideo(const sFileName &, int)  (OG 0x0049a3e0, 0x87 bytes; vtable 0x0053496c
 // slot 0; PS2 PlayVideo__18cPS2VideoInterfaceFRC9sFileNamei)
@@ -123,7 +98,7 @@ void cVideoInterface::PlayVideo(const sFileName &name, int notFirst)
 
     cMemorySystem::GetMemorySys()->ReadAllMemory();
     cMemorySystem::GetMemorySys()->engineShutdown = 1;
-    Fn499500(name, notFirst);
+    PlayMovieFile(name, notFirst);
     cMemorySystem::GetMemorySys()->engineShutdown = 0;
 
     for (i = 4; i != 0; i--) {

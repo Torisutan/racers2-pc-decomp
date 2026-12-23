@@ -206,19 +206,18 @@ void cWalkerSkeleton::MoveWalkerSkeleton(float speed, int flag)
 }
 
 // cWalkerSkeleton::SteerWalkerSkeletonByAngle(float)  (OG 0x00452a80, 0xa9 bytes, ret 4; PS2 0x0034b4e0)
-// PS2 shape: half the turn this physics step (degrees -> radians, scaled by the step length) makes a
-// quaternion about the up vector (+0x2c4); its matrix rotates the forward direction (+0x2b8).
+// Half the turn of this physics step (degrees -> radians, scaled by the step length) makes a quaternion about the up
+// vector; its matrix rotates the forward direction. The cosine is taken first, on both platforms.
 void cWalkerSkeleton::SteerWalkerSkeletonByAngle(float angle)
 {
-    angle = PI * (1.0f / 180.0f) * angle * cMobilePhysics::DeltaTime;
-    angle *= 0.5f;   // a SEPARATE halving: in one expression VC6 folds 1/180 * 0.5 into one constant, the OG keeps both   // OG: fld PI; fmul 1/180; fmul angle; fmul dt
-    // REQUEUE 86.0: the OG spills the half angle to its arg slot and takes fcos BEFORE fsin (PS2 order:
-    // cosf then sinf); VC6 here keeps it in st(0) and runs fsin first for every spelling tried (cos/sin
-    // locals in either order, cosf/sinf, a halfAngle local, member-wise scale; 17.12.2026 also: trig before the
-    // axis copy, sin in source first, Quaternion fields by hand). Journal walker-steer-fcos.
+    float toRadians = PI * (1.0f / 180.0f);
+    angle *= toRadians;
+    angle *= cMobilePhysics::DeltaTime;
     Vector axis = m_unk2c4;
+    angle *= 0.5f;
     float c = (float)cos(angle);
-    axis *= (float)sin(angle);
+    angle = (float)sin(angle);
+    axis *= angle;
     Quaternion q(axis, c);
     Matrix m;
     m = q;

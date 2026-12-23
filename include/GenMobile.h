@@ -82,8 +82,8 @@ struct cGeneralMobile : cObject, cMobilePhysics {
 //   * Its primary vtable 0x005308d0 is EXACTLY 20 slots and differs from cGeneralMobile's 0x005362b4 in
 //     only TWO entries: slot 0 (its own ??_G 0x0042f3a0) and slot 12 (0x004bcf60 = Render). That is the
 //     whole class, read straight out of .rdata -- no ordering guessed.
-//   * Secondary vtable 0x00530880 @+0x58; real dtor 0x00440980 (restores both vptrs, tail-jmps
-//     ~cGeneralMobile 0x004bcea0); `@88@__dt__21cGeneralMobileFadableFv` thunk 0x00493440.
+//   * Secondary vtable 0x00530880 @+0x58; its inline dtor restores both vptrs and goes on to
+//     ~cGeneralMobile 0x004bcea0; `@88@__dt__21cGeneralMobileFadableFv` thunk 0x00493440.
 //   * That thunk sits at slot 18 of TEN different secondary vtables, and LR2.MAP shows
 //     `.mwcats___dt__21cGeneralMobileFadableFv` emitted in 8+ TUs -- ten subclasses inherit it.
 // NOTE the earlier tree note calling cGeneralMobileFadable "a class WITH a base at +0x58, i.e. primary
@@ -95,7 +95,8 @@ struct cGeneralMobileFadable : cGeneralMobile {
     cGeneralMobileFadable(eObjType type, sInitGeneralMobile *init)   // param typed 16.12.2026 (was void *)
         : cGeneralMobile(type, init), m_fadeAmount(0.0f), m_stealth(1), m_fadeCamera(0) {}
     virtual void Render();               // slot 12 = Render 0x004bcf60 (declared-only)
-    virtual ~cGeneralMobileFadable();       // 0x00440980 (+ ??_G 0x0042f3a0 + @88@ thunk 0x00493440)
+    // Header inline (LR2.MAP: multidef): ??_G 0x0042f3a0, ??_GcLegoWheel 0x0044b360 and ~cLegoCar 0x00440980 have it expanded.
+    virtual ~cGeneralMobileFadable() {}
     // [inferred] The PC 0x0043f8d0 ctor initializes this tail. The PC and PAL car updates
     // propagate its values from the racer to the chassis and each wheel.
     // [inferred] Fade scalar propagated to the chassis and all four wheels.

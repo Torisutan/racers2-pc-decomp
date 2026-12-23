@@ -1,0 +1,288 @@
+// MovieTextureRenderer.cpp -- the PC movie player: a DirectShow graph whose last filter draws into textures.
+// File name [inferred]. An .obj of its own directly in front of PlayMovie.cpp's (start-up code at 0x004994e0, the next
+// one's at 0x0049a370), followed by the thunks of its vtables (0x0049a300..0x0049a368). No PS2 counterpart.
+#include "MovieTextureRenderer.h"
+#include "MathsConstants.h"
+#include "PS2Renderer.h"
+#include "BaseVideoRenderer.h"
+#include "FMemclear.h"
+#include "CmdLine.h"
+#include <stdlib.h>
+
+// The filter that draws a movie into textures, a DirectShow video renderer. No PS2 counterpart; all names here are
+// [inferred] except those of the virtual functions, which are the base class's. The class id is the one of the texture
+// renderer among the DirectShow samples, so the class probably started from that sample.
+struct __declspec(uuid("71771540-2017-11cf-ae26-0020afd79767")) CLSID_TextureRenderer;   // 0x00549770
+
+class CTextureRenderer : public CBaseVideoRenderer {
+public:
+    CTextureRenderer(IUnknown *owner, HRESULT *result);
+    virtual ~CTextureRenderer();
+    virtual HRESULT SetMediaType(const CMediaType *type);      // slot 36
+    virtual HRESULT DoRenderSample(IMediaSample *sample);      // slot 43, 0x00499d30, not written: its two copy loops are assembler
+    virtual HRESULT CheckMediaType(const CMediaType *type);    // slot 44
+    int  IsPlaying(IMediaEvent *events);
+    void ClearTextures();
+
+private:
+    enum { MAX_TEXTURES = 8 };
+    int                m_width;                          // +0x148
+    int                m_height;                         // +0x14c
+    int                m_pitch;                          // +0x150  bytes per line of a sample
+    IDirect3DTexture8 *m_systemTextures[MAX_TEXTURES];   // +0x154
+    IDirect3DTexture8 *m_videoTextures[MAX_TEXTURES];    // +0x174
+    int                m_textureCount;                   // +0x194
+    int                m_columns;                        // +0x198
+    int                m_rows;                           // +0x19c
+    int                m_bytesPerPixel;                  // +0x1a0  of a sample
+    D3DFORMAT          m_format;                         // +0x1a4
+    int                m_textureWidth;                   // +0x1a8
+    int                m_textureHeight;                  // +0x1ac
+    sScreenVertex      m_vertices[4];                    // +0x1b0
+    sPixelFormat       m_pixelFormat;                    // +0x230
+    int                m_ready;                          // +0x250
+    D3DSURFACE_DESC    m_screen;                         // +0x254
+};
+typedef char _chk_texture_renderer[(sizeof(CTextureRenderer) == 0x278) ? 1 : -1];
+
+// 0x00499500. Plays one movie through a DirectShow graph: the file, the MPEG splitter, the DirectSound renderer for the
+// sound and the texture renderer above for the picture. No PS2 counterpart; all names [inferred].
+int PlayMovieFile(const sFileName &name, int canSkip)
+{
+    IPin *splitterInput = 0;
+    IPin *videoInput = 0;
+    IPin *audioInput = 0;
+    IPin *sourceOutput = 0;
+    IPin *splitterAudio = 0;
+    IPin *splitterVideo = 0;
+    IBaseFilter *audioRenderer = 0;
+    IBaseFilter *splitter = 0;
+    IGraphBuilder *graph = 0;
+    IMediaControl *control = 0;
+    IMediaEvent *events = 0;
+    HRESULT result;
+    WCHAR path[MAX_PATH];
+
+    MultiByteToWideChar(CP_ACP, 0, name.name, -1, path, MAX_PATH);
+    if (CmdLine_HasArg("fol"))
+        canSkip = 1;
+
+    if (CoCreateInstance(CLSID_FilterGraph, 0, CLSCTX_INPROC_SERVER, IID_IGraphBuilder, (void **)&graph) == 0) {
+        if (CoCreateInstance(CLSID_MPEG1Splitter, 0, CLSCTX_INPROC_SERVER, IID_IBaseFilter, (void **)&splitter) == 0) {
+            if (CoCreateInstance(CLSID_DSoundRender, 0, CLSCTX_INPROC_SERVER, IID_IBaseFilter, (void **)&audioRenderer) == 0) {
+                if (graph->AddFilter(splitter, L"MPEGSPLITTER") == 0) {
+                    if (graph->AddFilter(audioRenderer, L"ATDAUDIORENDERER") == 0) {
+                        CTextureRenderer *renderer = new CTextureRenderer(0, &result);
+                        IBaseFilter *videoRenderer = renderer;
+                        if (graph->AddFilter(videoRenderer, L"ATDTEXTURERENDERER") == 0) {
+                            IBaseFilter *source;
+                            if (graph->AddSourceFilter(path, L"SOURCE", &source) == 0) {
+                                IEnumPins *pins;
+                                IPin *pin;
+                                PIN_INFO info;
+
+                                audioRenderer->EnumPins(&pins);
+                                while (pins->Next(1, &pin, 0) == 0) {
+                                    pin->QueryPinInfo(&info);
+                                    pin->Release();
+                                    if (info.dir == PINDIR_INPUT)
+                                        break;
+                                }
+                                pins->Release();
+
+                                result = splitter->FindPin(L"Input", &splitterInput);
+                                result = videoRenderer->FindPin(L"In", &videoInput);
+                                result = audioRenderer->FindPin(info.achName, &audioInput);
+                                result = source->FindPin(L"Output", &sourceOutput);
+                                result = graph->Connect(sourceOutput, splitterInput);
+                                result = splitter->FindPin(L"Audio", &splitterAudio);
+                                result = splitter->FindPin(L"Video", &splitterVideo);
+                                result = graph->Connect(splitterAudio, audioInput);
+                                result = graph->Connect(splitterVideo, videoInput);
+
+                                if (graph->QueryInterface(&control) == 0) {
+                                    if (graph->QueryInterface(&events) == 0) {
+                                        renderer->ClearTextures();
+                                        control->Run();
+                                        GetAsyncKeyState(VK_ESCAPE);
+                                        while (renderer->IsPlaying(events) == 1) {
+                                            Sleep(100);
+                                            if (canSkip == 1 && (GetAsyncKeyState(VK_ESCAPE) & 1))
+                                                break;
+                                        }
+                                        control->Stop();
+                                        events->Release();
+                                    }
+                                    control->Release();
+                                }
+
+                                if (sourceOutput != 0)
+                                    sourceOutput->Release();
+                                if (videoInput != 0)
+                                    videoInput->Release();
+                                if (audioInput != 0)
+                                    audioInput->Release();
+                                if (splitterVideo != 0)
+                                    splitterVideo->Release();
+                                if (splitterAudio != 0)
+                                    splitterAudio->Release();
+                                if (splitterInput != 0)
+                                    splitterInput->Release();
+                                graph->RemoveFilter(source);
+                                source->Release();
+                            }
+                            graph->RemoveFilter(videoRenderer);
+                        }
+                        graph->RemoveFilter(audioRenderer);
+                    }
+                    graph->RemoveFilter(splitter);
+                }
+                audioRenderer->Release();
+            }
+            splitter->Release();
+        }
+        graph->Release();
+    }
+    return 1;
+}
+
+// 0x00499920
+CTextureRenderer::CTextureRenderer(IUnknown *owner, HRESULT *result)
+    : CBaseVideoRenderer(__uuidof(CLSID_TextureRenderer), 0, owner, result), m_textureCount(0)
+{
+    int i;
+
+    for (i = 0; i < MAX_TEXTURES; i++) {
+        m_systemTextures[i] = 0;
+        m_videoTextures[i] = 0;
+    }
+    *result = S_OK;
+}
+
+// 0x00499a00, deleting 0x004999e0
+CTextureRenderer::~CTextureRenderer()
+{
+    int i;
+
+    for (i = m_textureCount - 1; i >= 0; i--) {
+        if (m_videoTextures[i] != 0)
+            m_videoTextures[i]->Release();
+        if (m_systemTextures[i] != 0)
+            m_systemTextures[i]->Release();
+    }
+}
+
+// 0x00499a70. Only 24 bit pictures are taken.
+HRESULT CTextureRenderer::CheckMediaType(const CMediaType *type)
+{
+    HRESULT result = S_FALSE;
+
+    if (*type->FormatType() == FORMAT_VideoInfo && *type->Type() == MEDIATYPE_Video
+        && *type->Subtype() == MEDIASUBTYPE_RGB24)
+        result = S_OK;
+    return result;
+}
+
+// 0x00499ac0. The format of the pictures is known: find a texture format and create enough textures for one picture.
+HRESULT CTextureRenderer::SetMediaType(const CMediaType *type)
+{
+    IDirect3DDevice8 *device = gMDRenderer.GetDevice();
+    VIDEOINFO *info = (VIDEOINFO *)type->Format();
+    int i;
+
+    m_ready = 0;
+    switch (info->bmiHeader.biBitCount) {
+    case 24:
+        m_bytesPerPixel = 3;
+        break;
+    case 32:
+        m_bytesPerPixel = 4;
+        break;
+    default:
+        return S_OK;
+    }
+
+    D3DFORMAT formats[7] = {
+        D3DFMT_X8R8G8B8, D3DFMT_A8R8G8B8, D3DFMT_R5G6B5, D3DFMT_X1R5G5B5, D3DFMT_A1R5G5B5, D3DFMT_A4R4G4B4, D3DFMT_X4R4G4B4
+    };
+    for (i = 0; i < 7; i++) {
+        if (gMDRenderer.IsTextureFormatSupported(formats[i]) == 1) {
+            m_format = formats[i];
+            break;
+        }
+    }
+    if (i == 7)
+        return S_OK;
+
+    m_pixelFormat.Initialise(m_format);
+    m_width = info->bmiHeader.biWidth;
+    m_height = abs(info->bmiHeader.biHeight);
+    m_pitch = (m_width * m_bytesPerPixel + 3) & ~3;
+    m_textureWidth = m_width;
+    m_textureHeight = m_height;
+    gMDRenderer.ClampTextureSize(&m_textureWidth, &m_textureHeight, 0);
+
+    m_rows = 0;
+    m_columns = 0;
+    int x;
+    int y;
+    for (x = 0; x * m_textureWidth < m_width; x++)
+        m_columns++;
+    for (y = 0; y * m_textureHeight < m_height; y++)
+        m_rows++;
+    m_textureCount = m_rows * m_columns;
+
+    for (i = 0; i < m_textureCount; i++) {
+        device->CreateTexture(m_textureWidth, m_textureHeight, 1, 0, m_format, D3DPOOL_SYSTEMMEM, &m_systemTextures[i]);
+        device->CreateTexture(m_textureWidth, m_textureHeight, 1, 0, m_format, D3DPOOL_DEFAULT, &m_videoTextures[i]);
+    }
+
+    IDirect3DSurface8 *backBuffer = 0;
+    device->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &backBuffer);
+    backBuffer->GetDesc(&m_screen);
+    backBuffer->Release();
+
+    for (i = 0; i < 4; i++) {
+        m_vertices[i].z = 0.5f;
+        m_vertices[i].rhw = 2.0f;
+        m_vertices[i].diffuse = cBGRA(0xffffffff);
+        m_vertices[i].specular = cBGRA(0);
+    }
+    m_ready = 1;
+    return S_OK;
+}
+
+// 0x0049a1e0. The movie runs until the event DirectShow sends at its end.
+int CTextureRenderer::IsPlaying(IMediaEvent *events)
+{
+    long code;
+    long parameter1;
+    long parameter2;
+
+    events->GetEvent(&code, &parameter1, &parameter2, 0);
+    return code != EC_COMPLETE;
+}
+
+// 0x0049a210. Black textures before the first picture arrives.
+void CTextureRenderer::ClearTextures()
+{
+    if (m_systemTextures[0] != 0) {
+        int size = m_pixelFormat.bytesPerPixel * m_textureWidth;
+        int i;
+
+        for (i = 0; i < m_textureCount; i++) {
+            D3DLOCKED_RECT rect;
+            if (m_systemTextures[i]->LockRect(0, &rect, 0, 0) != 0)
+                return;
+            unsigned char *line = (unsigned char *)rect.pBits;
+            int y;
+            for (y = 0; y < m_textureHeight; y++) {
+                fmemclear(line, size);
+                line += rect.Pitch;
+            }
+            if (m_systemTextures[i]->UnlockRect(0) != 0)
+                return;
+            gMDRenderer.GetDevice()->UpdateTexture(m_systemTextures[i], m_videoTextures[i]);
+        }
+    }
+}

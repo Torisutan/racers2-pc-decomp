@@ -17,6 +17,13 @@ void cEffectSparkles::Initialise()
     count = 0;
 }
 
+// [inferred] The colour goes through a by-value argument, as in cParticle::SetColour and in FlareFX.cpp: PS2 Update copies
+// it once more before it stores the four bytes.
+static inline void SetTint(cParticle *particle, cBGRA tint)
+{
+    particle->m_tint = tint;
+}
+
 // cEffectSparkles::Update()  (OG 0x0047aa60, 0x13c bytes; PS2 0x002d9f00, vtable slot 1) -- age and move every sparkle:
 // a tenth of a second to fade in, four tenths to fade out. A finished one makes room for the last.
 int cEffectSparkles::Update()
@@ -24,21 +31,20 @@ int cEffectSparkles::Update()
     cParticle **slot = particles;
     for (int i = 0; i < count; i++) {
         cParticle *p = *slot;
-        float age = p->m_f4c + cAtomPhysics::PhysicsDeltaTime;
-        p->m_f4c = age;
-        if (age > 0.5f) {
+        p->m_f4c += cAtomPhysics::PhysicsDeltaTime;
+        if (p->m_f4c > 0.5f) {
             count--;
             *slot = particles[count];
             gParticleManager.FreeParticle(p);
         } else {
             float fade;
-            if (age < 0.1f)
-                fade = age * 10.0f;
+            if (p->m_f4c < 0.1f)
+                fade = p->m_f4c * 10.0f;
             else
-                fade = (0.4f - (age - 0.1f)) * 2.5f;
+                fade = (0.4f - (p->m_f4c - 0.1f)) * 2.5f;
             cBGRA colour(0xfffae01e);
             colour *= fade;
-            p->m_tint = colour;
+            SetTint(p, colour);
             slot++;
             p->m_pos += p->m_vel;
         }

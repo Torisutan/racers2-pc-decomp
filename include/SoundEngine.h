@@ -228,7 +228,7 @@ void ClearBlock(void *dest, int size);                                  // 0x005
 int  DSParseWaveResource(const void *resource, WAVEFORMATEX **header, unsigned char **data, int *size, int *encoding);   // 0x00502fc0
 // Copies samples; encoding 8 flips the sign bit of each byte, 16 swaps the bytes of each word. [inferred]
 void DSCopyWaveData(void *dest, const unsigned char *source, int size, int encoding);   // 0x00502f40
-void ReportDirectSoundError(HRESULT result, const char *text);                   // 0x005032f0
+void ReportDirectSoundError(HRESULT result, const char *format, ...);              // 0x005032f0
 float VolumeToPower(float volume);                                               // 0x00503340 [inferred]
 
 // 3D sound with a listener, vtable 0x00536f50.

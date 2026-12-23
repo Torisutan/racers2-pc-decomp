@@ -60,10 +60,10 @@ struct scPartitionerInfo {
             { 1, 0, 0, 0, 0, 1 },
             { 0, 1, 1, 1, 1, 1 },
         };
+        if (group == other->group)
+            return 0;
         int g = group;
         int og = other->group;
-        if (g == og)
-            return 0;
         if (g < -4)
             g = -4;
         else if (g > 1)

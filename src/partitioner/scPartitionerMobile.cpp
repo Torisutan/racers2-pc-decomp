@@ -1,5 +1,5 @@
 // scPartitionerMobile.cpp — the mobile sweep-and-prune (PC reconstruction). PS2 oracle:
-// scPartitionerMobile.cpp. Not written yet: the span lists' CanCollide 0x00507c20.
+// scPartitionerMobile.cpp.
 // See include/PartitionerMobile.h for layout/anchors. Backend: base.
 
 #include "PartitionerMobile.h"
@@ -240,6 +240,19 @@ void scPartitionerMobile::Intersect()
     xList.Intersect(&tests0);
     zList.Intersect(&tests1);
     tests0.Intersect(tests1);
+}
+
+// scXSpanList::CanCollide(scNodePtr*, scNodePtr*)  (OG 0x00507c20, 0x65 bytes) -- may the groups of two nodes' records
+// collide? The Z twin has the same bytes and is folded onto it.
+int scXSpanList::CanCollide(scNodePtr *a, scNodePtr *b)
+{
+    return ((scPartitionerInfo *)a->item)->CanCollide((scPartitionerInfo *)b->item);
+}
+
+// scZSpanList::CanCollide(scNodePtr*, scNodePtr*)  (OG 0x00507c20 after the ICF fold)
+int scZSpanList::CanCollide(scNodePtr *a, scNodePtr *b)
+{
+    return ((scPartitionerInfo *)a->item)->CanCollide((scPartitionerInfo *)b->item);
 }
 
 // The four span-bound accessors and the info-tag accessor (OG 0x00507c10, 0x00507c90, 0x00507ce0,

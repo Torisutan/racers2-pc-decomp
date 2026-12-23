@@ -15,16 +15,17 @@
 const float cWeaponThunderBall::m_ThunderBuildTime = 4.5f;   // 0x00533e64
 const float cWeaponThunderBall::m_ThunderFireTime = 0.0f;    // 0x00533e68
 
-// The sphere's resolution. Values from the image; names [inferred].
-static const int SphereSlices = 16;            // 0x00533e6c
-static const int SphereStacks = 16;            // 0x00533e70
-static const int SphereVertices = (SphereSlices + 1) * (SphereStacks + 1);   // 0x00533e7c
-static const float SphereSliceU = 1.0f / (SphereSlices + 1);   // 0x00533e80
-static const float SphereStackV = 1.0f / (SphereStacks + 1);   // 0x00533e84
-
-// The sphere's step around (a sixteenth of a full turn) and down (a sixteenth of a half turn). Names [inferred].
-static float SphereSliceAngle = (PI + PI) * 0.0625f;   // 0x00576f20
-static float SphereStackAngle = PI * 0.0625f;          // 0x00576a48
+// The sphere: cells around and down, and what follows from them; the texture step of a cell; the angle of a cell around (a
+// sixteenth of a full turn) and down (a sixteenth of a half turn).
+const int cWeaponThunderBall::m_XComplexity = 16;                                             // 0x00533e6c
+const int cWeaponThunderBall::m_YComplexity = 16;                                             // 0x00533e70
+const int cWeaponThunderBall::m_NumIndices = m_XComplexity * m_YComplexity * 6;               // 0x00533e74
+const int cWeaponThunderBall::m_NumTriangles = m_NumIndices / 3;                              // 0x00533e78
+const int cWeaponThunderBall::m_NumVectors = (m_XComplexity + 1) * (m_YComplexity + 1);       // 0x00533e7c
+const float cWeaponThunderBall::m_GV_UDelta = 1.0f / (m_XComplexity + 1);                     // 0x00533e80
+const float cWeaponThunderBall::m_GV_VDelta = 1.0f / (m_YComplexity + 1);                     // 0x00533e84
+float cWeaponThunderBall::m_GV_Delta = (PI + PI) * 0.0625f;                                   // 0x00576f20
+float cWeaponThunderBall::m_GV_DeltaY = PI * 0.0625f;                                         // 0x00576a48
 
 // cWeaponThunderBall::cWeaponThunderBall(sInitLegoWeapon*)  (OG 0x0048e4f0, 0x20 bytes) -- unlike the other
 // weapons it leaves m_kind alone.
@@ -173,38 +174,38 @@ void cWeaponThunderBall::GenerateVertices(float radius, int mode)
     colour = m_diffuse;
     colour *= m_brightness;
     m_materialData->props.m_colour10 = colour;
-    if (vertices->Open(0, SphereVertices, 1, 0) == 1) {
+    if (vertices->Open(0, m_NumVectors, 1, 0) == 1) {
         vertices->SetVertex(0);
         if (mode == 0) {
             float v = 0.0f;
-            for (stack = 0; stack <= SphereStacks; stack++) {
-                float ring = (float)sin(stack * SphereStackAngle) * radius;
+            for (stack = 0; stack <= m_YComplexity; stack++) {
+                float ring = (float)sin(stack * m_GV_DeltaY) * radius;
                 float down = (float)stack;
                 float u = 0.0f;
-                for (slice = 0; slice <= SphereSlices; slice++) {
-                    float angle = slice * SphereSliceAngle;
+                for (slice = 0; slice <= m_XComplexity; slice++) {
+                    float angle = slice * m_GV_Delta;
                     Vector position;
                     position.x = (float)sin(angle) * ring;
-                    position.y = -(float)cos(down * SphereStackAngle) * radius;
+                    position.y = -(float)cos(down * m_GV_DeltaY) * radius;
                     position.z = -((float)cos(angle) * ring);
                     vertices->SetVector(position);
                     position.Normalise();
                     vertices->SetNormal(position);
                     vertices->SetTextureCoord(0, cTextureUV(u, v));
                     vertices->SetNextVertex();
-                    u += SphereSliceU;
+                    u += m_GV_UDelta;
                 }
-                v += SphereStackV;
+                v += m_GV_VDelta;
             }
         } else {
             float depth = radius * 0.0625f;
             float depthStep = depth * 0.03125f;
             int wave = m_i1b8;
-            for (stack = 0; stack <= SphereStacks; stack++) {
+            for (stack = 0; stack <= m_YComplexity; stack++) {
                 wave &= 15;
                 int last = stack == 16 ? m_i1b8 : wave;
                 int pole = stack == 0 || stack == 16;
-                for (slice = 0; slice <= SphereSlices; slice++) {
+                for (slice = 0; slice <= m_XComplexity; slice++) {
                     int step = slice == 16 || pole ? last : wave;
                     if (step >= 8)
                         step = 16 - step;

@@ -32,6 +32,7 @@ TABLES = {
 ABSORBED = {
     "0x0042acae": ("0x0042ac90", 0x295),   # cSecondaryManager::DoCDCheck(int) is one function (PS2 0x002a7a60)
     "0x004196a8": ("0x00419680", 0x43),    # cMenuBoxManager::SwitchOnOff(int) is one function (PS2 0x0031a790)
+    "0x0049a1c0": ("0x00499d30", 0x4b0),   # CTextureRenderer::DoRenderSample [inferred] 0x00499d30 is one function
 }
 
 

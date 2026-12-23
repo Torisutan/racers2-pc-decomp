@@ -156,20 +156,9 @@ struct cLegoCar : cCar {
     int   i_2cc;                  // +0x2cc last positive surface id from GetSurfacePropsAtPos
                                   // ctor-zeroed (0x00440912/18/1e); read by
                                   // SetFeedback 0x004456c5 / 0x004457a6, both before its ESI kill
-    // Declaring this emits the destructor triple: ??1 + ??_G + the 8-byte `@88@` adjustor thunk
-    // ??_EcLegoCar@@WFI@AEPAXI@Z (OG 0x00445bc0 = `sub ecx,0x58; jmp 0x00440960`), which is the bankable
-    // part. 0x00440960 is cLegoCar's OWN ??_G: it occurs EXACTLY ONCE in .rdata, at slot 0 (the ??_G slot)
-    // of cLegoCar's primary vtable 0x00531604. NOTE the OG has NO ??1cLegoCar -- that ??_G calls
-    // 0x00440980 = cGeneralMobileFadable::~cGeneralMobileFadable directly, so cLegoCar has no real
-    // destructor body of its own. Ours is therefore EMPTY on purpose; the call operand is a masked reloc.
-    // NO DESTRUCTOR IS DECLARED HERE, and that is LOAD-BEARING. Retail's `??_G` 0x00440960 sets NO vptrs
-    // and calls cGeneralMobileFadable::~cGeneralMobileFadable 0x00440980 directly -- the shape MSVC emits
-    // for a polymorphic class whose destructor is purely IMPLICIT. Measured 2026-08-07:
-    //   * out-of-line `~cLegoCar() {}` -> `??_G` calls OUR `??1`               (diverges)
-    //   * inline      `~cLegoCar() {}` -> `??_G` prepends 2 own-vptr stores    (diverges, 63.6%)
-    //   * no declaration at all        -> `??_G` calls the base dtor directly  (the OG shape)
-    // The base's destructor is already virtual, so slot 0 and the `@88@` thunk ??_EcLegoCar
-    // (OG 0x00445bc0 -> ??_G 0x00440960) are still emitted without any declaration here.
+    // 0x00440980. LR2.MAP lists it as a global function of Lego Car.cpp, unlike the destructors of cCar, cWheel, cLegoWheel
+    // and cGeneralMobileFadable, which are header inlines. ??_G 0x00440960 calls it; `@88@` thunk 0x00445bc0.
+    virtual ~cLegoCar();
     // 0x004431a0 (PS2 UpdatePhysics__8cLegoCarFv @0x284d70) -- sleep check, then tail-call the base.
     // !! RETURN TYPE CHANGED void -> int 2026-08-07: cObject declares slot 8 as `virtual int
     // UpdatePhysics()`, and a differing return type is not covariant, so `void` would NOT override it.

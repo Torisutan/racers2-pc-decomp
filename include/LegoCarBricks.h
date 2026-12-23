@@ -15,8 +15,7 @@
 // available: **cLegoCarBrick's own CONSTRUCTOR 0x0043f8d0 installs it** -- the ctor calls the cGeneralMobile base
 // ctor 0x004bce10, sets +0x180=0 / +0x184=1 / +0x188=0 (the exact field triple status.json records for this
 // class), then stores 0x005308d0 at +0 and 0x00530880 at +0x58. A class's own ctor installing a vtable is
-// definitive; ~cLegoCarBrick 0x00440980 storing the same pair therefore confirms 0x00440980/0x00440960 are
-// cLegoCarBrick's destructor pair, exactly as status.json already said.
+// definitive. (0x00440980/0x00440960 store the same pair, but they are cLegoCar's destructors: Lego Car.cpp.)
 //
 // WHY THE WARNING WAS WRONG (worth keeping, it cost several passes): it came from VTABLE-SLOT ARITHMETIC --
 // taking a tracked method's slot and subtracting a fixed offset (ShutDownObject -0x1c, GetObjectSize -0x50) to
@@ -57,12 +56,8 @@ struct sInitCarBrickManager : sInitCObject {
     }
 };
 
-// **REAL MULTIPLE INHERITANCE 2026-08-06** (was a flat method view). Deriving for real is what makes MSVC
-// emit the adjustor thunk at 0x00445bc0 -- `83 e9 58` SUB ECX,0x58 + `e9` JMP 0x00440960 -- which LR2.MAP
-// attests as @88@__dt__13cLegoCarBrickFv and which cannot be written by hand. The two vtable stores in the
-// destructor (primary 0x005308d0 @+0, secondary 0x00530880 @+0x58) are now generated from the class shape
-// instead of being spelled out. Layout is unaffected: every field access here is a `(char *)this + off`
-// cast, and cObject was already polymorphic with its vptr at +0.
+// Real multiple inheritance: a cGeneralMobileFadable with its cMobilePhysics part at +0x58. The compiler makes the tables,
+// the thunks and the destructor (LR2.MAP lists it as a multidef).
 struct cCarBrickManager;
 // sInitLegoCarBrick -- NAME PS2-attested (__ct__13cLegoCarBrickFR17sInitLegoCarBrick, PS2 0x293710 /
 // PC 0x0043f870). Both ctors hand the record to the cGeneralMobile chain and then read exactly +0xf0 and

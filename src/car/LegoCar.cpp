@@ -63,6 +63,12 @@ cLegoCar::cLegoCar(sInitLegoCar *init)
         wheels[i] = 0;
 }
 
+// cLegoCar::~cLegoCar()  (OG 0x00440980, 0x12) -- empty: only the tables of cGeneralMobileFadable, whose inline destructor is
+// expanded here, are left before the jump to ~cGeneralMobile.
+cLegoCar::~cLegoCar()
+{
+}
+
 // Was `extern const float gFloat_52f2f0;`. The `const` made this a SEPARATE symbol (@@3MB, not @@3MA)
 // from the same object's other names -- collapsed 2026-07-30.
 
@@ -1379,10 +1385,6 @@ int cLegoCar::PreparePhysics()
     }
     return cMobilePhysics::StandardPreparePhysics();
 }
-
-// cLegoCar::~cLegoCar() is now defined INLINE in LegoCar.h -- see the comment there. Retail has no
-// ??1cLegoCar at all (its ??_G 0x00440960 calls cGeneralMobileFadable::~cGeneralMobileFadable directly),
-// and only an INLINE empty body reproduces that shape; an out-of-line one made ??_G call our ??1.
 
 // ---------------------------------------------------------------------------------------------------
 // cLegoCar::CollisionCallBack collaborators.

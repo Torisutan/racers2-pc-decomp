@@ -226,8 +226,8 @@ void cOverlayManager::UnregisterLocalisationManager(cLocalisationStringsManager 
 // with the Z buffer off. eRenderPipeline has no enumerators for 9/10 yet (RenderEnums.h TODO).
 void cOverlayManager::RenderOverlay(int onTop)
 {
-    int last = 15 - numLayersOnTop;
     int first = 0;
+    int last = 15 - numLayersOnTop;
     if (onTop) {
         if (numLayersOnTop == 0)
             return;
@@ -265,13 +265,16 @@ void cOverlayManager::RenderOverlay(int onTop)
                 gpRenderer->RenderOverlay(ov->props, blends);
             } else {
                 sOverlayProps props = ov->props;
-                float endX = props.corner[1].x - props.tileSize.x * 0.5f;
-                float endY = props.corner[1].y - props.tileSize.y * 0.5f;
-                for (float x = ov->props.corner[0].x; x < endX; x += props.tileSize.x) {
-                    for (float y = ov->props.corner[0].y; y < endY; y += props.tileSize.y) {
-                        props.corner[0].x = x;
-                        props.corner[0].y = y;
-                        props.corner[1] = sPoint(x + props.tileSize.x, y + props.tileSize.y);
+                sPoint position;
+                float halfX = props.tileSize.x * 0.5f;
+                float halfY = props.tileSize.y * 0.5f;
+                position.x = ov->props.corner[0].x;
+                float endX = props.corner[1].x - halfX;
+                float endY = props.corner[1].y - halfY;
+                for (; position.x < endX; position.x += props.tileSize.x) {
+                    for (position.y = ov->props.corner[0].y; position.y < endY; position.y += props.tileSize.y) {
+                        props.corner[0] = position;
+                        props.corner[1] = sPoint(position.x + props.tileSize.x, position.y + props.tileSize.y);
                         gpRenderer->RenderOverlay(props, blends);
                     }
                 }

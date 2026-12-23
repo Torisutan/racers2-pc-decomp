@@ -45,6 +45,16 @@ struct cWeaponThunderBall : cLegoWeapon {
     // LR2.MAP .rodata cWeaponThunderBall::m_ThunderBuildTime/m_ThunderFireTime (PS2 4.5/0.0 == PC .rdata).
     static const float m_ThunderBuildTime;   // 0x00533e64
     static const float m_ThunderFireTime;    // 0x00533e68
+    // The sphere of GenerateVertices and InitialiseObject. Names from the PS2 link map.
+    static const int m_XComplexity;          // 0x00533e6c
+    static const int m_YComplexity;          // 0x00533e70
+    static const int m_NumIndices;           // 0x00533e74
+    static const int m_NumTriangles;         // 0x00533e78
+    static const int m_NumVectors;           // 0x00533e7c
+    static const float m_GV_UDelta;          // 0x00533e80
+    static const float m_GV_VDelta;          // 0x00533e84
+    static float m_GV_Delta;                 // 0x00576f20
+    static float m_GV_DeltaY;                // 0x00576a48
     char          _pad194[0x19c - 0x194];   // +0x194
     float         m_timer;         // +0x19c  seconds since the shot started to build [inferred]
     float         m_radius;        // +0x1a0  blast radius (2.0f on activate; cull + hit sphere)

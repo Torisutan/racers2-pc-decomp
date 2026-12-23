@@ -118,17 +118,6 @@ int cGeneralMobile::PreparePhysics()
     return StandardPreparePhysics();
 }
 
-// cGeneralMobileFadable::~cGeneralMobileFadable()  (OG 0x00440980) -- restore this class's own two vptrs
-// (primary 0x005308d0 @+0, secondary 0x00530880 @+0x58) then tail-jmp ~cGeneralMobile 0x004bcea0. The body
-// is EMPTY on purpose: MSVC generates all of it from the class shape, and derives ??_G 0x0042f3a0 and the
-// adjustor{88} thunk 0x00493440 from this one definition.
-// auto_inline(off) keeps it out-of-line so ??_G emits a real masked-reloc CALL.
-#pragma auto_inline(off)
-cGeneralMobileFadable::~cGeneralMobileFadable()
-{
-}
-#pragma auto_inline(on)
-
 #include "RenderObject.h"     // cRenderObject::RenderShadow (0x004a9cb0, name attested this tick)
 #include "PoolConstants.h"    // g_zero52f2f0 (0.0f) / g_one52f2d0 (1.0f) -- both are MEMORY operands here
 

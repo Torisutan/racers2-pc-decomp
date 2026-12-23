@@ -30,7 +30,7 @@
 // cWorldRain::RenderDirectly(void*)  (OG 0x0046cba0, 0x72e; PS2 0x002f32c0) -- keep the rain 10 units tip of the camera,
 // write one centre (and, with full detail, a small cross at its tip) for every drop that is not too close to the eye, and
 // draw both groups as bright as the rain is heavy.
-// NEAR (96.8%): the stack order of three ints and the operand order of centre += ahead.
+// NEAR (485 of 494): the stack places of mat, count and i.
 void cWorldRain::RenderDirectly(void *pView)
 {
     Vector ahead;
@@ -57,20 +57,20 @@ void cWorldRain::RenderDirectly(void *pView)
         lights.mask = 0;
         gpRenderer->SetupLights(&Vector(0.0f, 0.0f, 0.0f), 0.0f, 0, lights);
 
-        centre = eye;
-        centre -= origin;
-        centre.y = 0.0f;
-        if (centre.x * centre.x + centre.z * centre.z == 0.0f)
-            centre = Vector(1.0f, 0.0f, 1.0f);
+        Vector streak = eye;
+        streak -= origin;
+        streak.y = 0.0f;
+        if (streak.x * streak.x + streak.z * streak.z == 0.0f)
+            streak = Vector(1.0f, 0.0f, 1.0f);
         if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x400)
-            centre = Vector(0.0f, -1.0f, 0.0f);
-        centre.Normalise();
-        centre *= cameraSpeed < 0.5f ? cameraSpeed : 0.5f;
+            streak = Vector(0.0f, -1.0f, 0.0f);
+        streak.Normalise();
+        streak *= cameraSpeed < 0.5f ? cameraSpeed : 0.5f;
         move.y = 0.0f;
         ahead = wind;
         ahead *= 1.5f;
-        centre += ahead;
-        ahead = centre;
+        streak += ahead;
+        ahead = streak;
         ahead *= 0.8f;
 
         cVertexBuffer *buffer = rainGroup->fc;
@@ -85,9 +85,9 @@ void cWorldRain::RenderDirectly(void *pView)
                 if (move.GetLengthSquared() >= 2.25f) {
                     *(Vector *)vertex = *drop;
                     vertex += stride;
-                    ((Vector *)vertex)->x = drop->x + centre.x;
-                    ((Vector *)vertex)->y = drop->y + centre.y;
-                    ((Vector *)vertex)->z = drop->z + centre.z;
+                    ((Vector *)vertex)->x = drop->x + streak.x;
+                    ((Vector *)vertex)->y = drop->y + streak.y;
+                    ((Vector *)vertex)->z = drop->z + streak.z;
                     vertex += stride;
                     if (drawTips) {
                         Vector along;
@@ -191,16 +191,20 @@ void cWorldRain::SetupRainDrops()
 
 // cScreenRain::Regenerate(float)  (OG 0x0046b310, 0x15b; PS2 expands it in cWorldRain::Update 0x002f2400) -- start a new drop
 // on the lens: random size and place, 100 to 200 updates to live. `aspect` stretches it for the shape of the screen.
-// OPEN (93.5%): the order of a few loads and one add in the inlined random draws.
+// The life is drawn into the parameter (its slot [ebp+8] holds the value at 0x0046b44a), the sum as a statement of its own.
+// OPEN: at 0x0046b402 both stores of the second size stand before the lea of its address, ours has the lea first.
 void cScreenRain::Regenerate(float aspect)
 {
-    float size = gRandom()->GetNonCriticalRandFloat(0.01f) + 0.015f;
+    float size = gRandom()->GetNonCriticalRandFloat(0.01f);
+    size += 0.015f;
     sPoint position((gRandom()->GetNonCriticalRandFloat() - 0.1f) * 1.2f, (gRandom()->GetNonCriticalRandFloat() - 0.1f) * 1.2f);
     overlay1->SetPosition(position);
     overlay1->SetSize(sPoint(size, size * aspect));
     overlay2->SetPosition(position);
     overlay2->SetSize(sPoint(size, size * aspect));
-    life = FloatToInt(gRandom()->GetNonCriticalRandFloat() * 100.0f + 100.0f);
+    aspect = gRandom()->GetNonCriticalRandFloat() * 100.0f;
+    aspect += 100.0f;
+    life = FloatToInt(aspect);
     speed = 0;
     age = 0;
     targetSpeed = 0;
