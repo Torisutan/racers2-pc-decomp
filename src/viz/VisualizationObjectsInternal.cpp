@@ -317,8 +317,8 @@ void vzTrianglePack::SetBuffer(cPrimitiveBuffer *primitiveBuffer)
 // vzTrianglePack::Build(int,int,int)  (OG 0x00502a20, 0x66 bytes; PS2 0x002d4a00)
 void vzTrianglePack::Build(int baseVertex, int n, int c)
 {
-    int total = elementCount + n;
-    if (total <= buffer->numIndices / 3 && buffer->Open(0, total * 3, 1) == 1) {
+    int limit = buffer->numIndices / 3;
+    if (elementCount + n <= limit && buffer->Open(0, (elementCount + n) * 3, 1) == 1) {
         buffer->StackTriangles(tris, elementCount, baseVertex, strideBytes, c);
         buffer->Close(1, 1);
     }

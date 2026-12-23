@@ -132,7 +132,7 @@ int scTriangle::Intersect(const scSphere &sphere, float distance, scColl &coll) 
         edge -= vertices[from]->m_a;
         Vector cross;
         cross.CrossProduct(edge, normal);
-        float side = relative.Dot(cross);
+        float side = cross.DotProduct(relative);
         if (side > 0.0f) {
             float edgeLengthSquared = edge.GetLengthSquared();
             float inverseEdgeLengthSquared = 1.0f / edgeLengthSquared;
@@ -413,7 +413,7 @@ inline int sTriBoxOverlapData::SetEdgeAxis(const Vector &boxAxis, const Vector &
     axis.CrossProduct(boxAxis, edge);
     boxRadius = radius;
     float dot = corner.Dot(axis);
-    float length = otherEdge.Dot(axis);
+    float length = otherEdge.DotProduct(axis);
     if (IsNegative(length)) {
         triMin = dot + length;
         triMax = dot;

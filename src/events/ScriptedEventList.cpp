@@ -861,15 +861,16 @@ void cEventList::StretchEvents(float start, float oldEnd, float newEnd)
     if (i == -1)
         return;
     float scale = (newEnd - start) / (oldEnd - start);
-    do {
-        cScriptedEvent *event = (cScriptedEvent *)events[i];
-        float time = event->m_time;
-        if (time >= oldEnd)
-            break;
-        event->m_time = (time - start) * scale + start;
+    cScriptedEvent *event = (cScriptedEvent *)events[i];
+    float time = event->GetTime();
+    while (time < oldEnd) {
+        event->SetTime((time - start) * scale + start);
         event->Stretch(scale);
-        i++;
-    } while (i < eventCount);
+        if (++i >= eventCount)
+            break;
+        event = (cScriptedEvent *)events[i];
+        time = event->GetTime();
+    }
 }
 
 // cEventList::ProcessStateActive(float)  (OG 0x0047f4b0, 0x178 bytes; PS2 0x002d6f50) -- the script clock starts

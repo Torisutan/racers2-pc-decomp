@@ -22,13 +22,13 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **84.6 %** of game code bytes `#########################.....`  
+Byte-identical: **84.9 %** of game code bytes `#########################.....`  
 Byte-identical: **97.2 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,279 (97.2 %) | 852,020 (84.6 %) |
-| Reimplemented, accepted near-match | 47 | 46,493 |
+| Byte-identical with the original | 6,284 (97.2 %) | 855,293 (84.9 %) |
+| Reimplemented, accepted near-match | 42 | 43,220 |
 | Written, not yet byte-identical | 67 | 76,263 |
 | Not yet written | 70 | 32,151 |
 | **Game code total** | **6,463** | **1,006,927** |
@@ -111,7 +111,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/collision/ScShell.cpp` | 14/17 | 50.0 % |
 | `src/collision/ScSphere.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
-| `src/collision/ScTriangle.cpp` | 19/21 | 77.8 % |
+| `src/collision/ScTriangle.cpp` | 21/21 | 100.0 % |
 | `src/collision/ScVisualisation.cpp` | 8/8 | 100.0 % |
 | `src/control/ControlGeneric.cpp` | 35/35 | 100.0 % |
 | `src/control/ControlInterface.cpp` | 8/8 | 100.0 % |
@@ -138,7 +138,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/engine/EnsureObjectsLinked.cpp` | 3/3 | 100.0 % |
 | `src/engine/InitEngine.cpp` | 4/4 | 100.0 % |
 | `src/events/ScriptActor.cpp` | 26/26 | 100.0 % |
-| `src/events/ScriptedEventList.cpp` | 45/48 | 84.1 % |
+| `src/events/ScriptedEventList.cpp` | 46/48 | 86.9 % |
 | `src/events2/ScriptedEvents.cpp` | 56/56 | 100.0 % |
 | `src/explosion/ExplosionEffects.cpp` | 34/37 | 71.5 % |
 | `src/explosion/ExplosionManager.cpp` | 27/29 | 46.5 % |
@@ -290,7 +290,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/spinner/cSpinner.cpp` | 10/10 | 100.0 % |
 | `src/splinelinker/SplineLinker.cpp` | 13/13 | 100.0 % |
 | `src/splines/SplineDefaults.cpp` | 8/8 | 100.0 % |
-| `src/splines/Splines.cpp` | 29/30 | 77.4 % |
+| `src/splines/Splines.cpp` | 30/30 | 100.0 % |
 | `src/splineskeleton/SplineSkeleton.cpp` | 13/13 | 100.0 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 9/9 | 100.0 % |
 | `src/story/StoryControl.cpp` | 68/68 | 100.0 % |
@@ -316,7 +316,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/video/MovieTextureRenderer.cpp` | 10/10 | 100.0 % |
 | `src/video/PlayMovie.cpp` | 4/4 | 100.0 % |
 | `src/viz/VisualizationObjects.cpp` | 36/36 | 100.0 % |
-| `src/viz/VisualizationObjectsInternal.cpp` | 38/39 | 97.1 % |
+| `src/viz/VisualizationObjectsInternal.cpp` | 39/39 | 100.0 % |
 | `src/water/Water.cpp` | 18/18 | 100.0 % |
 | `src/watercourse/WaterCourses.cpp` | 15/17 | 59.2 % |
 | `src/waterfalls/Waterfalls.cpp` | 28/30 | 69.2 % |

@@ -1063,8 +1063,8 @@ int cMenuManager::SelectMenuItem()
         return 0;
 
     int item = m_stack[m_depth - 1].item;
-    cSecondaryControls *controls = gTheGameManager.m_secondaryMgr->m_controls;
     int ret = 1;
+    cSecondaryControls *controls = gTheGameManager.m_secondaryMgr->m_controls;
 
     switch (m_stack[m_depth - 1].type) {
     case 0:

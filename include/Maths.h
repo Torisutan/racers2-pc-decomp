@@ -119,13 +119,14 @@ struct Vector {
 
     // [inferred, inlining evidence only] The dot product under SquaredLength. The three float locals make it larger than Dot
     // (inline_plan.py: 69 records against 60), and retail calls it at a share of 64 in cWorldSnow::RenderDirectly 0x0046e3a0.
-    // Its out-of-line copy has the bytes of Dot, 0x00431ef0.
+    // Its out-of-line copy has the bytes of Dot, 0x00431ef0. The brackets round the sum leave no code, but SetEdgeAxis 0x0050d770
+    // and scTriangle::Intersect 0x0050b4a0 are equal only with them (VC6's scheduling window, 0x0050d7f7).
     float DotProduct(const Vector &v) const
     {
         float dx = x * v.x;
         float dy = y * v.y;
         float dz = z * v.z;
-        return dx + dy + dz;
+        return (dx + dy + dz);
     }
 
     // [inferred, inlining evidence only] The squared length GetLength takes the root of; cWeaponOilslick::UpdateObject 0x00488bb0
@@ -196,11 +197,10 @@ struct Vector {
     float GetLength() const                                                              // 0x004403a0
     {
         // SquareRoot is a second call site beside the squared length; it halves the inline share of what is nested here, which is
-        // why retail calls the dot product inside this in 0x0046cba0, 0x00449750 and 0x00477830 (inline_plan.py). One local for both
-        // steps, as 0x004821d0 needs.
+        // why retail calls the dot product inside this in 0x0046cba0, 0x00449750 and 0x00477830 (inline_plan.py). The local for the
+        // squared length is what 0x004767c0 and 0x004a5850 need.
         float length = SquaredLength();
-        length = SquareRoot(length);
-        return length;
+        return SquareRoot(length);
     }
 
     // In-place transform by the TRANSPOSE of a matrix. ADDED 2026-11-27: the PS2 twin of
