@@ -13,7 +13,7 @@
 #include "Lighting.h"   // cSpotLight
 #include "Spline.h"     // cSpline
 #include "MathsConstants.h"
-#include "ReverbArea.h"   // EnsureGetcObject 0x004a37f0 (the one shared declaration)
+#include "ReverbArea.h"   // cObject::GetcObject 0x004a37f0 (the one shared declaration)
 #include "PoolConstants.h" // g_pt01_52f3bc (0.01f)
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
@@ -64,7 +64,7 @@ void cSpotLightLinker::InitialiseObject()
         m_flags |= 0x80;
         return;
     }
-    m_light = (cSpotLight *)EnsureGetcObject(m_name, 1, 0);
+    m_light = (cSpotLight *)cObject::GetcObject(m_name, 1, 0);
     m_spline = (cSpline *)m_objParent;
     m_length = m_spline->GetLength();
     m_distance = m_length * m_startPercent * g_pt01_52f3bc;

@@ -59,7 +59,7 @@ void cOverlay::SetVisibility(int v)                                        // FU
     state &= ~2;
 }
 // cOverlay::Free() — OG FUN_004b2e00. Mark unused (flags@+0=0) + unregister from the manager (layer -1).
-// cOverlay::CopyProps(const sOverlayProps&)  (OG 0x004b2de0, 0x1d bytes, `ret 4` at 0x004b2dfa then THREE
+// cOverlay::ReInitialise(const sOverlayProps&)  (OG 0x004b2de0, 0x1d bytes, `ret 4` at 0x004b2dfa then THREE
 // `90`, with Free starting at 0x004b2e00) -- seat a caller's draw props into the overlay's own props block
 // at +0x04 and mark the overlay ACTIVE by setting the state word @+0 to 3.
 //
@@ -69,7 +69,7 @@ void cOverlay::SetVisibility(int v)                                        // FU
 // confirms the props block really does start at +0x04.
 //
 // The state store comes AFTER the copy (the OG puts it between `pop edi` and `pop esi`), so keep it last.
-void cOverlay::CopyProps(const sOverlayProps &props)
+void cOverlay::ReInitialise(const sOverlayProps &props)
 {
     this->props = props;
     state = 3;
@@ -659,7 +659,7 @@ cOverlay *cOverlayManager::GetOverlay(const sOverlayProps &props)
         return 0;
     UpdateOverlayLists(slot->item, -1, props.layer);
     cOverlay *overlay = slot->item;
-    overlay->CopyProps(props);
+    overlay->ReInitialise(props);
     return overlay;
 }
 

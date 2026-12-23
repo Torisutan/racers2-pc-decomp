@@ -216,13 +216,13 @@ struct sOverlayProps {
 };
 
 // cOverlay — sibling sprite widget (Overlay.cpp). Every name/address below is LR2.MAP-attested + PS2-ordered.
-// A state word, then the overlay's own copy of its properties (CopyProps 0x004b2de0 assigns the whole block).
+// A state word, then the overlay's own copy of its properties (ReInitialise 0x004b2de0 assigns the whole block).
 struct cOverlay {
-    int state;                       // +0x00  0 free, 3 active (CopyProps); bit1 = visible (SetVisibility)
+    int state;                       // +0x00  0 free, 3 active (ReInitialise); bit1 = visible (SetVisibility)
     sOverlayProps props;             // +0x04
 
     cOverlay() : state(0) {}
-    void CopyProps(const sOverlayProps &props);            // 0x004b2de0 (copy props in + mark active) [inferred]
+    void ReInitialise(const sOverlayProps &props);         // 0x004b2de0 (LR2.MAP, unused) copy props in + mark active
     void Free();                                            // 0x004b2e00
     void SetVisibility(int v);                              // 0x004b2e20
     void SetPosition(const sPoint &p);                      // 0x004b2e40

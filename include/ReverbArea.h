@@ -23,7 +23,6 @@
 
 struct cReverbGateway;
 // The cReverbArea the gateway is registered with (looked up by the descriptor's owner name).
-cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);   // 0x004a37f0
 
 // sInitReverbGateway -- the gateway's spawn descriptor, as cRegisterReverbGateway::MakeGameObj reads it
 // (PC 0x0043cf40, PS2 0x00357280). Type and field names [inferred]; offsets measured from both bodies.
@@ -115,7 +114,7 @@ inline cReverbGateway::cReverbGateway(sInitReverbGateway *init)
     m_maxDistanceSquared = reach.GetLengthSquared() + 5.0f;
     if (init->owner.d[0] != 0) {
         unsigned char layer = (unsigned char)init->control.m_layer;
-        cReverbArea *area = (cReverbArea *)EnsureGetcObject(init->owner, 1, &cLayerMask(layer));
+        cReverbArea *area = (cReverbArea *)cObject::GetcObject(init->owner, 1, &cLayerMask(layer));
         area->m_gateways[area->m_numGateways] = this;
         area->m_numGateways++;
     }

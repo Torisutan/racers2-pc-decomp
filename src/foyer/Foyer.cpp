@@ -8,7 +8,7 @@
 #include "LegoRacer.h"      // cLegoRacer::FreezePlayer 0x004496a0 (the foyer racer @+0x64)
 #include "EventList.h"      // cEventList (IsRunning 0x004801c0 / Activate 0x0047fa00 / GetEventList 0x0047f990)
 #include "String24.h"       // String24 value type + its const char* ctor (0x004a2130)
-#include "LayerMask.h"      // cLayerMask -- EnsureGetcObject's third parameter, per ObjectControl.cpp
+#include "LayerMask.h"      // cLayerMask -- cObject::GetcObject's third parameter, per ObjectControl.cpp
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
@@ -20,10 +20,6 @@ cRegisterFoyerStartPos RegisterFoyerStartPos;   // 0x0056cb90
 #include "foyer.h"
 
 
-// The public GetcObject entry -- declared with the OWNER's spelling from src/object/ObjectControl.cpp so
-// every TU agrees. (This TU formerly also carried an address-tagged extern "C" view of the same function,
-// `FoyerLookupObject_004a37f0`; collapsed 27.11.2026 -- the call target is a masked reloc, bytes unchanged.)
-extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);   // 0x004a37f0
 
 // The story-script name table (24-byte names) -- ORACLE NAME (globals index #4377, confirmed: PS2
 // 0x0048c500 SandyStoryScriptNames, Story Control.cpp). Indexed by the story-script id; the jump-point
@@ -158,7 +154,7 @@ void cFoyerManager::SetTargetPos(int script)
 void cFoyerManager::SetFoyerTargetTrigger(int idx)
 {
     if (idx >= 0 && idx <= 6) {
-        cPositionalObj* obj = (cPositionalObj*)EnsureGetcObject(SandyStoryScriptNames[idx], 1, 0);
+        cPositionalObj* obj = (cPositionalObj*)cObject::GetcObject(SandyStoryScriptNames[idx], 1, 0);
         if (obj != 0) {
             m_targetPos = obj->m_position;
             m_hasTarget = 1;
@@ -617,7 +613,7 @@ void cFoyerManager::GetJumpPointScriptFileName(sFileName &out, int world, int ro
 // direct read at each use.
 #include "CollisionSystem.h"   // cCollisionSystem::Disable/EnableCollisions @0x004b9830/0x004b9850
 #include "MobilePhysics.h"     // cAtomPhysics::m_collObj -- the collision object a barrier's physics body (cObject::m_physics) owns
-// (String24.h / LayerMask.h / EnsureGetcObject now sit at the top of the TU.)
+// (String24.h / LayerMask.h / cObject::GetcObject now sit at the top of the TU.)
 
 void cFoyerManager::SetBossGate()
 {
@@ -627,8 +623,8 @@ void cFoyerManager::SetBossGate()
         return;
 
     cStoryManager *mgr = gTheGameManager.m_storyMgr;
-    cObject *barrier = EnsureGetcObject(String24("boss_barrier"), 0, 0);
-    cObject *barrier2 = EnsureGetcObject(String24("boss_barrier2"), 0, 0);
+    cObject *barrier = cObject::GetcObject(String24("boss_barrier"), 0, 0);
+    cObject *barrier2 = cObject::GetcObject(String24("boss_barrier2"), 0, 0);
 
     if (mgr->m_current.m_trackLock.IsTrackUnlocked(gpRaceData->m_world, 5)) {
         if (barrier != 0) {
@@ -743,13 +739,13 @@ void cFoyerManager::SetChallengePositions(int mode)
     const int *sel = AllStates[mode];
 
     for (int i = 0; i < 4; i++) {
-        cGeneralMobile *character = (cGeneralMobile *)EnsureGetcObject(String24(Racers[i]), 1, 0);
-        cObject *trigger = EnsureGetcObject(String24(Triggers[i]), 1, 0);
+        cGeneralMobile *character = (cGeneralMobile *)cObject::GetcObject(String24(Racers[i]), 1, 0);
+        cObject *trigger = cObject::GetcObject(String24(Triggers[i]), 1, 0);
 
         int s = sel[i * 2];
         if (s != 0) {
             String24 nm(Positions[i * 2 + s - 1]);
-            cDirectionalObj *marker = (cDirectionalObj *)EnsureGetcObject(nm, 1, 0);
+            cDirectionalObj *marker = (cDirectionalObj *)cObject::GetcObject(nm, 1, 0);
             character->SetPosition(marker->m_position);
             character->SetOrientation(marker->m_orientation);
         } else {
@@ -763,7 +759,7 @@ void cFoyerManager::SetChallengePositions(int mode)
         && gTheGameManager.GetStoryManager()->m_current.m_trackLock.HasWorldBeenVisited(0)) {
         cEventList *events = cEventList::GetEventList("intro");
         cSkeleton *sparky = (cSkeleton *)events->GetActorSkeleton(1);
-        cDirectionalObj *marker = (cDirectionalObj *)EnsureGetcObject(String24("intro2_sparkypos"), 1, 0);
+        cDirectionalObj *marker = (cDirectionalObj *)cObject::GetcObject(String24("intro2_sparkypos"), 1, 0);
         sparky->SetPosition(marker->m_position);
         sparky->SetOrientation(marker->m_orientation);
     }

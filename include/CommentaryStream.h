@@ -6,6 +6,7 @@
 // the members and the file are named after the warning cPS2SoundInterface prints ("SSFX Commentary", 0x004ee70c),
 // everything [inferred].
 #include <windows.h>
+#include <vorbis/codec.h>
 
 struct IDirectSound8;
 struct IDirectSoundBuffer;
@@ -21,6 +22,9 @@ public:
     void Stop();                                                          // 0x004f24e0
     void SetVolume(float volume);                                         // 0x004f2560
     int  IsDecoding();                                                    // 0x004f2590
+    void OpenDecoder();                                                   // 0x004f2740
+    void CloseDecoder();                                                  // 0x004f2990
+    int  Decode(char *samples, int size);                                 // 0x004f29f0, bytes decoded, -1 at the end
     void ReleasePlaybackBuffer();                                         // 0x004f2ea0
     void CreatePlaybackBuffer(IDirectSound8 *device, int frequency, int channels);   // 0x004f2ec0
 
@@ -35,7 +39,17 @@ public:
     int                  m_finished;           // +0x20
     int                  m_unk24;              // +0x24
     char                 m_samples[0x2000];    // +0x28  decoded samples on their way to the buffer
-    char                 _unmodelled2028[0x42f8 - 0x2028];   // libogg / libvorbis state and the conversion buffer
+    ogg_sync_state       m_syncState;          // +0x2028
+    ogg_stream_state     m_streamState;        // +0x2048
+    ogg_page             m_page;               // +0x21b0
+    ogg_packet           m_packet;             // +0x21c0
+    vorbis_info          m_info;               // +0x21e0
+    vorbis_comment       m_comment;            // +0x2200
+    vorbis_dsp_state     m_dspState;           // +0x2210
+    vorbis_block         m_block;              // +0x2280
+    char                *m_readBuffer;         // +0x22f0  where libogg wants the next bytes of the file
+    ogg_int16_t          m_convBuffer[4096];   // +0x22f4  samples converted to 16 bits
+    int                  m_convSize;           // +0x42f4  how many of them per channel
 };
 LR2_CHECK(sizeof(cCommentaryStream) == 0x42f8);
 

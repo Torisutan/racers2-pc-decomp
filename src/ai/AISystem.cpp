@@ -440,7 +440,7 @@ void cKillSphere::InitialiseObject()
             unsigned int f = ((cObject *)this)->m_objControl;
             if ((f & 4) != 4)
                 ((cObject *)this)->m_objControl = (f & 0xfffffffb) | 4;
-            cKillSphereSupervisor *o = (cKillSphereSupervisor *)KS_GetcObject(String24("KillSphereSupervisor"), 0, 0);
+            cKillSphereSupervisor *o = (cKillSphereSupervisor *)cObject::GetcObject(String24("KillSphereSupervisor"), 0, 0);
             o->AddSphere(this);
         } else {
             unsigned int f = ((cObject *)this)->m_objControl;
@@ -458,7 +458,7 @@ void cKillSphere::ShutDownObject()
 {
     cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
     if (cApplication::GetApp()->IsEditor() == 0) {
-        cKillSphereSupervisor *o = (cKillSphereSupervisor *)KS_GetcObject(String24("KillSphereSupervisor"), 0, 0);
+        cKillSphereSupervisor *o = (cKillSphereSupervisor *)cObject::GetcObject(String24("KillSphereSupervisor"), 0, 0);
         if (o != 0)
             o->RemoveSphere(this);
     }
@@ -562,7 +562,7 @@ void cKillBox::InitialiseObject()
             unsigned int f = m_objControl;
             if ((f & 4) != 4)
                 m_objControl = (f & 0xfffffffb) | 4;
-            cKillSphereSupervisor *o = (cKillSphereSupervisor *)KS_GetcObject(String24("KillSphereSupervisor"), 0, 0);
+            cKillSphereSupervisor *o = (cKillSphereSupervisor *)cObject::GetcObject(String24("KillSphereSupervisor"), 0, 0);
             o->AddBox(this);
         }
     }
@@ -578,7 +578,7 @@ void cKillBox::ShutDownObject()
 {
     cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
     if (cApplication::GetApp()->IsEditor() == 0) {
-        cKillSphereSupervisor *o = (cKillSphereSupervisor *)KS_GetcObject(String24("KillSphereSupervisor"), 0, 0);
+        cKillSphereSupervisor *o = (cKillSphereSupervisor *)cObject::GetcObject(String24("KillSphereSupervisor"), 0, 0);
         if (o != 0)
             o->RemoveBox(this);
     }
@@ -973,7 +973,7 @@ void cAISection::InitialiseObject()
             mask.bits[k] = fill;
         if (layer != 252)
             mask.FlipLayer(layer);
-        m_obj58 = KS_GetcObject(init->owner, 1, &mask);
+        m_obj58 = cObject::GetcObject(init->owner, 1, &mask);
         ((cAISupervisor *)m_obj58)->RegisterAISection(this);
     }
 }

@@ -6,7 +6,7 @@
 #include "Spline.h"          // cSpline::m_sections -- the track endpoints SetTrackSpline caches
 #include "MathsConstants.h"
 #include "CinematicDirector.h" // cCinematicDirector::Instance / RegisterCamera
-#include "ReverbArea.h"        // EnsureGetcObject 0x004a37f0 (the one shared declaration)
+#include "ReverbArea.h"        // cObject::GetcObject 0x004a37f0 (the one shared declaration)
 #include <stdio.h>             // sprintf
 #include <stdlib.h>            // atoi
 #include <string.h>            // strchr
@@ -207,11 +207,11 @@ void cCinematicCamera::InitialiseObject()
         int n = space ? atoi(space + 1) : 0;
         char name[0x40];
         sprintf(name, "cine_spline%i", n);
-        cObject *obj = EnsureGetcObject(String24(name), 0, 0);
+        cObject *obj = cObject::GetcObject(String24(name), 0, 0);
         if (obj)
             SetSpline((cSpline *)obj);
         sprintf(name, "cine_track%i", n);
-        obj = EnsureGetcObject(String24(name), 0, 0);
+        obj = cObject::GetcObject(String24(name), 0, 0);
         if (obj)
             SetTrackSpline((const cSpline *)obj);
     }

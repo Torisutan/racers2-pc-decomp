@@ -104,7 +104,6 @@ void cHUD::UpdateMap()
 #include <math.h>     // sqrt
 #include "Terrain2.h" // cTerrain2::GetPmin / GetPmax
 
-extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);   // 0x004a37f0
 
 // cHUDManager::CalcMapParameters()  (OG 0x0042d270, 0x371; PS2 CalcMapParameters__11cHUDManagerFv 0x00336fd0)
 // -- derive the mini-map transform. The level places up to four cMapMarker objects named "cMapMarker1",
@@ -122,7 +121,7 @@ void cHUDManager::CalcMapParameters()
     do {
         char name[24] = "cMapMarker";
         sprintf(name, "cMapMarker%d", i + 1);
-        cMapMarker *marker = (cMapMarker *)EnsureGetcObject(String24(name), 0, 0);
+        cMapMarker *marker = (cMapMarker *)cObject::GetcObject(String24(name), 0, 0);
         if (marker && marker->m_track == gpRaceData->m_track)
             corners[marker->m_corner - 1] = marker;
         i++;

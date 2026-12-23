@@ -8,7 +8,7 @@
 // Object Motion.cpp .obj (0x4e6xxx cluster; bodies in src/motion/ObjectMotion.cpp), plus RenderAll.
 // Unified 2026-07-18 (was defined 2x; AppMainLoop had named 0x4a34a0/0x4a36c0/0x4a3580 RunPhysics/
 // UpdateAll/EditorRefresh -- the same addresses this owner calls ValidatePhysicalAndCollidables/
-// BroadcastFrameNotify/PrepareFrameObjects; unified to the owner's names).
+// UpdateAllObjects/InitialiseAllObjects; unified to the owner's names).
 struct cObject;   // forward (AddObjectToList / RemoveObjectFromList params)
 
 class cObjectList {
@@ -52,16 +52,17 @@ public:
     int   GetNumWorldCameras();                         // 0x004ab1c0
     void *GetWorldCamera(int i);                        // 0x004ab220
     void MoveRenderObjectsToSubFrame(float subFrame);   // 0x004aa7b0 (PS2 0x00218c30; Object Rendering.cpp)
+    cObject *GetcObject(const struct String24 &name, int mode, struct cLayerMask *layer);   // 0x004a3780 (LR2.MAP, unused)
     void AddObjectToList(const cObject *obj);           // FUN_004a3290 (PS2 0x2167b0)
-    void PrepareFrameObjects();                         // FUN_004a3580 [inferred, PC-factored] (AppMainLoop: EditorRefresh)
+    void InitialiseAllObjects();                        // 0x004a3580 (LR2.MAP, unused: the PS2 build expands it)
     void ReInitialiseAllObjects();                      // FUN_004a35f0 (PS2 0x216c20)
     void ReallocList(int count);                        // FUN_004a3170 (PS2 0x216630)
     void ValidatePhysicalAndCollidables();              // FUN_004a34a0 (PS2 0x216ac0) (AppMainLoop: RunPhysics)
     void EnsureHeirarchyOrder();                        // FUN_004a33d0 (PS2 0x216970)
     void DoNetworkStoreRecall(unsigned int &val);       // FUN_004e7ae0 (PS2 0x215cd0)
     void RemoveObjectFromList(const cObject *obj);      // FUN_004a3350 (PS2 0x2168f0)
-    void BroadcastFrameNotify(float dt);                // FUN_004a36c0 [inferred, PC-factored] (AppMainLoop: UpdateAll)
-    void ShutDownAllObjects();                          // FUN_004a3710 [inferred, PC-factored]
+    void UpdateAllObjects(float dt);                    // 0x004a36c0 (LR2.MAP, unused: the PS2 build expands it)
+    void ShutDownAllObjects();                          // 0x004a3710 (LR2.MAP, unused)
     // Per-frame motion-step methods called by the AppMainLoop driver. Bodies live in the Object Motion.cpp
     // .obj (src/motion/ObjectMotion.cpp) -- a DISTINCT .obj from this class's Object Control.cpp home.
     void StoreOldPQ();                                  // FUN_004e6a00 (PS2 StoreOldPQ__11cObjectListFv 0x217d20) [ATTESTED]

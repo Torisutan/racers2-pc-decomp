@@ -57,7 +57,7 @@ struct cWaterFall : cObject {
     // `MOV ECX,0x1F` + `REP MOVSD` into [EBX+0x58] (0x004ce454/0x004ce463), and PS2 agrees object =
     // descriptor + 0x58 on every sampled field. The named rows below are READS OUT OF THAT COPY.
     sInitWaterFall m_init;           // +0x058 the descriptor copy (0x7c bytes, ends +0x0d4)
-    cObject *attachA;                // +0x0d4 from EnsureGetcObject 0x004a37f0 [CONFIRMED]; Render reads its +0x48 m_renderObject
+    cObject *attachA;                // +0x0d4 from cObject::GetcObject 0x004a37f0 [CONFIRMED]; Render reads its +0x48 m_renderObject
     struct cWaterSheet *attachB;     // +0x0d8 [CONFIRMED 0x004ce5ba]; Render calls cWaterSheet::GetZOrder 0x004f81b0 on it
     cParticle *particlesA[32];       // +0x0dc REP STOSD ECX=0x20; freed via 0x004bd590 [CONFIRMED] (edge bank, count +0x4bc)
     cParticle *particlesB[32];       // +0x15c [CONFIRMED] (splash bank, count +0x4c0)

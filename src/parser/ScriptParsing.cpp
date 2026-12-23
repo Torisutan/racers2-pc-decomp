@@ -47,17 +47,17 @@ extern "C" int strcmp(const char *, const char *);
 #include "ScriptedEvents.h"   // sInitCinematicEvent
 #include "PoolConstants.h"   // gRepeatWidthThreshold (0x0052fb5c = 0.0001f)   // cScriptedEvent (m_type +4, m_time +8): the objects in cEventList::events[]
 
-// [inferred] cEventList::ScriptTokenNotEnd  (OG FUN_0047cee0, 0x0047cee0, 0x6c bytes; inlined on PS2 — no name)
+// cEventList::GetSecondaryKeyword()  (OG 0x0047cee0, 0x6c bytes; LR2.MAP, unused: inlined on PS2)
 // Read the next token; return true while it is NOT the "$end" block terminator (the OG literal at
 // 0x00548610 is "$end" -- was "$$" here until tools/reloc_target_check.py VALUE-MISMATCH, 2026-11-30). Used as the read loop
 // guard by the keyword handlers. A __thiscall member: callers load ecx = this (KeywordGlobal 0x0047d650).
-int cEventList::ScriptTokenNotEnd()
+int cEventList::GetSecondaryKeyword()
 {
     cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 0, 1, 1);
     return strcmp(cEventList::m_Keyword, "$end") != 0;
 }
 
-// cEventList::__NewEvent  (OG FUN_0047ccd0, 0x0047ccd0, 0x21 bytes; inlined on PS2 — no name)
+// cEventList::__NewEvent  (OG 0x0047ccd0, 0x21 bytes; LR2.MAP, unused: inlined on PS2)
 // Append an event-object pointer to the list.
 void cEventList::__NewEvent(void *ev)
 {
@@ -173,18 +173,18 @@ float cEventList::GetNextEventTime(float t, int type) const
 
 // [inferred] cEventList::GetVector  (OG FUN_0047d040, 0x0047d040, 0x27 bytes; inlined on PS2 — no name)
 // Read three consecutive float tokens into out[0..2].
-void cEventList::GetVector(float *out)
+void cEventList::GetVector(Vector &out)
 {
-    out[0] = (float)GetFloat();
-    out[1] = (float)GetFloat();
-    out[2] = (float)GetFloat();
+    out.x = GetFloat();
+    out.y = GetFloat();
+    out.z = GetFloat();
 }
 
 // cEventList::KeywordTime  (OG FUN_0047dce0, 0x0047dce0, 0xc bytes; $time, Build case 0x01).
 // Set the current event timestamp from the next token.
 void cEventList::KeywordTime()
 {
-    cEventList::m_TimeStamp = (float)GetFloat();
+    cEventList::m_TimeStamp = GetFloat();
 }
 
 // A 24-byte name value (ctors in the 0x4a---- TU): default zeroes it, char* copies a string in.
@@ -192,13 +192,6 @@ struct sName {
     char d[0x18];
     sName();            // FUN_004a2170 — zero 24 bytes
     sName(char *src);   // FUN_004a2130 — zero + copy
-};
-
-// Same 24-byte layout with no ctors (so a plain local emits no construction), plus Set() = FUN_004a2130
-// returning `this` — lets ScriptReadName feed the freshly-built name straight into RegisterName.
-struct sNameBuf {
-    char d[0x18];
-    void *Set(char *src);   // FUN_004a2130
 };
 
 // Sound event object (0x14 bytes; ctor FUN_00480400).
@@ -248,20 +241,16 @@ void cEventList::KeywordSubtitle()
     init.keyword = GetValue(0);
     cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 0, 1, 1);
     init.name = sName(cEventList::m_Keyword);          // FUN_004a2130 temp + 24-byte copy
-    init.f = (float)GetFloat();
+    init.f = GetFloat();
     __NewEvent(new sScriptEventSubtitle(&init));
 }
 
-// Cross-TU name registry (0x4a---- TU): resolve/register a name within a category, returning an id.
-extern cObject *RegisterName(void *name, int category, int zero);   // FUN_004a37f0 (__cdecl; PC-factored cObject::GetcObject entry)
-
-// [inferred] cEventList::ScriptReadName  (OG FUN_0047cf50, 0x0047cf50, 0x42 bytes; inlined on PS2 — no name):
+// cEventList::GetObject(int)  (OG 0x0047cf50, 0x42 bytes; LR2.MAP, unused: inlined on PS2):
 // read a token, build a name object, resolve it to an id within `category`. __thiscall member (callers load ecx = this).
-cObject *cEventList::ScriptReadName(int category)
+cObject *cEventList::GetObject(int category)
 {
-    sNameBuf name;                         // no ctor call; built inline by Set below
     cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 0, 1, 1);
-    return RegisterName(name.Set(cEventList::m_Keyword), category, 0);
+    return cObject::GetcObject(String24(cEventList::m_Keyword), category, 0);
 }
 
 // Smoke event object (0x14 bytes; ctor FUN_00480f40).
@@ -273,7 +262,7 @@ void cEventList::KeywordSmoke()
     struct { cEventList *owner; float time; cObject *val; } init;
     init.owner = this;
     init.time = cEventList::m_TimeStamp;
-    init.val = ScriptReadName(1);
+    init.val = GetObject(1);
     __NewEvent(new sScriptEventSmoke(&init));
 }
 
@@ -287,8 +276,8 @@ void cEventList::KeywordSpinner()
     struct { cEventList *owner; float time; cObject *name; float f; } init;
     init.owner = this;
     init.time = cEventList::m_TimeStamp;
-    init.name = ScriptReadName(1);
-    init.f = (float)GetFloat();
+    init.name = GetObject(1);
+    init.f = GetFloat();
     __NewEvent(new sScriptEventSpinner(&init));
 }
 
@@ -309,16 +298,16 @@ void cEventList::KeywordCinematic()
     sInitCinematicEvent init;
     init.time = cEventList::m_TimeStamp;
     init.owner = this;
-    while (ScriptTokenNotEnd()) {
+    while (GetSecondaryKeyword()) {
         switch (ValueForKey(1)) {
         case 0x06: {
             init.type = GetValue(3);
-            int object = (int)ScriptReadName(0);
+            int object = (int)GetObject(0);
             if (object == 0)
                 object = GetActor();
             init.object = object;
             if (init.type != 4) {
-                int target = (int)ScriptReadName(0);
+                int target = (int)GetObject(0);
                 if (target == 0)
                     target = GetActor();
                 init.target = target;
@@ -328,23 +317,23 @@ void cEventList::KeywordCinematic()
         case 0x07:
             init.zoomType = GetValue(2);
             if (init.zoomType == 6 || init.zoomType == 8)
-                init.zoomValue = (float)GetFloat();
+                init.zoomValue = GetFloat();
             break;
         case 0x08:
-            init.endTime = (float)GetFloat();
+            init.endTime = GetFloat();
             break;
         case 0x23:
-            init.f38 = (float)GetFloat();
+            init.f38 = GetFloat();
             break;
         case 0x0b:
             init.mode = 9;
-            GetVector(&init.objPos.x);
+            GetVector(init.objPos);
             break;
         case 0x0c:
-            GetVector(&init.objDir.x);
+            GetVector(init.objDir);
             break;
         case 0x0d:
-            GetVector(&init.targetOffset.x);
+            GetVector(init.targetOffset);
             break;
         default:
             UnknownKeyword();
@@ -373,15 +362,15 @@ struct sScriptEventMobileFade     { char data[0x18]; sScriptEventMobileFade(sIni
 // Name the mobile, then read sub-keywords until $end: position (0x19), motion (0x1a), fade (0x1e).
 void cEventList::KeywordMobile()
 {
-    cObject *mobile = ScriptReadName(1);
-    while (ScriptTokenNotEnd()) {
+    cObject *mobile = GetObject(1);
+    while (GetSecondaryKeyword()) {
         switch (ValueForKey(1)) {
         case 0x19: {
             sInitMobilePositionEvent init;
             init.time = cEventList::m_TimeStamp;
             init.owner = this;
             init.mobile = mobile;
-            init.source = ScriptReadName(1);
+            init.source = GetObject(1);
             __NewEvent(new sScriptEventMobilePosition(&init));
             break;
         }
@@ -391,9 +380,9 @@ void cEventList::KeywordMobile()
             init.owner = this;
             init.linker = GetInt();
             init.mobile = mobile;
-            init.spline = ScriptReadName(1);
+            init.spline = GetObject(1);
             init.mode = GetInt();
-            init.duration = (float)GetFloat();
+            init.duration = GetFloat();
             __NewEvent(new sScriptEventMobileMotion(&init));
             break;
         }
@@ -418,7 +407,7 @@ void cEventList::KeywordRenderSleep()
     struct { cEventList *owner; float time; cObject *name; int val; } init;
     init.time = cEventList::m_TimeStamp;
     init.owner = this;
-    init.name = ScriptReadName(1);
+    init.name = GetObject(1);
     init.val = GetInt();
     __NewEvent(new sScriptEventRenderSleep(&init));
 }
@@ -439,18 +428,18 @@ void cEventList::KeywordJibber()
 // order; the PC switch lays the cases out in this (source) order. +0x68 holds the trigger object if the name resolves, else the matching actor's index.
 void cEventList::KeywordGlobal()
 {
-    while (ScriptTokenNotEnd()) {
+    while (GetSecondaryKeyword()) {
         switch (ValueForKey(1)) {
         case 0x18:
             cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 1, 1, 1);
             m_name = String24(cEventList::m_Keyword);
             break;
         case 8:
-            m_endTime = (float)GetFloat();
+            m_endTime = GetFloat();
             break;
         case 9: {
             m_cutScene = 1;
-            m_racerStart = (cDirectionalObj *)ScriptReadName(1);
+            m_racerStart = (cDirectionalObj *)GetObject(1);
             Matrix mat;
             mat = m_racerStart->m_orientation;
             float x = mat.m[2];
@@ -463,10 +452,10 @@ void cEventList::KeywordGlobal()
         }
         case 10:
             m_restoreRacer = 1;
-            m_mobileStart = (cDirectionalObj *)ScriptReadName(1);
+            m_mobileStart = (cDirectionalObj *)GetObject(1);
             break;
         case 0x11: {
-            cSkeleton *skel = (cSkeleton *)ScriptReadName(0);
+            cSkeleton *skel = (cSkeleton *)GetObject(0);
             m_actors[m_numActors].SetSkeleton(skel);
             if (skel == 0)
                 m_actors[m_numActors].m_actorType = ValueForKey(5);
@@ -491,7 +480,7 @@ void cEventList::KeywordGlobal()
             m_skipEnabled = 0;
             break;
         case 0x0e:
-            m_triggerIndex = (unsigned int)ScriptReadName(0);
+            m_triggerIndex = (unsigned int)GetObject(0);
             if (m_triggerIndex == 0)
                 m_triggerIndex = GetActor();
             break;
@@ -518,13 +507,13 @@ void cEventList::KeywordSetSound()
     cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 0, 1, 1);
     sound->name = String24(cEventList::m_Keyword);
 
-    while (ScriptTokenNotEnd()) {
+    while (GetSecondaryKeyword()) {
         switch (ValueForKey(1)) {
         case 0x15:
             sound->loaded = 1;
             break;
         case 0x16: {
-            cObject *owner = ScriptReadName(0);
+            cObject *owner = GetObject(0);
             sound->owner = owner ? owner : this;
             sound->hasOwner = owner != 0;
             break;
@@ -561,7 +550,7 @@ int cEventList::GetValue(int category)
 extern "C" int atoi(const char *s);      // FUN_0051a226
 extern "C" double atof(const char *s);   // FUN_0051a2c2
 
-// [inferred] GetInt  (OG FUN_0047cfd0, 0x0047cfd0, 0x28 bytes; inlined on PS2 — no name)
+// cEventList::GetInt()  (OG 0x0047cfd0, 0x28 bytes; LR2.MAP, unused: inlined on PS2)
 // Read the next token and parse it as an integer.
 int cEventList::GetInt()
 {
@@ -569,12 +558,12 @@ int cEventList::GetInt()
     return atoi(cEventList::m_Keyword);
 }
 
-// [inferred] GetFloat  (OG FUN_0047cfa0, 0x0047cfa0, 0x28 bytes; inlined on PS2 — no name)
+// cEventList::GetFloat()  (OG 0x0047cfa0, 0x28 bytes; LR2.MAP, unused: inlined on PS2)
 // Read the next token and parse it as a float (returned in st0).
-double cEventList::GetFloat()
+float cEventList::GetFloat()
 {
     cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 0, 1, 1);
-    return atof(cEventList::m_Keyword);
+    return (float)atof(cEventList::m_Keyword);
 }
 
 // cEventList::Build  (OG FUN_0047cd00, 0x0047cd00, 0x179 bytes; PS2 0x2DBAE0) — the parse driver.
@@ -640,7 +629,7 @@ struct sInitActorLink          { cEventList *owner; float time; cScriptActor *ac
 void cEventList::KeywordActor()
 {
     int actor = GetInt();
-    while (ScriptTokenNotEnd()) {
+    while (GetSecondaryKeyword()) {
         switch (ValueForKey(1)) {
         case 0x12: {
             sInitAnimationEvent init;
@@ -652,8 +641,8 @@ void cEventList::KeywordActor()
                 init.name = String24(cEventList::m_Keyword);
             else
                 init.name = String24("IDLE_LOOP");
-            init.duration = (float)GetFloat();
-            init.speed = (float)GetFloat();
+            init.duration = GetFloat();
+            init.speed = GetFloat();
             __NewEvent(new cAnimationEvent((sInitScriptedEvent &)init));
             break;
         }
@@ -663,7 +652,7 @@ void cEventList::KeywordActor()
             init.owner = this;
             init.actor = &m_actors[actor];
             init.expression = GetValue(4);
-            init.blend = (float)GetFloat();
+            init.blend = GetFloat();
             if (actor != 0)
                 init.actor->SetFaceTexturesRequired();
             __NewEvent(new cExpressionEvent((sInitScriptedEvent &)init));
@@ -674,7 +663,7 @@ void cEventList::KeywordActor()
             init.time = cEventList::m_TimeStamp;
             init.owner = this;
             init.actor = &m_actors[actor];
-            init.marker = ScriptReadName(1);
+            init.marker = GetObject(1);
             __NewEvent(new cActorPositionEvent((sInitScriptedEvent &)init));
             break;
         }
@@ -683,7 +672,7 @@ void cEventList::KeywordActor()
             init.time = cEventList::m_TimeStamp;
             init.owner = this;
             init.actor = &m_actors[actor];
-            init.spline = ScriptReadName(1);
+            init.spline = GetObject(1);
             __NewEvent(new cActorMotionEvent((sInitScriptedEvent &)init));
             break;
         }
@@ -692,8 +681,8 @@ void cEventList::KeywordActor()
             init.time = cEventList::m_TimeStamp;
             init.owner = this;
             init.actor = &m_actors[actor];
-            init.mobile = (cGeneralMobile *)ScriptReadName(1);
-            GetVector(&init.offset.x);
+            init.mobile = (cGeneralMobile *)GetObject(1);
+            GetVector(init.offset);
             __NewEvent(new cActorLinkEvent((sInitActorLinkEvent &)init));
             break;
         }

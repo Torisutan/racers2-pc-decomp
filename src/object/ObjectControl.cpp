@@ -106,10 +106,6 @@ void cObject::ShutDownObject()
 
 #include "CollisionSystem.h"   // cCollisionSystem::Enable/DisableCollisions @0x004b9850/0x004b9830
 
-// The public GetcObject entry (ensures the list singleton, then searches) -- FUN_004a37f0. Distinct from the
-// search body cObject::GetcObject (0x4a3780); modelled as its own [inferred] free function.
-extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);   // FUN_004a37f0
-
 
 // cObject::InitialiseObject()  (OG FUN_004a2f10, 0xcc bytes; PS2 0x216220) -- bring an object online. Arm the
 // occlusion pass; sync the packed order words (+0x08/+0x0c) per the "already-initialised" bit23; run the
@@ -143,7 +139,7 @@ void cObject::InitialiseObject()
     }
     m_objParent = 0;
     if (m_objParent == 0 && m_objParentName.d[0] != 0) {
-        cObject *parent = EnsureGetcObject(m_objParentName, 1, 0);
+        cObject *parent = cObject::GetcObject(m_objParentName, 1, 0);
         LinkToParent(parent, 0);
     }
     m_objControl |= 0x800000;
@@ -349,13 +345,13 @@ void cObjectList::AddObjectToList(const cObject *obj)
 extern void ForceEngineObjectLinking();                  // FUN_004e7080 (Engine Linking.cpp)
 extern void ForceGameObjectLinking();                    // FUN_0049a490 (Ensure Objects Linked.cpp)
 
-// cObjectList::PrepareFrameObjects()  (OG FUN_004a3580, 0x69 bytes) [inferred, PC-factored] -- the per-frame
+// cObjectList::InitialiseAllObjects()  (OG 0x004a3580, 0x69 bytes; LR2.MAP, unused) -- the per-frame
 // object prepare+relink block. PS2 INLINES this into AppMainLoop (0x217490); the PC compiler out-lined it
-// (called by AppMainLoop 0x4a3aa0), so it has no distinct PS2 symbol -> [inferred] name. Grow the list to the
+// (called by AppMainLoop 0x4a3aa0), so only its name is left there. Grow the list to the
 // app default, re-order the hierarchy, arm the physics reset, then for every object flagged (bit0 @+0x08) hand
 // its name (m_objName +0x10) to cApplication::DisplayStatus (slot 4, variadic -> __cdecl) and relink the object itself (its own slot 4); finally mark
 // the list prepared (field0 = 1) and force engine- then game-side object linking.
-void cObjectList::PrepareFrameObjects()
+void cObjectList::InitialiseAllObjects()
 {
     ReallocList(0);
     EnsureHeirarchyOrder();
@@ -428,13 +424,13 @@ void cObjectList::ReInitialiseAllObjects()
 // this consumer uses) but reaches the ONE canonical global by cast -- a cast-only view adds no symbol.
 struct cRenderer;
 
-// cObjectList::BroadcastFrameNotify(float)  (OG FUN_004a36c0, 0x48 bytes) [inferred, PC-factored] -- the
+// cObjectList::UpdateAllObjects(float)  (OG 0x004a36c0, 0x48 bytes; LR2.MAP, unused) -- the
 // per-frame object hook: for every object that is neither hidden (bit2 of flags @+0x08) nor otherwise excluded
 // (bit4), run its cObject::UpdateObject(dt) (slot 6) with the physics delta; then flush the render manager
-// (@0x549dfc). PS2 INLINES this into AppMainLoop (0x217490) -> no distinct PS2 symbol -> [inferred] name. `this`
+// (@0x549dfc). PS2 INLINES this into AppMainLoop (0x217490). `this`
 // (the list) is dead; the loop walks the master-list globals and counts down. The two flag bits are folded into
 // one OR'd test to reproduce the OG's single `and/shr/and/or/test` skip check (not two separate branches).
-void cObjectList::BroadcastFrameNotify(float dt)
+void cObjectList::UpdateAllObjects(float dt)
 {
     cObject **p = cObjectList::MainpObjectList;
     // Guard reads the count into a scratch reg (there is no call before the test); the loop counter is copied
@@ -566,12 +562,13 @@ void cLayerMask::FlipLayer(unsigned char nn)
     bits[idx] = w ^ mask;
 }
 
-// cObject::GetcObject(const String24&, int, cLayerMask*)  (OG FUN_004a3780, 0x6d bytes; PS2 0x216dc0) --
+// cObjectList::GetcObject(const String24&, int, cLayerMask*)  (OG 0x004a3780, 0x6d bytes; the PS2 build expands it in
+// cObject::GetcObject 0x216dc0, LR2.MAP lists the name as unused) --
 // find the object whose 24-char name (+0x10) equals `key`; when `layer` is given, also require the object's
 // layer (m_control.layer) to be enabled in it. `this` is dead (iterates the master list). String24::operator== is
 // inlined on PC (PS2 calls it). The hit goes through a result local + break: per-hit returns lose the OG's
 // `xor eax,eax` before the loop test.
-cObject *cObject::GetcObject(const String24 &key, int unused, cLayerMask *layer)
+cObject *cObjectList::GetcObject(const String24 &key, int unused, cLayerMask *layer)
 {
     cObject *found = 0;
     for (unsigned int i = 0; i < cObjectList::NumOfWorldObjects; i++) {
@@ -622,13 +619,9 @@ cObject::cObject(eObjType objType, sInitCObject *init, cAtomPhysics *physics)
     cObjectList::GetpObjList()->AddObjectToList(this);
 }
 
-// EnsureGetcObject(const String24&, int, cLayerMask*)  (OG FUN_004a37f0, 0x1c bytes) -- the public entry that
-// callers (e.g. InitialiseObject's auto-parent link) use to look an object up by name. MSVC pushes the three
-// forwarded args, then materialises `this` (the master-list singleton) into ecx and tail-calls the search body
-// cObject::GetcObject (0x4a3780), which cleans the args (thiscall). PC-factored: PS2 has a single
-// cObject::GetcObject; the PC compiler split the "ensure list, then search" into this __cdecl wrapper + the
-// thiscall search body. [inferred] name -- no distinct PS2 symbol.
-cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer)
+// cObject::GetcObject(const String24&, int, cLayerMask*)  (OG 0x004a37f0, 0x1c bytes; PS2 0x216dc0) -- the public way to
+// look an object up by name. Static: on the PS2 the name is the first argument.
+cObject *cObject::GetcObject(const String24 &name, int mode, cLayerMask *layer)
 {
-    return ((cObject *)cObjectList::GetpObjList())->GetcObject(name, mode, layer);
+    return cObjectList::GetpObjList()->GetcObject(name, mode, layer);
 }

@@ -133,7 +133,7 @@ struct cBonusGameManager : cObject {
     Vector        m_markerPos;           // +0x88  drop-marker world position (marker spawn sets it; DropPickup aims at it)
     int           f94;                   // +0x94
     // +0x98 the per-world pickup objects and +0xd8 their count, filled by LoadPickups (base 0x00498120 and
-    // cSandyBonusGame 0x00498db0) from EnsureGetcObject("pickup<n>") -- hence cObject*. 16 slots: the count
+    // cSandyBonusGame 0x00498db0) from cObject::GetcObject("pickup<n>") -- hence cObject*. 16 slots: the count
     // sits at exactly 0x98 + 16*4. In the Sandy game these are the waiting minifig passengers.
     cObject      *m_pickups[16];         // +0x98..+0xd7
     int           m_numPickups;          // +0xd8  re-read on every use (never cached by the OG)

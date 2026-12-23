@@ -136,20 +136,20 @@ struct cEventList : cObject {
 
     // --- parser (Script Parsing.cpp / Script Key Value Pairs.cpp) ---
     int  ValueForKey(int category);          // 0x0047cb60 (PS2 0x2dde30; def in ScriptKeyValuePairs.cpp)
-    // Token helpers. Inlined on PS2 (no name); __thiscall members by the PC call sites, which load ecx = this
-    // before each call (KeywordGlobal 0x0047d650: mov ecx,ebp; call). Names [inferred]. Owner-approved 18.12.2026.
-    int  ScriptTokenNotEnd();                // 0x0047cee0 [inferred] next token is not "$end"
-    cObject *ScriptReadName(int category);   // 0x0047cf50 [inferred] read a token, resolve it to the named object
-    int  GetValue(int category);    // FUN_0047d000 [inferred]
-    int  GetInt();                    // FUN_0047cfd0 [inferred]
-    double GetFloat();                // FUN_0047cfa0 [inferred]
-    void GetVector(float *out);               // FUN_0047d040 [inferred]
-    int  GetActor();                  // FUN_0047d070 [inferred]
+    // Token helpers. The PS2 build inlines them; LR2.MAP lists them as unused code of Script Parsing.cpp in the order
+    // __NewEvent, GetSecondaryKeyword, GetObject, GetFloat, GetInt, GetValue, GetVector, GetActor, which is retail's.
+    int  GetSecondaryKeyword();              // 0x0047cee0  next token is not "$end"
+    cObject *GetObject(int category);        // 0x0047cf50  read a token, resolve it to the named object
+    int  GetValue(int category);             // 0x0047d000
+    int  GetInt();                           // 0x0047cfd0
+    float GetFloat();                        // 0x0047cfa0
+    void GetVector(struct Vector &out);      // 0x0047d040
+    int  GetActor();                         // 0x0047d070
     float GetNextEventTime(float t, int type) const; // 0x0047d0b0 (PS2 0x2dbdb0) scan events for first of `type` past `t`
     void  PushEvents(float from, float by);           // 0x00480210 (PS2 0x2d83f0)
     void  StretchEvents(float start, float oldEnd, float newEnd);  // 0x00480270 (PS2 0x2d8470) [declared-only]
     int   FindEventWithTime(float time);              // 0x00480300 (PS2 0x2d8570)
-    void __NewEvent(void *ev);                 // FUN_0047ccd0 [inferred; inlined on PS2]
+    void __NewEvent(void *ev);                 // 0x0047ccd0 (LR2.MAP, unused; takes a cScriptedEvent *)
     void KeywordYesNo();                     // FUN_0047dcf0 (PS2 0x2DD590)
     void KeywordSparkyMenu();                // FUN_0047e0e0 (PS2 0x2DDDC0)
     void KeywordJibber();                    // FUN_0047e020 (PS2 0x2DDC40)

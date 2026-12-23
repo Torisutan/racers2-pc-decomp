@@ -229,9 +229,8 @@ struct cRegisterKillBox : cClassRegistration {
 };
 
 // cKillSphere — a kill-volume game object. On ShutDownObject (outside the editor) it finds the supervisor by
-// name and unregisters itself. cObject::GetcObject(name, layer, mask) resolves a named object (0x004a37f0).
+// name and unregisters itself. cObject::GetcObject(name, mode, layer) resolves a named object (0x004a37f0).
 #include "String24.h"   // 24-byte name buffer + its const-char* ctor (the supervisor's lookup name)
-extern void *KS_GetcObject(const String24 &name, int layer, void *mask);   // 0x004a37f0 cObject::GetcObject
 #include "Maths.h"   // Vector -- cKillSphere / cKillBox embed their centre
 #include "SplinePoint.h"   // sSplinePoint -- cAIQuad corners
 // 30.11.2026: cObject base + the fields TestPosition / UpdateObject / PointInBox read (centre @+0x58 on

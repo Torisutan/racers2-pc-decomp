@@ -12,7 +12,7 @@ extern void  operator delete(void *p);                         // 0x004a41b0
 #include "VertexBuffer.h"     // cVertexBuffer -- the +0x1c0 vertex buffer
 #include "PrimitiveBuffer.h"  // cPrimitiveBuffer -- the +0x1c4 index buffer
 #include "TerrainOcclusion.h"  // cOcclusionDeterminer
-#include "ReverbArea.h"        // EnsureGetcObject
+#include "ReverbArea.h"        // cObject::GetcObject
 #include "FloatToInt.h"
 #include "Terrain2.h"         // cTerrain2 (+0x248): m_physics, its cAtomPhysics base, m_occlusion
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
@@ -405,7 +405,7 @@ void cSea::CreateRequiredGrids()
     gridCount = numTerrainGrids = numBorderGrids = numFadeGrids = 0;
     if (initData.terrainName.d[0] == 0)
         return;
-    terrain = (cTerrain2 *)EnsureGetcObject(initData.terrainName, 1, 0);
+    terrain = (cTerrain2 *)cObject::GetcObject(initData.terrainName, 1, 0);
     if (terrain == 0)
         return;
 

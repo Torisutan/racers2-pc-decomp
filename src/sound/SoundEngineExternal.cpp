@@ -5,13 +5,13 @@
 #include "Application.h"        // cApplication::GetPhysicsFPS
 #include "Object.h"             // a sound's owner is a cObject
 #include "MobilePhysics.h"
-#include "ReverbArea.h"         // EnsureGetcObject
+#include "ReverbArea.h"         // cObject::GetcObject
 #include "MathsConstants.h"     // TWO_PI: this compiland's copy is 0x006e4804
 
 // OG 0x004f11a0
 cObject *cSoundInterface::ObjectGetFromName(String24 name)
 {
-    return EnsureGetcObject(name, 1, 0);
+    return cObject::GetcObject(name, 1, 0);
 }
 
 // OG 0x004f11c0

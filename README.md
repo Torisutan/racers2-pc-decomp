@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **80.4 %** of game code bytes `########################......`  
-Byte-identical: **94.6 %** of game functions `############################..`
+Byte-identical: **80.9 %** of game code bytes `########################......`  
+Byte-identical: **95.3 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,189 (94.6 %) | 814,171 (80.4 %) |
+| Byte-identical with the original | 6,195 (95.3 %) | 815,996 (80.9 %) |
 | Reimplemented, accepted near-match | 53 | 52,167 |
-| Written, not yet byte-identical | 85 | 95,788 |
-| Not yet written | 215 | 50,027 |
-| **Game code total** | **6,542** | **1,012,153** |
+| Written, not yet byte-identical | 84 | 95,684 |
+| Not yet written | 166 | 45,410 |
+| **Game code total** | **6,498** | **1,009,257** |
 
-Excluded from the totals: 23 blocks of statically linked library code (163,991 bytes: C runtime, third-party SDKs), which are not reimplemented.
+Excluded from the totals: 67 blocks of statically linked library code (166,887 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -176,7 +176,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/lighting/Lighting.cpp` | 26/26 | 100.0 % |
 | `src/lighting/PS2Lighting.cpp` | 18/18 | 100.0 % |
 | `src/lightning/Lightning.cpp` | 17/18 | 73.6 % |
-| `src/list/IntrusiveList.cpp` | 9/10 | 67.6 % |
+| `src/list/IntrusiveList.cpp` | 9/9 | 100.0 % |
 | `src/loadingscreens/LoadingScreens.cpp` | 21/21 | 100.0 % |
 | `src/loadworld/Layers.cpp` | 6/6 | 100.0 % |
 | `src/loadworld/LoadWorld.cpp` | 44/44 | 100.0 % |
@@ -272,7 +272,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/skybox/Skybox.cpp` | 11/11 | 100.0 % |
 | `src/snow/Snow.cpp` | 18/19 | 91.3 % |
 | `src/sound/CdMusic.cpp` | 16/16 | 100.0 % |
-| `src/sound/CommentaryStream.cpp` | 12/12 | 100.0 % |
+| `src/sound/CommentaryStream.cpp` | 18/18 | 100.0 % |
 | `src/sound/SoundEngine.cpp` | 80/82 | 88.4 % |
 | `src/sound/SoundEngineExternal.cpp` | 8/8 | 100.0 % |
 | `src/sound/SoundHelpers.cpp` | 10/10 | 100.0 % |

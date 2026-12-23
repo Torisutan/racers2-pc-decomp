@@ -23,7 +23,7 @@ struct cSoundSystemBlock { cSoundInterface *Construct(void *arg); };   // FUN_00
 #include "Application.h"        // cApplication::GetPhysicsFPS
 #include "Object.h"             // a sound's owner is a cObject
 #include "MobilePhysics.h"
-#include "ReverbArea.h"         // EnsureGetcObject
+#include "ReverbArea.h"         // cObject::GetcObject
 #include "FloatToInt.h"
 #include "CommentaryStream.h"
 #include "File.h"               // cFile

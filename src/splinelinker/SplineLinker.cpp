@@ -11,7 +11,7 @@
 #include "MathsConstants.h"
 #include "Spline.h"       // cSpline::m_length @+0x68
 #include "ScratchName.h"   // DAT_553888
-#include "ReverbArea.h"    // EnsureGetcObject 0x004a37f0
+#include "ReverbArea.h"    // cObject::GetcObject 0x004a37f0
 #include "GenMobile.h"     // cGeneralMobile: the cMobilePhysics flags (m_immobile)
 
 // cSplineLinker::SetVelocity(float)  (OG 0x004d7260, 0xd bytes; PS2 0x2c72e0 size 0x8) -- one-line
@@ -126,11 +126,11 @@ void cSplineLinker::InitialiseObject()
     m_name70 = init->mobileName;
 
     if (!IsEmptyName(m_name58))
-        m_spline = (cSpline *)EnsureGetcObject(m_name58, 1, 0);
+        m_spline = (cSpline *)cObject::GetcObject(m_name58, 1, 0);
     else
         m_flags |= 0x80;
     if (!IsEmptyName(m_name70)) {
-        m_mobile = (cGeneralMobile *)EnsureGetcObject(m_name70, 1, 0);
+        m_mobile = (cGeneralMobile *)cObject::GetcObject(m_name70, 1, 0);
         m_mobile->m_physics->SetImmobile(1);
 
         if (m_spline)

@@ -19,7 +19,6 @@
 #include "MathsConstants.h"
 
 
-cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);  // 0x004a37f0
 
 // 0x004bb9f0 (PAL 0x00264280). Course IDs are one-based; RegisterCheckPoint uses the supplied ID.
 cCheckPoint::cCheckPoint(sInitCheckPoint &init)
@@ -32,7 +31,7 @@ cCheckPoint::cCheckPoint(sInitCheckPoint &init)
         m_linkWeights[j] = init.linkWeights[j];
 
     cLayerMask layer((unsigned char)init.control.m_layer);
-    m_supervisor = static_cast<cCheckPointSupervisor *>(EnsureGetcObject(init.owner, 1, &layer));
+    m_supervisor = static_cast<cCheckPointSupervisor *>(cObject::GetcObject(init.owner, 1, &layer));
     m_supervisor->RegisterCheckPoint(this);
 }
 

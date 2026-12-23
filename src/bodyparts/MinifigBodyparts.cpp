@@ -263,9 +263,9 @@ int cBodypartManager::GetFaceTextureID(int a, int b)
     return m_faces[m_facesPerRow * a + b].m_texture;
 }
 
-// cBodypartManager::CacheHeads()  (OG 0x0044d970, 0x6e bytes; inlined on PS2, name [inferred]) -- load the model of
+// cBodypartManager::CacheAllHeadsThatNeedIt()  (OG 0x0044d970, 0x6e bytes; expanded in place on PS2, LR2.MAP name) -- load the model of
 // every head marked for caching.
-void cBodypartManager::CacheHeads()
+void cBodypartManager::CacheAllHeadsThatNeedIt()
 {
     for (int i = 0; i < m_numHeads; i++) {
         if (m_heads[i].m_flags & 1) {
@@ -275,9 +275,9 @@ void cBodypartManager::CacheHeads()
     }
 }
 
-// cBodypartManager::TrashHeads()  (OG 0x0044d9e0, 0x89 bytes; inlined on PS2, name [inferred]) -- delete the loaded
+// cBodypartManager::ClearHeadCache()  (OG 0x0044d9e0, 0x89 bytes; expanded in place on PS2, LR2.MAP name) -- delete the loaded
 // head models, last one first.
-void cBodypartManager::TrashHeads()
+void cBodypartManager::ClearHeadCache()
 {
     for (int i = m_numHeads - 1; i >= 0; i--) {
         if (m_heads[i].m_flags & 2) {
@@ -493,7 +493,7 @@ void cBodypartManager::CacheAllTheThingsThatNeedCaching()
 {
     int i, n;
 
-    CacheHeads();
+    CacheAllHeadsThatNeedIt();
     n = m_numTorsos;
     for (i = n - 9; i < n; i++)
         CacheTorso(i, 0, 1);
@@ -526,5 +526,5 @@ void cBodypartManager::TrashAllTheThingsThatNeedTrashing()
     n = m_numTorsos;
     for (i = n - 1; i >= n - 9; i--)
         CacheTorso(i, 0, 0);
-    TrashHeads();
+    ClearHeadCache();
 }

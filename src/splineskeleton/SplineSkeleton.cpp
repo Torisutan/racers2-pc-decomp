@@ -11,7 +11,6 @@
 // GetcObject__7cObjectFRC8String24iP10cLayerMask). Compiled __cdecl on PC (three pushed args, `add esp,0xc`
 // at the call site), so it is declared as a free function here; the reloc is masked either way.
 struct cLayerMask;
-extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);   // 0x004a37f0
 
 // The 32-byte all-zero .data global the OG passes to String24::String24(const char*) when it builds the
 // "is this name unset?" comparison temp. Its SOURCE NAME IS UNKNOWN (not in LR2.MAP), so it is named after
@@ -183,7 +182,7 @@ void cSplineSkeleton::InitialiseObject()
     {
         String24 none(DAT_553888);
         if (!(m_splineName == none)) {
-            m_spline = (cSpline *)EnsureGetcObject(m_splineName, 1, 0);
+            m_spline = (cSpline *)cObject::GetcObject(m_splineName, 1, 0);
         } else {
             m_flags |= 0x20;
             return;
@@ -192,7 +191,7 @@ void cSplineSkeleton::InitialiseObject()
     {
         String24 none(DAT_553888);
         if (!(m_skeletonName == none)) {
-            m_skeleton = (cSkeleton *)EnsureGetcObject(m_skeletonName, 1, 0);
+            m_skeleton = (cSkeleton *)cObject::GetcObject(m_skeletonName, 1, 0);
         } else {
             m_flags |= 0x20;
             return;

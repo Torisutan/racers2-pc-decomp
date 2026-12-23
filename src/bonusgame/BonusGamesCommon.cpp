@@ -1015,8 +1015,6 @@ void cBonusGameManager::GetMapDotPosition(sPoint &out, const Vector &pos)
 #include "String24.h"    // String24 value type + its const char* ctor (0x004a2130)
 #include "LayerMask.h"   // cLayerMask -- the third parameter's type, per ObjectControl.cpp
 
-// The public GetcObject entry, declared with the OWNER's spelling from src/object/ObjectControl.cpp.
-extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);   // 0x004a37f0
 
 
 void cBonusGameManager::LoadPickups()
@@ -1026,7 +1024,7 @@ void cBonusGameManager::LoadPickups()
     m_numPickups = 0;
     while (1) {
         sprintf(name, "pickup%i", m_numPickups);
-        cObject *obj = EnsureGetcObject(String24(name), 0, 0);
+        cObject *obj = cObject::GetcObject(String24(name), 0, 0);
         if (obj == 0)
             break;
         m_pickups[m_numPickups] = obj;
@@ -1034,7 +1032,7 @@ void cBonusGameManager::LoadPickups()
         ++m_numPickups;
     }
 
-    cObject *marker = EnsureGetcObject(String24("target"), 1, 0);
+    cObject *marker = cObject::GetcObject(String24("target"), 1, 0);
     m_markerPos = *((cGeneralStatic *)marker)->GetPosition();
 }
 

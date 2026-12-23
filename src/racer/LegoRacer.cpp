@@ -583,13 +583,13 @@ void cLegoRacer::InitialiseObject()
         if (gTheGameManager.m_gameMode == 4) {
             m_aiSupervisor = (cAISupervisor *)gTheGameManager.m_raceMgr->m_aiSupervisor;
         } else if (gTheGameManager.m_gameMode == 5) {
-            m_aiSupervisor = (cAISupervisor *)KS_GetcObject(String24("AI Supervisor Battle"), 1, 0);
+            m_aiSupervisor = (cAISupervisor *)cObject::GetcObject(String24("AI Supervisor Battle"), 1, 0);
         } else if (gTheGameManager.m_gameMode == 6) {
-            m_aiSupervisor = (cAISupervisor *)KS_GetcObject(String24("AI Supervisor Bonus"), 1, 0);
+            m_aiSupervisor = (cAISupervisor *)cObject::GetcObject(String24("AI Supervisor Bonus"), 1, 0);
         } else if (gTheGameManager.m_gameMode == 3) {
-            m_aiSupervisor = (cAISupervisor *)KS_GetcObject(String24("AI Supervisor Explore"), 0, 0);
+            m_aiSupervisor = (cAISupervisor *)cObject::GetcObject(String24("AI Supervisor Explore"), 0, 0);
             if (m_aiSupervisor == 0)
-                m_aiSupervisor = (cAISupervisor *)KS_GetcObject(String24("AI Supervisor Foyer"), 1, 0);
+                m_aiSupervisor = (cAISupervisor *)cObject::GetcObject(String24("AI Supervisor Foyer"), 1, 0);
         }
         gTheGameManager.AssignController(this);
 
@@ -678,7 +678,7 @@ void cLegoRacer::InitialiseObject()
         if (CmdLine_HasArg("/startpos"))
             CmdLine_GetArgValue("/startpos", name, 23);
 
-        cDirectionalObj *start = (cDirectionalObj *)KS_GetcObject(String24(name), 1, 0);
+        cDirectionalObj *start = (cDirectionalObj *)cObject::GetcObject(String24(name), 1, 0);
         Vector position = start->m_position;
         if (m_i64 == 2)
             position.y += 10.0f;

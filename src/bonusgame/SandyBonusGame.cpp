@@ -636,8 +636,8 @@ void cSandyBonusGame::StateDrivingSolo(float dt)
 // this TU re-reads it too. `target%i` at 0x00549688 and `pickup%i` at 0x0054953c were both read from the
 // image; StateDrivingSolo uses the same `pickup%i` format for the EVENT LIST name, not the object name.
 //
-// Nothing new was minted: String24's const char* ctor (0x004a2130) and EnsureGetcObject (0x004a37f0) are
-// both already rowed byte-DONE, and the `EnsureGetcObject(String24(name), 0, 0)` idiom is spelled here
+// Nothing new was minted: String24's const char* ctor (0x004a2130) and cObject::GetcObject (0x004a37f0) are
+// both already rowed byte-DONE, and the `cObject::GetcObject(String24(name), 0, 0)` idiom is spelled here
 // exactly as src/ai/AISystem.cpp and src/object/ObjectControl.cpp already spell it.
 //
 // **PARKED AT 41.6% (t306). BEHAVIOUR IS EXACT; THE RESIDUAL IS ONE PRECISELY NAMED OPTIMISATION.**
@@ -660,9 +660,6 @@ void cSandyBonusGame::StateDrivingSolo(float dt)
 #include "String24.h"    // String24 value type + its const char* ctor (0x004a2130)
 #include "LayerMask.h"   // cLayerMask -- the third parameter's type, per ObjectControl.cpp's declaration
 
-// The public GetcObject entry (ensures the list singleton, then searches) -- declared with the OWNER's
-// spelling from src/object/ObjectControl.cpp so the two agree.
-extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);   // 0x004a37f0
 
 void cSandyBonusGame::LoadPickups()
 {
@@ -673,13 +670,13 @@ void cSandyBonusGame::LoadPickups()
     // OG keeps the unrotated loop with the jmp back to the top. PS2 0x316860 is a while(true).
     while (1) {
         sprintf(name, "pickup%i", m_numPickups);
-        cObject *obj = EnsureGetcObject(String24(name), 0, 0);
+        cObject *obj = cObject::GetcObject(String24(name), 0, 0);
         if (obj == 0)
             break;
         m_pickups[m_numPickups] = obj;
 
         sprintf(name, "target%i", m_numPickups);
-        m_targets[m_numPickups] = (cGeneralStatic *)EnsureGetcObject(String24(name), 0, 0);
+        m_targets[m_numPickups] = (cGeneralStatic *)cObject::GetcObject(String24(name), 0, 0);
         m_routeState[m_numPickups] = 0;
         ++m_numPickups;
     }

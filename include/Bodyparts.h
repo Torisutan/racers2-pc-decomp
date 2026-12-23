@@ -99,8 +99,8 @@ public:
     int GetTorsoTextureID(int a, int variant);  // 0x0044d8c0
     int GetLegTextureID(int i);                  // 0x0044d920
     int GetFaceTextureID(int a, int b);          // 0x0044d940
-    void CacheHeads();                           // 0x0044d970 [inferred name; PS2 inlines it]
-    void TrashHeads();                           // 0x0044d9e0 [inferred name; PS2 inlines it]
+    void CacheAllHeadsThatNeedIt();                           // 0x0044d970; PS2 inlines it
+    void ClearHeadCache();                           // 0x0044d9e0; PS2 inlines it
     cModel *GetHeadModel(int i);                 // 0x0044da70  (PS2 deletes it as a cModel)
     void CacheFace(int set, int slot, int expr); // 0x0044e190 [DONE base] (called cross-TU by cGameManager)
     // Attested siblings (ps2_query cBodypartManager, owner Minifig Bodyparts.cpp) that a per-TU view in

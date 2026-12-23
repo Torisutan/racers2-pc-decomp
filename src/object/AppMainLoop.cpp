@@ -17,7 +17,7 @@ extern void  FPUSetLowPrecisionMode();                        // FUN_004e7b10
 
 // --- master object list ----------------------------------------------------------------------------
 // The frame driver's calls use the owner's method names: RunPhysics=ValidatePhysicalAndCollidables
-// (0x4a34a0), UpdateAll=BroadcastFrameNotify (0x4a36c0), EditorRefresh=PrepareFrameObjects (0x4a3580).
+// (0x4a34a0), UpdateAll=UpdateAllObjects (0x4a36c0), EditorRefresh=InitialiseAllObjects (0x4a3580).
 #include "ObjectList.h"   // cObjectList spine (Object Control.cpp)
 extern cObjectList *BeginFrameObjects();     // FUN_004a2dd0 (begins frame, returns the list)
 
@@ -52,7 +52,7 @@ void AppMainLoop()
     cObjectList *list = BeginFrameObjects();
     float delta = cAtomPhysics::PhysicsDeltaTime;
     if (g_frameStarted != 0 || cApplication::GetApp()->IsEditor()) {
-        list->PrepareFrameObjects();
+        list->InitialiseAllObjects();
         list = BeginFrameObjects();
     }
 
@@ -70,9 +70,9 @@ void AppMainLoop()
         TimeBar_Stop(hMove);
 
         sTimeBarHandle *hUpdate = TimeBar_Start(String24("Update All Time"));
-        list->BroadcastFrameNotify(delta);
+        list->UpdateAllObjects(delta);
         if (cApplication::GetApp()->IsEditor())
-            list->PrepareFrameObjects();
+            list->InitialiseAllObjects();
         g_frameCounter++;
         TimeBar_Stop(hUpdate);
     }

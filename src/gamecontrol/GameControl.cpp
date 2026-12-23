@@ -941,7 +941,6 @@ void cGameManager::LoadFoyer()
 
 
 struct cLayerMask;   // pointer-only 3rd parameter of the named-object lookup below
-extern cObject *EnsureGetcObject(const String24 &name, int mode, cLayerMask *layer);   // 0x004a37f0
 
 // cGameManager::LoadTrack()  (OG 0x00409950, 0x4FA = 1274 bytes; PS2 0x002ba910) -- bring the race up:
 // reseed the RNG, build the race manager (+0x7c) when the mode is a track, load the Static and the
@@ -1013,7 +1012,7 @@ void cGameManager::LoadTrack()
         String24 aiName(s_aiSupervisorBonus);
         if (m_gameMode == 4)
             sprintf((char *)&aiName, s_aiSupervisorFmt, gpRaceData->m_track);
-        cObject *ai = EnsureGetcObject(aiName, 1, 0);
+        cObject *ai = cObject::GetcObject(aiName, 1, 0);
         if (m_raceMgr != 0)
             m_raceMgr->m_aiSupervisor = ai;
     }
@@ -1021,7 +1020,7 @@ void cGameManager::LoadTrack()
     if (m_gameMode == 4) {
         String24 cpName;
         sprintf((char *)&cpName, s_cpSupervisorFmt, gpRaceData->m_track);
-        cCheckPointSupervisor *cp = (cCheckPointSupervisor *)EnsureGetcObject(cpName, 1, 0);
+        cCheckPointSupervisor *cp = (cCheckPointSupervisor *)cObject::GetcObject(cpName, 1, 0);
         m_raceMgr->m_checkPoints = cp;
         cp->SetLaps(gpRaceData->m_numLaps, gpRaceData->m_gameMode == 5);
 
