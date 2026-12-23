@@ -56,6 +56,8 @@
 #include <d3d8.h>
 #include <string.h>
 #include <math.h>
+#include "VertexBuffer.h"
+#include "PrimitiveBuffer.h"
 #include "Texture.h"   // cPS2Texture -- the element type of the renderer's 800-entry texture array
 
 #include "PS2Renderer.h"
@@ -179,6 +181,90 @@ inline float Cot(float angle)
     float c = (float)cos(angle);
     float s = (float)sin(angle);
     return c / s;
+}
+
+// cPS2Renderer::CreateBumpMapDirections(cRenderGroup&)  (0x004de460, slot 33; an empty stub on PS2, 0x00227570). For a
+// group with a bump map: find the directions in which u and v grow on every face, then give each vertex the sum of its
+// faces' directions, two unit vectors per vertex. Not needed where the card can do DOTPRODUCT3.
+void cPS2Renderer::CreateBumpMapDirections(cRenderGroup &group)
+{
+    if (IsDotProduct3Available() == 1)
+        return;
+    group.fc->GetVertexSize();
+    Vector s;
+    Vector t;
+    cTextureBlend *blend = group.m_textureBlends.GetBlend(0);
+    unsigned int i;
+    float length;
+    int uvSet;
+    if (blend)
+        uvSet = blend->m_state.m_b6 & 15;
+    else
+        uvSet = 15;
+    cVertexBuffer *vertices = group.fc;
+    cPrimitiveBuffer *primitives = group.f10;
+    if (primitives->m_type != 0 || group.m_bumpVectors != 0)
+        return;
+    group.m_bumpVectors = (Vector *)cMemorySystem::GetMemorySys()->GetMemoryHigh(group.GetNumVertices() * 2 * sizeof(Vector), "Bump map vectors");
+    Vector *faceDirections = (Vector *)cMemorySystem::GetMemorySys()->GetMemory(group.GetNumPrimitives() * 2 * sizeof(Vector), "FaceDirections");
+    unsigned short *index = primitives->indexBase;
+    Vector *sOut = faceDirections;
+    Vector *tOut = faceDirections + group.f0;
+    if (vertices->Open(0, group.GetNumVertices(), 0, 0) == 1) {
+        for (i = 0; i < group.f0; i++) {
+            Vector *p0 = vertices->GetVector(*index);
+            cTextureUV *uv0 = vertices->GetTextureCoord(*index++, 0);
+            Vector *p1 = vertices->GetVector(*index);
+            cTextureUV *uv1 = vertices->GetTextureCoord(*index++, 0);
+            Vector *p2 = vertices->GetVector(*index);
+            cTextureUV *uv2 = vertices->GetTextureCoord(*index++, 0);
+            float dx1 = p0->x - p1->x;
+            float dy1 = p0->y - p1->y;
+            float dz1 = p0->z - p1->z;
+            float du1 = uv0[uvSet].u - uv1[uvSet].u;
+            float dv1 = uv0[uvSet].v - uv1[uvSet].v;
+            float dx2 = p1->x - p2->x;
+            float dy2 = p1->y - p2->y;
+            float dz2 = p1->z - p2->z;
+            float du2 = uv1[uvSet].u - uv2[uvSet].u;
+            float dv2 = uv1[uvSet].v - uv2[uvSet].v;
+            s.x = dv2 * dx1 - dx2 * dv1;
+            s.y = dv2 * dy1 - dy2 * dv1;
+            s.z = dv2 * dz1 - dz2 * dv1;
+            t.x = dx2 * du1 - du2 * dx1;
+            t.y = dy2 * du1 - du2 * dy1;
+            t.z = dz2 * du1 - du2 * dz1;
+            if ((length = s.GetLength()) > 0.0001f)
+                s *= 1.0f / length;
+            if ((length = t.GetLength()) > 0.0001f)
+                t *= 1.0f / length;
+            *sOut++ = s;
+            *tOut++ = t;
+        }
+        group.fc->Close(0);
+    }
+    tOut = faceDirections + group.f0;
+    Vector *out = group.m_bumpVectors;
+    for (i = 0; i < group.f2; i++) {
+        s = Vector(0.0f, 0.0f, 0.0f);
+        t = Vector(0.0f, 0.0f, 0.0f);
+        index = primitives->indexBase;
+        for (unsigned int face = 0; face < group.f0; face++) {
+            for (int corner = 0; corner < 3; corner++) {
+                if (*index++ == i) {
+                    s += faceDirections[face];
+                    t += tOut[face];
+                }
+            }
+        }
+        if ((length = s.GetLength()) > 0.0001f)
+            s *= 1.0f / length;
+        if ((length = t.GetLength()) > 0.0001f)
+            t *= 1.0f / length;
+        *out++ = s;
+        *out++ = t;
+    }
+    cMemorySystem::GetMemorySys()->FreeMemory(faceDirections);
 }
 
 // cPS2Renderer::SetProjectionMatrix(float, float, float, float, float, int)  (0x004de2e0, slot 10; PS2 0x00225cb0).

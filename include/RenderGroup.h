@@ -40,12 +40,12 @@ typedef char _chk_sRenderGroupFlags_size[(sizeof(sRenderGroupFlags) == 2) ? 1 : 
 struct cRenderGroup {
     unsigned short  f0, f2, f4;   // +0 triangle count, +2 vertex count
     sRenderGroupFlags m_flags;   // +6 draw flags
-    int             f8;              // +0x08
+    Vector         *m_bumpVectors;   // +0x08, two directions per vertex, built by CreateBumpMapDirections 0x004de460 [inferred name]
     struct cVertexBuffer *fc;       // +0x0c, vertex buffer
     struct cPrimitiveBuffer *f10;    // +0x10, index buffer, consumed by vizReset and vizAddMesh
     cTextureBlends m_textureBlends;   // +0x14..+0x3b [member name inferred]
 
-    cRenderGroup() : f0(0), f2(0), f4(0), f8(0), fc(0), f10(0) {}
+    cRenderGroup() : f0(0), f2(0), f4(0), m_bumpVectors(0), fc(0), f10(0) {}
 
     // [inferred names] int setters: cWaterSheet::InitialiseObject 0x004f71f0 loads the whole int and stores its low
     // word, where a direct assignment loads the word.

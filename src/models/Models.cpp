@@ -416,8 +416,8 @@ cRenderGroup &cRenderGroup::CopyWithOffset(const cRenderGroup &o, const Vector &
             f10->Close(1, 1);
         }
     }
-    if (f8 != 0)
-        f8 = 0;
+    if (m_bumpVectors != 0)
+        m_bumpVectors = 0;
     gpRenderer->FinaliseRenderGroup(*this);
     return *this;
 }
@@ -437,9 +437,9 @@ cRenderGroup &cRenderGroup::operator=(const cRenderGroup &o)
 // sTerrMip4Accel::Dtor, FlameTrail) fold onto this address and alias it.
 cRenderGroup::~cRenderGroup()
 {
-    if (f8 != 0) {
+    if (m_bumpVectors != 0) {
         cMemorySystem *ms = cMemorySystem::GetMemorySys();
-        ms->FreeMemory((void *)f8);
+        ms->FreeMemory(m_bumpVectors);
     }
     if (f10 != 0)
         f10->Delete();
@@ -684,7 +684,7 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
                 int stage;
                 int modified = 0;
                 file.Read(group, sizeof(cRenderGroup), 1);
-                group->f8 = 0;
+                group->m_bumpVectors = 0;
                 group->SetVertexBuffer(0);
                 group->SetPrimitiveBuffer(0);
                 for (stage = 0; stage < blends.m_count; stage++) {
