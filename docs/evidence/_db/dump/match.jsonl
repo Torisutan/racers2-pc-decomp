@@ -12144,6 +12144,7 @@
 [5108272, "src/render/Rendering.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T13:28:45", null]
 [5108304, "src/render/Rendering.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/render/Rendering.cpp:662 cRenderer::ClearBlendModeOverride", "2026-11-27T09:05:49", null]
 [5108304, "src/render/Rendering.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-11-30T13:28:48", null]
+[5108320, "src/render/Rendering.cpp", "sp5", null, null, 83.9, 95.2, "REQUEUE", "match_function_2", "2026-12-23T04:56:47", "constructor inlining only: the OG has 4 more inline call sites plus 2 for a point*=point; with 4 filler sites and that operator it is 279/279 exact"]
 [5109424, "src/render/Rendering.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T15:55:08", "14/14; typed particle members, PAL setup wrapper; PC-only DX8 flush"]
 [5109472, "src/render/Rendering.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T15:55:09", "24/24; typed particle members, PAL setup wrapper; PC-only DX8 flush"]
 [5109536, "src/render/Rendering.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T21:19:57", null]

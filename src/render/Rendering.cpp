@@ -2180,6 +2180,75 @@ int cPS2Renderer::CreateNormalMap(const char *name, cTGABitmap &bitmap)
     return 1;
 }
 
+// cPS2Renderer::RenderOverlay(sOverlayProps&, cTextureBlends&)  (0x004df260, slot 61; PS2 0x00260280, PS2 Overlay
+// Renderer.cpp). One overlay as two triangles in screen space, clipped to its window first and turned about its middle.
+// The angle is tested as an integer (0x004df3db `cmp [esi+40h],ebx`; the compiler loads a float it compares with 0.0f).
+// OPEN: four inline calls of the OG are still unknown, see journal `renderoverlay-inline-sites`.
+void cPS2Renderer::RenderOverlay(sOverlayProps &overlay, cTextureBlends &blends)
+{
+    sScreenVertex vertices[4];
+    sOverlayProps clipped;
+    sOverlayProps *props = &overlay;
+    if (props->corner[0].x < props->clip[0].x || props->corner[0].y < props->clip[0].y ||
+        props->corner[1].x > props->clip[1].x || props->corner[1].y > props->clip[1].y) {
+        clipped = *props;
+        if (ClipOverlay(clipped) == 0)
+            return;
+        props = &clipped;
+    }
+    int transparency = props->i44;
+    if (transparency == 7 && props->colour.a == 255)
+        transparency = 0;
+    SetTransparency(transparency);
+    SetRenderState(D3DRS_ZWRITEENABLE, 0);
+    renderSetupCache.ApplyStage(blends, 0);
+    if (*(int *)&props->angle != 0) {
+        float s = (float)sin(-props->angle);
+        float c = (float)cos(-props->angle);
+        sPoint size = props->corner[1];
+        sPoint pos = props->corner[0];
+        size -= props->corner[0];
+        size *= 0.5f;
+        pos += size;
+        pos.x *= viewportSize.x;
+        pos.y *= viewportSize.y;
+        pos += viewportMin;
+        size.x *= viewportSize.x;
+        size.y *= viewportSize.y;
+        vertices[0].x = pos.x + (-size.x * c - -size.y * s);
+        vertices[0].y = pos.y + (-size.y * c) + (-size.x * s);
+        vertices[1].x = pos.x + (size.x * c - -size.y * s);
+        vertices[1].y = pos.y + (-size.y * c) + (size.x * s);
+        vertices[2].x = pos.x + (-size.x * c - size.y * s);
+        vertices[2].y = pos.y + (size.y * c) + (-size.x * s);
+        vertices[3].x = pos.x + (size.x * c - size.y * s);
+        vertices[3].y = pos.y + (size.y * c) + (size.x * s);
+    } else {
+        vertices[0].x = props->corner[0].x * viewportSize.x + viewportMin.x;
+        vertices[0].y = props->corner[0].y * viewportSize.y + viewportMin.y;
+        vertices[1].x = props->corner[1].x * viewportSize.x + viewportMin.x;
+        vertices[1].y = props->corner[0].y * viewportSize.y + viewportMin.y;
+        vertices[2].x = props->corner[0].x * viewportSize.x + viewportMin.x;
+        vertices[2].y = props->corner[1].y * viewportSize.y + viewportMin.y;
+        vertices[3].x = props->corner[1].x * viewportSize.x + viewportMin.x;
+        vertices[3].y = props->corner[1].y * viewportSize.y + viewportMin.y;
+    }
+    vertices[0].uv = props->texture.m_uv[0];
+    vertices[1].uv.u = props->texture.m_uv[1].u;
+    vertices[1].uv.v = props->texture.m_uv[0].v;
+    vertices[2].uv.u = props->texture.m_uv[0].u;
+    vertices[2].uv.v = props->texture.m_uv[1].v;
+    vertices[3].uv = props->texture.m_uv[1];
+    for (int i = 0; i < 4; i++) {
+        vertices[i].z = 1.0f;
+        vertices[i].rhw = 1.0f;
+        vertices[i].diffuse = props->colour;
+        vertices[i].specular = cBGRA(0, 0, 0, 0);
+    }
+    SetStreamSource(0, sizeof(sScreenVertex), D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1);
+    g_particleDrawResult = pDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(sScreenVertex));
+}
+
 // cPS2Renderer::RenderPolygon(cPolygon&)  (0x004e0db0, slot 80; PS2 0x00349cf0, Render Polygon.cpp). Draw one polygon as a
 // triangle strip. The PC has eight kinds: triangle or quad, one or two textures, in the world or in screen space.
 // field_c7a24 remembers which of the four vertex formats is set.

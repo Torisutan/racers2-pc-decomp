@@ -241,7 +241,7 @@ struct cPS2Renderer : cRenderer {
     virtual int AreCubeTexturesAvailable();   // slot  58  -> PC 0x004aeb30
     virtual int UploadCubeTexture(int, struct cTGABitmap &, const char *, int);   // slot  59  -> PC 0x004d9dc0
     virtual void SetRenderTarget(struct cTexture *);   // slot  60  -> PC 0x004dfd80
-    virtual int RenderOverlay(struct sOverlayProps &, struct cTextureBlends &);   // slot  61  -> PC 0x004df260
+    virtual void RenderOverlay(struct sOverlayProps &, struct cTextureBlends &);   // slot  61  -> PC 0x004df260
     virtual int RenderTerrain(struct cTerrain2 *terrain);   // slot  62  -> PC 0x004ea690
     virtual int GetTerrainGeometry(int, int, int, int, int, int);   // slot  63  -> PC 0x004eb9d0
     virtual cPS2PrimitiveBuffer *CreatePrimitiveBuffer(ePrimitiveType, int); // slot 64 -> PC 0x004e9e10
@@ -445,6 +445,7 @@ struct cPS2Renderer : cRenderer {
     int  UnlockSurface(IDirect3DSurface8 *surface);       // 0x004aeaf0
     int  GetSurfaceDescription(D3DSURFACE_DESC *desc, IDirect3DSurface8 *surface); // 0x004aeb10
     void ReleaseDeviceResources();                        // 0x004db9c0
+    int  ClipOverlay(struct sOverlayProps &props);        // 0x004fb880, PS2 0x00260ee0
     int  CreateDynamicBuffers();                          // 0x004acfb0
     int  CreateDeviceResources();                         // 0x004dc000
     void CopyDefaultSkyBox();                           // 0x004dbbe0 [inferred]
