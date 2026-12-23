@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **66.3 %** of game code bytes `####################..........`  
+Byte-identical: **66.4 %** of game code bytes `####################..........`  
 Byte-identical: **83.5 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,024 (83.5 %) | 700,762 (66.3 %) |
+| Byte-identical with the original | 6,027 (83.5 %) | 701,176 (66.4 %) |
 | Reimplemented, accepted near-match | 80 | 62,133 |
 | Written, not yet byte-identical | 136 | 158,146 |
-| Not yet written | 975 | 135,585 |
+| Not yet written | 972 | 135,171 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -245,6 +245,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/raytracing/Raytracing.cpp` | 7/8 | 54.7 % |
 | `src/render/AVIVideoFile.cpp` | 4/4 | 100.0 % |
 | `src/render/DeviceMaterial.cpp` | 3/3 | 100.0 % |
+| `src/render/OverlayRenderer.cpp` | 3/3 | 100.0 % |
 | `src/render/PCTextures.cpp` | 28/30 | 85.2 % |
 | `src/render/Renderer.cpp` | 25/26 | 96.1 % |
 | `src/render/Rendering.cpp` | 142/153 | 77.3 % |
