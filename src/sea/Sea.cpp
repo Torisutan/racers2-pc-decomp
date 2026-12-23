@@ -258,6 +258,154 @@ void cSea::RenderDirectly(void *)
     vertexBuffer->SetDirectAccess(0);
 }
 
+// cSea::RenderGrid(cSeaGrid*)  (OG 0x004fe700, 0x688 bytes; PS2 0x0036ac20) -- write one grid into the open batch, flushing
+// it first if the grid does not fit. The opacity of a vertex follows the depth of the water over the terrain, is full, or
+// (type 2) fades between the grid's corners. Then the strip, joined to the one before it, running back and forth.
+void cSea::RenderGrid(cSeaGrid *g)
+{
+    int type = g->type;
+    sSeaMesh *mesh;
+    if (type == 0)
+        mesh = &waveMesh;
+    else
+        mesh = &plainMesh;
+    if (vertexCount + mesh->numVertices > vertexCapacity)
+        FlushVertexBatch();
+    else if (indexCount + mesh->numIndices + 2 > indexCapacity)
+        FlushVertexBatch();
+
+    int columns = mesh->columns;
+    int numIndices = mesh->numIndices;
+    int numVertices = mesh->numVertices;
+    Vector pos;
+    pos.y = initData.seaHeight + sinAmp;
+    pos.z = g->z;
+    Vector step;
+    step.x = g->width * mesh->step.u;
+    step.y = g->depth * mesh->step.v;
+    cTextureUV start = g->uv;
+    cTextureUV uv;
+    start.u += sinPhase075;
+    uv.v = start.v + sinPhase1p015;
+    cTextureUV uvStep;
+    uvStep.u = step.x * texelStep;
+    uvStep.v = step.y * texelStep;
+    if (type < 2) {
+        if (g->flags & 0x10) {
+            int gx = g->gx;
+            int gz = g->gz;
+            int halfColumns = columns >> 1;
+            int halfRows = mesh->rows >> 1;
+            int stride = terrain->GetGridInfo(0, 0)->mip[2].width;
+            for (int k = 0; k < 2; k++) {
+                sHMapPoint *heights[2];
+                sMapGrid *grid = &terrain->GetGridInfo(gx, gz + k)->mip[2];
+                heights[0] = (sHMapPoint *)grid->points;
+                grid = &terrain->GetGridInfo(gx + 1, gz + k)->mip[2];
+                heights[1] = (sHMapPoint *)grid->points;
+                for (int row = 0; row < halfRows; row++) {
+                    pos.x = g->x;
+                    uv.u = start.u;
+                    for (int j = 0; j < 2; j++, halfColumns++) {
+                        sHMapPoint *height = heights[j] + row * stride;
+                        for (int column = 0; column < halfColumns; column++) {
+                            float depth = pos.y - f_228 * height->height;
+                            if (*(unsigned int *)&depth & 0x80000000)
+                                packedColor.a = 0x40;
+                            else if (depth > threshold2)
+                                packedColor.a = 0xff;
+                            else
+                                packedColor.a = FloatToInt(depth * 95.0f) + 0x40;
+                            height++;
+                            *(Vector *)vertexWriteCursor = pos;
+                            *(cBGRA *)(vertexWriteCursor + colorOffsetInVertex) = packedColor;
+                            *(cTextureUV *)(vertexWriteCursor + texcoordOffsetInVertex) = uv;
+                            vertexWriteCursor += vertexStride;
+                            pos.x += step.x;
+                            uv.u += uvStep.u;
+                        }
+                    }
+                    halfColumns -= 2;
+                    pos.z += step.y;
+                    uv.v += uvStep.v;
+                }
+                halfRows++;
+            }
+        } else {
+            packedColor.a = 0xff;
+            for (int row = mesh->rows; row > 0; row--) {
+                pos.x = g->x;
+                uv.u = start.u;
+                for (int column = 0; column < columns; column++) {
+                    *(Vector *)vertexWriteCursor = pos;
+                    *(cBGRA *)(vertexWriteCursor + colorOffsetInVertex) = packedColor;
+                    *(cTextureUV *)(vertexWriteCursor + texcoordOffsetInVertex) = uv;
+                    vertexWriteCursor += vertexStride;
+                    pos.x += step.x;
+                    uv.u += uvStep.u;
+                }
+                pos.z += step.y;
+                uv.v += uvStep.v;
+            }
+        }
+    } else {
+        int left = g->alpha[0] << 16;
+        int right = g->alpha[1] << 16;
+        int leftStep = FloatToInt(mesh->step.v * ((g->alpha[2] - g->alpha[0]) << 16));
+        int rightStep = FloatToInt(mesh->step.v * ((g->alpha[3] - g->alpha[1]) << 16));
+        for (int row = mesh->rows; row > 0; row--) {
+            pos.x = g->x;
+            uv.u = start.u;
+            int alpha = left;
+            int alphaStep = FloatToInt(mesh->step.u * (right - left));
+            for (int column = 0; column < columns; column++) {
+                packedColor.a = alpha >> 16;
+                *(Vector *)vertexWriteCursor = pos;
+                *(cBGRA *)(vertexWriteCursor + colorOffsetInVertex) = packedColor;
+                *(cTextureUV *)(vertexWriteCursor + texcoordOffsetInVertex) = uv;
+                alpha += alphaStep;
+                vertexWriteCursor += vertexStride;
+                pos.x += step.x;
+                uv.u += uvStep.u;
+            }
+            pos.z += step.y;
+            left += leftStep;
+            right += rightStep;
+            uv.v += uvStep.v;
+        }
+    }
+
+    unsigned short upper = vertexCount;
+    unsigned short lower = upper + columns;
+    if (indexCount != 0) {
+        *idxWriteCursor = idxWriteCursor[-1];
+        idxWriteCursor++;
+        *idxWriteCursor++ = upper;
+        numIndices += 2;
+    }
+    for (int strip = (mesh->rows - 1) >> 1; strip > 0; strip--) {
+        int i;
+        for (i = 0; i < columns; i++) {
+            *idxWriteCursor++ = upper++;
+            *idxWriteCursor++ = lower++;
+        }
+        *idxWriteCursor = idxWriteCursor[-1];
+        idxWriteCursor++;
+        unsigned short backLower = lower - 1;
+        unsigned short backUpper = backLower + columns;
+        for (i = 0; i < columns; i++) {
+            *idxWriteCursor++ = backLower--;
+            *idxWriteCursor++ = backUpper--;
+        }
+        *idxWriteCursor = idxWriteCursor[-1];
+        idxWriteCursor++;
+        upper = backUpper + 1;
+        lower = upper + columns;
+    }
+    vertexCount += numVertices;
+    indexCount += numIndices;
+}
+
 // cRegisterSea::cRegisterSea()  (OG 0x004ff860, 0x1a bytes; `ret` at 0x004ff879, then SIX `90` before
 // MakeGameObj at 0x004ff880). ORACLE: LR2.MAP lists gRegisterSea and pRegisterSea in `Sea.cpp`, this TU.
 //
