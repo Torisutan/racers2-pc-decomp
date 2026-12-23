@@ -1025,6 +1025,41 @@ static inline void SetTransformMatrix(D3DMATRIX *out, const Matrix &rotation, co
     out->_44 = 1.0f;
 }
 
+// cPS2Renderer::SetWorldMatrix(const Quaternion*,const Vector*)  (0x004ddf30, emitted slot 11; PS2 0x2266c0, which makes a Matrix and
+// calls the other overload). The sums are those of Matrix::operator=(const Quaternion &), written straight into the world matrix.
+void cPS2Renderer::SetWorldMatrix(const Quaternion *rotation, const Vector *position)
+{
+    const Quaternion &q = *rotation;
+    float w2 = 2.0f * q.w;
+    float xx = 2.0f * (q.x * q.x);
+    float yy = 2.0f * (q.y * q.y);
+    float zz = 2.0f * (q.z * q.z);
+    float wx = w2 * q.x;
+    float wy = w2 * q.y;
+    float wz = w2 * q.z;
+    float xy = 2.0f * (q.x * q.y);
+    float xz = 2.0f * (q.x * q.z);
+    float yz = 2.0f * (q.y * q.z);
+    transforms.world._11 = 1.0f - yy - zz;
+    transforms.world._21 = xy - wz;
+    transforms.world._31 = xz + wy;
+    transforms.world._12 = xy + wz;
+    transforms.world._22 = 1.0f - xx - zz;
+    transforms.world._32 = yz - wx;
+    transforms.world._13 = xz - wy;
+    transforms.world._23 = yz + wx;
+    transforms.world._33 = 1.0f - xx - yy;
+    transforms.world._41 = position->x;
+    transforms.world._42 = position->y;
+    transforms.world._43 = position->z;
+    transforms.world._44 = 1.0f;
+    transforms.world._34 = 0.0f;
+    transforms.world._24 = 0.0f;
+    transforms.world._14 = 0.0f;
+    pDevice->SetTransform(D3DTS_WORLD, &transforms.world);
+    transforms.valid = 0;
+}
+
 // cPS2Renderer::SetWorldMatrix(const Matrix*,const Vector*)  (0x004de080, emitted slot 12; PS2 0x226560).
 // (PS2 also builds the inverse.)
 void cPS2Renderer::SetWorldMatrix(const Matrix *rotation, const Vector *position)

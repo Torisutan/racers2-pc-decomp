@@ -12120,6 +12120,7 @@
 [5102592, "src/render/Rendering.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-21T11:20:01", "direct member reads, w reused as 1/w"]
 [5102816, "src/render/Rendering.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-21T11:20:57", "twin of TransformAndProject over worldToScreen"]
 [5103280, "src/render/Rendering.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T03:45:55", null]
+[5103408, "src/render/Rendering.cpp", "sp5", null, null, 94.8, 100.0, "NEAR-OK", "accept_near", "2026-12-23T03:24:39", "NEAR-OK policy 27.11.2026: skel 94.8 regnorm 94.8 cf 100.0 changed 6/96 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 4, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]
 [5103744, "src/render/Rendering.cpp", "sp5", null, null, 55.6, 100.0, "REQUEUE", "match_function_2", "2026-12-18T11:18:05", null]
 [5103744, "src/render/Rendering.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T23:59:00", null]
 [5103888, "src/render/Rendering.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T15:22:03", null]

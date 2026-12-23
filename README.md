@@ -28,9 +28,9 @@ Byte-identical: **83.5 %** of game functions `#########################.....`
 | Stage | Functions | Code bytes |
 |---|---:|---:|
 | Byte-identical with the original | 6,021 (83.5 %) | 698,233 (66.1 %) |
-| Reimplemented, accepted near-match | 78 | 61,118 |
+| Reimplemented, accepted near-match | 79 | 61,453 |
 | Written, not yet byte-identical | 133 | 155,807 |
-| Not yet written | 983 | 141,468 |
+| Not yet written | 982 | 141,133 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -247,7 +247,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/render/DeviceMaterial.cpp` | 3/3 | 100.0 % |
 | `src/render/PCTextures.cpp` | 28/29 | 91.5 % |
 | `src/render/Renderer.cpp` | 25/26 | 96.1 % |
-| `src/render/Rendering.cpp` | 140/148 | 82.3 % |
+| `src/render/Rendering.cpp` | 140/149 | 81.2 % |
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
 | `src/render/VertexBuffers.cpp` | 33/33 | 100.0 % |
 | `src/renderobject/RenderObject.cpp` | 13/16 | 34.5 % |
