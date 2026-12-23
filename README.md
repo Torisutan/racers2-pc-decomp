@@ -29,8 +29,8 @@ Byte-identical: **83.4 %** of game functions `#########################.....`
 |---|---:|---:|
 | Byte-identical with the original | 6,020 (83.4 %) | 698,120 (66.1 %) |
 | Reimplemented, accepted near-match | 78 | 59,531 |
-| Written, not yet byte-identical | 131 | 152,343 |
-| Not yet written | 986 | 146,632 |
+| Written, not yet byte-identical | 132 | 154,054 |
+| Not yet written | 985 | 144,921 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -317,7 +317,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/waveforms/Waveforms.cpp` | 16/16 | 100.0 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 39/41 | 78.6 % |
-| `src/weapons/WeaponCorkScrew.cpp` | 44/44 | 100.0 % |
+| `src/weapons/WeaponCorkScrew.cpp` | 44/45 | 81.0 % |
 | `src/weapons/WeaponIcespikes.cpp` | 27/28 | 80.1 % |
 | `src/weapons/WeaponNemesis.cpp` | 32/35 | 45.2 % |
 | `src/weapons/WeaponOilslick.cpp` | 17/18 | 61.5 % |

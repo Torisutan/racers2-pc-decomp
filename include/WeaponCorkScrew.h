@@ -64,18 +64,16 @@ struct cWeaponCorkScrew : cLegoWeapon {
     void Render();
     // (+0x60 coll60 is cMobilePhysics::m_collObj since the skeleton spine run 27.11.2026.)
     char              pad194[0x19c - 0x194];
-    int               m_i19c;       // +0x19c  UseWeapon 0
+    float             m_time;       // +0x19c  seconds since UseWeapon [inferred]
     int               m_phase;      // +0x1a0  3 = the corkscrew is drawn (Render); [name inferred]
     int               m_collided;   // +0x1a4 set to 1 by CollisionCallBack 0x00485980 (`[ecx+0x14c]` off the
                                     //        +0x58 subobject); meaning beyond "a collision happened": TODO
-    int               m_i1a8;       // +0x1a8  UseWeapon 0
+    int               m_released;   // +0x1a8  the fire button has been let go: the racer no longer rides along [inferred]
     // Launch state, set by UseWeapon from the racer's axes. Names [inferred].
     Vector            m_up;         // +0x1ac
     Vector            m_groundUp;   // +0x1b8  starts as m_up
     Vector            m_drive;      // +0x1c4  the facing times the launch impulse
-    float             m_f1d0;       // +0x1d0  UseWeapon 0
-    float             m_f1d4;       // +0x1d4  UseWeapon 2
-    float             m_f1d8;       // +0x1d8  UseWeapon 0
+    Vector            m_hold;       // +0x1d0  where it is held over the racer, in the racer's axes; UseWeapon (0, 2, 0) [inferred]
     Vector            m_furrowUp;   // +0x1dc  PreparePhysics 0x00485520 copies m_groundUp here
     float             m_driveSpeed; // +0x1e8  UseWeapon 50; PreparePhysics makes the wanted velocity this long
     char              pad1ec[0x1f0 - 0x1ec];
@@ -108,6 +106,7 @@ struct cWeaponCorkScrew : cLegoWeapon {
     // OVERRIDE of cMobilePhysics slot 13, same convention.
     int   PreventCollisionImpulse(struct cCollisionInfo *info);         // 0x00485990
     float GetTotalWeaponEffectTime();  // 0x00483ad0 (PS2 cWeaponCorkScrew::GetTotalWeaponEffectTime)
+    int   UpdateObject(float dt);      // 0x00484a60  slot 6 (PS2 0x0031c910)
     void  InitialiseObject();          // 0x00483b20  slot 4 (PS2 0x0031b590)
     void  ShutDownObject();            // 0x004845b0  slot 7
     void  ActivateWeapon(cLegoRacer *racer);   // 0x004846c0 (PS2 0x0031c330)

@@ -439,7 +439,7 @@ void cWeaponCorkScrew::InitEngineEffect()
 void cWeaponCorkScrew::UseWeapon()
 {
     state = 4;
-    m_i19c = 0;
+    m_time = 0.0f;
     m_driveSpeed = 50.0f;
     m_phase = 1;
     m_control.SetSleepingRender(0);
@@ -448,9 +448,9 @@ void cWeaponCorkScrew::UseWeapon()
     sub1f4->m_control.SetFlag1(0);
     sub208->m_control.SetFlag1(0);
     sub208->m_control.SetSleepingUpdate(0);
-    m_f1d8 = 0.0f;
-    m_f1d0 = 0.0f;
-    m_f1d4 = 2.0f;
+    m_hold.z = 0.0f;
+    m_hold.x = 0.0f;
+    m_hold.y = 2.0f;
 
     Matrix rot;
     rot = *m_target->GetOrientation();
@@ -471,7 +471,7 @@ void cWeaponCorkScrew::UseWeapon()
     snd5b0->StartSound();
     snd5b0->SetVol(0.0f, 0.0f);
     m_engineFrame = 0;
-    m_i1a8 = 0;
+    m_released = 0;
 }
 
 // cWeaponCorkScrew::PreparePhysics()  (OG 0x00485520, 0x281 bytes; PS2 0x0031d6b0) -- while drilling, clear the
@@ -539,4 +539,137 @@ int cWeaponCorkScrew::UpdatePhysics()
         return 1;
     }
     return 0;
+}
+
+#include "ControlGeneric.h"
+#include "ControlInterface.h"
+#include "InputDevice.h"
+#include "LegoNormalRacer.h"
+#include "LegoCar.h"
+#include "Explosion.h"
+
+// [inferred] The player's own device, if it can push back. PS2 0x0031c9a0 has the same chain of tests.
+static inline cInputDevice *GetForceFeedbackDevice(cLegoRacer *racer)
+{
+    if (racer->m_racerControl != 1)
+        return 0;
+    cController *controller = g_controlInterface->GetController(racer, 0, 0, 1);
+    if (controller == 0)
+        return 0;
+    cInputDevice *device = (cInputDevice *)controller->GetRealDevice();
+    if (device == 0)
+        return 0;
+    return device->IsAForceFeedbackDevice() ? device : 0;
+}
+
+// cWeaponCorkScrew::UpdateObject(float)  (OG 0x00484a60, 0x6af; PS2 0x0031c910, slot 6) -- hold the drill over the racer for
+// half a second, then let it go. In flight its up axis follows the ground, the racer rides along behind it for as long as the
+// fire button is held, and it blows up after five seconds or when it hits something.
+// OPEN: retail keeps its own copy of the way out for the first half second (ours shares the last one), and reads the two
+// button bytes the other way round.
+int cWeaponCorkScrew::UpdateObject(float dt)
+{
+    Matrix held;
+    Matrix rotation;
+    Quaternion orientation;
+    Quaternion carried;
+    Vector above;
+    int active = cLegoWeapon::UpdateObject(dt);
+    m_target->GetControlData(0);
+    cInputDevice *device = GetForceFeedbackDevice(m_target);
+
+    m_time += dt;
+    if (m_time <= 0.5f) {
+        float volume = m_time + 0.5f;
+        snd5b0->SetVol(volume, volume);
+        snd5b0->SetPitch(1.5f - m_time);
+    } else {
+        snd5b0->SetVol(1.0f, 1.0f);
+        snd5b0->SetPitch(1.0f);
+    }
+
+    switch (m_phase) {
+    case 1:
+        MobilePhysics()->SetOrientation(*m_target->GetOrientation());
+        m_phase = 2;
+        if (device != 0)
+            device->ApplyJolt(1.0f);
+        sub208->SetPhysicsGroup(m_target->m_i60);
+    case 2: {
+        pos = m_hold;
+        held = *m_target->GetOrientation();
+        pos *= held;
+        pos += *m_target->GetPosition();
+        m_hold.y += 0.1f;
+        if (m_time < 0.5f)
+            return 1;
+        if (device != 0)
+            device->ApplyJolt(0.5f);
+        m_linMomentum.AddScaled(dt, m_drive);
+        m_vel.SetScaled(m_linMomentum, m_invMass);
+        m_phase = 3;
+        m_wantedVel = m_vel;
+        m_collided = 0;
+        Vector next;
+        next = pos;
+        next.AddScaled(dt, m_vel);
+        sub208->SetSensorPosition(next, m_up, m_vel);
+    }
+    case 3: {
+        cControlData *data = m_target->GetControlData(0);
+        int buttons = data->GetButtons();
+        m_up.x += (m_groundUp.x - m_up.x) * dt * 10.0f;
+        m_up.y += (m_groundUp.y - m_up.y) * dt * 10.0f;
+        m_up.z += (m_groundUp.z - m_up.z) * dt * 10.0f;
+        m_up.Normalise();
+
+        rotation = *MobilePhysics()->GetRotationMat();
+        m_up.TransposedMatMul(rotation);
+        m_up.x = 0.0f;
+        m_up *= rotation;
+        m_up.Normalise();
+        Vector ahead;
+        rotation.GetColumn(2, ahead);
+        Vector side;
+        side.CrossProduct(m_up, ahead);
+        side.Normalise();
+        ahead.CrossProduct(side, m_up);
+        rotation.SetColumn(0, side);
+        rotation.SetColumn(1, m_up);
+        rotation.SetColumn(2, ahead);
+        orientation = rotation;
+        MobilePhysics()->SetOrientation(orientation);
+
+        if (buttons & 8) {
+            if (m_time > 0.6 && m_released == 0) {
+                carried = *MobilePhysics()->GetQuaternion();
+                Vector place(0.0f, 0.0f, -2.0f);
+                place *= rotation;
+                place += *MobilePhysics()->GetPosition();
+                m_target->SetPosition(place, 0);
+                m_target->SetOrientation(carried, 0);
+            }
+        } else {
+            m_released = 1;
+            if (m_target->m_cameraMode == 1)
+                ((cLegoNormalRacer *)m_target)->m_car->f_22c = 0.5f;
+        }
+
+        if (m_time > 5.0f || m_collided != 0) {
+            StopFurrow();
+            DeactivateWeapon();
+            gTheGameManager.m_effectsMgr->explosion->InitiateBlastRing(pos, 1.0f, 15.0f, 2.65f, 0.0f, m_colour1fc, m_colour200, 0);
+            gTheGameManager.m_effectsMgr->explosion->InitiateFireball(pos, 1.0f);
+            if (m_collided != 0 && gpRenderer->m_detailLevel >= 4) {
+                above.Set(pos.x, pos.y + 1.0f, pos.z);
+                gTheGameManager.m_effectsMgr->explosion->Initiate(above, 1.0f, 0x10);
+            }
+            snd5b4->StartSound();
+        }
+        m_driveSpeed = 50.0f - (m_time < 4.0f ? m_time : 4.0f) * 2.5f;
+        UpdateEngineEffect();
+        return 1;
+    }
+    }
+    return active;
 }

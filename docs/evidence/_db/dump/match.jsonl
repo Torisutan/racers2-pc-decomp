@@ -8570,6 +8570,7 @@
 [4736704, "src/weapons/WeaponCorkScrew.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:50:18", null]
 [4736848, "src/weapons/WeaponCorkScrew.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T23:50:17", null]
 [4737376, "src/weapons/WeaponCorkScrew.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:46:33", null]
+[4737632, "src/weapons/WeaponCorkScrew.cpp", "sp5", null, null, 98.5, 99.2, "REQUEUE", "match_function_2", "2026-12-23T02:54:45", "retail keeps a separate exit block (mov ecx,1 .. mov eax,ecx) for the first half second, ours is cross-jumped; button byte load order"]
 [4739344, "src/weapons/WeaponCorkScrew.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/weapons/WeaponCorkScrew.cpp:35 cWeaponCorkScrew::Render", "2026-11-27T09:05:49", null]
 [4739344, "src/weapons/WeaponCorkScrew.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T21:53:26", null]
 [4739424, "src/weapons/WeaponCorkScrew.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T13:40:55", null]
