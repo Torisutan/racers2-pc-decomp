@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **83.8 %** of game code bytes `#########################.....`  
+Byte-identical: **84.1 %** of game code bytes `#########################.....`  
 Byte-identical: **96.8 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,255 (96.8 %) | 843,924 (83.8 %) |
-| Reimplemented, accepted near-match | 50 | 47,681 |
-| Written, not yet byte-identical | 78 | 81,378 |
+| Byte-identical with the original | 6,258 (96.8 %) | 846,498 (84.1 %) |
+| Reimplemented, accepted near-match | 49 | 47,179 |
+| Written, not yet byte-identical | 76 | 79,306 |
 | Not yet written | 80 | 33,944 |
 | **Game code total** | **6,463** | **1,006,927** |
 
@@ -46,7 +46,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/actorfactory/ActorFactory.cpp` | 29/29 | 100.0 % |
 | `src/ai/AISystem.cpp` | 71/72 | 96.3 % |
 | `src/ai/BergAI.cpp` | 27/27 | 100.0 % |
-| `src/ai/CarAI.cpp` | 55/57 | 90.0 % |
+| `src/ai/CarAI.cpp` | 56/57 | 96.3 % |
 | `src/ai/MechAI.cpp` | 28/28 | 100.0 % |
 | `src/anim/AnimMaster.cpp` | 27/27 | 100.0 % |
 | `src/anim/AnimPlayer.cpp` | 7/7 | 100.0 % |
@@ -272,7 +272,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/skeleton/WalkerSkeleton.cpp` | 23/24 | 69.8 % |
 | `src/skinprocess/SkinProcess.cpp` | 5/6 | 54.2 % |
 | `src/skybox/Skybox.cpp` | 11/11 | 100.0 % |
-| `src/snow/Snow.cpp` | 18/19 | 91.3 % |
+| `src/snow/Snow.cpp` | 19/19 | 100.0 % |
 | `src/sound/CdMusic.cpp` | 16/16 | 100.0 % |
 | `src/sound/CommentaryStream.cpp` | 18/18 | 100.0 % |
 | `src/sound/SoundEngine.cpp` | 80/81 | 93.4 % |
@@ -330,7 +330,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/weapons/WeaponShockwave.cpp` | 41/42 | 91.9 % |
 | `src/weapons/WeaponSlizer.cpp` | 69/70 | 88.8 % |
 | `src/weapons/WeaponStealth.cpp` | 30/30 | 100.0 % |
-| `src/weapons/WeaponThunderBall.cpp` | 27/28 | 78.0 % |
+| `src/weapons/WeaponThunderBall.cpp` | 28/28 | 100.0 % |
 | `src/weapons/WeaponsManager.cpp` | 39/40 | 78.4 % |
 | `src/world/World.cpp` | 3/3 | 100.0 % |
 

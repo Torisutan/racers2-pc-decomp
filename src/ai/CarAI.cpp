@@ -1249,10 +1249,10 @@ void cCarAIObject::PinkMe()
         m_snapped = 0;
     }
     float radius = m_mobile->m_occlRadius;
-    float lenSq = DistanceSquared(pos, *m_mobile->GetPosition());
+    float lenSq = DistanceSquared(pos, *m_mobile->MobilePhysics()->GetPosition());
     if (radius < 100.0f && lenSq < radius * radius) {
         Vector push = pos;
-        push -= *m_mobile->GetPosition();
+        push -= *m_mobile->MobilePhysics()->GetPosition();
         push.Normalise();
         push *= radius;
         pos += push;
@@ -1267,24 +1267,24 @@ void cCarAIObject::PinkMe()
     }
     cLegoRacer *racer;
     if ((unsigned char)(m_mobile->m_objControl >> 13) != 3) {
-        m_mobile->SetPosition(pos);
-        m_mobile->SetOrientation(ori);
-        m_mobile->ZeroKineticEnergy();
+        m_mobile->MobilePhysics()->SetPosition(pos);
+        m_mobile->MobilePhysics()->SetOrientation(ori);
+        m_mobile->MobilePhysics()->ZeroKineticEnergy();
         racer = ((cLegoSkeleton *)m_mobile)->m_minifig->racer;
     } else {
         cLegoCar *car = static_cast<cLegoCar *>(m_mobile);
         racer = car->racer;
         racer->SetPosition(pos, 0);
         racer->SetOrientation(ori, 0);
-        car->SetPosition(pos);
-        car->SetOrientation(ori);
+        car->MobilePhysics()->SetPosition(pos);
+        car->MobilePhysics()->SetOrientation(ori);
         car->RequestKillMotion(cAtomPhysics::PhysicsDeltaTime * 4.0f);
         car->PinkEffectRepair();
     }
     if (gTheGameManager.m_gameMode == 4 && m_supervisor->m_i58 > 0 && m_section != 0) {
         m_prevSection = m_section;
         m_prevSectionNode = m_sectionNode;
-        m_supervisor->FindWhereIAm(&m_section, &m_sectionNode, *m_mobile->GetPosition());
+        m_supervisor->FindWhereIAm(&m_section, &m_sectionNode, *m_mobile->MobilePhysics()->GetPosition());
     }
     m_state = 1;
     m_cutSceneState = 0;

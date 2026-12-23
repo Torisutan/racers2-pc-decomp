@@ -422,7 +422,7 @@ int cWeaponThunderBall::UpdateObject(float dt)
 
     switch (m_stage) {
     case 3:
-        gTheGameManager.m_effectsMgr->explosion->InitiateBlastRing(m_centre, 1.0f, 15.0f, 2.65f, 0.0f, m_colourA,
+        gTheGameManager.GetEffectsManager()->explosion->InitiateBlastRing(m_centre, 1.0f, 15.0f, 2.65f, 0.0f, m_colourA,
                                                                    m_colourB, 0);
         if (device)
             device->ApplyJolt(1.0f);
@@ -458,17 +458,18 @@ int cWeaponThunderBall::UpdateObject(float dt)
                 device->RemoveConstantForce();
             SetPosition(m_centre);
             SetVel(Vector(0.0f, 0.0f, 0.0f));
-            hit = RadiusCollisionCheck(m_stage, FloatToInt(255.0f * m_brightness));
+            int damage = FloatToInt(255.0f * m_brightness);
+            hit = RadiusCollisionCheck(m_stage, damage);
         }
 
         if (m_timer < 2.0f) {
-            m_fireSink->SetVol(0.5f + 0.25f * m_timer, 0.5f + 0.25f * m_timer);
+            m_fireSink->SetVol(0.5f + (0.25f * m_timer), 0.5f + (0.25f * m_timer));
         } else {
             m_fireSink->SetVol(1.0f, 1.0f);
         }
         if (m_timer < 4.0f) {
-            m_fireSink->SetPitch(0.5f + 0.125f * m_timer);
-            m_soundA->SetPitch(0.5f + 0.125f * m_timer);
+            m_fireSink->SetPitch(0.5f + (0.125f * m_timer));
+            m_soundA->SetPitch(0.5f + (0.125f * m_timer));
         } else {
             m_fireSink->SetPitch(1.0f);
             m_soundA->SetPitch(1.0f);

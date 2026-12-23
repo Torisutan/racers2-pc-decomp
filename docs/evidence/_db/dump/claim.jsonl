@@ -1,1 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["src/ai/CarAI.cpp", "port1", null, "2026-12-23T19:45:41", "2026-12-23T15:15:41"]
+["src/collision/ScTriangle.cpp", "port1", null, "2026-12-23T19:45:44", "2026-12-23T15:15:44"]
+["src/snow/Snow.cpp", "port1", null, "2026-12-23T19:45:48", "2026-12-23T15:15:48"]
+["src/weapons/WeaponThunderBall.cpp", "port1", null, "2026-12-23T19:45:51", "2026-12-23T15:15:51"]

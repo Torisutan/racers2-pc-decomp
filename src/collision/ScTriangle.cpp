@@ -131,7 +131,8 @@ int scTriangle::Intersect(const scSphere &sphere, float distance, scColl &coll) 
         Vector edge = vertices[to]->m_a;
         edge -= vertices[from]->m_a;
         Vector cross;
-        float side = relative.Dot(cross.CrossProduct(edge, normal));
+        cross.CrossProduct(edge, normal);
+        float side = relative.Dot(cross);
         if (side > 0.0f) {
             float edgeLengthSquared = edge.GetLengthSquared();
             float inverseEdgeLengthSquared = 1.0f / edgeLengthSquared;

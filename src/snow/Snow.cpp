@@ -432,9 +432,10 @@ void cWorldSnow::SetupParticle(cParticle *particle)
     if (field4c == 1) {
         particle->m_vel = Vector(0.0f, -0.1f, 0.0f);
     } else {
-        particle->m_vel = Vector((cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 0.1f,
-                          (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 0.05f - 0.1f,
-                          (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * 0.1f);
+        float z = cRandomWrapper::GetRandomWrapper()->a1.GetScaledRand(1.0f);
+        float y = cRandomWrapper::GetRandomWrapper()->a1.GetScaledRand(1.0f);
+        float x = cRandomWrapper::GetRandomWrapper()->a1.GetScaledRand(1.0f);
+        particle->m_vel = Vector((x - 0.5f) * 0.1f, (y - 0.5f) * 0.05f - 0.1f, (z - 0.5f) * 0.1f);
     }
 }
 
