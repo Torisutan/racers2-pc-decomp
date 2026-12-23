@@ -23,14 +23,14 @@ matcher compares against.
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **66.1 %** of game code bytes `####################..........`  
-Byte-identical: **83.4 %** of game functions `#########################.....`
+Byte-identical: **83.5 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,020 (83.4 %) | 698,120 (66.1 %) |
-| Reimplemented, accepted near-match | 79 | 61,231 |
-| Written, not yet byte-identical | 132 | 154,054 |
-| Not yet written | 984 | 143,221 |
+| Byte-identical with the original | 6,021 (83.5 %) | 698,233 (66.1 %) |
+| Reimplemented, accepted near-match | 78 | 61,118 |
+| Written, not yet byte-identical | 133 | 155,807 |
+| Not yet written | 983 | 141,468 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -200,7 +200,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/models/Models.cpp` | 34/38 | 46.4 % |
 | `src/motion/ObjectMotion.cpp` | 12/13 | 41.2 % |
 | `src/mousecontrol/MouseControl.cpp` | 16/16 | 100.0 % |
-| `src/nameentry/NameEntry.cpp` | 22/23 | 96.1 % |
+| `src/nameentry/NameEntry.cpp` | 23/24 | 62.2 % |
 | `src/network/Network.cpp` | 45/45 | 100.0 % |
 | `src/network/NetworkControl.cpp` | 46/47 | 90.7 % |
 | `src/network/NetworkHelper.cpp` | 20/20 | 100.0 % |

@@ -12,6 +12,8 @@ struct cMouseControl;   // Mouse Control.cpp — the cursor hit-test helper (ful
 
 struct cNameEntry : cMenuItem {
     cNameEntry();   // 0x004243b0 (PS2 __ct__10cNameEntryFv 0x31f870)
+    // Lay out the name line, the keys and the buttons around `position`, starting from the name given.
+    void Begin(int id, const sPoint &position, unsigned short *name, int wrap);   // 0x00424430 (PS2 0x0031f9a0)
     // find the char-grid cell (or special button, row 5) the mouse cursor is over; outputs -1/-1 if none.
     void GetMouseActiveChar(int &row, int &col, const cMouseControl *mouse);   // 0x00425480 (PS2 0x320ce0)
     // Tint the player's name text: red/blue when highlighted, white (0xffffffff) when not.
@@ -43,8 +45,7 @@ struct cNameEntry : cMenuItem {
     int          m_cursorRow;           // +0x1dc cursor row (5 = button row)
     int          m_cursorCol;           // +0x1e0 cursor column
     int          m_nameValid;           // +0x1e4 GetName yields m_name only while non-zero [inferred]
-    float        m_mouseX;              // +0x1e8 where the mouse was when it last chose a key
-    float        m_mouseY;              // +0x1ec
+    sPoint       m_mousePosition;       // +0x1e8 where the mouse was when it last chose a key; Begin asks the mouse for it whole
     int          m_mouseRow;            // +0x1f0 the key under the mouse, -1 = none
     int          m_mouseCol;            // +0x1f4
     int          m_1f8;                 // +0x1f8 ctor -1

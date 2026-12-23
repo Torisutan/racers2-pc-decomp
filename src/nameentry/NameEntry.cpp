@@ -8,6 +8,8 @@
 #include "InputManager.h"       // cInputManager::GetDevice
 #include "InputDevice.h"
 #include "ControllerConfig.h"   // cControllerConfig::GetUnicodeStringFromMapping
+#include "OverlayTextures.h"    // cOverlayTextureManager::GetTexture
+#include "Localisation.h"       // cLocalisationStringsManager::GetString
 
 // The letter grid, and the three keys in the row below it.
 static const sPoint AlphabetGridGap(0.06f, 0.06f);                      // 0x005619e8
@@ -15,6 +17,15 @@ static const float BottomRowOffset1X = AlphabetGridGap.x * 3.0f;        // 0x005
 static const float BottomRowOffset2X = AlphabetGridGap.x * 1.25f;       // 0x005619f4
 static const sPoint BottomRowSpaceBarSize(0.25f, 0.0416666679f);        // 0x005619e0
 static const sPoint BottomRowButtonSize(0.0625f, 0.0833333358f);        // 0x005619f8
+
+// Distances and text sizes of the layout. Names [inferred].
+static const float AlphabetOffsetY = 0.08f;                             // 0x005303e0
+static const float BottomRowOffsetY = 0.1f;                             // 0x005303e4
+static const float NameCharGap = 0.07f;                                 // 0x005303e8
+static const float NameOffsetY = 0.04f;                                 // 0x005303ec
+static const float NameScale = 1.6f;                                    // 0x005303f0
+static const float UnderlineOffsetY = 0.04f;                            // 0x005303f4
+static const float UnderlineScale = 1.8f;                               // 0x005303f8
 
 // cNameEntry::GetMouseActiveChar(int&, int&, const cMouseControl*)  (OG 0x00425480, 0xdd bytes; PS2 0x320ce0)
 // Return (via row/col out-refs) the char-grid cell the mouse cursor is over: a 5x10 grid of cTextString* @+0x104
@@ -67,12 +78,11 @@ extern "C" void *memset(void *, int, unsigned);
 // base cMenuItem(-1); init the cursor/selection scalars (+0x1e8/+0x1ec = -1.0f, +0x1f0/+0x1f4/+0x1f8 = -1);
 // store the cNameEntry vtable (over the base's); then zero the character grid (50 dwords @+0x104), the
 // +0x1cc/+0x1d0/+0x1d4 slots, and the two 8-entry arrays @+0x5c and @+0x7c. Body-confirmed == PS2 ctor.
-// NEAR-OK 93.8 (all 5 backends): written as the PS2 nested 5x10 grid loop + 3-count button loop (VC6 folds
-// the grid to rep stosd and reuses eax=0 for the buttons, fixing the old 78.1 "banked-store floor", which
-// was the hand-flattened pointer sweep). Residue: the OG hoists `mov ecx,50` above the +0x1f0 store.
+// Byte-identical since the mouse position is one sPoint: as two floats, `mov ecx,50` came out after the +0x1f0 store.
+// The grid is the PS2 nested 5x10 loop, which VC6 folds to rep stosd.
 // The scalars are MEMBER INITIALIZERS (before the compiler's vptr store -- the OG's late position).
 cNameEntry::cNameEntry()
-    : cMenuItem(-1), m_mouseX(-1.0f), m_mouseY(-1.0f), m_mouseRow(-1), m_mouseCol(-1), m_1f8(-1)
+    : cMenuItem(-1), m_mousePosition(-1.0f, -1.0f), m_mouseRow(-1), m_mouseCol(-1), m_1f8(-1)
 {
     // PS2 0x31f870 shape: nested 5x10 grid zero, then a 3-count button loop, then the 8-slot pair loop.
     for (int r = 0; r < 5; r++)
@@ -340,7 +350,7 @@ int cNameEntry::Update(int &result, const sEdgeControlData &ec)
 
         sPoint position;
         mouse->GetCursorPosition(position);
-        if (FloatAbs(m_mouseX - position.x) > 0.0001f || FloatAbs(m_mouseY - position.y) > 0.0001f || leftClick != 0) {
+        if (FloatAbs(m_mousePosition.x - position.x) > 0.0001f || FloatAbs(m_mousePosition.y - position.y) > 0.0001f || leftClick != 0) {
             if (m_mouseRow != -1 && m_mouseCol != -1) {
                 row = m_mouseRow;
                 col = m_mouseCol;
@@ -352,8 +362,8 @@ int cNameEntry::Update(int &result, const sEdgeControlData &ec)
                     result = 3;
                 }
             }
-            m_mouseX = position.x;
-            m_mouseY = position.y;
+            m_mousePosition.x = position.x;
+            m_mousePosition.y = position.y;
         }
     }
 
@@ -589,4 +599,157 @@ void cNameEntry::CheckForKeyboardTyping(int &result, int &row, int &col)
             result = 2;
         }
     }
+}
+
+// cNameEntry::Begin(int, const sPoint&, unsigned short*, int)  (OG 0x00424430, 0x6d9; PS2 0x0031f9a0) -- claim the strings and
+// the three buttons and lay them out: up to four rows of letters centred on the position (the alphabet is a localised string, split
+// evenly over the rows), the digits, the buttons, then the name so far with a dash under every place.
+void cNameEntry::Begin(int id, const sPoint &position, unsigned short *name, int wrap)
+{
+    cMenuItem::Begin();
+    selection = id;
+    f14 = wrap;
+
+    sTextStringProps textProps;
+    textProps.font = font;
+    textProps.layer = 9;
+    int i;
+    for (i = 0; i < 8; i++) {
+        m_slots5c[i] = gOverlayManager.GetTextString(textProps, -1);
+        m_nameStrings[i] = gOverlayManager.GetTextString(textProps, -1);
+    }
+    int row, col;
+    for (row = 0; row < 5; row++) {
+        for (col = 0; col < 10; col++)
+            m_grid[row][col] = gOverlayManager.GetTextString(textProps, -1);
+    }
+
+    unsigned short *alphabet;
+    cLocalisationStringsManager *strings = gOverlayManager.locMgr;
+    if (strings->GetString(0xb5, alphabet) == 0)
+        return;
+
+    unsigned short *end = alphabet;
+    while (*end != 0)
+        end++;
+    unsigned short *letters = alphabet;
+    int count = end - alphabet;
+    m_lastRow = (count + 9) / 10;
+    int perRow = count / m_lastRow;
+    int extra = count - perRow * m_lastRow;
+    int carry = 0;
+    float left = position.x - AlphabetGridGap.x * 4.5f;
+    sPoint p;
+    p.y = position.y + AlphabetOffsetY;
+    int first = (10 - perRow) >> 1;
+    for (row = 0; row < 4; row++) {
+        p.x = left;
+        if (perRow & 1)
+            p.x += AlphabetGridGap.x * 0.5f;
+        int used = 0;
+        if (row < m_lastRow) {
+            used = perRow;
+            carry += extra;
+            if (carry >= m_lastRow) {
+                used++;
+                carry -= m_lastRow;
+                p.x -= AlphabetGridGap.x * 0.5f;
+            }
+        }
+        for (col = 0; col < 10; col++) {
+            if (col >= first && col < first + used) {
+                unsigned short letter[2];
+                letter[0] = *letters;
+                letter[1] = 0;
+                m_chars[row][col] = *letters++;
+                m_grid[row][col]->SetPosition(p, -1);
+                m_grid[row][col]->SetText(letter, 1, 0.0f);
+            } else {
+                m_chars[row][col] = 0;
+                m_grid[row][col]->SetText(-1, 0, 0.0f);
+            }
+            p.x += AlphabetGridGap.x;
+        }
+        if (row < m_lastRow - 1)
+            p.y += AlphabetGridGap.y;
+    }
+
+    p.y += AlphabetGridGap.y;
+    p.x = left;
+    for (i = 0; i < 10; i++) {
+        m_chars[m_lastRow][i] = '0' + i;
+        unsigned short digit[2];
+        digit[0] = m_chars[m_lastRow][i];
+        digit[1] = 0;
+        m_grid[m_lastRow][i]->SetPosition(p, -1);
+        m_grid[m_lastRow][i]->SetText(digit, 1, 0.0f);
+        p.x += AlphabetGridGap.x;
+    }
+
+    cOverlayTextureManager *textures = gTheGameManager.m_overlayTextureMgr;
+    sOverlayProps props;
+    props.flags = 1;
+    props.i44 = 7;
+    for (i = 0; i < 3; i++) {
+        m_buttons[i] = gOverlayManager.GetOverlay(props);
+        m_buttons[i]->SetTexture(textures->GetTexture(0xaf + i));
+        m_buttons[i]->SetLayer(9);
+        m_buttons[i]->SetVisibility(1);
+        if (i == 2)
+            m_buttons[i]->SetAlpha(0x7f);
+    }
+    p.x = position.x;
+    p.y += BottomRowOffsetY;
+    m_buttons[0]->SetPosition(p);
+    m_buttons[0]->SetSize(BottomRowSpaceBarSize);
+    p.x += BottomRowOffset1X;
+    m_buttons[1]->SetPosition(p);
+    m_buttons[1]->SetSize(BottomRowButtonSize);
+    p.x += BottomRowOffset2X;
+    m_buttons[2]->SetPosition(p);
+    m_buttons[2]->SetSize(BottomRowButtonSize);
+
+    m_player = 0;
+    unsigned short *to = m_name;
+    unsigned short *from = name;
+    do {
+        *to++ = *from;
+        m_player++;
+    } while (*from++ != 0);
+    m_player--;
+
+    float nameLeft = position.x - NameCharGap * 3.5f;
+    p.x = nameLeft;
+    p.y += NameOffsetY;
+    unsigned short str[2] = { 0, 0 };
+    for (i = 0; i < 8; i++) {
+        if (i < m_player)
+            str[0] = m_name[i];
+        else
+            str[0] = 0;
+        m_slots5c[i]->SetText(str, 1, 0.0f);
+        m_slots5c[i]->SetScale(NameScale);
+        m_slots5c[i]->SetPosition(p, -1);
+        p.x += NameCharGap;
+    }
+    p.x = nameLeft;
+    p.y += UnderlineOffsetY;
+    for (i = 0; i < 8; i++) {
+        m_nameStrings[i]->SetText((unsigned char *)"-", 1, 0.0f);
+        m_nameStrings[i]->SetScale(UnderlineScale);
+        m_nameStrings[i]->SetPosition(p, -1);
+        p.x += NameCharGap;
+    }
+
+    m_cursorRow = 5;
+    m_cursorCol = 2;
+    m_nameValid = 0;
+    HighlightActiveChars(1);
+    HighlightUnderString(1);
+    cMouseControl *mouse = gTheGameManager.m_secondaryMgr->m_mouse;
+    if (mouse != 0 && mouse->m_active != 0) {
+        mouse->GetCursorPosition(m_mousePosition);
+        GetMouseActiveChar(m_mouseRow, m_mouseCol, mouse);
+    }
+    FindMenuItemBounds();
 }
