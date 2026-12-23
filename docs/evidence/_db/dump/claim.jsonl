@@ -1,3 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["src/terrain/TerrainCollision.cpp", "lead", null, "2026-12-23T17:32:03", "2026-12-23T20:02:03"]
-["src/terrainocclusion/TerrainOclusion.cpp", "lead", null, "2026-12-23T17:42:47", "2026-12-23T20:12:47"]
