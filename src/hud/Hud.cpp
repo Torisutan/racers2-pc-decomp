@@ -2193,7 +2193,7 @@ int cHUD::UpdateObject(float dt)
     case 0: {
         cRaceManager *raceMgr = gTheGameManager.m_raceMgr;
         int ready;
-        if (gTheGameManager.m_gameMode == 4) {
+        if (gTheGameManager.GetGameMode() == 4) {
             ready = 0;
             if (raceMgr->m_state == 1) {
                 if (raceMgr->m_startOfRace->m_state > 2)
@@ -2241,7 +2241,7 @@ int cHUD::UpdateObject(float dt)
     }
     case 2:
         m_stateTime += dt;
-        if (manager->m_mapMode == 0 && gTheGameManager.m_gameMode == 4) {
+        if (manager->m_mapMode == 0 && gTheGameManager.GetGameMode() == 4) {
             int state = gTheGameManager.m_raceMgr->m_startOfRace->m_state;
             if (state > 2 && state < 5) {
                 UpdateCPArrow(dt);
@@ -2257,7 +2257,7 @@ int cHUD::UpdateObject(float dt)
         break;
     case 3:
         m_stateTime += dt;
-        if (manager->m_mapMode == 0 && gTheGameManager.m_gameMode == 4) {
+        if (manager->m_mapMode == 0 && gTheGameManager.GetGameMode() == 4) {
             if (UpdateLap() <= gpRaceData->m_numLaps) {
                 UpdateRaceTimes();
                 UpdateRacePosition();
@@ -2276,7 +2276,7 @@ int cHUD::UpdateObject(float dt)
                 m_stateTime = 0.0f;
                 SetUpHUD();
             }
-        } else if (gTheGameManager.m_gameMode == 5) {
+        } else if (gTheGameManager.GetGameMode() == 5) {
             if (gTheGameManager.m_battleMgr->m_state < 4) {
                 if (gpRaceData->m_numRacers == 2)
                     UpdateCPArrow(dt);
@@ -2289,7 +2289,7 @@ int cHUD::UpdateObject(float dt)
                 ClearHUD();
                 m_mode = 4;
             }
-        } else if (gTheGameManager.m_gameMode == 6) {
+        } else if (gTheGameManager.GetGameMode() == 6) {
             UpdateSpeedo();
             UpdateBonusTimer();
             UpdateGoldenBrick();
@@ -2318,10 +2318,10 @@ int cHUD::UpdateObject(float dt)
     case 4:
         m_stateTime += dt;
         if (manager->m_mapMode == 0) {
-            if (gpRaceData->m_mode == 2 && gTheGameManager.m_gameMode == 4)
+            if (gpRaceData->m_mode == 2 && gTheGameManager.GetGameMode() == 4)
                 UpdateNetworkRaceResultsText();
             int finished;
-            if (gTheGameManager.m_gameMode == 4) {
+            if (gTheGameManager.GetGameMode() == 4) {
                 cRaceManager *raceMgr = gTheGameManager.m_raceMgr;
                 finished = raceMgr->m_state == 6;
                 if (raceMgr->m_restartArg != 0)

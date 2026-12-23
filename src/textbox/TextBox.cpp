@@ -234,8 +234,7 @@ int cTextBox::CheckForButtonString(const unsigned short *text, unsigned short *&
             }
         }
         if (match) {
-            cSecondaryManager *mgr = gTheGameManager.m_secondaryMgr;
-            out = mgr->GetButtonString(gpGameData->m_mappings[m_character], i);
+            out = gTheGameManager.GetSecondaryManager()->GetButtonString(gpGameData->m_mappings[m_character], i);
             return n;
         }
     }

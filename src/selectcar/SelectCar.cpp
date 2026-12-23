@@ -56,7 +56,7 @@ void operator delete(void *p);            // 0x004a41b0  (the raw deallocator; d
 void cCarSelect::Initialise(cFont *font)
 {
     this->font = font;
-    m_display = new cCarDisplay(gTheGameManager.m_secondaryMgr->m_uniqueBlocks);
+    m_display = new cCarDisplay(gTheGameManager.GetSecondaryManager()->m_uniqueBlocks);
     m_display->Initialise();
 }
 
@@ -153,7 +153,7 @@ int cCarSelect::GetCCData(sBrickCreationWrapper *&out)
 void cCarSelect::ShutDown()
 {
     if (m_cameraSlot != -1) {
-        gTheGameManager.m_secondaryMgr->ReturnCamera3D(m_camera, m_cameraSlot);
+        gTheGameManager.GetSecondaryManager()->ReturnCamera3D(m_camera, m_cameraSlot);
         m_cameraSlot = -1;
     }
     RemoveLights();
@@ -171,7 +171,7 @@ void cCarSelect::End()
         RemoveArrowOverlays();
     cMenuItem::End();
     if (m_cameraSlot != -1) {
-        gTheGameManager.m_secondaryMgr->ReturnCamera3D(m_camera, m_cameraSlot);
+        gTheGameManager.GetSecondaryManager()->ReturnCamera3D(m_camera, m_cameraSlot);
         m_cameraSlot = -1;
     }
     RemoveLights();
@@ -185,12 +185,12 @@ void cCarSelect::End()
 void cCarSelect::RemoveLights()
 {
     if (m_ambientSlot != -1) {
-        gTheGameManager.m_secondaryMgr->ReturnAmbientLight(m_ambientLight, m_ambientSlot);
+        gTheGameManager.GetSecondaryManager()->ReturnAmbientLight(m_ambientLight, m_ambientSlot);
         m_ambientSlot = -1;
     }
     for (int i = 0; i < 2; i++) {
         if (m_dirLightSlots[i] != -1) {
-            gTheGameManager.m_secondaryMgr->ReturnDirectionalLight(m_dirLights[i], m_dirLightSlots[i]);
+            gTheGameManager.GetSecondaryManager()->ReturnDirectionalLight(m_dirLights[i], m_dirLightSlots[i]);
             m_dirLightSlots[i] = -1;
         }
     }
@@ -206,7 +206,7 @@ void cCarSelect::Begin(int item, const sPoint &position, float scale, int isSubI
     m_isSubItem = isSubItem;
     m_numCars = 0;
     m_curr = 0;
-    m_cameraSlot = gTheGameManager.m_secondaryMgr->GetCamera3D(m_camera);
+    m_cameraSlot = gTheGameManager.GetSecondaryManager()->GetCamera3D(m_camera);
 
     m_viewPortSize = CarSelectViewPortSize;
     m_viewPortSize *= scale;
@@ -215,7 +215,7 @@ void cCarSelect::Begin(int item, const sPoint &position, float scale, int isSubI
     m_viewPortPos.y += halfHeight;
     if (lit)
         SetUpLights();
-    m_display->m_blocks = gTheGameManager.m_secondaryMgr->m_uniqueBlocks;
+    m_display->m_blocks = gTheGameManager.GetSecondaryManager()->m_uniqueBlocks;
     SetUpViewPort(m_viewPortPos, m_viewPortSize);
     if (m_isSubItem == 0) {
         FindMenuItemBounds();
@@ -272,12 +272,10 @@ void cCarSelect::FindMenuItemBounds()
 void cCarSelect::SetUpLights()
 {
     if (m_ambientSlot == -1)
-        m_ambientSlot = gTheGameManager.m_secondaryMgr->GetAmbientLight(m_ambientLight);
+        m_ambientSlot = gTheGameManager.GetSecondaryManager()->GetAmbientLight(m_ambientLight);
     for (int i = 0; i < 2; i++) {
-        if (m_dirLightSlots[i] == -1) {
-            cSecondaryManager *secondaries = gTheGameManager.m_secondaryMgr;
-            m_dirLightSlots[i] = secondaries->GetDirectionalLight(m_dirLights[i]);
-        }
+        if (m_dirLightSlots[i] == -1)
+            m_dirLightSlots[i] = gTheGameManager.GetSecondaryManager()->GetDirectionalLight(m_dirLights[i]);
     }
 
     m_ambientLight->m_init.m_colour = CarSelectAmbLightCol;

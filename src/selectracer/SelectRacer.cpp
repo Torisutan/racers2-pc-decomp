@@ -39,7 +39,6 @@ static const Vector MiniFigDirLight2Dir(-0.707f, 0.0f, -0.707f);     // 0x0056ba
 
 // cMiniFigSelect::Begin(int,const sPoint&,float,int,int,int)  (OG 0x0042c510, 0x15f; PS2 0x0031ebc0) -- borrow a figure and a
 // camera, set the picture up below `position`, and put the arrows around it unless this is part of another item.
-// Residual: ebx and ebp are swapped.
 void cMiniFigSelect::Begin(int item, const sPoint &position, float scale, int isSubItem, int lit, int wrap)
 {
     cMenuItem::Begin();
@@ -48,8 +47,8 @@ void cMiniFigSelect::Begin(int item, const sPoint &position, float scale, int is
     m_isSubItem = isSubItem;
     m_numMiniFigs = 0;
     m_curr = 0;
-    m_miniFigSlot = gTheGameManager.m_secondaryMgr->GetMiniFig(m_miniFig);
-    m_cameraSlot = gTheGameManager.m_secondaryMgr->GetCamera3D(m_camera);
+    m_miniFigSlot = gTheGameManager.GetSecondaryManager()->GetMiniFig(m_miniFig);
+    m_cameraSlot = gTheGameManager.GetSecondaryManager()->GetCamera3D(m_camera);
     m_viewPortSize = MiniFigViewPortSize;
     m_viewPortSize *= scale;
     float halfHeight = m_viewPortSize.y * 0.5f;
@@ -118,11 +117,11 @@ void cMiniFigSelect::PickMiniFigParts(int index)
 void cMiniFigSelect::ShutDown()
 {
     if (m_cameraSlot != -1) {
-        gTheGameManager.m_secondaryMgr->ReturnCamera3D(m_camera, m_cameraSlot);
+        gTheGameManager.GetSecondaryManager()->ReturnCamera3D(m_camera, m_cameraSlot);
         m_cameraSlot = -1;
     }
     if (m_miniFigSlot != -1) {
-        gTheGameManager.m_secondaryMgr->ReturnMiniFig(m_miniFig, m_miniFigSlot);
+        gTheGameManager.GetSecondaryManager()->ReturnMiniFig(m_miniFig, m_miniFigSlot);
         m_miniFigSlot = -1;
     }
     RemoveLights();
@@ -143,11 +142,11 @@ void cMiniFigSelect::End()
         RemoveArrowOverlays();
     cMenuItem::End();
     if (m_cameraSlot != -1) {
-        gTheGameManager.m_secondaryMgr->ReturnCamera3D(m_camera, m_cameraSlot);
+        gTheGameManager.GetSecondaryManager()->ReturnCamera3D(m_camera, m_cameraSlot);
         m_cameraSlot = -1;
     }
     if (m_miniFigSlot != -1) {
-        gTheGameManager.m_secondaryMgr->ReturnMiniFig(m_miniFig, m_miniFigSlot);
+        gTheGameManager.GetSecondaryManager()->ReturnMiniFig(m_miniFig, m_miniFigSlot);
         m_miniFigSlot = -1;
     }
     RemoveLights();
@@ -164,12 +163,12 @@ void cMiniFigSelect::End()
 void cMiniFigSelect::RemoveLights()
 {
     if (m_ambientSlot != -1) {
-        gTheGameManager.m_secondaryMgr->ReturnAmbientLight(m_ambientLight, m_ambientSlot);
+        gTheGameManager.GetSecondaryManager()->ReturnAmbientLight(m_ambientLight, m_ambientSlot);
         m_ambientSlot = -1;
     }
     for (int i = 0; i < 2; i++) {
         if (m_dirLightSlots[i] != -1) {
-            gTheGameManager.m_secondaryMgr->ReturnDirectionalLight(m_dirLights[i], m_dirLightSlots[i]);
+            gTheGameManager.GetSecondaryManager()->ReturnDirectionalLight(m_dirLights[i], m_dirLightSlots[i]);
             m_dirLightSlots[i] = -1;
         }
     }
@@ -293,12 +292,10 @@ void cMiniFigSelect::FindMenuItemBounds()
 void cMiniFigSelect::SetUpLights()
 {
     if (m_ambientSlot == -1)
-        m_ambientSlot = gTheGameManager.m_secondaryMgr->GetAmbientLight(m_ambientLight);
+        m_ambientSlot = gTheGameManager.GetSecondaryManager()->GetAmbientLight(m_ambientLight);
     for (int i = 0; i < 2; i++) {
-        if (m_dirLightSlots[i] == -1) {
-            cSecondaryManager *secondaries = gTheGameManager.m_secondaryMgr;
-            m_dirLightSlots[i] = secondaries->GetDirectionalLight(m_dirLights[i]);
-        }
+        if (m_dirLightSlots[i] == -1)
+            m_dirLightSlots[i] = gTheGameManager.GetSecondaryManager()->GetDirectionalLight(m_dirLights[i]);
     }
 
     m_ambientLight->m_init.m_colour = MiniFigAmbLightCol;

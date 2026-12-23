@@ -1484,9 +1484,9 @@ void cLegoCar::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &coll)
     info->bodyA->GetPosition(); // slot 5; result unused -- retail makes the call anyway
     other->GetSurfaceProps();
 
-    if (gTheGameManager.m_gameMode != 6 && impact < m_MinCollisionVelThreshold)
+    if (gTheGameManager.GetGameMode() != 6 && impact < m_MinCollisionVelThreshold)
         return;
-    if (gTheGameManager.m_gameMode == 3)
+    if (gTheGameManager.GetGameMode() == 3)
         return;
     if (f_22c != 0.0f)
         return;
@@ -1506,17 +1506,17 @@ void cLegoCar::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &coll)
             return;
         impact = r;
     } else {
-        if (gTheGameManager.m_gameMode != 6 && impact < 30.0f)
+        if (gTheGameManager.GetGameMode() != 6 && impact < 30.0f)
             return;
         flagged = 1;
     }
 
-    if (gTheGameManager.m_gameMode == 6 && ((cLegoRacer *)racer)->m_racerControl == 1) {
+    if (gTheGameManager.GetGameMode() == 6 && ((cLegoRacer *)racer)->m_racerControl == 1) {
         if (flagged)
             other->m_owner->ProcessMessage(LRMSG_HitRacer, 0);
         else
             gTheGameManager.m_bonusGameMgr->StaticCollision(impact);
-    } else if (gTheGameManager.m_gameMode != 6) {
+    } else if (gTheGameManager.GetGameMode() != 6) {
         int st = RaceData()->m_gameMode;
         if (st == 5)
             return;

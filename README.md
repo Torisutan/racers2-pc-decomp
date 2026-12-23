@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **84.1 %** of game code bytes `#########################.....`  
+Byte-identical: **84.3 %** of game code bytes `#########################.....`  
 Byte-identical: **97.0 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,266 (97.0 %) | 847,165 (84.1 %) |
-| Reimplemented, accepted near-match | 48 | 46,844 |
-| Written, not yet byte-identical | 71 | 78,976 |
+| Byte-identical with the original | 6,269 (97.0 %) | 849,289 (84.3 %) |
+| Reimplemented, accepted near-match | 47 | 46,493 |
+| Written, not yet byte-identical | 69 | 77,203 |
 | Not yet written | 78 | 33,942 |
 | **Game code total** | **6,463** | **1,006,927** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -161,7 +161,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/genmobile/GenMobile.cpp` | 21/21 | 100.0 % |
 | `src/genstatic/GenStatic.cpp` | 11/11 | 100.0 % |
 | `src/geyser/Geyser.cpp` | 18/19 | 46.8 % |
-| `src/hud/Hud.cpp` | 74/76 | 77.3 % |
+| `src/hud/Hud.cpp` | 75/76 | 82.7 % |
 | `src/hud/HudMap.cpp` | 19/19 | 100.0 % |
 | `src/hud/HudPositions.cpp` | 11/11 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 18/18 | 100.0 % |
@@ -264,7 +264,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/secondariesbg/SecondariesBackground.cpp` | 11/11 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 8/8 | 100.0 % |
 | `src/selectcar/SelectCar.cpp` | 42/42 | 100.0 % |
-| `src/selectracer/SelectRacer.cpp` | 47/48 | 88.7 % |
+| `src/selectracer/SelectRacer.cpp` | 48/48 | 100.0 % |
 | `src/shadows/Shadows.cpp` | 9/11 | 29.1 % |
 | `src/shootingstars/ShootingStars.cpp` | 11/12 | 51.7 % |
 | `src/skeleton/Bone.cpp` | 4/4 | 100.0 % |
@@ -295,7 +295,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/story/StoryControl.cpp` | 68/68 | 100.0 % |
 | `src/sunshine/Sunshine.cpp` | 11/11 | 100.0 % |
 | `src/surface/SurfaceManager.cpp` | 9/9 | 100.0 % |
-| `src/terrain/TerrainCollision.cpp` | 8/11 | 34.9 % |
+| `src/terrain/TerrainCollision.cpp` | 9/11 | 51.2 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 38/40 | 76.3 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 27/31 | 69.2 % |

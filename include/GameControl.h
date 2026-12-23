@@ -184,6 +184,12 @@ struct cGameManager : cObject {
     cEffectsManager             *m_effectsMgr;         // +0xa4  (CreateInGameManagers)
     cStoryManager *GetStoryManager() { return m_storyMgr; }   // [inferred]
     cEffectsManager *GetEffectsManager() { return m_effectsMgr; }   // [inferred] 0x00496120
+    // [inferred] Without it, or a local for one call, the registers are wrong in cMiniFigSelect::Begin 0x0042c510, both
+    // SetUpLights (0x0042bcb0, 0x0042ca50) and cTextBox::CheckForButtonString 0x00438ac0.
+    cSecondaryManager *GetSecondaryManager() { return m_secondaryMgr; }
+    // [inferred, inlining evidence only] cHUD::UpdateObject 0x00430300 needs it for retail's registers, and
+    // cLegoCar::CollisionCallBack 0x00444a00 for its call of Vector::DotProduct at 0x00444acc.
+    int GetGameMode() const { return m_gameMode; }
     cSecondaryEffectsManager    *m_secondaryFxMgr;     // +0xa8
     cWeaponsManager             *m_weaponsMgr;         // +0xac  (CreateInGameManagers)
     cMenuManager                *m_menuMgr;            // +0xb0
