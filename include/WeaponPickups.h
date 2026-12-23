@@ -26,6 +26,8 @@ struct cCollisionObject;
 struct cGeneralMobile;
 struct cSoundEffect;   // the cSoundInterface::SfxGetSound handle
 struct cWeaponPickup : cGeneralStatic {
+    static const float m_SpawnTime;   // 0x005339e0  LR2.MAP, unused; seconds in status 1
+    static const float m_WaitTime;    // 0x005339e4  LR2.MAP, unused; seconds until the next brick
     // ---- OWN DATA (03.12.2026), cGeneralStatic ends at 0xb4, GetObjectSize = 0xd0. Names [inferred]; the
     // shape mirrors cBonusPickup (state / timer / spawn / bob phase), whose +0x184 spawn is the same
     // new(0x180) + 0x004cce10 object.

@@ -51,6 +51,7 @@ struct cSimpleList {
     cSimpleList(int elementSize) : data(0), stride(elementSize), count(0), capacity(0) {}
 
     ~cSimpleList();   // [inferred] inline in Renderer.cpp, the only file that deletes a list
+    void CopyElements(const cSimpleList &list);   // LR2.MAP, unused; return type [inferred]
 
     // [inferred] names and inline form. cRenderer::RemoveTerrainFromShadowList 0x004be5e0 is byte-identical with these two
     // expanded in it (it re-reads data and stride per element, where hand-written indexing hoists both); PS2 0x2f7650 has
@@ -306,7 +307,10 @@ struct cMultiFrameTexture *CreateMultiFrameTexture(const char *name, int flush);
     // a separate param-type question, and both call sites pass a pointer.
     int   LoadMaterial(struct cMaterialProps *props, int flag);            // 0x004c0770
     int   LoadMaterial(const struct cShadeProps &props, int flag);         // 0x004be050 (PS2 LoadMaterial__9cRendererFRC11cShadePropsi)
+    void  LoadMaterial(int material);                     // LR2.MAP, unused; return type [inferred]
     void  UnloadTexture(int idx, int maptype);           // 0x004c0ee0 (PS2 UnloadTexture__9cRendererFii)
+    void  UnloadAllTextures();                           // LR2.MAP, unused; return type [inferred]
+    int   GetTextureIndex(const char *name, int mapType); // LR2.MAP, unused; return type [inferred]
     void  UnloadMaterial(int mat);                         // 0x004c1050
     void  SetDelayedTextureLoading(int flag);            // 0x004c14f0
 

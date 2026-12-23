@@ -118,6 +118,9 @@ struct cModel {
     void RenderDirectly(struct cRenderObject &object) const; // PC 0x004a7510, PAL 0x00209e80
 
     void ReplaceTexture(int oldId, int newId);                    // 0x004a95b0
+    void ReplaceTexture(const char *oldName, const char *newName);  // LR2.MAP, unused; names [inferred]
+    int  FindSupportVertex(const Vector &direction, Vector &vertex) const;   // LR2.MAP, unused; return type, names [inferred]
+    void WriteShadowInfo(cFile &file);                            // LR2.MAP, unused (Shadows.cpp); return type [inferred]
     void FinaliseRenderGroups();                                  // 0x004a9020
     void SetShadowable(int enable, const char *name, int flag);   // 0x004a9630
     void RenderShadowVolume(struct cRenderObject &object) const; // PC 0x004a9680, PAL 0x0020cc80
@@ -153,6 +156,7 @@ struct cModel {
     // header was re-verified when it was added (all use cModel by POINTER only).
     // 0x004a9070 (PS2 __as__6cModelFRC6cModel) -- deep copy assignment.
     cModel &operator=(const cModel &o);
+    cModel &operator=(struct cModelJointList &joints);   // LR2.MAP, unused; return type [inferred]
     ~cModel();
     void CalculateBoundingBox(Vector &low, Vector &high, Vector &offset, float &angle);   // inline in Models.cpp; LR2.MAP
 };
@@ -192,6 +196,7 @@ struct cModelTracker {
     void StoreNewModel(cModel *model, const char *name); // PC 0x4a7a30
     void AddNewReference(cModel *model); // PC 0x4a7b20
     int DeleteModel(cModel *model);   // 0x004a7a70
+    void DeleteAllModels();           // LR2.MAP, unused; return type [inferred]
 };
 
 // The global model-reference table (an OBJECT, not a pointer). ATTESTED: LR2.MAP carries

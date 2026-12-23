@@ -447,18 +447,23 @@ void *cReverbAreaManager::GetReverbArea(const Vector &pos)
     return area;
 }
 
+// [inferred] Same helper as in CheckPoint.cpp and WeaponSlizer.cpp; the PS2 twins build this difference in memory in the same way.
+static inline float DistanceSquared(const Vector &a, const Vector &b)
+{
+    Vector offset = a;
+    offset -= b;
+    float distance = offset.GetLengthSquared();
+    return distance;
+}
+
 // cReverbGateway::IsCrossed (OG 0x0043d2d0, 0x2f2 bytes; PS2 0x00356260) -- does the step from `from` to `to` go
 // through the rectangle? `side` receives the signed distance `from` had to the plane: positive = entering.
-// NOT matched: with this text VC6 also expands the Dot inside GetLengthSquared, which retail calls (0x00431ef0). Retail
-// has at least one more inline call after it. With one added as a test, only the order of a few loads differs.
 int cReverbGateway::IsCrossed(const Vector &from, const Vector &delta, const Vector &to, float &side)
 {
     if (m_mode == 1)
         return 0;
 
-    Vector offset = from;
-    offset -= m_position;
-    if (offset.GetLengthSquared() > m_maxDistanceSquared)
+    if (DistanceSquared(from, m_position) > m_maxDistanceSquared)
         return 0;
 
     Vector fromOffset;
@@ -486,19 +491,20 @@ int cReverbGateway::IsCrossed(const Vector &from, const Vector &delta, const Vec
     }
 
     // Inside the rectangle = on the same side of all four edges.
+    const Vector *current = m_corners;
     const Vector *previous = &m_corners[3];
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 4; i++, current++) {
         Vector a;
         a = *previous;
         a -= hit;
         Vector b;
-        b = m_corners[i];
+        b = *current;
         b -= hit;
         Vector cross;
         cross.CrossProduct(a, b);
         if (cross.Dot(m_normal) < 0.0f)
             return 0;
-        previous = &m_corners[i];
+        previous = current;
     }
     return 1;
 }

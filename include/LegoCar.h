@@ -55,8 +55,9 @@ LR2_CHECK((unsigned)&((sInitLegoCar *)0)->mobilePhysics.inertia == 0x60);
 LR2_CHECK((unsigned)&((sInitLegoCar *)0)->m_racer == 0x104);
 
 struct cLegoCar : cCar {
-    static const float m_CloseCamDist;              // 0x00531590  these four: LR2.MAP, unused
+    static const float m_CloseCamDist;              // 0x00531590  these five: LR2.MAP, unused
     static const float m_TurboCamDist;              // 0x00531594
+    static const float m_cMaxPitTimer;              // 0x00531598
     static const float m_cMaxPitHumVol;             // 0x0053159c
     static const float m_MinCollisionVelThreshold;  // 0x005315a0
     // TABLE A APPLIED 2026-10-17 (spine-apply-legocar-csea-lay3) from

@@ -36,6 +36,7 @@ struct cBitmap {
     }
     // [inferred] LoadFile 0x004f54a0 and CreateMipMaps 0x004da5e0 pass whole ints to them.
     void SetNumColours(int count) { m_numColours = count; }
+    void ChangeTo4BitIfPossible();   // LR2.MAP ChangeTo4BitIfPossible__7cBitmapFv; unused, return type [inferred]
     void SetMipMaps(int count) { colorMapType = count; }
     void SetRecommendCompression(int on) { m_bit0e9 = on; }
     void SetAllowCompression(int on) { m_bit0ea = on; }

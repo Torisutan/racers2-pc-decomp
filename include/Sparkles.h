@@ -39,6 +39,7 @@ struct cEffectSparkles : cEffectRenderer {
     void RenderDirectly(void *ctx);  // slot 3  0x0047abc0
     void Shutdown();                 // slot 4  0x0047aa10
     void StartSparkle(Vector &pos);  // 0x0047ac40 (PS2 StartSparkle__15cEffectSparklesFR6Vector 0x002da240)
+    void FreeAllParticles();         // LR2.MAP FreeAllParticles__15cEffectSparklesFv; return type as in cEffectDustPuffs
 };
 LR2_CHECK(sizeof(cEffectSparkles) == 0x7dc);
 

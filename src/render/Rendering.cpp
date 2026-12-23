@@ -234,9 +234,9 @@ void cPS2Renderer::CreateBumpMapDirections(cRenderGroup &group)
             t.x = dx2 * du1 - du2 * dx1;
             t.y = dy2 * du1 - du2 * dy1;
             t.z = dz2 * du1 - du2 * dz1;
-            if ((length = s.GetLength()) > 0.0001f)
+            if ((length = SquareRoot(s.GetLengthSquared())) > 0.0001f)
                 s *= 1.0f / length;
-            if ((length = t.GetLength()) > 0.0001f)
+            if ((length = SquareRoot(t.GetLengthSquared())) > 0.0001f)
                 t *= 1.0f / length;
             *sOut++ = s;
             *tOut++ = t;
@@ -257,9 +257,9 @@ void cPS2Renderer::CreateBumpMapDirections(cRenderGroup &group)
                 }
             }
         }
-        if ((length = s.GetLength()) > 0.0001f)
+        if ((length = SquareRoot(s.GetLengthSquared())) > 0.0001f)
             s *= 1.0f / length;
-        if ((length = t.GetLength()) > 0.0001f)
+        if ((length = SquareRoot(t.GetLengthSquared())) > 0.0001f)
             t *= 1.0f / length;
         *out++ = s;
         *out++ = t;

@@ -284,12 +284,7 @@ void cBonusVortex::InitialiseObject()   // = InitialiseObject (cObject vtable sl
     for (j = 0; j < 16; j++)
         m_tornadoQuads[4][j].v[2].colour = m_tornadoQuads[4][j].v[3].colour = edge;
 
-    unsigned char zero = (unsigned char)FloatToInt(0.0f);
-    cBGRA clear;
-    clear.a = zero;
-    clear.b = zero;
-    clear.g = zero;
-    clear.r = zero;
+    cBGRA clear(0.0f);
 
     // The wisps: five strips of six quads, transparent at both ends.
     for (i = 0; i < 5; i++) {
@@ -315,8 +310,7 @@ void cBonusVortex::InitialiseObject()   // = InitialiseObject (cObject vtable sl
     m_spinC = 0.0f;
     for (i = 4; i >= 0; i--) {
         cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-        float range = PI + PI;
-        m_bladeAngle[i] = random->a1.GetScaledRand(range);
+        m_bladeAngle[i] = random->a1.GetScaledRand(PI + PI);
     }
 
     SwitchVisOnOff(visible);                        // 0x00439b50

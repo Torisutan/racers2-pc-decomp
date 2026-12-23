@@ -53,6 +53,8 @@ struct cLegoCheatDetector {
     // 0x004178a0 (PS2 ActivateCheat__18cLegoCheatDetectorF11eLegoCheats). Param kept `int`: the
     // eLegoCheats enumerators are not attested anywhere (same treatment as eDeviceType / eMapType).
     void  ActivateCheat(int cheat);
+    // 1 while a cheat is on. Name [inferred]; expanded everywhere: the PS2 twins make a 0 or 1 of the bit before they test it.
+    int   IsCheatActive(int cheat) const { return (activeCheats & (1 << cheat)) ? 1 : 0; }
 
     // The 16 cheat-code sequences. NAME ATTESTED: LR2.MAP cLegoCheatDetector::m_pLegoCheatInits, .data 64 B
     // (= 16 pointers; PC 0x0053ec88..0x0053ecc8). Declared, defined with the LegoCheatX tables (not yet).

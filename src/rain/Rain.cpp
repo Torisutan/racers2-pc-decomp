@@ -62,7 +62,7 @@ void cWorldRain::RenderDirectly(void *pView)
         streak.y = 0.0f;
         if (streak.x * streak.x + streak.z * streak.z == 0.0f)
             streak = Vector(1.0f, 0.0f, 1.0f);
-        if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x400)
+        if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(10))
             streak = Vector(0.0f, -1.0f, 0.0f);
         streak.Normalise();
         streak *= cameraSpeed < 0.5f ? cameraSpeed : 0.5f;

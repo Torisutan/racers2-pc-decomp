@@ -187,7 +187,7 @@ int cWheelTrack::CalculateDirections(const Vector &a, const Vector &b, Vector &s
     step = a;
     step -= m_dirA;
     side.CrossProduct(step, b);
-    float length = side.GetLength();
+    float length = (float)sqrt(side.GetLengthSquared());
     if (length < 0.0001f)
         return 0;
     side *= 1.0f / length;
@@ -219,7 +219,7 @@ int cWheelTrack::GenerateStrip(sSkidQuad &quad, const Vector &a, const Vector &b
     if (!CalculateDirections(a, b, side, step))
         return 0;
     float length = step.GetLengthSquared();
-    float v = m_texV + (float)sqrt(length) / m_width * owner->GetTextureAspectRatio();
+    float v = m_texV + (SquareRoot(length) / m_width) * owner->GetTextureAspectRatio();
     quad.m_pos[0] = m_points[0];
     quad.m_pos[1] = m_points[1];
     quad.m_pos[2] = a;

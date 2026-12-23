@@ -32,6 +32,9 @@ struct sFileName {
     const char *GetFileExtension() const;  // FUN_004a23c0  ptr past the first '.', or 0 (scans 0x80)
     void GetSmallerName(String24 &out);    // FUN_004a2420  basename (<=17 chars) minus extension -> out
     void MakeNameTemporary();              // FUN_004a2380  append '~' to the name
+    void MakeNamePermanent();              // LR2.MAP, unused; return type [inferred]
+    int  IsTemporary() const;              // LR2.MAP, unused; return type [inferred]
+    void ConvertToUpperCase();             // LR2.MAP, unused; return type [inferred]
     void SetName(char *s);                 // FUN_004a23e0  zero + copy s [declared-only; not reconstructed]
 };
 
@@ -46,6 +49,8 @@ struct sDirectoryName {
     sDirectoryName(const char *s);    // FUN_004a2320  zero, then copy s (ICF twin of sFileName(const char*))
 
     void GetFileName(sFileName &out, const char *name);  // FUN_004a2480  out = path + "\\" + name
+    void SetName(const char *s);                         // LR2.MAP, unused; return type [inferred]
+    void GetSmallerName(String24 &out);                  // LR2.MAP, unused; return type [inferred]
 
     // Compares the whole buffer a dword at a time. Name [inferred]; PS2 cFileCat::FileExists 0x00202020 shows the
     // inlined result flag.

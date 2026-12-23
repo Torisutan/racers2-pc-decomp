@@ -41,7 +41,9 @@ struct sCinematicShot {
 };
 
 struct cCinematicOperator {
-    static const float MIN_ZOOM_FACTOR;       // 0x005324d0  both: LR2.MAP, unused
+    static const float MIN_ZOOM_FACTOR;       // 0x005324d0  these four: LR2.MAP, unused
+    static const float MAX_ZOOM_FACTOR;       // 0x005324d4
+    static const float ZOOM_FACTOR_RANGE;     // 0x005324d8
     static const float INV_INTERPOLATE_TIME;  // 0x005324dc
     int      m_viewportState;  // +0x00  cCinematicDirector::Get/SetViewportState (0 = off) [inferred name]; PS2 ctor leaves it
     cCamera *m_camera;         // +0x04  the camera this operator drives
@@ -106,6 +108,7 @@ struct cCinematicOperator {
     int   UpdateShotFixedPath(float dt);        // 0x0045ced0
     int   UpdateShotPathObject(float dt);       // 0x0045d280
     int   UpdateShotPathPath(float dt);         // 0x0045d3b0
+    int   UpdateShotPathStatic(float dt);       // LR2.MAP; empty, no copy of its own on PC; return type [inferred]
     void  InitShotNULL();                       // 0x00479030 (shared empty body)
     void  InitShotObjectObject();               // 0x0045c990
     void  InitShotObjectStatic();               // 0x0045c920

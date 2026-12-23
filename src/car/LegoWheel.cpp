@@ -115,7 +115,6 @@ cLegoWheel::cLegoWheel(sInitWheel &init)
 #include "RenderObject.h"
 #include "CollisionSystem.h"
 
-// Near match (98.7 %): one load of up.y is scheduled one slot early.
 // PC 0x0044bf50, PAL 0x003535f0. A wheel accepts one suitable static contact per physics frame.
 void cLegoWheel::StoreSpecialContact(cCollisionInfo *info)
 {

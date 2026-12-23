@@ -200,6 +200,7 @@ struct cGameManager : cObject {
     int                          m_worldIndex;         // +0xe0  -1 = no world [name inferred]
     cCamera                     *m_cameras[3];         // +0xe4  the viewport cameras
     cController                 *m_controllers[8];     // +0xf0  per-player controller (by racer player slot)
+    cController *GetController(int player) { return m_controllers[player]; }   // [inferred] 0x0042894f
     sInitLegoRacer              *m_playerRecords[8];   // +0x110 (PS2 +0xf8) racer init descriptors; CreateARacer fills and passes one
     sGameData                    m_gameData;           // +0x130 the game-data block gpGameData points at
     char _gameDataTail[0x80ec - 0x130 - sizeof(sGameData)];   // rest of sGameData (not yet modelled)
@@ -220,6 +221,7 @@ struct cGameManager : cObject {
     void SetHumanInputRecorded(cLegoRacer *racer, int recorded);   // 0x0040a150
     void SetDefaultPlayerNames();                                  // 0x0040a3d0
     void InitialiseRaceData();                                     // 0x0040abc0 (PS2 0x00324a90)
+    void SetUpLR2Path();                                           // LR2.MAP SetUpLR2Path__12cGameManagerFv; empty, unused; return type [inferred]
     void PlayBootVideos();                                         // 0x0040a440 (from the Secondaries.cpp view)
     // PC-only Win32 registry helper (no PS2 twin, no MAP symbol -> NAME [inferred]): opens/creates
     // HKCU "Software\LEGO media\games\LEGO Racers 2" and writes (write != 0, 0 <= *language < 9) or reads the

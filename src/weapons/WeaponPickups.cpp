@@ -19,6 +19,9 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 #include "MathsConstants.h"
 #include "PoolConstants.h"
 
+const float cWeaponPickup::m_SpawnTime = 2.0f;   // 0x005339e0
+const float cWeaponPickup::m_WaitTime = 10.0f;   // 0x005339e4
+
 // The spinning brick over a pickup (LR2.MAP).
 static sInitGeneralMobile MyInitSpinBrickGM = sInitGeneralMobile(   // 0x00575920
     sInitCObject(2, String24("PowerupBrick")),
@@ -323,11 +326,8 @@ void cWeaponPickup::PlayPickupSound()
 // `push 0` for the UpdateFloatingBrick call is the float 0.0f, whose bit pattern is zero; VC6 does not need a
 // constant pool for it.
 //
-// TU-LOCAL, INVENTED NAMES. Both sit in .rdata IMMEDIATELY BEFORE cWeaponPickup's own secondary vtable at
-// 0x005339e8, so they belong to this TU. They are LOADED (`mov eax,[0x005339e4]`) rather than stored as
-// immediates, which is the signature of an extern const float -- a literal 10.0f would have folded into
-// `mov dword ptr [esi+0xb8],0x41200000`.
-
+// The two times sit in .rdata right before cWeaponPickup's own secondary vtable at 0x005339e8, in the order
+// LR2.MAP lists the names.
 void cWeaponPickup::SetStatus(int mode)
 {
     cCollisionObject *col = m_collObj;
@@ -336,7 +336,7 @@ void cWeaponPickup::SetStatus(int mode)
     switch (mode) {
     case 1:
         m_status = 1;
-        m_stateTimer = g_2_5339e0;
+        m_stateTimer = m_SpawnTime;
         break;
 
     case 2: {
@@ -370,7 +370,7 @@ void cWeaponPickup::SetStatus(int mode)
             if ((*sf & 8) == 0)
                 *sf = *sf | 0x2000000;
         }
-        m_stateTimer = g_10_5339e4;
+        m_stateTimer = m_WaitTime;
         m_status = 3;
         cCollisionSystem::DisableCollisions(col);
         break;

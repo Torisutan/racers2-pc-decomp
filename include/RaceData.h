@@ -73,7 +73,7 @@ struct sRacePlayerRecord {
     int              m_viewport;         // +0x010  P: = -1; C: GameControl LoadTrack: human -> nSpawned++
     int              m_racerNumber;      // +0x014  P: = i+1 (6 for a kind-2 AI in SetRaceData's last loop)
     int              m_unk18;            // +0x018  P: 0; 9 for player 0 / mode-5 humans, 0x10 mode-5 AI (TODO)
-    cController     *m_controller;       // +0x01c  P: SetRaceData: humans <- gpGameData+0xa8 slot, else 0
+    int              m_playerFlag;       // +0x01c  P: SetRaceData 0x00428969: humans <- sGameData::m_playerFlagA8[i], else 0
     sCarCreationData m_carData;          // +0x020  P: LoadInCarCreationData sink
     Vector           m_seat;             // +0x314  P: (0, 0.1f, -0.4f). PC InitialiseInitRaceData 0x0040ac30 copies
                                          //         it as one Vector from a stack Vector. C: Minifigs / SandyBonusGame

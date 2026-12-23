@@ -678,7 +678,7 @@ int cHUD::CalcScreenPosOfObject(cObject *obj, sPoint &pt, float &dist)
     if (fabs(v.z) < 0.001f)
         return 0;
     float invZ = 1.0f / v.z;
-    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x800)
+    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(11))
         v.x *= -1.0f;
     pt.x = v.x * m_screenScaleX * invZ + 0.5f;
     pt.y = 0.5f - v.y * m_screenScaleY * invZ;
@@ -1614,7 +1614,7 @@ void cHUD::UpdateCPArrow(float dt)
 {
     Matrix cameraMatrix;
     Vector cameraPos;
-    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x400) {
+    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(10)) {
         cameraMatrix = *ownerRacer->m_mobile->GetRotationMat();
         cameraPos = *ownerRacer->m_mobile->GetPosition();
     } else {
@@ -1673,7 +1673,7 @@ void cHUD::UpdateCPArrow(float dt)
     int mode;
     if (gTheGameManager.m_gameMode == 4 && gTheGameManager.m_raceMgr->m_state != 2) {
         mode = 0;
-    } else if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x400) {
+    } else if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(10)) {
         mode = 0;
     } else if (distance > 100.0f) {
         mode = 0;
@@ -1727,7 +1727,7 @@ void cHUD::UpdateCPArrow(float dt)
             pos = CPArrowCamOffsetSingle;
             break;
         }
-        if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x400) {
+        if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(10)) {
             pos.x = cameraMatrix.Get(0, 2);
             pos.y = 0.0f;
             pos.z = cameraMatrix.Get(2, 2);
@@ -1740,7 +1740,7 @@ void cHUD::UpdateCPArrow(float dt)
             pos *= cameraMatrix;
             pos += cameraPos;
         }
-        if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x400)
+        if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(10))
             up = Vector(0.0f, 1.0f, 0.0f);
         else
             cameraMatrix.GetColumn(1, up);

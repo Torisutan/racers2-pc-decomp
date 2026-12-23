@@ -192,7 +192,7 @@ int cWeaponOilslick::UpdateObject(float dt)
         if (racer->m_cameraMode == 1 && racer != m_target) {
             Vector gap = *racer->m_mobile->MobilePhysics()->GetPosition();
             gap -= m_position;
-            if (gap.GetLengthSquared() <= m_SplatSizeSQ && racer->m_gripLoss < 1.0f)
+            if (gap.SquaredLength() <= m_SplatSizeSQ && racer->m_gripLoss < 1.0f)
                 racer->m_gripLoss = 1.0f;
         }
     }

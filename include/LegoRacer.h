@@ -137,13 +137,13 @@ struct sInitLegoRacer : sInitCObject {
     int          control;       // +0x40  <- m_control
     unsigned     ghostHandle;   // +0x44  <- m_unk18 (non-zero: cRacerGhostCar(handle) is attached)
     cCamera     *camera;        // +0x48  the viewport camera (gTheGameManager.m_cameras[m_viewport]) or 0
-    cController *controller;    // +0x4c  <- m_controller
+    int          playerFlag;    // +0x4c  <- m_playerFlag
     float        upgrades[3];   // +0x50  <- m_upgrades
 
     // Inline in cGameManager::InitialiseObject 0x00407250 (PS2 0x002b5ef0); unk38 is left alone there.
     sInitLegoRacer(const sInitCObject &base, const sRacePlayerRecord &player)
         : sInitCObject(base), playerIndex(player.m_playerIndex), racerKind(player.m_racerKind),
-          control(player.m_control), ghostHandle(player.m_unk18), camera(0), controller(player.m_controller)
+          control(player.m_control), ghostHandle(player.m_unk18), camera(0), playerFlag(player.m_playerFlag)
     {
         upgrades[0] = player.m_upgrades[0];
         upgrades[1] = player.m_upgrades[1];

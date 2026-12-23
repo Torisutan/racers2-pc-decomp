@@ -70,6 +70,10 @@ public:
     void   *GetMemory(unsigned size, char *name);           // FUN_004a40d0 (low, InternalMalloc high=0)
     void   *GetMemoryHigh(unsigned size, char *name);       // FUN_004a4050 (high, InternalMalloc high=1)
     void    ReadAllMemory();                                // 0x004a4530 (PS2 0x00200ca0) touches every byte
+    unsigned FreeSpaceRemaining();                          // LR2.MAP, unused; return type [inferred]
+    void    ShrinkBlock(void *ptr, unsigned size);          // LR2.MAP, unused; return type [inferred]
+    void    ShrinkBlockHigh(void *ptr, unsigned size);      // LR2.MAP, unused; return type [inferred]
+    void    InternalShrinkBlock(void *ptr, unsigned size, unsigned high);   // LR2.MAP, unused; return type, last name [inferred]
     // Next: heap init/ctor FUN_004a3f80.
 };
 

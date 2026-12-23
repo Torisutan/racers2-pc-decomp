@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **78.3 %** of game code bytes `#######################.......`  
-Byte-identical: **94.2 %** of game functions `############################..`
+Byte-identical: **79.2 %** of game code bytes `########################......`  
+Byte-identical: **94.5 %** of game functions `############################..`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,165 (94.2 %) | 792,043 (78.3 %) |
-| Reimplemented, accepted near-match | 62 | 58,958 |
-| Written, not yet byte-identical | 91 | 110,162 |
+| Byte-identical with the original | 6,179 (94.5 %) | 801,471 (79.2 %) |
+| Reimplemented, accepted near-match | 56 | 54,957 |
+| Written, not yet byte-identical | 83 | 104,735 |
 | Not yet written | 224 | 50,990 |
 | **Game code total** | **6,542** | **1,012,153** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -60,7 +60,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/bonusgame/BonusGamePickups.cpp` | 30/30 | 100.0 % |
 | `src/bonusgame/BonusGamesCommon.cpp` | 61/61 | 100.0 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
-| `src/bonusgame/BonusVortex.cpp` | 35/36 | 73.4 % |
+| `src/bonusgame/BonusVortex.cpp` | 36/36 | 100.0 % |
 | `src/bonusgame/BonusgameAI.cpp` | 20/20 | 100.0 % |
 | `src/bonusgame/CCBonusGame.cpp` | 8/8 | 100.0 % |
 | `src/bonusgame/LOMBonusGame.cpp` | 8/8 | 100.0 % |
@@ -82,9 +82,9 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/car/Car.cpp` | 16/16 | 100.0 % |
 | `src/car/CarBuilderMenu.cpp` | 4/4 | 100.0 % |
 | `src/car/CarBuilderOverlays.cpp` | 4/4 | 100.0 % |
-| `src/car/LegoCar.cpp` | 86/89 | 85.5 % |
+| `src/car/LegoCar.cpp` | 88/89 | 96.1 % |
 | `src/car/LegoCarBricks.cpp` | 42/46 | 49.0 % |
-| `src/car/LegoWheel.cpp` | 29/31 | 53.4 % |
+| `src/car/LegoWheel.cpp` | 30/31 | 57.4 % |
 | `src/car/Wheel.cpp` | 19/20 | 56.5 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 84/84 | 100.0 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 35/35 | 100.0 % |
@@ -130,7 +130,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/effects/EffectsManager.cpp` | 9/9 | 100.0 % |
 | `src/effects/FlameTrail.cpp` | 22/22 | 100.0 % |
 | `src/effects/FlareFX.cpp` | 11/11 | 100.0 % |
-| `src/effects/Skidmark.cpp` | 21/23 | 71.7 % |
+| `src/effects/Skidmark.cpp` | 22/23 | 86.4 % |
 | `src/effects/Sparkles.cpp` | 8/8 | 100.0 % |
 | `src/effects/Wind.cpp` | 4/5 | 66.8 % |
 | `src/engine/EngineLinking.cpp` | 3/3 | 100.0 % |
@@ -139,7 +139,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/events/ScriptActor.cpp` | 26/26 | 100.0 % |
 | `src/events/ScriptedEventList.cpp` | 45/48 | 84.1 % |
 | `src/events2/ScriptedEvents.cpp` | 56/56 | 100.0 % |
-| `src/explosion/ExplosionEffects.cpp` | 32/37 | 63.2 % |
+| `src/explosion/ExplosionEffects.cpp` | 33/37 | 66.5 % |
 | `src/explosion/ExplosionManager.cpp` | 27/29 | 46.5 % |
 | `src/file/FileSupport.cpp` | 22/22 | 100.0 % |
 | `src/file/FileSupportGeneric.cpp` | 28/30 | 96.4 % |
@@ -149,7 +149,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/font/Font.cpp` | 6/6 | 100.0 % |
 | `src/fonts/Fonts.cpp` | 7/8 | 23.2 % |
 | `src/force/BaseForceObjects.cpp` | 11/11 | 100.0 % |
-| `src/force/ForceObjects.cpp` | 11/12 | 38.2 % |
+| `src/force/ForceObjects.cpp` | 12/12 | 100.0 % |
 | `src/force/MaterialPoint.cpp` | 9/10 | 79.4 % |
 | `src/foyer/Foyer.cpp` | 43/43 | 100.0 % |
 | `src/foyer/FoyerCtor.cpp` | 7/7 | 100.0 % |
@@ -186,7 +186,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/materialanimators/MaterialAnimators.cpp` | 35/37 | 58.9 % |
 | `src/maths/Bezier.cpp` | 4/4 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
-| `src/maths/Maths.cpp` | 26/30 | 66.5 % |
+| `src/maths/Maths.cpp` | 27/30 | 71.1 % |
 | `src/mech/StomperMech.cpp` | 30/30 | 100.0 % |
 | `src/memory/Memory.cpp` | 19/20 | 97.9 % |
 | `src/menu/Menu.cpp` | 89/92 | 33.5 % |
@@ -252,7 +252,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
 | `src/render/VertexBuffers.cpp` | 33/33 | 100.0 % |
 | `src/renderobject/RenderObject.cpp` | 14/16 | 44.3 % |
-| `src/reverb/cReverbArea.cpp` | 43/44 | 80.3 % |
+| `src/reverb/cReverbArea.cpp` | 44/44 | 100.0 % |
 | `src/scfileread/scFileRead.cpp` | 8/8 | 100.0 % |
 | `src/scfilewrite/scFileWrite.cpp` | 8/8 | 100.0 % |
 | `src/screenfades/ScreenFades.cpp` | 7/7 | 100.0 % |
@@ -270,7 +270,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/skeleton/WalkerSkeleton.cpp` | 23/24 | 69.8 % |
 | `src/skinprocess/SkinProcess.cpp` | 5/6 | 54.2 % |
 | `src/skybox/Skybox.cpp` | 11/11 | 100.0 % |
-| `src/snow/Snow.cpp` | 17/19 | 74.8 % |
+| `src/snow/Snow.cpp` | 18/19 | 91.3 % |
 | `src/sound/CdMusic.cpp` | 16/16 | 100.0 % |
 | `src/sound/CommentaryStream.cpp` | 12/12 | 100.0 % |
 | `src/sound/SoundEngine.cpp` | 80/82 | 88.4 % |
@@ -296,7 +296,7 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/terrain/TerrainCollision.cpp` | 8/11 | 34.9 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 38/40 | 76.3 % |
-| `src/terrainocclusion/TerrainOclusion.cpp` | 25/30 | 59.6 % |
+| `src/terrainocclusion/TerrainOclusion.cpp` | 26/30 | 69.1 % |
 | `src/text/WideString.cpp` | 4/4 | 100.0 % |
 | `src/textbox/TextBox.cpp` | 49/49 | 100.0 % |
 | `src/textures/Textures.cpp` | 39/40 | 94.5 % |
@@ -319,11 +319,11 @@ Excluded from the totals: 23 blocks of statically linked library code (163,991 b
 | `src/waterfalls/Waterfalls.cpp` | 27/29 | 67.1 % |
 | `src/waveforms/Waveforms.cpp` | 16/16 | 100.0 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
-| `src/weapons/WeaponBloodhound.cpp` | 46/48 | 83.4 % |
+| `src/weapons/WeaponBloodhound.cpp` | 48/48 | 100.0 % |
 | `src/weapons/WeaponCorkScrew.cpp` | 45/45 | 100.0 % |
 | `src/weapons/WeaponIcespikes.cpp` | 28/28 | 100.0 % |
 | `src/weapons/WeaponNemesis.cpp` | 32/35 | 45.2 % |
-| `src/weapons/WeaponOilslick.cpp` | 17/18 | 61.5 % |
+| `src/weapons/WeaponOilslick.cpp` | 18/18 | 100.0 % |
 | `src/weapons/WeaponPickups.cpp` | 22/22 | 100.0 % |
 | `src/weapons/WeaponShockwave.cpp` | 41/42 | 91.9 % |
 | `src/weapons/WeaponSlizer.cpp` | 69/70 | 88.8 % |

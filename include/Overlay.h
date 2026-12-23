@@ -173,6 +173,7 @@ struct cTextString {
     void  SetLayer(int layer);                             // 0x004b3e10
     void  Free();                                          // 0x004b3920
     void  SetClipWindow(const sPoint &mn, const sPoint &mx);  // 0x004b3ee0
+    void  GetClipWindow(sPoint &mn, sPoint &mx);           // LR2.MAP, unused; return type [inferred]
     // 0x004b3fd0 -- cTextString vtable slot +2 (0x00535CA0 + 8; the table has exactly three slots).
     // ORACLE-NAMED twice in LR2.MAP: :14349 plain `cTextString::Render(cTextureBlends&)` and :648
     // decorated `Render__11cTextStringFR14cTextureBlends`. PS2 twin 0x0022F210 (0x654). RETURN TYPE
@@ -239,6 +240,7 @@ struct cOverlay {
     void SetAngle(float angle);                             // 0x004b3060
     void SetLayer(int layer);                               // 0x004b3070
     void SetClipWindow(const sPoint &mn, const sPoint &mx); // 0x004b3090
+    void GetClipWindow(sPoint &mn, sPoint &mx);             // LR2.MAP, unused; return type [inferred]
 };
 
 struct cLocalisationStringsManager;
@@ -273,6 +275,7 @@ struct cOverlayManager : cObject {
     cOverlayManager(sInitCObject *init);                               // 0x004b30c0 (PS2 0x0022db40)
     cTextString *GetTextString(const sTextStringProps &props, int slot);  // 0x004b3470
     cOverlay  *GetOverlay(const sOverlayProps &props);                  // 0x004b33b0
+    cOverlay  *CopyOverlay(cOverlay *overlay);                          // LR2.MAP, unused; return type [inferred]
     // ORACLE NAMES (LR2.MAP, Overlay.cpp), corrected 2026-07-31 -- both were carrying the invented
     // ReLayoutItem/ReLayoutText. Note both take the item by CONST pointer:
     //   UpdateOverlayLists__15cOverlayManagerFPC8cOverlayii      (PS2 0x0022E0C0)
@@ -284,6 +287,7 @@ struct cOverlayManager : cObject {
     void RegisterLocalisationManager(cLocalisationStringsManager *m);   // 0x004b3880
     void UnregisterLocalisationManager(cLocalisationStringsManager *m); // 0x004b3890
     void RegisterSpecialCharManager(cSpecialCharManager *m);           // 0x004b38b0
+    void UnregisterSpecialCharManager(cSpecialCharManager *m);         // LR2.MAP, unused; return type [inferred]
     virtual int  GetObjectSize();                                      // slot 20  0x004b3320 (ret 0x24950)
     // 0x004b3370 (vtable slot 6; PS2 UpdateObject__15cOverlayManagerFf 0x0022df00) -- tick every ACTIVE
     // entry in the 200-slot cTextString bank at +0x711c. The bank's stride IS sizeof(cTextString) = 0x254,

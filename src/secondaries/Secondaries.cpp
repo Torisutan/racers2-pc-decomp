@@ -251,6 +251,216 @@ void cSecondaryManager::InitialiseObject()
 #include "RaceData.h"       // gpRaceData @0x0053e3c0 -- world, game mode, track, racers
 #include "StoryControl.h"   // sStoryData::GetCharacter / GetCarCreationData (gTheGameManager.m_storyMgr)
 
+#include "BonusGames.h"     // cBonusGameManager::GetNumberOfRacers 0x00498270
+#include "Foyer.h"          // cFoyerManager (gTheGameManager.m_foyerMgr)
+#include "CmdLine.h"
+
+// cSecondaryManager::SetRaceData()  (OG 0x00428650, 0x552; PS2 0x002a4240) -- turn the menus' choices into the race
+// data: racers and laps of the game mode, catch-up, who drives (human, AI, bonus-game or boss racer), controllers,
+// cars, wheels, upgrades and start numbers. Mode 2 keeps the counts and drivers it was given.
+void cSecondaryManager::SetRaceData()
+{
+    if (CmdLine_HasArg("/foyer")) {
+        gpRaceData->m_gameMode = 7;
+        gTheGameManager.m_foyerMgr->m_pending = 0;
+    }
+    if (CmdLine_HasArg("/explore")) {
+        gpRaceData->m_gameMode = 7;
+        gTheGameManager.m_foyerMgr->m_pending = 1;
+    }
+
+    int numHumans;
+    if (gpRaceData->m_mode == 1) {
+        gpRaceData->m_numRacers = 2;
+        numHumans = 2;
+    } else {
+        switch (gpRaceData->m_gameMode) {
+        case 4:
+            numHumans = 1;
+            gpRaceData->m_numRacers = cBonusGameManager::GetNumberOfRacers(gpRaceData->m_world);
+            break;
+        case 7:
+            gpRaceData->m_numRacers = 1;
+            numHumans = 1;
+            break;
+        case 6:
+            if (gpRaceData->m_world != 0 && gpRaceData->m_track != 5) {
+                gpRaceData->m_numRacers = GetNumberOfRacersForANormalRace();
+                numHumans = 1;
+                break;
+            }
+        case 5:
+            gpRaceData->m_numRacers = 2;
+            numHumans = 1;
+            break;
+        case 8:
+            gpRaceData->m_numRacers = 8;
+            numHumans = 0;
+            break;
+        default:
+            if (gpRaceData->m_mode != 2)
+                gpRaceData->m_numRacers = GetNumberOfRacersForANormalRace();
+            numHumans = 1;
+            if (CmdLine_HasArg("/racers"))
+                gpRaceData->m_numRacers = CmdLine_GetArgInt("/racers");
+            break;
+        }
+    }
+
+    if (gpRaceData->m_mode != 2) {
+        switch (gpRaceData->m_gameMode) {
+        case 5:
+            gpRaceData->m_numLaps = 999;
+            break;
+        case 8:
+            gpRaceData->m_numLaps = 1;
+            break;
+        case 6:
+            gpRaceData->m_numLaps = DefaultNumberOfLapsPerTrack[gpRaceData->m_world][gpRaceData->m_track - 1];
+            break;
+        case 0:
+        case 1:
+            gpRaceData->m_numLaps = gpGameData->m_laps[gpRaceData->m_world][gpRaceData->m_track - 1];
+            break;
+        case 2:
+            gpRaceData->m_numLaps = gpRaceData->m_leagueLaps[gpRaceData->m_leagueRace];
+            break;
+        }
+    }
+
+    if (gpRaceData->m_mode != 2) {
+        switch (gpRaceData->m_gameMode) {
+        case 5:
+        case 3:
+        case 4:
+        case 7:
+            gpRaceData->m_catchUp = 0;
+            break;
+        default:
+            gpRaceData->m_catchUp = gpGameData->m_iA4;
+            break;
+        }
+    }
+
+    int i;
+    if (gpRaceData->m_mode != 2) {
+        for (i = 0; i < numHumans; i++) {
+            gpRaceData->m_players[i].m_control = 1;
+            gpRaceData->m_players[i].m_racerKind = 1;
+            gpRaceData->m_players[i].m_unk18 = 0;
+            if (gpRaceData->m_gameMode == 5)
+                gpRaceData->m_players[i].m_unk18 = 9;
+        }
+        for (; i < gpRaceData->m_numRacers; i++) {
+            if (gpRaceData->m_gameMode == 5) {
+                gpRaceData->m_players[i].m_control = 4;
+                gpRaceData->m_players[i].m_unk18 = 0x10;
+            } else {
+                gpRaceData->m_players[i].m_control = 2;
+                gpRaceData->m_players[i].m_unk18 = 0;
+            }
+            switch (gpRaceData->m_gameMode) {
+            default:
+                gpRaceData->m_players[i].m_racerKind = 1;
+                break;
+            case 6: {
+                int kind = 1;
+                if (gpRaceData->m_track == 5) {
+                    switch (gpRaceData->m_world) {
+                    case 1: kind = 4; break;
+                    case 2: kind = 5; break;
+                    case 3: kind = 2; break;
+                    case 4: kind = 6; break;
+                    }
+                }
+                gpRaceData->m_players[i].m_racerKind = kind;
+                break;
+            }
+            case 4:
+                gpRaceData->m_players[i].m_racerKind = 3;
+                break;
+            }
+        }
+    }
+
+    numHumans = 0;
+    for (i = 0; i < gpRaceData->m_numRacers; i++) {
+        sRacePlayerRecord &player = gpRaceData->m_players[i];
+        if (player.m_control == 1 && numHumans < 2) {
+            player.m_playerFlag = gpGameData->m_playerFlagA8[numHumans];
+            gpGameData->m_mappings[numHumans].MapController(gTheGameManager.GetController(i));
+            numHumans++;
+        } else {
+            player.m_playerFlag = 0;
+        }
+    }
+
+    if (gpRaceData->m_mode == 1)
+        gpRaceData->m_viewportLayout = gpGameData->m_option94;
+    else
+        gpRaceData->m_viewportLayout = 0;
+
+    ChooseCars();
+
+    for (i = 0; i < gpRaceData->m_numRacers; i++) {
+        sRacePlayerRecord &player = gpRaceData->m_players[i];
+        int wheels = player.m_carData.m_f08;
+        if (player.m_carData.m_f04 < 3)
+            wheels = 0;
+        player.m_wheelData = &WheelData[wheels];
+    }
+
+    for (i = 0; i < gpRaceData->m_numRacers; i++) {
+        sRacePlayerRecord &player = gpRaceData->m_players[i];
+        if (player.m_control == 1) {
+            if (gpRaceData->m_storyActive) {
+                cCarUpgradeAwards &awards = gTheGameManager.m_storyMgr->m_current.m_carUpgrades;
+                player.m_upgrades[0] = awards.GetUpgradeValue(0);
+                player.m_upgrades[1] = awards.GetUpgradeValue(1);
+                player.m_upgrades[2] = awards.GetUpgradeValue(2);
+            } else if (gpRaceData->m_gameMode == 5) {
+                player.m_upgrades[0] = 0.4f;
+                player.m_upgrades[1] = 0.0f;
+                player.m_upgrades[2] = 0.4f;
+            } else {
+                player.m_upgrades[0] = 0.0f;
+                player.m_upgrades[1] = 0.0f;
+                player.m_upgrades[2] = 0.0f;
+            }
+            if (m_cheatDetector->IsCheatActive(13)) {
+                player.m_upgrades[2] = 1.0f;
+                player.m_upgrades[0] = 1.0f;
+            }
+        } else {
+            switch (player.m_racerKind) {
+            default:
+                player.m_upgrades[0] = 0.0f;
+                player.m_upgrades[1] = 0.0f;
+                player.m_upgrades[2] = 0.0f;
+                break;
+            case 6:
+                player.m_upgrades[0] = 1.0f;
+                player.m_upgrades[1] = 0.5f;
+                player.m_upgrades[2] = 0.6f;
+                break;
+            case 5:
+                player.m_upgrades[0] = 1.0f;
+                player.m_upgrades[1] = 0.0f;
+                player.m_upgrades[2] = 0.1f;
+                break;
+            }
+        }
+    }
+
+    for (i = 0; i < gpRaceData->m_numRacers; i++) {
+        sRacePlayerRecord &player = gpRaceData->m_players[i];
+        if (player.m_racerKind == 2 && player.m_control != 1)
+            player.m_racerNumber = 6;
+        else
+            player.m_racerNumber = i + 1;
+    }
+}
+
 // cSecondaryManager::ChooseCars()  (OG 0x00428c50, 0x1e8; PS2 0x002a4a50) -- give every racer of the race
 // data its car and minifig: computer racers (control 2), and humans when ChooseAIPlayers dressed them too
 // (its cheat result), take the chosen default car and character; otherwise an adventure human takes the
@@ -344,7 +554,7 @@ int cSecondaryManager::ChooseAIPlayers(sCharacterInfo *characters, int *cars)
             *car = firstCar + i % numCars;
     }
 
-    if (gpRaceData->m_world == 3 && (m_cheatDetector->activeCheats & 0x200)) {
+    if (gpRaceData->m_world == 3 && m_cheatDetector->IsCheatActive(9)) {
         sCharacterInfo info;
         bodyparts->GetCharacterInfo(NPCInfo[5].name, info);
         for (i = 0; i < gpRaceData->m_numRacers; i++) {

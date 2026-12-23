@@ -62,8 +62,7 @@ int cForceContact::PreparePhysics()
 // While the bodies touch, ask for the acceleration along the normal that cancels an approach, pushes the depth back
 // to half of m_MaxContactDepth and slows the normal speed (limited to m_MaxContactNormalSpeed). Then turn it into a
 // force and take friction against the slip direction off it: the smaller f50 of the two bodies times the force.
-// OPEN, 99.3 %: the same 283 instructions; retail spreads the three zero stores of `accel` between the copy of the
-// normal, ours come in a row. About 1000 spellings and all six back-ends give the same.  [inferred] local names
+// [inferred] local names
 int cForceContact::UpdatePhysics()
 {
     if (ForceObjectIsSleeping())
@@ -76,7 +75,7 @@ int cForceContact::UpdatePhysics()
     {
         Vector offset;
         GetWorldPositionDiff(offset);
-        depth = normal.Dot(offset);
+        depth = offset.Dot(normal);
     }
     if (depth < 0.0f)
         return 0;
@@ -92,7 +91,7 @@ int cForceContact::UpdatePhysics()
     if (speed < m_MaxContactNormalSpeed) {
         Vector relAccel;
         GetWorldAccelDiff(relAccel);
-        float approach = normal.Dot(relAccel);
+        float approach = relAccel.Dot(normal);
         if (approach < 0.0f) {
             accel = normal;
             accel *= -approach;

@@ -23,6 +23,8 @@ struct cBGRA {
         : b((unsigned char)packed), g((unsigned char)(packed >> 8)), r((unsigned char)(packed >> 16)),
           a((unsigned char)((unsigned int)packed >> 24)) {}
     cBGRA(unsigned int packed) { *this = *(cBGRA *)&packed; }
+    // [inferred] A grey from 0..1, all four channels alike: eight sites convert once and store a, b, g, r.
+    cBGRA(float grey) { r = g = b = a = (unsigned char)FloatToInt(grey * 255.0f); }
     // From an r,g,b,a colour, channel by channel in the SOURCE's order: cLaserEffect's ctor (PC 0x00478110, PS2
     // 0x35bd40) copies sInitLaser's cRGBA into its cBGRA member as r, g, b, a stores (+0x92, +0x91, +0x90, +0x93)
     // in both binaries. Inline, so no LR2.MAP symbol; the form (ctor vs a hand copy) is [inferred].

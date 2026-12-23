@@ -1186,7 +1186,7 @@ int cCarAIObject::DoCarInteraction()
     if (myDir.GetLengthSquared() > 0.001f)
         myDir.Normalise();
     Vector theirDir = ((cGeneralMobile *)m_tracked->m_owner)->GetVel();
-    float closing = m_speed - theirDir.Dot(myDir);
+    float closing = m_speed - myDir.Dot(theirDir);
     if (theirDir.GetLengthSquared() >= 0.001f)
         theirDir.Normalise();
     if (t < 1.0) {
@@ -1431,7 +1431,8 @@ int cCarAIObject::UpdateObject(float dt)
                 Vector up;
                 m_mobile->GetRotationMat()->GetColumn(1, up);
                 up.Normalise();
-                if (up.y > 0.95f) {
+                Vector worldUp(0.0f, 1.0f, 0.0f);   // PS2 multiplies all three terms; VC6 folds them to up.y
+                if (worldUp.Dot(up) > 0.95f) {
                     m_spawnPos = *m_mobile->GetPosition();
                     m_spawnOri = *m_mobile->GetQuaternion();
                 }

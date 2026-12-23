@@ -19,8 +19,10 @@
 // Was `extern const float g_defaultRadius;` -- the null-object fallback radius is just the shared
 // 0.0f pool constant; `const` also made it its own symbol (@@3MB). Collapsed 2026-07-30.
 
-// The smallest number of its own sizes that a target's distance shows. Nothing reads the second.
+// How many times its own size the target's distance shows; ZOOM_FACTOR_RANGE is the difference. Nothing reads the last.
 const float cCinematicOperator::MIN_ZOOM_FACTOR = 6.0f;        // 0x005324d0
+const float cCinematicOperator::MAX_ZOOM_FACTOR = 20.0f;       // 0x005324d4
+const float cCinematicOperator::ZOOM_FACTOR_RANGE = 14.0f;     // 0x005324d8
 const float cCinematicOperator::INV_INTERPOLATE_TIME = 0.5f;   // 0x005324dc
 
 // The three class-scope world axes (declared in CinematicOperator.h). Each is a ctor-initialised Vector,
@@ -279,7 +281,7 @@ float cCinematicOperator::ZoomInHold(float dist)
     else
         t = m_invHalfLength * m_timer;
     return (float)atan(m_targetSize / dist)
-         * (g_20_5324d4 - g_14_5324d8 * t) * (180.0f / PI);
+         * (MAX_ZOOM_FACTOR - ZOOM_FACTOR_RANGE * t) * (180.0f / PI);
 }
 
 // cCinematicOperator::ZoomIn(float dist)  (OG 0x0045cc50, 0x49 bytes) -- ZoomInHold over the WHOLE shot
@@ -292,7 +294,7 @@ float cCinematicOperator::ZoomIn(float dist)
     else
         t = m_invLength * m_timer;
     return (float)atan(m_targetSize / dist)
-         * (g_20_5324d4 - g_14_5324d8 * t) * (180.0f / PI);
+         * (MAX_ZOOM_FACTOR - ZOOM_FACTOR_RANGE * t) * (180.0f / PI);
 }
 
 // cCinematicOperator::HoldZoomOut(float dist)  (OG 0x0045cca0, 0x67 bytes) -- hold zoomed-in for the first
@@ -309,7 +311,7 @@ float cCinematicOperator::HoldZoomOut(float dist)
         t = g_zero52f2f0;
     }
     return (float)atan(m_targetSize / dist)
-         * (g_20_5324d4 - g_14_5324d8 * t) * (180.0f / PI);
+         * (MAX_ZOOM_FACTOR - ZOOM_FACTOR_RANGE * t) * (180.0f / PI);
 }
 
 // cCinematicOperator::ZoomOut(float dist)  (OG 0x0045cd10, 0x4c bytes) -- the single-phase inverse of ZoomIn.
@@ -321,7 +323,7 @@ float cCinematicOperator::ZoomOut(float dist)
     else
         t = g_zero52f2f0;
     return (float)atan(m_targetSize / dist)
-         * (g_20_5324d4 - g_14_5324d8 * t) * (180.0f / PI);
+         * (MAX_ZOOM_FACTOR - ZOOM_FACTOR_RANGE * t) * (180.0f / PI);
 }
 
 

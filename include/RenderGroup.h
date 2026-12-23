@@ -81,6 +81,8 @@ struct cRenderGroup {
     ~cRenderGroup();                                                   // 0x4a7cc0 (declared-only; masked reloc)
     cRenderGroup &CopyWithOffset(const cRenderGroup &o, const Vector &off); // 0x4a9300
     cRenderGroup &operator=(const cRenderGroup &o);                    // 0x4a9580
+    void Setup(int numPrimitives, int numVertices, unsigned short *indices, int material, struct cVertexBuffer *buffer);   // LR2.MAP, unused; return type, names [inferred]
+    int  FindSupportVertex(const Vector &direction, Vector &vertex, float &distance) const;   // LR2.MAP, unused; return type, names [inferred]
 };
 
 LR2_CHECK(sizeof(cRenderGroup) == 0x3c);

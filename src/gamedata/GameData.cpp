@@ -135,7 +135,7 @@ void cGameManager::InitialiseInitRaceData()
         r.m_viewport = -1;
         r.m_racerNumber = i + 1;
         r.m_unk18 = 0;
-        r.m_controller = 0;
+        r.m_playerFlag = 0;
         if (i == 0)
             r.m_unk18 = 9;
         LoadInCarCreationData(sFileName(g_defaultCarNames[i]), (sBrickCreationWrapper *)&r.m_carData);

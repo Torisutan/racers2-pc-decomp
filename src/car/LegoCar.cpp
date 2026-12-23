@@ -239,7 +239,7 @@ int cLegoCar::UpdateObject(float dt)
                 f_2ac = 0.0f;
                 soundObjects[5]->StopSound();
             }
-            float volume = (m_cMaxPitHumVol / gPitFixTimer) * f_2ac;
+            float volume = (m_cMaxPitHumVol / m_cMaxPitTimer) * f_2ac;
             soundObjects[5]->SetVol(volume, volume);
         }
         if (f_22c > 0.0f) {
@@ -262,6 +262,7 @@ int cLegoCar::UpdateObject(float dt)
 const float g_boostDecayRate = 0.1f; // 0x00531580 (declared extern in LegoCar.h)
 const float cLegoCar::m_CloseCamDist = 5.0f;              // 0x00531590
 const float cLegoCar::m_TurboCamDist = 8.0f;              // 0x00531594
+const float cLegoCar::m_cMaxPitTimer = 0.3f;              // 0x00531598
 const float cLegoCar::m_cMaxPitHumVol = 0.7f;             // 0x0053159c
 const float cLegoCar::m_MinCollisionVelThreshold = 20.0f; // 0x005315a0
 
@@ -745,13 +746,13 @@ void cLegoCar::RepairTheCarTotally()
 
 // cLegoCar::NotifyPitFix(float)  (OG 0x004445e0, 0x62; PS2 NotifyPitFix__8cLegoCarFf 0x286a90) -- start a pit
 // fix: if the cooldown (+0x2ac) has expired (==0), poke the pit object (+0x280, slot 13); re-arm the cooldown
-// (+0x2ac = gPitFixTimer); and if no fix is already running (+0x2a8 == 0) latch it (+0x2a8 = 0.1, +0x2a4 = t)
+// (+0x2ac = m_cMaxPitTimer); and if no fix is already running (+0x2a8 == 0) latch it (+0x2a8 = 0.1, +0x2a4 = t)
 // and kick FixCar(t).
 void cLegoCar::NotifyPitFix(float t)
 {
     if (f_2ac == 0.0f)
         soundObjects[5]->StartSound();   // pit-hum sound
-    f_2ac = gPitFixTimer;
+    f_2ac = m_cMaxPitTimer;
     if (f_2a8 == 0.0f) {
         f_2a8 = 0.1f;
         f_2a4 = t;
@@ -1547,26 +1548,18 @@ void cLegoCar::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &coll)
 // f_2c4/f_2c8 (+0x2c4/+0x2c8), the surface id i_2cc. The 20-byte stack block is sPhysicalSurfaceProps, the
 // OUT argument of cAtomPhysics::GetSurfacePropsAtPos (slot 3), seeded by its inline ctor -- the ctor is
 // what keeps retail's read-modify-write on the bitfield word (plain assignments fold to one immediate).
-// The masses are both LOCALS (97.1% vs 94.2%). RESIDUAL 97.1%, all five backends: retail pushes the
-// IsMobile(0) argument before `mov ecx,edi`, ours after -- a 2-instruction scheduling swap.
-// Dot product as an INLINE helper taking both Vectors by reference: that is what makes VC6 load the
-// normal first (`fld [eax+0x14]; fmul [eax+0x38]`) as retail does; the same expression written inline
-// loads the impulse first (87.0% vs 94.2%, measured 30.11.2026). [helper name repo-local]
-static inline float CecDot(const Vector &a, const Vector &b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
-
 void cLegoCar::CollisionEffectCallBack(cCollisionInfo *info)
 {
     cAtomPhysics *other = info->bodyB;
     if (other == m_physics)
         other = info->bodyA;
 
-    // z, y, x -- the OG computes +0x14 * +0x38 first and folds the +0x0c term in last (the contact normal
-    // at +0x0c dotted with the impulse at +0x30). The leading minus is a literal `fchs`.
-    float d = -CecDot(*&info->normal, info->impulse);
+    // The speed along the contact normal; retail negates it (fchs).
+    float d = -info->impulse.Dot(info->normal);
 
-    f_2c8 = d + f_2c8;
+    f_2c8 += d;
 
-    // other's mass IS A LOCAL HERE (the 17y lever): the OG loads it ONCE and reuses it on the x87 stack.
+    // Both masses are locals: retail loads each once.
     float w;
     if (other->IsMobile(0)) {
         float om = ((cMobilePhysics *)other)->m_mass;
@@ -1575,7 +1568,7 @@ void cLegoCar::CollisionEffectCallBack(cCollisionInfo *info)
     } else
         w = d;
 
-    f_2c4 = w + f_2c4;
+    f_2c4 += w;
 
     sPhysicalSurfaceProps props;   // inline ctor seeds {1.0f, 0, 0, 0,0,0,0, 0, bits 0/1/0}
 

@@ -41,6 +41,11 @@ const float PI = 3.14159274f;
 struct Matrix;
 struct Quaternion;
 
+// Header inline, PAL 0x0028abc0 (LR2.MAP: multidef in Lego Racer.cpp, dead copies in hud.cpp and Lego Wheel.cpp, always beside
+// Vector::GetLengthSquared). PS2 cLegoRacer::ProcessNormalRacerCamera, cHUD::UpdateSpeedo and cLegoWheel::UpdatePhysics call
+// GetLengthSquared and this one after it. sqrtf, not (float)sqrt: with the intrinsic five byte-identical callers of GetLength break.
+inline float SquareRoot(float f) { return sqrtf(f); }
+
 struct Vector {
     float x, y, z;
 
@@ -107,8 +112,25 @@ struct Vector {
     // 2026-12-20; the row's golden is retired until UpdateCPArrow is written (tools/retire_golden.py).
     float Dot(const Vector &v) const
     {
-        return v.z * z + v.y * y + v.x * x;
+        // x, y, z as in PS2. Each product is rounded to float on its own: retail finishes the products as separate values
+        // (0x004d3590, 0x0044bf50, 0x00483110), which plain products in one expression do not give.
+        return (float)(x * v.x) + (float)(y * v.y) + (float)(z * v.z);
     }
+
+    // [inferred, inlining evidence only] The dot product under SquaredLength. The three float locals make it larger than Dot
+    // (inline_plan.py: 69 records against 60), and retail calls it at a share of 64 in cWorldSnow::RenderDirectly 0x0046e3a0.
+    // Its out-of-line copy has the bytes of Dot, 0x00431ef0.
+    float DotProduct(const Vector &v) const
+    {
+        float dx = x * v.x;
+        float dy = y * v.y;
+        float dz = z * v.z;
+        return dx + dy + dz;
+    }
+
+    // [inferred, inlining evidence only] The squared length GetLength takes the root of; cWeaponOilslick::UpdateObject 0x00488bb0
+    // uses it too. Without this level GetLength loses CreateLineOfSightOri 0x004a5850 and RenderDirectly 0x0046e3a0.
+    float SquaredLength() const { return DotProduct(*this); }
 
     // The cross product of a and b, written into this vector, which may be one of them. Name [inferred]. The four
     // expansions in cMaterialPoint::CacheAccelVec 0x004cdff0 are byte-identical with this text. PC 0x004d5be0 is the
@@ -164,11 +186,11 @@ struct Vector {
     // 0x00476b0b, 0x00476c4f, 0x0047699d).
     float GetLength() const                                                              // 0x004403a0
     {
-        // sqrtf is an inline of VC6's own math.h. Its call site halves the inline share of what is nested here, which is
-        // why retail calls Dot inside this in 0x0046cba0, 0x00449750 and 0x00477830 (inline_plan.py). One local for both steps:
-        // of eight spellings only this one keeps all byte-identical callers and schedules the root best in 0x00477830.
-        float length = GetLengthSquared();
-        length = sqrtf(length);
+        // SquareRoot is a second call site beside the squared length; it halves the inline share of what is nested here, which is
+        // why retail calls the dot product inside this in 0x0046cba0, 0x00449750 and 0x00477830 (inline_plan.py). One local for both
+        // steps, as 0x004821d0 needs.
+        float length = SquaredLength();
+        length = SquareRoot(length);
         return length;
     }
 
@@ -202,6 +224,7 @@ struct Vector {
     // 2026-08-13: it said Normalise "stays undeclared because its RETURN TYPE is unsettled", but the
     // declaration sits directly above and the return type was settled the same day by the body at
     // 0x004a4c80 (cf. Quaternion::Normalise, proven float by a caller's bare `fstp st0`).
+    void PlaneProjection(Vector &a, Vector &b, Vector &c, int axis);   // LR2.MAP, unused; return type, names [inferred]
 };
 
 // The vector part is a whole Vector: the (Vector, float) ctor below copies it as one object in every weapon
@@ -338,6 +361,7 @@ struct Matrix {
     Matrix &Invert(Matrix &src);                       // 0x004a5150 (returns this: PC `mov eax,this`, PS2 returns param_1)
     // The square of the skew-symmetric matrix of `v`, negated. PS2 CreateSkewSymTransSquared__6MatrixFRC6Vector.
     Matrix &CreateSkewSymTransSquared(const Vector &v);   // 0x004a5080 (PS2 0x002e3e10)
+    Matrix &CreateSkewSymmetric(const Vector &v);          // LR2.MAP, unused; return type [inferred]
     Matrix &operator+=(const Matrix &o);               // 0x004a5110 (PS2 __apl__6MatrixFRC6Matrix 0x002e3e80)
     float Determinant();                               // 0x004a5250 (PS2 Determinant__6MatrixFv 0x002e4010)
     // PS2 CreateReorientationMatrix__6MatrixFRC6VectorRC6Vector 0x002e4070.

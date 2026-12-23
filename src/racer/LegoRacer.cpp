@@ -513,7 +513,7 @@ cLegoRacer *cLegoRacer::CreateARacer(int idx)
     init->playerIndex = rec->m_playerIndex;
     init->unk38 = rec->m_unk04;
     init->ghostHandle = rec->m_unk18;
-    init->controller = rec->m_controller;
+    init->playerFlag = rec->m_playerFlag;
     init->upgrades[0] = rec->m_upgrades[0];
     init->upgrades[1] = rec->m_upgrades[1];
     init->upgrades[2] = rec->m_upgrades[2];
@@ -938,7 +938,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance
     if (cCinematicDirector::Instance()->GetViewportState(m_playerSlot) == 1)
         return 0;
 
-    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->activeCheats & 0x400) {
+    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(10)) {
         // The camera high above the car. It is left for the chase camera inside a tunnel or on a magna track, after
         // five frames that agree.
         Vector position = *m_mobile->GetPosition();
@@ -1089,8 +1089,8 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance
         cam->PointAtThereFromHere(offset, target, up);
     }
 
-    cLegoCheatDetector *cheats = gTheGameManager.m_secondaryMgr->m_cheatDetector;
-    if ((cheats->activeCheats & 0x1000) && !(cheats->activeCheats & 0x400)) {
+    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(12) &&
+        !gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(10)) {
         float fast = m_mobile->GetVel().GetLength() * g_2pt2374146_53189c / 130.0f;
         if (1.0f < fast)
             fast = 1.0f;

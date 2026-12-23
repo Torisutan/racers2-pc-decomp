@@ -155,6 +155,8 @@ struct cOcclusionDeterminer {
     int  IsPolygonBackFacing(int polygon, Vector &point);                     // 0x004d5720
     void SaveInformation(char *fileName);     // 0x004d5e50
     int  LoadInformation(char *fileName);     // 0x004d5f30
+    void CalculateStatistics();               // LR2.MAP, unused; return type [inferred]
+    void DrawBoundingBoxes();                 // LR2.MAP, unused; return type [inferred]
     // Fill `out` with the eight world-space corners of grid (gx, gz). [PS2 0x30fa50]
     int  GetWorldGridCoordinates(int gx, int gz, struct Vector *out);   // 0x004d5c30
     // 0x004d40a0 is GetOcclusionLink (declared above; PS2 0x0030dc60). Both callers reach it:

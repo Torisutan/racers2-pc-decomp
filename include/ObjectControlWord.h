@@ -32,6 +32,8 @@ struct cObjectControl {
                    int p6 = 0, unsigned char p7 = 0, int p8 = 0, int p9 = 0, int p10 = 0);   // 0x00404150
 
     unsigned int GetEditorSleepAll();   // 0x004a3140 (PS2 0x002165c0)
+    void         SetEditorSleepAll(int sleep);   // LR2.MAP, unused; return type [inferred]
+    void         FlipEditorSleepAll();   // LR2.MAP, unused; return type [inferred]
     void         AdjustStateForGame();  // 0x004a3150 (PS2 0x002165d0)
 };
 
