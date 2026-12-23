@@ -1357,3 +1357,141 @@ int cCarBuilderManager::Update(float dt, cSecondaryControls *controls)
         SetBricksLeftText();
     return result;
 }
+
+#include "CarBuilderMenu.h"   // CarBuilderMenuTiers, CarBuilderMenuItems
+// cCarBuilderManager::BuildScrollingMenu()  (OG 0x00468f40, 0x50d bytes; PS2 0x0026ef90) -- fill the scrolling menu: the
+// fixed items, the cars of each world, the saved cars, then the bricks by type with a tick item after every few of them.
+void cCarBuilderManager::BuildScrollingMenu()
+{
+    cScrollingMenu *menu = &m_menu;
+    int i;
+    menu->BeginBuild();
+    for (i = 0; i < NumCarBuilderMenuTiers; i++)
+        menu->AddTier(CarBuilderMenuTiers[i]);
+    for (i = 0; i < NumCarBuilderMenuItems; i++)
+        menu->AddItem(CarBuilderMenuItems[i], 1);
+
+    cScrollingMenu::sInitScrollingMenuItem item;
+    int onlyWorld = -1;
+    int world;
+    for (world = 0; world < 5; world++) {
+        int bit = 1 << world;
+        if (bit & m_mode) {
+            if (m_mode != -1)
+                onlyWorld = world;
+            int column = m_mode == -1 ? bit : 1;
+            int first = FirstCarsPerWorld[world];
+            int last = first + NumCarsPerWorld[world] - 1;
+            sBrickCreationWrapper **cars = gTheGameManager.m_secondaryMgr->m_carCreationData;
+            for (int car = first; car <= last; car++) {
+                MakePreBuiltCarMenuItem(car - first, car, cars[car], item);
+                menu->AddItem(item, column);
+            }
+            int count = last - first + 1;
+            for (int saved = 0; saved < 8; saved++) {
+                sCarCreationData *savedCar = &gpGameData->m_savedCars[world][saved];
+                MakePreBuiltCarMenuItem(count + saved, saved + 0x25, savedCar, item);
+                menu->AddItem(item, column);
+                MakeGarageCarMenuItem(saved, savedCar, item);
+                menu->AddItem(item, column);
+            }
+        }
+    }
+
+    cLegoUniqueBlocks *blocks = m_brickMgr->uniqueBlocks;
+    int numBlocks = blocks->m_numBlocks;
+    sFileName name;
+    int brickType;
+    for (int type = 0; type <= 5; type++) {
+        int numBricks[5] = { 0, 0, 0, 0, 0 };
+        for (i = 0; i < numBlocks; i++) {
+            int worlds = blocks->GetWorldMask(i) & m_mode;
+            if (worlds) {
+                name = *(sFileName *)blocks->GetName(i, brickType);
+                if (brickType == type) {
+                    for (world = 0; world < 5; world++) {
+                        if (worlds & (1 << world))
+                            numBricks[world]++;
+                    }
+                }
+            }
+        }
+
+        int numGroups[5] = { 1, 1, 1, 1, 1 };
+        int groupSize[5];
+        int remainder[5];
+        for (world = 0; world < 5; world++) {
+            if (numBricks[world] > 0)
+                numGroups[world] = (numBricks[world] - 1) / 6 + 1;
+            groupSize[world] = numBricks[world] / numGroups[world];
+            remainder[world] = numBricks[world] - groupSize[world] * numGroups[world];
+        }
+
+        int numTicks[5] = { 0, 0, 0, 0, 0 };
+        int left[5];
+        int error[5];
+        for (world = 0; world < 5; world++) {
+            left[world] = groupSize[world];
+            error[world] = remainder[world];
+            if (error[world] >= numGroups[world]) {
+                left[world]++;
+                error[world] -= numGroups[world];
+            }
+        }
+
+        int tickIds[5];
+        for (i = 0; i < numBlocks; i++) {
+            int worlds = blocks->GetWorldMask(i) & m_mode;
+            if (worlds) {
+                name = *(sFileName *)blocks->GetName(i, brickType);
+                if (brickType == type) {
+                    MakeBrickMenuItem(blocks, name.name, brickType, i, item);
+                    int column = 1;
+                    if (m_mode == -1)
+                        column = worlds;
+                    menu->AddItem(item, column);
+
+                    int ticks = 0;
+                    for (world = 0; world < 5; world++) {
+                        if (worlds & (1 << world)) {
+                            left[world]--;
+                            if (left[world] == 0) {
+                                if (m_mode == -1)
+                                    ticks |= 1 << world;
+                                else
+                                    ticks |= 1;
+                                left[world] = groupSize[world];
+                                error[world] += remainder[world];
+                                if (error[world] >= numGroups[world]) {
+                                    left[world]++;
+                                    error[world] -= numGroups[world];
+                                }
+                            }
+                        }
+                    }
+
+                    if (ticks != 0 && type != 0) {
+                        MakeTickMenuItem(brickType + 3, item);
+                        menu->AddItem(item, ticks);
+                        int halfTicks = 0;
+                        for (world = 0; world < 5; world++) {
+                            if (ticks & (1 << world)) {
+                                int column = onlyWorld == -1 ? world : onlyWorld;
+                                numTicks[column]++;
+                                if (!(numTicks[column] & 1) || numTicks[column] == numGroups[column]) {
+                                    halfTicks |= 1 << world;
+                                    if (numTicks[column] == numGroups[column])
+                                        tickIds[world] = 1;
+                                    else
+                                        tickIds[world] = (numTicks[column] >> 1) + 1;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    menu->SetFont(m_font);
+    menu->EndBuild();
+}

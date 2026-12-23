@@ -6908,6 +6908,7 @@
 [4623920, "src/carbuilder/CarBuilderManager.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/carbuilder/CarBuilderManager.cpp:291 cCarBuilderManager::End", "2026-11-27T09:05:49", null]
 [4623920, "src/carbuilder/CarBuilderManager.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-02T17:58:33", "raw-free rewrite (cCarBuilderManager modelled); slice-desync row verified via --og-lst"]
 [4624096, "src/carbuilder/CarBuilderManager.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T06:04:58", null]
+[4624192, "src/carbuilder/CarBuilderManager.cpp", "sp5", null, null, 93.9, 98.5, "REQUEUE", "match_function_2", "2026-12-23T01:57:51", "Body complete, 395 vs 397. One spot: the menu index of the saved cars. Retail keeps it as its own counter in memory (inc at the loop end); ours derives it from saved + 0x25."]
 [4625712, null, "base", null, null, 19.2, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T3 changed<=4, T4 insert+delete<=3, T5 skeleton>=90"]
 [4625712, "src/carbuilder/CarBuilderManager.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T16:45:58", null]
 [4625808, null, "base", null, null, 98.2, 100.0, "NEAR-OK", "near_batch", "2026-11-27T11:41:25", "NEAR-OK policy 27.11.2026 (legacy re-measure): changed 2/55 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 1}"]

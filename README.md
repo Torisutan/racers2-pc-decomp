@@ -29,8 +29,8 @@ Byte-identical: **83.4 %** of game functions `#########################.....`
 |---|---:|---:|
 | Byte-identical with the original | 6,019 (83.4 %) | 696,702 (65.9 %) |
 | Reimplemented, accepted near-match | 78 | 59,531 |
-| Written, not yet byte-identical | 127 | 147,221 |
-| Not yet written | 991 | 153,172 |
+| Written, not yet byte-identical | 128 | 148,514 |
+| Not yet written | 990 | 151,879 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -86,7 +86,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/car/LegoCarBricks.cpp` | 41/45 | 53.5 % |
 | `src/car/LegoWheel.cpp` | 27/30 | 47.5 % |
 | `src/car/Wheel.cpp` | 19/20 | 56.5 % |
-| `src/carbuilder/CarBuilderManager.cpp` | 81/83 | 74.0 % |
+| `src/carbuilder/CarBuilderManager.cpp` | 81/84 | 67.7 % |
 | `src/characterbuilder/CharacterBuilder.cpp` | 34/35 | 87.6 % |
 | `src/characterbuilder/CharacterBuilderMenuTest.cpp` | 2/2 | 100.0 % |
 | `src/checkpoint/CheckPoint.cpp` | 32/34 | 59.0 % |
