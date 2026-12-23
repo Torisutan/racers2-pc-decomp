@@ -79,7 +79,7 @@ struct cOverlayTextureManager {
     // member with a DEAD this (out=[esp+4], idx=[esp+8], RET 8), same dead-this shape as GetPlayerFaceIndex.
     void GetPlayerFaceFileName(sFileName &out, int idx);       // 0x00435970
     void LoadPlayerFace(int idx);                              // 0x00435a30 (PS2 LoadPlayerFace__22...Fi)
-    void LoadHUDTextures(int mode);               // 0x004342a0 (PS2 0x00340de0) [IDENTIFIED — big load-list]
+    void LoadHUDTextures(int mode);               // 0x004342a0 (PS2 0x00340de0) [big load-list]
     void RemoveHUDTextures(int mode);             // 0x00434b20
     void RemoveTextBoxTextures();                 // 0x00434e30
     // Attested Load* siblings the per-TU views carried (ps2_query cOverlayTextureManager,
@@ -88,7 +88,7 @@ struct cOverlayTextureManager {
     void LoadSecondaryCircularThingTextures();    // 0x00436f50 (PS2 0x00344020)
     void LoadSecondaryBackGroundTextures();       // 0x00436e10 (PS2 0x00343e90)
     void RemoveMenuBoxTextures(int mode);         // 0x00436af0
-    // Big load-lists (IDENTIFIED — located + structure decoded, not reconstructed; each is guarded by the same
+    // Big load-lists (each is guarded by the same
     // flag bit its Remove* sibling clears, which is how the address<->name mapping was body-confirmed):
     void LoadCharacterFaceTextures(int world);    // 0x00434ed0 (PS2 0x00341b90) [flag bit 0x4; uses GetWorldCharacterFaceMask]
     void LoadMenuTextures(int mode);              // 0x00435c40 (PS2 0x00342c00) [flag bit 0x10]

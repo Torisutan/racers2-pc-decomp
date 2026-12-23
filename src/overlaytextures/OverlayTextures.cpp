@@ -166,6 +166,286 @@ void cOverlayTextureManager::LoadTextBoxTextures()
     }
 }
 
+// cOverlayTextureManager::LoadCharacterFaceTextures(int)  (OG 0x00434ed0, 0x994; PS2 0x00341b90) -- once (flag 4): the pictures
+// with the faces of the characters of one world, four faces to a picture (three in the last), one record each from 50 on.
+// The second face of picture 12 goes into record 81, a face of picture 8, instead of 95: both platforms do that. The two
+// size locals are inferred from where VC6 stops expanding Fn434d90 (retail: after 38 of the 51 calls).
+void cOverlayTextureManager::LoadCharacterFaceTextures(int world)
+{
+    if ((m_loaded & 4) == 0) {
+        m_loaded |= 4;
+        int mask = GetWorldCharacterFaceMask(world);
+        int handle;
+        float width = 256.0f, height = 256.0f;
+        if (mask & 0x1) {
+            handle = gpRenderer->LoadTexture("Game Data\\HUD\\Text box faces\\face frame 01.tga", 0, -1, 1, 1);
+            m_tex[50].m_handle = handle;
+            Fn434d90(0, 0, 127, 127, 50, 1.0f / width, 1.0f / height);
+            m_tex[51].m_handle = handle;
+            Fn434d90(128, 0, 255, 127, 51, 1.0f / width, 1.0f / height);
+            m_tex[52].m_handle = handle;
+            Fn434d90(0, 128, 127, 255, 52, 1.0f / width, 1.0f / height);
+            m_tex[53].m_handle = handle;
+            Fn434d90(128, 128, 255, 255, 53, 1.0f / width, 1.0f / height);
+        }
+        if (mask & 0x2) {
+            handle = gpRenderer->LoadTexture("Game Data\\HUD\\Text box faces\\face frame 02.tga", 0, -1, 1, 1);
+            m_tex[54].m_handle = handle;
+            Fn434d90(0, 0, 127, 127, 54, 1.0f / width, 1.0f / height);
+            m_tex[55].m_handle = handle;
+            Fn434d90(128, 0, 255, 127, 55, 1.0f / width, 1.0f / height);
+            m_tex[56].m_handle = handle;
+            Fn434d90(0, 128, 127, 255, 56, 1.0f / width, 1.0f / height);
+            m_tex[57].m_handle = handle;
+            Fn434d90(128, 128, 255, 255, 57, 1.0f / width, 1.0f / height);
+        }
+        if (mask & 0x4) {
+            handle = gpRenderer->LoadTexture("Game Data\\HUD\\Text box faces\\face frame 03.tga", 0, -1, 1, 1);
+            m_tex[58].m_handle = handle;
+            Fn434d90(0, 0, 127, 127, 58, 1.0f / width, 1.0f / height);
+            m_tex[59].m_handle = handle;
+            Fn434d90(128, 0, 255, 127, 59, 1.0f / width, 1.0f / height);
+            m_tex[60].m_handle = handle;
+            Fn434d90(0, 128, 127, 255, 60, 1.0f / width, 1.0f / height);
+            m_tex[61].m_handle = handle;
+            Fn434d90(128, 128, 255, 255, 61, 1.0f / width, 1.0f / height);
+        }
+        if (mask & 0x8) {
+            handle = gpRenderer->LoadTexture("Game Data\\HUD\\Text box faces\\face frame 04.tga", 0, -1, 1, 1);
+            m_tex[62].m_handle = handle;
+            Fn434d90(0, 0, 127, 127, 62, 1.0f / width, 1.0f / height);
+            m_tex[63].m_handle = handle;
+            Fn434d90(128, 0, 255, 127, 63, 1.0f / width, 1.0f / height);
+            m_tex[64].m_handle = handle;
+            Fn434d90(0, 128, 127, 255, 64, 1.0f / width, 1.0f / height);
+            m_tex[65].m_handle = handle;
+            Fn434d90(128, 128, 255, 255, 65, 1.0f / width, 1.0f / height);
+        }
+        if (mask & 0x10) {
+            handle = gpRenderer->LoadTexture("Game Data\\HUD\\Text box faces\\face frame 05.tga", 0, -1, 1, 1);
+            m_tex[66].m_handle = handle;
+            Fn434d90(0, 0, 127, 127, 66, 1.0f / width, 1.0f / height);
+            m_tex[67].m_handle = handle;
+            Fn434d90(128, 0, 255, 127, 67, 1.0f / width, 1.0f / height);
+            m_tex[68].m_handle = handle;
+            Fn434d90(0, 128, 127, 255, 68, 1.0f / width, 1.0f / height);
+            m_tex[69].m_handle = handle;
+            Fn434d90(128, 128, 255, 255, 69, 1.0f / width, 1.0f / height);
+        }
+        if (mask & 0x20) {
+            handle = gpRenderer->LoadTexture("Game Data\\HUD\\Text box faces\\face frame 06.tga", 0, -1, 1, 1);
+            m_tex[70].m_handle = handle;
+            Fn434d90(0, 0, 127, 127, 70, 1.0f / width, 1.0f / height);
+            m_tex[71].m_handle = handle;
+            Fn434d90(128, 0, 255, 127, 71, 1.0f / width, 1.0f / height);
+            m_tex[72].m_handle = handle;
+            Fn434d90(0, 128, 127, 255, 72, 1.0f / width, 1.0f / height);
+            m_tex[73].m_handle = handle;
+            Fn434d90(128, 128, 255, 255, 73, 1.0f / width, 1.0f / height);
+        }
+        if (mask & 0x40) {
+            handle = gpRenderer->LoadTexture("Game Data\\HUD\\Text box faces\\face frame 07.tga", 0, -1, 1, 1);
+            m_tex[74].m_handle = handle;
+            Fn434d90(0, 0, 127, 127, 74, 1.0f / width, 1.0f / height);
+            m_tex[75].m_handle = handle;
+            Fn434d90(128, 0, 255, 127, 75, 1.0f / width, 1.0f / height);
+            m_tex[76].m_handle = handle;
+            Fn434d90(0, 128, 127, 255, 76, 1.0f / width, 1.0f / height);
+            m_tex[77].m_handle = handle;
+            Fn434d90(128, 128, 255, 255, 77, 1.0f / width, 1.0f / height);
+        }
+        if (mask & 0x80) {
+            handle = gpRenderer->LoadTexture("Game Data\\HUD\\Text box faces\\face frame 08.tga", 0, -1, 1, 1);
+            m_tex[78].m_handle = handle;
+            Fn434d90(0, 0, 127, 127, 78, 1.0f / width, 1.0f / height);
+            m_tex[79].m_handle = handle;
+            Fn434d90(128, 0, 255, 127, 79, 1.0f / width, 1.0f / height);
+            m_tex[80].m_handle = handle;
+            Fn434d90(0, 128, 127, 255, 80, 1.0f / width, 1.0f / height);
+            m_tex[81].m_handle = handle;
+            Fn434d90(128, 128, 255, 255, 81, 1.0f / width, 1.0f / height);
+        }
+        if (mask & 0x100) {
+            handle = gpRenderer->LoadTexture("Game Data\\HUD\\Text box faces\\face frame 09.tga", 0, -1, 1, 1);
+            m_tex[82].m_handle = handle;
+            Fn434d90(0, 0, 127, 127, 82, 1.0f / width, 1.0f / height);
+            m_tex[83].m_handle = handle;
+            Fn434d90(128, 0, 255, 127, 83, 1.0f / width, 1.0f / height);
+            m_tex[84].m_handle = handle;
+            Fn434d90(0, 128, 127, 255, 84, 1.0f / width, 1.0f / height);
+            m_tex[85].m_handle = handle;
+            Fn434d90(128, 128, 255, 255, 85, 1.0f / width, 1.0f / height);
+        }
+        if (mask & 0x200) {
+            handle = gpRenderer->LoadTexture("Game Data\\HUD\\Text box faces\\face frame 10.tga", 0, -1, 1, 1);
+            m_tex[86].m_handle = handle;
+            Fn434d90(0, 0, 127, 127, 86, 1.0f / width, 1.0f / height);
+            m_tex[87].m_handle = handle;
+            Fn434d90(128, 0, 255, 127, 87, 1.0f / width, 1.0f / height);
+            m_tex[88].m_handle = handle;
+            Fn434d90(0, 128, 127, 255, 88, 1.0f / width, 1.0f / height);
+            m_tex[89].m_handle = handle;
+            Fn434d90(128, 128, 255, 255, 89, 1.0f / width, 1.0f / height);
+        }
+        if (mask & 0x400) {
+            handle = gpRenderer->LoadTexture("Game Data\\HUD\\Text box faces\\face frame 11.tga", 0, -1, 1, 1);
+            m_tex[90].m_handle = handle;
+            Fn434d90(0, 0, 127, 127, 90, 1.0f / width, 1.0f / height);
+            m_tex[91].m_handle = handle;
+            Fn434d90(128, 0, 255, 127, 91, 1.0f / width, 1.0f / height);
+            m_tex[92].m_handle = handle;
+            Fn434d90(0, 128, 127, 255, 92, 1.0f / width, 1.0f / height);
+            m_tex[93].m_handle = handle;
+            Fn434d90(128, 128, 255, 255, 93, 1.0f / width, 1.0f / height);
+        }
+        if (mask & 0x800) {
+            handle = gpRenderer->LoadTexture("Game Data\\HUD\\Text box faces\\face frame 12.tga", 0, -1, 1, 1);
+            m_tex[94].m_handle = handle;
+            Fn434d90(0, 0, 127, 127, 94, 1.0f / width, 1.0f / height);
+            m_tex[81].m_handle = handle;
+            Fn434d90(128, 0, 255, 127, 81, 1.0f / width, 1.0f / height);
+            m_tex[95].m_handle = handle;
+            Fn434d90(0, 128, 127, 255, 95, 1.0f / width, 1.0f / height);
+            m_tex[96].m_handle = handle;
+            Fn434d90(128, 128, 255, 255, 96, 1.0f / width, 1.0f / height);
+        }
+        if (mask & 0x1000) {
+            handle = gpRenderer->LoadTexture("Game Data\\HUD\\Text box faces\\face frame 13.tga", 0, -1, 1, 1);
+            m_tex[97].m_handle = handle;
+            Fn434d90(0, 0, 127, 127, 97, 1.0f / width, 1.0f / height);
+            m_tex[98].m_handle = handle;
+            Fn434d90(128, 0, 255, 127, 98, 1.0f / width, 1.0f / height);
+            m_tex[99].m_handle = handle;
+            Fn434d90(0, 128, 127, 255, 99, 1.0f / width, 1.0f / height);
+        }
+    }
+}
+
+// cOverlayTextureManager::LoadMenuBoxTextures(int)  (OG 0x004360d0, 0xa1d; PS2 0x00343140) -- once (flag 0x20): the nine parts of
+// the standard menu box in blue and, for the front end (mode 1), in red with the character builder's box and the two tab
+// boxes; for the pause menu (mode 2) its own box. The two scale locals are inferred from where VC6 stops expanding Fn434e00.
+void cOverlayTextureManager::LoadMenuBoxTextures(int mode)
+{
+    if ((m_loaded & 0x20) == 0) {
+        m_loaded |= 0x20;
+        unsigned blue;
+        float perWidth = 1.0f / 128.0f, perHeight = 1.0f / 128.0f;
+        blue = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Standard\\Menu Box Blue.tga", 0, -1, 1, 1);
+        m_tex[0xb3].m_handle = blue;
+        Fn434d90(0, 0, 63, 63, 0xb3, perWidth, perHeight);
+        m_tex[0xb4].m_handle = blue;
+        Fn434d90(64, 0, 127, 63, 0xb4, perWidth, perHeight);
+        m_tex[0xb5].m_handle = blue;
+        Fn434d90(64, 64, 127, 127, 0xb5, perWidth, perHeight);
+        m_tex[0xb6].m_handle = blue;
+        Fn434d90(0, 64, 63, 127, 0xb6, perWidth, perHeight);
+        m_tex[0xb7].m_handle = blue;
+        Fn434d90(62, 0, 65, 63, 0xb7, perWidth, perHeight);
+        m_tex[0xb8].m_handle = blue;
+        Fn434d90(64, 62, 127, 65, 0xb8, perWidth, perHeight);
+        m_tex[0xb9].m_handle = blue;
+        Fn434d90(62, 64, 65, 127, 0xb9, perWidth, perHeight);
+        m_tex[0xba].m_handle = blue;
+        Fn434d90(0, 62, 63, 65, 0xba, perWidth, perHeight);
+        m_tex[0xbb].m_handle = blue;
+        Fn434d90(62, 62, 65, 65, 0xbb, perWidth, perHeight);
+        if (mode == 1) {
+            unsigned red = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Standard\\Menu Box Red.tga", 0, -1, 1, 1);
+            m_tex[0xbc].m_handle = red;
+            Fn434d90(0, 0, 63, 63, 0xbc, perWidth, perHeight);
+            m_tex[0xbd].m_handle = red;
+            Fn434d90(64, 0, 127, 63, 0xbd, perWidth, perHeight);
+            m_tex[0xbe].m_handle = red;
+            Fn434d90(64, 64, 127, 127, 0xbe, perWidth, perHeight);
+            m_tex[0xbf].m_handle = red;
+            Fn434d90(0, 64, 63, 127, 0xbf, perWidth, perHeight);
+            m_tex[0xc0].m_handle = red;
+            Fn434d90(62, 0, 65, 63, 0xc0, perWidth, perHeight);
+            m_tex[0xc1].m_handle = red;
+            Fn434d90(64, 62, 127, 65, 0xc1, perWidth, perHeight);
+            m_tex[0xc2].m_handle = red;
+            Fn434d90(62, 64, 65, 127, 0xc2, perWidth, perHeight);
+            m_tex[0xc3].m_handle = red;
+            Fn434d90(0, 62, 63, 65, 0xc3, perWidth, perHeight);
+            m_tex[0xc4].m_handle = red;
+            Fn434d90(62, 62, 65, 65, 0xc4, perWidth, perHeight);
+            m_tex[0xce].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Ch Builder Bits\\ch top left.tga", 0, -1, 1, 1);
+            Fn434e00(0xce);
+            m_tex[0xcf].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Ch Builder Bits\\ch top right.tga", 0, -1, 1, 1);
+            Fn434e00(0xcf);
+            m_tex[0xd0].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Ch Builder Bits\\ch bottom right.tga", 0, -1, 1, 1);
+            Fn434e00(0xd0);
+            m_tex[0xd1].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Ch Builder Bits\\ch bottom left.tga", 0, -1, 1, 1);
+            Fn434e00(0xd1);
+            m_tex[0xd2].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Ch Builder Bits\\ch top mid.tga", 0, -1, 1, 1);
+            Fn434e00(0xd2);
+            m_tex[0xd3].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Ch Builder Bits\\ch right.tga", 0, -1, 1, 1);
+            Fn434e00(0xd3);
+            m_tex[0xd4].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Ch Builder Bits\\ch bottom mid.tga", 0, -1, 1, 1);
+            Fn434e00(0xd4);
+            m_tex[0xd5].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Ch Builder Bits\\ch left.tga", 0, -1, 1, 1);
+            Fn434e00(0xd5);
+            m_tex[0xd6].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Ch Builder Bits\\ch middle.tga", 0, -1, 1, 1);
+            Fn434e00(0xd6);
+            m_tex[0xd7].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Blue Top left.tga", 0, -1, 1, 1);
+            Fn434e00(0xd7);
+            m_tex[0xd8].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Blue Top right.tga", 0, -1, 1, 1);
+            Fn434e00(0xd8);
+            m_tex[0xd9].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Blue Bottom right.tga", 0, -1, 1, 1);
+            Fn434e00(0xd9);
+            m_tex[0xda].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Blue Bottom left.tga", 0, -1, 1, 1);
+            Fn434e00(0xda);
+            m_tex[0xdb].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Blue Top.tga", 0, -1, 1, 1);
+            Fn434e00(0xdb);
+            m_tex[0xdc].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Blue Right.tga", 0, -1, 1, 1);
+            Fn434e00(0xdc);
+            m_tex[0xdd].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Blue Bottom.tga", 0, -1, 1, 1);
+            Fn434e00(0xdd);
+            m_tex[0xde].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Blue Left.tga", 0, -1, 1, 1);
+            Fn434e00(0xde);
+            m_tex[0xdf].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Blue Middle.tga", 0, -1, 1, 1);
+            Fn434e00(0xdf);
+            m_tex[0xe0].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Red Top left.tga", 0, -1, 1, 1);
+            Fn434e00(0xe0);
+            m_tex[0xe1].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Red Top right.tga", 0, -1, 1, 1);
+            Fn434e00(0xe1);
+            m_tex[0xe2].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Red Bottom right.tga", 0, -1, 1, 1);
+            Fn434e00(0xe2);
+            m_tex[0xe3].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Red Bottom left.tga", 0, -1, 1, 1);
+            Fn434e00(0xe3);
+            m_tex[0xe4].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Red Top.tga", 0, -1, 1, 1);
+            Fn434e00(0xe4);
+            m_tex[0xe5].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Red Right.tga", 0, -1, 1, 1);
+            Fn434e00(0xe5);
+            m_tex[0xe6].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Red Bottom.tga", 0, -1, 1, 1);
+            Fn434e00(0xe6);
+            m_tex[0xe7].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Red Left.tga", 0, -1, 1, 1);
+            Fn434e00(0xe7);
+            m_tex[0xe8].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Tabs\\Red Middle.tga", 0, -1, 1, 1);
+            Fn434e00(0xe8);
+        } else if (mode == 2) {
+            m_tex[0xc5].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Pause\\Top left.tga", 0, -1, 1, 1);
+            Fn434e00(0xc5);
+            m_tex[0xc6].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Pause\\Top right.tga", 0, -1, 1, 1);
+            Fn434e00(0xc6);
+            m_tex[0xc7].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Pause\\Bottom right.tga", 0, -1, 1, 1);
+            Fn434e00(0xc7);
+            m_tex[0xc8].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Pause\\Bottom left.tga", 0, -1, 1, 1);
+            Fn434e00(0xc8);
+            m_tex[0xc9].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Pause\\Top.tga", 0, -1, 1, 1);
+            Fn434e00(0xc9);
+            m_tex[0xca].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Pause\\Right.tga", 0, -1, 1, 1);
+            Fn434e00(0xca);
+            m_tex[0xcb].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Pause\\Bottom.tga", 0, -1, 1, 1);
+            Fn434e00(0xcb);
+            m_tex[0xcc].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Pause\\Left.tga", 0, -1, 1, 1);
+            Fn434e00(0xcc);
+            m_tex[0xcd].m_handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Menu Boxes\\Pause\\Middle.tga", 0, -1, 1, 1);
+            Fn434e00(0xcd);
+        }
+    }
+}
+
 // cOverlayTextureManager::LoadSecondaryBackGroundTextures()  (0x00436e10, PS2 0x00343e90) -- once (flag 0x40): the menu
 // background in four colours, each in four parts numbered in the file name.
 void cOverlayTextureManager::LoadSecondaryBackGroundTextures()

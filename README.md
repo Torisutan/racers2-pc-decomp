@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **70.0 %** of game code bytes `#####################.........`  
-Byte-identical: **84.6 %** of game functions `#########################.....`
+Byte-identical: **70.5 %** of game code bytes `#####################.........`  
+Byte-identical: **84.7 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,106 (84.6 %) | 741,514 (70.0 %) |
+| Byte-identical with the original | 6,108 (84.7 %) | 746,555 (70.5 %) |
 | Reimplemented, accepted near-match | 88 | 82,681 |
-| Written, not yet byte-identical | 105 | 124,310 |
+| Written, not yet byte-identical | 103 | 119,269 |
 | Not yet written | 916 | 111,023 |
 | **Game code total** | **7,215** | **1,059,528** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 1
-- PS2 functions paired with their PC counterpart: 3,431
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -216,7 +216,7 @@ Excluded from the totals: 23 statically linked library functions (163,991 bytes:
 | `src/object/ObjectRendering.cpp` | 8/11 | 33.3 % |
 | `src/object/TimeController.cpp` | 2/2 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 57/58 | 83.4 % |
-| `src/overlaytextures/OverlayTextures.cpp` | 34/36 | 62.3 % |
+| `src/overlaytextures/OverlayTextures.cpp` | 36/36 | 100.0 % |
 | `src/parser/AsciiParser.cpp` | 8/8 | 100.0 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 13/13 | 100.0 % |
 | `src/parser/ScriptParsing.cpp` | 35/35 | 100.0 % |

@@ -37,13 +37,13 @@ ABSORBED = {
 
 
 def drop_absorbed(con, absorbed=None):
-    """Delete the ABSORBED rows whose head already has the joined size. A row somebody worked on (not IDENTIFIED, or
+    """Delete the ABSORBED rows whose head already has the joined size. A row somebody worked on (not IDENTIFIED or UNKNOWN, or
     with a source or golden) stays, and the boundary check reports the overlap."""
     gone = []
     for key, (head, size) in (ABSORBED if absorbed is None else absorbed).items():
         row = con.execute("SELECT state,src,golden FROM fn WHERE key=?", (key,)).fetchone()
         top = con.execute("SELECT size FROM fn WHERE key=?", (head,)).fetchone()
-        if row and row[0] == "IDENTIFIED" and not row[1] and not row[2] and top and top[0] == size:
+        if row and row[0] in ("IDENTIFIED", "UNKNOWN") and not row[1] and not row[2] and top and top[0] == size:
             con.execute("DELETE FROM fn_field WHERE key=?", (key,))
             con.execute("DELETE FROM fn WHERE key=?", (key,))
             gone.append(key)
