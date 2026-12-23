@@ -182,7 +182,7 @@ struct cPS2Renderer : cRenderer {
     virtual int BeginRendering();   // slot   3  -> PC 0x004dd130
     virtual int FinishRendering();   // slot   4  -> PC 0x004dd230
     virtual void SetBackgroundColour(cRGBA);   // slot   7  -> PC 0x004ae5c0
-    virtual int EraseBackSurface(int);   // slot   8  -> PC 0x004dc9b0
+    virtual int EraseBackSurface(unsigned int);   // slot   8  -> PC 0x004dc9b0
     virtual int DisplayBackSurface();   // slot   9  -> PC 0x004dfb20
     virtual void SetProjectionMatrix(float scale, float fovX, float fovY, float nearClip, float farClip, int perspective); // slot 10 -> PC 0x004de2e0; PAL 0x225cb0
     virtual void SetWorldMatrix(const Matrix *, const Vector *);   // emitted slot 12 -> PC 0x004de080 (MSVC reverses overload group)

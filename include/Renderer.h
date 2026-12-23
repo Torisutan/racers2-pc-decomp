@@ -92,13 +92,13 @@ struct cRenderer {
     // the pipeline type, the particle setup arguments and the particle reference.
     virtual int Initialise() = 0;   // slot   0  -> PC 0x004ac130
     virtual void Shutdown() = 0;   // slot   1  -> PC 0x004ad060
-    virtual int SetLoadingState(int) = 0;   // slot   2  -> PC 0x004dbab0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetLoadingState(int) = 0;   // slot   2  -> PC 0x004dbab0; PS2 EraseBackSurface__12cPS2RendererFUi
     virtual int BeginRendering() = 0;   // slot   3  -> PC 0x004dd130
     virtual int FinishRendering() = 0;   // slot   4  -> PC 0x004dd230
     virtual int SyncDraw();   // slot   5  -> PC 0x004038d0
     virtual int FilterScreen();   // slot   6  -> PC 0x004038d0
     virtual void SetBackgroundColour(cRGBA) = 0;   // slot   7  -> PC 0x004ae5c0 (LR2.MAP signature; PS2 0x227460 void stub)
-    virtual int EraseBackSurface(int) = 0;   // slot   8  -> PC 0x004dc9b0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int EraseBackSurface(unsigned int) = 0;   // slot   8  -> PC 0x004dc9b0; PS2 EraseBackSurface__12cPS2RendererFUi
     virtual int DisplayBackSurface() = 0;   // slot   9  -> PC 0x004dfb20
     virtual void SetProjectionMatrix(float, float, float, float, float, int) = 0;  // slot  10  -> PC 0x004de2e0 [naming: PS2 cPS2Renderer override; arg types from the PC body, which sets no return value]
     virtual void SetWorldMatrix(const Matrix *, const Vector *) = 0;   // emitted slot 12 -> PC 0x004de080 (MSVC reverses overload group; PS2 0x226560 void)
@@ -117,31 +117,31 @@ struct cRenderer {
     virtual float TransformAndProject(const Vector &, Vector &) = 0;   // slot  24  -> PC 0x004ddc00 (PS2 cPS2Renderer::TransformAndProject(const Vector&,Vector&); ret 8; result left in ST0)
     virtual float TransformProjectAndScale(const Vector &, Vector &) = 0;   // slot  25  -> PC 0x004ddce0 (PS2 0x311fe0; ProcessPoint fcomps its ST0 result)
     virtual void CalculateMatrices() = 0;   // slot  26  -> PC 0x004abf00 (PS2 void; PC body ends in a bare ret)
-    virtual int DoesMapTypeUseAlphaChannel(int) = 0;   // slot  27  -> PC 0x004e1f20 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
-    virtual int DoesMapTypeHaveCoordSet(int) = 0;   // slot  28  -> PC 0x004e1f50 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
-    virtual int DoesMapTypeModifyVertices(int) = 0;   // slot  29  -> PC 0x004e1f80 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
-    virtual int IsEffectAvailable(int) = 0;   // slot  30  -> PC 0x00406cd0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int DoesMapTypeUseAlphaChannel(int) = 0;   // slot  27  -> PC 0x004e1f20; PS2 EraseBackSurface__12cPS2RendererFUi
+    virtual int DoesMapTypeHaveCoordSet(int) = 0;   // slot  28  -> PC 0x004e1f50; PS2 EraseBackSurface__12cPS2RendererFUi
+    virtual int DoesMapTypeModifyVertices(int) = 0;   // slot  29  -> PC 0x004e1f80; PS2 EraseBackSurface__12cPS2RendererFUi
+    virtual int IsEffectAvailable(int) = 0;   // slot  30  -> PC 0x00406cd0; PS2 EraseBackSurface__12cPS2RendererFUi
     virtual int IsStencilBufferPresent();   // slot  31  -> PC 0x004ac030
     virtual void CreateRenderSetup(cRenderGroup &) = 0; // slot 32 -> PC 0x004e24f0
     virtual void CreateBumpMapDirections(cRenderGroup &) = 0; // slot 33 -> PC 0x004de460
-    virtual int SetStencilBuffer(int) = 0;   // slot  34  -> PC 0x004dee20 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
-    virtual int SetStencilWrites(int) = 0;   // slot  35  -> PC 0x004dee90 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetStencilBuffer(int) = 0;   // slot  34  -> PC 0x004dee20; PS2 EraseBackSurface__12cPS2RendererFUi
+    virtual int SetStencilWrites(int) = 0;   // slot  35  -> PC 0x004dee90; PS2 EraseBackSurface__12cPS2RendererFUi
     virtual void SetStencilTestOp(eStencilTestOp) = 0;   // slot  36  -> PC 0x004deed0 (LR2.MAP signature; PS2 0x2275b0 void stub)
     virtual int SetStencilWriteOp(int, int, int) = 0;   // slot  37  -> PC 0x004deff0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (3) is measured]
-    virtual int SetZBuffer(int) = 0;   // slot  38  -> PC 0x004dc7f0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
-    virtual int SetZBufferBias(int) = 0;   // slot  39  -> PC 0x004dc8c0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetZBuffer(int) = 0;   // slot  38  -> PC 0x004dc7f0; PS2 EraseBackSurface__12cPS2RendererFUi
+    virtual int SetZBufferBias(int) = 0;   // slot  39  -> PC 0x004dc8c0; PS2 EraseBackSurface__12cPS2RendererFUi
     virtual int SetZBufferWriteOnly() = 0;   // slot  40  -> PC 0x004dc900
-    virtual int SetSkyBoxClearsZBuffer(int) = 0;   // slot  41  -> PC 0x004dc960 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetSkyBoxClearsZBuffer(int) = 0;   // slot  41  -> PC 0x004dc960; PS2 EraseBackSurface__12cPS2RendererFUi
     virtual int SkyBoxClearsZBuffer() = 0;   // slot  42  -> PC 0x004dc990
     virtual int SunIsVisibleAt(float x, float y, int &visible);   // slot  43  -> PC 0x004abdd0 (PS2 SunIsVisibleAt__9cRendererFffRi)
     virtual unsigned int CreateViewport(cRect) = 0;   // slot  44  -> PC 0x004ae360 (PS2 CreateViewport__12cPS2RendererG5cRect: a viewport index)
     virtual void SetViewport(unsigned int viewport, cRect r) = 0;   // slot  45  -> PC 0x004ae3d0 (PS2 SetViewport(unsigned int,cRect))
-    virtual int SetCurrentViewport(int) = 0;   // slot  46  -> PC 0x004ae430 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetCurrentViewport(int) = 0;   // slot  46  -> PC 0x004ae430; PS2 EraseBackSurface__12cPS2RendererFUi
     virtual void DeleteViewport(unsigned int viewport) = 0;   // slot  47  -> PC 0x004ae5a0 (PS2 DeleteViewport(unsigned int))
-    virtual int SetMaterialColourOverride(int) = 0;   // slot  48  -> PC 0x004df190 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetMaterialColourOverride(int) = 0;   // slot  48  -> PC 0x004df190; PS2 EraseBackSurface__12cPS2RendererFUi
     virtual int RemoveMaterialColourOverride() = 0;   // slot  49  -> PC 0x004df220
-    virtual int SetTransparency(int) = 0;   // slot  50  -> PC 0x004dccc0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
-    virtual int SetTransparencyOverride(int) = 0;   // slot  51  -> PC 0x004df230 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetTransparency(int) = 0;   // slot  50  -> PC 0x004dccc0; PS2 EraseBackSurface__12cPS2RendererFUi
+    virtual int SetTransparencyOverride(int) = 0;   // slot  51  -> PC 0x004df230; PS2 EraseBackSurface__12cPS2RendererFUi
     virtual int RemoveTransparencyOverride() = 0;   // slot  52  -> PC 0x004df250
     virtual int CreateTexture(eBitmapType, int, int, int, int, int &, int) = 0;   // slot  53  -> PC 0x004d9f20 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (7) is measured]
     virtual int CreateMipMaps(const char *, const char *, struct cTGABitmap &) = 0;   // slot  54  -> PC 0x004da5e0 [types: PS2 CreateMipMaps__12cPS2RendererFPCcPCcR10cTGABitmap; PC caller cTexture::LoadMIPFile pushes (name, ".MIP", bitmap)]
@@ -152,20 +152,20 @@ struct cRenderer {
     virtual int UploadCubeTexture(int, struct cTGABitmap &, const char *, int) = 0;   // slot  59  -> PC 0x004d9dc0 [naming: PS2 cPS2Renderer override; argument types from the PS2 signature]
     virtual void SetRenderTarget(struct cTexture *) = 0;   // slot  60  -> PC 0x004dfd80 [naming: PS2 cPS2Renderer override; argument types from the PS2 signature]
     virtual int RenderOverlay(struct sOverlayProps &, struct cTextureBlends &) = 0;   // slot  61  -> PC 0x004df260 (PS2 cPS2Renderer::RenderOverlay(sOverlayProps&,cTextureBlends&); caller 0x004b4361/74 pushes both)
-    virtual int RenderTerrain(struct cTerrain2 *terrain) = 0;   // slot  62  -> PC 0x004ea690 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int RenderTerrain(struct cTerrain2 *terrain) = 0;   // slot  62  -> PC 0x004ea690; PS2 EraseBackSurface__12cPS2RendererFUi
     virtual int GetTerrainGeometry(int, int, int, int, int, int) = 0;   // slot  63  -> PC 0x004eb9d0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (6) is measured]
     virtual cPS2PrimitiveBuffer *CreatePrimitiveBuffer(ePrimitiveType, int) = 0; // slot 64; PAL 0x226850
-    virtual int SetFog(int) = 0;   // slot  65  -> PC 0x004dc6e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
-    virtual int SetFogColour(int) = 0;   // slot  66  -> PC 0x004dc740 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetFog(int) = 0;   // slot  65  -> PC 0x004dc6e0; PS2 EraseBackSurface__12cPS2RendererFUi
+    virtual int SetFogColour(int) = 0;   // slot  66  -> PC 0x004dc740; PS2 EraseBackSurface__12cPS2RendererFUi
     virtual int SetFogRange(int, int) = 0;   // slot  67  -> PC 0x004dc790 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
-    virtual int GetAdditionalVertexFlags(int) = 0;   // slot  68  -> PC 0x004aeb50 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
-    virtual struct cTexture *GetTexture(int) = 0;   // slot  69 (returns the texture record: SetDefaultEnvironmentMap strlen()s its name at +8)  -> PC 0x004ac040 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int GetAdditionalVertexFlags(int) = 0;   // slot  68  -> PC 0x004aeb50; PS2 EraseBackSurface__12cPS2RendererFUi
+    virtual struct cTexture *GetTexture(int) = 0;   // slot  69 (returns the texture record: SetDefaultEnvironmentMap strlen()s its name at +8)  -> PC 0x004ac040; PS2 EraseBackSurface__12cPS2RendererFUi
     virtual struct cAVIVideoFile *CreateAVIVideoFile(char *, int) = 0;   // slot  70  -> PC 0x004ea460 [naming: PS2 cPS2Renderer override; argument types from the PS2 signature]
     virtual int SetupTextureRedirection(int, int) = 0;   // slot  71  -> PC 0x004db900 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (2) is measured]
     virtual void SetTextureCoordModifier(cTextureBlend *, eTextureModifier) = 0; // slot 72 -> PC 0x004dfd10; PAL 0x227700
     virtual void SetRenderPipeline(eRenderPipeline) = 0;   // slot 73, PC 0x004e0560
     virtual int GetCustomAlpha() = 0;   // slot  74  -> PC 0x004ac060
-    virtual int SetCustomAlpha(float) = 0;   // slot  75  -> PC 0x004ac070 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetCustomAlpha(float) = 0;   // slot  75  -> PC 0x004ac070; PS2 EraseBackSurface__12cPS2RendererFUi
     virtual void GetPerformanceStats(sGraphicsPerformance &) = 0; // slot 76, PC 0x004ac080; PAL 0x227710
     virtual int GetMaxTextureSize() = 0;   // slot  77  -> PC 0x004ac0a0
     virtual void RenderLineList(Vector *, int) = 0;   // slot  78  -> PC 0x004e02d0 (LR2.MAP signature; PS2 0x227740 void stub)
@@ -178,17 +178,17 @@ struct cRenderer {
     virtual void RenderShadow() = 0;   // slot  85  -> PC 0x004e00d0
     virtual int GetShadowBuffer() = 0;   // slot  86  -> PC 0x004ac0d0
     virtual int InitialisePlatformSpecificGeometry(int, int, int, int, int, int) = 0;   // slot  87  -> PC 0x004ac0e0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (6) is measured]
-    virtual int DeletePlatformSpecificGeometry(int) = 0;   // slot  88  -> PC 0x00403930 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int DeletePlatformSpecificGeometry(int) = 0;   // slot  88  -> PC 0x00403930; PS2 EraseBackSurface__12cPS2RendererFUi
     virtual int GetPlatformSpecificGeometry(int, int, int) = 0;   // slot  89  -> PC 0x004abdd0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (3) is measured]
     virtual void SetMapTypeTransform(eMapType, Matrix &, Vector &) = 0;   // slot 90, PC 0x004e18a0; PAL 0x00207260
     virtual int GetNumScreenResolutions() = 0;   // slot  91  -> PC 0x004ad5a0
     virtual void GetScreenResolution(int, int &, int &, int &, int &) = 0;   // slot  92  -> PC 0x004ad5c0 (LR2.MAP signature; PS2 0x2253c0 void)
     virtual int SetScreenResolution(int, int, int, int) = 0;   // slot  93  -> PC 0x004ad640 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
     virtual int UseHighResolutionTextures();   // slot  94  -> PC 0x004dc4c0
-    virtual int SetMirrored(int);   // slot  95  -> PC 0x004ac0f0 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
-    virtual int SetLoadingTexture(int);   // slot  96  -> PC 0x004ac100 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual int SetMirrored(int);   // slot  95  -> PC 0x004ac0f0; PS2 EraseBackSurface__12cPS2RendererFUi
+    virtual int SetLoadingTexture(int);   // slot  96  -> PC 0x004ac100; PS2 EraseBackSurface__12cPS2RendererFUi
     virtual int GetVideoRAMScheme();   // slot  97  -> PC 0x004ac110
-    virtual void SetVideoRAMScheme(int);   // slot  98  -> PC 0x004dc510 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (1) is measured]
+    virtual void SetVideoRAMScheme(int);   // slot  98  -> PC 0x004dc510; PS2 EraseBackSurface__12cPS2RendererFUi
     virtual int DegradeVideoRAMScheme();   // slot  99  -> PC 0x004dc250
     virtual int UsesShadowVolumes();   // slot 100  -> PC 0x004aeb70
     virtual int GetTextureMemory();   // slot 101  -> PC 0x004aec60

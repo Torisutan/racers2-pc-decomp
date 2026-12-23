@@ -6,6 +6,7 @@
 // 0x18 after a 0x10-byte header, both construct the vertex array with ArrayConstruct(rec+0x10, 0x18, 4)
 // and store 2 at +0x00. Type and member NAMES are ours [inferred]; cBGRA is PS2-attested
 // (cQuadRing::Build(const cVectorRing&,const cVectorRing&,const cBGRA&)).
+#include "Point.h"        // sPoint
 #include "Maths.h"
 #include "BGRA.h"
 #include "Overlay.h"   // cTextureRect
@@ -66,6 +67,13 @@ struct sRenderQuad : sRenderPolyHeader {
         v[2].colour = colour;
         v[3].colour = colour;
     }
+    // [inferred names, inlining evidence] Expanded in cPS2Renderer::EraseBackSurface 0x004dc9b0: the store order, the height
+    // copied through an integer register (a point passed by reference) and the array-ctor CALL there need these inline sites.
+    // Defined inline in Rendering.cpp, their only user: the bodies in this header change the code of
+    // cLegoMiniFig::SetupLegodudeFootsteps 0x00450e70.
+    void SetTexture(int material, const cTextureUV &low, const cTextureUV &high);
+    void SetCorners(const sPoint &low, const sPoint &high);
+    void SetDepth(float z);
 };
 typedef char _chk_renderquad[(sizeof(sRenderQuad) == 0x70) ? 1 : -1];
 

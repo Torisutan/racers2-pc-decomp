@@ -2040,6 +2040,92 @@ struct sPolygonScreenVertex2 {
     cTextureUV uv, uv2;
 };
 
+// sRenderQuad setters (declared in RenderQuad.h, see the note there).
+inline void sRenderQuad::SetTexture(int material, const cTextureUV &low, const cTextureUV &high)
+{
+    m_material = material;
+    v[0].u = low.u;
+    v[1].u = high.u;
+    v[2].u = low.u;
+    v[3].u = high.u;
+    v[0].v = low.v;
+    v[1].v = low.v;
+    v[2].v = high.v;
+    v[3].v = high.v;
+}
+inline void sRenderQuad::SetCorners(const sPoint &low, const sPoint &high)
+{
+    v[0].pos.x = low.x;
+    v[1].pos.x = high.x;
+    v[2].pos.x = low.x;
+    v[3].pos.x = high.x;
+    v[0].pos.y = low.y;
+    v[1].pos.y = low.y;
+    v[2].pos.y = high.y;
+    v[3].pos.y = high.y;
+}
+inline void sRenderQuad::SetDepth(float z)
+{
+    v[0].pos.z = z;
+    v[1].pos.z = z;
+    v[2].pos.z = z;
+    v[3].pos.z = z;
+}
+
+// cPS2Renderer::EraseBackSurface(unsigned int)  (0x004dc9b0, slot 8; PS2 0x00227470, PS2 Renderer Setup.cpp, empty there).
+// Bit 0 = colour, 1 = depth, 2 = stencil. Bit 3 clears by drawing a black quad over the whole target instead of calling Clear.
+// The retail code never releases the surface that GetRenderTarget returns. PackColour: name and argument order [inferred].
+static inline DWord PackColour(int a, int r, int g, int b)
+{
+    return ((((a << 8) | r) << 8 | g) << 8) | b;
+}
+
+int cPS2Renderer::EraseBackSurface(unsigned int what)
+{
+    if (what & 8) {
+        sRenderQuad quad;
+        IDirect3DSurface8 *surface;
+        D3DSURFACE_DESC desc;
+        GetDevice()->GetRenderTarget(&surface);
+        surface->GetDesc(&desc);
+        SetRenderPipeline(eRenderPipeline(7));
+        SetZBuffer(0);
+        SetRenderState(D3DRS_ZWRITEENABLE, (what >> 1) & 1);
+        if ((what & 4) && field_24570 == 1) {
+            SetRenderState(D3DRS_STENCILENABLE, 1);
+            SetRenderState(D3DRS_STENCILFUNC, D3DCMP_ALWAYS);
+            SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_ZERO);
+        } else {
+            SetRenderState(D3DRS_STENCILENABLE, 0);
+        }
+        quad.m_kind = 6;
+        quad.m_mode = 0;
+        quad.SetDepth(transforms.farClipDistance);
+        quad.SetColour(cBGRA(0xff000000));
+        quad.SetCorners(sPoint(0.0f, 0.0f), sPoint((float)(int)desc.Width, (float)(int)desc.Height));
+        quad.SetTexture(-1, cTextureUV(0.0f, 0.0f), cTextureUV(0.0f, 0.0f));
+        RenderPolygon(quad);
+        SetZBuffer(1);
+        SetRenderPipeline(eRenderPipeline(8));
+        return 1;
+    }
+
+    DWord flags = 0;
+    if (what & 1)
+        flags = D3DCLEAR_TARGET;
+    if (what & 2)
+        flags |= D3DCLEAR_ZBUFFER;
+    if ((what & 4) && field_24570 == 1)
+        flags |= D3DCLEAR_STENCIL;
+    if (flags != 0) {
+        SetCurrentViewport(defaultViewport);
+        g_particleDrawResult = GetDevice()->Clear(0, 0, flags, PackColour(FloatToInt(backgroundMaterial.Ambient.a * 255.0f), FloatToInt(backgroundMaterial.Ambient.r * 255.0f), FloatToInt(backgroundMaterial.Ambient.g * 255.0f), FloatToInt(backgroundMaterial.Ambient.b * 255.0f)), 1.0f, 0);
+        if (g_particleDrawResult != 0)
+            return 0;
+    }
+    return 1;
+}
+
 // cPS2Renderer::RenderPolygon(cPolygon&)  (0x004e0db0, slot 80; PS2 0x00349cf0, Render Polygon.cpp). Draw one polygon as a
 // triangle strip. The PC has eight kinds: triangle or quad, one or two textures, in the world or in screen space.
 // field_c7a24 remembers which of the four vertex formats is set.
