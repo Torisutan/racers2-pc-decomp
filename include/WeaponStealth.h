@@ -51,6 +51,7 @@ struct cWeaponStealth : cLegoWeapon {
     virtual int   GetObjectSize() { return 0x1b0; }              // 0x0048db80 (PS2 cWeaponStealth::GetObjectSize) -- return 0x1b0
     float GetTotalWeaponEffectTime();   // 0x0048db90 (PS2 cWeaponStealth::GetTotalWeaponEffectTime) sum of 3 static float(s)
     void  ShutDownObject();             // 0x0048dfe0, 0x34 (slot 7) base teardown + stop the 2 stealth sounds (@+0x1ac/+0x1a8)
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded)
     // 0x0048e020, 0xd bytes. ORACLE-ATTESTED: cWeaponStealth::ActivateWeapon(cLegoRacer*) (PS2 0x00354e90,
     // size 8 -- a forwarder there too). Overrides the base only to forward to it unchanged.
     void  ActivateWeapon(cLegoRacer *racer);

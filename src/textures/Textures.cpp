@@ -39,13 +39,6 @@ void cMaterialProps::SetAnimName(char *name)
     strcpy(this->name, name);
 }
 
-// cTexture::UsesDefaultSkyBox()  (OG 0x004abe80, 0x0c bytes)
-// Return bit 1 of the flag byte @+0x90.
-int cTexture::UsesDefaultSkyBox()
-{
-    return (m_texFlagsLo >> 1) & 1;
-}
-
 // cTexture::LoadNormalMapFile(const char*, cTGABitmap&) [inferred]  (OG 0x004bf920, 0x134 bytes; PC only)
 // Load "<name>_NM.MIP"; when it is missing, build "<name>_NM.TGA" from the source image and load that.
 int cTexture::LoadNormalMapFile(const char *name, cTGABitmap &bitmap)

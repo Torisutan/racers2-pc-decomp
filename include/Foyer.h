@@ -71,7 +71,7 @@ struct cFoyerHotSpot : cPositionalObj {
     void ShutDownObject();                              // 0x0043c310
     int  CheckObjectActivation(const Vector &p) const;  // 0x0043c330
     // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
-    int  ReInitialisable();                        // PS2 0x00296490
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded; PS2 0x00296490)
     int  GetObjectSize();                          // PS2 0x002964a0
 };
 

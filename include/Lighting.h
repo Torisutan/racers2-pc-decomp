@@ -138,7 +138,12 @@ struct cAmbientLight : cObject {
     // constant at 0x0053590c (1/255), builds four floats on the stack and hands them to 0x004dfec0.
     // The caller idiom is "store a packed colour dword at +0x8c, then call this to upload it".
     void SetLightInfo();                 // 0x004bedb0 [PS2-attested cAmbientLight::SetLightInfo()]
-    virtual void InitialiseObject();     // 0x0042a360 slot 4 (LR2.MAP InitialiseObject__13cAmbientLightFv, Secondaries.cpp)
+    virtual void InitialiseObject()      // 0x0042a360 slot 4 (PS2 0x002a6f10)
+    {
+        cObject::InitialiseObject();
+        if (((cObjectControl *)&m_objControl)->GetEditorSleepAll() == 0)
+            SetLightInfo();
+    }
 };
 
 // [inferred] Descriptor name; layout/defaults are the complete PC 0x40f3d0 /
@@ -155,7 +160,14 @@ struct sInitPointLight : sInitCObject {
 };
 
 struct cPointLight : cObject, cLight {
-    virtual void InitialiseObject();             // InitialiseObject, PC 0x0040f740 / PAL 0x002b4130
+    virtual void InitialiseObject()              // 0x0040f740 slot 4 (PS2 0x002b4130)
+    {
+        if ((m_objControl & 0x800000) == 0)
+            CreateLight();
+        cObject::InitialiseObject();
+        SetLightInfo();
+        SwitchLight(!(m_control.sleepRender | m_control.editorSleepAll));
+    }
     // Inlined by both manager initializers; real base and member construction.
     cPointLight(sInitPointLight *init)
         : cObject(9, init, 0), cLight(init->ambient, init->diffuse, init->specular),

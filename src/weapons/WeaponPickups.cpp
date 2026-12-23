@@ -281,6 +281,11 @@ void cWeaponPickup::UpdateFloatingBrick(float dt)
     m_spawn->SetOrientation(q);
 }
 
+// cWeaponPickup::ProcessMessage(String24&,void*)  (vtable slot 15, folded at 0x00489970)
+void cWeaponPickup::ProcessMessage(String24 &, void *)
+{
+}
+
 // cWeaponPickup::PlayPickupSound()  (OG 0x00489850, 0xb, then FIVE `90`) -- a bare tail-call thunk:
 // `mov ecx,[ecx+0xcc]; mov eax,[ecx]; jmp [eax+0x34]`, i.e. slot 13 of the sound object stored at +0xcc
 // by InitialiseObject above. NO `ret` -- a one-call body is tail-called (40d), and the jmp's 0x34

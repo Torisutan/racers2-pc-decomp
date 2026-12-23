@@ -14,9 +14,6 @@ char gBrickDirNames[6][0x18] = { "CHASSIS", "SQUARE", "SLOPED", "WEIRD", "WINDOW
 // gModelTracker (0x00579168) now comes from Models.h, included above -- it is declared at its
 // attested home rather than re-declared per TU.
 
-// cLegoUniqueBlocks::GetObjectSize()  (OG 0x00409180, 6B) — sizeof cLegoUniqueBlocks (vtable slot). PS2 twin
-// cLegoUniqueBlocks::GetObjectSize @0x2c2810. `mov eax,imm; ret` is opt/backend-invariant.
-int cLegoUniqueBlocks::GetObjectSize() { return 0x27a10; }
 #include <string.h>
 
 

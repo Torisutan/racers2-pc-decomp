@@ -1993,10 +1993,6 @@ void cCarShellManager::SetShellSize()
 // LegoRacer.h is included HERE rather than at the top so nothing above this point is affected:
 // GetPosition/GetOrientation are cLegoRacer methods and need the complete type.
 #include "LegoRacer.h"   // cLegoRacer -- for GetPosition/GetOrientation below
-// cLegoRacer::GetPosition() / GetOrientation() — OG 0x445f10 / 0x445f20 (Lego Car.cpp). Return the address of
-// the racer's world position (Vector @+0x14c) / orientation (Quaternion @+0x158). `lea eax,[ecx+off];ret`.
-Vector     *cLegoRacer::GetPosition()    { return &m_position; }
-Quaternion *cLegoRacer::GetOrientation() { return &m_orientation; }
 
 // (cCarMotionSub view RETIRED 2026-12-02: its slot-19 "KillMotion" is cMobilePhysics::ZeroKineticEnergy,
 // reached through cLegoCar's real +0x58 secondary base -- see RequestKillMotion.)

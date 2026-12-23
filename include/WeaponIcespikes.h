@@ -57,16 +57,16 @@ extern sInitLegoWeapon DefaultLWIcespikesInit;   // 0x005740a8
 struct cWeaponIcespikes : cLegoWeapon {
     // PS2 m_ShardPositions__16cWeaponIcespikes.
     static Vector m_ShardPositions[16][4];   // 0x005741c0
-    // ⚠ UpdatePhysics ONLY -- deliberately NOT a pair. Secondary (cMobilePhysics) vtable 0x00533764,
-    // slot 11 -> `@88@` thunk 0x00486a80 (target 0x00486a70, which also occupies PRIMARY slot 8).
-    // PreparePhysics is NOT overridden: primary slot 9 = 0x00473140 and secondary slot 12 = 0x0048d9f0
-    // are both INHERITED. Declaring it here would be wrong. Thunk occurs ONCE in .rdata -> unambiguous.
+    // Secondary (cMobilePhysics) vtable 0x00533764: slot 11 -> `@88@` thunk 0x00486a80 (target 0x00486a70, also PRIMARY slot 8);
+    // slot 12 -> thunk 0x0048d9f0 -> 0x00473140, which returns 0 where cGeneralMobile::PreparePhysics 0x004bcf20 does not.
     virtual int UpdatePhysics();     // secondary slot 11 -> @88@ thunk 0x00486a80
+    virtual int PreparePhysics();    // slot 9, 0x00473140 (folded); secondary slot 12 -> 0x0048d9f0 (folded)
     // Defined in the .cpp purely to force vtable emission -- a converted BASE alone emits nothing.
     cWeaponIcespikes(struct sInitLegoWeapon *init);
     virtual int   GetObjectSize() { return 0x9f8; }             // 0x00485d20 (PS2 cWeaponIcespikes::GetObjectSize) -- return 0x9f8
     float GetTotalWeaponEffectTime();  // 0x00485d30 (PS2 cWeaponIcespikes::GetTotalWeaponEffectTime) -- return 1.0f
     void  InitialiseObject();                  // 0x00485d40 (PS2 0x00362f40) slot 4
+    void  ShutDownObject();                    // 0x00485f90 (slot 7)
     void  ActivateWeapon(cLegoRacer *racer);   // 0x00488b00 (PS2 0x003632c0)
     void  UseWeapon();                         // 0x00485fb0 (PS2 0x003632f0)
     int   DropASpike();                        // 0x00486510 (PS2 0x00363ae0)
@@ -79,6 +79,7 @@ struct cWeaponIcespikes : cLegoWeapon {
     // state 4 with more than one spike left: 2..4 spikes fall back to the plain cObject::Render, 5 or more
     // draws the 16-element spike batch at +0x198 (stride 0x84).
     void  Render();
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded)
     int   UpdateObject(float dt);      // 0x00486080 (PS2 UpdateObject__16cWeaponIcespikesFf 0x003634f0)
 
     static int m_PositionsSet;         // 0x005740a0  the first InitialiseObject 0x00485d40 fills the shard table and sets it

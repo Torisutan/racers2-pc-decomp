@@ -448,6 +448,12 @@ void cCamera::InitialiseObject()
         SetCameraActive();
 }
 
+// cCamera::ShutDownObject()  (vtable slot 7, folded at 0x004ba270)
+void cCamera::ShutDownObject()
+{
+    cObject::ShutDownObject();
+}
+
 // cRenderObject's vtable slot 1 is the actual draw. cRenderObject declares no virtuals (adding one
 // would change its layout for every owner), so the dispatch goes through a .cpp-local placeholder view.
 

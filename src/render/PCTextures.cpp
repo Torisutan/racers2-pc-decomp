@@ -810,11 +810,11 @@ unsigned char cPS2Renderer::FindNearestColour(const cBGRA *palette, cBGRA colour
     return nearest;
 }
 
-// FUN_004db900 (cRenderer vtable slot 71) [inferred -- PC-only, no PS2 twin] -- store `value` into the
-// per-stage texture pool at this+0x22cdc (stride 4, indexed by `idx`).
-void cPS2Renderer::SetStageTexPool(int idx, int value)
+// cPS2Renderer::SetupTextureRedirection  (0x004db900, slot 71; PS2 name) -- store `to` into the
+// per-stage texture pool at this+0x22cdc (stride 4, indexed by `from`).
+void cPS2Renderer::SetupTextureRedirection(int from, int to)
 {
-    stageTexPool[idx + 1] = value;
+    stageTexPool[from + 1] = to;
 }
 
 // 0x004db920. The format follows the bitmap depth; cards under 100 MB get at most 16 bits.
@@ -1157,12 +1157,11 @@ int cPS2Renderer::DegradeVideoRAMScheme()
     return 0;
 }
 
-// FUN_004dc4c0 (cRenderer vtable slot 94) [inferred -- PC-only DX8 caps predicate; PS2 twin
-// UseHighResolutionTextures is an empty stub, so this cannot be behaviorally named -- placeholder].
+// cPS2Renderer::UseHighResolutionTextures  (0x004dc4c0, slot 94; PS2 name).
 // Reports whether high-resolution textures may be used: true only when video RAM (field_81c) is at
 // least 0x9600000 (150 MB), a detail/scheme level (field_4d8) is <= 3, a virtual capability query
 // (own vtable slot 97) reports <= 0, and field_814 is at least 0x1000000 (16 M).
-int cPS2Renderer::UsesHighResTextures()
+int cPS2Renderer::UseHighResolutionTextures()
 {
     if (field_81c < 0x9600000)
         return 0;

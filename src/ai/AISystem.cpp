@@ -310,6 +310,12 @@ void cAISupervisor::InitialiseObject()
         m_sections[j] = 0;
 }
 
+// cAISupervisor::UpdateObject(float)  (vtable slot 6, folded at 0x004047a0)
+int cAISupervisor::UpdateObject(float)
+{
+    return 0;
+}
+
 // cAISupervisor::RegisterAISection(cAISection*)  (OG 0x004b60c0, 0x0b bytes) — store the section into the
 // section table (@+0x58) at the index the section carries in its own +0x5c field. PS2 @0x2c3c60.
 void cAISupervisor::RegisterAISection(void *sec)

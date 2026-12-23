@@ -210,7 +210,7 @@ struct cPS2Renderer : cRenderer {
     virtual int SetNoWorldMatrix();   // slot  13  -> PC 0x004de110
     virtual void SetViewMatrix(const Matrix *, const Vector *);   // slot  14  -> PC 0x004de160
     virtual void SetupLights(const Vector *, float, int, cActiveLights &); // slot 15 -> PC 0x004bf150; PAL 0x223560
-    virtual Vector *GetGlobalLightDirection();   // slot 16 -> PC 0x004abef0; PAL 0x002274a0
+    virtual Vector *GetGlobalLightDirection() { return &globalLightDirection; }   // slot 16 -> PC 0x004abef0; PAL 0x002274a0
     virtual cVertexBuffer *CreateVertexBuffer(unsigned, int, int, int); // slot 17 -> PC 0x004e94b0
     virtual void FinaliseRenderGroup(cRenderGroup &); // slot 18 -> PC 0x004e9db0
     virtual void ProcessAndRenderGeometry(cRenderGroup &); // slot 19 -> PC 0x004dd460; PAL 0x2040b0
@@ -232,27 +232,28 @@ struct cPS2Renderer : cRenderer {
     virtual int DoesMapTypeUseAlphaChannel(int);   // slot  27  -> PC 0x004e1f20
     virtual int DoesMapTypeHaveCoordSet(int);   // slot  28  -> PC 0x004e1f50
     virtual int DoesMapTypeModifyVertices(int);   // slot  29  -> PC 0x004e1f80
-    virtual int IsEffectAvailable(int);   // slot  30  -> PC 0x00406cd0
+    virtual int IsEffectAvailable(eMapType type) { return 1; }   // slot  30  -> PC 0x00406cd0
+    virtual int IsStencilBufferPresent() { return field_24570; }   // slot  31  -> PC 0x004ac030
     virtual void CreateRenderSetup(cRenderGroup &); // slot 32 -> PC 0x004e24f0
     virtual void CreateBumpMapDirections(cRenderGroup &); // slot 33 -> PC 0x004de460
-    virtual int SetStencilBuffer(int);   // slot  34  -> PC 0x004dee20
-    virtual int SetStencilWrites(int);   // slot  35  -> PC 0x004dee90
+    virtual void SetStencilBuffer(int mode);   // slot  34  -> PC 0x004dee20
+    virtual void SetStencilWrites(int);   // slot  35  -> PC 0x004dee90
     virtual void SetStencilTestOp(eStencilTestOp);   // slot  36  -> PC 0x004deed0
-    virtual int SetStencilWriteOp(int, int, int);   // slot  37  -> PC 0x004deff0
-    virtual int SetZBuffer(int);   // slot  38  -> PC 0x004dc7f0
-    virtual int SetZBufferBias(int);   // slot  39  -> PC 0x004dc8c0
-    virtual int SetZBufferWriteOnly();   // slot  40  -> PC 0x004dc900
-    virtual int SetSkyBoxClearsZBuffer(int);   // slot  41  -> PC 0x004dc960
+    virtual void SetStencilWriteOp(int which, int mode, int ref);   // slot  37  -> PC 0x004deff0
+    virtual void SetZBuffer(int enable);   // slot  38  -> PC 0x004dc7f0
+    virtual void SetZBufferBias(unsigned int bias);   // slot  39  -> PC 0x004dc8c0
+    virtual void SetZBufferWriteOnly();   // slot  40  -> PC 0x004dc900
+    virtual void SetSkyBoxClearsZBuffer(unsigned int enable);   // slot  41  -> PC 0x004dc960
     virtual int SkyBoxClearsZBuffer();   // slot  42  -> PC 0x004dc990
     virtual unsigned int CreateViewport(cRect);   // slot  44  -> PC 0x004ae360
     virtual void SetViewport(unsigned int viewport, cRect r);   // slot  45  -> PC 0x004ae3d0 (define viewports[viewport].vp)
-    virtual int SetCurrentViewport(int);   // slot  46  -> PC 0x004ae430
+    virtual void SetCurrentViewport(unsigned int viewport);   // slot  46  -> PC 0x004ae430
     virtual void DeleteViewport(unsigned int viewport);   // slot  47  -> PC 0x004ae5a0 (viewports[viewport].header = 0)
-    virtual int SetMaterialColourOverride(int);   // slot  48  -> PC 0x004df190
-    virtual int RemoveMaterialColourOverride();   // slot  49  -> PC 0x004df220
-    virtual int SetTransparency(int);   // slot  50  -> PC 0x004dccc0
-    virtual int SetTransparencyOverride(int);   // slot  51  -> PC 0x004df230
-    virtual int RemoveTransparencyOverride();   // slot  52  -> PC 0x004df250
+    virtual void SetMaterialColourOverride(cRGBA colour);   // slot  48  -> PC 0x004df190
+    virtual void RemoveMaterialColourOverride();   // slot  49  -> PC 0x004df220
+    virtual void SetTransparency(int mode);   // slot  50  -> PC 0x004dccc0
+    virtual void SetTransparencyOverride(int mode);   // slot  51  -> PC 0x004df230
+    virtual void RemoveTransparencyOverride();   // slot  52  -> PC 0x004df250
     virtual int CreateTexture(eBitmapType type, int texture, int width, int height, int mipLevels, int &hasAlpha, int noSystemCopy);   // slot  53  -> PC 0x004d9f20
     virtual int CreateMipMaps(const char *, const char *, struct cTGABitmap &);   // slot  54  -> PC 0x004da5e0
     virtual int CreateNormalMap(const char *, struct cTGABitmap &);   // slot  55  -> PC 0x004db650
@@ -265,19 +266,19 @@ struct cPS2Renderer : cRenderer {
     virtual int RenderTerrain(struct cTerrain2 *terrain);   // slot  62  -> PC 0x004ea690
     virtual int GetTerrainGeometry(struct cTerrain2 &, Vector *, const Vector *, int, struct cRenderGroup &, int);   // slot  63  -> PC 0x004eb9d0
     virtual cPS2PrimitiveBuffer *CreatePrimitiveBuffer(ePrimitiveType, int); // slot 64 -> PC 0x004e9e10
-    virtual int SetFog(int);   // slot  65  -> PC 0x004dc6e0
-    virtual int SetFogColour(int);   // slot  66  -> PC 0x004dc740
-    virtual int SetFogRange(int, int);   // slot  67  -> PC 0x004dc790
-    virtual int GetAdditionalVertexFlags(int);   // slot  68  -> PC 0x004aeb50
-    virtual struct cTexture *GetTexture(int);   // slot  69  -> PC 0x004ac040
+    virtual void SetFog(int enable);   // slot  65  -> PC 0x004dc6e0
+    virtual void SetFogColour(cRGBA colour);   // slot  66  -> PC 0x004dc740
+    virtual void SetFogRange(float start, float end);   // slot  67  -> PC 0x004dc790
+    virtual int GetAdditionalVertexFlags(unsigned int mapTypes);   // slot  68  -> PC 0x004aeb50
+    virtual struct cTexture *GetTexture(int texture) { return &resourcePool[texture]; }   // slot  69  -> PC 0x004ac040
     virtual struct cAVIVideoFile *CreateAVIVideoFile(char *, int);   // slot  70  -> PC 0x004ea460
-    virtual int SetupTextureRedirection(int, int);   // slot  71  -> PC 0x004db900
+    virtual void SetupTextureRedirection(int from, int to);   // slot  71  -> PC 0x004db900
     virtual void SetTextureCoordModifier(cTextureBlend *, eTextureModifier); // slot 72 -> PC 0x004dfd10; PAL 0x227700
     virtual void SetRenderPipeline(eRenderPipeline);   // slot 73, PC 0x004e0560
-    virtual int GetCustomAlpha();   // slot  74  -> PC 0x004ac060
-    virtual int SetCustomAlpha(float);   // slot  75  -> PC 0x004ac070
-    virtual void GetPerformanceStats(sGraphicsPerformance &); // slot 76, PC 0x004ac080
-    virtual int GetMaxTextureSize();   // slot  77  -> PC 0x004ac0a0
+    virtual float GetCustomAlpha() { return field_c7a2c.f; }   // slot  74  -> PC 0x004ac060
+    virtual void SetCustomAlpha(float alpha) { field_c7a2c.f = alpha; }   // slot  75  -> PC 0x004ac070
+    virtual void GetPerformanceStats(sGraphicsPerformance &stats) { performance.Read(stats); } // slot 76, PC 0x004ac080
+    virtual int GetMaxTextureSize() { return __min(__min(pCurObject->caps.MaxTextureWidth, pCurObject->caps.MaxTextureHeight), 0x400); }   // slot  77  -> PC 0x004ac0a0
     virtual void RenderLineList(Vector *, int);   // slot  78  -> PC 0x004e02d0
     virtual void RenderTriangleList(Vector *, int);   // slot  79  -> PC 0x004e03d0
     virtual void RenderPolygon(struct cPolygon &);   // slot  80  -> PC 0x004e0db0
@@ -286,16 +287,23 @@ struct cPS2Renderer : cRenderer {
     virtual void RenderParticleSetup(cParticle &);   // slot  83  -> PC 0x004df6e0
     virtual void RenderShadowVolume(int);   // slot  84  -> PC 0x004dffb0
     virtual void RenderShadow();   // slot  85  -> PC 0x004e00d0
-    virtual int GetShadowBuffer();   // slot  86  -> PC 0x004ac0d0
-    virtual int InitialisePlatformSpecificGeometry(int, int, int, int, int, int);   // slot  87  -> PC 0x004ac0e0
-    virtual int DeletePlatformSpecificGeometry(int);   // slot  88  -> PC 0x00403930
-    virtual int GetPlatformSpecificGeometry(int, int, int);   // slot  89  -> PC 0x004abdd0
+    virtual struct cPS2VertexBuffer *GetShadowBuffer() { return field_c7eec; }   // slot  86  -> PC 0x004ac0d0
+    virtual int InitialisePlatformSpecificGeometry(struct cFile *, struct cModel *, unsigned int, int, int, int) { return 0; }   // slot  87  -> PC 0x004ac0e0
+    virtual void DeletePlatformSpecificGeometry(struct cModel *);   // slot  88  -> PC 0x00403930
+    virtual int GetPlatformSpecificGeometry(void *, int, int);   // slot  89  -> PC 0x004abdd0
     virtual void SetMapTypeTransform(eMapType, Matrix &, Vector &);   // slot  90  -> PC 0x004e18a0
     virtual int GetNumScreenResolutions();   // slot  91  -> PC 0x004ad5a0
     virtual void GetScreenResolution(int, int &, int &, int &, int &);   // slot  92  -> PC 0x004ad5c0
     virtual int SetScreenResolution(int, int, int, int);   // slot  93  -> PC 0x004ad640
+    virtual int UseHighResolutionTextures();   // slot  94  -> PC 0x004dc4c0
+    virtual void SetMirrored(int mirrored) { field_80c = mirrored; }   // slot  95  -> PC 0x004ac0f0
+    virtual void SetLoadingTexture(int texture) { field_810 = texture; }   // slot  96  -> PC 0x004ac100
+    virtual int GetVideoRAMScheme() { return field_7ec; }   // slot  97  -> PC 0x004ac110
     virtual void SetVideoRAMScheme(int);   // slot  98  -> PC 0x004dc510
     virtual int DegradeVideoRAMScheme();   // slot  99  -> PC 0x004dc250
+    virtual int UsesShadowVolumes();   // slot 100  -> PC 0x004aeb70
+    virtual int GetTextureMemory();   // slot 101  -> PC 0x004aec60
+    virtual int UsingHardwareTransformation() { return (~field_7f0 >> 5) & 1; }   // slot 102  -> PC 0x004ac120
 
     // ---- non-virtual PC/DX8 members reached directly on gMDRenderer ----
     // 0x004aec70 -- 1 when the device can multitexture: D3DCAPS8 (@+0x820 -> caps) DevCaps lacks 0x4000
@@ -493,58 +501,20 @@ struct cPS2Renderer : cRenderer {
     void SetTexCoordTransformStages(int mode);
     void ResetTextureStages();
     void FlushRenderStates();
-    void SetFogRange(DWord start, DWord end);
-    void EnableDepthBuffer(int enable);
-    void SetDepthWriteAlways();
     int  IsTextureFormatSupported(DWord fmt);
     int  EnumerateAdapters();                     // 0x004ad2c0 [inferred]
     D3DFORMAT GetDisplayFormat() { return displayMode.Format; }  // [inferred]
     int  FindDisplayMode(int *width, int *height, int *bitDepth, int *refreshRate); // 0x004ada60 [inferred]
     void ApplyMaterial(int material);             // 0x004dd0b0 [inferred]
     void ApplyMaterial(cRenderGroup &group);      // 0x004dcf30 [inferred]
-    int  UsesHighResTextures();                   // slot 94 (hi-res eligibility predicate)
-    void SetFogEnable(int enable);                // slot 65 (D3DRS_FOGENABLE via write-through cache)
-    void SetState34Guarded(int mode);             // slot 34 (D3DRS 0x34, gated by mode==1 && field_24570==1)
-    void ResetTexFilters(int unused);             // slot 35 (own slot 37 x3 for stages 0/1/2)
-    void SetStencilOp(int which, int mode, int ref);  // slot 37 (STENCILFAIL/ZFAIL/PASS op + REF)
-    void SetBlendMode(int mode);                  // slot 50 (SRCBLEND/DESTBLEND presets per mode)
-    void SetStateClamp2f(unsigned int v);         // slot 39 (D3DRS 0x2f, arg clamped to <= 0x10)
-    void AdjustCounterC6268(int enable);          // slot 41 (this+0xc6268 += enable ? 1 : -1)
-    int  CheckC626cCounter();                     // slot 42 (field_c626c==3 && this+0xc6268 != 0)
-    void ClearColorC6274();                       // slot 49 (this+0xc6274 = 0)
-    void SetBlendModeOverride(int mode);          // slot 51 (c6288=1; c628c=mode)
-    void ClearBlendModeOverride();                // slot 52 (this+0xc6288 = 0)
-    void SetStageTexPool(int idx, int value);     // slot 71 (this[idx*4+0x22cdc] = value)
-    void SetFogColor(sFogColor color);            // slot 66 (D3DRS_FOGCOLOR, low-3-byte swap)
-    void SetViewport(int idx);
     void ApplyViewport(D3DVIEWPORT8 *vp);         // 0x004ae480 [inferred] (pixel rect + viewportMatrix)
     // tiny vtable accessors (0x4ac030..0x4ac090 cluster). Field meanings unconfirmed -> local names.
-    int   Get24570();                             // slot 31
-    void *GetResourceSlot(int idx);               // slot 69 (0xa0-stride pool @+0x38d8)
-    float GetC7a2c();                             // slot 74
-    void  SetC7a2c(DWord v);                      // slot 75
-    int   SunIsVisibleAt(float x, float y, int &visible);    // slot 43 (stub -> 0)
-    HRESULT EndScene();                           // slot 4  (pDevice->EndScene forwarder)
-    int  PresentAndInvalidate();                  // slot 9  (Present + invalidate sampler cache)
-    int  Get814Shr20();                           // slot 101 (field_814 >> 0x14)
     void CommitWorldMatrix();                     // slot 13 (copy stored matrix -> device SetTransform)
-    void SetColorC6274(sFogColor color);          // slot 48 (unpack RGBA -> 4 floats @+0xc6278)
-    DWord CheckArgBit3(int arg);                  // slot 68 (arg&8 + helper() -> 0x10 or 0)
-    int  Predicate100();                          // slot 100 (caps-bit + mode + 2 thresholds -> bool)
-    DWord GetObjFlagBit11();                      // slot 58 (bit 11 of pCurObject->field_440)
-    DWord GetAdapterModeCount();                  // slot 91 (pD3D->GetAdapterModeCount forwarder)
     // 0x004ad540 [inferred name, PC-only] D3DFORMAT -> bits per pixel. A non-virtual MEMBER: every PC caller
     // (GetScreenResolution 0x004ad5c0, Initialise 0x004ac130) loads ecx = this before the call; the body
     // never reads it.
     unsigned int GetFormatBitDepth(unsigned int fmt);
     void FUN_004ec2c0(int mode);   // 0x004ec2c0 [inferred] PC-only, no PS2 twin: 1 = Initialise builds a resource, 0 = Shutdown releases it
-    DWord GetClampedObjMin();                     // slot 77 (min of pCurObject dims, capped at 0x400)
-    cPS2VertexBuffer *GetC7eec();                 // slot 86 (getter @+0xc7eec)
-    int   DefaultQuery6Arg(int, int, int, int, int, int);  // slot 87 (stub -> 0, 6 args)
-    DWord Set80c(DWord v);                        // slot 95 (store @+0x80c, returns v)
-    DWord Set810(DWord v);                        // slot 96 (store @+0x810, returns v)
-    int   Get7ec();                               // slot 97 (int getter @+0x7ec)
-    int   GetBit7f0();                            // slot 102 (bit 5 of @+0x7f0, inverted)
 };
 // FUN_004ae310 -- write-through texture-stage-state cache, keyed by (stage<<5)|type. `inline` so the
 // compiler treats it the way the OG's class-body member was treated: repeated calls in

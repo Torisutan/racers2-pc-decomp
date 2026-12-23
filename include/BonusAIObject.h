@@ -15,7 +15,7 @@
 // READ AT THE RIGHT BASE, cBonusAIObject's own vtable is 0x00531fd4 and every other slot is its own:
 //
 //     slot  0  0x00454d40   ~cBonusAIObject [??_G]        slot  6  0x00454eb0  UpdateObject(float)
-//     slot  4  0x00455d60   (cCarAIObject::InitialiseObject — NOT overridden here)
+//     slot  4  0x00455d60   InitialiseObject, folded with cCarAIObject's (PS2 has both)
 //     slot  7  0x004a2fe0   (cObject::ShutDownObject      — NOT overridden here)
 //     slot 20  0x00454d80   ResetObject                   slot 21  0x0041c3f0  GetObjectSize [FOLD]
 //     slot 24  0x00455900   PinkMe
@@ -54,6 +54,7 @@ struct cBonusAIObject : cLegoAIObject {
     virtual ~cBonusAIObject() { --BonusAIRefCount; }    // deleting destructor 0x00454d40 (PS2 0x002d34f0)
 
     virtual int  UpdateObject(float dt);     // slot 6   0x00454eb0 (PS2 0x002d2570)
+    virtual void InitialiseObject();   // slot 4, 0x00455d60 (folded with cCarAIObject)
     virtual void ResetObject();              // slot 20  0x00454d80 (PS2 ResetObject__14cBonusAIObjectFv 0x2d2440)
     virtual void PinkMe();                   // slot 24  0x00455900 (PS2 PinkMe__14cBonusAIObjectFv 0x2d32c0)
     void DecideWhereToGo(float dt);          // 0x00455070 (PS2 DecideWhereToGo__14cBonusAIObjectFf 0x2d27c0)

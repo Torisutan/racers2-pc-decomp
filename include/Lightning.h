@@ -74,6 +74,7 @@ struct cLightning : cObject {
     void Render();                           // 0x004fdb20
     void RenderDirectly(void *context);      // 0x004fdbd0
     void ShutDownObject();                   // 0x004fdc10
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded)
 };
 
 LR2_CHECK(sizeof(sInitLightning) == 0x70);

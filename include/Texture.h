@@ -74,7 +74,7 @@ struct cTexture : cBaseTexture {
     int Initialise(const char *name) { return 1; }      // PAL 0x00210b20
     int Load();                                       // PC 0x004bfd70
     void Update() {}                                  // PAL 0x00210b30
-    int UsesDefaultSkyBox();                          // PC 0x004abe80
+    virtual int UsesDefaultSkyBox() { return m_defaultSkyBox; }            // PC 0x004abe80
     void SetTextureInUse(char inUse) { m_texInUse = inUse; }               // [inferred]
     void SetMipLevels(int levels) { m_mipLevels = levels; }                // [inferred]
     void SetDefaultSkyBox(char isDefault) { m_defaultSkyBox = isDefault; } // [inferred]

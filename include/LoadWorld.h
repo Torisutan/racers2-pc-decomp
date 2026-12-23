@@ -123,7 +123,7 @@ struct cLegoWorld : cWorld {
     void InitialiseGameObjects(float from, float to);   // 0x0049b340 (PS2 InitialiseGameObjects__10cLegoWorldFff)
     void RemoveLayerMask(const String24 &name);         // 0x0049b2e0  pop top layer, delete its objects
     void InitialiseObject();                            // 0x0049ae80 (PS2 0x0026a450) vtable slot 4
-    int  ReInitialisable();                             // slot 5 (PS2 0x0026b280)
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded; PS2 0x0026b280)
     void ShutDownObject();                              // 0x0049b120  teardown (vtable slot 7)
     void ShutdownGameObjects();                         // 0x0049b4d0  per-layer: shut down each object on the layer
 

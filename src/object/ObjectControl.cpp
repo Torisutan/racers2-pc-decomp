@@ -390,18 +390,14 @@ void cObjectList::ReInitialiseAllObjects()
             cObject *obj = cObjectList::MainpObjectList[i];
             if (obj->ReInitialisable() != 0) {
                 int ok = 1;
-                if ((obj->m_objControl & 1) != 0)
+                if (obj->m_control.active)
                     ok = 0;
-                if ((obj->m_objControl & 0x800000) == 0)
+                if (!(obj->m_objControl & 0x800000))
                     ok = 0;
-                if ((obj->m_objControl & 0x400000) == 0 && ok != 0) {
-                    // The OG reloads the flags word here (a redundant read the compiler kept across the
-                    // `&& ok` branch); a volatile read reproduces that reload exactly (MSVC otherwise CSEs
-                    // it with the condition read -- invariant across all 5 backends). Behaviour is identical.
-                    unsigned int g = *(volatile unsigned int *)&obj->m_objControl;
-                    if ((g & 1) != 1)
-                        obj->m_objControl = (int)((g & 0xfffffffe) ^ 1);
-                }
+                if (obj->m_control.flag22)
+                    ok = 0;
+                if (ok)
+                    obj->m_control.SetActive(1);
             }
             i++;
         } while (i < (int)cObjectList::NumOfWorldObjects);

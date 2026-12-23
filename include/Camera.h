@@ -102,6 +102,7 @@ struct cCamera : cObject, cMobilePhysics {
     int  PointAtThereFromHere(const struct Vector &from, const struct Vector &at,
                               const struct Vector &up);
     void  InitialiseObject();                  // 0x004ba1c0  (cObject vtable slot 4)
+    virtual void ShutDownObject();      // slot 7, 0x004ba270 (folded)
     void  Use();                               // 0x004ba280  make current + push transform to the renderer
     float GetZOrder(const Vector *v);          // 0x004ba370  painter's-order depth key
     void  SetFov(float fov) { m_fov = fov; }   // [inferred]

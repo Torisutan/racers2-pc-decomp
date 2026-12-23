@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **86.7 %** of game code bytes `##########################....`  
+Byte-identical: **87.1 %** of game code bytes `##########################....`  
 Byte-identical: **97.6 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,306 (97.6 %) | 872,487 (86.7 %) |
-| Reimplemented, accepted near-match | 34 | 34,885 |
-| Written, not yet byte-identical | 58 | 68,780 |
+| Byte-identical with the original | 6,308 (97.6 %) | 876,402 (87.1 %) |
+| Reimplemented, accepted near-match | 33 | 33,422 |
+| Written, not yet byte-identical | 57 | 66,328 |
 | Not yet written | 63 | 30,545 |
 | **Game code total** | **6,461** | **1,006,697** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -54,7 +54,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/award/AwardDisplay.cpp` | 14/14 | 100.0 % |
 | `src/award/GoldenBrick.cpp` | 30/30 | 100.0 % |
 | `src/battle/BattleControl.cpp` | 24/24 | 100.0 % |
-| `src/bodyparts/MinifigBodyparts.cpp` | 27/27 | 100.0 % |
+| `src/bodyparts/MinifigBodyparts.cpp` | 26/26 | 100.0 % |
 | `src/bonusgame/AdventurersBonusGame.cpp` | 14/14 | 100.0 % |
 | `src/bonusgame/ArcticBonusGame.cpp` | 17/17 | 100.0 % |
 | `src/bonusgame/BonusGamePickups.cpp` | 30/30 | 100.0 % |
@@ -82,7 +82,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/car/Car.cpp` | 16/16 | 100.0 % |
 | `src/car/CarBuilderMenu.cpp` | 4/4 | 100.0 % |
 | `src/car/CarBuilderOverlays.cpp` | 4/4 | 100.0 % |
-| `src/car/LegoCar.cpp` | 88/89 | 96.1 % |
+| `src/car/LegoCar.cpp` | 86/87 | 96.1 % |
 | `src/car/LegoCarBricks.cpp` | 40/46 | 47.2 % |
 | `src/car/LegoWheel.cpp` | 30/31 | 57.4 % |
 | `src/car/Wheel.cpp` | 20/20 | 100.0 % |
@@ -156,7 +156,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/foyer/Foyer.cpp` | 43/43 | 100.0 % |
 | `src/foyer/FoyerCtor.cpp` | 7/7 | 100.0 % |
 | `src/foyer/Hotspots.cpp` | 8/8 | 100.0 % |
-| `src/gamecontrol/GameControl.cpp` | 64/64 | 100.0 % |
+| `src/gamecontrol/GameControl.cpp` | 66/66 | 100.0 % |
 | `src/gamedata/CarLockData.cpp` | 40/40 | 100.0 % |
 | `src/gamedata/GameData.cpp` | 5/5 | 100.0 % |
 | `src/genmobile/GenMobile.cpp` | 21/21 | 100.0 % |
@@ -170,7 +170,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/leaguetracks/LeagueTracks.cpp` | 14/14 | 100.0 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 33/33 | 100.0 % |
 | `src/legocheats/LegoCheats.cpp` | 13/13 | 100.0 % |
-| `src/legomechracer/LegoMechRacer.cpp` | 40/40 | 100.0 % |
+| `src/legomechracer/LegoMechRacer.cpp` | 42/42 | 100.0 % |
 | `src/legomessages/LegoObjectMessages.cpp` | 28/28 | 100.0 % |
 | `src/legonormalracer/LegoNormalRacer.cpp` | 34/34 | 100.0 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
@@ -219,7 +219,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/object/ObjectRendering.cpp` | 11/11 | 100.0 % |
 | `src/object/TimeController.cpp` | 2/2 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 57/58 | 83.4 % |
-| `src/overlaytextures/OverlayTextures.cpp` | 34/36 | 62.3 % |
+| `src/overlaytextures/OverlayTextures.cpp` | 35/36 | 80.7 % |
 | `src/parser/AsciiParser.cpp` | 8/8 | 100.0 % |
 | `src/parser/ScriptKeyValuePairs.cpp` | 13/13 | 100.0 % |
 | `src/parser/ScriptParsing.cpp` | 35/35 | 100.0 % |
@@ -243,7 +243,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/race/RaceControl.cpp` | 35/35 | 100.0 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 51/52 | 93.0 % |
-| `src/racer/LegoRacer.cpp` | 50/52 | 63.6 % |
+| `src/racer/LegoRacer.cpp` | 51/52 | 76.8 % |
 | `src/rain/Rain.cpp` | 17/20 | 71.8 % |
 | `src/random/Random.cpp` | 6/6 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 8/8 | 100.0 % |
@@ -252,7 +252,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/render/OverlayRenderer.cpp` | 3/3 | 100.0 % |
 | `src/render/PCTextures.cpp` | 34/35 | 95.6 % |
 | `src/render/Renderer.cpp` | 27/28 | 78.3 % |
-| `src/render/Rendering.cpp` | 154/159 | 87.6 % |
+| `src/render/Rendering.cpp` | 155/160 | 87.6 % |
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
 | `src/render/VertexBuffers.cpp` | 34/34 | 100.0 % |
 | `src/renderobject/RenderObject.cpp` | 17/17 | 100.0 % |
@@ -303,7 +303,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/terrainocclusion/TerrainOclusion.cpp` | 27/31 | 69.2 % |
 | `src/text/WideString.cpp` | 4/4 | 100.0 % |
 | `src/textbox/TextBox.cpp` | 49/49 | 100.0 % |
-| `src/textures/Textures.cpp` | 39/40 | 94.5 % |
+| `src/textures/Textures.cpp` | 38/39 | 94.5 % |
 | `src/tgareader/TGAReader.cpp` | 7/8 | 40.7 % |
 | `src/thruster/ThrusterMobile.cpp` | 12/12 | 100.0 % |
 | `src/timerbars/TimerBars.cpp` | 5/5 | 100.0 % |
@@ -311,7 +311,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/timing/Timing.cpp` | 14/14 | 100.0 % |
 | `src/trigger/ScriptTrigger.cpp` | 21/21 | 100.0 % |
 | `src/trigger/ScriptTriggerManager.cpp` | 16/16 | 100.0 % |
-| `src/uniqueblocks/UniqueBlocks.cpp` | 17/17 | 100.0 % |
+| `src/uniqueblocks/UniqueBlocks.cpp` | 16/16 | 100.0 % |
 | `src/uniqueblocks/UniqueModifier.cpp` | 14/15 | 82.1 % |
 | `src/unknown/tu_004e2850.cpp` | 46/49 | 72.4 % |
 | `src/video/MovieTextureRenderer.cpp` | 10/10 | 100.0 % |

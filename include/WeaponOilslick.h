@@ -69,6 +69,9 @@ struct cWeaponOilslick : cLegoWeapon {
     // until 38l.** An ICF FOLD shared with cWeaponIcespikes::ShutDownObject -- both classes' vtables point
     // slot 7 here and LR2.MAP attests both symbols, so this row has TWO correct owners.
     void ShutDownObject();          // 0x00485f90
+    virtual float GetTotalWeaponEffectTime() { return 1.0f; }   // slot 21, 0x00485d30 (folded)
+    virtual void ActivateWeapon(cLegoRacer *racer);   // slot 22, 0x00488b00
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded)
     void Render();                  // 0x00488d60 -- enqueue the slick decal when it is in the live state
 };
 LR2_CHECK(sizeof(cWeaponOilslick) == 0x220);

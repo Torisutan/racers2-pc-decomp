@@ -49,6 +49,8 @@ struct cWeaponNemesis : cLegoWeapon {
     int   UpdateObject(float dt);       // 0x004878b0
     void  Render();                     // 0x004882e0
     void  ShutDownObject();            // 0x00487690 (slot 7) base + stop 4 sounds + unload 6+16 textures
+    virtual void ActivateWeapon(cLegoRacer *racer);   // slot 22, 0x0048e020 (folded)
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded)
     // 0x00487860 (PS2 DeactivateWeapon__14cWeaponNemesisFv 0x002df360). RE-ATTRIBUTED 2026-08-13 (tick 13x):
     // this address was filed as `src/unknown/tu_00487860.cpp` under an invented `cUnk487860::Activate`, on
     // the premise that it was an anonymous data-table callback. It is a plain cWeaponNemesis method --

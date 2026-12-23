@@ -146,6 +146,7 @@ struct cTextBox : cObject {
                 int maxLines, int character);
     void  InitialiseObject();                         // 0x00437a30  base init + set the default char time @+0x18dc
     void  ShutDownObject();                           // 0x00437a50  free the text strings + overlays, then base shutdown
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded)
 };
 
 LR2_CHECK(sizeof(cTextBox) == 0x18e0);

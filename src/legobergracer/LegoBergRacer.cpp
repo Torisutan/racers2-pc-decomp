@@ -84,6 +84,11 @@ int cBergSkeleton::SpecialCameraControl(cCamera *cam, int &mode)
     return 1;
 }
 
+// cBergSkeleton::ProcessMessage(String24&,void*)  (vtable slot 15, folded at 0x00489970)
+void cBergSkeleton::ProcessMessage(String24 &, void *)
+{
+}
+
 struct cBergControlData { int m_buttons; };
 struct cBergRacerCtrl   { cBergControlData *GetControlData(int edge); };   // 0x0044a4f0
 

@@ -95,10 +95,18 @@ struct cPS2PrimitiveBuffer : cPrimitiveBuffer {
     }
     virtual int Open(int first, int count, int write);
     virtual void Close(int write, int finalise);
-    virtual void SetModifiable(int);
+    // 0x004ab9c0; PS2 0x227420 stores this one-bit flag.
+    virtual void SetModifiable(int value)
+    {
+        m_modifiable = value;
+    }
     virtual void SetDirectAccess(int);
     // Optimise remains pure in the PC table, matching the original vtable.
-    virtual void *GetHardwareBuffer();
+    // 0x004ab850; PS2 0x227400 returns null for the platform stub.
+    virtual void *GetHardwareBuffer()
+    {
+        return m_d3dBuffer;
+    }
 
     // 0x004abe30, called per element by the renderer's constructor. The base part (m_ownsData = 0) is cPrimitiveBuffer's
     // constructor; its vtable store is dead and dropped.

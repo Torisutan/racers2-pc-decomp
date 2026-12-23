@@ -41,6 +41,7 @@ struct cWeaponPickup : cGeneralStatic {
 
     cWeaponPickup(sInitWeaponPickup *init); // 0x00489220 (PS2 __ct__13cWeaponPickupFP17sInitWeaponPickup)
     void  ShutDownObject();          // 0x004895b0 (PS2 ShutDownObject__13cWeaponPickup... slot 7)
+    virtual void ProcessMessage(String24 &msg, void *data);   // slot 15, 0x00489970 (folded)
     void  InitialiseObject();        // 0x004892a0 (PS2 0x2e0800; vtable slot 4)
     // The tail helper both arms of InitialiseObject's trailing if/else call, with 0 or 2.
     // t564: ORACLE-ATTESTED. LR2.MAP has cWeaponPickup::SetStatus(int) at PS2 0x002e0d50, size 0x2e4,

@@ -183,6 +183,14 @@ struct cObject {
                     flag25 = value;
             }
 
+            // [inferred] name: the same setter for bit 0. cObjectList::ReInitialiseAllObjects 0x004a35f0 reads the word once for
+            // its own tests and again here, as an inlined member call does.
+            void SetActive(int value)
+            {
+                if (active != (unsigned int)value)
+                    active = value;
+            }
+
             // [inferred] name: the same setter for bit 1, inlined after the two above in DeactivateWeapon.
             void SetFlag1(int value)
             {

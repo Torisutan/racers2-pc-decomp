@@ -92,7 +92,7 @@ RND_AT(tssShadow, 0xc7624);   RND_AT(field_c7a2c, 0xc7a2c); RND_AT(field_c7eec, 
 
 // FUN_004adfe0 -- write-through render-state cache: skip the device call when the shadow already
 // holds `value`. D3DRS enum indexes rsShadow directly. `inline` so callers (SetFogRange /
-// EnableDepthBuffer) reproduce the OG's inlined store-then-load schedule. In the OG this method is
+// SetZBuffer) reproduce the OG's inlined store-then-load schedule. In the OG this method is
 // ALSO emitted standalone (FUN_004adfe0) because non-inlined callers exist in other TUs; those are
 // out of scope here, so g_keepSetRenderState below takes its address to force the same standalone
 // emission and keep the FUN_004adfe0 golden regressible.
@@ -478,18 +478,18 @@ int cPS2Renderer::EnumerateAdapters()
     return 1;
 }
 
-// FUN_004dc790 [inferred -- PC-only DX8 render-state cache, no PS2 twin] -- set the fog range
+// cPS2Renderer::SetFogRange  (0x004dc790; PS2 name) -- set the fog range
 // (D3DRS_FOGSTART=36 / D3DRS_FOGEND=37, DWord-encoded floats) through the write-through cache.
-void cPS2Renderer::SetFogRange(DWord start, DWord end)
+void cPS2Renderer::SetFogRange(float start, float end)
 {
-    SetRenderState(D3DRS_FOGSTART, start);
-    SetRenderState(D3DRS_FOGEND, end);
+    SetRenderState(D3DRS_FOGSTART, *(DWord *)&start);
+    SetRenderState(D3DRS_FOGEND, *(DWord *)&end);
 }
 
-// FUN_004dc7f0 [inferred -- PC-only DX8 render-state cache, no PS2 twin] -- enable/disable the depth
+// cPS2Renderer::SetZBuffer  (0x004dc7f0; PS2 name) -- enable/disable the depth
 // buffer through the write-through cache: enable -> ZENABLE=1, ZWRITEENABLE=1, ZFUNC=D3DCMP_LESSEQUAL(4);
 // disable -> ZENABLE=0, ZWRITEENABLE=0.
-void cPS2Renderer::EnableDepthBuffer(int enable)
+void cPS2Renderer::SetZBuffer(int enable)
 {
     if (enable == 1) {
         SetRenderState(D3DRS_ZENABLE, 1);
@@ -501,9 +501,9 @@ void cPS2Renderer::EnableDepthBuffer(int enable)
     }
 }
 
-// FUN_004dc900 [inferred -- PC-only DX8 render-state cache, no PS2 twin] -- force the depth mode used
+// cPS2Renderer::SetZBufferWriteOnly  (0x004dc900; PS2 name) -- force the depth mode used
 // for depth-writing overlays: D3DRS_ZWRITEENABLE=1 and D3DRS_ZFUNC=D3DCMP_ALWAYS(8), through the cache.
-void cPS2Renderer::SetDepthWriteAlways()
+void cPS2Renderer::SetZBufferWriteOnly()
 {
     SetRenderState(D3DRS_ZWRITEENABLE, 1);
     SetRenderState(D3DRS_ZFUNC, 8);          // D3DCMP_ALWAYS
@@ -672,9 +672,9 @@ void cPS2Renderer::DeleteViewport(unsigned int viewport)
     viewports[viewport].header = 0;
 }
 
-// FUN_004dc6e0 (cRenderer vtable slot 65) [inferred -- PC-only DX8 render-state cache, no PS2 twin] --
+// cPS2Renderer::SetFog  (0x004dc6e0, slot 65; PS2 name) --
 // enable/disable fog (D3DRS_FOGENABLE=28) through the write-through render-state cache.
-void cPS2Renderer::SetFogEnable(int enable)
+void cPS2Renderer::SetFog(int enable)
 {
     if (enable == 1)
         SetRenderState(D3DRS_FOGENABLE, 1);
@@ -682,13 +682,13 @@ void cPS2Renderer::SetFogEnable(int enable)
         SetRenderState(D3DRS_FOGENABLE, 0);
 }
 
-// FUN_004dccc0 (cRenderer vtable slot 50) [inferred -- PC-only DX8 render-state cache, no PS2 twin] --
+// cPS2Renderer::SetTransparency  (0x004dccc0, slot 50; PS2 name) --
 // program the alpha-blend SRCBLEND(0x13)/DESTBLEND(0x14) factors for a blend `mode` (with an override
 // from field_c6288/c628c). mode 0 = opaque (alpha-blend off, alpha-test on, zwrite on); non-zero modes
 // are translucency presets sharing the "alpha-blend on, alpha-test off, zwrite off" tail. Every write
 // goes through the write-through SetRenderState cache; MSVC's /Ob2 budget inlines the leading ones and
 // emits the tail (and case 5) as real calls -- the same inline-split behaviour as FlushRenderStates.
-void cPS2Renderer::SetBlendMode(int mode)
+void cPS2Renderer::SetTransparency(int mode)
 {
     if (blendOverrideOn == 1)
         mode = blendOverrideMode;
@@ -733,12 +733,12 @@ void cPS2Renderer::SetBlendMode(int mode)
     SetRenderState(0xe, 0);
 }
 
-// FUN_004deff0 (cRenderer vtable slot 37) [inferred -- PC-only DX8, no PS2 twin] -- set a stencil
+// cPS2Renderer::SetStencilWriteOp  (0x004deff0, slot 37; PS2 name) -- set a stencil
 // operation through the render-state shadow cache (direct device SetRenderState, device slot 50/+0xc8).
 // `which` selects the state: 0->STENCILFAIL(0x35), 1->STENCILZFAIL(0x36), 2->STENCILPASS(0x37). `mode`
 // selects the D3DSTENCILOP value (0->KEEP(1), 1->ZERO(2), 2->REPLACE(3) [+ STENCILREF(0x39)=ref],
 // 3->INCRSAT(4), 4->DECRSAT(5), 5->INVERT(6), 6->INCR(7), 7->DECR(8)). Gated on field_24570==1.
-void cPS2Renderer::SetStencilOp(int which, int mode, int ref)
+void cPS2Renderer::SetStencilWriteOp(int which, int mode, int ref)
 {
     if (field_24570 != 1)
         return;
@@ -787,7 +787,7 @@ void cPS2Renderer::SetStencilOp(int which, int mode, int ref)
 
 // cPS2Renderer::SetStencilTestOp(eStencilTestOp)  (0x004deed0, slot 36; PS2 0x2275b0 is a void stub) --
 // set D3DRS_STENCILFUNC (0x38) to D3DCMP_(op + 1) through the render-state shadow cache, gated on
-// field_24570 == 1. Same case shape as SetStencilOp below.
+// field_24570 == 1. Same case shape as SetStencilWriteOp below.
 void cPS2Renderer::SetStencilTestOp(eStencilTestOp op)
 {
     int v;
@@ -846,9 +846,9 @@ void cPS2Renderer::SetStencilTestOp(eStencilTestOp op)
     pDevice->SetRenderState((D3DRENDERSTATETYPE)0x38, v);
 }
 
-// FUN_004dee90 (cRenderer vtable slot 35) [inferred -- PC-only DX8, no PS2 twin] -- when field_24570==1,
+// cPS2Renderer::SetStencilWrites  (0x004dee90, slot 35; PS2 name) -- when field_24570==1,
 // reset the per-stage texture-filter state (own vtable slot 37) for stages 0, 1 and 2. Ignores its arg.
-void cPS2Renderer::ResetTexFilters(int)
+void cPS2Renderer::SetStencilWrites(int)
 {
     if (field_24570 == 1) {
         SetStencilWriteOp(0, 0, 0);
@@ -857,10 +857,10 @@ void cPS2Renderer::ResetTexFilters(int)
     }
 }
 
-// FUN_004dee20 (cRenderer vtable slot 34) [inferred -- PC-only DX8 render-state cache, no PS2 twin] --
+// cPS2Renderer::SetStencilBuffer  (0x004dee20, slot 34; PS2 name) --
 // set D3DRS 0x34 (rsShadow[0x34]=0xc741c) through the write-through cache: 1 when mode==1 AND the
 // field at this+0x24570 is 1, else 0.
-void cPS2Renderer::SetState34Guarded(int mode)
+void cPS2Renderer::SetStencilBuffer(int mode)
 {
     if (mode == 1 && field_24570 == 1)
         SetRenderState(0x34, 1);
@@ -868,40 +868,40 @@ void cPS2Renderer::SetState34Guarded(int mode)
         SetRenderState(0x34, 0);
 }
 
-// FUN_004df220 (cRenderer vtable slot 49) [inferred -- PC-only, no PS2 twin] -- clear the color-override
-// enable flag at this+0xc6274 (inverse of SetColorC6274).
-void cPS2Renderer::ClearColorC6274()
+// cPS2Renderer::RemoveMaterialColourOverride  (0x004df220, slot 49; PS2 name) -- clear the color-override
+// enable flag at this+0xc6274 (inverse of SetMaterialColourOverride).
+void cPS2Renderer::RemoveMaterialColourOverride()
 {
     colorOverrideOn = 0;
 }
 
-// FUN_004df230 (cRenderer vtable slot 51) [inferred -- PC-only, no PS2 twin] -- enable the blend-mode
-// override (this+0xc6288 = 1) and store the forced mode (this+0xc628c). SetBlendMode consults these.
-void cPS2Renderer::SetBlendModeOverride(int mode)
+// cPS2Renderer::SetTransparencyOverride  (0x004df230, slot 51; PS2 name) -- enable the blend-mode
+// override (this+0xc6288 = 1) and store the forced mode (this+0xc628c). SetTransparency consults these.
+void cPS2Renderer::SetTransparencyOverride(int mode)
 {
     blendOverrideOn = 1;
     blendOverrideMode = mode;
 }
 
-// FUN_004df250 (cRenderer vtable slot 52) [inferred -- PC-only, no PS2 twin] -- clear the blend-mode
+// cPS2Renderer::RemoveTransparencyOverride  (0x004df250, slot 52; PS2 name) -- clear the blend-mode
 // override flag at this+0xc6288.
-void cPS2Renderer::ClearBlendModeOverride()
+void cPS2Renderer::RemoveTransparencyOverride()
 {
     blendOverrideOn = 0;
 }
 
-// FUN_004dc8c0 (cRenderer vtable slot 39) [inferred -- PC-only DX8 render-state cache, no PS2 twin] --
+// cPS2Renderer::SetZBufferBias  (0x004dc8c0, slot 39; PS2 name) --
 // set D3DRS 0x2f (rsShadow[0x2f]=0xc7408) through the write-through cache, clamping the value to 0x10.
-void cPS2Renderer::SetStateClamp2f(unsigned int v)
+void cPS2Renderer::SetZBufferBias(unsigned int bias)
 {
-    if (v > 0x10)
-        v = 0x10;
-    SetRenderState(0x2f, v);
+    if (bias > 0x10)
+        bias = 0x10;
+    SetRenderState(0x2f, bias);
 }
 
-// FUN_004dc960 (cRenderer vtable slot 41) [inferred -- PC-only, no PS2 twin] -- increment the counter at
+// cPS2Renderer::SetSkyBoxClearsZBuffer  (0x004dc960, slot 41; PS2 name) -- increment the counter at
 // this+0xc6268 when `enable` is non-zero, decrement it otherwise.
-void cPS2Renderer::AdjustCounterC6268(int enable)
+void cPS2Renderer::SetSkyBoxClearsZBuffer(unsigned int enable)
 {
     if (enable)
         counterC6268++;
@@ -909,30 +909,30 @@ void cPS2Renderer::AdjustCounterC6268(int enable)
         counterC6268--;
 }
 
-// FUN_004dc990 (cRenderer vtable slot 42) [inferred -- PC-only, no PS2 twin] -- true only when
+// cPS2Renderer::SkyBoxClearsZBuffer  (0x004dc990, slot 42; PS2 name) -- true only when
 // field_c626c == 3 and the counter at this+0xc6268 is non-zero.
-int cPS2Renderer::CheckC626cCounter()
+int cPS2Renderer::SkyBoxClearsZBuffer()
 {
     if (field_c626c != 3)
         return 0;
     return 0 < (unsigned int)counterC6268;
 }
 
-// FUN_004dc740 (cRenderer vtable slot 66) [inferred -- PC-only DX8 render-state cache, no PS2 twin] --
+// cPS2Renderer::SetFogColour  (0x004dc740, slot 66; PS2 name) --
 // set the fog color (D3DRS_FOGCOLOR=34) through the write-through cache, swapping the low three bytes
 // of `color` (b0<<16 | b1<<8 | b2) -- an RGB<->BGR reorder into D3DCOLOR order.
-void cPS2Renderer::SetFogColor(sFogColor color)
+void cPS2Renderer::SetFogColour(cRGBA colour)
 {
-    SetRenderState(D3DRS_FOGCOLOR, (((color.b0 << 8) | color.b1) << 8) | color.b2);
+    SetRenderState(D3DRS_FOGCOLOR, (((colour.r << 8) | colour.g) << 8) | colour.b);
 }
 
-// FUN_004ae430 (cRenderer vtable slot 46) -- select viewport `idx`: hand the device the cached
+// cPS2Renderer::SetCurrentViewport  (0x004ae430, slot 46; PS2 name) -- select viewport `viewport`: hand the device the cached
 // D3DVIEWPORT8, remember the index, and run the follow-up recompute helper.
-void cPS2Renderer::SetViewport(int idx)
+void cPS2Renderer::SetCurrentViewport(unsigned int viewport)
 {
-    sViewportRec *rec = &viewports[idx];
+    sViewportRec *rec = &viewports[viewport];
     g_hr = pDevice->SetViewport(&rec->vp);
-    curViewportIdx = idx;
+    curViewportIdx = viewport;
     ApplyViewport(&rec->vp);
 }
 
@@ -975,36 +975,6 @@ unsigned int cPS2Renderer::GetFormatBitDepth(unsigned int fmt)
 }
 
 // --- tiny cRenderer vtable accessors (0x4ac030 cluster) ---
-
-// FUN_004ac030 (slot 31)
-int cPS2Renderer::Get24570()
-{
-    return field_24570;
-}
-
-// FUN_004ac040 (slot 69) -- pointer to the idx-th 0xa0-stride render-resource record @+0x38d8.
-void *cPS2Renderer::GetResourceSlot(int idx)
-{
-    return &resourcePool[idx];
-}
-
-// FUN_004ac060 (slot 74)
-float cPS2Renderer::GetC7a2c()
-{
-    return field_c7a2c.f;   // the DWord slot 75 stores, read back as a float
-}
-
-// FUN_004ac070 (slot 75)
-void cPS2Renderer::SetC7a2c(DWord v)
-{
-    field_c7a2c.i = (int)v;
-}
-
-// FUN_004ac080 (slot 76) -- forward to the sub-object embedded at this+0x245e8.
-void cPS2Renderer::GetPerformanceStats(sGraphicsPerformance &stats)
-{
-    performance.Read(stats);
-}
 
 // cPS2Renderer::ProcessPoint(const Vector&,Vector&)  (0x004dd9f0, slot 21; PS2 0x00311d90). Projects `in`
 // to pixels and reports whether it lands on screen. The CalculateMatrices call is the header inline,
@@ -1205,18 +1175,6 @@ void cPCPerformanceCounters::Read(sGraphicsPerformance &stats)
     stats = g_graphicsPerformance;
 }
 
-// cPS2Renderer::GetGlobalLightDirection() (slot 16) -- return the renderer's three-float direction.
-Vector *cPS2Renderer::GetGlobalLightDirection()
-{
-    return &globalLightDirection;
-}
-
-// FUN_004abdd0 (slot 43) -- default virtual, always 0 (3 args cleaned).
-int cPS2Renderer::SunIsVisibleAt(float, float, int &)
-{
-    return 0;
-}
-
 // FUN_004de110 (cRenderer vtable slot 13) [inferred -- PC-only DX8, no PS2 twin] -- copy the stored
 // 4x4 world matrix (this+0x73c) into the active matrix slot (this+0x57c) and push it to the device
 // (IDirect3DDevice8::SetTransform, D3DTS_WORLD, device slot 37 / +0x94), then clear this+0x788.
@@ -1306,19 +1264,19 @@ void cPS2Renderer::SetWorldMatrix(const Matrix *rotation, const Vector *position
 }
 
 // A free helper (FUN_004e6380, a __cdecl thunk to FUN_004e1c80(0x18)); its identity is unconfirmed, so
-// the call is modeled as an extern for CheckArgBit3 (the matcher masks the call reloc).
+// the call is modeled as an extern for GetAdditionalVertexFlags (the matcher masks the call reloc).
 
 
 
-// FUN_004df190 (cRenderer vtable slot 48) [inferred -- PC-only, no PS2 twin] -- unpack a packed RGBA
+// cPS2Renderer::SetMaterialColourOverride  (0x004df190, slot 48; PS2 name) -- unpack a packed RGBA
 // color into four floats at this+0xc6278.. (each byte / 255) and set the enable flag at this+0xc6274.
-void cPS2Renderer::SetColorC6274(sFogColor color)
+void cPS2Renderer::SetMaterialColourOverride(cRGBA colour)
 {
     colorOverrideOn = 1;
-    colorOverride.r = color.b0 * (1.0f / 255.0f);
-    colorOverride.g = color.b1 * (1.0f / 255.0f);
-    colorOverride.b = color.b2 * (1.0f / 255.0f);
-    colorOverride.a = color.b3 * (1.0f / 255.0f);
+    colorOverride.r = colour.r * (1.0f / 255.0f);
+    colorOverride.g = colour.g * (1.0f / 255.0f);
+    colorOverride.b = colour.b * (1.0f / 255.0f);
+    colorOverride.a = colour.a * (1.0f / 255.0f);
 }
 
 // MaskToCount(mask)  (OG 0x004ae9d0, 0x46; [inferred])
@@ -1544,20 +1502,20 @@ int cPS2Renderer::ChooseDepthFormat()
     return 0;
 }
 
-// FUN_004aeb50 (cRenderer vtable slot 68) [inferred -- PC-only, no PS2 twin] -- returns 0x10 only when
+// cPS2Renderer::GetAdditionalVertexFlags  (0x004aeb50, slot 68; PS2 name) -- returns 0x10 only when
 // bit 3 of the argument is set AND the helper reports 1; otherwise 0. Does not use `this`.
-DWord cPS2Renderer::CheckArgBit3(int arg)
+int cPS2Renderer::GetAdditionalVertexFlags(unsigned int mapTypes)
 {
     DWord result = 0;
-    if ((arg & 8) && IsDotProduct3Available() == 1)
+    if ((mapTypes & 8) && IsDotProduct3Available() == 1)
         result = 0x10;
     return result;
 }
 
-// FUN_004aeb70 (cRenderer vtable slot 100) [inferred -- PC-only, no PS2 twin] -- eligibility predicate:
-// true only when the slot-102 caps bit (GetBit7f0) is set, the slot-31 mode (Get24570) == 1, and both
+// cPS2Renderer::UsesShadowVolumes  (0x004aeb70, slot 100; PS2 name) -- eligibility predicate:
+// true only when the slot-102 caps bit (UsingHardwareTransformation) is set, the slot-31 mode (IsStencilBufferPresent) == 1, and both
 // thresholds m_detailLevel > 9 and field_4d4 > 8. Both queries are issued through this object's own vtable.
-int cPS2Renderer::Predicate100()
+int cPS2Renderer::UsesShadowVolumes()
 {
     if (UsingHardwareTransformation() &&
         IsStencilBufferPresent() == 1 &&
@@ -1575,9 +1533,9 @@ void cPS2Renderer::SetMapTypeTransform(eMapType idx, Matrix &mat, Vector &trans)
     xformDirty = 1;
 }
 
-// FUN_004dfb20 (cRenderer vtable slot 9) [inferred -- PC-only DX8, no PS2 twin] -- present the back
+// cPS2Renderer::DisplayBackSurface  (0x004dfb20, slot 9; PS2 name) -- present the back
 // buffer (IDirect3DDevice8::Present, device slot 15 / +0x3c) and invalidate all 8 sampler-dirty markers.
-int cPS2Renderer::PresentAndInvalidate()
+int cPS2Renderer::DisplayBackSurface()
 {
     int i;
 
@@ -1587,84 +1545,31 @@ int cPS2Renderer::PresentAndInvalidate()
     return 1;
 }
 
-// FUN_004aec60 (cRenderer vtable slot 101) [inferred -- PC-only, no PS2 twin] -- field_814 >> 20 (signed).
-int cPS2Renderer::Get814Shr20()
+// cPS2Renderer::GetTextureMemory  (0x004aec60, slot 101; PS2 name) -- field_814 >> 20 (signed).
+int cPS2Renderer::GetTextureMemory()
 {
     return field_814 >> 0x14;
 }
 
-// FUN_004dd230 (cRenderer vtable slot 4) [inferred -- PC-only DX8, no PS2 twin] -- end the D3D scene
+// cPS2Renderer::FinishRendering  (0x004dd230, slot 4; PS2 name) -- end the D3D scene
 // (IDirect3DDevice8::EndScene, device slot 35 / +0x8c).
-HRESULT cPS2Renderer::EndScene()
+int cPS2Renderer::FinishRendering()
 {
     return pDevice->EndScene();
 }
 
-// FUN_004aeb30 (cRenderer vtable slot 58) [inferred -- PC-only, no PS2 twin] -- bit 11 of the current
+// cPS2Renderer::AreCubeTexturesAvailable  (0x004aeb30, slot 58; PS2 name) -- bit 11 of the current
 // render object's second flags word (pCurObject->caps.TextureCaps).
-DWord cPS2Renderer::GetObjFlagBit11()
+int cPS2Renderer::AreCubeTexturesAvailable()
 {
     return (pCurObject->caps.TextureCaps >> 11) & 1;
 }
 
-// FUN_004ad5a0 (slot 91) [inferred -- PC-only DX8 caps forwarder, no PS2 twin] -- ask Direct3D how
+// cPS2Renderer::GetNumScreenResolutions  (0x004ad5a0, slot 91; PS2 name) -- ask Direct3D how
 // many display modes the current adapter supports (IDirect3D8::GetAdapterModeCount, slot 6).
-DWord cPS2Renderer::GetAdapterModeCount()
+int cPS2Renderer::GetNumScreenResolutions()
 {
     return pD3D->GetAdapterModeCount(pCurObject->adapter);
-}
-
-// FUN_004ac0a0 (slot 77) -- forward to the current render object (this+0x820) and return the smaller
-// of its two dimension fields (+0x45c / +0x460), capped at 0x400. The nested __min macros compare twice.
-DWord cPS2Renderer::GetClampedObjMin()
-{
-    return __min(__min(pCurObject->caps.MaxTextureWidth, pCurObject->caps.MaxTextureHeight), 0x400);
-}
-
-// FUN_004ac0d0 (slot 86) -- int getter for the field at this+0xc7eec.
-cPS2VertexBuffer *cPS2Renderer::GetC7eec()
-{
-    return field_c7eec;
-}
-
-// FUN_004ac0e0 (slot 87) -- default virtual, always 0 (6 args / 0x18 cleaned).
-int cPS2Renderer::DefaultQuery6Arg(int, int, int, int, int, int)
-{
-    return 0;
-}
-
-// FUN_004ac0f0 (slot 95) -- store `v` at this+0x80c and return it.
-DWord cPS2Renderer::Set80c(DWord v)
-{
-    field_80c = v;
-    return v;
-}
-
-// FUN_004ac100 (slot 96) -- store `v` at this+0x810 and return it.
-DWord cPS2Renderer::Set810(DWord v)
-{
-    field_810 = v;
-    return v;
-}
-
-// FUN_004ac110 (slot 97) -- int getter for the field at this+0x7ec (the capability query that
-// UsesHighResTextures (slot 94) invokes through the vtable).
-int cPS2Renderer::Get7ec()
-{
-    return field_7ec;
-}
-
-// FUN_004ac120 (slot 102) -- predicate: bit 5 of the field at this+0x7f0, inverted
-// ((~word >> 5) & 1) -- i.e. "bit 5 is clear".
-int cPS2Renderer::GetBit7f0()
-{
-    return (~field_7f0 >> 5) & 1;
-}
-
-// 0x004ab850; PS2 0x227400 returns null for the platform stub.
-void *cPS2PrimitiveBuffer::GetHardwareBuffer()
-{
-    return m_d3dBuffer;
 }
 
 // 0x004ab890; PS2 0x227410 is a stub returning 1.
@@ -1704,12 +1609,6 @@ void cPS2PrimitiveBuffer::Close(int write, int)
             m_d3dBuffer->Unlock();
         }
     }
-}
-
-// 0x004ab9c0; PS2 0x227420 stores this one-bit flag.
-void cPS2PrimitiveBuffer::SetModifiable(int value)
-{
-    m_modifiable = value;
 }
 
 // The renderer itself. Its start-up code is 0x004ab440, which calls the constructor 0x004ab9e0 through 0x004ab450 and
@@ -2860,7 +2759,7 @@ void cPS2Renderer::ProcessAndRenderGeometry(cRenderGroup &group)
         packed.g = FloatToInt(colour.g * 255.0f);
         packed.b = FloatToInt(colour.b * 255.0f);
         packed.a = FloatToInt((1.0f - material->GetTransparency()) * 255.0f);
-        SetMaterialColourOverride(*(int *)&packed);
+        SetMaterialColourOverride(packed);
         SetRenderState(D3DRS_FILLMODE, D3DFILL_WIREFRAME);
         ApplyMaterial(group);
         PrepareMovieTexture(-1);

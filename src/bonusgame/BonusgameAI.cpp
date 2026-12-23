@@ -61,6 +61,14 @@ const float LineSteerDamping = 0.7f;   // 0x00531fb8 [name inferred] DecideWhere
 const float BonusMaxSpeed = 18.0f;   // 0x00531fbc [name inferred, after MechMaxSpeed]
 const float MaxAirTime = 0.6f;   // 0x00531fc0 [name inferred] DecideWhereToGo: airborne this long => brake, centre
 
+// cBonusAIObject::InitialiseObject()  (vtable slot 4, folded with cCarAIObject at 0x00455d60) -- initialise the engine object, then reset
+// this AI.
+void cBonusAIObject::InitialiseObject()
+{
+    cObject::InitialiseObject();
+    ResetObject();
+}
+
 // cBonusAIObject::ResetObject()  (OG 0x00454d80, 0x123; PS2 ResetObject__14cBonusAIObjectFv 0x2d2440; slot 20) --
 // back to the first racing-line section, speed threshold from the race difficulty, timers cleared, spawn pose
 // taken from the mobile's current pose, drive buttons released and axes centred.

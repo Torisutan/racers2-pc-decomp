@@ -38,6 +38,7 @@ struct cBoulderSpitter : cObject {
     void InitialiseObject();
     int  UpdateObject(float dt);  // 0x0046f840 (slot 6; PS2 0x0036c6a0)
     void ShutDownObject();       // 0x0046fa20 (slot 7): base teardown + delete cached model @+0xc0
+    virtual void Render() {}     // slot 12, 0x004038d0 (folded)
 };
 LR2_CHECK(sizeof(cBoulderSpitter) == 0xc4);
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)

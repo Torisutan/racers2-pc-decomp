@@ -446,6 +446,12 @@ void cWeaponSensor::InitialiseObject()
     SF = (SF & 0xffe01fff) | 0x2000;
 }
 
+// cWeaponSensor::ShutDownObject()  (vtable slot 7, folded at 0x00451be0)
+void cWeaponSensor::ShutDownObject()
+{
+    cGeneralMobile::ShutDownObject();
+}
+
 // cWeaponSlizer::Render()  (OG 0x0048c340, 0x1fa; PS2 0x2fc4b0) -- vtable 0x00533c34 slot 12 (+0x30).
 // Run the cObject base render, draw the 0x30 trail PARTICLES (@+0x1e0), then emit the 0x40 trail-POLY
 // quads (records @+0x2a4, stride 0x38; the alpha sits at +0x34 of each, i.e. the +0x2d8 field

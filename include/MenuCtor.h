@@ -210,7 +210,7 @@ struct cMenuManager : cObject {
     void DestroyUbiquitousMenuItems();       // 0x0041c810 (PS2 0x00296d40)
     void DestroySecondaryOnlyMenuItems();    // 0x0041cab0 (PS2 0x00297160)
     // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
-    int  ReInitialisable();                        // PS2 0x002a0e00
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded; PS2 0x002a0e00)
     const sPoint &GetMenuPos();                                         // LR2.MAP, unused; return type [inferred]
     void StartNewRootMenu(int /*eMenuType*/);                           // LR2.MAP, unused; return type [inferred]
 };

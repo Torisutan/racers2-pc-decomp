@@ -82,6 +82,7 @@ struct cWaterSheet : cObject {
     int  UpdateObject(float dt); // 0x004f78b0 (slot 6; PS2 0x002c85c0)
     void InitialiseObject();     // 0x004f71f0 (slot 4; PS2 0x2c7bf0)
     void ShutDownObject();       // 0x004f75c0 (slot 7) free render group/textures/material/buffer + 4 sub-objs + base
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded)
     virtual ~cWaterSheet();              // ??_G 0x004f71c0 compiler-generated; 0x004f71e0 vptr = 0x005370f4 + tail-jmp ~cObject
     // 0x004f8050 (0x157; vtable slot 12) -- cull, pick a LOD from distance, stamp the per-LOD counts
     // into the primitive block, then draw immediately or queue for the sorted pass.

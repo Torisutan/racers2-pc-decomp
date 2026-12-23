@@ -60,6 +60,13 @@ void cWeaponOilslick::ShutDownObject()
     gpRenderer->UnloadTexture(m_texture, 1);
 }
 
+// cWeaponOilslick::ActivateWeapon(cLegoRacer*)  (OG 0x00488b00, vtable slot 22) -- activate the base weapon and select it.
+void cWeaponOilslick::ActivateWeapon(cLegoRacer *racer)
+{
+    cLegoWeapon::ActivateWeapon(racer);
+    state = 3;
+}
+
 #include "Renderer.h"   // sRenderContext (device @+0x7c) + DrawBatch slot 0
 
 // cWeaponOilslick::Render()  (OG 0x00488d60, 0x2e bytes) -- enqueue the oil-slick decal, but only while the

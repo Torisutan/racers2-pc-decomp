@@ -46,6 +46,7 @@ struct cShootingStars : cObject {
     void InitialiseObject();    // PC 0x00479100, PAL 0x0036cc50
     int  UpdateObject(float dt); // 0x00479540 (PS2 0x0036d060)
     void ShutDownObject();       // 0x004794d0
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded)
     void Render();               // 0x00479a90 -- enqueue the star batch on the render context
     void RenderDirectly(void *ctx);   // 0x00479ac0 (PS2 0x0036d8c0)
 };

@@ -89,6 +89,7 @@ struct cClouds : cObject {
     int  UpdateObject(float dt);  // 0x0046af00
     void InitialiseObject();      // 0x0046aab0 (PS2 0x2f5470)
     void ShutDownObject();        // 0x46aea0
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded)
     void Render();                // 0x0046afd0 (PS2 0x2f5ae0)
     virtual ~cClouds();           // 0x46aaa0 (+ compiler-generated ??_G 0x46aa80; vtable 0x005329ac)
 };

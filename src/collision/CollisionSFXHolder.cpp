@@ -53,6 +53,12 @@ void cCollisionSFXManager::ShutDownObject()
         ss->SfxRemoveSound((cSoundEffect *)m_sounds[i]);   // TODO: slot 15 is SfxRemoveSound(cSoundEffect*) (PAL); int signature shared by ~50 callers
 }
 
+// cCollisionSFXManager::UpdateObject(float)  (vtable slot 6, folded at 0x004047a0)
+int cCollisionSFXManager::UpdateObject(float)
+{
+    return 0;
+}
+
 // cCollisionSFXManager::CalculateImpactVolume(float)  (OG 0x0043cd30, 0x30 bytes; PS2 0x00369b50;
 // LR2.MAP:2186 CalculateImpactVolume__20cCollisionSFXManagerFf) -- ramp an impact magnitude into 0..1.
 // __thiscall with an UNUSED this (the body never touches ECX; `ret 4`). THE PC BUILD DOES NOT FOLD THE

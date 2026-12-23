@@ -90,10 +90,6 @@ struct cDirLightView : cObject {
 };
 // cObjectControl -- the packed state dword every cObject carries at +0x08 (canonical model:
 // src/object/ObjectControl.cpp, TU-local there too). bit4 = editor-sleep-all.
-struct cObjCtrlSleepQuery {
-    unsigned int m_flags;                  // +0x00
-    unsigned int GetEditorSleepAll();      // 0x004a3140 (thiscall on object+8)
-};
 // (The former TU-local cObjHeadView is gone: include/Object.h names cObject::m_objControl @+0x08 since
 // the 27.11.2026 spine run, so the control word is reached through the real base.)
 // A racer's per-race state block (racer+0x120) -- only the finished flag (+0x3c) is read here.
@@ -795,35 +791,6 @@ void cSecondaryManager::ReturnAmbientLight(cAmbientLight *&out, int flag)
 // cSecondaryManager::SetMemoryCardSlot(int) — OG FUN_004293f0. Store the memory-card slot @+0x240. This one is a
 // real __thiscall member (this in ecx), unlike the singleton-static getters above.
 void cSecondaryManager::SetMemoryCardSlot(int slot) { m_memoryCardSlot = slot; }
-
-// cAmbientLight::InitialiseObject()  (OG 0x0042a360, 0x1d; PS2 0x002A6F10 size 0x3c [LR2.MAP L16670])
-//
-// (Declared on cAmbientLight in include/Lighting.h since 10.12.2026; the history below is why it was a view.)
-// FORMERLY: THE MEMBER IS NOT IN include/Lighting.h AND THAT HEADER MUST NOT GAIN IT: Lighting.h is pulled in by
-// include/Maths.h and include/Laser.h, so one locally-viewable member would drag a 73-directory transitive
-// re-gate.  The member therefore lives on a TU-local view (precedent in this very file:
-// cSecondaryManagerView::RemoveSounds).  The oracle still owns the class in Secondaries.cpp -- LR2.MAP
-// L6432 mangles InitialiseObject__13cAmbientLightFv in the SAME compiland as __vt__13cAmbientLight.
-// Vtable slot 4 = the cObject InitialiseObject slot (proved against two control tables in the same .rdata
-// cluster).  TODO: the PC vtable BASE 0x00530584 is BACK-DERIVED from the only caller's +0x10 dispatch
-// (cSecondaryManager::StartFrontEnd 0x00429c29); the image slot 0x00530594 itself is unlabeled.
-//
-//   cObject::InitialiseObject();                       0x004a2f10 -- uses the INCOMING ECX, so the
-//                                                                body must NOT emit `mov ecx,esi` first
-//   if (((cObjectControl *)&this->cObject::m_objControl)->GetEditorSleepAll() == 0)   0x004a3140, PC sub-object +0x8
-//       SetLightInfo();                                          0x004bedb0 (include/Lighting.h, DONE)
-//
-// BYTE-CRITICAL: the guard polarity is pinned by OG `85 c0 / 75 07` (TEST EAX,EAX + rel8 JNZ skipping the
-// call), so the source must spell `== 0` -- an if/else rewrite rotates the blocks; and any extra
-// instruction inside the skipped window would force a rel32 and change the length.  PS2 twin is 1:1 on all
-// three callees, their order and the polarity; only delta is the ABI (+0x4 vs +0x8).
-// (cObjCtrlSleepQuery is defined with the other member views at the top of this file.)
-void cAmbientLight::InitialiseObject()
-{
-    cObject::InitialiseObject();
-    if (((cObjCtrlSleepQuery *)&m_objControl)->GetEditorSleepAll() == 0)
-        SetLightInfo();
-}
 
 // cSecondaryManager::CalculateCheckSum(const void*, int)  (OG 0x00428620; PS2 CalculateCheckSum__17cSecondaryManagerFPCvi
 // @0x2a4200) -- rolling checksum: the sum of adjacent byte products over the buffer (len-1 pairs). Counted

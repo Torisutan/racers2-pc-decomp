@@ -107,6 +107,8 @@ struct cWeaponSlizer : cLegoWeapon {
     void FreeSounds();          // 0x0048d3e0 -- ask the sound system to free every sound owned by this weapon
     void LoadSounds();          // 0x0048d310 -- preload 4 sound banks + load the 4 SL_* weapon sounds
     void ShutDownObject();      // 0x0048ba20 (slot 7) sub-obj shutdown + free sounds/particles + 2 global textures + base + delete sub
+    virtual float GetTotalWeaponEffectTime() { return 1.0f; }   // slot 21, 0x00485d30 (folded)
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded)
     void ActivateWeapon(cLegoRacer *racer);      // 0x0048baa0 (PS2 0x2fb980) base-activate + disable both collision objs + init trail
     void InitTrailParticles();  // 0x0048c910 (declared-only; seeds the trail particle array @+0x1e0)
     float GetLaunchRotation();  // 0x0048bee0
@@ -164,6 +166,8 @@ struct cWeaponSensor : cGeneralMobile {
     // sets on the flags word @+0x8, then disable the sensor's collision object @+0x60 and re-arm it as a
     // downward ray of length 10.
     void  InitialiseObject();
+    virtual void Render() {}           // slot 12, 0x004038d0 (folded)
+    virtual void ShutDownObject();     // slot 7, 0x00451be0 (folded)
     // 0x0048d880 (PS2 GetSensorInfo__13cWeaponSensorFP14cCollisionInfo) -- NAMED 2026-08-01 from the
     // PreparePhysics twin. Fills in the sensor's current hit and returns non-zero when there is one.
     int   GetSensorInfo(struct cCollisionInfo *out);

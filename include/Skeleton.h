@@ -67,6 +67,7 @@ struct cSkeleton : cGeneralMobileFadable {
     // [inferred] name and inline form: cAnimMaster::UpdateObject 0x004c5340 has the code of an inlined call here
     // (written out in place, the clear gets other registers). PreRenderFunc sets the bit.
     void ClearAnimReset() { m_skelFlags &= ~0x4000; }
+    virtual int  GetCameraMode();       // slot 16, 0x004c8150 (folded with cCar)
     void ShutDownObject();              // 0x004c2280  base teardown + shut down/free the @+0x1e4 sub-object + delete @+0x194
     void SetSkeletonDisplayOff(int on); // 0x004c1e10 (PS2 cSkeleton::SetSkeletonDisplayOff(int) 0x0021F6D0,
                                         // skeleton.cpp; LR2.MAP:14011 + (func,global) LR2.MAP:2758) -- clear/set

@@ -110,6 +110,12 @@ void cSpline::InitialiseObject()
     m_cachedSection = -1;
 }
 
+// cSpline::ShutDownObject()  (vtable slot 7, folded at 0x004ba270)
+void cSpline::ShutDownObject()
+{
+    cObject::ShutDownObject();
+}
+
 // PC 0x004d15e0, PAL 0x0021ad20.
 cCubicSpline::cCubicSpline(int type, float tension)
     : m_type(type), m_tension(tension)

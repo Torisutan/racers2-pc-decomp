@@ -466,3 +466,9 @@ void cSkeleton::GetHeadPosAndOrient(Vector &pos, Quaternion &orient)
     pos = headPos;
     orient = mat;
 }
+
+// cSkeleton::GetCameraMode()  (vtable slot 16, folded with cCar at 0x004c8150)
+int cSkeleton::GetCameraMode()
+{
+    return 2;
+}

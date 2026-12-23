@@ -13,30 +13,6 @@
 #include <dinput.h>
 #include "InputDevice.h"
 
-// A device without force feedback ignores the calls (see InputDevice.h). The three-argument body is kept at
-// 0x004aefe0, in the .obj that first builds a device (DInput.cpp); the others are folded.
-inline int cInputDevice::GetButtonsNum() const { return 0; }
-inline int cInputDevice::GetAxesNum() const { return 0; }
-inline void cInputDevice::SwitchForceFeedBack(int on) {}
-inline int cInputDevice::IsDeviceConnected() const { return 0; }
-inline void cInputDevice::Shutdown() {}
-inline int cInputDevice::IsAForceFeedbackDevice() const { return 0; }
-inline void cInputDevice::ApplyConstantForce(unsigned int dir, float mag) {}
-inline void cInputDevice::ApplySpring(float k) {}
-inline void cInputDevice::ApplyFriction(float k) {}
-inline void cInputDevice::ApplyJolt(float mag) {}
-inline void cInputDevice::ApplySinePeriodic(float a, float b) {}
-inline void cInputDevice::ApplySquarePeriodic(float a, float b, float c) {}
-inline void cInputDevice::ApplyRumble(float a, float b, float c) {}
-inline void cInputDevice::RemoveAllForces() {}
-inline void cInputDevice::RemoveConstantForce() {}
-inline void cInputDevice::RemoveSpring() {}
-inline void cInputDevice::RemoveFriction() {}
-inline void cInputDevice::RemoveSinePeriodic() {}
-inline void cInputDevice::RemoveSquarePeriodic() {}
-inline void cInputDevice::RemoveJolt() {}
-inline void cInputDevice::RemoveRumble() {}
-
 // What all three DirectInput devices share: cInputManager::AddDevice (0x004af090) and AcquireAll (0x004af130) use
 // these members on every device in the list.
 struct cDirectInputDevice : cInputDevice {

@@ -109,7 +109,7 @@ struct cRegisterCinematicCamera : cClassRegistration {
 // The camera used while no placed one is: it can film nothing and has no track (vtable 0x005323b8).
 struct cNULLCinematicCamera : cCinematicCamera {
     cNULLCinematicCamera();          // 0x0045b780
-    virtual int CanFilmPosition(const Vector &pos) { return 0; }
+    virtual int CanFilmPosition(const Vector &pos) { return 1; }
     virtual int HasTrackSpline() { return 0; }
 };
 

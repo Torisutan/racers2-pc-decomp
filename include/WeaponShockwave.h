@@ -132,6 +132,8 @@ struct cWeaponShockwave : cLegoWeapon {
     // vtable vtShockwaveMain slot 4. Sole initialiser of the three shock SFX groups.
     void  InitialiseObject();           // 0x00489b60
     void  ShutDownObject();             // 0x0048a1e0 — base teardown + stop 3 sounds + free texture + 2 sub-objects
+    virtual void ActivateWeapon(cLegoRacer *racer);   // slot 22, 0x0048e020 (folded)
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded)
     void  ShockThemCars();              // 0x0048a730 — shock every car except our own; bump the shock counter @+0x6ac
     void  UseWeapon();                  // 0x0048a260 — enter the fire state (5), fix flags @+8, reset counters, kick sub-object
     // 0x0048a2b0, 0x39 bytes. ORACLE-ATTESTED: DeactivateWeapon__16cWeaponShockwaveFv (PS2 0x002e5fc0).

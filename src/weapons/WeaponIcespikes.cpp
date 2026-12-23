@@ -220,6 +220,13 @@ void cWeaponIcespikes::Render()
     }
 }
 
+// cWeaponIcespikes::ShutDownObject()  (OG 0x00485f90, vtable slot 7) -- base teardown, then unload the texture.
+void cWeaponIcespikes::ShutDownObject()
+{
+    cLegoWeapon::ShutDownObject();
+    gpRenderer->UnloadTexture(m_texture, 1);
+}
+
 #include "CollisionSystem.h"   // cCollisionInfo / cAtomPhysics::m_owner
 #include "String24.h"
 #include "LegoObjectMessages.h"   // LRMSG_* message-name globals
@@ -250,6 +257,12 @@ int cWeaponIcespikes::PreventCollisionImpulse(cCollisionInfo *info)
 
     other->ProcessMessage(LRMSG_HitIceSpike, this);
     ShatterSpike();
+    return 0;
+}
+
+// cWeaponIcespikes::PreparePhysics()  (vtable slot 9, folded at 0x00473140)
+int cWeaponIcespikes::PreparePhysics()
+{
     return 0;
 }
 

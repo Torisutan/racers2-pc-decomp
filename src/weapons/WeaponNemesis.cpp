@@ -45,6 +45,12 @@ void cWeaponNemesis::ShutDownObject()
     do { gpRenderer->UnloadTexture(*q, 1); --q; --j; } while (j != 0);
 }
 
+// cWeaponNemesis::ActivateWeapon(cLegoRacer*)  (vtable slot 22; folded with the Stealth copy at 0x0048e020)
+void cWeaponNemesis::ActivateWeapon(cLegoRacer *racer)
+{
+    cLegoWeapon::ActivateWeapon(racer);
+}
+
 // cWeaponNemesis::cWeaponNemesis(sInitLegoWeapon*)  (OG 0x00486b90, 0x9e bytes; PS2 0x002ddf10) -- the two
 // loops are the compiler's construction of m_ringQuads and m_whispQuads.
 cWeaponNemesis::cWeaponNemesis(sInitLegoWeapon *init) : cLegoWeapon(init)

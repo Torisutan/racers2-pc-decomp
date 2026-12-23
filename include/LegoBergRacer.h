@@ -93,6 +93,7 @@ struct cBergSkeleton : cWalkerSkeleton {
     // returns 1. Forwards both arguments to cLegoRacer::ProcessNormalRacerCamera 0x00449750 with a fixed
     // pitch and speed.
     int SpecialCameraControl(struct cCamera *cam, int &mode);   // 0x0043e450
+    virtual void ProcessMessage(String24 &msg, void *data);   // slot 15, 0x00489970 (folded)
 
     cLegoBergRacer *m_racer;   // +0x39c  back-link set by cLegoBergRacer::InitialiseObject; read by
                                //         SpecialCameraControl

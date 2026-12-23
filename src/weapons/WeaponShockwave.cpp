@@ -90,6 +90,12 @@ void cWeaponShockwave::ShutDownObject()
     parts->Shutdown();
 }
 
+// cWeaponShockwave::ActivateWeapon(cLegoRacer*)  (vtable slot 22; folded with the Stealth copy at 0x0048e020)
+void cWeaponShockwave::ActivateWeapon(cLegoRacer *racer)
+{
+    cLegoWeapon::ActivateWeapon(racer);
+}
+
 // cWeaponShockwave::DeactivateWeapon()  (OG 0x0048a2b0, 0x39 bytes, ends 0x0048a2e9 then SEVEN `90`;
 // PS2 DeactivateWeapon__16cWeaponShockwaveFv @0x002e5fc0) -- set the @+8 shutdown bit, run the cLegoWeapon
 // base deactivate, then stop the particle sub-object @+0x194 through its vtable slot 4.

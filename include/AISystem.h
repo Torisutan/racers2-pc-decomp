@@ -135,7 +135,9 @@ struct cAISupervisor : cObject {
 
     cAISupervisor(sInitAISupervisor &init);      // 0x004b5ff0
     virtual int  GetObjectSize() { return 0x90c; }                        // 0x004b6050 (PS2 cAISupervisor::GetObjectSize) -- return 0x90c
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded)
     void InitialiseObject();                     // 0x004b6060  copy init fields + zero the two arrays
+    int  UpdateObject(float dt);                 // slot 6, 0x004047a0 (folded)
     void RegisterAISection(void *sec);           // 0x004b60c0  sections[sec->f5c] = sec
     void *GetAIObject(cGeneralMobile *mobile);   // 0x004b61f0  objects[]@+0x88c (32) whose +0x58 == mobile
     void SetAIObjectSleeping(cGeneralMobile *mobile, int sleeping);        // 0x00489970 [DONE base — empty stub]
@@ -200,6 +202,7 @@ struct cKillSphereSupervisor : cObject {
     cKillSphereSupervisor(sInitCObject &init);  // 0x004b5460 (PS2 0x002c2da0)
     void InitialiseObject();          // 0x004b5490  zero both slot arrays + base init
     void ShutDownObject();            // 0x004b54c0  shut down every live entry (slot 7) + base teardown
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded)
     void AddSphere(void *s);          // 0x004b5510  store into first empty spheres[] slot
     void AddBox(void *b);             // 0x004b5540  store into first empty boxes[] slot
     void RemoveSphere(void *s);       // 0x004b5570  clear matching spheres[] slot

@@ -65,6 +65,7 @@ struct cLegoRacerFeedback {
     cLegoRacerFeedback() : m_active(0), m_device(0) {}   // [inferred] in place in the cLegoRacer ctor 0x004484b0
     int           m_active;     // +0x00  1 while the sine effect runs
     cInputDevice *m_device;     // +0x04
+    void SetDevice(cInputDevice *device) { m_device = device; }   // [inferred, inlining evidence only] cLegoRacer::InitialiseObject 0x00448980
     void SetRagePower(float rage)
     {
         if (m_device != 0) {
@@ -154,8 +155,8 @@ struct cLegoRacer : cObject {
     // PC vtable 0x005318b0; cObject supplies slots 0..19. These declarations recover the named racer
     // slots directly from the reviewed hierarchy and race call-site evidence.
     virtual int GetObjectSize() { return 0x1f4; }
-    virtual Vector *GetPosition();
-    virtual Quaternion *GetOrientation();
+    virtual Vector *GetPosition() { return &m_position; }            // 0x00445f10 (PS2 0x00286a00)
+    virtual Quaternion *GetOrientation() { return &m_orientation; }  // 0x00445f20 (PS2 0x00286a10)
     virtual void SetPosition(const Vector &pos, int update) = 0;
     virtual void SetOrientation(const Quaternion &orientation, int update) = 0;
     virtual void RepairRacer() = 0;

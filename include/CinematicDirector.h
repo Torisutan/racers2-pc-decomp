@@ -34,7 +34,7 @@ struct cCinematicDirector : cObject {
     // in the sub-object's stride-0x100 array (count @sub+0x404); returns 1 if any record was live.
     int  UpdateObject(float dt);
     // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
-    int  ReInitialisable();                        // PS2 0x00279d70
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded; PS2 0x00279d70)
 };
 
 

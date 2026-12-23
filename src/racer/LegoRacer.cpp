@@ -627,8 +627,8 @@ void cLegoRacer::InitialiseObject()
     m_i64 = record->m_racerKind;
     SetRacerControl(record->m_control);
 
-    m_surfaceFX.m_f00 = 1.0f;
     m_raceResult = record->m_control;
+    m_surfaceFX.m_f00 = 1.0f;
     m_surfaceFX.m_f04 = 0.0f;
     m_surfaceFX.m_magnitude = 0.0f;
     unsigned char colour = (unsigned char)FloatToInt(0.0f);
@@ -702,7 +702,7 @@ void cLegoRacer::InitialiseObject()
     gRacerSoundOwner = 0;
     if (m_ghostCar != 0)
         m_ghostCar->ResetGhostCar(this);
-    m_feedback.m_device = GetForceFeedbackDevice();
+    m_feedback.SetDevice(GetForceFeedbackDevice());
 }
 
 // cLegoRacer::ShutDownObject()  (OG 0x00448f40, 0x79 bytes; PS2 0x00289520, 240B) -- cObject vtable slot 7.

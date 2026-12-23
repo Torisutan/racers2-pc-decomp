@@ -114,6 +114,7 @@ struct cWaterFall : cObject {
     void InitialiseObject();            // 0x004ce500 (PS2 InitialiseObject__10cWaterFallFv, slot 4)
     void FreeParticles();               // 0x004ce640 [DONE base; PS2 FreeParticles__10cWaterFallFv]
     void ShutDownObject();              // 0x004ce5f0 (PS2 0x325c70)
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded)
     int  UpdateObject(float dt);        // 0x004ce6c0 (PS2 UpdateObject__10cWaterFallFf 0x00325d90)
     void Render();                      // 0x004cfc00 (slot 12) LOD + cull gates, then key and submit
     void RenderDirectly(void *ctx);     // 0x004cfcf0 (PS2 RenderDirectly__10cWaterFallFPv 0x00327d20)
@@ -211,6 +212,7 @@ struct cSteamPoint : cObject {
     // syncs on the flags word @+8 driven by whether +0xf4 is set.
     void InitialiseObject();              // 0x004d02e0
     void ShutDownObject();                // 0x004d0400 (PS2 0x328a00)
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded)
     int  UpdateObject(float dt);          // 0x004d0480 (PS2 0x00328aa0)
     void Render();                        // 0x004d0890 (vtable slot 12; PS2 Render__11cSteamPointFv)
     void RenderDirectly(void *ctx);       // 0x004d0940 (PS2 0x00329230)

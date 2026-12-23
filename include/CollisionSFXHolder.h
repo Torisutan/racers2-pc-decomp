@@ -12,6 +12,8 @@ struct cCollisionSFXManager : cObject {
     virtual int GetObjectSize() { return 0xdc; }                         // 0x0043ca00
     void InitialiseObject();                     // 0x0043ca10 (PS2 0x003696f0)
     void ShutDownObject();                       // 0x0043cc80
+    int UpdateObject(float dt);                  // slot 6, 0x004047a0 (folded)
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded)
     void StartCollSFX(int id, Vector *at, float volume); // 0x0043ccc0
     float CalculateImpactVolume(float volume);   // 0x0043cd30
 

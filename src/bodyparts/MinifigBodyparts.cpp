@@ -12,10 +12,6 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
-// cBodypartManager::GetObjectSize()  (OG 0x00407f30, 6B) — sizeof cBodypartManager (vtable slot). PS2 twin
-// cBodypartManager::GetObjectSize @0x28dc40. `mov eax,imm; ret` is opt/backend-invariant.
-int cBodypartManager::GetObjectSize() { return 0x49c; }
-
 // cBodypartManager::InitialiseObject()  (OG 0x0044cd00, 0xafc bytes; PS2 0x0028c430, slot 4) -- read the eight lists of
 // part names: count the lines, make a record for each and give it the full path of its texture or model. A head whose
 // name is followed by "store" is marked for caching.

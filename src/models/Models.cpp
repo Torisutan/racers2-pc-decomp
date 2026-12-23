@@ -610,7 +610,7 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
     file.Read(bitmaps, numTextures * sizeof(sModelBitmapRecord), 1);
     int i;
     for (i = 0; i < numTextures; i++) {
-        if (gpRenderer->IsEffectAvailable(bitmaps[i].mapType) == 1) {
+        if (gpRenderer->IsEffectAvailable((eMapType)bitmaps[i].mapType) == 1) {
             if (bitmaps[i].sourceIndex == i)
                 textures[i] = gpRenderer->LoadTexture(bitmaps[i].name, bitmaps[i].mapType, -1, 1, 1);
             else
@@ -647,7 +647,7 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
         tag = 0x304f4547; // "GEO0"
     }
     if (tag == 0x30473250) { // "P2G0", geometry for one platform
-        if (gpRenderer->InitialisePlatformSpecificGeometry((int)&file, (int)this, tag, size, dynamic, c) != 0)
+        if (gpRenderer->InitialisePlatformSpecificGeometry(&file, this, tag, size, dynamic, c) != 0)
             platformGeometry = 1;
         else
             file.SeekCurrent(size);
@@ -770,7 +770,7 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
                 }
 
                 if (platformGeometry == 1) {
-                    int geometry = gpRenderer->GetPlatformSpecificGeometry(m_unknown1c, level, g);
+                    int geometry = gpRenderer->GetPlatformSpecificGeometry((void *)m_unknown1c, level, g);
                     file.SeekCurrent(numIndices * 2);
                     group->SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)6, 0));
                     group->GetPrimitiveBuffer()->indexBase = (unsigned short *)geometry;
@@ -839,7 +839,7 @@ cModel::~cModel()
             m_detailLevels[i].Delete();
         delete[] m_detailLevels;
     }
-    gpRenderer->DeletePlatformSpecificGeometry((int)this);
+    gpRenderer->DeletePlatformSpecificGeometry(this);
     m_resources.Shutdown();
     if (m_boundingBox != 0)
         ::operator delete(m_boundingBox);

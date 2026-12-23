@@ -686,16 +686,6 @@ void cStartLightsManager::LoadStartSounds()
     }
 }
 
-// PC 0x0040f740, PAL 0x002b4130. The emitted inline virtual belongs to Race Start.cpp.
-void cPointLight::InitialiseObject()
-{
-    if ((m_objControl & 0x800000) == 0)
-        CreateLight();
-    cObject::InitialiseObject();
-    SetLightInfo();
-    SwitchLight(!(m_control.sleepRender | m_control.editorSleepAll));
-}
-
 // PC 0x0040f3d0, PAL 0x002b3d30. The descriptor and point-light constructors
 // are inlined; C++ supplies their base calls, member copies, and vtable stores.
 void cStartLightsManager::InitialiseObject()

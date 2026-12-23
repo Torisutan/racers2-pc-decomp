@@ -48,7 +48,7 @@ struct cScreenPrint : cObject { void FixUpFonts();                     // 0x0045
     void InitialiseObject();     // 0x0045f7a0
     void ShutDownObject();       // 0x0045f870 (slot 7) free the 4 text strings @+0x58..+0x64 + base teardown
     cScreenPrint(sInitScreenPrint &init);          // 0x0045f770 (PS2 0x00278280)
-    int  ReInitialisable();                        // slot 5 (PS2 0x002786d0)
+    virtual int ReInitialisable() { return 0; }   // slot 5, 0x00403910 (folded; PS2 0x002786d0)
     int  GetObjectSize();                          // slot 20 (PS2 0x002786e0)
     void PrintSpec(int idx, char *format, ...);    // 0x0045f950 (PS2 0x002785a0)
     void ClearString(int idx);   // 0x0045f930 (PS2 0x278560) blank string[idx] via SetText(-1,0,0)
