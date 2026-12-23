@@ -546,7 +546,7 @@ void cKillBox::InitialiseObject()
 {
     if ((m_objControl & 0x800000) == 0) {
         if (cApplication::GetApp()->IsEditor()) {
-            m_corners = (Vector *)cMemorySystem::GetMemorySys()->GetMemory(sizeof(pBaseVerts), "KillBox Vis Mesh vertices");
+            m_corners = (Vector *)cMemorySystem::GetMemorySys()->GetMemoryHigh(sizeof(pBaseVerts), "KillBox Vis Mesh vertices");
             memcpy(m_corners, pBaseVerts, sizeof(pBaseVerts));
             for (int i = 0; i < 8; i++) {
                 m_corners[i].x = (m_size.x / 2.0f) * m_corners[i].x;

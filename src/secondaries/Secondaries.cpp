@@ -620,8 +620,8 @@ void cAmbientLight::InitialiseObject()
 // loop + walking pointer per the PS2 twin; 	his is unused.
 int cSecondaryManager::CalculateCheckSum(const void *data, int len)
 {
-    const unsigned char *bytes = (const unsigned char *)data;
     int sum = 0;
+    const unsigned char *bytes = (const unsigned char *)data;
     for (int i = 0; i < len - 1; i++) {
         int product = bytes[0] * bytes[1];
         sum += product;

@@ -158,7 +158,7 @@ static inline void SetCollisionBody(cPhysicsCollInfo &info, Vector *linearMoment
 }
 
 // PC 0x004e6ad0, PAL 0x00217f90 (Object Motion.cpp).
-// Not matched (99.0 %): two multiplications have their operands the other way round.
+// Not matched (407 of 409): m_angVel.z times the x of the second hit point has its operands the other way round.
 int cObjectList::RespondToCollisions(cCollisionInfo *&contacts)
 {
     if (!pCollisionSystem)
@@ -248,7 +248,8 @@ int cObjectList::RespondToCollisions(cCollisionInfo *&contacts)
                         }
                     } else {
                         cCollisionPhysics::MoveEmbeddedObject(mobileA, *contact);
-                        infoA.restitution *= mobileB->m_restitution;
+                        float restitution = mobileB->m_restitution;
+                        infoA.restitution *= restitution;
                         cCollisionPhysics::TrackCollisionImpulse(infoA, *contact);
                         a->CollisionCallBack(contact, infoA);
                     }

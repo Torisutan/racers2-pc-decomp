@@ -22,13 +22,13 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **69.5 %** of game code bytes `#####################.........`  
-Byte-identical: **84.2 %** of game functions `#########################.....`
+Byte-identical: **69.7 %** of game code bytes `#####################.........`  
+Byte-identical: **84.3 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,077 (84.2 %) | 734,633 (69.5 %) |
-| Reimplemented, accepted near-match | 92 | 83,553 |
+| Byte-identical with the original | 6,080 (84.3 %) | 736,879 (69.7 %) |
+| Reimplemented, accepted near-match | 89 | 81,307 |
 | Written, not yet byte-identical | 107 | 126,996 |
 | Not yet written | 939 | 111,444 |
 | **Game code total** | **7,215** | **1,056,626** |
@@ -37,7 +37,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 1
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,431
 
 <details><summary>Per source file</summary>
 
@@ -58,7 +58,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/bonusgame/AdventurersBonusGame.cpp` | 14/14 | 100.0 % |
 | `src/bonusgame/ArcticBonusGame.cpp` | 17/17 | 100.0 % |
 | `src/bonusgame/BonusGamePickups.cpp` | 30/30 | 100.0 % |
-| `src/bonusgame/BonusGamesCommon.cpp` | 60/61 | 93.6 % |
+| `src/bonusgame/BonusGamesCommon.cpp` | 61/61 | 100.0 % |
 | `src/bonusgame/BonusPickups.cpp` | 3/3 | 100.0 % |
 | `src/bonusgame/BonusVortex.cpp` | 35/36 | 73.4 % |
 | `src/bonusgame/BonusgameAI.cpp` | 20/20 | 100.0 % |
@@ -200,7 +200,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/models/Models.cpp` | 36/38 | 54.2 % |
 | `src/motion/ObjectMotion.cpp` | 12/13 | 41.2 % |
 | `src/mousecontrol/MouseControl.cpp` | 16/16 | 100.0 % |
-| `src/nameentry/NameEntry.cpp` | 23/24 | 62.2 % |
+| `src/nameentry/NameEntry.cpp` | 24/24 | 100.0 % |
 | `src/network/Network.cpp` | 45/45 | 100.0 % |
 | `src/network/NetworkControl.cpp` | 46/47 | 90.7 % |
 | `src/network/NetworkHelper.cpp` | 20/20 | 100.0 % |
@@ -258,7 +258,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/screenfades/ScreenFades.cpp` | 7/7 | 100.0 % |
 | `src/screenprint/ScreenPrint.cpp` | 10/10 | 100.0 % |
 | `src/sea/Sea.cpp` | 14/15 | 76.0 % |
-| `src/secondaries/Secondaries.cpp` | 74/78 | 82.2 % |
+| `src/secondaries/Secondaries.cpp` | 75/78 | 82.5 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 11/11 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 8/8 | 100.0 % |
 | `src/selectcar/SelectCar.cpp` | 42/42 | 100.0 % |

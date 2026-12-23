@@ -158,8 +158,8 @@ static inline int IsNegative(float f)
 
 // scOBox::Intersect(scSphere&, int)  (OG 0x00505630, 0x481; PS2 0x0034e6a0) -- the contact of a sphere with the box.
 // With `reversed` the hit point moves to the other surface and the normal turns round.
-// OPEN (366 of 373 instructions, same control flow and calls): where two subtractions and the read of the distance's sign
-// stand to each other (0x005058e9, 0x00505923), and the store of the depth at 0x005059e4.
+// OPEN (367 of 373 instructions, same control flow and calls): where two subtractions and the read of the distance's sign
+// stand to each other (0x005058e9, 0x00505923), and two loads of the radius at 0x005059da.
 int scOBox::Intersect(scSphere &sphere, int reversed)
 {
     const Vector *axes = m_axis;
@@ -239,9 +239,9 @@ int scOBox::Intersect(scSphere &sphere, int reversed)
             return 0;
         float length = (float)sqrt(lengthSquared);
         nearest *= 1.0f / length;
+        contact.dist = radius - length;
         contact.normal = nearest;
         contact.normalCopy = nearest;
-        contact.dist = radius - length;
         contact.hitPoint = sphere.centre;
         contact.hitPoint.AddScaled(radius - contact.dist, contact.normalCopy);
         contact.f4a &= ~2;

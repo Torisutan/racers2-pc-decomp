@@ -637,15 +637,13 @@ void cNameEntry::Begin(int id, const sPoint &position, unsigned short *name, int
     m_lastRow = (count + 9) / 10;
     int perRow = count / m_lastRow;
     int extra = count - perRow * m_lastRow;
-    int odd = perRow & 1;
     int carry = 0;
     float left = position.x - AlphabetGridGap.x * 4.5f;
     sPoint p;
     p.y = position.y + AlphabetOffsetY;
-    int first = (10 - perRow) >> 1;
     for (row = 0; row < 4; row++) {
         p.x = left;
-        if (odd)
+        if (perRow & 1)
             p.x += AlphabetGridGap.x * 0.5f;
         int used = 0;
         if (row < m_lastRow) {
@@ -657,6 +655,7 @@ void cNameEntry::Begin(int id, const sPoint &position, unsigned short *name, int
                 p.x -= AlphabetGridGap.x * 0.5f;
             }
         }
+        int first = (10 - perRow) >> 1;
         for (col = 0; col < 10; col++) {
             if (col >= first && col < first + used) {
                 unsigned short letter[2];

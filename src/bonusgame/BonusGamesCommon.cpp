@@ -17,6 +17,7 @@
 // Every bonus game manager is built from the same spawn record.
 const float BonusFadeTime = 1.0f;       // 0x00534558  [inferred]
 const float BonusEndPauseTime = 5.0f;   // 0x0053455c  [inferred]
+const float BonusDropSpeed = 10.0f;     // 0x00534570  [inferred]
 
 static sInitCObject init(2, String24("NoName"), String24(DAT_553888));   // 0x00578218
 
@@ -764,73 +765,41 @@ void cBonusGameManager::DropPickup()
 // **IT NOTIFIES A DIFFERENT OWNER THAN DropPickup DOES**: +0xe8 (soundRefE8), not +0xe4, through the
 // same slot 13. That contrast is what says the two +0xe4/+0xe8 objects are distinct roles, not aliases.
 //
-// **THE 0x50 FRAME DECOMPOSES EXACTLY, AND THAT FIXES THE DECLARATION ORDER** (the LegoCar.cpp
-// CalcWheeliePosOffset rule): 4 + 4 + 12 + 12 + 12 + 36 = 80, with the OG's slots at +0x00 (i), +0x04
-// (bits), +0x08 (pos), +0x14 (up), +0x20 (vel) and +0x2c (m). VC6 hands out slots in DECLARATION order
-// from the low end, so all six are declared up front -- `vel` BEFORE `m` even though `m` is used first.
-// The loop counter is SPILLED to +0x00 (five callee-saved registers are already committed) while the
-// walking pointer keeps EBX; `[+0xd8]` is RE-READ every iteration, so the count is NOT a local.
+// The 0x50 frame: i, the draw's bits, pos, up, vel, m. The loop counter is spilled while the walking pointer keeps EBX;
+// `[+0xd8]` is re-read every iteration, so the count is not a local.
 //
 // NOTHING NEW WAS MINTED -- every callee was already in the tree: cRandomWrapper::GetRandomWrapper
 // 0x004b99b0 (Random.h), Matrix::operator=(const Quaternion&) 0x004a4d30 and Vector::operator*=(const
 // Matrix&) 0x004a4e00 (Maths.h), and cBonusPickup::SetState 0x00496250, byte-DONE at t289.
 //
-// THE RANDOM DRAW IS TRANSCRIBED, NOT CALLED -- the LCG on stream a1 (@+0x14) is inlined exactly as
-// Random.h documents and as BonusVortex.cpp does twenty lines of source away: state = state*mult + inc,
-// then `(state & mask) | bias` reinterpreted as a float in [1,2). `- 1.0f` maps it to [0,1) and
-// `- 0.5f` centres it. ⭐ `fadd st0,st0` IS A DOUBLING -- it needs a NAMED LOCAL (`t + t`); written as
-// `* 20.0f` VC6 folds the pair into one `fmul` and the instruction disappears.
-//
-// **RECONSTRUCTED AND BANKED AT 93.6% (t301), 125 vs 125 instructions, CF 100.0%.** Two levers got it
-// there and both are recorded because the next attempt should start here, not re-derive:
-//   * `vel.y = <the 10.0f object>` HAD TO GO THROUGH A NAMED FLOAT LOCAL (84.8 -> 93.6). Spelled as a
-//     literal VC6 emits one immediate store; spelled as a bare `extern float` it emits an INTEGER
-//     bit-copy (`mov ecx,[g]; mov [slot],ecx`). Only binding it to a named `float` first produces the
-//     OG's `fld [0x00534570]; fstp [esp+0x34]`. Third success for that lever.
-//   * The declaration order above is NOT cosmetic -- the 0x50 frame decomposes exactly and five of the
-//     six locals land on the OG's slots.
-// TWO RESIDUALS, BOTH NAMED AND BOTH PROBED:
-//   (1) `i` AND `bits` ARE SWAPPED (6 of the 7 diff instructions): the OG has i at +0x00 and bits at
-//       +0x04, we have them the other way round. **PROBED AND INERT, DO NOT RE-PROBE:** swapping the
-//       two DECLARATIONS changed nothing (both orders give bits@0), and replacing the address-taken
-//       `unsigned bits` with an address-free `union { unsigned u; float f; }` was inert to the decimal
-//       -- so the "address-taken locals are segregated to the low end" theory is FALSIFIED. Whatever
-//       orders these two spilled scalars, it is not declaration order and not address-taken-ness.
-//   (2) ONE INSTRUCTION: the OG loads the SetPosition vptr as `mov edx,[edi+0x58]` before computing
-//       `lea ecx,[edi+0x58]`; we compute the lea early and load `mov edx,[ecx]`. Same work, one byte
-//       shorter, scheduled a slot later.
+// `t + t` is the OG's `fadd st0,st0` (PS2: 2 * (10 * (draw - 0.5))); the vectors are block locals, as the vtable load before
+// SetPosition shows. The operand order of both draws follows from the number of locals before them.
 #include "Random.h"   // cRandomWrapper::GetRandomWrapper 0x004b99b0 -- stream a1 @+0x14, LCG inlined
 
-// 0x00534570 = 10.0f, the next entry in this TU's own .rdata run after 0x00534568 (500.0f) and
+// BonusDropSpeed 0x00534570 = 10.0f, the next entry in this TU's own .rdata run after 0x00534568 (500.0f) and
 // g_pt5_53456c (0x0053456c). **IT IS A NAMED FLOAT OBJECT, NOT A LITERAL, AND THE BYTES SAY SO**:
 // `vel.y = 10.0f` as a literal compiles to one immediate store (`mov dword ptr [slot],41200000h`), but the
 // OG spends TWO instructions going through the FPU -- `fld [0x00534570]; fstp [esp+0x34]` -- which is the
 // tell for an extern whose value the compiler cannot see. It is the drop's vertical launch speed and,
-// reused in the `fmul`, the half-width of the horizontal random spread (g_10_534570, PoolConstants.h).
+// reused in the `fmul`, the half-width of the horizontal random spread (the PS2 has the literal 10.0 in both places).
 
 #include "LegoNormalRacer.h"   // cLegoNormalRacer::m_car (+0x1f8) -- the player's car
 
 
 void cBonusGameManager::DropAllPickups()
 {
-    int i;
-    unsigned bits;
-    Vector pos;
-    Vector up;
-    Vector vel;
-    Matrix m;
-    cBonusPickup **pp;
-
     soundRefE8->StartSound();
 
-    pp = (cBonusPickup **)m_pickups;
-    for (i = 0; i < m_numPickups; ++i, ++pp) {
-        cBonusPickup *p = *pp;
+    cBonusPickup **pickup = (cBonusPickup **)m_pickups;
+    for (int i = 0; i < m_numPickups; i++, pickup++) {
+        cBonusPickup *p = *pickup;
         if (p->state == 2) {
-            pos = *racer->GetPosition();
+            Vector pos = *racer->GetPosition();
+            Vector up;
             up.x = 0.0f;
             up.y = 1.0f;
             up.z = 0.0f;
+            Matrix m;
             m = *((cLegoNormalRacer *)racer)->m_car->GetQuaternion();
             up *= m;
             pos.x = pos.x + up.x;
@@ -838,19 +807,17 @@ void cBonusGameManager::DropAllPickups()
             pos.z = pos.z + up.z;
             p->SetPosition(pos);
 
+            Vector vel;
+            float speed = BonusDropSpeed;
+            vel.y = speed;
             {
-                float speed = g_10_534570;
-                vel.y = speed;
-            }
-            {
-                float t = (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * g_10_534570;
+                float t = (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * BonusDropSpeed;
                 vel.x = t + t;
             }
             {
-                float t = (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * g_10_534570;
+                float t = (cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() - 0.5f) * BonusDropSpeed;
                 vel.z = t + t;
             }
-
             p->m_linMomentum = vel;
             p->m_vel = vel;
             --f78;
