@@ -8,9 +8,6 @@
   },
   "src/partitioner/Unimplemented.cpp": {
    "ASM": 1
-  },
-  "src/timing/Timing.cpp": {
-   "ASM": 3
   }
  },
  "note": "ratchet baseline for tools/audit_no_asm_raw.py - counts may only go DOWN"

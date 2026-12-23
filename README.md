@@ -29,14 +29,14 @@ Byte-identical: **83.6 %** of game functions `#########################.....`
 |---|---:|---:|
 | Byte-identical with the original | 6,030 (83.6 %) | 701,512 (66.4 %) |
 | Reimplemented, accepted near-match | 80 | 62,133 |
-| Written, not yet byte-identical | 139 | 166,409 |
-| Not yet written | 966 | 126,572 |
+| Written, not yet byte-identical | 140 | 166,811 |
+| Not yet written | 965 | 126,170 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 4 / 0 / 1
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 1
 - PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
@@ -303,7 +303,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/thruster/ThrusterMobile.cpp` | 12/12 | 100.0 % |
 | `src/timerbars/TimerBars.cpp` | 5/5 | 100.0 % |
 | `src/timing/MultimediaTimer.cpp` | 14/14 | 100.0 % |
-| `src/timing/Timing.cpp` | 13/13 | 100.0 % |
+| `src/timing/Timing.cpp` | 13/14 | 51.0 % |
 | `src/trigger/ScriptTrigger.cpp` | 21/21 | 100.0 % |
 | `src/trigger/ScriptTriggerManager.cpp` | 16/16 | 100.0 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 17/17 | 100.0 % |

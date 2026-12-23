@@ -10606,6 +10606,7 @@
 [4925760, "src/timing/Timing.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T02:02:58", null]
 [4925776, "src/timing/Timing.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T02:02:57", null]
 [4925856, "src/timing/Timing.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T07:23:16", null]
+[4925872, "src/timing/Timing.cpp", "sp5", null, null, 73.8, 98.7, "FLOOR-NEEDS-ASM", "match_function_2", "2026-12-23T07:02:41", "Complete in C++. Retail has an ebp frame and an ecx-counted float loop; with that loop as an __asm block the body is byte-identical 138/138 (scratch/tm2.py). Needs an owner ruling."]
 [4926320, "src/timing/Timing.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/timing/Timing.cpp:104 cMDTimer::ResetTimers", "2026-11-27T09:05:49", null]
 [4926320, "src/timing/Timing.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-04T08:03:13", null]
 [4926352, "src/timing/Timing.cpp", null, null, null, null, null, "FLOOR-NEEDS-ASM", "demote_asm_raw: src/timing/Timing.cpp:87 cMDTimer::StartTiming", "2026-11-27T09:05:49", null]

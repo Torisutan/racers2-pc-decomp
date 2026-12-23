@@ -29601,6 +29601,7 @@
 ["0x004b29b0", "evidence", "\"docs/evidence/Timing.cpp/_batch.md\""]
 ["0x004b29b0", "match", "\"not reconstructed -- RE complete. Byte-match DEFERRED: 402B polymorphic ctor. Sets vtable PTR_00535c74; SetPriorityClass(HIGH); QueryPerformanceFrequency (else timeGetTime) calibration with spin-waits + StartTiming/StopTiming; an x87 100000-iter dummy calibration loop; __alldiv/__allmul; +0x1c rate, +0x16/+0x58 frequency; SetPriorityClass(NORMAL); InitBaseline(). Would floor on whole-function reg-alloc across 400B like OpenReleaseFile. Recorded, not forced.\""]
 ["0x004b29b0", "notes", "\"Tier 2 ctor, called by gpTimer's static-init. Uses QPC/timeGetTime/SetPriorityClass/GetCurrentProcess + __alldiv/__allmul. cMDTimer IS polymorphic (vtable PTR_00535c74). Full RE in the decompile.\""]
+["0x004b29b0", "obj_label", "\"??0cMDTimer@@QAE@XZ\""]
 ["0x004b29b0", "pc_addr", "\"0x004b29b0\""]
 ["0x004b29b0", "pc_size", "\"0x192\""]
 ["0x004b29b0", "ps2_addr", "\"0x002076a0\""]

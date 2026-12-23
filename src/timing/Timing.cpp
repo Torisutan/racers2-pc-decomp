@@ -31,6 +31,54 @@
 // GetTimeInMilliSeconds by pointing the vtable slot straight at the import. timeGetTime returns
 // milliseconds, which is what names the slot; there is nothing here to reconstruct.
 
+// cMDTimer::cMDTimer  (OG 0x004b29b0, 0x192 bytes; the PS2 one, 0x002076a0, only clears its members)
+// Measure the clock: count TSC ticks over a quarter of a second, by the performance counter or, without one, by
+// timeGetTime, then time a small float loop for the CPU rating.
+// OPEN (journal timer-ctor-asm-loop): retail has a frame pointer and counts the float loop in ecx, as the functions with
+// an __asm block here do. The loop is C++ until the owner rules on that block.
+cMDTimer::cMDTimer()
+{
+    m_depth = 0;
+    SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS);
+    LARGE_INTEGER frequency;
+    if (!QueryPerformanceFrequency(&frequency)) {
+        unsigned int start = GetTimeInMilliSeconds();
+        unsigned int now;
+        do {
+            now = GetTimeInMilliSeconds();
+        } while (now == start);
+        StartTiming();
+        now += 250;
+        while (start < now)
+            start = GetTimeInMilliSeconds();
+    } else {
+        LARGE_INTEGER start;
+        LARGE_INTEGER now;
+        QueryPerformanceCounter(&start);
+        now = start;
+        do {
+            QueryPerformanceCounter(&now);
+        } while (now.QuadPart == start.QuadPart);
+        StartTiming();
+        __int64 end = now.QuadPart + frequency.QuadPart / 4;
+        while (start.QuadPart < end)
+            QueryPerformanceCounter(&start);
+    }
+    m_frequency = StopTiming() * 4;
+    float a = 1.0f;
+    float b = 2.0f;
+    float c = 3.0f;
+    float d = 4.0f;
+    float result;
+    StartTiming();
+    for (int i = 0; i < 100000; i++)
+        result = a * b + c - d;
+    __int64 cycles = StopTiming();
+    cpuRating = cycles > 1000 ? (int)(10000000 / cycles) : 10000;
+    SetPriorityClass(GetCurrentProcess(), NORMAL_PRIORITY_CLASS);
+    ResetTimers();
+}
+
 // cMDTimer::GetVFrame  (OG FUN_004b2b50, 0x004b2b50, 5 bytes) -- vtable slot 6.
 // `xor eax,eax / xor edx,edx / ret`: a 64-bit zero. VFrame is the PS2 video-frame counter (the oracle
 // lists GetVFrame at 8 bytes in Timing.cpp); the PC build stubs it out rather than dropping the slot.
