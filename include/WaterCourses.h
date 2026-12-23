@@ -12,6 +12,8 @@
 #include "TextureUV.h"
 #include "TerrainOcclusion.h"   // cOcclusionLink
 #include "VertexBuffer.h"
+#include "Textures.h"      // cMaterialProps
+#include "FileName.h"
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)
 
 // cWaterCourseGrid — a small grid record cleared by its ctor (byte @+0x08 = 0xff sentinel, rest zeroed).
@@ -21,8 +23,7 @@ struct cWaterCourseGrid {
     cOcclusionLink m_occlusionLink;  // +0x08  level -1 until RenderDirectly links the grids
     // The scrolled origin of both texture layers; the v halves wrap at 8.0 (UpdateObject). Names [inferred].
     cTextureUV     m_uv[2];          // +0x0c
-    int            _unk1c;           // +0x1c
-    float          m_uvLength;       // +0x20  v covered by the grid; UpdateUVCoords divides it by the row count [inferred]
+    cTextureUV     m_uvSize;         // +0x1c  texture covered by the grid; UpdateUVCoords divides v by the row count [inferred]
     int            m_size;           // +0x24  grid points along one side
     Vector         m_centre;         // +0x28  (CentreGeometry)
     float          m_radius;         // +0x34  1.2 x half the diagonal (CentreGeometry)
@@ -46,26 +47,26 @@ extern int WaveFrequencies[4];   // 0x0054ba4c
 // GetBezierPoint reads pos and width. Names [inferred].
 struct sWaterCoursePoint {
     Vector pos;     // +0x00
-    float  f0c;     // +0x0c  (not read by GetBezierPoint)
+    float  uvLength;   // +0x0c  texture v covered by this point's grid (InitialiseObject)
     float  width;   // +0x10  blended like the position
 };
 
 float Factorial(int n);   // 0x0050d860 (Bezier.cpp; no header of its own yet)
 
 struct sInitWaterCourse : sInitCObject {
-    char  pad034[0x134 - 0x34];   // +0x034..0x133 (not read by the reconstructed bodies)
+    sFileName m_textureName;      // +0x034  [these two and m_material: names inferred from InitialiseObject]
+    sFileName m_secondaryTexture; // +0x0b4  the second layer (map type 4); empty for none
     Vector m_position;            // +0x134  RenderDirectly draws the editor geometry here [inferred]
-    char  pad140[0x188 - 0x140];
-    int   m_batched;              // +0x188  Render: 0 -> RenderDirectly now, else submit batch 5
-    char  pad18c[0x198 - 0x18c];
+    cMaterialProps m_material;    // +0x140  Render: blend mode 0 -> RenderDirectly now, else submit batch 5
     float m_scrollSpeed[2];       // +0x198  per-axis UV scroll speed, *0.001 per tick (UpdateObject)
     float m_waveSize;             // +0x1a0  UpdateUVCoords gets a tenth of it [inferred]
-    char  pad1a4[0x1ac - 0x1a4];
+    float m_textureWave;          // +0x1a4  sideways wave of the texture, *0.05 (InitialiseObject) [inferred]
+    int   m_unknown1a8;           // +0x1a8  cleared by the constructor, not read
     int   m_gridDetail;           // +0x1ac  log2 of the grid resolution, less two; one lower on slow renderers
     int   m_reverse;              // +0x1b0  UpdateObject: nonzero scrolls backwards
     int   count;                  // +0x1b4  grid-record count
     sWaterCoursePoint points[32]; // +0x1b8  centre-line control points (first `count` used)
-    sInitWaterCourse();           // 0x00500290 [declared-only]
+    sInitWaterCourse();           // 0x00500290 (PS2 0x003457e0)
 };
 typedef char _chk_sInitWaterCourse_size[(sizeof(sInitWaterCourse) == 0x438) ? 1 : -1];
 
@@ -83,6 +84,7 @@ struct cWaterCourse : cObject {
     int   tex4a8;                 // +0x4a8  texture
     int   tex4ac;                 // +0x4ac  texture
     cWaterCourse(sInitWaterCourse &init);   // 0x005004e0
+    void InitialiseObject();      // 0x00500580 (slot 4; PS2 0x00345a00)
     void ShutDownObject();        // 0x00500d40
     void GetBezierPoint(sInitWaterCourse &init, Vector &pos, float &width, float t);   // 0x00501460 (PS2 0x00346d80)
     void GetCurveNormal(float t, Vector *edges);      // 0x00501580 (PS2 0x00346ef0; `edges` [inferred])

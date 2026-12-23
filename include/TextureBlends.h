@@ -53,11 +53,12 @@ struct cTextureBlends {
 
     // [inferred names] Header inlines expanded in cWaterSheet::InitialiseObject 0x004f71f0 (one Clear, three
     // AddBlend) and cShootingStars::InitialiseObject 0x00479100.
-    void Clear()
+    // cWaterCourse::InitialiseObject 0x00500580 clears for two stages with one store of 2 (0x005009f8; PS2 the same).
+    void Clear(int numStages = 1)
     {
         m_mapTypes = 0;
         m_count = 0;
-        m_b7 = 1;
+        m_b7 = (unsigned char)numStages;
     }
     void AddBlend(int mapType, int texture, int b6, int b7)
     {

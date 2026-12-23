@@ -153,6 +153,7 @@ struct cModel {
     // 0x004a9070 (PS2 __as__6cModelFRC6cModel) -- deep copy assignment.
     cModel &operator=(const cModel &o);
     ~cModel();
+    void CalculateBoundingBox(Vector &low, Vector &high, Vector &offset, float &angle);   // inline in Models.cpp; LR2.MAP
 };
 
 typedef char _chk_cModel_unknown34[((unsigned)&((cModel *)0)->m_unknown34 == 0x34) ? 1 : -1];

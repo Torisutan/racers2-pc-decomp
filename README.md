@@ -28,16 +28,16 @@ Byte-identical: **83.9 %** of game functions `#########################.....`
 | Stage | Functions | Code bytes |
 |---|---:|---:|
 | Byte-identical with the original | 6,050 (83.9 %) | 720,021 (68.1 %) |
-| Reimplemented, accepted near-match | 85 | 69,151 |
-| Written, not yet byte-identical | 126 | 146,378 |
-| Not yet written | 954 | 121,076 |
+| Reimplemented, accepted near-match | 86 | 71,099 |
+| Written, not yet byte-identical | 126 | 145,018 |
+| Not yet written | 953 | 120,488 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 1
-- PS2 functions paired with their PC counterpart: 3,431
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -313,7 +313,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/viz/VisualizationObjects.cpp` | 36/36 | 100.0 % |
 | `src/viz/VisualizationObjectsInternal.cpp` | 36/38 | 86.1 % |
 | `src/water/Water.cpp` | 17/18 | 84.3 % |
-| `src/watercourse/WaterCourses.cpp` | 15/16 | 65.4 % |
+| `src/watercourse/WaterCourses.cpp` | 15/17 | 59.2 % |
 | `src/waterfalls/Waterfalls.cpp` | 27/29 | 67.1 % |
 | `src/waveforms/Waveforms.cpp` | 16/16 | 100.0 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |

@@ -2,6 +2,7 @@
 
 #include "WaterCourses.h"
 #include "MathsConstants.h"
+#include "PrimitiveBuffer.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -9,6 +10,36 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 extern void  operator delete(void *p);   // 0x004a41b0
 #include "Object.h"   // cObject::RenderDirectly(void*) -- vtable slot 13 at +0x34
 #include "Renderer.h"
+
+// sInitWaterCourse::sInitWaterCourse()  (OG 0x00500290, 0x24c bytes; PS2 0x003457e0) -- eight points in a straight line along x.
+sInitWaterCourse::sInitWaterCourse()
+    : sInitCObject(0, String24("NoName"), String24("")), m_position(0.0f, 0.0f, 0.0f)
+{
+    count = 8;
+    Vector pos(-15.0f, 0.0f, 0.0f);
+    for (int i = 0; i < count; i++) {
+        points[i].pos = pos;
+        points[i].uvLength = 1.0f;
+        points[i].width = 5.0f;
+        pos += Vector(10.0f, 0.0f, 0.0f);
+    }
+    m_material.props.m_colour0 = sColour(0.5f, 0.5f, 0.5f, 0.0f);
+    m_material.props.m_colour10 = sColour(1.0f, 1.0f, 1.0f, 0.0f);
+    m_material.props.m_colour20 = sColour(0.2f, 0.2f, 0.2f, 0.0f);
+    m_material.props.m_lightColour = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    m_material.props.m_unknown40 = 10.0f;
+    m_material.props.m_unknown44 = 0.0f;
+    m_material.props.m_blendMode = 0;
+    m_textureName.name[0] = 0;
+    m_scrollSpeed[0] = 1.0f;
+    m_scrollSpeed[1] = 1.0f;
+    m_waveSize = 1.0f;
+    m_textureWave = 1.0f;
+    m_unknown1a8 = 0;
+    m_secondaryTexture.name[0] = 0;
+    m_gridDetail = 1;
+    m_reverse = 0;
+}
 
 // cWaterCourse::cWaterCourse(sInitWaterCourse&)  (OG 0x005004e0, 0x9d) -- keep a copy of the descriptor and
 // size the grid, one step coarser on renderers of detail level 4 and below.
@@ -27,11 +58,129 @@ cWaterCourse::cWaterCourse(sInitWaterCourse &init)
     m_gridSize = (1 << (m_init.m_gridDetail + 2)) + 1;
 }
 
+// cWaterCourse::InitialiseObject()  (OG 0x00500580, 0x79c bytes, vtable slot 4; PS2 0x00345a00) -- load the material and the
+// textures, build the editor's centre line and the strips all grids share, then cut the course into one grid per control
+// point, spread between its two banks. Each grid takes the texture up where the one before it ended.
+void cWaterCourse::InitialiseObject()
+{
+    cObject::InitialiseObject();
+    m_frame = 0;
+    tex4a8 = tex4ac = -1;
+    records = new cWaterCourseGrid[m_init.count];
+
+    mat4a4 = gpRenderer->LoadMaterial(&m_init.m_material, 1);
+    if (m_init.m_textureName.name[0] != 0)
+        tex4a8 = gpRenderer->LoadTexture(m_init.m_textureName.name, 0, -1, 1, 1);
+    if (m_init.m_secondaryTexture.name[0] != 0)
+        tex4ac = gpRenderer->LoadTexture(m_init.m_secondaryTexture.name, 4, -1, 1, 1);
+
+    // The centre line, one line per pair of points, drawn in the editor.
+    rg490 = new cRenderGroup;
+    int i;
+    int numLines = m_init.count - 1;
+    int numLineIndices = numLines * 3;
+    cVertexBuffer *vertexBuffer = gpRenderer->CreateVertexBuffer(0xb, m_init.count, 1, 1);
+    cPrimitiveBuffer *primitiveBuffer = gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_0, numLineIndices);
+    rg490->SetVertexBuffer(vertexBuffer);
+    rg490->SetPrimitiveBuffer(primitiveBuffer);
+    rg490->SetNumPrimitives(numLines);
+    rg490->SetNumVertices(m_init.count);
+    rg490->SetMaterial(mat4a4);
+    rg490->m_textureBlends.Clear();
+    rg490->m_textureBlends.AddBlend(0, tex4a8, 0, 3);
+    if (vertexBuffer->Open(0, 0, 1, 0) == 1) {
+        for (i = 0; i < m_init.count; i++) {
+            vertexBuffer->SetVector(i, m_init.points[i].pos);
+            vertexBuffer->SetNormal(i, Vector(0.0f, 0.0f, -1.0f));
+            vertexBuffer->SetTextureCoord(i, 0, cTextureUV(0.0f, 0.0f));
+        }
+        vertexBuffer->Close(1);
+    }
+    if (primitiveBuffer->Open(0, 0, 1) == 1) {
+        unsigned short *indices = (unsigned short *)cMemorySystem::GetMemorySys()->GetMemory(numLineIndices * sizeof(unsigned short), "Temp indices");
+        unsigned short *index = indices;
+        for (i = 0; i < numLines; i++) {
+            *index++ = i;
+            *index++ = i + 1;
+            *index++ = i + 1;
+        }
+        primitiveBuffer->AddIndices(indices, numLineIndices);
+        cMemorySystem::GetMemorySys()->FreeMemory(indices);
+        primitiveBuffer->Close(1, 1);
+    }
+    rg490->SetFlag2(1);
+    rg490->SetFlag1(1);
+    rg490->SetFlag5(1);
+    gpRenderer->FinaliseRenderGroup(*rg490);
+
+    // The water; every grid shares its strips.
+    rg494 = new cRenderGroup;
+    int numIndices = (m_gridSize * 2 + 1) * (m_gridSize - 1);
+    int numPrimitives = numIndices - 2;
+    int numVertices = m_gridSize * m_gridSize;
+    primitiveBuffer = gpRenderer->CreatePrimitiveBuffer(PRIMITIVE_TYPE_1, numIndices);
+    if (primitiveBuffer->Open(0, 0, 1) == 1) {
+        primitiveBuffer->SetRectangleStripIndices(m_gridSize, m_gridSize);
+        primitiveBuffer->Close(1, 1);
+    }
+    rg494->SetPrimitiveBuffer(primitiveBuffer);
+    rg494->SetNumPrimitives(numPrimitives);
+    rg494->SetNumVertices(numVertices);
+    rg494->SetMaterial(mat4a4);
+    rg494->m_textureBlends.Clear(2);
+    rg494->m_textureBlends.AddBlend(0, tex4a8, 0, 3);
+    if (tex4ac != -1)
+        rg494->m_textureBlends.AddBlend(4, tex4ac, 1, 3);
+
+    cTextureUV uv(0.0f, 0.0f);
+    float start = 0.0f;
+    for (i = 0; i < m_init.count; i++) {
+        cWaterCourseGrid *grid = &records[i];
+        cMemorySystem *memory = cMemorySystem::GetMemorySys();
+        grid->m_heights = (float *)memory->GetMemoryHigh(m_gridSize * sizeof(float), "Water course grid heights");
+        cVertexBuffer *vertexBuffer = gpRenderer->CreateVertexBuffer(0xb, numVertices, 2, 1);
+        grid->m_vertexBuffer = vertexBuffer;
+        grid->m_uv[0] = grid->m_uv[1] = uv;
+        grid->m_uvSize = cTextureUV(0.0f, m_init.points[i].uvLength);
+        float t = start;
+        float step = 1.0f / m_init.count;
+        step *= i + 1;
+        step -= start;
+        step /= m_gridSize - 1;
+        if (vertexBuffer->Open(0, 0, 1, 0) == 1) {
+            vertexBuffer->SetVertex(0);
+            for (int row = 0; row < m_gridSize; row++) {
+                Vector edges[2];
+                GetCurveNormal(t, edges);
+                Vector across = edges[1];
+                across -= edges[0];
+                across *= 1.0f / (m_gridSize - 1);
+                for (int column = 0; column < m_gridSize; column++) {
+                    vertexBuffer->SetVector(edges[0]);
+                    vertexBuffer->SetNormal(Vector(0.0f, 1.0f, 0.0f));
+                    vertexBuffer->SetNextVertex();
+                    edges[0] += across;
+                }
+                start = t;
+                t += step;
+            }
+            vertexBuffer->Close(1);
+        }
+        uv += grid->m_uvSize;
+        grid->m_size = m_gridSize;
+        grid->f38 = 0;
+        grid->CentreGeometry(m_init.m_position);
+        grid->UpdateUVCoords(1, i, 0, m_init.m_textureWave * 0.05f);
+    }
+    rg494->SetVertexBuffer(records->m_vertexBuffer);
+    gpRenderer->FinaliseRenderGroup(*rg494);
+}
+
 // cWaterCourse::Render()  (OG 0x00501230, 0x3e, vtable slot 12) -- an unbatched water course is drawn at once,
 // a batched one is queued with the second to last depth of the sorted cache.
 void cWaterCourse::Render()
 {
-    if (m_init.m_batched == 0) {
+    if (m_init.m_material.props.m_blendMode == 0) {
         RenderDirectly(0);
     } else {
         gpRenderer->AddSorted(5, 0, this, (gpRenderer->device->field1c - 2) << gpRenderer->device->field14);
@@ -287,7 +436,7 @@ void cWaterCourseGrid::UpdateUVCoords(int wave, int grid, int frame, float scale
             return;
         cTextureUV uv0 = m_uv[0];
         cTextureUV uv1 = m_uv[1];
-        cTextureUV step(1.0f / (m_size - 1), m_uvLength / (m_size - 1));
+        cTextureUV step(1.0f / (m_size - 1), m_uvSize.v / (m_size - 1));
         m_vertexBuffer->SetVertex(0);
         for (int row = 0; row < m_size; row++) {
             uv0.u = m_uv[0].u;
@@ -313,7 +462,7 @@ void cWaterCourseGrid::UpdateUVCoords(int wave, int grid, int frame, float scale
         if (m_vertexBuffer->Open(0, 0, 0, 0) == 1) {
             float v0 = m_uv[0].v;
             float v1 = m_uv[1].v;
-            float dv = m_uvLength / (m_size - 1);
+            float dv = m_uvSize.v / (m_size - 1);
             char *vertex = m_vertexBuffer->GetVertexOffset(0);
             char *coords = m_vertexBuffer->GetVertexOffset(0) + m_vertexBuffer->GetTextureCoordsOffset() + 4;
             int stride = m_vertexBuffer->GetVertexSize();

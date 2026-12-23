@@ -10,6 +10,14 @@ struct cTextureUV {
     float u, v;
     cTextureUV() {}
     cTextureUV(float _u, float _v) : u(_u), v(_v) {}
+    // [inferred] cWaterCourse::InitialiseObject 0x00500c7d: only the operator keeps retail's order of the two sums and the
+    // stores between them; written out per component in seven orders, at the same inline budget, it does not.
+    cTextureUV &operator+=(const cTextureUV &o)
+    {
+        u += o.u;
+        v += o.v;
+        return *this;
+    }
 };
 
 #endif

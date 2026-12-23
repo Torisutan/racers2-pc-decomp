@@ -519,13 +519,12 @@ typedef char _chk_sModelBitmapRecord_size[(sizeof(sModelBitmapRecord) == 0x108) 
 // vertex count and data of the source buffer here, while cPS2VertexBuffer 0x004abde0 proves the longer constructor.
 // See docs/evidence/render/ModelLoading.md.
 // CalculateBoundingBox__6cModelFR6VectorR6VectorR6VectorRf in LR2.MAP (stripped on PS2; parameter names [inferred]):
-// the eight corners of a box turned about y and moved, then its centre and radius. A cModel member there; kept here
-// because of its one use, in ReadModel.
-static inline void CalculateBoundingBox(cModel &model, Vector &low, Vector &high, Vector &offset, float &angle)
+// the eight corners of a box turned about y and moved, then its centre and radius. Expanded in ReadModel, its one use.
+inline void cModel::CalculateBoundingBox(Vector &low, Vector &high, Vector &offset, float &angle)
 {
     Matrix orientation;
     orientation.RotAnglesToMatrix(Vector(0.0f, angle, 0.0f));
-    cBoundingBox *box = model.m_boundingBox;
+    cBoundingBox *box = m_boundingBox;
     box->m_corners[0] = Vector(low.x, high.y, low.z);
     box->m_corners[1] = Vector(low.x, low.y, low.z);
     box->m_corners[2] = Vector(high.x, high.y, low.z);
@@ -592,7 +591,7 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
             float angle;
             file.Read(&extent, sizeof(extent), 1);
             file.Read(&angle, 4, 1);
-            CalculateBoundingBox(*this, extent.low, extent.high, extent.offset, angle);
+            CalculateBoundingBox(extent.low, extent.high, extent.offset, angle);
         }
         char spare[0x40];
         file.Read(spare, 0x40, 1);
