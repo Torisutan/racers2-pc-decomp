@@ -1309,28 +1309,28 @@ void cTerrain2::CreateGridInfo(unsigned char **weights)
     int sizeZ = m_dimZ - 1;
     int stepX = sizeX / m_gridRows;
     int stepZ = sizeZ / m_gridCols;
-    int index = 0;
+    int i = 0;
 
     cTGABitmap bitmap;
     char alphaName[512];
     strcpy(alphaName, dataDir.path);
     strcat(alphaName, "\\alpha1.tga");
     bitmap.LoadFile(alphaName, 1);
-    unsigned int c;
-    for (c = 0; c <= 4; c++)
-        ((cBGRA *)bitmap.GetPalette())[c] = cBGRA(c * 30, c * 30, c * 30, 255);
-    for (; c < 16; c++)
-        ((cBGRA *)bitmap.GetPalette())[c] = cBGRA(0, 0, c * 30, 255);
+    unsigned int k;
+    for (k = 0; k <= 4; k++)
+        ((cBGRA *)bitmap.GetPalette())[k] = cBGRA(k * 30, k * 30, k * 30, 255);
+    for (; k < 16; k++)
+        ((cBGRA *)bitmap.GetPalette())[k] = cBGRA(0, 0, k * 30, 255);
 
     m_gridSpanX = stepX + 1;
     m_gridSpanZ = stepZ + 1;
     int x, z;
     for (x = 0; x < sizeX; x += stepX) {
         for (z = 0; z < sizeZ; z += stepZ) {
-            grids[index].originX = x;
-            grids[index].originZ = z;
-            grids[index].kind = 7;
-            index++;
+            grids[i].originX = x;
+            grids[i].originZ = z;
+            grids[i].kind = 7;
+            i++;
         }
     }
 
@@ -1370,8 +1370,6 @@ void cTerrain2::CreateGridInfo(unsigned char **weights)
     int offset = 0;
     for (g = 0; g < m_numGrids; g++, offset += gridPoints, grid++) {
         int used[16];
-        unsigned int k;
-        int i;
         for (k = 0; k < 16; k++)
             used[k] = 0;
         for (x = grid->originX; x < grid->originX + m_gridSpanX; x++) {
@@ -1439,12 +1437,12 @@ void cTerrain2::CreateGridInfo(unsigned char **weights)
     memory = cMemorySystem::GetMemorySys();
     m_gridList = (sGridInfo **)memory->GetMemoryHigh(m_numGrids * sizeof(sGridInfo *), "Texture ordering for terrain");
     m_gridList[0] = grid;
-    unsigned int i, j, k;
-    for (i = 0; i < m_numGrids; i++)
-        m_gridList[i] = &m_grids[i];
-    for (i = 0; i < m_numGrids - 1; i++) {
-        sGridInfo *current = m_gridList[i];
-        for (j = i + 1; j < m_numGrids; j++) {
+    unsigned int j;
+    for (g = 0; g < m_numGrids; g++)
+        m_gridList[g] = &m_grids[g];
+    for (g = 0; g < m_numGrids - 1; g++) {
+        sGridInfo *current = m_gridList[g];
+        for (j = g + 1; j < m_numGrids; j++) {
             sGridInfo *candidate = m_gridList[j];
             for (k = 0; k < 4; k++) {
                 if (current->terrainLayers[k] != candidate->terrainLayers[k])
@@ -1453,9 +1451,9 @@ void cTerrain2::CreateGridInfo(unsigned char **weights)
             if (k == 4)
                 break;
         }
-        if (j < m_numGrids && j != i + 1) {
-            sGridInfo *other = m_gridList[i + 1];
-            m_gridList[i + 1] = m_gridList[j];
+        if (j < m_numGrids && j != g + 1) {
+            sGridInfo *other = m_gridList[g + 1];
+            m_gridList[g + 1] = m_gridList[j];
             m_gridList[j] = other;
         }
     }
@@ -1466,9 +1464,9 @@ void cTerrain2::CreateGridInfo(unsigned char **weights)
             break;
     }
     grid->numLayers = k;
-    for (i = 1; i < m_numGrids; i++) {
-        sGridInfo *previous = m_gridList[i - 1];
-        sGridInfo *next = m_gridList[i];
+    for (g = 1; g < m_numGrids; g++) {
+        sGridInfo *previous = m_gridList[g - 1];
+        sGridInfo *next = m_gridList[g];
         for (k = 0; k < 4; k++) {
             if (previous->terrainLayers[k] != next->terrainLayers[k])
                 break;

@@ -587,6 +587,69 @@ int cNetRingBuffer::Reserve(int bytes, int *used)
     return 0;
 }
 
+// Queue a DirectPlay message behind its length; what a received packet points at is copied behind the record. (OG 0x004f3f20)
+// OPEN (170 of 179 instructions): retail tests base in eax against a 0 in ecx, here the registers are exchanged.
+int cNetRingBuffer::Push(sNetworkMessage *msg)
+{
+    while (guard == 1)
+        ;
+    guard = 1;
+    if (base == 0) {
+        guard = 0;
+        return 0;
+    }
+    int receivedSize = 0;
+    void *received = 0;
+    int size = msg->size;
+    int used = bytesUsed;
+    int length = size + sizeof(sNetworkMessage);
+    void *data = msg->data;
+    char *position = write;
+    if (msg->messageId == DPN_MSGID_RECEIVE) {
+        received = ((DPNMSG_RECEIVE *)data)->pReceiveData;
+        receivedSize = ((DPNMSG_RECEIVE *)data)->dwReceiveDataSize;
+        length += receivedSize;
+    }
+    if (position + 4 > end) {
+        if (!Reserve(end - position, &used)) {
+            guard = 0;
+            return 0;
+        }
+        position = base;
+    }
+    if (!Reserve(4, &used)) {
+        guard = 0;
+        return 0;
+    }
+    *(int *)position = length;
+    position += 4;
+    if (position + length > end) {
+        if (!Reserve(end - position, &used)) {
+            guard = 0;
+            return 0;
+        }
+        position = base;
+    }
+    if (!Reserve(length, &used)) {
+        guard = 0;
+        return 0;
+    }
+    msg->data = position + sizeof(sNetworkMessage);
+    fmemcpy(position, msg, sizeof(sNetworkMessage));
+    position += sizeof(sNetworkMessage);
+    fmemcpy(position, data, size);
+    position += size;
+    if (receivedSize > 0) {
+        fmemcpy(position, received, receivedSize);
+        position += receivedSize;
+    }
+    write = position;
+    bytesUsed = used;
+    count++;
+    guard = 0;
+    return 1;
+}
+
 // Give back what the last Pop handed out, then hand out the next message. A message that would not fit before the
 // end of the buffer starts at its base. (OG 0x004f40d0)
 int cNetRingBuffer::Pop(void **msg)

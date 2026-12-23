@@ -259,6 +259,12 @@ int cWeaponIcespikes::PreventCollisionImpulse(cCollisionInfo *info)
     return 0;
 }
 
+// cWeaponIcespikes::UpdatePhysics()  (OG 0x00486a70, 0x6 bytes; PS2 UpdatePhysics__16cWeaponIcespikesFv) -- always answers 1.
+int cWeaponIcespikes::UpdatePhysics()
+{
+    return 1;
+}
+
 // ShatterSpike's two +/-k draws over the class's m_Shard* constants (LR2.MAP); the two helpers are [inferred].
 static inline float Jitter(const float &k)
 {

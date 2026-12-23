@@ -306,7 +306,7 @@ int cWeaponNemesis::UpdateObject(float dt)
         m_angles[i] += (float)(i + 6) * dt * 1.1f;
 
     switch (f188) {
-    case 3:
+    case 3: {
         m_stateTime += dt;
         if (m_stateTime > m_ReleaseTime) {
             sNemesisHit hit;
@@ -318,12 +318,14 @@ int cWeaponNemesis::UpdateObject(float dt)
             m_stateTime = 0;
             m_growRate = m_f1a4 / m_FadeTime;
         }
-        if (!m_target->GetControlData(0)->m_driving.useWeapon) {
+        cControlData *data = m_target->GetControlData(0);
+        if ((data->GetButtons() & 8) == 0) {
             f188 = 4;
             _unk4594 &= ~1;
             m_sounds[3]->StartSound();
         }
         break;
+    }
     case 4:
         m_stateTime += dt;
         if (m_f1a4 < m_WhorlMaxSize) {
@@ -359,7 +361,8 @@ int cWeaponNemesis::UpdateObject(float dt)
 
     float size = m_f1a4 / m_WhorlMaxSize;
     float volume = size * 0.5f + 0.5f;
-    m_sounds[1]->SetPitch(size * 1.5f + 0.5f);
+    float pitch = size * 1.5f + 0.5f;
+    m_sounds[1]->SetPitch(pitch);
     m_sounds[1]->SetVol(volume, volume);
 
     Vector smoke = m_origin;
@@ -386,8 +389,8 @@ int cWeaponNemesis::PreparePhysics()
         return StandardPreparePhysics();
     }
 
-    double reach = m_EffectRadius;
-    float reachSquared = (float)(reach * reach);
+    float reachSquared = m_EffectRadius;
+    reachSquared *= reachSquared;
     static cAtomPhysics *pPhysObs[128];   // 0x00575698; the first word carries the capacity in
     *(int *)pPhysObs = 128;
 

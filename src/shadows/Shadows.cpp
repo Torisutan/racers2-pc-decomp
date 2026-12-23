@@ -359,7 +359,7 @@ void cModel::BuildShadowVolume(cRenderObject &object) const
         const Vector *normal = (const Vector *)m_shadowInfo->m_faces;
         float *facing = Facing;
         for (; numFaces > 0; numFaces--) {
-            *facing = light.x * normal->x + light.y * normal->y + light.z * normal->z;
+            *facing = normal->Dot(light);
             normal++;
             facing++;
         }

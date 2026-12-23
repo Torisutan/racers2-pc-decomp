@@ -680,6 +680,117 @@ int FindNumberAfter(const char *text, const char *key, int *number)
     return 0;
 }
 
+// 0x004dac90 [inferred name], no PS2 counterpart. Work out one level of an image from the level above it: each texel is
+// the average of four. An image with a palette gets the palette entry closest to the average.
+// OPEN (718 of 732 instructions, same control flow and calls): operand order of four sums and one register in the 16-bit case. All
+// of them come right when the function has 16 to 30 more symbols; which locals or inlines those are is not known.
+int cPS2Renderer::CreateMipLevel(int level, cTGABitmap &bitmap)
+{
+    int width = bitmap.GetWidth(level);
+    int height = bitmap.GetHeight(level);
+    int sourceWidth = bitmap.m_width >> (level - 1);
+    switch (bitmap.bitsPerPixel) {
+    case 8: {
+        for (int y = 0; y < height; y++) {
+            unsigned char *in = (unsigned char *)bitmap.GetMipMapData(level - 1) + (y << 1) * sourceWidth;
+            unsigned char *out = (unsigned char *)bitmap.GetMipMapData(level) + y * width;
+            cBGRA *palette = (cBGRA *)bitmap.GetPalette();
+            for (int x = 0; x < width; x++) {
+                cBGRA c0 = palette[in[0]];
+                cBGRA c1 = palette[in[1]];
+                cBGRA c2 = palette[in[sourceWidth]];
+                cBGRA c3 = palette[in[sourceWidth + 1]];
+                unsigned int r = (unsigned int)(c0.r + c1.r + c2.r + c3.r) >> 2;
+                unsigned int g = (unsigned int)(c0.g + c1.g + c2.g + c3.g) >> 2;
+                unsigned int b = (unsigned int)(c0.b + c1.b + c2.b + c3.b) >> 2;
+                unsigned int a = (unsigned int)(c0.a + c1.a + c2.a + c3.a) >> 2;
+                cBGRA colour;
+                colour.r = r;
+                colour.g = g;
+                colour.b = b;
+                colour.a = a;
+                *out++ = FindNearestColour(palette, colour);
+                in += 2;
+            }
+        }
+        break;
+    }
+    case 16: {
+        for (int y = 0; y < height; y++) {
+            unsigned short *in = (unsigned short *)bitmap.GetMipMapData(level - 1) + (y << 1) * sourceWidth;
+            unsigned short *out = (unsigned short *)bitmap.GetMipMapData(level) + y * width;
+            for (int x = 0; x < width; x++) {
+                unsigned short c0 = in[0];
+                unsigned short c1 = in[1];
+                unsigned short c2 = in[sourceWidth];
+                unsigned short c3 = in[sourceWidth + 1];
+                unsigned int b0 = c0 & 31, g0 = (c0 >> 5) & 31, r0 = (c0 >> 10) & 31, a0 = c0 >> 15;
+                unsigned int b1 = c1 & 31, g1 = (c1 >> 5) & 31, r1 = (c1 >> 10) & 31, a1 = c1 >> 15;
+                unsigned int b2 = c2 & 31, g2 = (c2 >> 5) & 31, r2 = (c2 >> 10) & 31, a2 = c2 >> 15;
+                unsigned int b3 = c3 & 31, g3 = (c3 >> 5) & 31, r3 = (c3 >> 10) & 31, a3 = c3 >> 15;
+                unsigned int r = (r0 + r1 + r2 + r3) >> 2;
+                unsigned int g = (g0 + g1 + g2 + g3) >> 2;
+                unsigned int b = (b0 + b1 + b2 + b3) >> 2;
+                unsigned int a = (a0 + a1 + a2 + a3) >> 2;
+                *out++ = (((((a << 5) | r) << 5) | g) << 5) | b;
+                in += 2;
+            }
+        }
+        break;
+    }
+    case 24: {
+        for (int y = 0; y < height; y++) {
+            unsigned char *in = (unsigned char *)bitmap.GetMipMapData(level - 1) + (y << 1) * sourceWidth * 3;
+            unsigned char *out = (unsigned char *)bitmap.GetMipMapData(level) + y * width * 3;
+            for (int x = 0; x < width; x++) {
+                unsigned int c0 = *(unsigned int *)in;
+                unsigned int c1 = *(unsigned int *)&in[3];
+                unsigned int c2 = *(unsigned int *)&in[sourceWidth * 3];
+                unsigned int c3 = *(unsigned int *)&in[sourceWidth * 3 + 3];
+                unsigned int b0 = c0 & 0xff, g0 = (c0 >> 8) & 0xff, r0 = (c0 >> 16) & 0xff;
+                unsigned int b1 = c1 & 0xff, g1 = (c1 >> 8) & 0xff, r1 = (c1 >> 16) & 0xff;
+                unsigned int b2 = c2 & 0xff, g2 = (c2 >> 8) & 0xff, r2 = (c2 >> 16) & 0xff;
+                unsigned int b3 = c3 & 0xff, g3 = (c3 >> 8) & 0xff, r3 = (c3 >> 16) & 0xff;
+                *out++ = (b0 + b1 + b2 + b3) >> 2;
+                *out++ = (g0 + g1 + g2 + g3) >> 2;
+                *out++ = (r0 + r1 + r2 + r3) >> 2;
+                in += 6;
+            }
+        }
+        break;
+    }
+    case 32: {
+        for (int y = 0; y < height; y++) {
+            unsigned int *in = (unsigned int *)bitmap.GetMipMapData(level - 1) + (y << 1) * sourceWidth;
+            unsigned int *out = (unsigned int *)bitmap.GetMipMapData(level) + y * width;
+            for (int x = 0; x < width; x++) {
+                unsigned int c0 = in[0];
+                unsigned int c1 = in[1];
+                unsigned int c2 = in[sourceWidth];
+                unsigned int c3 = in[sourceWidth + 1];
+                unsigned int b0 = c0 & 0xff, g0 = (c0 & 0xff00) >> 2, r0 = (c0 & 0xff0000) >> 2, a0 = (c0 & 0xff000000) >> 2;
+                unsigned int b1 = c1 & 0xff, g1 = (c1 & 0xff00) >> 2, r1 = (c1 & 0xff0000) >> 2, a1 = (c1 & 0xff000000) >> 2;
+                unsigned int b2 = c2 & 0xff, g2 = (c2 & 0xff00) >> 2, r2 = (c2 & 0xff0000) >> 2, a2 = (c2 & 0xff000000) >> 2;
+                unsigned int b3 = c3 & 0xff, g3 = (c3 & 0xff00) >> 2, r3 = (c3 & 0xff0000) >> 2, a3 = (c3 & 0xff000000) >> 2;
+                unsigned int colour = 0;
+                unsigned int a = a0 + a1 + a2 + a3;
+                colour = (colour & 0x00ffffff) | a;
+                unsigned int r = r0 + r1 + r2 + r3;
+                colour = (colour & 0xff00ffff) | r;
+                unsigned int g = g0 + g1 + g2 + g3;
+                colour = (colour & 0xffff00ff) | g;
+                unsigned int b = (b0 + b1 + b2 + b3) >> 2;
+                colour = (colour & 0xffffff00) | b;
+                *out++ = colour;
+                in += 2;
+            }
+        }
+        break;
+    }
+    }
+    return 1;
+}
+
 // 0x004db5c0 [inferred name]. The entry of a 256-colour palette closest to a colour, among those that are as opaque.
 unsigned char cPS2Renderer::FindNearestColour(const cBGRA *palette, cBGRA colour)
 {

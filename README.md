@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **81.8 %** of game code bytes `#########################.....`  
-Byte-identical: **96.0 %** of game functions `#############################.`
+Byte-identical: **82.3 %** of game code bytes `#########################.....`  
+Byte-identical: **96.4 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,205 (96.0 %) | 823,498 (81.8 %) |
-| Reimplemented, accepted near-match | 51 | 50,612 |
+| Byte-identical with the original | 6,232 (96.4 %) | 828,918 (82.3 %) |
+| Reimplemented, accepted near-match | 50 | 47,681 |
 | Written, not yet byte-identical | 81 | 93,087 |
-| Not yet written | 126 | 39,730 |
+| Not yet written | 100 | 37,241 |
 | **Game code total** | **6,463** | **1,006,927** |
 
 Excluded from the totals: 102 blocks of statically linked library code (169,217 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,432
 
 <details><summary>Per source file</summary>
 
@@ -70,7 +70,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/brick/BrickCollision.cpp` | 10/10 | 100.0 % |
 | `src/brick/BrickModifier.cpp` | 6/6 | 100.0 % |
 | `src/brick/LegoBrickUtils.cpp` | 10/10 | 100.0 % |
-| `src/brick/LegoBricks.cpp` | 20/21 | 82.6 % |
+| `src/brick/LegoBricks.cpp` | 24/25 | 82.7 % |
 | `src/builder/BuilderCommon.cpp` | 83/84 | 98.9 % |
 | `src/builder/BuilderOverlays.cpp` | 2/2 | 100.0 % |
 | `src/builder/CarDisplay.cpp` | 13/13 | 100.0 % |
@@ -99,7 +99,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/collision/CollisionPhysics.cpp` | 6/8 | 34.9 % |
 | `src/collision/CollisionSFXHolder.cpp` | 14/14 | 100.0 % |
 | `src/collision/ScAABBtree.cpp` | 9/9 | 100.0 % |
-| `src/collision/ScAABBtreeAABBoxIntersection.cpp` | 14/14 | 100.0 % |
+| `src/collision/ScAABBtreeAABBoxIntersection.cpp` | 14/15 | 74.3 % |
 | `src/collision/ScAABBtreeRayIntersection.cpp` | 5/6 | 59.3 % |
 | `src/collision/ScHierarchy.cpp` | 8/8 | 100.0 % |
 | `src/collision/ScInterface.cpp` | 14/14 | 100.0 % |
@@ -111,7 +111,8 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/collision/ScShell.cpp` | 14/17 | 50.0 % |
 | `src/collision/ScSphere.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
-| `src/collision/ScTriangle.cpp` | 19/20 | 80.5 % |
+| `src/collision/ScTriangle.cpp` | 19/21 | 77.8 % |
+| `src/collision/ScVisualisation.cpp` | 8/8 | 100.0 % |
 | `src/control/ControlGeneric.cpp` | 34/35 | 96.5 % |
 | `src/control/ControlInterface.cpp` | 8/8 | 100.0 % |
 | `src/control/SecondaryControls.cpp` | 11/11 | 100.0 % |
@@ -160,7 +161,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/genmobile/GenMobile.cpp` | 21/21 | 100.0 % |
 | `src/genstatic/GenStatic.cpp` | 11/11 | 100.0 % |
 | `src/geyser/Geyser.cpp` | 18/19 | 46.8 % |
-| `src/hud/Hud.cpp` | 72/74 | 77.3 % |
+| `src/hud/Hud.cpp` | 74/76 | 77.3 % |
 | `src/hud/HudMap.cpp` | 19/19 | 100.0 % |
 | `src/hud/HudPositions.cpp` | 11/11 | 100.0 % |
 | `src/laptimer/LapTimer.cpp` | 18/18 | 100.0 % |
@@ -173,8 +174,9 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/legonormalracer/LegoNormalRacer.cpp` | 34/34 | 100.0 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
 | `src/legoterrain/LegoTerrain.cpp` | 14/14 | 100.0 % |
+| `src/legotextstrings/LegoTextStrings.cpp` | 2/2 | 100.0 % |
 | `src/lighting/Lighting.cpp` | 26/26 | 100.0 % |
-| `src/lighting/PS2Lighting.cpp` | 18/18 | 100.0 % |
+| `src/lighting/PS2Lighting.cpp` | 18/19 | 96.9 % |
 | `src/lightning/Lightning.cpp` | 17/18 | 73.6 % |
 | `src/list/IntrusiveList.cpp` | 9/9 | 100.0 % |
 | `src/loadingscreens/LoadingScreens.cpp` | 21/21 | 100.0 % |
@@ -183,7 +185,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/localisation/LocalisationStrings.cpp` | 10/10 | 100.0 % |
 | `src/magnatrack/MagnaTrack.cpp` | 17/17 | 100.0 % |
 | `src/main/main.cpp` | 10/10 | 100.0 % |
-| `src/materialanimators/MaterialAnimators.cpp` | 42/43 | 92.2 % |
+| `src/materialanimators/MaterialAnimators.cpp` | 43/44 | 92.2 % |
 | `src/maths/Bezier.cpp` | 4/4 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
 | `src/maths/Maths.cpp` | 28/30 | 80.2 % |
@@ -258,12 +260,12 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/screenfades/ScreenFades.cpp` | 7/7 | 100.0 % |
 | `src/screenprint/ScreenPrint.cpp` | 10/10 | 100.0 % |
 | `src/sea/Sea.cpp` | 14/15 | 76.0 % |
-| `src/secondaries/Secondaries.cpp` | 75/78 | 82.5 % |
+| `src/secondaries/Secondaries.cpp` | 77/79 | 88.2 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 11/11 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 8/8 | 100.0 % |
 | `src/selectcar/SelectCar.cpp` | 42/42 | 100.0 % |
 | `src/selectracer/SelectRacer.cpp` | 47/48 | 88.7 % |
-| `src/shadows/Shadows.cpp` | 8/11 | 18.2 % |
+| `src/shadows/Shadows.cpp` | 9/11 | 29.1 % |
 | `src/shootingstars/ShootingStars.cpp` | 11/12 | 51.7 % |
 | `src/skeleton/Bone.cpp` | 4/4 | 100.0 % |
 | `src/skeleton/Skeleton.cpp` | 23/23 | 100.0 % |
@@ -321,9 +323,9 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 48/48 | 100.0 % |
 | `src/weapons/WeaponCorkScrew.cpp` | 45/45 | 100.0 % |
-| `src/weapons/WeaponIcespikes.cpp` | 28/28 | 100.0 % |
-| `src/weapons/WeaponNemesis.cpp` | 32/35 | 45.2 % |
-| `src/weapons/WeaponOilslick.cpp` | 18/18 | 100.0 % |
+| `src/weapons/WeaponIcespikes.cpp` | 29/29 | 100.0 % |
+| `src/weapons/WeaponNemesis.cpp` | 37/38 | 80.7 % |
+| `src/weapons/WeaponOilslick.cpp` | 19/19 | 100.0 % |
 | `src/weapons/WeaponPickups.cpp` | 22/22 | 100.0 % |
 | `src/weapons/WeaponShockwave.cpp` | 41/42 | 91.9 % |
 | `src/weapons/WeaponSlizer.cpp` | 69/70 | 88.8 % |

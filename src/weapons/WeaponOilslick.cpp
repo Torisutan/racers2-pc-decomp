@@ -205,7 +205,6 @@ int cWeaponOilslick::UpdateObject(float dt)
 
 // cWeaponOilslick::DropASplat()  (OG 0x00488d90, 0x2c6; PS2 0x00361810) -- lay the slick flat on the ground under the
 // racer; 0 when there is no ground to lay it on.
-// OPEN: retail keeps the radius for the first scaling in a stack slot (0x00488ec1), VC6 here reads the constant again.
 int cWeaponOilslick::DropASplat()
 {
     Vector position = *m_target->GetPosition();
@@ -232,19 +231,19 @@ int cWeaponOilslick::DropASplat()
         ahead.y = ahead.z;
         ahead.z = swap;
     }
-    float radius = m_SplatSize;
     Vector side;
     side.CrossProduct(ahead, normal);
     ahead.CrossProduct(normal, side);
-    ahead *= radius;
-    m_decal.v[3].m_position = ahead;
-    side *= radius;
+    sOilslickQuad &decal = m_decal;
+    ahead *= m_SplatSize;
+    side *= m_SplatSize;
+    decal.v[3].m_position = ahead;
     ahead *= -1.0f;
-    m_decal.v[0].m_position = ahead;
-    m_decal.v[2].m_position = side;
+    decal.v[0].m_position = ahead;
+    decal.v[2].m_position = side;
     side *= -1.0f;
-    m_decal.v[1].m_position = side;
+    decal.v[1].m_position = side;
     for (int i = 0; i < 4; i++)
-        m_decal.v[i].m_position += m_position;
+        decal.v[i].m_position += m_position;
     return 1;
 }

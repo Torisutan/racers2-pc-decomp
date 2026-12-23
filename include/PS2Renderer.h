@@ -460,7 +460,7 @@ struct cPS2Renderer : cRenderer {
     int  UploadMipLevels(cPS2Texture *texture, struct cTGABitmap &bitmap, int face); // 0x004d92a0
     int  InitialiseTexture(cPS2Texture *texture, int width, int height, int mipLevels, int noSystemCopy, int bitsPerPixel, int cube); // 0x004d9970
     void ClampTextureSize(int *width, int *height, int cube); // 0x004d9ae0
-    void CreateMipLevel(int level, struct cTGABitmap &bitmap); // 0x004dac90 [inferred]
+    int CreateMipLevel(int level, struct cTGABitmap &bitmap); // 0x004dac90 [inferred]
     unsigned char FindNearestColour(const cBGRA *palette, cBGRA colour); // 0x004db5c0 [inferred]
     unsigned int GetChannelBits(unsigned int mask);       // 0x004ad130 [inferred]
     int  ChooseDepthFormat();                             // 0x004aebb0 [inferred]

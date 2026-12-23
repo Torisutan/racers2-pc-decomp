@@ -2143,7 +2143,8 @@ void cSecondaryManager::UpdateMenu(sEdgeControlData *control, float dt)
     if (controls != 0)
         m_cheatDetector->Update(controls);
 
-    switch (gTheGameManager.m_menuMgr->UpdateMenu(dt, 0, control, controls)) {
+    cMenuManager *menus = gTheGameManager.m_menuMgr;
+    switch (menus->UpdateMenu(dt, 0, control, controls)) {
     case 1:
         StartTheRace(0);
         break;
