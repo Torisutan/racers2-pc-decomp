@@ -214,9 +214,30 @@ struct cRenderer {
     cSortedRenderCache sortedRenderCache;   // +0x04, PC vtable 0x5358d4
     cGroupedRenderCache groupedRenderCache; // +0x2c, PC vtable 0x5358cc
     cShadowRenderCache shadowRenderCache;   // +0x54, PC vtable 0x5358c4
-    sRenderContext *device;                  // +0x7c legacy DrawBatch view; InitialiseGeneric stores &sortedRenderCache
-    cRenderCache   *groupedCache;           // +0x80, InitialiseGeneric assigns &groupedRenderCache
-    cRenderCache   *shadowCache;            // +0x84, InitialiseGeneric assigns &shadowRenderCache
+    union {
+        cRenderCache *m_caches[3];          // +0x7c  the three below; cObjectList::RenderAllObjects 0x004aaa22 clears them in a loop
+        struct {
+            sRenderContext *device;         // +0x7c legacy DrawBatch view; InitialiseGeneric stores &sortedRenderCache
+            cRenderCache   *groupedCache;   // +0x80, InitialiseGeneric assigns &groupedRenderCache
+            cRenderCache   *shadowCache;    // +0x84, InitialiseGeneric assigns &shadowRenderCache
+        };
+    };
+    // [inferred] Both are expanded in cObjectList::RenderAllObjects 0x004aa8e0 (0x004aaa15; four times from 0x004aab01), with
+    // the renderer read once for the whole block; RenderCache also in cParticleManager::Render.
+    void ClearCaches()
+    {
+        for (int i = 0; i < 3; i++)
+            m_caches[i]->Clear();
+    }
+    void RenderCache(int cache)
+    {
+        SetRenderPipeline(RENDER_PIPELINE_0);
+        _unk4c8 = 0;
+        currentObject = 0;
+        m_caches[cache]->Render();
+        if (_unk4c8 != 0)
+            SetRenderPipeline(RENDER_PIPELINE_END_CURRENT);
+    }
     cMaterial      *materials;             // +0x88   material heap array (stride 0x5c)
     sTextureBind   *binds;                 // +0x8c   texture-bind handle array (stride 8)
     int             bindCount;             // +0x90

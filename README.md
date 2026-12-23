@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **69.0 %** of game code bytes `#####################.........`  
+Byte-identical: **68.7 %** of game code bytes `#####################.........`  
 Byte-identical: **84.1 %** of game functions `#########################.....`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,066 (84.1 %) | 728,553 (69.0 %) |
+| Byte-identical with the original | 6,065 (84.1 %) | 726,210 (68.7 %) |
 | Reimplemented, accepted near-match | 89 | 78,376 |
-| Written, not yet byte-identical | 112 | 131,955 |
-| Not yet written | 948 | 117,742 |
+| Written, not yet byte-identical | 114 | 136,562 |
+| Not yet written | 947 | 115,478 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 1
-- PS2 functions paired with their PC counterpart: 3,431
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -168,7 +168,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/leaguetracks/LeagueTracks.cpp` | 13/13 | 100.0 % |
 | `src/legobergracer/LegoBergRacer.cpp` | 33/33 | 100.0 % |
 | `src/legocheats/LegoCheats.cpp` | 13/13 | 100.0 % |
-| `src/legomechracer/LegoMechRacer.cpp` | 40/40 | 100.0 % |
+| `src/legomechracer/LegoMechRacer.cpp` | 39/40 | 54.7 % |
 | `src/legomessages/LegoObjectMessages.cpp` | 28/28 | 100.0 % |
 | `src/legonormalracer/LegoNormalRacer.cpp` | 34/34 | 100.0 % |
 | `src/legospecialchars/LegoSpecialChars.cpp` | 7/7 | 100.0 % |
@@ -213,7 +213,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/nvr/NVRsystem.cpp` | 8/8 | 100.0 % |
 | `src/object/AppMainLoop.cpp` | 2/2 | 100.0 % |
 | `src/object/ObjectControl.cpp` | 28/29 | 93.4 % |
-| `src/object/ObjectRendering.cpp` | 8/10 | 86.9 % |
+| `src/object/ObjectRendering.cpp` | 8/11 | 33.3 % |
 | `src/object/TimeController.cpp` | 2/2 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 56/58 | 69.8 % |
 | `src/overlaytextures/OverlayTextures.cpp` | 34/36 | 62.3 % |

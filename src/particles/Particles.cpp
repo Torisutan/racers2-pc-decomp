@@ -49,13 +49,7 @@ int cParticleManager::GetObjectSize()
 //  (4) ONE exit, so no epilogue question arises.
 void cParticleManager::Render()
 {
-    cRenderer *r = gpRenderer;
-    r->SetRenderPipeline(RENDER_PIPELINE_0);
-    r->_unk4c8 = 0;
-    r->currentObject = 0;
-    r->groupedCache->Render();
-    if (r->_unk4c8 != 0)
-        r->SetRenderPipeline(RENDER_PIPELINE_END_CURRENT);
+    gpRenderer->RenderCache(1);
     gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
 
     cEffectRenderer **pp = renderers;

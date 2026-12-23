@@ -2,6 +2,12 @@
 #include "ObjectList.h"   // cObjectList spine; GetNumWorldCameras() @0x004ab1c0 / GetWorldCamera(int) @0x004ab220
 #include "MobilePhysics.h"
 #include "Camera.h"
+#include "Overlay.h"
+#include "Skybox.h"
+#include "TimerBars.h"
+#include "Application.h"
+#include "VisualizationObjects.h"
+#include "Renderer.h"
 #include "RenderObject.h"
 #include "TerrainOcclusion.h"
 #include "MathsConstants.h"
@@ -240,3 +246,153 @@ int cCullingPlanes::IsSphereInside(const Vector *pos, float radius)
     return 1;
 }
 
+// cObjectList::RenderAllObjects(float)  (OG 0x004aa8e0, 0x8d8 bytes; PS2 0x00218e40) -- the frame: put the render objects
+// in place, draw the world and the first overlays through every active camera, then the overlays on top.
+// Not matched: retail reads the camera's type from memory for each of the two tests, as GetWorldCamera and
+// GetNumWorldCameras do. `volatile` gives that, and makes those two byte-identical, but PS2 reads it once in all three
+// (0x00219a6c), so the shared source did not have it.
+void cObjectList::RenderAllObjects(float subFrame)
+{
+    if (cObject::ObjectsNeedOccluding != 0) {
+        cOcclusionDeterminer *occlusion = cOcclusionDeterminer::pOcclusionDeter;
+        if (occlusion != 0) {
+            for (unsigned int i = 0; i < NumOfWorldObjects; i++)
+                MainpObjectList[i]->LinkToOcclusion(occlusion);
+        }
+        cObject::ObjectsNeedOccluding = 0;
+    }
+
+    sTimeBarHandle *timeBar = TimeBar_Start(String24("Begin Rendering"));
+    int rendering = gpRenderer->BeginRendering();
+    TimeBar_Stop(timeBar);
+
+    sTimeBarHandle *renderBar = TimeBar_Start(String24("Rendering Time"));
+    MoveRenderObjectsToSubFrame(subFrame);
+    if (rendering == 1) {
+        unsigned int i;
+        unsigned int firstCamera = -1;
+        for (i = 0; i < NumOfWorldObjects; i++) {
+            cCamera *camera = (cCamera *)MainpObjectList[i];
+            if ((camera->m_objType >> 8) < 3)
+                continue;
+            if ((camera->m_objType >> 8) != 3)
+                break;
+            if (camera->m_active == 0 || camera->m_control.active)
+                continue;
+            if (firstCamera == -1)
+                firstCamera = i;
+            camera->Use();
+            if (camera->m_affectsWorld != 0) {
+                // A camera into the world. The sky boxes go along with it.
+                gpRenderer->ClearCaches();
+                for (int j = 0; j < (int)NumOfWorldObjects; j++) {
+                    int type = MainpObjectList[j]->m_objType >> 8;
+                    if (type > 2)
+                        break;
+                    if (type == 2)
+                        ((cSkyBox *)MainpObjectList[j])->SetPosition(camera->m_eyePos);
+                }
+
+                // The first sky box fills the depth buffer where the renderer can do without clearing it.
+                int index = 0;
+                int numObjects = NumOfWorldObjects;
+                if (gpRenderer->SkyBoxClearsZBuffer()) {
+                    cObject *object;
+                    for (; index < numObjects; index++) {
+                        object = MainpObjectList[index];
+                        if (!(object->m_control.sleepRender | object->m_control.editorSleepAll) && object->m_renderObject != 0)
+                            break;
+                    }
+                    gpRenderer->SetZBufferWriteOnly();
+                    gpRenderer->SetStencilBuffer(1);
+                    gpRenderer->SetStencilTestOp(STENCIL_TEST_ALWAYS);
+                    gpRenderer->SetStencilWriteOp(2, 1, 0);
+                    object->Render();
+                    gpRenderer->RenderCache(1);
+                    gpRenderer->SetStencilBuffer(0);
+                    gpRenderer->SetZBuffer(1);
+                    index++;
+                }
+                if (cApplication::GetApp()->DrawOverdrawMap()) {
+                    gpRenderer->SetStencilBuffer(1);
+                    gpRenderer->SetStencilTestOp(STENCIL_TEST_ALWAYS);
+                    gpRenderer->SetStencilWriteOp(2, 6, 0);
+                    gpRenderer->SetStencilWriteOp(1, 6, 0);
+                }
+                cObject **next = &MainpObjectList[index];
+                cObject **end = &MainpObjectList[numObjects];
+                do {
+                    if (!((*next)->m_control.sleepRender | (*next)->m_control.editorSleepAll))
+                        (*next)->Render();
+                    next++;
+                } while (next != end);
+                gpRenderer->RenderCache(1);
+                gpRenderer->SyncDraw();
+                gpRenderer->RenderCache(2);
+                gpRenderer->SyncDraw();
+                gpRenderer->RenderCache(0);
+            } else if (cApplication::GetApp()->DrawOverdrawMap()) {
+                gpRenderer->SetStencilBuffer(1);
+                gpRenderer->SetStencilTestOp(STENCIL_TEST_ALWAYS);
+                gpRenderer->SetStencilWriteOp(2, 6, 0);
+                gpRenderer->SetStencilWriteOp(1, 6, 0);
+            }
+            gpRenderer->FilterScreen();
+            if (camera->_unk1c8 != -1)
+                gOverlayManager.RenderOverlay(0);
+
+            if (cApplication::GetApp()->DrawOverdrawMap()) {
+                // How often each pixel was drawn: a scale down the left edge, then one colour per count.
+                sOverlayProps props;
+                cTextureBlends blends;
+                blends.Clear();
+                blends.AddBlend(0, -1, 0, 0);
+                props.texture = cTextureRect(-1, cTextureUV(0.0f, 0.0f), cTextureUV(1.0f, 1.0f));
+                props.i44 = 0;
+                props.colour = cBGRA(0xffffffff);
+                gpRenderer->SetZBuffer(0);
+                for (int level = 0; level < 32; level++) {
+                    props.corner[0] = sPoint(0.0f, level * (1.0f / 32.0f));
+                    props.corner[1] = sPoint(1.0f / 32.0f / 1.33f, (level + 1) * (1.0f / 32.0f));
+                    gpRenderer->SetStencilWriteOp(2, 2, level);
+                    gpRenderer->SetStencilWriteOp(1, 2, level);
+                    gpRenderer->SetStencilWriteOp(0, 2, level);
+                    gpRenderer->RenderOverlay(props, blends);
+                }
+                gpRenderer->SetStencilWriteOp(2, 0, level);
+                gpRenderer->SetStencilWriteOp(1, 0, level);
+                gpRenderer->SetStencilWriteOp(0, 0, level);
+                props.corner[0] = sPoint(0.0f, 0.0f);
+                props.corner[1] = sPoint(1.0f, 1.0f);
+                gpRenderer->SetRenderPipeline((eRenderPipeline)11);
+                for (level = 0; level < 32; level++) {
+                    props.colour = gpRenderer->ConvertHSVToBGR((level + 18) * 8 % 360, 0x3ff, 0x3ff);
+                    gpRenderer->RenderOverlay(props, blends);
+                    gpRenderer->SetRenderPipeline((eRenderPipeline)12);
+                }
+                gpRenderer->SetRenderPipeline((eRenderPipeline)13);
+                gpRenderer->SetZBuffer(1);
+            }
+        }
+        for (i = firstCamera; i < NumOfWorldObjects; i++) {
+            cCamera *camera = (cCamera *)MainpObjectList[i];
+            if ((camera->m_objType >> 8) != 3)
+                break;
+            if (camera->m_active != 0 && !camera->m_control.active) {
+                camera->Use();
+                if (camera->_unk1c8 != -1)
+                    gOverlayManager.RenderOverlay(1);
+            }
+        }
+    }
+    TimeBar_Stop(renderBar);
+
+    timeBar = TimeBar_Start(String24("Finish Rendering"));
+    if (rendering == 1)
+        gpRenderer->FinishRendering();
+    gpRenderer->DisplayBackSurface();
+    if (gpRenderer->SkyBoxClearsZBuffer() == 0)
+        gpRenderer->EraseBackSurface(7);
+    TimeBar_Stop(timeBar);
+    vizReset();
+}
