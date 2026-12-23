@@ -267,8 +267,8 @@ int scOBox::Intersect(scSphere &sphere, int reversed)
 // outer) the axis goes to `axes` and the projected overlap (radius sum less the projected distance)
 // to `overlaps`. The first negative overlap is a separating axis: stop and report no contact.
 // rXY = |our axis X . other axis Y|. Sums, brackets and the six references to the half extents as in the PS2 twin; the edge
-// axes are other axis x our axis (0x00505fc8). Not matched (860 of 946 instructions, same control flow and calls).
-// Open: the factor order in CrossProduct, the first dot product, and r00 and r01 have each other's stack slot.
+// axes are other axis x our axis (0x00505fc8). The nine axis products are DotProduct: with it r00 and r01 get retail's stack
+// slots. Not matched: same control flow and calls. Open: the factor order in many products.
 int scOBox::Overlap(const scOBox &box, Vector &offset, Vector *axes, float *overlaps) const
 {
     offset = box.m_centre;
@@ -281,27 +281,27 @@ int scOBox::Overlap(const scOBox &box, Vector &offset, Vector *axes, float *over
     const float &extentX = m_halfExtent.x;
     const float &extentY = m_halfExtent.y;
     const float &extentZ = m_halfExtent.z;
-    float r00 = OBoxFAbs(B[0].Dot(A[0]));
-    float r01 = OBoxFAbs(B[1].Dot(A[0]));
-    float r02 = OBoxFAbs(B[2].Dot(A[0]));
+    float r00 = OBoxFAbs(B[0].DotProduct(A[0]));
+    float r01 = OBoxFAbs(B[1].DotProduct(A[0]));
+    float r02 = OBoxFAbs(B[2].DotProduct(A[0]));
     *axes = A[0];
     *overlaps = extentX + (boxX * r00 + boxY * r01 + boxZ * r02) - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    float r10 = OBoxFAbs(B[0].Dot(A[1]));
-    float r11 = OBoxFAbs(B[1].Dot(A[1]));
-    float r12 = OBoxFAbs(B[2].Dot(A[1]));
+    float r10 = OBoxFAbs(B[0].DotProduct(A[1]));
+    float r11 = OBoxFAbs(B[1].DotProduct(A[1]));
+    float r12 = OBoxFAbs(B[2].DotProduct(A[1]));
     *axes = A[1];
     *overlaps = extentY + (boxX * r10 + boxY * r11 + boxZ * r12) - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
         return 0;
     axes++;
     overlaps++;
-    float r20 = OBoxFAbs(B[0].Dot(A[2]));
-    float r21 = OBoxFAbs(B[1].Dot(A[2]));
-    float r22 = OBoxFAbs(B[2].Dot(A[2]));
+    float r20 = OBoxFAbs(B[0].DotProduct(A[2]));
+    float r21 = OBoxFAbs(B[1].DotProduct(A[2]));
+    float r22 = OBoxFAbs(B[2].DotProduct(A[2]));
     *axes = A[2];
     *overlaps = extentZ + (boxX * r20 + boxY * r21 + boxZ * r22) - OBoxFAbs(offset.Dot(*axes));
     if (*overlaps < 0.0f)
