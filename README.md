@@ -20,16 +20,16 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **87.1 %** of game code bytes `##########################....`  
-Byte-identical: **97.6 %** of game functions `#############################.`
+Byte-identical: **87.3 %** of game code bytes `##########################....`  
+Byte-identical: **97.7 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,308 (97.6 %) | 876,402 (87.1 %) |
-| Reimplemented, accepted near-match | 33 | 33,422 |
-| Written, not yet byte-identical | 57 | 66,328 |
+| Byte-identical with the original | 6,311 (97.7 %) | 878,404 (87.3 %) |
+| Reimplemented, accepted near-match | 34 | 33,794 |
+| Written, not yet byte-identical | 53 | 63,954 |
 | Not yet written | 63 | 30,545 |
 | **Game code total** | **6,461** | **1,006,697** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,432
 
 <details><summary>Per source file</summary>
 
@@ -83,7 +83,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/car/CarBuilderMenu.cpp` | 4/4 | 100.0 % |
 | `src/car/CarBuilderOverlays.cpp` | 4/4 | 100.0 % |
 | `src/car/LegoCar.cpp` | 86/87 | 96.1 % |
-| `src/car/LegoCarBricks.cpp` | 40/46 | 47.2 % |
+| `src/car/LegoCarBricks.cpp` | 42/46 | 68.7 % |
 | `src/car/LegoWheel.cpp` | 30/31 | 57.4 % |
 | `src/car/Wheel.cpp` | 20/20 | 100.0 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 84/84 | 100.0 % |
@@ -272,7 +272,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/skeleton/Bone.cpp` | 4/4 | 100.0 % |
 | `src/skeleton/Skeleton.cpp` | 23/23 | 100.0 % |
 | `src/skeleton/WalkerSkeleton.cpp` | 23/24 | 69.8 % |
-| `src/skinprocess/SkinProcess.cpp` | 5/6 | 54.2 % |
+| `src/skinprocess/SkinProcess.cpp` | 6/6 | 100.0 % |
 | `src/skybox/Skybox.cpp` | 11/11 | 100.0 % |
 | `src/snow/Snow.cpp` | 19/19 | 100.0 % |
 | `src/sound/CdMusic.cpp` | 16/16 | 100.0 % |

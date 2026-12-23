@@ -410,8 +410,8 @@ void cSea::CreateRequiredGrids()
     if (terrain == 0)
         return;
 
-    int columns = terrain->m_gridRows >> 1;
-    int rows = terrain->m_gridCols >> 1;
+    int columns = terrain->GetGridRows() >> 1;
+    int rows = terrain->GetGridCols() >> 1;
     int *cells = (int *)cMemorySystem::GetMemorySys()->GetMemory(rows * columns * 4, "Sea level testing");
     cOcclusionDeterminer *determiner = terrain->m_occlusion;
     float worldHighest = highest + terrain->GetPosition()->y;
@@ -419,8 +419,8 @@ void cSea::CreateRequiredGrids()
 
     sGridInfo *info;
     int i, j, k;
-    for (i = 0; i < terrain->m_gridCols; i += 2) {
-        for (j = 0; j < terrain->m_gridRows; j += 2) {
+    for (i = 0; i < terrain->GetGridCols(); i += 2) {
+        for (j = 0; j < terrain->GetGridRows(); j += 2) {
             int below = 0;
             for (k = 0; k < 2; k++) {
                 for (int l = 0; l < 2; l++) {
@@ -489,8 +489,8 @@ void cSea::CreateRequiredGrids()
     }
     cMemorySystem::GetMemorySys()->FreeMemory(cells);
 
-    columns = terrain->m_gridRows >> 1;
-    rows = terrain->m_gridCols >> 1;
+    columns = terrain->GetGridRows() >> 1;
+    rows = terrain->GetGridCols() >> 1;
     sSeaPoint start, pos;
 
     info = terrain->GetGridInfo(0, 0);
@@ -572,7 +572,9 @@ void cSea::CreateRequiredGrids()
     info = terrain->GetGridInfo(0, 0);
     start = sSeaPoint(info->corners[0].x, info->corners[0].z);
     start.x -= size.x * 2.0f;
-    start.z = start.z - size.z * 2.0f - initData.outerGridWidth;
+    // UNPROVEN: the two steps instead of one expression; PS2 fits both. 0x004fed90 needs them with the grid accessors.
+    start.z -= size.z * 2.0f;
+    start.z -= initData.outerGridWidth;
     sSeaPoint nearLeft = start;
     nearLeft.x -= initData.outerGridWidth;
     for (i = 0; i < columns; i++) {
@@ -590,8 +592,7 @@ void cSea::CreateRequiredGrids()
     }
     sSeaPoint nearRight = start;
 
-    int grids = terrain->m_gridCols;
-    info = terrain->GetGridInfo(0, grids - 2);
+    info = terrain->GetGridInfo(0, terrain->GetGridCols() - 2);
     start = sSeaPoint(info->corners[0].x, info->corners[0].z);
     start.x -= size.x * 2.0f;
     start.z += size.z * 3.0f;
@@ -614,7 +615,8 @@ void cSea::CreateRequiredGrids()
 
     info = terrain->GetGridInfo(0, 0);
     start = sSeaPoint(info->corners[0].x, info->corners[0].z);
-    start.x = start.x - size.x * 2.0f - initData.outerGridWidth;
+    start.x -= size.x * 2.0f;
+    start.x -= initData.outerGridWidth;
     start.z -= size.z * 2.0f;
     for (i = 0; i < rows; i++) {
         g->pos = start;
@@ -630,8 +632,7 @@ void cSea::CreateRequiredGrids()
         g++;
     }
 
-    grids = terrain->m_gridRows;
-    info = terrain->GetGridInfo(grids - 2, 0);
+    info = terrain->GetGridInfo(terrain->GetGridRows() - 2, 0);
     start = sSeaPoint(info->corners[0].x, info->corners[0].z);
     start.x += size.x * 3.0f;
     start.z -= size.z * 2.0f;

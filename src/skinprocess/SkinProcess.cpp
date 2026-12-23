@@ -71,14 +71,18 @@ void cRenderSkin::ProcessBlendVertices()
     if (dirty != 0) {
         dirty = 0;
 
-        Vector trans[64];
         Matrix rots[64];
+        Vector trans[64];
 
+        // The sister function SkeletalPreRender 0x004f5dd0 has the same two pointers: its assembler reads them.
+        Matrix *allRots = rots;
+        Vector *allTrans = trans;
+        int numBones = skel->m_animBufSize;   // UNPROVEN as a local; PS2 reads the count before the bones
         cBone *b = skel->m_animBuf;
         Matrix *r = rots;
         Vector *tr = trans;
         int n;
-        for (n = skel->m_animBufSize; n > 0; n--) {
+        for (n = numBones; n > 0; n--) {
             *r = b->rot;
             *tr = b->pos;
             b++;
@@ -90,12 +94,12 @@ void cRenderSkin::ProcessBlendVertices()
         for (n = vertexCount; n > 0; n--) {
             sBlendInfluence *p = v->inf;
             int k = p->bone;
-            Matrix &m = rots[k];
-            Vector &t = trans[k];
+            Matrix &m = allRots[k];
+            Vector &t = allTrans[k];
             Vector out;
-            out.x = m.m[0] * p->pos.x + m.m[1] * p->pos.y + m.m[2] * p->pos.z + t.x;
-            out.y = m.m[3] * p->pos.x + m.m[4] * p->pos.y + m.m[5] * p->pos.z + t.y;
-            out.z = m.m[6] * p->pos.x + m.m[7] * p->pos.y + m.m[8] * p->pos.z + t.z;
+            out.x = m.Get(0, 0) * p->pos.x + m.Get(0, 1) * p->pos.y + m.Get(0, 2) * p->pos.z + t.x;
+            out.y = m.Get(1, 0) * p->pos.x + m.Get(1, 1) * p->pos.y + m.Get(1, 2) * p->pos.z + t.y;
+            out.z = m.Get(2, 0) * p->pos.x + m.Get(2, 1) * p->pos.y + m.Get(2, 2) * p->pos.z + t.z;
             if (v->count > 1) {
                 int c = v->count;
                 float w = p->weight * 0.00390625f;
@@ -103,12 +107,12 @@ void cRenderSkin::ProcessBlendVertices()
                 while (--c > 0) {
                     p++;
                     int k = p->bone;
-                    Matrix &m = rots[k];
-                    Vector &t = trans[k];
+                    Matrix &m = allRots[k];
+                    Vector &t = allTrans[k];
                     Vector add;
-                    add.x = m.m[0] * p->pos.x + m.m[1] * p->pos.y + m.m[2] * p->pos.z + t.x;
-                    add.y = m.m[3] * p->pos.x + m.m[4] * p->pos.y + m.m[5] * p->pos.z + t.y;
-                    add.z = m.m[6] * p->pos.x + m.m[7] * p->pos.y + m.m[8] * p->pos.z + t.z;
+                    add.x = m.Get(0, 0) * p->pos.x + m.Get(0, 1) * p->pos.y + m.Get(0, 2) * p->pos.z + t.x;
+                    add.y = m.Get(1, 0) * p->pos.x + m.Get(1, 1) * p->pos.y + m.Get(1, 2) * p->pos.z + t.y;
+                    add.z = m.Get(2, 0) * p->pos.x + m.Get(2, 1) * p->pos.y + m.Get(2, 2) * p->pos.z + t.z;
                     w = p->weight * 0.00390625f;
                     out.AddScaled(w, add);
                 }

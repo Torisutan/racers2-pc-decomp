@@ -176,15 +176,16 @@ void cWorldRain::SetupRainDrops()
 {
     if (cOcclusionDeterminer::pOcclusionDeter != 0)
         outside = cOcclusionDeterminer::pOcclusionDeter->m_underground != 1;
-    if (outside == 1)
-        outside = ((cReverbAreaManager *)gTheGameManager.m_reverbAreaMgr)->IsOutsideAllAreas(camera);
+    if (outside == 1) {
+        cReverbAreaManager *manager = gTheGameManager.m_reverbAreaMgr;
+        outside = manager->IsOutsideAllAreas(camera);
+    }
     intensity = outside == 0 ? 0.0f : 1.0f;
     Vector *drop = dropPositions;
-    for (int i = 0; i < dropCount; i++) {
+    for (int i = 0; i < dropCount; i++, drop++) {
         Vector spread((gRandom()->GetNonCriticalRandFloat() - 0.5f) * 20.0f, (gRandom()->GetNonCriticalRandFloat() - 0.5f) * 20.0f, (gRandom()->GetNonCriticalRandFloat() - 0.5f) * 20.0f);
         *drop = origin;
         *drop += spread;
-        drop++;
     }
 }
 

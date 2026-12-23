@@ -292,9 +292,8 @@ extern "C" double cos(double);
 #pragma intrinsic(cos)
 
 // [inferred] A draw from the race's own stream, always 0 while m_randomEnabled is clear (PS2 0x2edbc4..0x2edc34 and seven more).
-static inline float CriticalRand(float range)
+static inline float CriticalRand(cRandomWrapper *random, float range)
 {
-    cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
     return random->m_randomEnabled == 0 ? 0.0f : random->a0.rand() * range;
 }
 
@@ -355,20 +354,18 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
         m_lifetime = (float)cAtomPhysics::PhysicsFPS * g_ten52f3e4;
     }
 
-    float azim = CriticalRand(g_pi532d3c + g_pi532d3c);
-    float polar = CriticalRand(spread) + g_pi532d3c;
-    Vector jitterVel(CriticalRand(jitter), CriticalRand(jitter), CriticalRand(jitter));
-    Vector vel(sin(azim) * sin(polar) * scale, -(cos(polar) * scale), cos(azim) * sin(polar) * scale);
-    vel.x = jitterVel.x + vel.x;
-    vel.y = jitterVel.y + vel.y;
-    vel.z = jitterVel.z + vel.z;
+    float azim = CriticalRand(gRandom(), g_pi532d3c + g_pi532d3c);
+    float polar = CriticalRand(gRandom(), spread) + g_pi532d3c;
+    Vector jitterVel(CriticalRand(gRandom(), jitter), CriticalRand(gRandom(), jitter), CriticalRand(gRandom(), jitter));
+    Vector vel(sinf(azim) * sinf(polar) * scale, -(cosf(polar) * scale), cosf(azim) * sinf(polar) * scale);
+    vel += jitterVel;
     m_debris->SetVel(vel);
 
-    SetAngVel(m_debris, Vector(CriticalRand(10.0f), CriticalRand(10.0f), CriticalRand(10.0f)));
+    SetAngVel(m_debris, Vector(CriticalRand(gRandom(), 10.0f), CriticalRand(gRandom(), 10.0f), CriticalRand(gRandom(), 10.0f)));
 
     m_debris->SetPosition(pos);
     m_debris->m_renderObject->m_model = model;
-    m_debris->m_occlRadius = (m_debris->m_renderObject->m_model->m_radius);
+    m_debris->m_occlRadius = m_debris->m_renderObject->m_model->GetRadius();
     ToggleDebrisObject(1);
 
     for (int i = 0; i < 110; i++)

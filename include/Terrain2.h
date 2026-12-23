@@ -203,6 +203,10 @@ struct cTerrain2 : cObject, cAtomPhysics {
     void  eWriteDataToDisk(int mode);             // 0x004f6eb0 (PS2 0x306590) [TerrainEditor.cpp slice]
     // ??1 0x004c9210 + ??_G 0x0044b190 + adjustor{88} thunk 0x004cc7f0, all three from this declaration.
     virtual ~cTerrain2();
+    // [inferred] The grid counts, read through accessors: cSea::CreateRequiredGrids 0x004fed90 (`add eax, -2` at 0x004ff4a0 and
+    // 0x004ff5f2: the count is a value of its own) and the constructor of cOcclusionDeterminer 0x004d2cb0.
+    int GetGridRows() const { return m_gridRows; }
+    int GetGridCols() const { return m_gridCols; }
     sGridInfo *GetGridInfo(int a, int b);         // FUN_004ca850  (PS2 0x309610)
     void  CreateMip4Accels(cFile *file);          // 0x004c9fa0 (PS2 0x00308980)
     int   GetHeightMapGrid(int a, int b) const;   // FUN_004cb680  (PS2 0x30A920)

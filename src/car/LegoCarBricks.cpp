@@ -636,7 +636,8 @@ int cLegoCarBrick::UpdateObject(float dt)
     } else {
         float time = m_timer;
         Vector offset;
-        offset.y = time * 1.5f;
+        // The brackets rest on the schedule only; PS2 confirms those of x and z beside it.
+        offset.y = (time * 1.5f);
         float degrees = time * 360.0f;
         float angle = degrees * (PI * (1.0f / 180.0f));
         offset.x = time * ((float)cos(angle) * 1.3f);

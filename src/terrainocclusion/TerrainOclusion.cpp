@@ -89,7 +89,7 @@ static inline int IsIdentity(const Quaternion &q)
 // the size of the occlusion grid (at most `maxSize` cells a side), collect the terrain grids that can be hidden and join
 // neighbouring ones to clusters, allocate the per-level tables, then load the stored visibility or, if `create` is set,
 // work it out and save it. A grid less than two cells wide gets no tables. Parameter names [inferred].
-// NEAR-OK: seven of 611 instructions take another register or operand order.
+// NEAR-OK: three of 611 instructions add base and index the other way round.
 cOcclusionDeterminer::cOcclusionDeterminer(char *fileName, cTerrain2 &terrain, int maxSize, int create)
     : m_cellGroup(0), m_gridVertices(0), m_polygonVertices(0)
 {
@@ -111,10 +111,9 @@ cOcclusionDeterminer::cOcclusionDeterminer(char *fileName, cTerrain2 &terrain, i
         m_width -= excess;
         m_depth -= excess;
     }
-    m_gridColMask = terrain.m_gridCols - 1;
-    m_gridColShift = Power2Shift(terrain.m_gridCols);
-    int gridShift = Power2Shift(terrain.m_gridRows);
-    m_levelShift = gridShift - Power2Shift(m_width);
+    m_gridColMask = terrain.GetGridCols() - 1;
+    m_gridColShift = Power2Shift(terrain.GetGridCols());
+    m_levelShift = Power2Shift(terrain.GetGridRows()) - Power2Shift(m_width);
 
     m_visibleGrids = 0;
     m_gridCells = 0;
