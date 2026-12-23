@@ -224,8 +224,9 @@ void cCarAIObject::Recovering()
             m_stuckTimer = 0.0f;
         } else if (width * 4.0f > dist) {
             float t = (dist - width) / (width * 3.0f);
+            Matrix *m = m_mobile->GetRotationMat();
             Vector heading;
-            m_mobile->GetRotationMat()->GetColumn(2, heading);
+            m->GetColumn(2, heading);
             Vector curve;
             m_supervisor->GetAverageCurve(&m_section, &m_sectionNode, *m_mobile->GetPosition(), m_forwards,
                                           curve, 0, heading);

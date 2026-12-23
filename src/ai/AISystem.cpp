@@ -787,50 +787,6 @@ void cAIQuad::MakeModel()
 }
 
 
-// cSourceVertexBuffer::Setup(unsigned int, int, int, int)  (OG 0x004b5f10, 0xb5; PS2
-// Setup__19cSourceVertexBufferFUiiii 0x21be60) -- body-confirmed. Lay out one vertex format:
-// reset the running offset, stash the two caller values, then for each selected component assign
-// its offset and advance, rounding UP to `align` between components. The 16-byte alignment case
-// is special: the colour component is placed at offset-4 (packed into the preceding slot) instead
-// of consuming its own 4 bytes plus a round-up.
-void cSourceVertexBuffer::Setup(unsigned int flags, int a, int uvCount, int align)
-{
-    size10 = 0;
-    field1a = (unsigned short)a;
-    count14 = uvCount;
-    flags18 = (unsigned short)flags;
-    if ((flags & 1) != 0) {
-        offset00 = 0;
-        size10 = 0xc;
-    }
-    unsigned int mask = ~((unsigned int)align - 1);
-    unsigned int off = (align + size10 - 1) & mask;
-    size10 = off;
-    if ((flags & 2) != 0) {
-        offset04 = off;
-        size10 = off + 0xc;
-    }
-    off = (align + size10 - 1) & mask;
-    size10 = off;
-    if (align == 0x10) {
-        if ((flags & 0x14) != 0)
-            offset08 = off - 4;
-    } else {
-        if ((flags & 0x14) != 0) {
-            offset08 = off;
-            size10 = off + 4;
-        }
-        off = (align + size10 - 1) & mask;
-        size10 = off;
-    }
-    if ((flags & 8) != 0 && uvCount > 0) {
-        offset0c = off;
-        size10 = off + uvCount * 8;
-    }
-    size10 = (align + size10 - 1) & mask;
-}
-
-
 // ---------------------------------------------------------------------------------------------
 // cRegisterAISection::MakeGameObj(int, void*)  (OG 0x004b6d20, 0x38 bytes; PS2 cRegisterAISection::MakeGameObj
 // @0x002c59a0) -- force the "needs physics" flag bit in the init block, then allocate a cAISection (0x1c8 = its

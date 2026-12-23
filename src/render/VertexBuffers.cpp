@@ -431,32 +431,21 @@ void cPS2PrimitiveBuffer::SetDirectAccess(int value)
 // vertices in one of the renderer's shared storages.
 int cPS2VertexBuffer::Setup(unsigned flags, int vertices, int uvCount, int dynamic)
 {
-    size10 = 0;
-    field1a = vertices;
-    count14 = uvCount;
-    flags18 = flags;
-    if (flags & 1) {
-        offset00 = 0;
-        size10 = 12;
-    }
-    size10 = (size10 + 3) & ~3;
-    if (flags & 2) {
-        offset04 = size10;
-        size10 += 12;
-    }
-    size10 = (size10 + 3) & ~3;
-    if (flags & 0x14) {
-        offset08 = size10;
-        size10 += 4;
-    }
-    size10 = (size10 + 3) & ~3;
-    if ((flags & 8) && uvCount > 0) {
-        offset0c = size10;
-        size10 += uvCount * 8;
-    }
-    size10 = (size10 + 3) & ~3;
+    cSourceVertexBuffer::Setup(flags, vertices, uvCount, 4);
     m_modifiable = dynamic;
     m_storage = gMDRenderer.AllocateVertexStorage(flags, vertices, uvCount, dynamic);
+    m_storage->AllocateVertices(vertices, &m_storageFirst, &m_data);
+    m_revision = 0;
+    SetDirectAccess(0);
+    return 1;
+}
+
+// 0x004e96a0 [inferred name]. The same for a storage the caller already has.
+int cPS2VertexBuffer::AttachStorage(sPCVertexStorage *storage, unsigned flags, int vertices, int uvCount, int dynamic)
+{
+    cSourceVertexBuffer::Setup(flags, vertices, uvCount, 4);
+    m_modifiable = dynamic;
+    m_storage = storage;
     m_storage->AllocateVertices(vertices, &m_storageFirst, &m_data);
     m_revision = 0;
     SetDirectAccess(0);

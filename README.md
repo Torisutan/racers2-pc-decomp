@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **84.9 %** of game code bytes `#########################.....`  
-Byte-identical: **97.2 %** of game functions `#############################.`
+Byte-identical: **85.0 %** of game code bytes `##########################....`  
+Byte-identical: **97.3 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,284 (97.2 %) | 855,293 (84.9 %) |
-| Reimplemented, accepted near-match | 42 | 43,220 |
+| Byte-identical with the original | 6,286 (97.3 %) | 856,052 (85.0 %) |
+| Reimplemented, accepted near-match | 41 | 42,659 |
 | Written, not yet byte-identical | 67 | 76,263 |
-| Not yet written | 70 | 32,151 |
+| Not yet written | 69 | 31,953 |
 | **Game code total** | **6,463** | **1,006,927** |
 
 Excluded from the totals: 102 blocks of statically linked library code (169,217 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -46,7 +46,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/actorfactory/ActorFactory.cpp` | 29/29 | 100.0 % |
 | `src/ai/AISystem.cpp` | 71/72 | 96.3 % |
 | `src/ai/BergAI.cpp` | 27/27 | 100.0 % |
-| `src/ai/CarAI.cpp` | 56/57 | 96.3 % |
+| `src/ai/CarAI.cpp` | 57/57 | 100.0 % |
 | `src/ai/MechAI.cpp` | 28/28 | 100.0 % |
 | `src/anim/AnimMaster.cpp` | 27/27 | 100.0 % |
 | `src/anim/AnimPlayer.cpp` | 7/7 | 100.0 % |
@@ -253,7 +253,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/render/Renderer.cpp` | 27/28 | 78.3 % |
 | `src/render/Rendering.cpp` | 154/159 | 87.6 % |
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
-| `src/render/VertexBuffers.cpp` | 33/33 | 100.0 % |
+| `src/render/VertexBuffers.cpp` | 34/34 | 100.0 % |
 | `src/renderobject/RenderObject.cpp` | 17/17 | 100.0 % |
 | `src/reverb/cReverbArea.cpp` | 44/44 | 100.0 % |
 | `src/scfileread/scFileRead.cpp` | 8/8 | 100.0 % |

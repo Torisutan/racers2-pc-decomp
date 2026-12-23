@@ -73,13 +73,7 @@ struct cSourceVertexBuffer {
     cSourceVertexBuffer(unsigned int flags, int uvCount)
     {
         m_ownsData = 0;
-        field1a = 0;
-        count14 = uvCount;
-        flags18 = (unsigned short)flags;
-        offset00 = 0;
-        offset04 = 0xc;
-        offset0c = 0x18;
-        size10 = 0x20;
+        Setup(flags, 0, uvCount, 4);
         m_data = 0;
     }
     // A self-owning buffer: format it, then take the vertex memory from the high heap under the class's
@@ -127,6 +121,48 @@ struct cSourceVertexBuffer {
     void SetTextureCoord(int i, int t, const cTextureUV &uv) { ((cTextureUV *)(m_data + i * size10 + offset0c))[t] = uv; }
     void Setup(unsigned int flags, int vertices, int uvCount, int align); // PC 0x4b5f10
 };
+
+// cSourceVertexBuffer::Setup(unsigned int, int, int, int)  (OG 0x004b5f10, 0xb5; PS2 0x0021be60)
+// Lay out one vertex format: every selected component gets its offset, the running size is rounded up to `align` between
+// them. With 16 the colour takes the last word of the slot before it instead of a slot of its own. A header inline: the
+// PS2 link map lists it as multidef (homed in Splines.cpp); with align 4 it is expanded in cPS2VertexBuffer::Setup
+// 0x004e9560 and AttachStorage 0x004e96a0.
+inline void cSourceVertexBuffer::Setup(unsigned int flags, int vertices, int uvCount, int align)
+{
+    size10 = 0;
+    field1a = vertices;
+    count14 = uvCount;
+    flags18 = flags;
+    if (flags & 1) {
+        offset00 = size10;
+        size10 += 12;
+    }
+    size10 += align - 1;
+    size10 &= ~(align - 1);
+    if (flags & 2) {
+        offset04 = size10;
+        size10 += 12;
+    }
+    size10 += align - 1;
+    size10 &= ~(align - 1);
+    if (align == 16) {
+        if (flags & 0x14)
+            offset08 = size10 - 4;
+    } else {
+        if (flags & 0x14) {
+            offset08 = size10;
+            size10 += 4;
+        }
+        size10 += align - 1;
+        size10 &= ~(align - 1);
+    }
+    if ((flags & 8) && uvCount > 0) {
+        offset0c = size10;
+        size10 += uvCount * 8;
+    }
+    size10 += align - 1;
+    size10 &= ~(align - 1);
+}
 
 // Interface order from PC 0x535488 and PAL 0x39b3d0. MSVC reverses each overload
 // group; declaring the nullary overload first produces the PC indexed-first slots.
