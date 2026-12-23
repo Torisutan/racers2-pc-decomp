@@ -7059,6 +7059,7 @@
 [4643360, "src/snow/Snow.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T02:06:09", null]
 [4645696, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/snow/Snow.cpp:41 ((cOverlay *)rec->a)->SetVisibility(*(int *)((char *)rec + 0x14));"]
 [4645696, "src/snow/Snow.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-07T21:54:37", null]
+[4645792, "src/snow/Snow.cpp", "sp5", null, null, 66.0, 94.1, "REQUEUE", "match_function_2", "2026-12-23T00:23:49", "Body settled: byte-identical (158/158) in a scratch probe that forces the Dot call. Only gap: Dot nested in move.GetLength() has share 64, must be < 54."]
 [4646480, "src/snow/Snow.cpp", "sp5", null, null, 97.3, 100.0, "NEAR-OK", "accept_near", "2026-12-22T14:59:30", "NEAR-OK policy 27.11.2026: skel 97.3 regnorm 97.3 cf 100.0 changed 2/75 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 2, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
 [4646768, "src/snow/Snow.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T02:06:10", null]
 [4647200, "src/snow/Snow.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T20:59:30", null]

@@ -309,7 +309,8 @@ void sSnowFlake::Reset(float aspect)
 
 // cWorldSnow::RenderDirectly(void*)  (OG 0x0046e3a0, 0x21f; PS2 0x0026c4b0; slot 3) -- keep the snow 25 units ahead of the
 // camera, scatter it again when the camera has jumped more than half of that, and draw both halves, one texture each.
-// OPEN (47%): the OG calls Vector::Dot out of line for the length of the jump, ours expands it; the frame differs with it.
+// OPEN (66%), one difference only: retail calls Vector::Dot 0x00431ef0 for the length of the jump, ours expands it (inline
+// share 64, limit 54). With that call forced in a scratch probe every other byte is identical.
 void cWorldSnow::RenderDirectly(void *pView)
 {
     if (fieldc > 0) {
@@ -324,14 +325,16 @@ void cWorldSnow::RenderDirectly(void *pView)
         if (move.GetLength() > 12.5f)
             SetupParticles();
         if (m_fade > 0.0f) {
-            gpRenderer->SetWorldMatrix(&Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), &Vector(0.0f, 0.0f, 0.0f));
+            Quaternion identity(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+            Vector zero(0.0f, 0.0f, 0.0f);
+            gpRenderer->SetWorldMatrix(&identity, &zero);
             cParticle **p = m_particles;
             gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);
             for (int i = 0; i < 2; i++) {
                 int texture = i == 0 ? field10 : field14;
                 cParticle **end = p + (fieldc >> 1);
                 cParticle *first = *m_particles;
-                gpRenderer->SetupParticleRendering(texture, first->m_mode, first->m_f38, first->m_size);
+                gpRenderer->SetupParticleRendering(texture, first->m_mode, first->GetWidth(), first->GetSize());
                 for (; p < end; p++)
                     gpRenderer->RenderParticle(**p);
             }
