@@ -91,7 +91,7 @@ struct cLegoCarBrick : cGeneralMobileFadable {
     Vector m_queuedVel;                   // +0x1a0  latched into the velocity when mask bit 1 is set
     unsigned int m_pendingMask;           // +0x1ac
     unsigned int m_state;                 // +0x1b0  bit0 attached, bit1 attaching, bit2 physically loose, bit3 detaching
-    int   _unk1b4;                        // +0x1b4  DetatchBrickFromCar clears it
+    float m_looseTime;                    // +0x1b4  DetatchBrickFromCar clears it
     float m_timer;                        // +0x1b8  attach countdown
     int   _unk1bc;                        // +0x1bc
     // 0x0043f920 (slot 4; PS2 InitialiseObject__13cLegoCarBrickFv 0x002937e0). Base init, set the 8-bit
@@ -110,6 +110,7 @@ struct cLegoCarBrick : cGeneralMobileFadable {
     // 0x005314e8, minus 0x2c = 0x005314bc = cLegoCarBrick's secondary vtable, confirming slots 11/12.
     // UpdatePhysics was ALREADY an implicit override (same signature as cGeneralMobile's), so its thunk
     // came for free the moment the base pair went virtual -- no edit was needed for 0x004405f0.
+    int   UpdateObject(float dt);   // 0x0043f9b0
     int   UpdatePhysics();   // 0x004401e0 (PS2 0x294170, slot 11) -- latch pending pos/vel then base
     // DECLARED-ONLY: the real body is not reconstructed; the thunk's jmp operand is a masked reloc.
     virtual int PreparePhysics();   // slot 12  -> @88@ thunk 0x00440600

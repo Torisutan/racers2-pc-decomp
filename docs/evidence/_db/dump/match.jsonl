@@ -4069,6 +4069,7 @@
 [4454688, "src/car/LegoCarBricks.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-21T21:16:42", null]
 [4454768, "src/car/LegoCarBricks.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/car/LegoCarBricks.cpp:64 cLegoCarBrick::ShutDownObject", "2026-11-27T09:05:49", null]
 [4454768, "src/car/LegoCarBricks.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T09:58:55", null]
+[4454832, "src/car/LegoCarBricks.cpp", "sp5", null, null, 99.0, 100.0, "REQUEUE", "match_function_2", "2026-12-23T02:43:41", "one fmulp and one spin-axis zero scheduled a few instructions away; accept_near fails only T4"]
 [4456304, "src/car/LegoCarBricks.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-05T15:31:04", "PC 0x0043ff70 flag maintenance on cRenderObject after assigning forced material; same bytes with the real class members"]
 [4456384, "src/car/LegoCarBricks.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/car/LegoCarBricks.cpp:485 cLegoCarBrick::PreparePhysics", "2026-11-27T09:05:49", null]
 [4456384, "src/car/LegoCarBricks.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T09:58:56", null]

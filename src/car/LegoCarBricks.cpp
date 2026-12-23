@@ -467,7 +467,7 @@ void cCarBrickManager::DetatchBrickFromCar(int idx, float dt)
 
     cLegoCarBrick *b = m_bricks[idx];
     b->m_state = (b->m_state & ~1) | 4;
-    b->_unk1b4 = 0;
+    b->m_looseTime = 0.0f;
     cCollisionSystem::EnableCollisions(b->GetCollisionObject());
     b->m_physGroup = ((cLegoRacer *)m_car->racer)->m_i60 + 2;
 
@@ -561,6 +561,124 @@ void cCarBrickManager::AttatchBrickToCar(int idx, float dt)
 
     m_car->shellManager->AttachBrick(idx, brick);
     m_attachedCount = m_attachedCount + 1;
+}
+
+#include "EffectsManager.h"
+#include "Sparkles.h"
+#include <math.h>
+// How long a knocked-off brick lies about before it fades, and when it is gone. Names [inferred]; retail keeps the two
+// side by side at 0x00531458 and works out their difference at run time.
+const float BrickLooseTime = 5.0f;
+const float BrickGoneTime = 7.0f;
+
+// cLegoCarBrick::UpdateObject(float)  (OG 0x0043f9b0, 0x5b2; PS2 0x002938d0, slot 6) -- a loose brick fades out after five
+// seconds and goes to sleep after seven; any other brick follows its place on the car, with the racer's fade, shield and
+// stealth, and circles down on to it with sparkles while it is being attached.
+// OPEN: one multiply (degrees to radians) and one zero for the spin axis are scheduled a few instructions away from retail.
+int cLegoCarBrick::UpdateObject(float dt)
+{
+    if (m_state & 4) {
+        m_looseTime += dt;
+        int hurry = (m_state >> 4) & 1; if (m_looseTime >= BrickLooseTime) hurry = 1;
+        if (hurry) {
+            if (m_looseTime < BrickLooseTime)
+                m_looseTime = BrickLooseTime;
+            cCollisionSystem::DisableCollisions(m_collObj);
+            float fade = (m_looseTime - BrickLooseTime) / (BrickGoneTime - BrickLooseTime);
+            SetFading(0);
+            SetFadeAmount(fade);
+            this->cObject::m_control.SetFlag1(1);
+        }
+        int finished = (m_state >> 3) & 1; if (m_looseTime >= BrickGoneTime) finished = 1;
+        if (finished) {
+            m_state |= 8;
+            m_state &= ~0x10;
+            this->cObject::m_control.SetFlag1(1);
+            this->cObject::m_control.SetSleepingRender(1);
+            this->cObject::m_control.SetSleepingUpdate(1);
+            SetFading(1);
+            ((cMobilePhysics *)this->cObject::m_physics)->m_a0 = 0;
+            cCollisionSystem::DisableCollisions(m_collObj);
+        }
+        return 1;
+    }
+    if (m_state & 8)
+        return 1;
+
+    static sBrickQuat BrickRots[4] = {
+        sBrickQuat(Vector(0.0f, 0.0f, 0.0f), 1.0f),
+        sBrickQuat(Vector(0.0f, 0.70711f, 0.0f), 0.70711f),
+        sBrickQuat(Vector(0.0f, 1.0f, 0.0f), 0.0f),
+        sBrickQuat(Vector(0.0f, 0.70711f, 0.0f), -0.70711f)
+    };
+
+    cLegoCar *car = m_manager->m_car;
+    cLegoRacer *carRacer = car->racer;
+    cMobilePhysics *physics = car->MobilePhysics();
+    Vector carPosition = *physics->GetPosition();
+    carPosition += carRacer->m_seatOffset;
+    Quaternion orientation = *physics->GetQuaternion();
+    orientation *= carRacer->m_seatOrient;
+
+    cLegoRacer *racer = m_manager->m_car->racer;
+    if (m_state & 1) {
+        if (racer != 0) {
+            m_fadeAmount = racer->GetFadeAmount();
+            if (racer->CanHaveShield() == 1) {
+                cRenderObject *render = this->cObject::m_renderObject;
+                render->m_forcedMaterial = (short)racer->m_forcedMaterial;
+                render->UpdateForcedMaterialFlag();
+                this->cObject::m_renderObject->SetForcedTexture((cTextureBlend &)racer->m_forcedTexture);
+                this->cObject::m_renderObject->m_flag5 = 1;
+                if (racer->m_shieldDuration > 0.0f)
+                    gTheGameManager.SetShieldAnimator(this->cObject::m_renderObject, racer->GetShieldStrength());
+            }
+        }
+    } else {
+        m_fadeAmount = 0.0f;
+        this->cObject::m_renderObject->SetForcedMaterial(-1);
+        this->cObject::m_renderObject->m_forcedTexture.m_mapType = -1;
+    }
+    if (racer != 0) {
+        int stealth = racer->m_i80;
+        cCamera *fadeCamera = racer->m_fadeCamera;
+        if (stealth != 0) {
+            m_stealth = 1;
+        } else {
+            m_fadeCamera = fadeCamera;
+            m_stealth = 0;
+        }
+    }
+
+    Vector position = m_placement->pos;
+    Matrix rotation;
+    rotation = orientation;
+    position *= rotation;
+    position += carPosition;
+    if (m_placement->rotation != 0)
+        orientation *= (const Quaternion &)BrickRots[m_placement->rotation];
+
+    if (m_state & 1) {
+        MobilePhysics()->SetPosition(position);
+        MobilePhysics()->SetOrientation(orientation);
+    } else {
+        float time = m_timer;
+        Vector offset;
+        offset.y = time * 1.5f;
+        float degrees = time * 360.0f;
+        float angle = degrees * (PI * (1.0f / 180.0f));
+        offset.x = time * ((float)cos(angle) * 1.3f);
+        offset.z = time * ((float)sin(angle) * 1.3f);
+        float half = angle * time * 0.5f;
+        Quaternion spin(Vector(0.0f, (float)sin(half), 0.0f), (float)cos(half));
+        position += offset;
+        spin *= orientation;
+        orientation = spin;
+        MobilePhysics()->SetPosition(position);
+        MobilePhysics()->SetOrientation(orientation);
+        ((cEffectSparkles *)gTheGameManager.m_effectsMgr->sparkles)->StartSparkle(position);
+    }
+    return 1;
 }
 
 // ---------------------------------------------------------------------------------------------------
