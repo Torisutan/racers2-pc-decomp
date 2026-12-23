@@ -76,6 +76,38 @@ def union_journal(cur, newb):
     return ("\n".join(sorted((l for l in lines if l), key=ts)) + "\n").encode("utf-8")
 
 
+def pending_path(tag):
+    return os.path.join(ROOT, "scratch", f"fetch_pending_{tag}.txt")
+
+
+def pending_base(tag, repo):
+    """The merge base of a fetch that was stopped before its ledger rows were merged, or "". The clone moves to upstream
+    before the ledger merge, so without this the next fetch says "up to date" and the next publish writes our older
+    rows over the collaborator's (0x46cba0 and 0x50b090, 23.12.2026)."""
+    try:
+        old = open(pending_path(tag), encoding="ascii").read().strip()
+    except FileNotFoundError:
+        return ""
+    if not re.fullmatch(r"[0-9a-f]{40}", old) or not git(repo, "rev-parse", "--verify", "--quiet", old + "^{commit}", check=False).strip():
+        raise RuntimeError(f"{pending_path(tag)} names no commit of the clone: an earlier fetch was stopped; compare the ledger by hand")
+    return old
+
+
+def set_pending(tag, old):
+    os.makedirs(os.path.dirname(pending_path(tag)), exist_ok=True)
+    tmp = pending_path(tag) + ".tmp"
+    with open(tmp, "w", encoding="ascii") as f:
+        f.write(old)
+    os.replace(tmp, pending_path(tag))
+
+
+def clear_pending(tag):
+    try:
+        os.remove(pending_path(tag))
+    except FileNotFoundError:
+        pass
+
+
 def sync_repo(tag, repo, prefixes, dry):
     rep = {"applied": [], "conflict": [], "deleted": [], "removed": [], "same": 0, "merged": [], "regen": [], "note": "", "ruling": [],
            "dump": {}}
@@ -92,13 +124,18 @@ def sync_repo(tag, repo, prefixes, dry):
         return rep, 2
     behind = int(git(repo, "rev-list", "--count", f"HEAD..{up}").strip() or 0)
     ahead = int(git(repo, "rev-list", "--count", f"{up}..HEAD").strip() or 0)
-    if behind == 0:
+    unfinished = pending_base(tag, repo)
+    if behind == 0 and not unfinished:
         rep["note"] = "up to date" + (f" ({ahead} local commit(s) not pushed yet)" if ahead else "")
         return rep, 0
     # A clone's own unpushed commits are DERIVED from this working tree (a publish whose push lost a race), so the
     # merge base is the true "old" state; the clone is then reset to upstream and the next publish re-adds ours.
     old = git(repo, "merge-base", "HEAD", up).strip() if ahead else git(repo, "rev-parse", "HEAD").strip()
     new = git(repo, "rev-parse", up).strip()
+    if unfinished:
+        old = unfinished
+    elif not dry:
+        set_pending(tag, old)                # cleared in main() once the ledger rows are merged too
     rc = 0
     for line in git(repo, "diff", "--name-status", "--no-renames", old, new).splitlines():
         st, path = line.split("\t", 1)
@@ -156,7 +193,7 @@ def sync_repo(tag, repo, prefixes, dry):
     if not dry:
         git(repo, "reset", "--quiet", "--hard", up) if ahead else git(repo, "merge", "--ff-only", "--quiet", up)
     rep["note"] = (f"{behind} new commit(s) {old[:7]}..{new[:7]}" + (f" (dropped {ahead} derived local)" if ahead else "")
-                   + (" [dry: clone not moved]" if dry else ""))
+                   + (" [finishes a stopped fetch]" if unfinished else "") + (" [dry: clone not moved]" if dry else ""))
     return rep, rc
 
 
@@ -542,6 +579,8 @@ def main():
                 print("    " + m)
                 notes.append(m)
             need_sync = True
+        if not a.dry and rc != 2 or (not a.dry and rep["conflict"]):
+            clear_pending(tag)
     if not a.dry:                                                  # every fetch: heal local goldens on evidence
         for m in regen_goldens(missing_goldens()) + retire_orphan_goldens():
             print("    " + m)

@@ -250,6 +250,10 @@ def main():
     ok, why = gate_state.check(MIRROR)
     if not a.force and not a.dry_run and not ok:
         sys.exit(f"publish_mirror: {why}; --force to override")
+    pend = os.path.join(ROOT, "scratch", "fetch_pending_mirror.txt")
+    if not a.dry_run and os.path.exists(pend):                # no --force: our ledger still lacks upstream's rows
+        sys.exit("publish_mirror: an earlier fetch was stopped before its ledger rows were merged; publishing now would write "
+                 "older rows over a collaborator's. fix: python tools/fetch_repos.py")
 
     # The README is rendered from the dumps, so they must be the ledger as it is NOW (the Stop-hook path does
     # not run session end's dump). <1 s.
