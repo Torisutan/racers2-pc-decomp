@@ -1,8 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x4d3a60", "lead", null, "2026-12-23T07:15:17", "2026-12-23T09:45:17"]
-["0x4d5720", "lead", null, "2026-12-23T07:15:21", "2026-12-23T09:45:21"]
-["hdr:PS2Renderer.h", "lead", null, "2026-12-23T07:15:14", "2026-12-23T09:45:14"]
-["hdr:Renderer.h", "lead", null, "2026-12-23T07:15:10", "2026-12-23T09:45:10"]
-["hdr:TerrainOcclusion.h", "lead", null, "2026-12-23T07:15:07", "2026-12-23T09:45:07"]
-["hdr:Timing.h", "lead", null, "2026-12-23T07:10:14", "2026-12-23T09:40:14"]
-["src/terrainocclusion/TerrainOclusion.cpp", "lead", null, "2026-12-23T07:10:18", "2026-12-23T09:40:18"]
