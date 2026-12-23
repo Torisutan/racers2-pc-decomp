@@ -1,8 +1,1 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x4f97f0", "lead", null, "2026-12-23T09:11:11", "2026-12-23T11:41:11"]
-["0x4f9d50", "lead", null, "2026-12-23T09:01:59", "2026-12-23T11:31:59"]
-["hdr:CollisionSystem.h", "lead", null, "2026-12-23T09:02:29", "2026-12-23T11:32:29"]
-["hdr:ScMesh.h", "lead", null, "2026-12-23T09:10:57", "2026-12-23T11:40:57"]
-["hdr:scFileRead.h", "lead", null, "2026-12-23T09:02:04", "2026-12-23T11:32:04"]
-["src/collision/ScShape.cpp", "lead", null, "2026-12-23T09:01:53", "2026-12-23T11:31:53"]
-["src/collision/ScTriangle.cpp", "lead", null, "2026-12-23T09:11:04", "2026-12-23T11:41:04"]
