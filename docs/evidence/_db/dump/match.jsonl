@@ -11217,6 +11217,7 @@
 [4970608, "src/render/Renderer.cpp", "sp5", null, null, null, null, "BYTE-OK", null, "2026-12-05T16:42:53", "PAL descending bucket loop and link traversal; same global renderer call,29/29."]
 [4970688, "src/render/Renderer.cpp", "sp5", null, null, null, null, "BYTE-OK", null, "2026-12-05T16:56:52", "PAL group traversal and final Clear; typed cache links preserve27/27."]
 [4970752, "src/render/Renderer.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", null, "2026-12-05T17:03:05", "101/101 SP5; PC/PAL duplicated full-width query recovered as inferred real cModel inline; independent B evidence review."]
+[4971040, "src/render/Renderer.cpp", "sp5", null, null, 85.6, 99.1, "REQUEUE", "match_function_2", "2026-12-23T05:35:54", "needs about 9 more inline sites so that ??0cTextureBlend is called; then 380/380, CF 100, 89.2 and only ebx/edi of object/group swapped"]
 [4972288, "src/render/Renderer.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:28:26", null]
 [4972336, "src/render/Renderer.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:28:26", null]
 [4972416, "src/render/Renderer.cpp", "sp5", null, null, 0.7, 1.0, "FLOOR-NEAR-REJECT", "task.py", "2026-12-16T20:26:05", null]

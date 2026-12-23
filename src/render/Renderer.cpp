@@ -525,6 +525,164 @@ void cShadowRenderCache::Render()
     }
 }
 
+#include "EffectRenderer.h"
+#include "Object.h"
+
+// Expanded in RenderLink below; the copy other files call is 0x004e2730.
+inline cTextureBlend &cTextureBlend::operator=(const cTextureBlend &o)
+{
+    m_mapType = o.m_mapType;
+    m_state = o.m_state;
+    return *this;
+}
+
+// [inferred] cTextureBlends::AddBlend for a whole stage; the same step as in cModel::RenderDirectly (Models.cpp).
+static inline void AddBlend(cTextureBlends &blends, const cTextureBlend &blend)
+{
+    if (blends.m_count < 4) {
+        blends.m_blends[blends.m_count++] = blend;
+        blends.m_mapTypes |= 1 << blend.m_mapType;
+    }
+}
+
+// cRenderer::RenderLink(cRenderLink&)  (0x004bda20, PS2 0x002f6650). Draw one queued entry: 0 a render group of an object,
+// with its fade and forced material/texture, 1 an object's whole model, 2 a particle, 3 a polygon, 4 an effect renderer,
+// 5 an effect object. _unk4c8 holds the pipeline phase that is open, so it is only switched between unlike entries.
+// OPEN, see journal `renderlink-blend-ctor`: retail calls the blend constructor, and loads `object` before `group`.
+void cRenderer::RenderLink(cRenderLink &link)
+{
+    if (link.type == 0) {
+        cRenderGroup *group = (cRenderGroup *)link.context;
+        cRenderObject *object = (cRenderObject *)link.object;
+        group->m_flags.m_flag8 = !object->m_sphereClip;
+        if (_unk4c8 != 0) {
+            _unk4c8 = 0;
+            SetRenderPipeline(RENDER_PIPELINE_END_CURRENT);
+        }
+        if (currentObject != object) {
+            currentObject = object;
+            SetWorldMatrix(&object->m_orientation, &object->m_position);
+            float radius = object->m_model->m_radius;
+            SetupLights(&object->m_position, radius, object->m_model->m_solidShadow, object->m_activeLights);
+        }
+        if (!object->m_forcedOverride) {
+            if (*(int *)&object->m_fadeAmount == 0) {
+                ProcessAndRenderGeometry(*group);
+            } else {
+                cMaterial *material = GetMaterial((short)group->f4);
+                int blendMode = material->props.m_blendMode;
+                float alpha = material->props.m_unknown44;
+                material->props.m_blendMode = 1;
+                float newAlpha = object->m_fadeAmount;
+                if (blendMode == 1)
+                    newAlpha = 1.0f - (1.0f - newAlpha) * (1.0f - alpha);
+                material->props.m_unknown44 = newAlpha;
+                ProcessAndRenderGeometry(*group);
+                material->props.m_blendMode = blendMode;
+                material->props.m_unknown44 = alpha;
+            }
+        } else {
+            cTextureBlends oldBlends;
+            cMaterial *material;
+            int blendMode;
+            float alpha;
+            int oldMaterial;
+            if (*(int *)&object->m_fadeAmount != 0) {
+                material = GetMaterial((short)group->f4);
+                blendMode = material->props.m_blendMode;
+                alpha = material->props.m_unknown44;
+                material->props.m_blendMode = 1;
+                float newAlpha = object->m_fadeAmount;
+                if (blendMode == 1)
+                    newAlpha = 1.0f - (1.0f - newAlpha) * (1.0f - alpha);
+                material->props.m_unknown44 = newAlpha;
+            }
+            if (object->m_flag5 == 1)
+                ProcessAndRenderGeometry(*group);
+            int forcedMaterial = object->m_forcedMaterial;
+            if (forcedMaterial != -1) {
+                oldMaterial = (short)group->f4;
+                group->SetMaterial(forcedMaterial);
+            }
+            if (object->m_forcedTexture.m_mapType != -1) {
+                oldBlends = group->m_textureBlends;
+                group->m_textureBlends.Clear();
+                AddBlend(group->m_textureBlends, object->m_forcedTexture);
+                CreateRenderSetup(*group);
+            }
+            ProcessAndRenderGeometry(*group);
+            if (object->m_forcedTexture.m_mapType != -1)
+                group->m_textureBlends = oldBlends;
+            if (forcedMaterial != -1)
+                group->SetMaterial(oldMaterial);
+            if (*(int *)&object->m_fadeAmount != 0) {
+                material->props.m_blendMode = blendMode;
+                material->props.m_unknown44 = alpha;
+            }
+        }
+    } else {
+        switch (link.type) {
+            case 1: {
+                cRenderObject *object = (cRenderObject *)link.object;
+                cModel *model = object->m_model;
+                float depth = object->m_depth;
+                float radius = model->m_radius;
+                object->m_shadowSignificance = GetProjectedSize(radius, depth);
+                if (_unk4c8 != 0) {
+                    _unk4c8 = 0;
+                    SetRenderPipeline(RENDER_PIPELINE_END_CURRENT);
+                }
+                model->RenderDirectly(*object);
+                currentObject = object;
+                break;
+            }
+            case 2: {
+                cParticle *particle = (cParticle *)link.context;
+                if (_unk4c8 != 5) {
+                    _unk4c8 = 5;
+                    SetRenderPipeline(RENDER_PIPELINE_END_CURRENT);
+                    SetRenderPipeline((eRenderPipeline)5);
+                }
+                currentObject = 0;
+                RenderParticleSetup(*particle);
+                break;
+            }
+            case 4: {
+                cEffectRenderer *effect = (cEffectRenderer *)link.context;
+                if (_unk4c8 != 0) {
+                    _unk4c8 = 0;
+                    SetRenderPipeline(RENDER_PIPELINE_END_CURRENT);
+                }
+                currentObject = 0;
+                effect->RenderDirectly(link.object);
+                _unk4c8 = 0;
+                break;
+            }
+            case 3: {
+                cPolygon *polygon = (cPolygon *)link.context;
+                if (_unk4c8 != 7) {
+                    _unk4c8 = 7;
+                    SetRenderPipeline(RENDER_PIPELINE_END_CURRENT);
+                    SetRenderPipeline((eRenderPipeline)7);
+                }
+                currentObject = 0;
+                RenderPolygon(*polygon);
+                break;
+            }
+            case 5: {
+                cObject *effect = (cObject *)link.context;
+                if (_unk4c8 != 0) {
+                    _unk4c8 = 0;
+                    SetRenderPipeline(RENDER_PIPELINE_END_CURRENT);
+                }
+                currentObject = 0;
+                effect->RenderDirectly(link.object);
+                break;
+            }
+        }
+    }
+}
+
 #include "Camera.h"       // gCurrentCamera
 #include "FloatToInt.h"
 
