@@ -488,11 +488,7 @@ int scOBox::Intersect(scOBox &box)
         contact.normalCopy = axis;
         contact.dist = depth;
         contact.hitPoint.AddScaled(-depth, contact.normal);
-        {
-            scCollisionManager *manager = pCollisionManager;
-            if (manager->numContacts < 255)
-                manager->numContacts++;
-        }
+        AddContact();
         break;
     case 3:
     case 4:
@@ -502,11 +498,7 @@ int scOBox::Intersect(scOBox &box)
         contact.normal = axis;
         contact.normalCopy = axis;
         contact.dist = depth;
-        {
-            scCollisionManager *manager = pCollisionManager;
-            if (manager->numContacts < 255)
-                manager->numContacts++;
-        }
+        AddContact();
         break;
     case 6:
     case 7:
@@ -534,13 +526,8 @@ int scOBox::Intersect(scOBox &box)
         if (OBoxFAbs(fraction) < 1.0e-7f)
             return 0;
         contact.hitPoint = low;
-        float t = (high.Dot(cross) - low.Dot(cross)) / fraction;
-        contact.hitPoint.AddScaled(t, A[thisAxis]);
-        {
-            scCollisionManager *manager = pCollisionManager;
-            if (manager->numContacts < 255)
-                manager->numContacts++;
-        }
+        contact.hitPoint.AddScaled((high.Dot(cross) - low.Dot(cross)) / fraction, A[thisAxis]);
+        AddContact();
         break;
     }
     }

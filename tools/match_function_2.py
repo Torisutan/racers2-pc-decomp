@@ -715,6 +715,8 @@ def extract_va_range(lines: list[str], va: int, size: int) -> list:
         out = _extract_va_range_linear(lines, va, size)
     else:
         out = _extract_va_range_linear_index(lines, va, size)
+    if not out and size and len(lines) >= _VA_INDEX_MIN_LINES:
+        return redecode_va_range(va, size)      # one-byte row behind a jump table: the sweep swallowed all of it
     if not out:
         fail(f"no instructions found in OG range 0x{va:x}..0x{va + size:x}")
     # SLICE-DESYNC GUARD (added 2026-07-29, mass-pivot iteration 71). The whole-exe disassembly is a LINEAR

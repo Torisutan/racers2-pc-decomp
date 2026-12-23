@@ -23,14 +23,14 @@ matcher compares against.
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **84.1 %** of game code bytes `#########################.....`  
-Byte-identical: **96.8 %** of game functions `#############################.`
+Byte-identical: **96.9 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,258 (96.8 %) | 846,498 (84.1 %) |
+| Byte-identical with the original | 6,260 (96.9 %) | 846,500 (84.1 %) |
 | Reimplemented, accepted near-match | 49 | 47,179 |
 | Written, not yet byte-identical | 76 | 79,306 |
-| Not yet written | 80 | 33,944 |
+| Not yet written | 78 | 33,942 |
 | **Game code total** | **6,463** | **1,006,927** |
 
 Excluded from the totals: 102 blocks of statically linked library code (169,217 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -155,7 +155,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/foyer/Foyer.cpp` | 43/43 | 100.0 % |
 | `src/foyer/FoyerCtor.cpp` | 7/7 | 100.0 % |
 | `src/foyer/Hotspots.cpp` | 8/8 | 100.0 % |
-| `src/gamecontrol/GameControl.cpp` | 63/63 | 100.0 % |
+| `src/gamecontrol/GameControl.cpp` | 64/64 | 100.0 % |
 | `src/gamedata/CarLockData.cpp` | 40/40 | 100.0 % |
 | `src/gamedata/GameData.cpp` | 5/5 | 100.0 % |
 | `src/genmobile/GenMobile.cpp` | 21/21 | 100.0 % |
@@ -250,7 +250,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/render/OverlayRenderer.cpp` | 3/3 | 100.0 % |
 | `src/render/PCTextures.cpp` | 34/35 | 95.6 % |
 | `src/render/Renderer.cpp` | 27/28 | 78.3 % |
-| `src/render/Rendering.cpp` | 147/157 | 86.1 % |
+| `src/render/Rendering.cpp` | 148/158 | 86.1 % |
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
 | `src/render/VertexBuffers.cpp` | 33/33 | 100.0 % |
 | `src/renderobject/RenderObject.cpp` | 17/17 | 100.0 % |

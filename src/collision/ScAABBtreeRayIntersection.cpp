@@ -61,7 +61,8 @@ int RayCubeIntersect(const Vector &origin, const Vector &direction, float &dista
 
 // scAABBtree::Intersect(const Vector&, const Vector&, cCollisionInfo&)  (OG 0x0050b090, 0x2e6 bytes; PS2 0x00370030) --
 // gather the triangles of every branch the ray passes, up to the distance in `info`, into TriList.
-// NOT matched yet: retail expands the second InsertSortedArray, ours calls it.
+// NOT matched yet: 197 of 211 instructions, same calls and expansions. Left: retail takes the address of the branch position first (0x0050b203),
+// and loads `child` before `branch` where the node is stored (0x0050b2d6).
 void scAABBtree::Intersect(const Vector &origin, const Vector &direction, cCollisionInfo &info)
 {
     static scStack StackSpace; // 0x006fe000
@@ -74,9 +75,13 @@ void scAABBtree::Intersect(const Vector &origin, const Vector &direction, cColli
     StackSpace.Start(m_box.m_centre.x, m_box.m_centre.y, m_box.m_centre.z);
     const scBranch *branch = StackSpace.Front();
     while (!StackSpace.IsEmpty()) {
-        if (IsLeaf(branch->m_node))
-            AddLeafTriangles(&m_nodes[branch->m_node + 1], TriList);
-        else if (StackSpace.IsFull())
+        if (IsLeaf(branch->m_node)) {
+            // Not AddLeafTriangles: retail expands InsertSortedArray here and calls it for the root leaf above (inline_plan.py).
+            const unsigned short *leaf = &m_nodes[branch->m_node + 1];
+            int num = *leaf;
+            const unsigned short *triangles = leaf + 1;
+            TriList.InsertSortedArray(triangles, num);
+        } else if (StackSpace.IsFull())
             return;
         else {
             const Vector &from = *(const Vector *)branch->m_pos;
