@@ -53,9 +53,8 @@ int vizArrowNumIndices;   // 0x006fc16c
 // VizCubeGeneric(Vector*,int&,unsigned short*,int&)  (OG 0x00501e70, 0x17f; PS2 twin VizCubeGeneric)
 // PS2 shape: a function-local static table of the 8 unit-cube corners (guarded dynamic init: Vector has
 // a ctor) and a constant 36-entry index table, both copied out.
-// FLOOR-NEEDS-ASM: the OG copies the index table with an inline-asm dword copy (ebp frame, the dword count
-// spilled to the dead numVerts arg slot, bare mov ecx/edi/esi + rep movsd, no tail) -- not one of the
-// owner-approved helpers (FloatToInt, fmemcpy). memcpy is the closest C spelling; journal viz-cube-dwordcopy.
+// The copy of the index table is inline assembly (this one only): the count goes through its frame slot, and the
+// `rep movsd` has no guard and no byte tail. memcpy adds the tail, a copy loop stays a loop or gets a guard.
 int VizCubeGeneric(Vector *v, int &numVerts, unsigned short *indices, int &numIndices)
 {
     static Vector V[8] = {                              // 0x006fb838
@@ -72,7 +71,13 @@ int VizCubeGeneric(Vector *v, int &numVerts, unsigned short *indices, int &numIn
     numVerts = 8;
     for (int i = 0; i < numVerts; i++)
         v[i] = V[i];
-    memcpy(indices, I, numIndices * sizeof(unsigned short));
+    int count = numIndices / 2;     // two indices per dword
+    __asm {
+        mov   ecx, count
+        mov   edi, indices
+        mov   esi, offset I
+        rep   movsd
+    }
     return 1;
 }
 

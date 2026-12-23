@@ -88,7 +88,15 @@ APPROVED_ASM_FUNCS = {
     'src/timing/Timing.cpp': ('rdtsc', ('ReadTSC', 'cMDTimer::StartTiming', 'cMDTimer::StopTiming'),
                               'fmul', ('cMDTimer::cMDTimer',)),
     # 22.12.2026 user OK (journal wave15-offers): the 16-dword matrix copy of PC 0x004de110 (commit-world-matrix-asm)
-    'src/render/Rendering.cpp': ('movsd', ('cPS2Renderer::CommitWorldMatrix',)),
+    'src/render/Rendering.cpp': ('movsd', ('cPS2Renderer::CommitWorldMatrix',),
+                                 'fxch', ('cPS2Renderer::TransformVector',)),
+    # 23.12.2026 owner OK (journal assembler-rows): per function, all evidence points to asm
+    'src/sound/StreamingMusic.cpp': ('movzx', ('cStreamingMusic::DecodeBlock',)),
+    'src/sound/SoundOutputStereo.cpp': ('faddp', ('SoundDot',)),
+    'src/platform/PlatformSpecificAccelerator.cpp': ('imul', ('cPCPlatformSpecificAccelerator::SkeletalPreRender',)),
+    'src/viz/VisualizationObjectsInternal.cpp': ('movsd', ('VizCubeGeneric',)),
+    'src/platform/FPUControl.cpp': ('finit', ('FPUSetLowPrecisionMode',), 'fstcw', ('FPUSaveState',), 'fldcw', ('FPURestoreState',)),
+    'src/debug/DebugHandling.cpp': ('int', ('__break',)),
 }
 
 

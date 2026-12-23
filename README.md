@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **84.3 %** of game code bytes `#########################.....`  
-Byte-identical: **97.0 %** of game functions `#############################.`
+Byte-identical: **84.6 %** of game code bytes `#########################.....`  
+Byte-identical: **97.2 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,269 (97.0 %) | 849,289 (84.3 %) |
+| Byte-identical with the original | 6,279 (97.2 %) | 852,020 (84.6 %) |
 | Reimplemented, accepted near-match | 47 | 46,493 |
-| Written, not yet byte-identical | 69 | 77,203 |
-| Not yet written | 78 | 33,942 |
+| Written, not yet byte-identical | 67 | 76,263 |
+| Not yet written | 70 | 32,151 |
 | **Game code total** | **6,463** | **1,006,927** |
 
 Excluded from the totals: 102 blocks of statically linked library code (169,217 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -118,7 +118,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/control/SecondaryControls.cpp` | 11/11 | 100.0 % |
 | `src/controllerconfig/ControllerConfig.cpp` | 31/31 | 100.0 % |
 | `src/crt/VectorCtorIterator.cpp` | 2/2 | 100.0 % |
-| `src/debug/DebugHandling.cpp` | 8/8 | 100.0 % |
+| `src/debug/DebugHandling.cpp` | 9/9 | 100.0 % |
 | `src/demo/DemoMode.cpp` | 19/19 | 100.0 % |
 | `src/dinput/DInput.cpp` | 15/15 | 100.0 % |
 | `src/dinput/DInputController.cpp` | 41/41 | 100.0 % |
@@ -234,7 +234,8 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/physics/RigidPhysics.cpp` | 53/53 | 100.0 % |
 | `src/pits/ThePits.cpp` | 19/19 | 100.0 % |
 | `src/platform/CmdLine.cpp` | 4/4 | 100.0 % |
-| `src/platform/PlatformSpecificAccelerator.cpp` | 5/5 | 100.0 % |
+| `src/platform/FPUControl.cpp` | 3/3 | 100.0 % |
+| `src/platform/PlatformSpecificAccelerator.cpp` | 6/6 | 100.0 % |
 | `src/platform/Screenshot.cpp` | 5/5 | 100.0 % |
 | `src/platform/WindowUtil.cpp` | 17/17 | 100.0 % |
 | `src/postrace/PostRace.cpp` | 7/7 | 100.0 % |
@@ -250,7 +251,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/render/OverlayRenderer.cpp` | 3/3 | 100.0 % |
 | `src/render/PCTextures.cpp` | 34/35 | 95.6 % |
 | `src/render/Renderer.cpp` | 27/28 | 78.3 % |
-| `src/render/Rendering.cpp` | 153/158 | 87.5 % |
+| `src/render/Rendering.cpp` | 154/159 | 87.6 % |
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
 | `src/render/VertexBuffers.cpp` | 33/33 | 100.0 % |
 | `src/renderobject/RenderObject.cpp` | 17/17 | 100.0 % |
@@ -275,14 +276,14 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/snow/Snow.cpp` | 19/19 | 100.0 % |
 | `src/sound/CdMusic.cpp` | 16/16 | 100.0 % |
 | `src/sound/CommentaryStream.cpp` | 18/18 | 100.0 % |
-| `src/sound/SoundEngine.cpp` | 80/81 | 93.4 % |
+| `src/sound/SoundEngine.cpp` | 80/80 | 100.0 % |
 | `src/sound/SoundEngineExternal.cpp` | 8/8 | 100.0 % |
 | `src/sound/SoundHelpers.cpp` | 10/10 | 100.0 % |
 | `src/sound/SoundOutput3D.cpp` | 17/17 | 100.0 % |
 | `src/sound/SoundOutputBasic.cpp` | 15/15 | 100.0 % |
-| `src/sound/SoundOutputStereo.cpp` | 9/9 | 100.0 % |
+| `src/sound/SoundOutputStereo.cpp` | 10/10 | 100.0 % |
 | `src/sound/SoundWindow.cpp` | 3/3 | 100.0 % |
-| `src/sound/StreamingMusic.cpp` | 21/21 | 100.0 % |
+| `src/sound/StreamingMusic.cpp` | 22/22 | 100.0 % |
 | `src/sound/StreamingSFX.cpp` | 12/12 | 100.0 % |
 | `src/sound/cSound.cpp` | 5/5 | 100.0 % |
 | `src/specialchars/SpecialChars.cpp` | 15/15 | 100.0 % |
@@ -315,7 +316,7 @@ Excluded from the totals: 102 blocks of statically linked library code (169,217 
 | `src/video/MovieTextureRenderer.cpp` | 10/10 | 100.0 % |
 | `src/video/PlayMovie.cpp` | 4/4 | 100.0 % |
 | `src/viz/VisualizationObjects.cpp` | 36/36 | 100.0 % |
-| `src/viz/VisualizationObjectsInternal.cpp` | 36/38 | 86.1 % |
+| `src/viz/VisualizationObjectsInternal.cpp` | 38/39 | 97.1 % |
 | `src/water/Water.cpp` | 18/18 | 100.0 % |
 | `src/watercourse/WaterCourses.cpp` | 15/17 | 59.2 % |
 | `src/waterfalls/Waterfalls.cpp` | 28/30 | 69.2 % |

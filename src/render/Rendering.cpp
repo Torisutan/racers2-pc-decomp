@@ -1044,6 +1044,53 @@ float cPS2Renderer::GetProjectedSize(float size, float depth)
     return size * (scale / depth);
 }
 
+// cPS2Renderer::TransformVector(const Vector&,Vector&)  (0x004ddb70, slot 23; PS2 0x00311e70). Takes a point into view
+// space with the world*view matrix. Inline assembly: the matrix is read off the global renderer, not `this`, and the three
+// sums run side by side on the x87 stack. The next two functions do the same sums in C++, one after the other.
+void cPS2Renderer::TransformVector(const Vector &in, Vector &out)
+{
+    __asm {
+        mov   edx, in
+        mov   eax, out
+        fld   dword ptr [edx]
+        fmul  gMDRenderer.transforms.worldView._11
+        fld   dword ptr [edx]
+        fmul  gMDRenderer.transforms.worldView._12
+        fld   dword ptr [edx]
+        fmul  gMDRenderer.transforms.worldView._13
+        fld   dword ptr [edx+4]
+        fmul  gMDRenderer.transforms.worldView._21
+        fld   dword ptr [edx+4]
+        fmul  gMDRenderer.transforms.worldView._22
+        fld   dword ptr [edx+4]
+        fmul  gMDRenderer.transforms.worldView._23
+        fxch  st(2)
+        faddp st(5), st
+        faddp st(3), st
+        faddp st(1), st
+        fld   dword ptr [edx+8]
+        fmul  gMDRenderer.transforms.worldView._31
+        fld   dword ptr [edx+8]
+        fmul  gMDRenderer.transforms.worldView._32
+        fld   dword ptr [edx+8]
+        fmul  gMDRenderer.transforms.worldView._33
+        fxch  st(2)
+        faddp st(5), st
+        faddp st(3), st
+        faddp st(1), st
+        fxch  st(2)
+        fadd  gMDRenderer.transforms.worldView._41
+        fxch  st(1)
+        fadd  gMDRenderer.transforms.worldView._42
+        fxch  st(2)
+        fadd  gMDRenderer.transforms.worldView._43
+        fxch  st(1)
+        fstp  dword ptr [eax]
+        fstp  dword ptr [eax+8]
+        fstp  dword ptr [eax+4]
+    }
+}
+
 // cPS2Renderer::TransformAndProject(const Vector&,Vector&)  (0x004ddc00, slot 24; PS2 0x00311ee0). Run `in`
 // through the combined world*view*projection matrix; in front of the eye divide by w and hand back 1/w,
 // otherwise hand back w itself (callers test the sign, FlareFX). PS2 does the same on VU0. The matrix is
@@ -1695,12 +1742,7 @@ void cPS2Renderer::SetAmbientColour(const sColour &colour)
 #include "ScratchName.h" // DAT_553888 -- the shared staging name buffer
 #include "TGAReader.h"   // cBitmap -- the white 4 x 4 texture
 
-extern void FPUSetLowPrecisionMode();                      // FUN_004e7b10. The name is
-                                                           //   src/object/AppMainLoop.cpp's existing
-                                                           //   one -- reused so the address keeps ONE
-                                                           //   symbol instead of minting a second.
-extern void FUN_004e7b30();                                // 0x004e7b30 [inferred] its sibling
-extern void FUN_004e7b40();                                // 0x004e7b40 [inferred] restores the saved FPU control word (Shutdown)
+#include "FPUControl.h"   // FPUSaveState / FPUSetLowPrecisionMode / FPURestoreState
 extern void FUN_004b46c0(unsigned int a);                  // 0x004b46c0 [inferred] fed DAT_0067a4ec
 
 int  CmdLine_HasArg(char *arg);                            // 0x004b4a60 (src/platform/CmdLine.cpp)
@@ -1803,7 +1845,7 @@ int cPS2Renderer::Initialise()
     FUN_004b46c0(DAT_0067a4ec);
     if (windowed == 0)
         ShowCursor(FALSE);
-    FUN_004e7b30();
+    FPUSaveState();
     FPUSetLowPrecisionMode();
 
     pD3D = Direct3DCreate8(D3D_SDK_VERSION);
@@ -2689,7 +2731,7 @@ void cPS2Renderer::Shutdown()
         pD3D->Release();
         pD3D = 0;
     }
-    FUN_004e7b40();
+    FPURestoreState();
     if (field_7f4 == 1)
         ShowCursor(1);
     if (g_screenSize != 0) {

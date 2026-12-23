@@ -368,6 +368,98 @@ void cStreamingMusic::SetVolume(float volume)
         m_buffer->SetVolume((long)((volume * 4.0f - 4.0f) * 1000.0f));
 }
 
+// Microsoft ADPCM: how the step grows with each nibble, and the seven pairs of predictor coefficients. [inferred names]
+static const int adaptation[16] = {                       // 0x0054b6b0
+    230, 230, 230, 230, 307, 409, 512, 614, 768, 614, 512, 409, 307, 230, 230, 230
+};
+static const int coefficients1[7] = { 256, 512, 0, 192, 240, 460, 392 };       // 0x0054b6f0
+static const int coefficients2[7] = { 0, -256, 0, 64, 0, -208, -232 };         // 0x0054b70c
+
+// Reads the next block of the file and decodes it into the ring's samples. (OG 0x004f1d70)
+int cStreamingMusic::DecodeBlock()
+{
+    int predictor[2];
+    int delta[2];
+    int header;
+    int mask = m_format.nChannels - 1;
+    int count = m_samplesPerBlockTwice < m_numSamples - m_ring->m_samplesRead ? m_samplesPerBlockTwice : m_numSamples - m_ring->m_samplesRead;
+    int previous = -m_format.nChannels;          // the last two samples of the same channel, seen from the next one
+    int beforePrevious = previous * 2;
+    int bytes = count / m_format.nChannels + m_blockHeaderSize;
+
+    Read(m_ring->m_block, bytes);
+    if (m_format.nChannels == 1) {
+        predictor[0] = m_ring->m_block[0];
+        delta[0] = *(short *)&m_ring->m_block[1];
+        delta[1] = 0;
+        m_ring->m_samples[1] = *(short *)&m_ring->m_block[3];
+        m_ring->m_samples[0] = *(short *)&m_ring->m_block[5];
+        header = 7;
+    } else {
+        predictor[0] = m_ring->m_block[0];
+        predictor[1] = m_ring->m_block[1];
+        delta[0] = *(short *)&m_ring->m_block[2];
+        delta[1] = *(short *)&m_ring->m_block[4];
+        m_ring->m_samples[2] = *(short *)&m_ring->m_block[6];
+        m_ring->m_samples[3] = *(short *)&m_ring->m_block[8];
+        m_ring->m_samples[0] = *(short *)&m_ring->m_block[10];
+        m_ring->m_samples[1] = *(short *)&m_ring->m_block[12];
+        header = 14;
+    }
+    if (delta[0] & 0x8000)
+        delta[0] -= 0x10000;
+    if (delta[1] & 0x8000)
+        delta[1] -= 0x10000;
+
+    bytes -= header;
+    unsigned char *block = m_ring->m_block + header;
+    short *sample = m_ring->m_samples + m_format.nChannels * 2;
+
+    // Splits every byte into its two nibbles, one per sample. Inline assembly (this loop only): retail reloads the three
+    // locals it has just stored, and VC6 has neither the `movzx` from memory nor the `sub edi, 4` for a C++ loop.
+    __asm {
+        mov   ebx, block
+        mov   edi, sample
+        mov   ecx, bytes
+        sub   edi, 4
+    next:
+        movzx eax, byte ptr [ebx]
+        inc   ebx
+        add   edi, 4
+        mov   edx, eax
+        shr   eax, 4
+        and   edx, 0Fh
+        shl   edx, 16
+        or    eax, edx
+        dec   ecx
+        mov   [edi], eax
+        jnz   next
+    }
+
+    for (int i = m_format.nChannels * 2; i < count; i++) {
+        int channel = i & mask;
+        int nibble = *sample;
+        int step = delta[channel];
+        delta[channel] = adaptation[nibble] * step >> 8;
+        if (delta[channel] < 16)
+            delta[channel] = 16;
+        if (nibble & 8)
+            nibble -= 16;
+        int value = (sample[previous] * coefficients1[predictor[channel]]
+                   + sample[beforePrevious] * coefficients2[predictor[channel]] >> 8) + step * nibble;
+        if (value > 32767)
+            value = 32767;
+        else if (value < -32768)
+            value = -32768;
+        *sample++ = value;
+    }
+
+    m_ring->m_unk00++;
+    m_ring->m_samplesRead += count;
+    m_ring->m_numSamples = count;
+    return count;
+}
+
 // Copies up to `count` samples to `dest`, decoding blocks as needed; past the end of the file the rest is silence
 // unless the music loops. (OG 0x004f1fa0)
 int cStreamingMusic::ReadSamples(short *dest, int count)

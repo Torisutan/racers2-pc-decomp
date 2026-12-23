@@ -123,3 +123,12 @@ void MyPrintf(const char *fmt, ...)
     WriteErrorMessage(buf, 0);
     cApplication::GetApp()->DisplayStringToWindow(buf);
 }
+
+// Stops in the debugger. Belongs to the object of ShowFatalMessageBox (0x004e7b50) and GetSystemMemory (0x004e7b90); it stands
+// last so that Fatal calls it as in retail. Inline assembly: VC6 has no C++ form for int 3. (OG 0x004e7b80)
+extern "C" void __break(void)
+{
+    __asm {
+        int   3
+    }
+}

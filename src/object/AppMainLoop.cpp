@@ -13,7 +13,7 @@
 // --- profiling / timebar ---------------------------------------------------------------------------
 #include "String24.h"   // 24-byte fixed name buffer (spine value type; char* ctor FUN_004a2130)
 #include "TimerBars.h"   // TimeBar_Start 0x004e71c0 / TimeBar_Stop 0x004e77f0 (PS2-attested signatures)
-extern void  FPUSetLowPrecisionMode();                        // FUN_004e7b10
+#include "FPUControl.h"
 
 // --- master object list ----------------------------------------------------------------------------
 // The frame driver's calls use the owner's method names: RunPhysics=ValidatePhysicalAndCollidables

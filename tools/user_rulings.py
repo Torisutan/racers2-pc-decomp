@@ -135,6 +135,76 @@ RULINGS = [
             "tools/user_rulings.py": ['"id": "int3-break-helper"'],
         },
     },
+    {
+        "id": "decode-block-asm",
+        "date": "23.12.2026 (journal assembler-rows: \"use the tracer before deciding; if all the evidence points in the direction that ATD used asm, you may do it\")",
+        "ruling": "0x004f1d70 cStreamingMusic::DecodeBlock: only the loop that splits each byte into two samples (37 bytes). Inline asm for this and nothing else.",
+        "pins": {
+            "src/sound/StreamingMusic.cpp": ["movzx eax, byte ptr [ebx]"],
+            "tools/audit_no_asm_raw.py": ["'movzx', ('cStreamingMusic::DecodeBlock',)"],
+            "tools/user_rulings.py": ['"id": "decode-block-asm"'],
+        },
+    },
+    {
+        "id": "sound-dot-asm",
+        "date": "23.12.2026 (journal assembler-rows: \"use the tracer before deciding; if all the evidence points in the direction that ATD used asm, you may do it\")",
+        "ruling": "0x004f0730 cSoundOutputStereo::UpdateEffect: only its dot product helper SoundDot (41 bytes, used three times). Inline asm for this and nothing else.",
+        "pins": {
+            "src/sound/SoundOutputStereo.cpp": ["faddp st(2), st"],
+            "tools/audit_no_asm_raw.py": ["'faddp', ('SoundDot',)"],
+            "tools/user_rulings.py": ['"id": "sound-dot-asm"'],
+        },
+    },
+    {
+        "id": "skeletal-prerender-asm",
+        "date": "23.12.2026 (journal assembler-rows: \"use the tracer before deciding; if all the evidence points in the direction that ATD used asm, you may do it\")",
+        "ruling": "0x004f5dd0 SkeletalPreRender: only the blend of one vertex and the copy-out loop. Inline asm for this and nothing else.",
+        "pins": {
+            "src/platform/PlatformSpecificAccelerator.cpp": ["faddp st(5), st"],
+            "tools/audit_no_asm_raw.py": ["'imul', ('cPCPlatformSpecificAccelerator::SkeletalPreRender',)"],
+            "tools/user_rulings.py": ['"id": "skeletal-prerender-asm"'],
+        },
+    },
+    {
+        "id": "viz-cube-asm",
+        "date": "23.12.2026 (journal assembler-rows: \"use the tracer before deciding; if all the evidence points in the direction that ATD used asm, you may do it\")",
+        "ruling": "0x00501e70 VizCubeGeneric: only the dword copy of the index table (14 bytes). Inline asm for this and nothing else.",
+        "pins": {
+            "src/viz/VisualizationObjectsInternal.cpp": ["mov   esi, offset I"],
+            "tools/audit_no_asm_raw.py": ["'movsd', ('VizCubeGeneric',)"],
+            "tools/user_rulings.py": ['"id": "viz-cube-asm"'],
+        },
+    },
+    {
+        "id": "fpu-control-asm",
+        "date": "23.12.2026 (journal assembler-rows: \"use the tracer before deciding; if all the evidence points in the direction that ATD used asm, you may do it\")",
+        "ruling": "0x004e7b10, 0x004e7b30 and 0x004e7b40: the bodies of the three FPU control word functions. Inline asm for this and nothing else.",
+        "pins": {
+            "src/platform/FPUControl.cpp": ["finit", "fstcw", "fldcw"],
+            "tools/audit_no_asm_raw.py": ["'finit', ('FPUSetLowPrecisionMode',)"],
+            "tools/user_rulings.py": ['"id": "fpu-control-asm"'],
+        },
+    },
+    {
+        "id": "break-asm",
+        "date": "23.12.2026 (journal assembler-rows: \"use the tracer before deciding; if all the evidence points in the direction that ATD used asm, you may do it\")",
+        "ruling": "0x004e7b80 __break: its int 3. Inline asm for this and nothing else.",
+        "pins": {
+            "src/debug/DebugHandling.cpp": ["int   3"],
+            "tools/audit_no_asm_raw.py": ["'int', ('__break',)"],
+            "tools/user_rulings.py": ['"id": "break-asm"'],
+        },
+    },
+    {
+        "id": "transform-vector-asm",
+        "date": "23.12.2026 (journal assembler-rows: \"use the tracer before deciding; if all the evidence points in the direction that ATD used asm, you may do it\")",
+        "ruling": "0x004ddb70 cPS2Renderer::TransformVector: its body. Inline asm for this and nothing else.",
+        "pins": {
+            "src/render/Rendering.cpp": ["faddp st(5), st"],
+            "tools/audit_no_asm_raw.py": ["'fxch', ('cPS2Renderer::TransformVector',)"],
+            "tools/user_rulings.py": ['"id": "transform-vector-asm"'],
+        },
+    },
 ]
 
 

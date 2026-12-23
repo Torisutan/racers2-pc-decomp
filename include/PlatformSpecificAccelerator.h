@@ -17,7 +17,7 @@ struct cPlatformSpecificAccelerator {
 
 // The PC subclass (the PS2 one is cPS2PlatformSpecificAccelerator). Class name [inferred].
 struct cPCPlatformSpecificAccelerator : cPlatformSpecificAccelerator {
-    int SkeletalPreRender(cRenderSkin *skin);   // 0x004f5dd0 [declared-only]
+    int SkeletalPreRender(cRenderSkin *skin);   // 0x004f5dd0
 };
 
 cPlatformSpecificAccelerator *GetPlatformSpecificAccelerator();   // 0x004f5d60 (PS2 0x0031aa60)
