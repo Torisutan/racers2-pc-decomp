@@ -29,15 +29,15 @@ Byte-identical: **83.7 %** of game functions `#########################.....`
 |---|---:|---:|
 | Byte-identical with the original | 6,036 (83.7 %) | 706,325 (66.8 %) |
 | Reimplemented, accepted near-match | 84 | 67,747 |
-| Written, not yet byte-identical | 133 | 158,964 |
-| Not yet written | 962 | 123,590 |
+| Written, not yet byte-identical | 134 | 160,054 |
+| Not yet written | 961 | 122,500 |
 | **Game code total** | **7,215** | **1,056,626** |
 
 Excluded from the totals: 23 statically linked library functions (166,893 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
-- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 7 / 0 / 14
-- PS2 functions paired with their PC counterpart: 3,431
+- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 4 / 0 / 1
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -248,7 +248,7 @@ Excluded from the totals: 23 statically linked library functions (166,893 bytes:
 | `src/render/OverlayRenderer.cpp` | 3/3 | 100.0 % |
 | `src/render/PCTextures.cpp` | 28/30 | 85.2 % |
 | `src/render/Renderer.cpp` | 25/27 | 74.1 % |
-| `src/render/Rendering.cpp` | 144/155 | 78.5 % |
+| `src/render/Rendering.cpp` | 144/156 | 75.8 % |
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
 | `src/render/VertexBuffers.cpp` | 33/33 | 100.0 % |
 | `src/renderobject/RenderObject.cpp` | 13/16 | 34.5 % |

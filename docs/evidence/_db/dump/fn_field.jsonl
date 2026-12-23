@@ -34889,6 +34889,7 @@
 ["0x004de460", "pc_size", "\"0x52f\""]
 ["0x004de460", "ps2_addr", "\"0x00227570\""]
 ["0x004de990", "evidence", "\"ledger cycle D 2026-10-17 from classD-half2-rows-2026-10-17.json; (PC-only DX8 render helper @0x4de990 [inferred: band-adjacent between cRenderer::CommitWorldMatrix and cRenderer::SetState34Guarded; no LR2.MAP symbol] -- NOT an attestation); check_staged_sizes check_staged_sizes.py PASS (50 checked PASS=50 FAIL=0 UNCL=0); confidence: MEDIUM\""]
+["0x004de990", "obj_label", "\"?CreateBumpMapCoords@cPS2Renderer@@QAEXAAUcRenderGroup@@@Z\""]
 ["0x004de990", "pc_addr", "\"0x004de990\""]
 ["0x004de990", "pc_size", "\"0x442\""]
 ["0x004de990", "ps2_addr", "\"\""]

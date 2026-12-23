@@ -267,6 +267,109 @@ void cPS2Renderer::CreateBumpMapDirections(cRenderGroup &group)
     cMemorySystem::GetMemorySys()->FreeMemory(faceDirections);
 }
 
+static float gBumpLightAngle;       // 0x0067bd60
+static float gBumpMapLightAngle;    // 0x0067bd64
+
+// The texture coordinate set of a map, 15 if the group has no such map. [inferred] The block occurs twice below.
+static inline int GetTextureCoordSet(cTextureBlends &blends, int mapType)
+{
+    cTextureBlend *blend = blends.GetBlend(mapType);
+    if (blend)
+        return blend->m_state.m_b6 & 15;
+    return 15;
+}
+
+// cPS2Renderer::CreateBumpMapCoords(cRenderGroup&)  (0x004de990) [inferred name], PC only. With dot-product blending the
+// light direction goes into the vertex colours, otherwise into the texture coordinates of the bump map (map type 3).
+// Open (journal bumpcoords-getblend-budget): the original calls GetBlend for the base map and for the texture and
+// expands it only for the bump map's coordinate set; here all three are expanded.
+void cPS2Renderer::CreateBumpMapCoords(cRenderGroup &group)
+{
+    if (IsDotProduct3Available() == 1) {
+        cVertexBuffer *vertices = group.GetVertexBuffer();
+        int numVertices = vertices->GetNumVertices();
+        Matrix world;
+        world.Set(0, 0, transforms.world._11);
+        world.Set(1, 0, transforms.world._12);
+        world.Set(2, 0, transforms.world._13);
+        world.Set(0, 1, transforms.world._21);
+        world.Set(1, 1, transforms.world._22);
+        world.Set(2, 1, transforms.world._23);
+        world.Set(0, 2, transforms.world._31);
+        world.Set(1, 2, transforms.world._32);
+        world.Set(2, 2, transforms.world._33);
+        Vector light;
+        light.x = sinf(gBumpLightAngle);
+        light.y = 1.0f;
+        light.z = cosf(gBumpLightAngle);
+        light.Normalise();
+        gBumpLightAngle += 0.02f;
+        Vector normal;
+        Matrix toLight;
+        toLight.CreateReorientationMatrix(Vector(0.0f, 1.0f, 0.0f), light);
+        Matrix rotation;
+        rotation.GetMatMul(toLight, world);
+        vertices->SetDirectAccess(1);
+        if (vertices->Open(0, numVertices, 0, 0) == 1) {
+            vertices->SetVertex(0);
+            for (int i = 0; i < numVertices; i++) {
+                normal = *vertices->GetNormal();
+                normal *= rotation;
+                cBGRA colour;
+                colour.r = FloatToInt(normal.x * 127.0f + 128.0f);
+                colour.g = FloatToInt(normal.z * 127.0f + 128.0f);
+                colour.b = FloatToInt(normal.y * 127.0f + 128.0f);
+                vertices->SetColour(colour);
+                vertices->SetNextVertex();
+            }
+            vertices->Close(1);
+        }
+        vertices->SetDirectAccess(0);
+    } else {
+        Vector *directions = group.m_bumpVectors;
+        cTextureBlends &blends = group.m_textureBlends;
+        int baseSet = GetTextureCoordSet(blends, 0);
+        int bumpSet = GetTextureCoordSet(blends, 3);
+        cVertexBuffer *vertices = group.GetVertexBuffer();
+        Matrix world;
+        world.Set(0, 0, transforms.world._11);
+        world.Set(1, 0, transforms.world._21);
+        world.Set(2, 0, transforms.world._31);
+        world.Set(0, 1, transforms.world._12);
+        world.Set(1, 1, transforms.world._22);
+        world.Set(2, 1, transforms.world._32);
+        world.Set(0, 2, transforms.world._13);
+        world.Set(1, 2, transforms.world._23);
+        world.Set(2, 2, transforms.world._33);
+        if (baseSet == 15 || bumpSet == 15 || directions == 0)
+            return;
+        cTextureBlend *blend = group.m_textureBlends.GetBlend(3);
+        cPS2Texture *texture = &resourcePool[stageTexPool[1 + (blend ? blend->m_state.m_texture : -1)]];
+        float texelU = 1.0f / texture->m_width;
+        float texelV = 1.0f / texture->m_height;
+        Vector light;
+        light.x = sinf(gBumpMapLightAngle);
+        light.y = 1.0f;
+        light.z = cosf(gBumpMapLightAngle);
+        light.Normalise();
+        gBumpMapLightAngle += 0.002f;
+        light *= world;
+        if (vertices->Open(0, group.GetNumVertices(), 0, 0) == 1) {
+            vertices->SetVertex(0);
+            for (unsigned int i = 0; i < group.f2; i++) {
+                float u = light.Dot(*directions++);
+                float v = light.Dot(*directions++);
+                cTextureUV uv = *vertices->GetTextureCoord(baseSet);
+                uv.u += u * texelU;
+                uv.v += v * texelV;
+                vertices->SetTextureCoord(bumpSet, uv);
+                vertices->SetNextVertex();
+            }
+            group.GetVertexBuffer()->Close(1);
+        }
+    }
+}
+
 // cPS2Renderer::SetProjectionMatrix(float, float, float, float, float, int)  (0x004de2e0, slot 10; PS2 0x00225cb0).
 // cCamera::Use passes (fov or altFov, two view angles, near, far, projection mode). Mode 0 is the flat projection:
 // `scale` sizes both axes and depth is squeezed to 0.0001. field_80c flips the x axis and with it the cull side.
