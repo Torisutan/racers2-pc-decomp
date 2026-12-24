@@ -25,18 +25,16 @@ extern D3DMATRIX gSphereMapTransform2; // 0x0054ae70 [inferred] scale 0.5, offse
 
 extern D3DPRIMITIVETYPE gD3DPrimitiveTypes[6]; // 0x00536bac [inferred name], indexed by ePrimitiveType
 
-// FUN_004adfe0 -- write-through render-state cache: skip the device call when the shadow already
-// holds `value`. D3DRS enum indexes rsShadow directly. `inline` so callers (SetFogRange /
-// SetZBuffer) reproduce the OG's inlined store-then-load schedule. In the OG this method is
-// ALSO emitted standalone (FUN_004adfe0) because non-inlined callers exist in other TUs; those are
-// out of scope here, so g_keepSetRenderState in PCRendererSetup.cpp takes its address to force the same standalone
-// emission and keep the FUN_004adfe0 golden regressible.
-inline void cPS2Renderer::SetRenderState(DWord state, DWord value)
+// 0x004ddad0 [inferred name], here and not in PS2Renderer.h: an inline more there changes BuildRenderSetup 0x004e2850.
+inline void sPCTransforms::Multiply(D3DMATRIX *out, const D3DMATRIX *a, const D3DMATRIX *b)
 {
-    if (rsShadow[state] != value) {
-        rsShadow[state] = value;
-        GetDevice()->SetRenderState((D3DRENDERSTATETYPE)state, value);
-    }
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++) {
+            out->m[i][j] = a->m[i][0] * b->m[0][j];
+            out->m[i][j] += a->m[i][1] * b->m[1][j];
+            out->m[i][j] += a->m[i][2] * b->m[2][j];
+            out->m[i][j] += a->m[i][3] * b->m[3][j];
+        }
 }
 
 #endif // LR2_RENDERING_H

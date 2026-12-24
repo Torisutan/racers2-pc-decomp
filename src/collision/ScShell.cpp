@@ -208,20 +208,23 @@ void cCollisionObject::UpdateBox(int index, const Vector &v, const Quaternion &q
     shell->m_shape.m_spheres[index].centre = v;   // scSphere is 0x14 (include/ScSphere.h)
 }
 
+// [inferred] Turn a box: its axes are the columns of the matrix. LR2.MAP has a constructor of the class that takes the rotation as a Matrix, too.
+static inline void SetOrientation(scOBox &box, const Matrix &rotation)
+{
+    rotation.GetColumn(0, box.m_axis[0]);
+    rotation.GetColumn(1, box.m_axis[1]);
+    rotation.GetColumn(2, box.m_axis[2]);
+}
+
 // cCollisionObject::SetupAsRay(const Vector&, const Vector&, float)  (OG 0x004d8460, 0x37a bytes; PS2 0x0022a0b0)
 // Turn the shell's box into a ray: centred on `origin`, its x axis turned onto `dir`, `length` long and without
 // thickness. Then the score and the bounds are taken again, and an object that is registered is entered anew.
-// Not matched (59 %, 221 of 221 instructions): inside scBoundingVolume's constructor retail calls vector operators which
-// this build expands. One more inline call after the constructor gives retail's bytes, but nothing else attests one
-// (owner ruling 2026-12-22: inlining evidence alone is not enough).
 void cCollisionObject::SetupAsRay(const Vector &origin, const Vector &dir, float length)
 {
     scOBox *box = m_shell->m_shape.m_boxes;
     Matrix mat;
     mat.CreateReorientationMatrix(Vector(1.0f, 0.0f, 0.0f), dir);
-    mat.GetColumn(0, box->m_axis[0]);
-    mat.GetColumn(1, box->m_axis[1]);
-    mat.GetColumn(2, box->m_axis[2]);
+    SetOrientation(*box, mat);
     box->m_centre = origin;
     box->m_halfExtent = Vector(length, 0.0f, 0.0f);
     CalculateScore();

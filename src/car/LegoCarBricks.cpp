@@ -67,19 +67,16 @@ static inline sBrickCreationBrick *GetChassis(sBrickCreationWrapper *car)
     return &car->m_bricks[car->m_lead - 1];
 }
 
-// [inferred] The horizontal size of a box. The same text as the first half of cBoundingBox::CalculateCircular
-// (RenderObject.h), on both platforms. Retail calls Vector::Min 0x0043f1c0 and Max 0x0043f200 here; VC6 calls Max only when
-// the loop stands in an inline of its own. OPEN: Min is still expanded; two more inline calls after this one would keep it.
-static inline void GetDimensions(const cBoundingBox &box, float &width, float &depth)
+// [inferred] The two corners of a box, whatever way it is turned. The same text as the first half of
+// cBoundingBox::CalculateCircular (RenderObject.h), on both platforms.
+static inline void GetExtents(const cBoundingBox &box, Vector &low, Vector &high)
 {
-    Vector low(2147483647.0f, 2147483647.0f, 2147483647.0f);
-    Vector high(-2147483647.0f, -2147483647.0f, -2147483647.0f);
+    low.Set(2147483647.0f, 2147483647.0f, 2147483647.0f);
+    high.Set(-2147483647.0f, -2147483647.0f, -2147483647.0f);
     for (int i = 0; i < 8; ++i) {
         low.Min(box.m_corners[i]);
         high.Max(box.m_corners[i]);
     }
-    width = high.x - low.x;
-    depth = high.z - low.z;
 }
 
 // [inferred] Both sizes go through it; by reference, by value VC6 orders the code differently.
@@ -89,6 +86,21 @@ static inline void Clamp(float &value, float low, float high)
         value = low;
     else if (value > high)
         value = high;
+}
+
+// [inferred] Fit a chassis' shadow to its size. Retail calls Vector::Min 0x0043f1c0 and Max 0x0043f200 from the loop in
+// GetExtents, but expands the smaller inlines around it: the loop stands two inline levels deep.
+static inline void FitShadow(cModel *model)
+{
+    Vector low;
+    Vector high;
+    GetExtents(*model->m_boundingBox, low, high);
+    float sizeX = high.x - low.x;
+    float sizeZ = high.z - low.z;
+    Clamp(sizeX, 2.0f, 5.0f);
+    Clamp(sizeZ, 2.0f, 5.0f);
+    model->m_shadowInfo->SetDimensions(*model->m_boundingBox, 2.0f - (sizeX - 2.0f) / 3.0f,
+                                       1.5f - 0.5f * ((sizeZ - 2.0f) / 3.0f));
 }
 
 // cCarBrickManager::InitialiseObject()  (OG 0x0043eb90, 0x622 bytes; PS2 0x00292360, slot 4) -- the last brick of the
@@ -152,13 +164,7 @@ void cCarBrickManager::InitialiseObject()
                 }
                 render->SetShadowable(1, shadow, 1);
 
-                float sizeX;
-                float sizeZ;
-                GetDimensions(*model->m_boundingBox, sizeX, sizeZ);
-                Clamp(sizeX, 2.0f, 5.0f);
-                Clamp(sizeZ, 2.0f, 5.0f);
-                model->m_shadowInfo->SetDimensions(*model->m_boundingBox, 2.0f - (sizeX - 2.0f) / 3.0f,
-                                                   1.5f - 0.5f * ((sizeZ - 2.0f) / 3.0f));
+                FitShadow(model);
             } else {
                 DefaultBrick.placement = placed;
                 DefaultBrick.manager = this;

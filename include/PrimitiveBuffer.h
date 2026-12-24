@@ -56,6 +56,7 @@ struct cPrimitiveBuffer {
     void StackTriangles(unsigned short *tris, int numTris, int baseVertex,
                         int strideBytes, int reverseWinding); // 0x00502a90
     void SetRectangleStripIndices(int width, int height);       // 0x004bdf80 (PS2 0x2f6da0) [declared-only]
+    void SetSquareStripIndices(int);                           // LR2.MAP: Renderer.cpp, unused
     void AddIndicesFromFile(cFile &, int);                     // LR2.MAP: Renderer.cpp
     // [inferred] The common part of cPS2Renderer::CreatePrimitiveBuffer 0x004e9e10 (0x004e9ea8..0x004e9eb5). PS2 0x226850
     // stores the same four fields in this order in its inlined base constructor, before the cPS2PrimitiveBuffer part.

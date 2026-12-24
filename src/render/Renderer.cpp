@@ -145,7 +145,7 @@ void cRenderer::ShutdownGeneric()
     int i;
 
     for (i = 0; i < 800; i++) {
-        if (GetTexture(i)->m_inUse) {
+        if (GetTexture(i)->IsInUse()) {
             if (GetTextureBind(i, 1) != 0)
                 UnloadTexture(i, 1);
             else {

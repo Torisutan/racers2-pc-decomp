@@ -25,6 +25,7 @@
 #include "TextureBlends.h"   // cTextureBlend / cTextureBlends
 
 #include "RenderSetupCache.h"
+#include "FloatToInt.h"
 #include "MathsConstants.h"
 
 // Every Direct3D result in DrawCommitGeometry (0x004e61e3, 0x004e6227) goes through it. (OG 0x004e1950) [inferred]
@@ -47,6 +48,60 @@ cTextureBlend &cTextureBlend::operator=(const cTextureBlend &o)
     m_mapType = o.m_mapType;
     m_state = o.m_state;
     return *this;
+}
+
+// sRenderSetupStage::Apply(cTextureBlends&) [inferred]  (OG 0x004e2160, 0x30e bytes) -- send the stage's state commands
+// to the device, then bind the textures it declares, the last one first. Returns m_2c.
+int sRenderSetupStage::Apply(cTextureBlends &blends)
+{
+    for (sStateNode *node = m_cmds; node != 0; node = node->next) {
+        if (node->cmd.type == 1) {
+            gMDRenderer.SetTextureStageState(node->cmd.stage, node->cmd.GetState(), node->cmd.GetValue());
+        } else if (node->cmd.type == 0) {
+            gMDRenderer.SetRenderState(node->cmd.GetState(), node->cmd.GetValue());
+        } else {
+            switch (node->cmd.type) {   // a value that is only known now
+            case 2: {
+                gMDRenderer.PrepareStageFactorColour();
+                gMDRenderer.SetRenderState(node->cmd.GetState(), gMDRenderer.GetStageFactorColour());
+                break;
+            }
+            case 3: {
+                gMDRenderer.PrepareStageFactorColour();
+                gMDRenderer.SetRenderState(node->cmd.GetState(), gMDRenderer.GetInverseStageFactorColour());
+                break;
+            }
+            case STATE_COMMAND_TYPE4: {
+                int alpha = FloatToInt(gMDRenderer.GetMaterialAlpha() * 255.0f);
+                gMDRenderer.SetRenderState(node->cmd.GetState(), (alpha << 24) | 0xffffff);
+                break;
+            }
+            case STATE_COMMAND_TYPE5: {
+                int alpha = FloatToInt(gMDRenderer.GetCustomAlpha() * gMDRenderer.GetMaterialAlpha() * 255.0f);
+                gMDRenderer.SetRenderState(node->cmd.GetState(), (alpha << 24) | 0xffffff);
+                break;
+            }
+            case STATE_COMMAND_TYPE6: {
+                int alpha = FloatToInt((1.0f - gMDRenderer.GetCustomAlpha()) * gMDRenderer.GetMaterialAlpha() * 255.0f);
+                gMDRenderer.SetRenderState(node->cmd.GetState(), (alpha << 24) | 0xffffff);
+                break;
+            }
+            }
+        }
+    }
+    for (int stage = m_maxDecl; stage >= 0; stage--) {
+        if (m_decl[stage] != -1) {
+            cTextureBlend *blend = blends.GetBlend(m_decl[stage]);
+            int coordinates = (signed char)blend->m_state.m_b6;
+            coordinates = ((coordinates & ~0xf) << 12) | (coordinates & 0xf);
+            gMDRenderer.BindTextureHandle(stage, gMDRenderer.stageTexPool[blend->m_state.m_texture + 1]);
+            gMDRenderer.SetTextureStageState(stage, D3DTSS_ADDRESSU, gMDRenderer.textureAddressModes[blend->m_state.m_b7 & 5]);
+            gMDRenderer.SetTextureStageState(stage, D3DTSS_ADDRESSV, gMDRenderer.textureAddressModes[blend->m_state.m_b7 & 0xa]);
+            gMDRenderer.SetTextureStageState(stage, D3DTSS_TEXCOORDINDEX, coordinates);
+            gMDRenderer.ApplyTextureTransform(blend, stage);
+        }
+    }
+    return m_2c;
 }
 
 // FUN_004e2490 -- force D3DTSS_MIPFILTER (0x12) to 1 (D3DTEXF_POINT) on every texture-stage command of a
@@ -197,7 +252,6 @@ void cRenderSetupCache::AttachTable(sRenderSetup *s, int stage, sStateCmd *tbl, 
     }
 }
 
-extern "C" void *memset(void *, int, unsigned int);   // CRT (rep stosd)
 
 // FUN_004e27c0 -- cRenderSetupCache::Alloc(mapTypes): claim the next setup, record its index for the mask,
 // pre-fill its 4 stages ({8 x -1} decl row, m_cmds=0, m_maxDecl=0, m_2c=1) and m_numStages=0, snapshot the

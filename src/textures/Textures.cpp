@@ -126,7 +126,6 @@ int cTexture::Load()
 // cRenderer::CreateTGATexture(const char*, eMapType, int, int, int, int)  (OG 0x004bfb50, 0x18e; PS2 0x0020dc80) -- the
 // texture record for an image file: one that already holds it, when sharing is asked for, or else the first free one.
 // Returns 0 when all records are taken or the image does not load.
-// OPEN (97.8%): retail goes from the end of the search straight to the last return, ours tests n once more.
 cTexture *cRenderer::CreateTGATexture(const char *name, int type, int c, int inUse, int e, int load)
 {
     int hash = cBaseTexture::ComputeHash(name);
@@ -141,22 +140,20 @@ cTexture *cRenderer::CreateTGATexture(const char *name, int type, int c, int inU
                 return GetTexture(i);
         }
     }
-    int n;
-    for (n = 0; n < 800; n++)
-        if (!GetTexture(n)->m_inUse)
-            break;
-    if (n < 800) {
-        cTexture *texture = GetTexture(n);
-        texture->m_inUse = 1;
-        texture->m_delayedLoad = 1;
-        texture->Initialise(name, (eMapType)type, inUse);
-        texture->field4 = n;
-        if (load && !texture->Load()) {
-            texture->m_inUse = 0;
-            return 0;
+    for (int n = 0; n < 800; n++) {
+        if (!GetTexture(n)->IsInUse()) {
+            cTexture *texture = GetTexture(n);
+            texture->m_inUse = 1;
+            texture->m_delayedLoad = 1;
+            texture->Initialise(name, (eMapType)type, inUse);
+            texture->field4 = n;
+            if (load && !texture->Load()) {
+                texture->m_inUse = 0;
+                return 0;
+            }
+            m_textureHash[hash] = texture;
+            return texture;
         }
-        m_textureHash[hash] = texture;
-        return texture;
     }
     return 0;
 }
@@ -651,7 +648,7 @@ void cRenderer::UnloadTexture(int idx, int maptype)
     if (--bind->refcount != 0)
         return;
     cBaseTexture *tex = bind->tex;
-    if (tex->m_inUse) {
+    if (tex->IsInUse()) {
         if (tex->IsAnimated()) {
             for (int i = 0; i < releaseCount; i++) {
                 if (releaseList[i] == bind) {
@@ -790,10 +787,10 @@ cMultiFrameTexture *cRenderer::CreateMultiFrameTexture(const char *name, int flu
 {
     cMultiFrameTexture *table = multiFrameTextures;
     for (int i = 0; i < 32; ++i)
-        if (table[i].m_inUse && strcmp(name, table[i].m_name) == 0)
+        if (table[i].IsInUse() && strcmp(name, table[i].m_name) == 0)
             return table + i;
     for (int j = 0; j < 32; ++j) {
-        if (!table[j].m_inUse) {
+        if (!table[j].IsInUse()) {
             table[j].m_inUse = 1;
             table[j].m_delayedLoad = 1;
             table[j].Initialise(name);

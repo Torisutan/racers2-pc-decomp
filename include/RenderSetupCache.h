@@ -39,6 +39,9 @@ struct sStateCmd {
         stage = other.stage;
         return *this;
     }
+    // [inferred] Inline reads: sRenderSetupStage::Apply 0x004e2160 loads the state before it works out the value.
+    int GetState() const { return state; }
+    int GetValue() const { return value; }
     ~sStateCmd() {} // Local-static array callbacks (e.g. 0x4e4fc0) are empty.
 };
 

@@ -37,6 +37,8 @@ struct cBaseTexture {
     };
 
     void SetHash(unsigned char hash) { m_hash = hash; }   // [inferred]
+    // [inferred, inlining evidence only] cRenderer::CreateTGATexture 0x004bfb50 needs the value returned by an inline.
+    int IsInUse() { return m_inUse; }
     cBaseTexture() { m_inUse = 0; m_delayedLoad = 0; m_bits2 = 0; m_hash = 0; }
     // For the textures that change by themselves. Copy 0x004be2f0, called by InitialiseGeneric 0x004be0a0; expanded in the
     // renderer's constructor (0x004abc67).

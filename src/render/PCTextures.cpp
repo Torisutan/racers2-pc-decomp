@@ -1051,7 +1051,7 @@ void cPS2Renderer::CopyDefaultSkyBox()
     if (field_4dc == 1) {
         cPS2Texture *texture = resourcePool;
         for (int i = 0; i < 800; i++, texture++) {
-            if (texture->m_inUse && texture->UsesDefaultSkyBox()) {
+            if (texture->IsInUse() && texture->UsesDefaultSkyBox()) {
                 cPS2Texture *source;
                 if (texture->m_bit3 == 1) {
                     source = &resourcePool[m_envMapTextures[0]];

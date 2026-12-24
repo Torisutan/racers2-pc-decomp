@@ -24,6 +24,7 @@
 #include "MiniFigConstants.h"
 #include "ExplosionManager.h"
 #include "InitGeneralMobile.h"
+#include "ObjectControlInline.h"
 #include <stdio.h>
 
 // cExplosionRenderer vtable (PC 0x00532db0). Address is reloc-masked at link; the extern only
@@ -69,16 +70,16 @@ cExplosionManager::cExplosionManager()
 // cExplosionManager::Initialise() -- PC 0x00473250, PS2 0x002eee00. The first call builds the seven pools, loads the
 // textures and gives every smoking-debris element its boulder and sound; later calls only reset the pools. LR2.MAP names
 // the three statics, and the PS2 body names the class of every pool: 3 is cExplosionCampFire, 6 is cExplosionSparks.
-// Not matched (see the journal): retail calls GetElementByIndex 0x00473b30 out of line from pool 3 on and expands the
-// base constructor for pool 3 only; this build does neither.
+// Two instructions differ: 0x00473451 and 0x00473456 multiply index by stride, ours stride by index.
 void cExplosionManager::Initialise()
 {
     int i;
+    char fileName[0x80];
 
     m_reskinned = 0;
     if (active == 0) {
         static sInitGeneralMobile ExplosionObjectGM(
-            sInitCObject(2, String24("Explosion Object")),
+            sInitCObject(cObjectControl(1), String24("Explosion Object")),
             sInitMobilePhysics(
                 sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 2.0f, 0.8f, 0),
                 1000.0f, MatDiag(1.0f, 1.0f, 1.0f)),
@@ -94,60 +95,18 @@ void cExplosionManager::Initialise()
         activeCap += 8;
         active = new sActiveEntry[activeCap];
 
-        m_fireballs.base = new cExplosionFireball[0x20];
-        m_fireballs.stride = sizeof(cExplosionFireball);
-        m_fireballs.capacity = 0x20;
-        m_fireballs.activeCount = 0;
-        for (i = 0; i < m_fireballs.capacity; i++)
-            ((cEffectObj *)m_fireballs.GetElementByIndex(i))->Initialise();
-
-        m_hotFragments.base = new cExplosionHotFragments[8];
-        m_hotFragments.stride = sizeof(cExplosionHotFragments);
-        m_hotFragments.capacity = 8;
-        m_hotFragments.activeCount = 0;
-        for (i = 0; i < m_hotFragments.capacity; i++)
-            ((cEffectObj *)m_hotFragments.GetElementByIndex(i))->Initialise();
-
-        m_blastRings.base = new cExplosionBlastRing[8];
-        m_blastRings.stride = sizeof(cExplosionBlastRing);
-        m_blastRings.capacity = 8;
-        m_blastRings.activeCount = 0;
-        for (i = 0; i < m_blastRings.capacity; i++)
-            ((cEffectObj *)m_blastRings.GetElementByIndex(i))->Initialise();
-
-        m_campFires.base = new cExplosionCampFire[0x10];
-        m_campFires.stride = sizeof(cExplosionCampFire);
-        m_campFires.capacity = 0x10;
-        m_campFires.activeCount = 0;
-        for (i = 0; i < m_campFires.capacity; i++)
-            ((cEffectObj *)m_campFires.GetElementByIndex(i))->Initialise();
-
-        m_smokingDebris.base = new cExplosionSmokingDebris[0x20];
-        m_smokingDebris.stride = sizeof(cExplosionSmokingDebris);
-        m_smokingDebris.capacity = 0x20;
-        m_smokingDebris.activeCount = 0;
-        for (i = 0; i < m_smokingDebris.capacity; i++)
-            ((cEffectObj *)m_smokingDebris.GetElementByIndex(i))->Initialise();
-
-        m_screenFlash.base = new cExplosionScreenFlash[1];
-        m_screenFlash.stride = sizeof(cExplosionScreenFlash);
-        m_screenFlash.capacity = 1;
-        m_screenFlash.activeCount = 0;
-        for (i = 0; i < m_screenFlash.capacity; i++)
-            ((cEffectObj *)m_screenFlash.GetElementByIndex(i))->Initialise();
-
-        m_sparks.base = new cExplosionSparks[8];
-        m_sparks.stride = sizeof(cExplosionSparks);
-        m_sparks.capacity = 8;
-        m_sparks.activeCount = 0;
-        for (i = 0; i < m_sparks.capacity; i++)
-            ((cEffectObj *)m_sparks.GetElementByIndex(i))->Initialise();
+        m_fireballs.Create(new cExplosionFireball[0x20], sizeof(cExplosionFireball), 0x20);
+        m_hotFragments.Create(new cExplosionHotFragments[8], sizeof(cExplosionHotFragments), 8);
+        m_blastRings.Create(new cExplosionBlastRing[8], sizeof(cExplosionBlastRing), 8);
+        m_campFires.Create(new cExplosionCampFire[0x10], sizeof(cExplosionCampFire), 0x10);
+        m_smokingDebris.Create(new cExplosionSmokingDebris[0x20], sizeof(cExplosionSmokingDebris), 0x20);
+        m_screenFlash.Create(new cExplosionScreenFlash[1], sizeof(cExplosionScreenFlash), 1);
+        m_sparks.Create(new cExplosionSparks[8], sizeof(cExplosionSparks), 8);
 
         m_texExplosion = gpRenderer->LoadTexture("game data\\common\\textures\\explosion2\\combined.tga", 0, -1, 1, 1);
         m_texFireball = gpRenderer->LoadTexture("game data\\common\\effects\\common\\textures\\fireball\\combined.tga", 0, -1, 1, 1);
         m_texSnowflake = gpRenderer->LoadTexture("game data\\arctic\\textures\\snowflakes\\snowflake2.tga", 0, -1, 1, 1);
         for (i = 0; i < 0x10; i++) {
-            char fileName[0x80];
             sprintf(fileName, "game data\\common\\effects\\explosions\\textures\\ring%02d.tga", i + 1);
             m_ringTex[i] = gpRenderer->LoadTexture(fileName, 0, -1, 1, 1);
         }
@@ -159,18 +118,18 @@ void cExplosionManager::Initialise()
             cExplosionSmokingDebris *debris = (cExplosionSmokingDebris *)m_smokingDebris.GetElementByIndex(i);
 
             sprintf(ExplosionObjectGM.name.d, "Explosion Boulder %d", i);
-            debris->m_debris = new cBoulderObject(8, &ExplosionObjectGM);
-            debris->m_debris->InitialiseObject();
-            debris->m_debris->m_State.SetFlag22(1);
+            debris->SetDebrisObject(new cBoulderObject(8, &ExplosionObjectGM));
+            debris->GetDebrisObject()->InitialiseObject();
+            debris->GetDebrisObject()->m_State.SetFlag22(1);
             debris->ToggleDebrisObject(0);
 
             sInitSoundEffect init(SoundName, SoundFileName, ExplosionObjectGM.name, 1);
-            sound->SfxAddSound(&init, debris->m_debris, 0);
-            debris->m_sound = sound->SfxGetSound(debris->m_debris, &SoundName);
-            debris->m_sound->SetFlags(0x180);
-            debris->m_sound->SetObjectDistances(150.0f, 250.0f);
+            sound->SfxAddSound(&init, debris->GetDebrisObject(), 0);
+            debris->SetSound(sound->SfxGetSound(debris->GetDebrisObject(), &SoundName));
+            debris->GetSound()->SetFlags(0x180);
+            debris->GetSound()->SetObjectDistances(150.0f, 250.0f);
         }
-        m_debrisModel = ((cExplosionSmokingDebris *)m_smokingDebris.GetElementByIndex(0))->m_debris->m_renderObject->m_model;
+        m_debrisModel = ((cExplosionSmokingDebris *)m_smokingDebris.GetElementByIndex(0))->GetDebrisObject()->m_renderObject->m_model;
     } else {
         ReinitialiseElements(0x20, &m_fireballs);
         ReinitialiseElements(8,    &m_hotFragments);
@@ -180,18 +139,10 @@ void cExplosionManager::Initialise()
         ReinitialiseElements(1,    &m_screenFlash);
         ReinitialiseElements(8,    &m_sparks);
 
-        // Unwind the active table from the END. The head pointer never advances -- only the end does
-        // -- and activeCount is re-read from memory every iteration (0x00473a7a), so it is NOT a
-        // hoisted local counter.
-        sActiveEntry *p = active;
-        for (sActiveEntry *last = active + activeCount; p < last; last--) {
-            p->elem->active_flag = 0;
-            ((cExplosionList *)p->pool)->activeCount--;
-            if (p < last - 1) {
-                p->pool = (last - 1)->pool;
-                p->elem = (last - 1)->elem;
-            }
-            activeCount--;
+        sActiveEntry *entry = active;
+        sActiveEntry *end = active + activeCount;
+        while (entry < end) {
+            RemoveFromList(entry, end);
         }
     }
 }
@@ -211,26 +162,13 @@ void cExplosionManager::Render()
 // cExplosionManager::Update 0x002efe60.
 int cExplosionManager::Update()
 {
-    sActiveEntry *p = active;
+    sActiveEntry *entry = active;
     sActiveEntry *end = active + activeCount;
-    if (p < end) {
-        sActiveEntry *last = end - 1;
-        do {
-            if (p->elem->Update() == 0) {
-                cExplosionList *pool = (cExplosionList *)p->pool;
-                p->elem->active_flag = 0;
-                pool->activeCount--;
-                if (p < end - 1) {
-                    p->pool = last->pool;
-                    p->elem = last->elem;
-                }
-                activeCount--;
-                end--;
-                last--;
-            } else {
-                p++;
-            }
-        } while (p < end);
+    while (entry < end) {
+        if (entry->elem->Update() == 0)
+            RemoveFromList(entry, end);
+        else
+            entry++;
     }
     return 0;
 }
@@ -243,11 +181,11 @@ void cExplosionManager::Shutdown()
     int i;
     for (i = 31; i >= 0; i--) {
         cExplosionSmokingDebris *debris = (cExplosionSmokingDebris *)m_smokingDebris.GetElementByIndex(i);
-        sound->SfxRemoveSound(debris->m_sound);
-        debris->m_debris->m_renderObject->m_model = m_debrisModel;
-        debris->m_debris->ShutDownObject();
-        delete debris->m_debris;
-        debris->m_debris = 0;
+        sound->SfxRemoveSound(debris->GetSound());
+        debris->GetDebrisObject()->m_renderObject->m_model = m_debrisModel;
+        debris->GetDebrisObject()->ShutDownObject();
+        delete debris->GetDebrisObject();
+        debris->SetDebrisObject(0);
     }
     for (i = 15; i >= 0; i--)
         gpRenderer->UnloadTexture(m_ringTex[i], 1);
@@ -283,31 +221,6 @@ void *cExplosionManager::AddToList(cExplosionList *list)
         activeCount++;
     }
     return e;
-}
-
-// 0x00473aa0, shared constructor (field initialization precedes the derived-vtable store on PC).
-cExplosionRenderer::cExplosionRenderer() : field4(0)
-{
-}
-
-// cBoulderObject constructor, PC 0x00473ab0; the PS2 manager inlines this base/derived construction.
-cBoulderObject::cBoulderObject(eObjType type, sInitGeneralMobile *init)
-    : cGeneralMobile(type, init)
-{
-}
-
-// cExplosionSmokingDebris::cExplosionSmokingDebris()  (OG 0x00473be0, 0x10 bytes) — empty body: the
-// inlined cEffectRenderer/cExplosionRenderer chain clears +0x04 and the compiler stores the own vptr
-// (0x00532eb0); the base vptr stores are dead and eliminated.
-cExplosionSmokingDebris::cExplosionSmokingDebris()
-{
-}
-
-// cExplosionBlastRing::cExplosionBlastRing() (PC 0x00473b80, PS2 0x002efd40).
-// The two nested construction loops come from the 24 quad records and their four vertices.
-// SP5 /Ob2 inlines the base constructor, as shown by the original stores before the quad loop.
-cExplosionBlastRing::cExplosionBlastRing()
-{
 }
 
 // THE TWO POOLED FLOAT CONSTANTS OF THE Initiate* FAMILY, read off the existing tree rather than

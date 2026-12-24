@@ -36,10 +36,10 @@ int cAVIVideoFile::IsAnimated()
 cAVIVideoFile *cPS2Renderer::CreateAVIVideoFile(char *name, int load)
 {
     for (int i = 0; i < 4; i++)
-        if (videoFiles[i].m_inUse && strcmp(name, videoFiles[i].m_name) == 0)
+        if (videoFiles[i].IsInUse() && strcmp(name, videoFiles[i].m_name) == 0)
             return videoFiles + i;
     for (int j = 0; j < 4; j++) {
-        if (!videoFiles[j].m_inUse) {
+        if (!videoFiles[j].IsInUse()) {
             cAVIVideoFile *file = &videoFiles[j];
             file->m_inUse = 1;
             file->m_delayedLoad = 1;

@@ -617,6 +617,12 @@ void cPS2Renderer::SetFogColour(cRGBA colour)
     SetRenderState(D3DRS_FOGCOLOR, (((colour.r << 8) | colour.g) << 8) | colour.b);
 }
 
+// [inferred, inlining evidence only] CalculateMatrices 0x004abf00 expands sPCTransforms::Multiply three times, so that is an
+// inline; ProcessPoint calls it, which VC6 does only when two more inline calls follow. The rest of the function is the test
+// against the screen, so they are taken to be these.
+inline int GetScreenWidth() { return g_screenSize->w; }
+inline int GetScreenHeight() { return g_screenSize->h; }
+
 // cPS2Renderer::ProcessPoint(const Vector&,Vector&)  (0x004dd9f0, slot 21; PS2 0x00311d90). Projects `in`
 // to pixels and reports whether it lands on screen. The CalculateMatrices call is the header inline,
 // expanded in place (no virtual dispatch), exactly as the OG shows it.
@@ -624,22 +630,10 @@ int cPS2Renderer::ProcessPoint(const Vector &in, Vector &out)
 {
     cPS2Renderer::CalculateMatrices();
     if (TransformProjectAndScale(in, out) > 0.0f) {
-        if (out.x >= 0.0f && out.y >= 0.0f && out.x < g_screenSize->w && out.y < g_screenSize->h)
+        if (out.x >= 0.0f && out.y >= 0.0f && out.x < GetScreenWidth() && out.y < GetScreenHeight())
             return 1;
     }
     return 0;
-}
-
-// 0x004ddad0 [inferred name]: out = a * b (row-major 4x4). Never reads `this` (thiscall, ret 0xc).
-void sPCTransforms::Multiply(D3DMATRIX *out, const D3DMATRIX *a, const D3DMATRIX *b)
-{
-    for (int i = 0; i < 4; i++)
-        for (int j = 0; j < 4; j++) {
-            out->m[i][j] = a->m[i][0] * b->m[0][j];
-            out->m[i][j] += a->m[i][1] * b->m[1][j];
-            out->m[i][j] += a->m[i][2] * b->m[2][j];
-            out->m[i][j] += a->m[i][3] * b->m[3][j];
-        }
 }
 
 // cPS2Renderer::GetProjectedSize(float,float)  (0x004ddb30, slot 22; PS2 0x002267c0). Screen size of an

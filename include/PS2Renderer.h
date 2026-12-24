@@ -105,9 +105,8 @@ struct sPCTransforms {
     int       valid;            // +0x24c (+0x788) the combined matrices are current; the world/view/projection setters clear it
 
     // 0x004ddad0 [inferred name]: out = a * b (row-major 4x4). Never reads `this` (thiscall, ret 0xc).
-    // Defined out of line in Rendering.cpp right after ProcessPoint (the OG emits it there, 0x004ddad0, and
-    // ProcessPoint / SetRenderPipeline (0x004e0560) CALL it). CalculateMatrices (0x004abf00) carries inlined
-    // copies instead: OPEN, see journal `pctransforms-multiply-outofline`.
+    // Inline, body in Rendering.h: CalculateMatrices (0x004abf00) expands it, ProcessPoint and SetRenderPipeline
+    // (0x004e0560) call the copy, which VC6 emits right after ProcessPoint.
     void Multiply(D3DMATRIX *out, const D3DMATRIX *a, const D3DMATRIX *b);
 
     // [inferred name] Rebuilds the combined matrices when stale. A member of the block itself: ProcessPoint and
@@ -489,6 +488,10 @@ struct cPS2Renderer : cRenderer {
     // Rendering.cpp, and only with it as an inline does FlushRenderStates 0x004adba0 run out of VC6's inline budget
     // at the call where retail does.
     DWord GetCullMode() const { return field_80c != 0 ? D3DCULL_CW : D3DCULL_CCW; }
+    void  PrepareStageFactorColour();                     // 0x00479030 [inferred] empty body, folded with other empty ones
+    // [inferred, one function] Read inline in sRenderSetupStage::Apply 0x004e2160. Reason: the load order. Command 5 loads the
+    // material's alpha first (0x004e2259), command 6 the custom alpha (0x004e228d); with the plain member the first is turned round.
+    float GetMaterialAlpha() const { return currentMaterial.Ambient.a; }
     DWord GetStageFactorColour();                         // 0x004dff90
     DWord GetInverseStageFactorColour();                  // 0x004dffa0
     void SetRenderState(DWord state, DWord value);
@@ -512,6 +515,20 @@ struct cPS2Renderer : cRenderer {
     unsigned int GetFormatBitDepth(unsigned int fmt);
     void FUN_004ec2c0(int mode);   // 0x004ec2c0 [inferred] PC-only, no PS2 twin: 1 = Initialise builds a resource, 0 = Shutdown releases it
 };
+// FUN_004adfe0 -- write-through render-state cache: skip the device call when the shadow already
+// holds `value`. D3DRS enum indexes rsShadow directly. `inline` so callers (SetFogRange /
+// SetZBuffer) reproduce the OG's inlined store-then-load schedule. In the OG this method is
+// ALSO emitted standalone (FUN_004adfe0) because non-inlined callers exist in other TUs; those are
+// out of scope here, so g_keepSetRenderState in PCRendererSetup.cpp takes its address to force the same standalone
+// emission and keep the FUN_004adfe0 golden regressible. Here and not in Rendering.h: sRenderSetupStage::Apply 0x004e2160 expands it too.
+inline void cPS2Renderer::SetRenderState(DWord state, DWord value)
+{
+    if (rsShadow[state] != value) {
+        rsShadow[state] = value;
+        GetDevice()->SetRenderState((D3DRENDERSTATETYPE)state, value);
+    }
+}
+
 // FUN_004ae310 -- write-through texture-stage-state cache, keyed by (stage<<5)|type. `inline` so the
 // compiler treats it the way the OG's class-body member was treated: repeated calls in
 // ResetTextureStages inline until the per-caller budget is spent, then emit as real calls.
@@ -520,7 +537,7 @@ inline void cPS2Renderer::SetTextureStageState(DWord stage, DWord type, DWord va
     DWord *p = &tssShadow[(stage << 5) | type];
     if (*p != value) {
         *p = value;
-        pDevice->SetTextureStageState(stage, (D3DTEXTURESTAGESTATETYPE)type, value);
+        GetDevice()->SetTextureStageState(stage, (D3DTEXTURESTAGESTATETYPE)type, value);
     }
 }
 // 0x004e0d40 [inferred name] -- write-through cache for stream 0 and the FVF shader. Inline for the same reason:

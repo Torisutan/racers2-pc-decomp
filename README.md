@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **89.1 %** of game code bytes `###########################...`  
-Byte-identical: **98.0 %** of game functions `#############################.`
+Byte-identical: **89.3 %** of game code bytes `###########################...`  
+Byte-identical: **98.1 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,333 (98.0 %) | 896,485 (89.1 %) |
-| Reimplemented, accepted near-match | 37 | 40,798 |
-| Written, not yet byte-identical | 37 | 50,577 |
-| Not yet written | 55 | 18,842 |
+| Byte-identical with the original | 6,339 (98.1 %) | 898,986 (89.3 %) |
+| Reimplemented, accepted near-match | 38 | 44,405 |
+| Written, not yet byte-identical | 31 | 44,759 |
+| Not yet written | 54 | 18,552 |
 | **Game code total** | **6,462** | **1,006,702** |
 
 Excluded from the totals: 107 blocks of statically linked library code (169,407 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-24)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -83,7 +83,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/car/CarBuilderMenu.cpp` | 4/4 | 100.0 % |
 | `src/car/CarBuilderOverlays.cpp` | 4/4 | 100.0 % |
 | `src/car/LegoCar.cpp` | 86/87 | 96.1 % |
-| `src/car/LegoCarBricks.cpp` | 43/46 | 69.6 % |
+| `src/car/LegoCarBricks.cpp` | 44/46 | 70.5 % |
 | `src/car/LegoWheel.cpp` | 30/31 | 57.4 % |
 | `src/car/Wheel.cpp` | 20/20 | 100.0 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 84/84 | 100.0 % |
@@ -109,7 +109,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/collision/ScOBBox.cpp` | 15/17 | 57.3 % |
 | `src/collision/ScPhysics.cpp` | 3/3 | 100.0 % |
 | `src/collision/ScShape.cpp` | 11/13 | 52.5 % |
-| `src/collision/ScShell.cpp` | 14/17 | 50.0 % |
+| `src/collision/ScShell.cpp` | 15/17 | 73.3 % |
 | `src/collision/ScSphere.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
 | `src/collision/ScTriangle.cpp` | 21/21 | 100.0 % |
@@ -142,7 +142,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/events/ScriptedEventList.cpp` | 46/48 | 86.9 % |
 | `src/events2/ScriptedEvents.cpp` | 56/56 | 100.0 % |
 | `src/explosion/ExplosionEffects.cpp` | 34/37 | 71.5 % |
-| `src/explosion/ExplosionManager.cpp` | 27/29 | 46.5 % |
+| `src/explosion/ExplosionManager.cpp` | 28/29 | 48.5 % |
 | `src/file/FileSupport.cpp` | 22/22 | 100.0 % |
 | `src/file/FileSupportGeneric.cpp` | 28/30 | 96.4 % |
 | `src/file/IDXFileSystem.cpp` | 1/1 | 100.0 % |
@@ -251,7 +251,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/render/AVIVideoFile.cpp` | 4/4 | 100.0 % |
 | `src/render/DeviceMaterial.cpp` | 3/3 | 100.0 % |
 | `src/render/OverlayRenderer.cpp` | 3/3 | 100.0 % |
-| `src/render/PCRendererSetup.cpp` | 92/92 | 100.0 % |
+| `src/render/PCRendererSetup.cpp` | 93/93 | 100.0 % |
 | `src/render/PCTextures.cpp` | 35/36 | 95.9 % |
 | `src/render/Renderer.cpp` | 27/28 | 78.3 % |
 | `src/render/Rendering.cpp` | 65/70 | 80.3 % |
@@ -305,7 +305,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/terrainocclusion/TerrainOclusion.cpp` | 28/31 | 78.6 % |
 | `src/text/WideString.cpp` | 4/4 | 100.0 % |
 | `src/textbox/TextBox.cpp` | 49/49 | 100.0 % |
-| `src/textures/Textures.cpp` | 38/39 | 94.5 % |
+| `src/textures/Textures.cpp` | 39/39 | 100.0 % |
 | `src/tgareader/TGAReader.cpp` | 7/8 | 40.7 % |
 | `src/thruster/ThrusterMobile.cpp` | 12/12 | 100.0 % |
 | `src/timerbars/TimerBars.cpp` | 5/5 | 100.0 % |
@@ -315,7 +315,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/trigger/ScriptTriggerManager.cpp` | 16/16 | 100.0 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 16/16 | 100.0 % |
 | `src/uniqueblocks/UniqueModifier.cpp` | 14/15 | 82.1 % |
-| `src/unknown/tu_004e2850.cpp` | 47/49 | 76.3 % |
+| `src/unknown/tu_004e2850.cpp` | 48/49 | 80.6 % |
 | `src/video/MovieTextureRenderer.cpp` | 10/10 | 100.0 % |
 | `src/video/PlayMovie.cpp` | 4/4 | 100.0 % |
 | `src/viz/VisualizationObjects.cpp` | 36/36 | 100.0 % |

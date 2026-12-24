@@ -37,6 +37,7 @@ struct cExplosionList {
             return 0;
         return (char *)base + stride * idx;
     }
+    inline void Create(void *elements, int size, int count);   // [inferred], expanded in cExplosionManager::Initialise
     inline void Destroy();              // 0x00473ec0  Shutdown() every element, free the pool   [inferred]
     inline struct cEffectObj *GetElement();  // PS2 GetElement__14cExplosionListFv 0x002f04e0 (multidef =
                                              // header inline); claim the first free element. Defined below.
@@ -65,6 +66,21 @@ struct cEffectObj {
     virtual void Reinitialise();   // slot 5  (+0x14)
     int active_flag;               // +0x04  set to 0 when returned to its pool
 };
+
+// [inferred] name and inline form: take over a new array of effects and initialise each of them. Retail shows the function in
+// pools 3 to 6 of cExplosionManager::Initialise 0x00473250: the four stores go through the list pointer that the call of
+// GetElementByIndex takes as `this`, the loop has no entry test, and that call is not expanded, which VC6 does only inside another inline.
+inline void cExplosionList::Create(void *elements, int size, int count)
+{
+    base = elements;
+    stride = size;
+    capacity = count;
+    activeCount = 0;
+    for (int i = 0; i < capacity; i++) {
+        cEffectObj *element = (cEffectObj *)GetElementByIndex(i);
+        element->Initialise();
+    }
+}
 
 inline void cExplosionList::Destroy()
 {
@@ -123,6 +139,17 @@ struct cExplosionManager {
     cModel        *m_debrisModel;     // +0xc8  default debris model (element 0 of pool 4)
     int            m_reskinned;       // +0xcc  one-shot "debris texture already swapped" latch
 
+    // [inferred] Drop one entry of the active list; the last one before `end` takes its place.
+    void RemoveFromList(sActiveEntry *entry, sActiveEntry *&end)
+    {
+        cExplosionList *list = (cExplosionList *)entry->pool;
+        entry->elem->active_flag = 0;
+        list->activeCount--;
+        if (entry < end - 1)
+            *entry = *(end - 1);
+        activeCount--;
+        end--;
+    }
     void  Render();          // 0x00473c60  call Render() on every active element
     void  Shutdown();        // 0x00473c80 (PS2 0x002effa0 Shutdown__17cExplosionManagerFv; cEffectsManager teardown)
     int   Update();          // 0x00473bf0  call Update() on every active element; swap-remove dead; ret 0
@@ -184,7 +211,7 @@ LR2_CHECK((unsigned)&((cExplosionManager *)0)->m_reskinned == 0xcc);
 struct cExplosionRenderer : cEffectRenderer {
     int field4;   // +0x04  cleared by the ctor; the manager zeroes it when an element returns to its pool
 
-    cExplosionRenderer();
+    cExplosionRenderer() : field4(0) {}         // 0x00473aa0, the copy cExplosionManager::Initialise calls
     virtual void Reinitialise() {}              // slot 5: PS2 cExplosionRenderer::Reinitialise (empty)
 };
 
@@ -266,7 +293,7 @@ struct cExplosionBlastRing : cExplosionRenderer {
     cBGRA   m_colour2;         // +0xac0
     const Vector *m_follow;    // +0xac4
 
-    cExplosionBlastRing();  // 0x00473b80  double-vtable ctor; constructs an inner array per record
+    // The implicit constructor is 0x00473b80.
     void Initialise();   // 0x00471b80  fill each of the 24 records with the default segment pattern
     void Shutdown() {}   // PC 0x00479030, PS2 0x002ed010: empty
     int  Update();       // 0x00471bc0  advance the ring timers/phase; return alive (a94 < a98)
@@ -300,7 +327,7 @@ struct sInitGeneralMobile;
 // PS2 Initialise (0x002eee00) constructs cGeneralMobile then installs cBoulderObject's two vtables.
 // PC 0x00473ab0 does the same; the allocation is 0x188. This is not cGeneralMobileFadable (0x18c).
 struct cBoulderObject : cGeneralMobile {
-    cBoulderObject(eObjType type, sInitGeneralMobile *init); // 0x00473ab0
+    cBoulderObject(eObjType type, sInitGeneralMobile *init) : cGeneralMobile(type, init) {}   // 0x00473ab0
     virtual void Render(); // Render, PC 0x00472d60 / PS2 0x002ee670
     virtual void RenderDirectly(void *ctx); // PC 0x00472e20
     virtual void CollisionCallBack(struct cCollisionInfo *info, struct cPhysicsCollInfo &coll); // PC 0x00473ae0 / PS2 0x002eed50
@@ -329,7 +356,11 @@ struct cExplosionSmokingDebris : cExplosionRenderer {
     cBoulderObject *m_debris;   // +0x1f4, the owned 0x188-byte boulder
     struct cSoundEffect *m_sound;   // +0x1f8  cSoundInterface::SfxGetSound result (ExplosionManager.cpp stores it)
 
-    cExplosionSmokingDebris();  // 0x00473be0  empty body: the compiler emits [+4]=0; [0]=vt (0x532eb0)
+    // The implicit constructor is 0x00473be0.
+    void SetDebrisObject(cBoulderObject *debris) { m_debris = debris; }   // [inferred]
+    cBoulderObject *GetDebrisObject() { return m_debris; }                // [inferred]
+    void SetSound(struct cSoundEffect *sound) { m_sound = sound; }        // [inferred]
+    struct cSoundEffect *GetSound() { return m_sound; }                   // [inferred]
     virtual void Initialise();          // 0x00472110  zero all 110 particle slots (rep stosd)
     virtual int  Update();              // 0x004721b0  (slot 1) [declared-only, IDENTIFIED]
     virtual void Reinitialise();        // 0x00472120  free all 110 particles, then restart the debris render object @+0x1f4
