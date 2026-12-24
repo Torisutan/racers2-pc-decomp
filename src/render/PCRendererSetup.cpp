@@ -48,7 +48,6 @@ RND_AT(globalLightDirection, 0xc7094); RND_AT(xformSlots, 0xc70a4); RND_AT(rsSha
 RND_AT(tssShadow, 0xc7624);   RND_AT(field_c7a2c, 0xc7a2c); RND_AT(field_c7eec, 0xc7eec);
 #undef RND_AT
 
-#include "VertexBuffers.h"   // gDirectVertexAccess @0x00653010 (SetDirectAccess)
 #include "Camera.h"   // g_screenSize @0x0065307c -- the display-settings block
 #include "WindowsInfo.h"
 sScreenSize *g_screenSize = 0;   // 0x0065307c

@@ -7,6 +7,7 @@
 
 struct cAmbientLight;
 struct cDirectionalLight;
+#include "GameLoopTimeController.h"   // first: its static's guard byte 0x006ff500 is one symbol only if the $S count is equal in all files
 #include "ControlData.h"
 #include "Lighting.h"   // cLight spine (SwitchLight 0x004bed30, PS2-attested)
 #include "Skeleton.h"   // cSkeleton spine (HeadOverride)
@@ -275,7 +276,6 @@ void *operator new(unsigned int n);   // 0x004a4190 (the OG's only allocator; 10
 #include "BrickBuilder.h"       // the lists of unique bricks
 #include "LoadingScreens.h"
 #include "ReverbArea.h"
-#include "GameLoopTimeController.h"   // GetLoopTimeController
 
 #include "PlayMovie.h"   // cVideoInterface
 #include "WindowsInfo.h"

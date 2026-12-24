@@ -11,6 +11,7 @@
 // by an FPU op here). Backend base.
 
 // --- profiling / timebar ---------------------------------------------------------------------------
+#include "GameLoopTimeController.h"   // first: its static's guard byte 0x006ff500 is one symbol only if the $S count is equal in all files
 #include "String24.h"   // 24-byte fixed name buffer (spine value type; char* ctor FUN_004a2130)
 #include "TimerBars.h"   // TimeBar_Start 0x004e71c0 / TimeBar_Stop 0x004e77f0 (PS2-attested signatures)
 #include "FPUControl.h"
@@ -21,7 +22,6 @@
 #include "ObjectList.h"   // cObjectList spine (Object Control.cpp)
 
 // --- fixed-timestep loop controller (WinMain frame pacing) ----------------------------------------
-#include "GameLoopTimeController.h"   // cGameLoopTimeController spine (ctor@0x4a3810 aliases ResetTimer)
 
 #include "Application.h"   // cApplication spine vtable view (IsEditor@5/DoNotProcess@7/EndAppMainLoop@10) + GetApp()
 

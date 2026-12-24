@@ -61,7 +61,6 @@
 #include "Rendering.h"
 #include "MathsConstants.h"   // TWOPI: start-up code 0x004dc580 -> 0x0067bc74
 
-#include "VertexBuffers.h"   // gDirectVertexAccess @0x00653010 (SetDirectAccess)
 #include "Camera.h"   // g_screenSize @0x0065307c -- the display-settings block
 #include "RenderQuad.h"   // cPolygon and its records
 

@@ -1,5 +1,6 @@
 // Race Control.cpp — cRaceManager. PS2 twin Race Control.cpp / cRaceManager. Backend base.
 
+#include "GameLoopTimeController.h"   // first: its static's guard byte 0x006ff500 is one symbol only if the $S count is equal in all files
 #include "RaceControl.h"
 #include "Overlay.h"     // cTextString::Free (0x004b3920)
 #include "LegoRacer.h"   // cLegoRacer::FreezePlayer and the primary racer virtuals
@@ -7,7 +8,6 @@
 #include "ControlData.h"
 #include "DemoMode.h"
 #include "FileName.h"
-#include "GameLoopTimeController.h"
 #include "GenMobile.h"
 #include "Hud.h"
 #include "EffectsManager.h"   // cEffectsManager (EndRace re-initialises it)

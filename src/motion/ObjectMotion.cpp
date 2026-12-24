@@ -13,6 +13,7 @@
 // FUN_004e6a00 is the ATTESTED StoreOldPQ (body-confirmed vs the PS2 twin: an identical down-counting
 // walk of the active object list calling each object's physics StoreOldPQ). RenderSetup(FUN_004e67c0) is
 // really MoveAllObjects(float) -- kept under its old name for now (562B REIMPL; reattribution TODO).
+#include "GameLoopTimeController.h"   // first: its static's guard byte 0x006ff500 is one symbol only if the $S count is equal in all files
 #include "ObjectList.h"
 
 #include "ForceObjects.h"   // cContactForceController
@@ -21,7 +22,6 @@
 #include "Object.h"
 #include "MathsConstants.h"
 #include "GenMobile.h"
-#include "GameLoopTimeController.h"
 
 // THE contact-force controller (PS2 .bss `ContactController` 0x3d0670, 0x665c, Object Motion.cpp). Defining it
 // here is what emits, in THIS .obj, its dynamic initializer (PC 0x004e66a0/0x004e66c0), the atexit

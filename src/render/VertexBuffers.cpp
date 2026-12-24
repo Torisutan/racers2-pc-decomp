@@ -7,11 +7,9 @@
 #include "FMemcpy.h"
 #include "MathsConstants.h"
 
-#include "VertexBuffers.h"   // gDirectVertexAccess @0x00653010
 #include "Camera.h"          // g_screenSize
 #include "RenderGroup.h"     // cRenderGroup (FinaliseRenderGroup)
 
-int gDirectVertexAccess;   // 0x00653010
 
 // 0x004e9ef0 [inferred PC-only name, after sPCVertexStorage::CreateHardwareBuffer]. Create the 16-bit
 // write-only index buffer on first use; always reports success.
@@ -119,7 +117,7 @@ void cPS2VertexBuffer::SetDirectAccess(int value)
 {
     m_bit0 = value;
     m_bit1 = value;
-    if (gDirectVertexAccess == 0)
+    if (gMDRenderer.resourcesReady == 0)
         m_bit1 = 0;
 }
 
@@ -425,7 +423,7 @@ void cPS2PrimitiveBuffer::SetDirectAccess(int value)
 {
     m_directAccess = value;
     m_directAccessEnabled = value;
-    if (gDirectVertexAccess == 0)
+    if (gMDRenderer.resourcesReady == 0)
         m_directAccessEnabled = 0;
 }
 

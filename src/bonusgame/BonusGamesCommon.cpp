@@ -2,6 +2,7 @@
 // See include/BonusGames.h for the anchor + PS2 vtable map. PS2 cBonusGameManager::__vt @0x0039ef90.
 // Backend base.
 
+#include "GameLoopTimeController.h"   // first: its static's guard byte 0x006ff500 is one symbol only if the $S count is equal in all files
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 #include "CmdLine.h"
 #include "BonusGames.h"
@@ -393,7 +394,6 @@ int cBonusGameManager::StateEndPause(float dt)
 #include "SecondaryEffectsManager.h"   // cSecondaryEffectsManager::m_effect (+0x58) -> cEffectScreenFades
 #include "SoundEffect.h"              // cSoundEffect: SetPitch(float) / StartSound (slot 13) on the +0xec emitter
 #include "ScreenFades.h"             // cEffectScreenFades::ScreenFade(int,float) 0x00478dd0 (PS2 ScreenFade__18cEffectScreenFadesFif)
-#include "GameLoopTimeController.h"   // cGameLoopTimeController spine (ctor@0x4a3810 ALIASES ResetTimer)
 
 // The fade time is a named constant of this file, BonusFadeTime: retail loads it from 0x00534558.
 

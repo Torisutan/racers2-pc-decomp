@@ -10,13 +10,13 @@
 // field contradicting it. include/BattleManager.h keeps its name (a header need not match a
 // compiland); the CLASS is cBattleManager, which the oracle attests -- only the FILE was wrong.
 
+#include "GameLoopTimeController.h"   // first: its static's guard byte 0x006ff500 is one symbol only if the $S count is equal in all files
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 #include "BattleManager.h"
 #include "LegoRacer.h"   // cLegoRacer::FreezePlayer 0x004496a0 (the real class behind the cBattleRacer view)
 #include "PS2Network.h"   // gpNetworkManager @0x00549fbc (SetBroadcastingControlData, slot 33)
 #include "MessageBox.h"   // cMessageBox::End (the secondary manager's +0x8c box)
 #include "LegoCar.h"   // cLegoCar::chassisHp / f_2b0 (UpdateBattleInfo's score ratio)
-#include "GameLoopTimeController.h"   // GetLoopTimeController
 #include "InputManager.h"   // g_inputManager
 #include "NetworkControl.h"   // cNetworkControl
 #include "Point.h"

@@ -1,13 +1,13 @@
 // Game Control.cpp — cGameManager (PC reconstruction). PS2 oracle: Game Control.cpp / cGameManager.
 // See include/GameControl.h for layout/anchors. Backend: TBD (sweep the batch).
 
+#include "GameLoopTimeController.h"   // first: its static's guard byte 0x006ff500 is one symbol only if the $S count is equal in all files
 #include "CmdLine.h"          // CmdLine_HasArg
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 #include "GameControl.h"
 #include "ControlInterface.h"   // cControlInterface::ReassignController 0x004b8010
 #include "NetworkControl.h"   // cNetworkControl::m_netMode / LoadingComplete (LoadTrack)
 #include "RaceControl.h"
-#include "GameLoopTimeController.h"
 #include "Localisation.h"   // cLocalisationStringsManager::GetString (loc mgr @ this+0x74)
 #include "GameData.h"       // sGameData::SetPlayerName (@+0x130) — canonical home (Game Data.cpp)
 #include "StoryControl.h"   // sPlayerName spine + story-session
@@ -686,7 +686,6 @@ void cGameManager::ResetCameraViewports()
 // ---------------------------------------------------------------------------------------------
 // PlayBootVideos scaffolding.
 #include "FileName.h"                 // sFileName -- PlayVideo takes one by CONST REFERENCE
-#include "GameLoopTimeController.h"   // the function-local static below
 
 
 // 0x00553888 -- a RUNTIME-FILLED .data name buffer, not an .rdata literal; src/brick/BrickBuilder.cpp

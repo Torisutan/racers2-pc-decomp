@@ -8,6 +8,7 @@
 //   +0x58 active flag         +0x5c pauseCb valid   +0x60 unpauseCb valid   +0x64 pauseCb obj
 //   +0x68 unpauseCb obj       +0x6c snapshot time   +0x70 time-block expiry  +0x74 interface ptr
 
+#include "GameLoopTimeController.h"   // first: its static's guard byte 0x006ff500 is one symbol only if the $S count is equal in all files
 #include "Timing.h"
 #include "InputManager.h"   // g_inputManager @0x00549e80 (Reset = slot 0)
 #include "Pause.h"   // cPauseMode spine (this TU owns the pause-mode methods; bodies below)
@@ -73,7 +74,6 @@ void cPauseMode::CleanupPossiblePauseLock()
 // ---------------------------------------------------------------------------------------------
 // UpdatePauseMode scaffolding. Every piece below was ALREADY modelled elsewhere in the tree; nothing
 // here is invented.
-#include "GameLoopTimeController.h"  // cGameLoopTimeController -- the function-local static's class
 #include "SoundInterface.h"          // cSoundInterface::GetSoundSystem(int) @0x004af2f0
 #include "ControlInterface.h"
 #include "GameControl.h"

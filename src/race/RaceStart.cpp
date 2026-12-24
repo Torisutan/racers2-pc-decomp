@@ -1,6 +1,6 @@
 // Race Start.cpp — cStartLightsManager. PS2 twin Race Start.cpp. Backend base.
 
-#include "GameLoopTimeController.h"
+#include "GameLoopTimeController.h"   // first: its static's guard byte 0x006ff500 is one symbol only if the $S count is equal in all files
 #include "RaceStart.h"
 #include "LegoRacer.h"
 #include "RaceControl.h"   // cRaceManager (gTheGameManager.m_raceMgr->m_restartArg)

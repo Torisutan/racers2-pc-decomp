@@ -1,6 +1,7 @@
 // foyer.cpp — cFoyerManager clean-vein methods (PC reconstruction).
 // PS2 oracle: foyer.cpp. See include/Foyer.h for layout/anchors. Backend: base.
 
+#include "GameLoopTimeController.h"   // first: its static's guard byte 0x006ff500 is one symbol only if the $S count is equal in all files
 #include "Foyer.h"
 #include "SecondaryEffectsManager.h"
 #include "ScreenFades.h"
@@ -291,7 +292,6 @@ void cFoyerManager::EndFoyer()
 }
 
 // cFoyerManager::UpdateObject(float)  (OG 0x0043a480; PS2 0x00294d90, engine slot 6) -- the foyer's state machine.
-#include "GameLoopTimeController.h"
 #include "SecondaryControls.h"
 #include "SoundInterface.h"
 int cFoyerManager::UpdateObject(float dt)
