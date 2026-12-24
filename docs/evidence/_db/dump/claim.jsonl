@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["build", "auditor-par-15904-2b932db6", "audit_parallel", "2026-12-24T04:33:22", "2026-12-24T07:33:22"]
+["src/file/FileSupportGeneric.cpp", "lead", null, "2026-12-24T04:33:06", "2026-12-24T07:03:06"]
