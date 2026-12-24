@@ -27,17 +27,17 @@ Byte-identical: **98.6 %** of game functions `##############################`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,372 (98.6 %) | 925,925 (92.0 %) |
+| Byte-identical with the original | 6,373 (98.6 %) | 926,222 (92.0 %) |
 | Reimplemented, accepted near-match | 26 | 32,490 |
 | Written, not yet byte-identical | 22 | 39,213 |
 | Not yet written | 42 | 9,074 |
-| **Game code total** | **6,462** | **1,006,702** |
+| **Game code total** | **6,463** | **1,006,999** |
 
-Excluded from the totals: 107 blocks of statically linked library code (169,407 bytes: C runtime, third-party SDKs), which are not reimplemented.
+Excluded from the totals: 106 blocks of statically linked library code (169,110 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-24)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,430
+- PS2 functions paired with their PC counterpart: 3,435 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -280,7 +280,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/sound/CommentaryStream.cpp` | 19/19 | 100.0 % |
 | `src/sound/SoundEngine.cpp` | 80/80 | 100.0 % |
 | `src/sound/SoundEngineExternal.cpp` | 8/8 | 100.0 % |
-| `src/sound/SoundHelpers.cpp` | 10/10 | 100.0 % |
+| `src/sound/SoundHelpers.cpp` | 11/11 | 100.0 % |
 | `src/sound/SoundOutput3D.cpp` | 17/17 | 100.0 % |
 | `src/sound/SoundOutputBasic.cpp` | 15/15 | 100.0 % |
 | `src/sound/SoundOutputStereo.cpp` | 10/10 | 100.0 % |

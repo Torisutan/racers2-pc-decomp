@@ -308,8 +308,8 @@ struct cPS2Renderer : cRenderer {
     virtual int UseHighResolutionTextures();   // slot  94  -> PC 0x004dc4c0
     virtual void SetMirrored(int mirrored) { field_80c = mirrored; }   // slot  95  -> PC 0x004ac0f0
     virtual void SetLoadingTexture(int texture) { field_810 = texture; }   // slot  96  -> PC 0x004ac100
-    virtual int GetVideoRAMScheme() { return field_7ec; }   // slot  97  -> PC 0x004ac110
-    virtual void SetVideoRAMScheme(int);   // slot  98  -> PC 0x004dc510
+    virtual eVideoRAMScheme GetVideoRAMScheme() { return field_7ec; }   // slot  97  -> PC 0x004ac110
+    virtual void SetVideoRAMScheme(eVideoRAMScheme);   // slot  98  -> PC 0x004dc510
     virtual int DegradeVideoRAMScheme();   // slot  99  -> PC 0x004dc250
     virtual int UsesShadowVolumes();   // slot 100  -> PC 0x004aeb70
     virtual int GetTextureMemory();   // slot 101  -> PC 0x004aec60
@@ -369,7 +369,7 @@ struct cPS2Renderer : cRenderer {
     IDirect3DDevice8 *pDevice;                    // +0x7b0
     int               deviceOrdinal;               // +0x7b4 [inferred]
     D3DPRESENT_PARAMETERS presentParameters;       // +0x7b8 .. +0x7ec, given to IDirect3DDevice8::Reset
-    int               field_7ec;                   // +0x7ec  capability query result (slot 97 getter)
+    eVideoRAMScheme   field_7ec;                   // +0x7ec  (slot 97 getter)
     DWord             field_7f0;                   // +0x7f0  caps word; slot 102 tests bit 5 (inverted)
     int               field_7f4;                   // +0x7f4 [inferred] 1 = full-screen device (Initialise 0x004ac663 sets it); Shutdown re-shows the cursor
     D3DDISPLAYMODE    displayMode;                 // +0x7f8  [inferred] chosen by FindDisplayMode 0x004ada60

@@ -30,6 +30,15 @@ extern sLegoFontInit  LegoFontInitData[];   // 0x0053fa20  (PS2-attested name)
 extern const char    *FontCharOrder[];      // 0x0053fa18  the characters of each font file, in the order of its pictures
                                             //   (LR2.MAP name; local to Font.cpp there)
 
+// Types of the LR2.MAP signatures LoadFonts(eLegoFontMode) and IsCharInFont(eLegoFontHandle, unsigned short): three sets of fonts and
+// the four slots of the manager. Enumerator spellings are [inferred].
+enum eLegoFontMode {
+    LEGO_FONT_MODE_0 = 0, LEGO_FONT_MODE_1, LEGO_FONT_MODE_2
+};
+enum eLegoFontHandle {
+    LEGO_FONT_HANDLE_0 = 0, LEGO_FONT_HANDLE_1, LEGO_FONT_HANDLE_2, LEGO_FONT_HANDLE_3
+};
+
 struct cLegoFontManager {
     cFont    *m_fonts[4];   // +0x00..+0x0c  four cFont* slots (null until loaded)
     int m_fontDataIndex[4]; // +0x10..+0x1c  the dataIndex each loaded slot was built from

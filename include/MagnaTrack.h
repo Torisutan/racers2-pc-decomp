@@ -21,6 +21,9 @@ struct cMagnaTrack {
     // Named m_up from the (0,1,0) seed; the oracle does not attest field names.  [name inferred]
     Vector        m_up;
 
+    static const float m_MaxTimer;      // LR2.MAP (MagnaTrack.cpp), types [inferred]
+    static const float m_MaxTimerInv;
+
     cMagnaTrack();   // 0x0044cb80 (PS2 __11cMagnaTrackFv       @0x352770)
     void Reset();    // 0x0044cb90 (PS2 Reset__11cMagnaTrackFv  @0x352790)
     void Update();   // 0x0044cbe0 (PS2 Update__11cMagnaTrackFv @0x3527b0)

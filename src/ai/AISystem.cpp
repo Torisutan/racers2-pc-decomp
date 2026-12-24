@@ -879,16 +879,7 @@ void cAISection::InitialiseObject()
     for (i = 0; i < 8; i++)
         m_nodes[i] = init->nodes[i];
     if (cApplication::GetApp()->IsEditor() == 0) {
-        unsigned char layer = init->control.m_layer;
-        // cLayerMask(unsigned char), inlined (PS2 0x2c3200 inlines it too; out-of-line copy 0x0043d260)
-        cLayerMask mask;
-        unsigned int fill = 0;
-        if (layer == 252)
-            fill = 0xffffffff;
-        for (int k = 0; k < 8; k++)
-            mask.bits[k] = fill;
-        if (layer != 252)
-            mask.FlipLayer(layer);
+        cLayerMask mask((unsigned char)init->control.m_layer);
         m_obj58 = cObject::GetcObject(init->owner, 1, &mask);
         ((cAISupervisor *)m_obj58)->RegisterAISection(this);
     }

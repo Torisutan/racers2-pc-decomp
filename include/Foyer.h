@@ -61,6 +61,18 @@ struct sInitFoyerHotSpot : sInitPositionalObj {
     float radius;          // +0x40  squared into m_radiusSq
     int   type;            // +0x44 -> m_type
 };
+// Types of the LR2.MAP signatures cFoyerManager::DoScreenFade(eFoyerStateType) and SetFoyerTargetHotSpot(eFoyerHotSpotType): the ten
+// states of UpdateObject 0x0043a480 and the 13 slots of m_hotSpots. Enumerator spellings are [inferred].
+enum eFoyerStateType {
+    FOYER_STATE_0 = 0, FOYER_STATE_1, FOYER_STATE_2, FOYER_STATE_3, FOYER_STATE_4,
+    FOYER_STATE_5, FOYER_STATE_6, FOYER_STATE_7, FOYER_STATE_8, FOYER_STATE_9
+};
+enum eFoyerHotSpotType {
+    FOYER_HOT_SPOT_0 = 0, FOYER_HOT_SPOT_1, FOYER_HOT_SPOT_2, FOYER_HOT_SPOT_3, FOYER_HOT_SPOT_4,
+    FOYER_HOT_SPOT_5, FOYER_HOT_SPOT_6, FOYER_HOT_SPOT_7, FOYER_HOT_SPOT_8, FOYER_HOT_SPOT_9,
+    FOYER_HOT_SPOT_10, FOYER_HOT_SPOT_11, FOYER_HOT_SPOT_12
+};
+
 struct cFoyerHotSpot : cPositionalObj {
     float m_radiusSq;      // +0x64
     int   m_type;          // +0x68  slot in cFoyerManager::m_hotSpots[]

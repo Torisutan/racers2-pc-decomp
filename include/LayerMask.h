@@ -8,7 +8,8 @@
 // signature; LoadWorld used int, invisible to the byte-match and int-compatible at call sites).
 struct cLayerMask {
     unsigned int bits[8];                     // +0x00  dword bitset: index (n>>5), bit (n&0x1f); size 0x20
-    cLayerMask() {}                           // trivial default ctor (kept: LoadWorld default-constructs then memsets)
+    // All layers off: PS2 0x002ca2e4 expands this loop for each mask of cLayerManager, PC 0x004e6568 as one rep stosd.
+    cLayerMask() { for (int i = 0; i < 8; i++) bits[i] = 0; }
     // PS2 __ct__10cLayerMaskFUc 0x3576c0. The mask with layer n on; 0xfc switches every layer on. A header inline: the
     // copy 0x0043d260 stands behind its one caller 0x0043cf40, cCheckPoint's constructor 0x004bba9d and the AI
     // system expand it.

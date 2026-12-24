@@ -40,6 +40,8 @@ struct cController {
     cController(int deviceId);                          // FUN_004b7b80
     ~cController();                                      // FUN_004b7c20
     void ResetBuffer();                                  // 0x00479030, empty (LR2.MAP lists it without an address)
+    void ChangeMapping(int index, const cControllerMapper &mapping);   // LR2.MAP, unused on PC; return types [inferred]
+    void WrapBuffer();
     cControllerMapper *GetMapping(unsigned int index);  // FUN_004b7e30
     void AddNewMapping(const cControllerMapper &m);     // FUN_004b7da0
     int  GetRealDevice();                               // FUN_004b7dd0

@@ -1753,7 +1753,7 @@ void cSecondaryManager::StartFrontEnd(int world)
 {
     m_frontEndLoaded = 1;
     m_i68 = world;
-    gpRenderer->SetVideoRAMScheme(gpGameData->_unk21c);
+    gpRenderer->SetVideoRAMScheme((eVideoRAMScheme)gpGameData->_unk21c);
     gpRenderer->SetLoadingState(0);
     gOverlayManager.SetNumLayersOnTop(2);
 

@@ -13,6 +13,10 @@
 // the SAME offsets with the SAME counts (9 at +0x1c, 9 at +0x64, 2 at +0x0c), all 8-byte stride. Its highest
 // field is p[0x2a] = +0xa8, giving sizeof 0xac, and cGameManager's ctor constructs an array of TWO of these
 // at this+0x1e4 with `add ebx,0xac` -- so the size is confirmed from a third function again.
+// Type of the LR2.MAP signature cPS2Input::GetNextDevice(unsigned int, eDeviceType). 1 is the keyboard and 3 the joypad
+// (cControllerConfig). Enumerator spellings are [inferred].
+enum eDeviceType { DEVICE_TYPE_0 = 0, DEVICE_TYPE_KEYBOARD = 1, DEVICE_TYPE_2 = 2, DEVICE_TYPE_JOYPAD = 3 };
+
 struct sLegoControllerMappings {
     int m_player;        // +0x00  \ the three-int header: written by SetDefaultControllerMappings,
     int m_device;        // +0x04  | deliberately left UNINITIALISED by the constructor

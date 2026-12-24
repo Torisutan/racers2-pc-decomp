@@ -532,7 +532,6 @@ void cLegoWorld::LoadLayerMask(const String24 &name, int on)
     m_layers[m_numLayers].on = on;
 
     cLayerMask mask;
-    memset(&mask, 0, sizeof(mask));
     m_layerManager->GetLayerMask(name, mask);
     if (mask.IsLayerOn(0xfd) != on)
         mask.FlipLayer(0xfd);
@@ -609,7 +608,6 @@ void cLegoWorld::InitialiseGameObjects(float from, float to)
     sLayerInfo *layer = m_layers;
     for (int l = m_numLayers; l > 0; l--) {
         cLayerMask mask;
-        memset(&mask, 0, sizeof(mask));
         m_layerManager->GetLayerMask(layer->name, mask);
         if (mask.IsLayerOn(0xfd) != layer->on)
             mask.FlipLayer(0xfd);
@@ -640,7 +638,6 @@ void cLegoWorld::ShutdownGameObjects()
     sLayerInfo *layer = &m_layers[l - 1];
     for (; l > 0; l--) {
         cLayerMask mask;
-        memset(&mask, 0, sizeof(mask));
         m_layerManager->GetLayerMask(layer->name, mask);
         if (mask.IsLayerOn(0xfd) != layer->on)
             mask.FlipLayer(0xfd);

@@ -82,8 +82,9 @@ void cList::Clear()
 // (FUN_004a20d0) -- so this is likely a COM interface/handle registry. No confident PS2 name yet ->
 // local/descriptive `cGuidItemList`. TODO confirm class + field names.
 
-extern "C" void __stdcall Sub_004a20d0(void *self);            // FUN_004a20d0 (CoTaskMemFree cleanup)
-extern "C" void __stdcall Sub_004a2070(void *self, void *rhs); // FUN_004a2070 (deep-copy from rhs)
+// This class is the library's CMediaType (strmbase, mtype.cpp): the DX8 SDK build of the library has every function of this file
+// byte for byte. The file goes away once its rows are marked as library code [open: intrusivelist-is-strmbase].
+#include "BaseVideoRenderer.h"   // FreeMediaType 0x004a20d0, CopyMediaType 0x004a2070
 
 struct cGuidItemList {
     void      *v00;      // +0x00
@@ -116,7 +117,7 @@ struct cGuidItemList {
 // FUN_004a1ec0 -- forward `this` to the CoTaskMemFree cleanup helper.
 void cGuidItemList::Cleanup()
 {
-    Sub_004a20d0(this);
+    FreeMediaType(*(AM_MEDIA_TYPE *)this);
 }
 
 // FUN_004a1ed0 -- default ctor: zero-Init the object, return this.
@@ -137,8 +138,8 @@ cGuidItemList::cGuidItemList(const cGuidItemList &rhs)
 cGuidItemList &cGuidItemList::operator=(const cGuidItemList &rhs)
 {
     if (&rhs != this) {
-        Sub_004a20d0(this);
-        Sub_004a2070(this, (void *)&rhs);
+        FreeMediaType(*(AM_MEDIA_TYPE *)this);
+        CopyMediaType((AM_MEDIA_TYPE *)this, (const AM_MEDIA_TYPE *)&rhs);
     }
     return *this;
 }

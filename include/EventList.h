@@ -167,10 +167,9 @@ struct cEventList : cObject {
     void KeywordActor();                     // FUN_0047d100 (PS2 0x2DBE30)
     void KeywordCinematic();                 // FUN_0047d420 (PS2 0x2DC3F0)
     void KeywordMobile();                    // FUN_0047dee0 (PS2 0x2DD940)
-    void UnknownKeyword();                   // FUN_00479030 [inferred]
+    void Barf();                             // empty: 0x00479030 (PS2 0x2DBE20)
     void Build();                            // FUN_0047cd00 (PS2 0x2DBAE0) — the parse driver
     // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
-    void Barf();                                   // PS2 0x002dbe20
 };
 
 // Compile-time layout checks (VC6-safe negative-array form). sizeof 0xae0 = Create's `push 2784`.

@@ -189,10 +189,10 @@ struct cRenderer {
     virtual void GetScreenResolution(int, int &, int &, int &, int &) = 0;   // slot  92  -> PC 0x004ad5c0 (LR2.MAP signature; PS2 0x2253c0 void)
     virtual int SetScreenResolution(int, int, int, int) = 0;   // slot  93  -> PC 0x004ad640 [naming: PS2 cPS2Renderer override; PC arg types TODO -- only the arg COUNT (4) is measured]
     virtual int UseHighResolutionTextures() { return 0; }   // slot  94  -> PC 0x004dc4c0
-    virtual void SetMirrored(int mirrored);   // slot  95, empty inline in LR2.MAP and in the base table 0x00535728; the body turns BuildRenderSetup 0x004e2850 [open]
-    virtual void SetLoadingTexture(int texture);   // slot  96, the same
-    virtual int GetVideoRAMScheme() { return 1; }   // slot  97  -> PC 0x004ac110
-    virtual void SetVideoRAMScheme(int) {}   // slot  98  -> PC 0x004dc510; PS2 EraseBackSurface__12cPS2RendererFUi
+    virtual void SetMirrored(int mirrored) {}   // slot  95, empty inline in LR2.MAP and in the base table 0x00535728
+    virtual void SetLoadingTexture(int texture) {}   // slot  96, the same
+    virtual eVideoRAMScheme GetVideoRAMScheme() { return VIDEO_RAM_SCHEME_1; }   // slot  97  -> PC 0x004ac110
+    virtual void SetVideoRAMScheme(eVideoRAMScheme) {}   // slot  98  -> PC 0x004dc510; PS2 EraseBackSurface__12cPS2RendererFUi
     virtual int DegradeVideoRAMScheme() { return 0; }   // slot  99  -> PC 0x004dc250
     virtual int UsesShadowVolumes() { return 0; }   // slot 100  -> PC 0x004aeb70
     virtual int GetTextureMemory() { return 0; }   // slot 101  -> PC 0x004aec60

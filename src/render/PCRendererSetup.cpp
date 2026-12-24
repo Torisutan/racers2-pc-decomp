@@ -767,7 +767,7 @@ LR2_CHECK(sizeof(sScreenSettings) == 0x3c);   // PC and PS2 allocate 0x3c
 
 // 0x004ab9e0, no PS2 counterpart. The element constructors the compiler calls from here follow it, 0x004abdb0..0x004abeb0.
 cPS2Renderer::cPS2Renderer()
-    : pD3D(0), pDevice(0), field_7ec(0), field_80c(0), field_810(-1), field_814(0), vertexBufferUsage(0), field_24570(0),
+    : pD3D(0), pDevice(0), field_7ec(VIDEO_RAM_SCHEME_FULL), field_80c(0), field_810(-1), field_814(0), vertexBufferUsage(0), field_24570(0),
       field_245e4(0), counterC6268(0), field_c626c(D3DFILL_SOLID), specularEnabled(1), colorOverrideOn(0), blendOverrideOn(0),
       lightPoolTail(0), globalLightDirection(0.0f, -1.0f, 0.0f), xformDirty(0), cachedStreamVB(0), cachedVShader(0),
       field_c7a24(-1), field_c7a2c(1.0f), field_c7ec0(0), field_c7ec8(0), field_c7ecc(1), resourcesReady(0),

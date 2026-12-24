@@ -11,6 +11,10 @@
 #include <windows.h>
 #include <dshow.h>
 
+// mtype.h of the SDK's base classes; the functions are in its library (strmbase.lib).
+void WINAPI CopyMediaType(AM_MEDIA_TYPE *target, const AM_MEDIA_TYPE *source);   // 0x004a2070
+void WINAPI FreeMediaType(AM_MEDIA_TYPE &mt);                                    // 0x004a20d0
+
 class CBasePin;
 class CRefTime;
 

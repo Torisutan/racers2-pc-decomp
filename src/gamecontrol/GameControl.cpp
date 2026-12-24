@@ -1405,7 +1405,7 @@ void cGameManager::CreateInGameManagers(float from, float to)
 // everything the world needs: the ever-present things, the cameras, the in-game managers and the world itself.
 void cGameManager::LoadWorld()
 {
-    gpRenderer->SetVideoRAMScheme(gpGameData->m_i218);
+    gpRenderer->SetVideoRAMScheme((eVideoRAMScheme)gpGameData->m_i218);
     gpRenderer->SetLoadingState(0);
     cLoadingScreensManager *loading = gTheGameManager.m_loadingScreensMgr;
     loading->Begin(0);

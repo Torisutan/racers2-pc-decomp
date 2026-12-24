@@ -42,6 +42,17 @@ struct cGoldenBrickAwards {
 // ---- cCarUpgradeAwards (Story Control.cpp) : per-upgrade 5-bit blocks in one packed int ----
 // m_bits(+0): per car-upgrade type, a 4-bit bonus count (bits type*5..+3) + a 1-bit "has" flag
 // (bit (type+1)*5-1).
+// Types of the LR2.MAP signatures cStoryManager::PlayStoryContinuationScript(eStoryScript) (the seven entries of
+// SandyStoryScriptNames) and cCarUpgradeAwards::HasCarUpgrade(eCarUpgradeType) (three upgrades, GetNumCarUpgrades 0x00410ee0).
+// Enumerator spellings are [inferred].
+enum eStoryScript {
+    STORY_SCRIPT_0 = 0, STORY_SCRIPT_1, STORY_SCRIPT_2, STORY_SCRIPT_3,
+    STORY_SCRIPT_4, STORY_SCRIPT_5, STORY_SCRIPT_6
+};
+enum eCarUpgradeType {
+    CAR_UPGRADE_0 = 0, CAR_UPGRADE_1, CAR_UPGRADE_2
+};
+
 class cCarUpgradeAwards {
 public:
     int m_bits;   // +0x00 packed award bits

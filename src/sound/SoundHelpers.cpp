@@ -24,7 +24,6 @@ struct sAiffCommonChunk {
 int SwapLong(int value);
 int SwapShort(short value);
 
-// 0x00503050, not written: the .wav reader of the DirectX SDK's dsutil.c with the arguments of 0x00502fc0.
 int ParseWave(const void *resource, WAVEFORMATEX **header, unsigned char **data, int *size, int *encoding);
 
 // 0x00502d10. Finds the format and the samples of an AIFF image. Only mono is taken.
@@ -161,6 +160,55 @@ int DSParseWaveResource(const void *resource, WAVEFORMATEX **header, unsigned ch
         return ParseWave(resource, header, data, size, encoding);
     if (memcmp(resource, "FORM", 4) == 0)
         return ParseAiff(resource, header, data, size, encoding);
+    return 0;
+}
+
+// 0x00503050. Finds the format and the samples of a .wav image: the reader of the DirectX SDK's dsutil.c with the arguments of
+// 0x00502fc0.
+int ParseWave(const void *resource, WAVEFORMATEX **header, unsigned char **data, int *size, int *encoding)
+{
+    if (header) *header = 0;
+    if (data) *data = 0;
+    if (size) *size = 0;
+    if (encoding) *encoding = 0;
+
+    const DWORD *p = (const DWORD *)resource;
+    DWORD riff = *p++;
+    DWORD length = *p++;
+    DWORD type = *p++;
+    if (riff != mmioFOURCC('R', 'I', 'F', 'F'))
+        return 0;
+    if (type != mmioFOURCC('W', 'A', 'V', 'E'))
+        return 0;
+    if (length == 0)
+        length = 0x20;
+    const DWORD *end = (const DWORD *)((const BYTE *)p + length - 4);
+    while (p < end) {
+        type = MAKELONG(((WORD *)p)[0], ((WORD *)p)[1]);
+        p++;
+        length = MAKELONG(((WORD *)p)[0], ((WORD *)p)[1]);
+        p++;
+        switch (type) {
+        case mmioFOURCC('f', 'm', 't', ' '):
+            if (header && !*header) {
+                if (length < sizeof(WAVEFORMAT))
+                    return 0;
+                *header = (WAVEFORMATEX *)p;
+                if ((!data || *data) && (!size || *size))
+                    return 1;
+            }
+            break;
+        case mmioFOURCC('d', 'a', 't', 'a'):
+            if ((data && !*data) || (size && !*size)) {
+                if (data) *data = (unsigned char *)p;
+                if (size) *size = length;
+                if (!header || *header)
+                    return 1;
+            }
+            break;
+        }
+        p = (const DWORD *)((const BYTE *)p + ((length + 1) & ~1));
+    }
     return 0;
 }
 

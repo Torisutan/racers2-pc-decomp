@@ -1582,32 +1582,32 @@ int cPS2Renderer::DegradeVideoRAMScheme()
 {
     int i;
     switch (field_7ec) {
-    case 0:
-        field_7ec = 1;
-    case 1:
-        field_7ec = 2;
-    case 2:
+    case VIDEO_RAM_SCHEME_FULL:
+        field_7ec = VIDEO_RAM_SCHEME_1;
+    case VIDEO_RAM_SCHEME_1:
+        field_7ec = VIDEO_RAM_SCHEME_NO_ANTIALIASING;
+    case VIDEO_RAM_SCHEME_NO_ANTIALIASING:
         if (presentParameters.MultiSampleType != D3DMULTISAMPLE_NONE) {
             presentParameters.MultiSampleType = D3DMULTISAMPLE_NONE;
             return 1;
         }
-        field_7ec = 3;
-    case 3:
+        field_7ec = VIDEO_RAM_SCHEME_ONE_BACK_BUFFER;
+    case VIDEO_RAM_SCHEME_ONE_BACK_BUFFER:
         if (presentParameters.BackBufferCount > 1) {
             presentParameters.BackBufferCount = 1;
             return 1;
         }
-        field_7ec = 4;
-    case 4:
-        field_7ec = 5;
+        field_7ec = VIDEO_RAM_SCHEME_4;
+    case VIDEO_RAM_SCHEME_4:
+        field_7ec = VIDEO_RAM_SCHEME_SMALL_FORMATS;
         for (i = 0; i < 8; i++) {
             compressedFormats[i] = &formatTable[ChooseTextureFormat(i, 1, 0)];
             textureFormats[i] = &formatTable[ChooseTextureFormat(i, 0, compressedFormats[i]->compressed)];
         }
         return 0;
-    case 5:
-        field_7ec = 6;
-    case 6:
+    case VIDEO_RAM_SCHEME_SMALL_FORMATS:
+        field_7ec = VIDEO_RAM_SCHEME_LOW_RESOLUTION;
+    case VIDEO_RAM_SCHEME_LOW_RESOLUTION:
         if (g_screenSize->fullScreen == 1) {
             int bitDepth = field_808;
             int refreshRate = displayMode.RefreshRate;
@@ -1631,14 +1631,14 @@ int cPS2Renderer::DegradeVideoRAMScheme()
                 }
             }
         }
-        field_7ec = 7;
+        field_7ec = VIDEO_RAM_SCHEME_HALF_TEXTURES;
         for (i = 0; i < 800; i++) {
             if (resourcePool[i].m_inUse)
                 resourcePool[i].HalveSize();
         }
         return 0;
-    case 7:
-        field_7ec = 8;
+    case VIDEO_RAM_SCHEME_HALF_TEXTURES:
+        field_7ec = VIDEO_RAM_SCHEME_FAILED;
     }
     return 0;
 }
@@ -1659,7 +1659,7 @@ int cPS2Renderer::UseHighResolutionTextures()
 }
 
 // 0x004dc510 (slot 98).
-void cPS2Renderer::SetVideoRAMScheme(int scheme)
+void cPS2Renderer::SetVideoRAMScheme(eVideoRAMScheme scheme)
 {
     field_7ec = scheme;
     for (int i = 0; i < 8; ++i) {
