@@ -673,7 +673,8 @@ void cPS2Renderer::ClampTextureSize(int *width, int *height, int)
 }
 
 // 0x004d9b70 [inferred name], no PS2 counterpart. Bring an image to 32 bits in place, from its last pixel to the first.
-// OPEN. Retail has both pixel loops in assembler (it stores and reloads their pointers), they are C++ here.
+// Both pixel loops are assembler (owner OK 24.12.2026): retail stores their pointers and reads them back in front of each,
+// which VC6 does for an assembler block only. OPEN: 112 of 114, the 16 bit case multiplies height by width.
 void cPS2Renderer::PrepareBitmap(cTGABitmap &bitmap)
 {
     switch (bitmap.GetBitsPerPixel()) {
@@ -681,23 +682,51 @@ void cPS2Renderer::PrepareBitmap(cTGABitmap &bitmap)
         int count = bitmap.GetRequiredMemory(1);
         unsigned char *src = (unsigned char *)bitmap.GetMipMapData() + count * 3 - 3;
         DWORD *dest = (DWORD *)bitmap.GetMipMapData() + count - 1;
-        do {
-            *dest = *(DWORD *)src | 0xff000000;
-            src -= 3;
-            dest--;
-        } while (--count);
+        __asm {
+            mov  esi, src
+            mov  edi, dest
+            mov  edx, count
+        next24:
+            mov  eax, [esi]
+            sub  esi, 3
+            or   eax, 0xff000000
+            mov  [edi], eax
+            sub  edi, 4
+            dec  edx
+            jnz  next24
+        }
         break;
     }
     case 16: {
         int count = bitmap.GetRequiredMemory(1);
         short *src = (short *)bitmap.GetMipMapData() + count - 1;
         DWORD *dest = (DWORD *)bitmap.GetMipMapData() + count - 1;
-        do {
-            int pixel = *src;
-            src--;
-            *dest = ((pixel << 9) & 0xf80000) | ((pixel << 6) & 0xf800) | ((pixel << 3) & 0xf8) | (~pixel & 0xff000000);
-            dest--;
-        } while (--count);
+        __asm {
+            mov  esi, src
+            mov  edi, dest
+        next16:
+            movsx eax, word ptr [esi]
+            sub  esi, 2
+            mov  ebx, eax
+            mov  edx, eax
+            shl  ebx, 9
+            mov  ecx, eax
+            shl  edx, 6
+            and  ebx, 0xf80000
+            shl  ecx, 3
+            and  edx, 0xf800
+            and  ecx, 0xf8
+            or   ebx, edx
+            or   ebx, ecx
+            mov  ecx, eax
+            not  ecx
+            and  ecx, 0xff000000
+            or   ebx, ecx
+            mov  [edi], ebx
+            sub  edi, 4
+            dec  count
+            jnz  next16
+        }
         break;
     }
     }

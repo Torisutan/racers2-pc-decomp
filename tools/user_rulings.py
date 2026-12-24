@@ -215,6 +215,16 @@ RULINGS = [
             "tools/user_rulings.py": ['"id": "copy-bitmap-asm"'],
         },
     },
+    {
+        "id": "prepare-bitmap-asm",
+        "date": "24.12.2026 (asked for assembler in the two pixel loops of PrepareBitmap: \"yes to both\")",
+        "ruling": "0x004d9b70 cPS2Renderer::PrepareBitmap: only the 24 bit and the 16 bit pixel loop. Inline asm for this and nothing else.",
+        "pins": {
+            "src/render/PCTextures.cpp": ["or   eax, 0xff000000", "movsx eax, word ptr [esi]"],
+            "tools/audit_no_asm_raw.py": ["'sub', ('cPS2Renderer::PrepareBitmap',)"],
+            "tools/user_rulings.py": ['"id": "prepare-bitmap-asm"'],
+        },
+    },
 ]
 
 

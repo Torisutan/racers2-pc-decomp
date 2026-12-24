@@ -97,7 +97,9 @@ APPROVED_ASM_FUNCS = {
     'src/viz/VisualizationObjectsInternal.cpp': ('movsd', ('VizCubeGeneric',)),
     'src/platform/FPUControl.cpp': ('finit', ('FPUSetLowPrecisionMode',), 'fstcw', ('FPUSaveState',), 'fldcw', ('FPURestoreState',)),
     'src/debug/DebugHandling.cpp': ('int', ('__break',)),
-    'src/render/PCTextures.cpp': ('movzx', ('cPS2Renderer::CopyBitmap',)),
+    # 24.12.2026 owner OK ("yes to both"): the two pixel loops of PrepareBitmap (prepare-bitmap-asm)
+    'src/render/PCTextures.cpp': ('movzx', ('cPS2Renderer::CopyBitmap',),
+                                  'sub', ('cPS2Renderer::PrepareBitmap',)),
 }
 
 
