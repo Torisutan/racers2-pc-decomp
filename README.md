@@ -20,24 +20,24 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **88.6 %** of game code bytes `###########################...`  
+Byte-identical: **88.7 %** of game code bytes `###########################...`  
 Byte-identical: **97.8 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,320 (97.8 %) | 891,848 (88.6 %) |
-| Reimplemented, accepted near-match | 35 | 38,405 |
+| Byte-identical with the original | 6,322 (97.8 %) | 893,134 (88.7 %) |
+| Reimplemented, accepted near-match | 34 | 37,936 |
 | Written, not yet byte-identical | 47 | 56,750 |
-| Not yet written | 59 | 19,694 |
+| Not yet written | 58 | 18,877 |
 | **Game code total** | **6,461** | **1,006,697** |
 
 Excluded from the totals: 107 blocks of statically linked library code (169,430 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-24)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -132,7 +132,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/effects/EffectsManager.cpp` | 9/9 | 100.0 % |
 | `src/effects/FlameTrail.cpp` | 22/22 | 100.0 % |
 | `src/effects/FlareFX.cpp` | 11/11 | 100.0 % |
-| `src/effects/Skidmark.cpp` | 22/23 | 86.4 % |
+| `src/effects/Skidmark.cpp` | 23/23 | 100.0 % |
 | `src/effects/Sparkles.cpp` | 8/8 | 100.0 % |
 | `src/effects/Wind.cpp` | 4/5 | 66.8 % |
 | `src/engine/EngineLinking.cpp` | 3/3 | 100.0 % |
@@ -250,7 +250,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/render/AVIVideoFile.cpp` | 4/4 | 100.0 % |
 | `src/render/DeviceMaterial.cpp` | 3/3 | 100.0 % |
 | `src/render/OverlayRenderer.cpp` | 3/3 | 100.0 % |
-| `src/render/PCTextures.cpp` | 34/35 | 95.6 % |
+| `src/render/PCTextures.cpp` | 35/36 | 95.9 % |
 | `src/render/Renderer.cpp` | 27/28 | 78.3 % |
 | `src/render/Rendering.cpp` | 155/160 | 87.6 % |
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |

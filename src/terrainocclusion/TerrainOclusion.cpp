@@ -60,10 +60,6 @@ static int                   Occluded;            // 0x0067ba68
 #include "VertexBuffer.h"      // cSourceVertexBuffer
 #include <stdlib.h>            // abs
 
-// 0x004a5df0, Maths.cpp: the exponent of a power of two. Belongs into Maths.h, but one more declaration there tips
-// cLegoMiniFig::SetupLegodudeFootsteps 0x00450e70 out of its byte match; this file is the only user so far.
-int Power2Shift(int n);
-
 #define MIN(a, b) (((a) < (b)) ? (a) : (b))   // [inferred], as in Fonts.cpp
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
 

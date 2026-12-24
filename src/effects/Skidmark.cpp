@@ -181,16 +181,16 @@ int sSkidQuad::SetQuad(cRenderGroup *group)
 // cWheelTrack::CalculateDirections(const Vector&,const Vector&,Vector&,Vector&)  (OG 0x00479ca0, 0x1d5; PS2 0x002fa3f0) --
 // the step from the last point to a, and half the track width across it (at right angles to b). The first step of a trail
 // also gives the start edge its width. Returns 0 when there is no step.
-// Residual: operand order in the first scaling and in the last sum.
 int cWheelTrack::CalculateDirections(const Vector &a, const Vector &b, Vector &side, Vector &step)
 {
     step = a;
     step -= m_dirA;
     side.CrossProduct(step, b);
-    float length = (float)sqrt(side.GetLengthSquared());
+    float lengthSquared = side.GetLengthSquared();   // [inferred] the same text as in 0x00443cd0
+    float length = (float)sqrt(lengthSquared);
     if (length < 0.0001f)
         return 0;
-    side *= 1.0f / length;
+    side /= length;
     side *= m_width * 0.5f;
     if (m_dirB.GetLengthSquared() < 0.00001f) {
         m_points[0] = m_dirA;

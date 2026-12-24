@@ -465,6 +465,7 @@ struct cPS2Renderer : cRenderer {
     int  GetMipLevels(int width, int height);             // 0x004d9030
     int  CreateSystemTexture(cPS2Texture *texture, int useCompressed); // 0x004d9050
     int  CreateVideoTexture(cPS2Texture *texture);        // 0x004d9160
+    void ScaleBitmap(struct cBitmap &source, struct cBitmap &destination); // 0x004d8950 [inferred], called at 0x004d9439
     int  UploadMipLevels(cPS2Texture *texture, struct cTGABitmap &bitmap, int face); // 0x004d92a0
     int  InitialiseTexture(cPS2Texture *texture, int width, int height, int mipLevels, int noSystemCopy, int bitsPerPixel, int cube); // 0x004d9970
     void ClampTextureSize(int *width, int *height, int cube); // 0x004d9ae0

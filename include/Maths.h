@@ -87,6 +87,11 @@ struct Vector {
         return *this;
     }
 
+    // [inferred] Two functions need it: cWheelTrack::CalculateDirections 0x00479ca0 and TankTrackMaterialAnimator 0x0045ec40 take
+    // the scale before x in the first product, and y and z before the scale. Four others are equal only with
+    // `*= 1.0f / x` written out and keep it: 0x004ba9f0, 0x00476d40, 0x004a5850, 0x004d6e60.
+    Vector &operator/=(float s) { return *this *= 1.0f / s; }
+
     // [inferred] Another vector scaled, written straight into this one: the damping steps of
     // cMobilePhysics::StandardPreparePhysics 0x004a6620 and cWalkerSkeleton::PreparePhysics 0x00452dd0.
     void SetScaled(const Vector &v, float s)
@@ -251,6 +256,7 @@ struct Quaternion : Vector {
     // (no __ct__10QuaternionFv in the MAP => empty inline, nothing emitted).
     Quaternion() {}
     Quaternion(const Vector &v, float W) : Vector(v), w(W) {}
+    Quaternion(const Vector &v);   // LR2.MAP, unused
     // Convert a rotation matrix to a quaternion. PC address recovered 2026-07-31 from the twin of
     // cCamera::FlyCamera (__as__10QuaternionFRC6Matrix); the PS2 address 0x002e45d0 was already noted
     // in the comment block below.
@@ -407,6 +413,7 @@ inline float SineLut(int i)
     return Lut[i];
 }
 
+int Power2Shift(int n);   // 0x004a5df0, Maths.cpp: the exponent of a power of two
 int Power2(int n);   // 0x004a5dc0, Maths.cpp: the next power of two
 
 #endif // LR2_MATHS_H

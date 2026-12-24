@@ -446,7 +446,7 @@ int cLegoCarBrick::UpdatePhysics()
 
 
 #include "Random.h"          // cRandomWrapper -- the LCG is INLINED here, not called
-#include "PoolConstants.h"   // g_8000_5314b8 and friends
+#include "PoolConstants.h"
 #include "CollisionSystem.h" // cCollisionSystem::EnableCollisions
 
 // cCarBrickManager::DetatchBrickFromCar(int, float)  (OG 0x0043f560, 0x1af; PS2 0x00293240) -- knock brick `idx` off the

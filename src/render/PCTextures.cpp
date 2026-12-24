@@ -51,6 +51,58 @@ int cPS2Renderer::InitialiseTextureFormats()
     return 1;
 }
 
+// 0x004d8950 [inferred name], no PS2 counterpart. Scale an image, with all levels that both have, to the size of another:
+// each texel is the nearest one, found with 16.16 steps.
+void cPS2Renderer::ScaleBitmap(cBitmap &source, cBitmap &destination)
+{
+    int levels;
+    if ((unsigned char)source.colorMapType < (unsigned char)destination.colorMapType)
+        levels = (unsigned char)source.colorMapType;
+    else
+        levels = (unsigned char)destination.colorMapType;
+    int level, stepX, stepY;
+    unsigned int posY;
+    if (source.bitsPerPixel == 8) {
+        for (level = 0; level < levels; level++) {
+            unsigned char *out = (unsigned char *)destination.GetMipMapData(level);
+            unsigned char *in = (unsigned char *)source.GetMipMapData(level);
+            stepX = (source.GetWidth(level) << 16) / destination.GetWidth(level);
+            stepY = (source.GetHeight(level) << 16) / destination.GetHeight(level);
+            int height = destination.GetHeight(level);
+            posY = 0;
+            for (int y = 0; y < height; y++) {
+                unsigned char *row = in + (posY >> 16) * source.GetWidth(level);
+                unsigned int posX = 0;
+                int width = destination.GetWidth(level);
+                for (int x = 0; x < width; x++) {
+                    *out++ = row[posX >> 16];
+                    posX += stepX;
+                }
+                posY += stepY;
+            }
+        }
+    } else {
+        for (level = 0; level < levels; level++) {
+            unsigned int *out = (unsigned int *)destination.GetMipMapData(level);
+            unsigned int *in = (unsigned int *)source.GetMipMapData(level);
+            stepX = (source.GetWidth(level) << 16) / destination.GetWidth(level);
+            stepY = (source.GetHeight(level) << 16) / destination.GetHeight(level);
+            int height = destination.GetHeight(level);
+            posY = 0;
+            for (int y = 0; y < height; y++) {
+                unsigned int *row = in + (posY >> 16) * source.GetWidth(level);
+                unsigned int posX = 0;
+                int width = destination.GetWidth(level);
+                for (int x = 0; x < width; x++) {
+                    *out++ = row[posX >> 16];
+                    posX += stepX;
+                }
+                posY += stepY;
+            }
+        }
+    }
+}
+
 // 0x004d9030. Mip levels down to a smaller side of 4 texels, the full-size level not counted.
 int cPS2Renderer::GetMipLevels(int width, int height)
 {

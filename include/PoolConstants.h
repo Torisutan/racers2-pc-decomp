@@ -28,7 +28,6 @@ extern float g_pt5_5343d8;   // 0x005343d8 (= 0.5f)
 extern float g_pt5_53456c;   // 0x0053456c (= 0.5f)
 extern const float g_pt01_534564;   // 0x00534564 (= 0.01f)
 extern float g_1_530b98;   // 0x00530b98 (= 1.0f)
-extern float g_3pt14159274_530b84;   // 0x00530b84 (= 3.14159274f)
 extern float g_250_53474c;   // 0x0053474c (= 250.0f)
 extern float g_3_53477c;   // 0x0053477c (= 3.0f)
 extern float g_4_53475c;   // 0x0053475c (= 4.0f)
@@ -93,11 +92,7 @@ extern float gMinSndWheelSpeed;   // 0x00530928  (= 12.0f)
 extern float g_fifth52f6e4;   // 0x0052f6e4  (= 0.2f)
 extern float g_five530930;   // 0x00530930  (= 5.0f)
 extern float g_thirtieth5309d0;   // 0x005309d0  (= 1/30)
-extern float g_quarter52f49c;   // 0x0052f49c  (= 0.25f)
 extern float g_ten52f3e4;   // 0x0052f3e4  (= 10.0f)
-extern float g_pt3_52fa18;   // 0x0052fa18  (= 0.3f)
-extern float g_4096_5320b0;   // 0x005320b0  (= 4096.0f)
-extern float g_seventieth532208;   // 0x00532208  (= 1/70)
 extern float g_onehalf532074;   // 0x00532074  (= 1.5f)
 extern float g_pt9_532068;   // 0x00532068  (= 0.9f)
 extern float g_pt8_52f3f8;   // 0x0052f3f8  (= 0.8f)
@@ -109,9 +104,6 @@ extern float g_pi52fa20;   // 0x0052fa20  (= 3.14159265f)
 // it to itself for a full turn, exactly as Circular Thing.cpp does with 0x0052fa20 -- neither build
 // carries a pooled 2*PI.
 extern float g_pi532d3c;   // 0x00532d3c  (= 3.14159265f)
-// Detached-brick launch impulse. cCarBrickManager::DetatchBrickFromCar scales three RNG draws by it:
-// X and Z are centred (draw - 0.5) so bricks scatter sideways, Y is NOT, so they always fly UP.
-extern float g_8000_5314b8;   // 0x005314b8  (= 8000.0f)
 // cLegoCar::UpdatePhysics sleep threshold: linear speed SQUARED below this (with zero throttle and
 // all four wheels grounded) puts the car to sleep.
 extern float g_pt15_52fa14;   // 0x0052fa14  (= 0.15f)
@@ -147,15 +139,8 @@ extern float g_pt9_532730;     // 0x00532730  (= 0.9f)    right-hand column X
 extern float g_half532734;     // 0x00532734  (= 0.5f)    minimum-X bias
 extern float g_pt005_532738;   // 0x00532738  (= 0.005f)  drop-shadow offset
 extern float g_pt85_570d80;    // 0x00570d80  (= 0.85f)   maximum X -- note .data, not .rdata
-// Character-builder viewport ratios (fractions of screen w/h). Values ATTESTED by the twin of
-// cCharacterBuilderManager::SetUpCamera, which folds each into a literal.
-extern float g_pt055_53273c;   // 0x0053273c  (= 0.055f)  viewport x = width  * 0.055
-extern float g_pt338_532740;   // 0x00532740  (= 0.338f)  viewport y = height * 0.338
-extern float g_pt34_532744;    // 0x00532744  (= 0.34f)   viewport w = width  * 0.34
-extern float g_pt584_532748;   // 0x00532748  (= 0.584f)  viewport h = height * 0.584
 // Values below ATTESTED by the twin of cCarAIObject::DoCarInteraction, which folds each into a plain
 // literal where the PC build keeps the pooled load. Declared here so the evidence survives.
-extern float g_one532200;   // 0x00532200  (= 1.0f)
 extern float g_26_5320a4;   // 0x005320a4  (= 26.0f)
 extern float g_20_531894;   // 0x00531894  (= 20.0f)
 extern float g_10_5320a8;   // 0x005320a8  (= 10.0f)
