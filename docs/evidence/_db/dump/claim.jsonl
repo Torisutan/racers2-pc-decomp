@@ -1,6 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x4ea690", "lead", null, "2026-12-24T17:28:32", "2026-12-24T19:58:32"]
-["hdr:BergAI.h", "lead", null, "2026-12-24T18:16:49", "2026-12-24T20:46:49"]
 ["hdr:BonusGamePickups.h", "lead", null, "2026-12-24T18:17:03", "2026-12-24T20:47:03"]
 ["hdr:BuilderCommon.h", "lead", null, "2026-12-24T18:17:17", "2026-12-24T20:47:17"]
 ["hdr:CarAI.h", "lead", null, "2026-12-24T18:29:14", "2026-12-24T20:59:14"]
