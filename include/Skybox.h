@@ -13,7 +13,6 @@ struct sInitSkyBox : sInitCObject {
     sFileName modelFile;     // +0x34 [inferred]
 };
 
-struct cSkyEditorQuery { int GetEditorSleepAll(); };   // 0x004a3140
 
 struct cSkyBox : cObject {
     cSkyBox(sInitSkyBox *init);        // 0x004e8ea0, PAL __ct__7cSkyBoxFP11sInitSkyBox

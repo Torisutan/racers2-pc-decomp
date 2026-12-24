@@ -26,7 +26,6 @@ LR2_CHECK((unsigned)&((sInitScriptTrigger *)0)->enabled == 0x144);
 // cEventList::Destroy(sFileName&) — a STATIC event-list member (__cdecl, no this) that removes the named
 // event-list from the global registry. Declared-only view; the matcher masks the reloc. (PS2
 // Destroy__10cEventListFR9sFileName; PC 0x0047f910.)
-extern void cEventList_Destroy(void *fileName);   // 0x0047f910
 
 // Real cObject derivation (03.12.2026). Own data read off the ctor 0x0047e8d0 (copies from sInitScriptTrigger
 // +0x34..+0x144) and the bodies below; names [inferred]. sizeof 0x188 = MakeGameObj's new(0x188).

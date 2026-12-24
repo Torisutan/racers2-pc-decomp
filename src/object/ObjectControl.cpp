@@ -607,3 +607,8 @@ cObject *cObject::GetcObject(const String24 &name, int mode, cLayerMask *layer)
 {
     return cObjectList::GetpObjList()->GetcObject(name, mode, layer);
 }
+
+// Empty (LR2.MAP); the linker folded it into 0x00479030.
+void cObject::DontUnlinkMe()
+{
+}

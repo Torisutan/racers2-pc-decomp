@@ -11,12 +11,11 @@
 // pieces). Fixed-stride record array (stride 0x13c) starting at this+0x1fc, count at this+0x1f8. Each
 // indexed getter bounds-checks then reads a record field. PS2 oracle: Unique Blocks.cpp (0x2c1dd0-...).
 // PC getter cluster 0x00404830-0x00404a10, anchored via the assert string
-// "invalid name ID in uniqueblocknames" @0x0053e320 (FatalError = FUN_004ab2a0).
+// "invalid name ID in uniqueblocknames" @0x0053e320 (Fatal = FUN_004ab2a0).
 //
 // record fields (this + 0x??? + idx*0x13c): +0x1fc active, +0x328 brickScale(float), +0x32c oriIndex,
 // +0x330 brickOffset(float), +0x334 worldMask.
 
-extern void FatalError(const char* msg);   // 0x004ab2a0
 void operator delete(void *p);              // 0x004a41b0 (engine op delete, __cdecl)
 
 // cBrickCollisionData (Brick Collision.cpp) — the per-world collision database owned by cLegoUniqueBlocks

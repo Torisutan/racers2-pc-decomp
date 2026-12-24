@@ -455,6 +455,11 @@ cCheckPointObjectInfo::cCheckPointObjectInfo(cGeneralMobile *mobile, int idx)
     }
 }
 
+// Empty (LR2.MAP); the linker folded it into 0x00479030.
+cCheckPointObjectInfo::~cCheckPointObjectInfo()
+{
+}
+
 // cCheckPointObjectInfo::ResetInfo()  (OG 0x004bcb10, 0x8c bytes; PS2 0x002659d0) — re-seed this racer's
 // checkpoint record: snapshot the tracked mobile's current world position into +0x4 (embedded position
 // source @mobile+0x58, vtable slot 5), then clear the progress fields — +0x10, the delta Vector @+0x1c,

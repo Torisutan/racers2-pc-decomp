@@ -672,6 +672,17 @@ cStoryManager::cStoryManager()
     m_loaded.m_field0 = 0;
 }
 
+// Empty (LR2.MAP); the linker folded them into 0x00479030.
+cStoryManager::~cStoryManager()
+{
+}
+void cStoryManager::Initialise()
+{
+}
+void cStoryManager::ShutDown()
+{
+}
+
 // cStoryManager::StartAdventure()  (OG 0x004110e0, 0x24 bytes)  PS2 0x34ce00
 void cStoryManager::StartAdventure()
 {

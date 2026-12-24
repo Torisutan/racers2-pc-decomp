@@ -2,6 +2,7 @@
 // PC vtable 0x005343dc; pickup model bonus_arctic.md2. Backend base.
 
 #include "BonusGames.h"
+#include "MobilePhysics.h"
 #include "BonusGamePickups.h"   // cBonusPickup::IgnoreRacerCollision 0x00496430 (plan row 39)
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
@@ -140,7 +141,6 @@ float cArcticBonusGame::BonusGameGravity()
 // (magnitude / 331.0f) to 0x00579118. UNROWED and with no oracle name yet -- LegoCar.cpp:1021 documents
 // the same three-entry API (0x004a5fe0 / 0x004a6000 / 0x004a6020) without naming it either, so the name
 // here is ADDRESS-TAGGED rather than invented. ⭐ It writes the very global BonusGameGravity() reads.
-extern "C" void SetGravity4a6020(float magnitude);
 
 // cArcticBonusGame::StateActive(float)  (OG 0x00495850, 0x1b4; PS2 StateActive__16cArcticBonusGameFf
 // @0x00312750, 0x228) -- vtable slot 31, overriding the base at 0x004973c0. Runs the Arctic round clock,
@@ -207,7 +207,7 @@ int cArcticBonusGame::StateActive(float dt)
         case 1:
             if (t > 8.5f) {
                 DropAllPickups();   // slot 27 (vcall)
-                SetGravity4a6020(f15c);
+                cMobilePhysics::ChangeGravity(f15c);
                 gTheGameManager.m_npcTextMgr->RemoveNPCText(0);
                 f164 = 2;
             }

@@ -244,3 +244,8 @@ int cSecondaryControls::KeyboardPauseButtonPressed()
         return 1;
     return 0;
 }
+
+// Empty (LR2.MAP); the linker folded it into 0x00479030.
+void cSecondaryControls::ShutDown()
+{
+}

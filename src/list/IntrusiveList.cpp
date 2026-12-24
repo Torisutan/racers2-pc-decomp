@@ -44,7 +44,6 @@ void *__stdcall List_PopHead(cList *list)
     return h->data;
 }
 
-extern void free_04a41b0(void *p);   // FUN_004a41b0 (cdecl free)
 
 } // extern "C"
 
@@ -69,7 +68,7 @@ void cList::Clear()
     while (n != 0) {
         sListNode *cur = n;
         n = n->next;
-        free_04a41b0(cur);
+        delete cur;
     }
     f8 = 0;
     f4 = 0;
@@ -159,6 +158,6 @@ void cGuidItemList::FreeNodes()
     while (n != 0) {
         sListNode *cur = n;
         n = n->next;
-        free_04a41b0(cur);
+        delete cur;
     }
 }

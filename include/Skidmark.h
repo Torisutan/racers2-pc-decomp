@@ -10,7 +10,6 @@
 #include "LayoutCheck.h"
 
 #include "Renderer.h"          // cRenderer::UnloadTexture (0x4c0ee0) / UnloadMaterial (0x4c1050)
-extern void FatalError(const char *msg);        // 0x004ab2a0
 extern const char g_skidmarkShutMsg[];          // 0x00547a50 ("Skidmark Effect already shut down...")
 void operator delete(void *p);                  // 0x004a41b0
 #include "RenderGroup.h"   // cRenderGroup spine -- ~cRenderGroup() 0x004a7cc0 (shared prim teardown)

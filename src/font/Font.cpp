@@ -35,6 +35,14 @@ cLegoFontManager::cLegoFontManager()
         m_fonts[i] = 0;
 }
 
+// Empty (LR2.MAP); the linker folded them into 0x00479030.
+cLegoFontManager::~cLegoFontManager()
+{
+}
+void cLegoFontManager::Initialise()
+{
+}
+
 // cLegoFontManager::ShutDown()  (OG 0x0042ce80, 0x64 bytes; PS2 0x0035dbe0) — free every loaded font: for each
 // of the 4 slots (walked backward from +0xc), if a cFont is present, unload each of its live textures via the
 // renderer (backward), then operator-delete the font and null the slot.

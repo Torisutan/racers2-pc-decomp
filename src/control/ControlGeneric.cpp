@@ -3,6 +3,7 @@
 // See include/ControlGeneric.h for the PC cluster map + how the TU was located.
 
 #include "ControlGeneric.h"
+#include "Timing.h"
 #include "MemorySystem.h"
 #include "File.h"
 #include "ControlData.h"
@@ -377,13 +378,6 @@ void cControlInterface::AddNewMapping(void *owner, int mode, const cControllerMa
 // RENAMED 2026-12-05 onto the attested cControlInterface methods (was a cast-reached `cRandSeedView` with
 // int* / three int* signatures); cPhysicsTimeInfo now lives in include/ControlInterface.h.
 
-// The clock singleton (FUN_004b2960) whose vtable slot 3 fills two raw time words (sec, usec).
-struct cClockView {
-    virtual void c0(); virtual void c1(); virtual void c2();
-    virtual void GetRawTime(unsigned int *sec, unsigned int *usec);   // slot 3 (byte 0xc)
-};
-extern cClockView *GetClock_4b2960();   // 0x004b2960
-
 // cControlInterface::GetTime(cPhysicsTimeInfo&)  (OG 0x004b8460, 0xb3 bytes; thiscall, RET 4; PS2 0x0021d5f0) --
 // read the clock singleton's raw sec/usec, compute the total tick count = usec*scale/1e6 + sec*scale
 // (scale = field8), then EITHER (field64 == 1) report the frozen snapshot field74/78/80, OR compute the
@@ -391,7 +385,7 @@ extern cClockView *GetClock_4b2960();   // 0x004b2960
 // seconds (+1e6).
 void cControlInterface::GetTime(cPhysicsTimeInfo &info)
 {
-    GetClock_4b2960()->GetRawTime(&info.m_sec, &info.m_usec);
+    gpTimer()->GetTimeInMicroSeconds(&info.m_sec, &info.m_usec);
     info.m_ticks = info.m_sec * field8 + (unsigned)(info.m_usec * field8) / 1000000;
     if (field64 == 1) {
         info.m_elapsed = m_pausedTime.m_elapsed;
@@ -819,7 +813,7 @@ void cControlInterface::StartRetry()
 // StartRetry, borrowing whole seconds like GetTime.
 void cControlInterface::GetRetryTime(unsigned int &sec, unsigned int &usec)
 {
-    GetClock_4b2960()->GetRawTime(&m_stopWatchTime.m_sec, &m_stopWatchTime.m_usec);
+    gpTimer()->GetTimeInMicroSeconds(&m_stopWatchTime.m_sec, &m_stopWatchTime.m_usec);
     m_stopWatchTime -= m_stopWatchStart;
     sec = m_stopWatchTime.m_sec;
     usec = m_stopWatchTime.m_usec;

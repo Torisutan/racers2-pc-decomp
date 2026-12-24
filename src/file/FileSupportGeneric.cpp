@@ -16,6 +16,8 @@
 // ⚠ include/File.h KEEPS ITS NAME: ten files include it, and a header need not match a compiland.
 
 #include "File.h"
+#include "FileSupport.h"   // FileExists_Internal
+#include "DebugHandling.h"
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->GetMemoryHigh / FreeMemory (archive transfer buffer)
 #include "MathsConstants.h"
 #include "FileSupportGeneric.h"
@@ -110,9 +112,6 @@ cFileCat::cFileCat()
     compressName = gCompressInfName;
 }
 
-// Platform loose-file existence check (OG FUN_004a4b80, __cdecl, File Support.cpp). Name TBD.
-extern int DiskFileExists(const char *name);
-
 // cFileCat::FileExists  (OG FUN_004a2c60, 0x004a2c60, 0xbc bytes)
 // When the catalog is ready, search it for `name` (normalized + uppercased); otherwise defer to
 // the platform check. Records are 0x88 bytes (base field20, count field24); the name occupies the
@@ -120,7 +119,7 @@ extern int DiskFileExists(const char *name);
 int cFileCat::FileExists(const char *name)
 {
     if (state < 2 || (field48 & 1))
-        return DiskFileExists(name);
+        return FileExists_Internal(name);
 
     Initialise(0);
     sDirectoryName tmp(name);
@@ -311,9 +310,6 @@ int cFileCat::OpenReleaseFile(const char *name, int &slot, cFile *f)
     return 1;
 }
 
-// Engine fatal-error sink (OG FUN_004ab2a0, __cdecl, Debug Handling.cpp — modelled as Fatal there).
-// Declaration only; the call target is masked in byte-matching.
-extern "C" void Fatal(const char *fmt, ...);
 
 // File-scope name scratch (OG DAT_00578908): RegisterFileForReading copies the incoming name here
 // (inline strcpy) before building the sDirectoryName lookup key. True symbol name unrecovered.

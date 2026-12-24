@@ -2,6 +2,7 @@
 // PS2 oracle: Unique Blocks.cpp. See include/UniqueBlocks.h for layout/anchors. Backend: base.
 
 #include "UniqueBlocks.h"
+#include "DebugHandling.h"   // Fatal
 #include "Models.h"   // cModelTracker::DeleteModel (0x4a7a70), sModelDelDtor = ~cModel (0x4a7ba0)
 #include "MathsConstants.h"
 
@@ -51,7 +52,7 @@ void cLegoUniqueBlocks::AddName(const sUniqueBlockDataFromUBFile& data)
 int cLegoUniqueBlocks::IsBlockActive(int idx)
 {
     if (idx >= m_numBlocks)
-        FatalError("invalid name ID in uniqueblocknames");
+        Fatal("invalid name ID in uniqueblocknames");
     return m_blocks[idx].active;
 }
 
@@ -59,7 +60,7 @@ int cLegoUniqueBlocks::IsBlockActive(int idx)
 float cLegoUniqueBlocks::GetBrickScale(int idx)
 {
     if (idx >= m_numBlocks)
-        FatalError("invalid name ID in uniqueblocknames");
+        Fatal("invalid name ID in uniqueblocknames");
     return m_blocks[idx].scale;
 }
 
@@ -67,7 +68,7 @@ float cLegoUniqueBlocks::GetBrickScale(int idx)
 int cLegoUniqueBlocks::GetBrickOriIndex(int idx)
 {
     if (idx >= m_numBlocks)
-        FatalError("invalid name ID in uniqueblocknames");
+        Fatal("invalid name ID in uniqueblocknames");
     return m_blocks[idx].ori;
 }
 
@@ -75,7 +76,7 @@ int cLegoUniqueBlocks::GetBrickOriIndex(int idx)
 float cLegoUniqueBlocks::GetBrickOffset(int idx)
 {
     if (idx >= m_numBlocks)
-        FatalError("invalid name ID in uniqueblocknames");
+        Fatal("invalid name ID in uniqueblocknames");
     return m_blocks[idx].offset;
 }
 
@@ -83,7 +84,7 @@ float cLegoUniqueBlocks::GetBrickOffset(int idx)
 int cLegoUniqueBlocks::GetWorldMask(int idx)
 {
     if (idx >= m_numBlocks)
-        FatalError("invalid name ID in uniqueblocknames");
+        Fatal("invalid name ID in uniqueblocknames");
     return m_blocks[idx].worldMask;
 }
 
@@ -91,7 +92,7 @@ int cLegoUniqueBlocks::GetWorldMask(int idx)
 char* cLegoUniqueBlocks::GetName(int idx, int& outType)
 {
     if (idx >= m_numBlocks)
-        FatalError("invalid name ID in uniqueblocknames");
+        Fatal("invalid name ID in uniqueblocknames");
     outType = m_blocks[idx].type;
     return m_blocks[idx].name.name;
 }

@@ -11,29 +11,12 @@
 #include <dinput.h>
 
 #include "ForceEffect.h"
+#include "DirectInput.h"        // CheckHR
+#include "DInputFormat.h"       // the DIEFFECT builders
 
-// Per-parameter DIEFFECT builders (return the parameter block). cdecl.
-extern "C" void *Build_004ec820(int numAxes, float a, float b);
-extern "C" void *Build_004eca50(int numAxes, float a);
-extern "C" void *Build_004ecbe0(int numAxes, float a);
-extern "C" void *Build_004ecd70(int numAxes, float a, float b);
-extern "C" void *Build_004ed030(int numAxes, float a, float b);
-extern "C" void *Build_004ed250(int numAxes, float a, float b, float c);
-extern "C" void *Build_00473140(int numAxes, float a, float b, float c);
-// FUN_004aed00 -- log a failed DirectInput HRESULT with the API-name string. cdecl.
-extern "C" void  LogError_004aed00(void *errCtx, HRESULT hr, const char *api);
 extern "C" HRESULT g_lastHR;   // 0x006e4634  (shared last-HRESULT scratch; C linkage, as DInput*.cpp)
 
 #define FE_SETP "IDirectInputEffect_SetParameters"
-
-// Per-kind data-format descriptor builders (external; called by the cForceEffect ctor).
-extern "C" void *BuildAxisFormat(unsigned type, int a, int b);         // FUN_004ec820
-extern "C" void *BuildButtonFormat(unsigned type, int a);              // FUN_004ecbe0
-extern "C" void *BuildPovFormat(unsigned type, int a);                 // FUN_004eca50
-extern "C" void *BuildScaledFormat(unsigned type, int a, int b);       // FUN_004ed030
-extern "C" void *BuildCurveFormat(unsigned type, int a, int b, int c); // FUN_00473140
-extern "C" void *BuildRelFormat(unsigned type, int a, int b);          // FUN_004ecd70
-extern "C" void *BuildDualFormat(unsigned type, int a, int b, int c);  // FUN_004ed250
 
 // cForceEffect::cForceEffect()  (OG 0x004ec670, 0x10 bytes) -- the default ctor: zero the first four
 // dwords and return `this`.
@@ -63,35 +46,35 @@ cForceEffect::cForceEffect(IDirectInputDevice8A *device, int kind, unsigned type
     m_device = device;
     if (m_device == 0)
         return;
-    void *desc;
+    DIEFFECT *desc;
     switch (kind) {
     case 0:
         desc = BuildAxisFormat(type, 0, 0);
-        g_lastHR = device->CreateEffect(GUID_ConstantForce, (LPCDIEFFECT)desc, &m_effect, 0);
+        g_lastHR = device->CreateEffect(GUID_ConstantForce, desc, &m_effect, 0);
         return;
     case 1:
         desc = BuildButtonFormat(type, 0);
-        g_lastHR = device->CreateEffect(GUID_Friction, (LPCDIEFFECT)desc, &m_effect, 0);
+        g_lastHR = device->CreateEffect(GUID_Friction, desc, &m_effect, 0);
         return;
     case 2:
         desc = BuildPovFormat(type, 0);
-        g_lastHR = device->CreateEffect(GUID_Spring, (LPCDIEFFECT)desc, &m_effect, 0);
+        g_lastHR = device->CreateEffect(GUID_Spring, desc, &m_effect, 0);
         return;
     case 3:
-        desc = BuildScaledFormat(type, 0x3f800000, 0);
-        g_lastHR = device->CreateEffect(GUID_Sine, (LPCDIEFFECT)desc, &m_effect, 0);
+        desc = BuildScaledFormat(type, 1.0f, 0);
+        g_lastHR = device->CreateEffect(GUID_Sine, desc, &m_effect, 0);
         return;
     case 4:
-        desc = BuildCurveFormat(type, 0x3f800000, 0, 0x3f000000);
-        g_lastHR = device->CreateEffect(GUID_Square, (LPCDIEFFECT)desc, &m_effect, 0);
+        desc = BuildCurveFormat(type, 1.0f, 0, 0.5f);
+        g_lastHR = device->CreateEffect(GUID_Square, desc, &m_effect, 0);
         return;
     case 5:
         desc = BuildRelFormat(type, 0, 0);
-        g_lastHR = device->CreateEffect(GUID_ConstantForce, (LPCDIEFFECT)desc, &m_effect, 0);
+        g_lastHR = device->CreateEffect(GUID_ConstantForce, desc, &m_effect, 0);
         return;
     case 6:
         desc = BuildDualFormat(type, 0, 0, 0);
-        g_lastHR = device->CreateEffect(GUID_Sine, (LPCDIEFFECT)desc, &m_effect, 0);
+        g_lastHR = device->CreateEffect(GUID_Sine, desc, &m_effect, 0);
         break;
     }
 }
@@ -104,10 +87,10 @@ cForceEffect::~cForceEffect()
 // FUN_004ed520 -- push a parameter update to the effect (no null-guard; flags 0x20000140).
 void cForceEffect::ApplyA(float a, float b)
 {
-    void *p = Build_004ec820(m_numAxes, a, b);
-    g_lastHR = m_effect->SetParameters((LPCDIEFFECT)p, 0x20000140);
+    DIEFFECT *p = BuildAxisFormat(m_numAxes, a, b);
+    g_lastHR = m_effect->SetParameters(p, 0x20000140);
     if (g_lastHR != 0) {
-        LogError_004aed00(m_device, g_lastHR, FE_SETP);
+        CheckHR(m_device, g_lastHR, FE_SETP);
         return;
     }
     m_dirty = 1;
@@ -117,10 +100,10 @@ void cForceEffect::ApplyA(float a, float b)
 void cForceEffect::ApplyB(float a)
 {
     if (m_effect != 0) {
-        void *p = Build_004eca50(m_numAxes, a);
-        g_lastHR = m_effect->SetParameters((LPCDIEFFECT)p, 0x20000100);
+        DIEFFECT *p = BuildPovFormat(m_numAxes, a);
+        g_lastHR = m_effect->SetParameters(p, 0x20000100);
         if (g_lastHR != 0) {
-            LogError_004aed00(m_device, g_lastHR, FE_SETP);
+            CheckHR(m_device, g_lastHR, FE_SETP);
             return;
         }
         m_dirty = 1;
@@ -131,10 +114,10 @@ void cForceEffect::ApplyB(float a)
 void cForceEffect::ApplyC(float a)
 {
     if (m_effect != 0) {
-        void *p = Build_004ecbe0(m_numAxes, a);
-        g_lastHR = m_effect->SetParameters((LPCDIEFFECT)p, 0x20000100);
+        DIEFFECT *p = BuildButtonFormat(m_numAxes, a);
+        g_lastHR = m_effect->SetParameters(p, 0x20000100);
         if (g_lastHR != 0) {
-            LogError_004aed00(m_device, g_lastHR, FE_SETP);
+            CheckHR(m_device, g_lastHR, FE_SETP);
             return;
         }
         m_dirty = 1;
@@ -145,10 +128,10 @@ void cForceEffect::ApplyC(float a)
 void cForceEffect::ApplyD(float a, float b)
 {
     if (m_effect != 0) {
-        void *p = Build_004ecd70(m_numAxes, a, b);
-        g_lastHR = m_effect->SetParameters((LPCDIEFFECT)p, 0x20000141);
+        DIEFFECT *p = BuildRelFormat(m_numAxes, a, b);
+        g_lastHR = m_effect->SetParameters(p, 0x20000141);
         if (g_lastHR != 0) {
-            LogError_004aed00(m_device, g_lastHR, FE_SETP);
+            CheckHR(m_device, g_lastHR, FE_SETP);
             return;
         }
         m_dirty = 1;
@@ -159,10 +142,10 @@ void cForceEffect::ApplyD(float a, float b)
 void cForceEffect::ApplyE(float a, float b)
 {
     if (m_effect != 0) {
-        void *p = Build_004ed030(m_numAxes, a, b);
-        g_lastHR = m_effect->SetParameters((LPCDIEFFECT)p, 0x20000100);
+        DIEFFECT *p = BuildScaledFormat(m_numAxes, a, b);
+        g_lastHR = m_effect->SetParameters(p, 0x20000100);
         if (g_lastHR != 0) {
-            LogError_004aed00(m_device, g_lastHR, FE_SETP);
+            CheckHR(m_device, g_lastHR, FE_SETP);
             return;
         }
         m_dirty = 1;
@@ -173,10 +156,10 @@ void cForceEffect::ApplyE(float a, float b)
 void cForceEffect::ApplyF(float a, float b, float c)
 {
     if (m_effect != 0) {
-        void *p = Build_004ed250(m_numAxes, a, b, c);
-        g_lastHR = m_effect->SetParameters((LPCDIEFFECT)p, 0x20000101);
+        DIEFFECT *p = BuildDualFormat(m_numAxes, a, b, c);
+        g_lastHR = m_effect->SetParameters(p, 0x20000101);
         if (g_lastHR != 0) {
-            LogError_004aed00(m_device, g_lastHR, FE_SETP);
+            CheckHR(m_device, g_lastHR, FE_SETP);
             return;
         }
         m_dirty = 1;
@@ -187,10 +170,10 @@ void cForceEffect::ApplyF(float a, float b, float c)
 void cForceEffect::ApplyG(float a, float b, float c)
 {
     if (m_effect != 0) {
-        void *p = Build_00473140(m_numAxes, a, b, c);
-        g_lastHR = m_effect->SetParameters((LPCDIEFFECT)p, 0x20000140);
+        DIEFFECT *p = BuildCurveFormat(m_numAxes, a, b, c);
+        g_lastHR = m_effect->SetParameters(p, 0x20000140);
         if (g_lastHR != 0) {
-            LogError_004aed00(m_device, g_lastHR, FE_SETP);
+            CheckHR(m_device, g_lastHR, FE_SETP);
             return;
         }
         m_dirty = 1;

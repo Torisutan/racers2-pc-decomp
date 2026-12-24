@@ -2,6 +2,7 @@
 // See include/GameControl.h for layout/anchors. Backend: TBD (sweep the batch).
 
 #include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
+#include "CmdLine.h"          // CmdLine_HasArg
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 #include "GameControl.h"
 #include "NetworkControl.h"   // cNetworkControl::m_netMode / LoadingComplete (LoadTrack)
@@ -79,9 +80,6 @@ extern "C" int sprintf(char *buf, const char *fmt, ...);
 // the "%s.wrl" save-path format live in the .rdata pool. A 128-byte sDirName path buffer holds the result.
 extern "C" char *strcpy(char *dst, const char *src);
 #pragma intrinsic(strcpy)
-extern "C" int  IsLevelNameOverridden(char *nameBuf);          // 0x004b4a60 (__cdecl)
-extern "C" void GetLevelNameOverride(char *nameBuf, char *dst, int n);  // 0x004b4a80 (__cdecl)
-struct sGCWorldPath { char d[0x80]; sGCWorldPath(); };   // 128-byte path buffer (sDirectoryName), ctor 0x004a2360
 
 // cGameManager::GetWorldName(int)  (OG 0x00408910, 0xdf bytes; PS2 0x2b8880) -- build the save-file world path.
 // t1174 SIZE CORRECTED, and all three candidate values were in circulation at once: the ledger row said
@@ -98,8 +96,8 @@ struct sGCWorldPath { char d[0x80]; sGCWorldPath(); };   // 128-byte path buffer
 char *cGameManager::GetWorldName(int world)
 {
     char local[0x40];
-    if (IsLevelNameOverridden(s_levelname) != 0) {
-        GetLevelNameOverride(s_levelname, local, 0x40);
+    if (CmdLine_HasArg(s_levelname) != 0) {
+        CmdLine_GetArgValue(s_levelname, local, 0x40);
     } else {
         switch (world) {
         case 1: strcpy(local, s_world1); break;
@@ -109,9 +107,9 @@ char *cGameManager::GetWorldName(int world)
         default: strcpy(local, s_world0);
         }
     }
-    static sGCWorldPath worldPath;               // 0x0055e060 (guard 0x0055e108)
-    sprintf(worldPath.d, s_worldFmt, local);
-    return worldPath.d;
+    static sDirectoryName worldPath;               // 0x0055e060 (guard 0x0055e108)
+    sprintf(worldPath.path, s_worldFmt, local);
+    return worldPath.path;
 }
 
 // cGameManager::SetDefaultPlayerNames()  (OG 0x0040a3d0, 0x67 bytes; PS2 0x2bb8d0) -- fill player slots 0 and 1
@@ -129,8 +127,8 @@ void cGameManager::SetDefaultPlayerNames()
 // DestroyWorld callees. EndAllTextBoxes clears the on-screen text-box manager @this+0x94; the two Delete()s
 // are static frees of the singleton trigger/cinematic managers; g_obj549e80 is a global sub-object whose vtable
 // slot 0 is pinged with 0; ReadController polls a zeroed 4-byte control buffer to flush pending input.
-void TriggerManager_Delete();                             // 0x0047e3b0 (cTriggerManager::Delete, static)
-void CinematicDirector_Delete();                          // 0x0045ba70 (cCinematicDirector::Delete, static)
+#include "ScriptTriggerManager.h"
+#include "CinematicDirector.h"
 #include "InputManager.h"   // g_inputManager @0x00549e80 (cInputManager: Reset/Initialise/GetDevice virtuals)
                             // this TU's former `cGlobalObj549` view
 #include "ControlInterface.h"   // cControlInterface (ReadController 0x004b8250, PS2-attested)   // 0x004b8250
@@ -149,8 +147,8 @@ void cGameManager::DestroyWorld()
         delete (cObject *)m_world;
         m_world = 0;
     }
-    TriggerManager_Delete();
-    CinematicDirector_Delete();
+    cTriggerManager::Delete();
+    cCinematicDirector::Delete();
     DestroyInGameManagers();
     DestroyCameras();
     DestroyEverPresentThings(0);
@@ -753,7 +751,6 @@ void cGameManager::PlayBootVideos()
     snd->Restore();
 }
 
-int CmdLine_HasArg(char *arg);   // 0x004b4a60 (src/platform/CmdLine.cpp; no header yet -- as Foyer.cpp / RaceControl.cpp)
 
 // cGameManager::PlayMusic(eMusicType,int)  (OG 0x0040a290, 0x106 bytes; PS2 0x002bb630) -- unless "/nomusic":
 // stream "<install>game data\music\<name>" where the name is the race world's (types 1 and 4), "bonus"
@@ -858,7 +855,7 @@ void cGameManager::DestroyCameras()
 }
 
 #include "LoadingScreens.h"       // cLoadingScreensManager: SetLoadingProgress / Update / End
-#include "ActorFactory.h"         // operator_new_4a4190
+#include "ActorFactory.h"
 #include "LegoRacer.h"            // cLegoRacer::CreateARacer (static)
 #include "ScriptTriggerManager.h" // cTriggerManager::Instance
 #include "MemorySystem.h"         // cMemorySystem::GetMemorySys / ReadAllMemory
@@ -1314,7 +1311,6 @@ void cGameManager::GetLR2DirectoryPath(sDirectoryName &dir, int makeDirs)
 #include "ScreenFades.h"     // cEffectScreenFades::ScreenFade
 #include "BonusGames.h"      // cBonusGameManager::Begin
 
-int CmdLine_GetArgInt(char *arg);   // 0x004b4b30 (src/platform/CmdLine.cpp; no header yet, as CmdLine_HasArg above)
 
 inline float cCredits::GetLineBottom(cTextString *&line)
 {
@@ -1552,7 +1548,6 @@ int cGameManager::UpdateObject(float dt)
 #include "AISystem.h"         // cKillSphereSupervisor
 #include "Application.h"      // cApplication::GetApp
 #include "Bodyparts.h"        // cBodypartManager
-#include "CmdLine.h"          // CmdLine_HasArg
 #include "ControlInterface.h" // g_controlInterface
 #include "DemoMode.h"         // cDemoManager
 #include "Font.h"             // cLegoFontManager

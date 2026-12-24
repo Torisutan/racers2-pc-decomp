@@ -3,6 +3,7 @@
 // Backend base.
 
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
+#include "CmdLine.h"
 #include "BonusGames.h"
 #include "BonusGamePickups.h"   // cBonusPickup : cGeneralMobile -- SetPosition (cMobilePhysics slot 8), momentum/velocity
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
@@ -392,10 +393,6 @@ int cBonusGameManager::StateEndPause(float dt)
 // arrays (the GameControl.cpp precedent) so this TU pushes the OG's own .rdata addresses rather than
 // emitting duplicate literals. Declared in BonusGamesCommon.h.
 
-// The same two __cdecl command-line helpers src/gamecontrol/GameControl.cpp already names; re-declared
-// here because they are free functions with no shared header.
-extern "C" int  IsLevelNameOverridden(char *opt);                     // 0x004b4a60
-extern "C" void GetLevelNameOverride(char *opt, char *dst, int n);    // 0x004b4a80
 
 // cBonusGameManager::Begin(int)  (OG 0x00496f00, 0x182 bytes; PS2 Begin__17cBonusGameManagerFi @0x314110)
 // -- vtable slot 21. Start a bonus-game run: fade in, pause the music channel, clear the per-run counters,
@@ -430,8 +427,8 @@ void cBonusGameManager::Begin(int arg)
     }
 
     char buf[0x20];
-    if (IsLevelNameOverridden(s_scriptOpt)) {
-        GetLevelNameOverride(s_scriptOpt, buf, 0x1f);
+    if (CmdLine_HasArg(s_scriptOpt)) {
+        CmdLine_GetArgValue(s_scriptOpt, buf, 0x1f);
         eventList = cEventList::GetEventList(buf);
     }
 

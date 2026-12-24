@@ -302,11 +302,6 @@ void cGeyserObject::Shutdown()
     gParticleManager.UnregisterRenderer((cEffectRenderer *)this);
 }
 
-extern "C" void free_004a41b0(void *p);
-extern "C" void *malloc_004a4190(unsigned int n);
-// FUN_00477550 -- cGeyserObject placement ctor (__thiscall: raw mem in ecx, returns the cGeyserObject*).
-struct cGeyserStorage { cGeyserObject *Construct(); };
-
 
 // FUN_00477fd0 -- construct the 8 geyser objects (0x298 bytes each).
 cEffectGeyser::cEffectGeyser()
@@ -314,8 +309,7 @@ cEffectGeyser::cEffectGeyser()
     cGeyserObject **p = m_geysers;
     int i = 8;
     do {
-        void *mem = malloc_004a4190(0x298);
-        *p = mem ? ((cGeyserStorage *)mem)->Construct() : 0;
+        *p = new cGeyserObject;
         p++;
         i--;
     } while (i != 0);
@@ -327,7 +321,7 @@ cEffectGeyser::~cEffectGeyser()
     cGeyserObject **p = &m_geysers[7];
     int i = 8;
     do {
-        free_004a41b0(*p);
+        delete *p;
         p--;
         i--;
     } while (i != 0);

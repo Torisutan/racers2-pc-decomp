@@ -16,7 +16,7 @@ void *operator new(unsigned int size);   // 0x004a4190
 cSkyBox::cSkyBox(sInitSkyBox *init)
     : cObject(2, init, 0), m_texture(-1)
 {
-    if (((cSkyEditorQuery *)&m_State.m_flags)->GetEditorSleepAll() == 0)
+    if (m_State.GetEditorSleepAll() == 0)
         gpRenderer->SetSkyBoxClearsZBuffer(1);
     CreateRenderObject(init->modelFile, &Vector(0.0f, 0.0f, 0.0f), &Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 1);
 }
@@ -24,7 +24,7 @@ cSkyBox::cSkyBox(sInitSkyBox *init)
 // 0x004e8f80, PAL 0x003027f0. Slot 41 controls whether the sky clears depth.
 cSkyBox::~cSkyBox()
 {
-    if (((cSkyEditorQuery *)&m_State.m_flags)->GetEditorSleepAll() == 0)
+    if (m_State.GetEditorSleepAll() == 0)
         gpRenderer->SetSkyBoxClearsZBuffer(0);
     DeleteRenderObject();
 }

@@ -210,14 +210,6 @@ void cFireWork::GetParticles(const Vector &pos)
     }
 }
 
-extern "C" void free_004a41b0(void *p);
-extern "C" void *malloc_004a4190(unsigned int n);
-// FUN_00474330 -- cFireWork placement ctor (__thiscall: raw mem in ecx, returns the cFireWork*).
-// Kept as a view because cFireWorkManager::cFireWorkManager (byte-DONE) calls it through this cast; the
-// call target is a MASKED RELOC, so re-spelling that call site as a placement-new would be byte-neutral
-// churn on a matched function. The real ctor is now written out below.
-struct cFireWorkStorage { cFireWork *Construct(); };
-
 // cFireWork::cFireWork()  (OG 0x00474330, 0x13 bytes; PS2 `__ct__9cFireWorkFv`, FireWorks.cpp).
 //   mov eax,ecx / mov dword [eax+0x450],0 / mov dword [eax],0x00532ee4 / ret     (2+10+6+1 == 0x13)
 // NAME IS ORACLE-ATTESTED, and the ADDRESS is pinned by two independent facts rather than by position
@@ -238,8 +230,7 @@ cFireWorkManager::cFireWorkManager()
     cFireWork **p = m_fireworks;
     int i = 4;
     do {
-        void *mem = malloc_004a4190(0x470);
-        *p = mem ? ((cFireWorkStorage *)mem)->Construct() : 0;
+        *p = new cFireWork;
         p++;
         i--;
     } while (i != 0);
@@ -251,7 +242,7 @@ cFireWorkManager::~cFireWorkManager()
     cFireWork **p = &m_fireworks[3];
     int i = 4;
     do {
-        free_004a41b0(*p);
+        delete *p;
         p--;
         i--;
     } while (i != 0);

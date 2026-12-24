@@ -43,6 +43,11 @@ cLocalisationStringsManager::cLocalisationStringsManager()
     } while (c != '\0');
 }
 
+// Empty (LR2.MAP); the linker folded it into 0x00479030.
+cLocalisationStringsManager::~cLocalisationStringsManager()
+{
+}
+
 // GetString(int index, unsigned short*& out)  (OG FUN_004b78c0, 0x004b78c0, 0x4f bytes; PS2 0x2e83f0)
 // Resolve a string id to its wide (unsigned short) string. In range: index into the loaded offset
 // table (each entry `stride` bytes; the offset dword sits at the end of entry `index+1`), scale by 2

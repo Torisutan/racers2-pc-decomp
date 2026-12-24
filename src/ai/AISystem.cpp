@@ -461,7 +461,6 @@ void cKillSphere::ShutDownObject()
 // the name. Cast-only, so no spine change: the same entry point is already modelled TU-locally in
 // src/object/ObjectControl.cpp (cObjectControl::GetEditorSleepAll, "return bit4 of the flags") and as
 // cSkyEditorQuery in include/Skybox.h. Three TU-local views of one address is the established practice here.
-struct cKS_EditorQuery { unsigned int GetEditorSleepAll(); };   // 0x004a3140 (thiscall on this+8)
 
 // cKillSphere::UpdateObject(float)  (OG 0x004b50f0, 0x5b bytes; PS2 0x002c2990, vtable slot 6) -- EDITOR-ONLY
 // visualisation: when running in the editor and the editor has not slept all objects, draw this kill volume
@@ -485,7 +484,7 @@ struct cKS_EditorQuery { unsigned int GetEditorSleepAll(); };   // 0x004a3140 (t
 int cKillSphere::UpdateObject(float dt)
 {
     if (cApplication::GetApp()->IsEditor() &&
-        ((cKS_EditorQuery *)&((cObject *)this)->m_State.m_flags)->GetEditorSleepAll() == 0) {
+        m_State.GetEditorSleepAll() == 0) {
         vizSetOutline(0);
         cRGBA c;
         c.r = 0x80;
@@ -518,7 +517,7 @@ int cKillSphere::UpdateObject(float dt)
 int cKillBox::UpdateObject(float dt)
 {
     if (cApplication::GetApp()->IsEditor() &&
-        ((cKS_EditorQuery *)&((cObject *)this)->m_State.m_flags)->GetEditorSleepAll() == 0) {
+        m_State.GetEditorSleepAll() == 0) {
         vizSetOutline(0);
         cRGBA c;
         c.r = 0x80;

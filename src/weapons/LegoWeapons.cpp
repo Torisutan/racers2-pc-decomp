@@ -167,3 +167,8 @@ int cLegoWeapon::UpdateObject(float dt)
     }
     return 0;
 }
+
+// Empty (LR2.MAP); the linker folded it into 0x00479030.
+void cLegoWeapon::UseWeapon()
+{
+}

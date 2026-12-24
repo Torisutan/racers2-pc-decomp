@@ -19,7 +19,6 @@
 // object at +0x48 -> +0xc0, and returns 1 when the object should be drawn. 491 bytes of FP -- CALLED here,
 // never reconstructed. It is a cObject method: it sits immediately after cObject::DeleteRenderObject
 // 0x004aa530 in the same cluster. Cast-only TU view rather than a cObject spine change.
-struct cBPVisGate { int ShouldRender(); };            // 0x004aa540 [INFERRED]
 
 // cBonusPickup::Render()  (OG 0x00496140, 0x1a bytes) -- draw the pickup, but only when the shared cObject
 // visibility/LOD gate says it is on screen; the actual draw is delegated to the weapons manager.
@@ -32,7 +31,7 @@ struct cBPVisGate { int ShouldRender(); };            // 0x004aa540 [INFERRED]
 // plain positive `if`.
 void cBonusPickup::Render()
 {
-    if (((cBPVisGate *)this)->ShouldRender())
+    if (IsVisible())
         gTheGameManager.m_weaponsMgr->RenderBonusPickup(this);
 }
 

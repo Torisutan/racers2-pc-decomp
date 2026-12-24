@@ -36,6 +36,14 @@ cMessageBox::cMessageBox()
         m_str[i] = 0;
 }
 
+// Empty (LR2.MAP); the linker folded them into 0x00479030.
+cMessageBox::~cMessageBox()
+{
+}
+void cMessageBox::Initialise()
+{
+}
+
 // cMessageBox::ShutDown()  (OG 0x00423a00, 0x24) -- release the two owned text strings, back to front.
 //
 // MOVED HERE 2026-09-02 (tick 197) FROM src/network/NetworkControl.cpp, WHERE IT WAS ROWED UNDER AN

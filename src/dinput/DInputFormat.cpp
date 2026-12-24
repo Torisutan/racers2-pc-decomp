@@ -302,3 +302,9 @@ DIEFFECT *BuildRelFormat(int axes, float x, float y)
     }
     return effect;
 }
+
+// Never written: retail returns 0 (folded into 0x00473140). [inferred]
+DIEFFECT *BuildCurveFormat(int axes, float frequency, float magnitude, float seconds)
+{
+    return 0;
+}

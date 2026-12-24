@@ -334,6 +334,11 @@ void cMenuBoxManager::Update(float dt)
         m_boxes[i]->Update(dt);
 }
 
+// Empty (LR2.MAP); the linker folded it into 0x00479030.
+cMenuBoxManager::~cMenuBoxManager()
+{
+}
+
 // cMenuBox::cMenuBox()  (OG 0x00417d10, 0x2b bytes) -- seed the mode word at +0x00 to 6, then clear the
 // four parallel 9-slot arrays at +0x04, +0x28, +0x98 and +0xbc.
 //

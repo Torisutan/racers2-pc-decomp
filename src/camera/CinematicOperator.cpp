@@ -58,6 +58,11 @@ cCinematicOperator::cCinematicOperator()
 {
 }
 
+// Empty (LR2.MAP); the linker folded it into 0x00479030.
+cCinematicOperator::~cCinematicOperator()
+{
+}
+
 // The shot-scale tables (PS2 start_scale 0x0038A5E0 / end_scale 0x0038A640, eight Vectors each; values
 // read off the load-time initializers 0x0045c710 / 0x0045c820, which store them in this order).
 static const Vector start_scale[8] = {   // 0x0056f9c0

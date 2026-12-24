@@ -195,8 +195,8 @@ void *cRegisterScriptTrigger::MakeGameObj(int version, void *initData)
 void cScriptTrigger::ShutDownObject()
 {
     cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
-    cEventList_Destroy(&m_fallbackName);
-    cEventList_Destroy(&m_onEnterName);
+    cEventList::Destroy(m_fallbackName);
+    cEventList::Destroy(m_onEnterName);
 }
 
 #include "Renderer.h"   // cRenderer spine + gpRenderer (0x00549dfc) + GetZOrder(const Vector*) 0x004bdf00

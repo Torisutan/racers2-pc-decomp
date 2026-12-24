@@ -17,7 +17,6 @@ extern sInitLegoMiniFig g_alienQueenInit;    // 0x00572ac8  [inferred, after Ini
 struct cSkeleton;   // impl-0047c090: NewActor returns the actor model (stored into cScriptActor+0x00,
                     // the same slot SetSkeleton writes). [inferred] return type -- TODO.
 extern sInitSkeleton g_bergInit;   // 0x00572850 (the Berg actor's spawn descriptor)
-extern "C" void *operator_new_4a4190(unsigned int n);   // 0x004a4190
 
 struct cActorFactory {
     // The six {actor, refcount} pairs, in NewActor/DeleteActor id order (PS2 New*__13cActorFactoryFv: each

@@ -96,13 +96,7 @@ void cActorFactory::DeleteActor(int actorId)
 cSkeleton *cActorFactory::NewBossMech()
 {
     if (m_bossMech == 0) {
-        void *mem = operator_new_4a4190(0x2a4);
-        cSkeleton *a;
-        if (mem != 0)
-            a = new (mem) cSkeleton(g_bossMechInit);
-        else
-            a = 0;
-        m_bossMech = a;
+        m_bossMech = new cSkeleton(g_bossMechInit);
         m_bossMech->m_State.m_flags |= 0x400000;
         m_bossMech->InitialiseObject();   // InitialiseObject
         unsigned int *pf = &m_bossMech->m_State.m_flags;

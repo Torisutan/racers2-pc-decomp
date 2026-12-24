@@ -37,6 +37,17 @@ cLoadingScreensManager::cLoadingScreensManager()
         m_overlays[i] = 0;
 }
 
+// Empty (LR2.MAP); the linker folded them into 0x00479030.
+cLoadingScreensManager::~cLoadingScreensManager()
+{
+}
+void cLoadingScreensManager::Initialise()
+{
+}
+void cLoadingScreensManager::ShutDown()
+{
+}
+
 // cLoadingScreensManager::End()  (OG 0x004339a0, 0x40 bytes; PS2 0x0036dd40) — reset the state @+0, free
 // each live cOverlay in the 18-entry array (walked DOWN from @+0x94, guarded !=0, then cleared), and release
 // this loading screen's textures via the cOverlayTextureManager singleton. Body-confirmed vs PS2 0x36dd40.

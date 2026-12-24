@@ -72,6 +72,11 @@ void cScrollingMenu::Show(int page, int flags)
     }
 }
 
+// Empty (LR2.MAP); the linker folded it into 0x00479030.
+cStaticOverlayManager::~cStaticOverlayManager()
+{
+}
+
 // cScrollingMenu::Hide()  (OG 0x00460f10, 0xbe bytes; PS2 0x2735B0) — hide the whole scrolling menu: hide the
 // static-overlay bank, both caption text-strings, the 0x20 tier-icon overlays (@+0x1d0c), mark every live item in
 // m_poolA (@+0x1d90) hidden (flag bit 3 @item+8), destroy the 8 icon car-displays (@m_poolB +0x1e60), hide the 2
@@ -646,6 +651,11 @@ cScrollingTextString::cScrollingTextString()
 {
     m_textString = 0;
     m_scale = 1.0f;
+}
+
+// Empty (LR2.MAP); the linker folded it into 0x00479030.
+cScrollingTextString::~cScrollingTextString()
+{
 }
 
 // cScrollingTextString::Initialise()  (OG 0x00463880, 0x7d bytes; bare `ret` at 0x004638fc, three `90`,

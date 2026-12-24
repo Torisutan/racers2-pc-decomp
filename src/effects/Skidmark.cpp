@@ -1,6 +1,7 @@
 // Skidmark.cpp — cEffectSkidmarks. PS2 twin Skidmark.cpp / cEffectSkidmarks. Backend base.
 
 #include "Skidmark.h"
+#include "DebugHandling.h"   // Fatal
 #include "Textures.h"   // cMaterial (props.m_blendMode @+0x48) -- RenderDirectly's cork-furrow pass
 #include "MathsConstants.h"
 #include "VertexBuffer.h"   // cVertexBuffer -- SetQuad / Reset write the trail vertices through it
@@ -105,7 +106,7 @@ float cEffectSkidmarks::GetTextureAspectRatio() const
 void cEffectSkidmarks::Shutdown()
 {
     if (!IsInitialised())
-        FatalError(g_skidmarkShutMsg);
+        Fatal(g_skidmarkShutMsg);
     delete m_renderGroup;
     m_renderGroup = 0;
     switch (type) {
@@ -345,7 +346,7 @@ cEffectSkidmarks::cEffectSkidmarks(int trailType, int maxQuads, int growth)
     m_tracks = 0;
     m_renderGroup = 0;
     if (!IsPower2(maxQuads))
-        FatalError("MaxQuads in Skidmark should be power of 2.");
+        Fatal("MaxQuads in Skidmark should be power of 2.");
 }
 
 // cWheelTrack::cWheelTrack()  (OG 0x00479e80, 0xa6 bytes; PS2 0x002fa650) -- zero every field, in member
@@ -391,7 +392,7 @@ static inline unsigned short *GetIndices(cPrimitiveBuffer *buffer) { return buff
 void cEffectSkidmarks::Initialise()
 {
     if (IsInitialised())
-        FatalError("Skidmark Effects already initialised.");
+        Fatal("Skidmark Effects already initialised.");
     m_tracks = new cWheelTrack[quadCapacity];
     writeIndex = 0;
     quadCount = 0;

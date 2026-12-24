@@ -1,6 +1,8 @@
 // Lego Cheats.cpp — cLegoCheatDetector. PS2 twin Lego Cheats.cpp / cLegoCheatDetector. Backend base.
 
 #include "LegoCheats.h"
+#include "CmdLine.h"
+#include "Timing.h"
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
 
@@ -39,11 +41,6 @@ void cLegoCheatDetector::StoreButtonPress(int button, int player)
 // The clock singleton returned by 0x004b2960; only vtable slot 3 (+0xc) is reached, and it fills two raw
 // time words. Same placeholder view src/random/Random.cpp already declares for its own consumer.
 // [ADDRESS-NAMED -- the slot has no oracle name.]
-struct cCheatClockView {
-    virtual void c0(); virtual void c1(); virtual void c2();
-    virtual void GetRawTime(int *sec, int *usec);   // slot 3 (+0xc)
-};
-extern cCheatClockView *GetClock_4b2960();          // 0x004b2960
 
 // cLegoCheatDetector::GetCurrentTimeInSeconds()  (OG 0x00434150, 0x4a bytes, ends 0x0043419a then SIX `90`;
 // PS2 GetCurrentTimeInSeconds__18cLegoCheatDetector) -- read the raw clock and fold it to seconds as a float.
@@ -61,9 +58,9 @@ extern cCheatClockView *GetClock_4b2960();          // 0x004b2960
 // written as a LITERAL.
 float cLegoCheatDetector::GetCurrentTimeInSeconds()
 {
-    int sec, usec;
-    GetClock_4b2960()->GetRawTime(&sec, &usec);
-    return (float)(sec * 1000000 + usec) / 1000000.0f;
+    unsigned int sec, usec;
+    gpTimer()->GetTimeInMicroSeconds(&sec, &usec);
+    return (int)(sec * 1000000 + usec) / 1000000.0f;
 }
 
 // cLegoCheatDetector::Clear()  (OG 0x00417630, 0x10 bytes; PS2 0x00372280) — reset the two pending-code slots
@@ -88,7 +85,6 @@ void cLegoCheatDetector::Clear()
 // src/platform/CmdLine.cpp already describes it generically, and THIS caller passes a cheat switch, not a
 // level name. Two unrelated callers passing different strings is the evidence that the general reading is
 // right; renaming it is a follow-up (it would retitle an extern in an already-gated TU).
-extern "C" int IsLevelNameOverridden(char *arg);   // 0x004b4a60
 
 // cLegoCheatDetector::CheckForCheatsActivated()  (OG 0x00417790, 0x10e; PS2 0x00372500) -- match each cheat
 // code against the newest presses. A code is walked LAST record first, newest press first (the ring walks
@@ -198,7 +194,7 @@ void cLegoCheatDetector::ActivateCheat(int cheat)
         case 11:
         case 12:
         case 13:
-            if (cheat != 11 || IsLevelNameOverridden("fol")) {   // 0x0053ecc8
+            if (cheat != 11 || CmdLine_HasArg("fol")) {   // 0x0053ecc8
                 if (activeCheats & (1 << cheat))
                     activeCheats &= ~(1 << cheat);
                 else

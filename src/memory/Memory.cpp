@@ -3,11 +3,9 @@
 // Reconstructed leaf-up; see include/memory.h for layout/anchors.
 
 #include "MemorySystem.h"
+#include "DebugHandling.h"
 #include "MathsConstants.h"
 
-// Engine error/log sink (OG FUN_004ab2a0, __cdecl). Declaration only — the call target
-// and its string arg are masked in byte-matching.
-extern void EngineError(const char *msg);
 // The malloc-failure format is ONE pooled entry shared by BOTH callers (the OG pushes 0x00549af8 at
 // 0x004a40b2 and again at 0x004a4132). Homed in src/data/StringConstants.cpp. Our text had a SPACE
 // where the image has a COLON -- "Out of memory mallocing %d bytes" occurs 0 times in the whole
@@ -16,7 +14,6 @@ extern void EngineError(const char *msg);
 // CRT free (OG FUN_0051aca8, __cdecl) — used when the engine heap is shut down.
 extern "C" void free(void *p);
 extern "C" void *malloc(unsigned size);                   // 0x0051ab6e (CRT)
-extern void  EngineErrorf(const char *fmt, unsigned n);   // OG FUN_004ab3b0 (__cdecl, format+arg)
 #include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
 #include "StringConstants.h"
 
@@ -204,7 +201,7 @@ void cMemorySystem::InternalBlockInit(unsigned char *blk, unsigned char * /*end*
 void cMemorySystem::EnterFunction()
 {
     if (inFunction == 1)
-        EngineError("Thread overlap, make this wait till its ok");
+        Fatal("Thread overlap, make this wait till its ok");
     inFunction = 1;
 }
 
@@ -213,7 +210,7 @@ void cMemorySystem::EnterFunction()
 void cMemorySystem::ExitFunction()
 {
     if (inFunction == 0)
-        EngineError("Exiting function without entering???");
+        Fatal("Exiting function without entering???");
     inFunction = 0;
 }
 
@@ -328,9 +325,9 @@ void *cMemorySystem::GetMemory(unsigned size, char *name)
     unsigned aligned = (size + 15) & ~15u;
     void *p = InternalMalloc(aligned, 0);
     if (cApplication::GetApp()->IsEditor() && p == 0)
-        EngineError("Out of memory");
+        Fatal("Out of memory");
     if (p == 0)
-        EngineErrorf(g_oomMallocFmt549af8, aligned);
+        MyPrintf(g_oomMallocFmt549af8, aligned);
     ExitFunction();
     return p;
 }
@@ -426,9 +423,9 @@ void *cMemorySystem::GetMemoryHigh(unsigned size, char *name)
     unsigned aligned = (size + 15) & ~15u;
     void *p = InternalMalloc(aligned, 1);
     if (cApplication::GetApp()->IsEditor() && p == 0)
-        EngineError("Out of memory");
+        Fatal("Out of memory");
     if (p == 0)
-        EngineErrorf(g_oomMallocFmt549af8, aligned);
+        MyPrintf(g_oomMallocFmt549af8, aligned);
     ExitFunction();
     return p;
 }

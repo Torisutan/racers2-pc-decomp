@@ -168,3 +168,8 @@ void cMouseControl::SetCursorPosition(const sPoint &position)
     pos.y -= CursorActivePointOffset.y;
     m_cursor->SetPosition(pos);
 }
+
+// Empty (LR2.MAP); the linker folded it into 0x00479030.
+void cMouseControl::ShutDown()
+{
+}
