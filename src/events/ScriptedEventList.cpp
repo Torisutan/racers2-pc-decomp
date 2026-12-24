@@ -512,7 +512,8 @@ void cEventList::FlushPositionEvents()
 //                 which is applied BOTH to the caller's delta (by reference) and to the list's own speed.
 void cEventList::ProcessFastForward(float &dt)
 {
-    int held = gTheGameManager.m_secondaryMgr->m_controls->ReadButtons() & 1;
+    cSecondaryControls *controls = gTheGameManager.GetSecondaryManager()->m_controls;   // [inferred, known only from the bytes (owner OK 24.12.2026)]
+    int held = controls->ReadButtons() & 1;
 
     switch (m_ffState) {
     case 0:
@@ -526,9 +527,7 @@ void cEventList::ProcessFastForward(float &dt)
         if (held == 0) {
             m_ffState = 0;
         } else {
-            float t = m_ffTimer;
-            t += dt;
-            m_ffTimer = t;
+            m_ffTimer += dt;
             if (m_ffTimer > g_pt25_5332dc) {
                 m_ffState = 2;
                 m_ffTimer = 0.0f;
@@ -543,9 +542,7 @@ void cEventList::ProcessFastForward(float &dt)
             cTriggerManager::Instance()->SetFFEffectEnabled(0);
             SetSpeed(1.0f);
         } else {
-            float t = m_ffTimer;
-            t += dt;
-            m_ffTimer = t;
+            m_ffTimer += dt;
             float scale;
             if (m_ffTimer < g_1pt25_5332e0) {
                 float u = m_ffTimer / g_1pt25_5332e0;
@@ -610,7 +607,8 @@ void cEventList::Activate(cLegoRacer *racer, int a)
         skel->m_State.flag1 = 1;
 
     cCinematicDirector *dir = cCinematicDirector::Instance();
-    m_viewportState = dir->GetViewportState(RaceData()->m_players[m_racer->m_playerSlot].m_viewport);
+    int viewport = RaceData()->m_players[m_racer->m_playerSlot].m_viewport;   // [inferred, known only from the bytes (owner OK 24.12.2026)]
+    m_viewportState = dir->GetViewportState(viewport);
 
     if (m_cutScene != 0) {
         gTheGameManager.m_hudMgr->SetHUDArrowEnabled(racer, 0);
