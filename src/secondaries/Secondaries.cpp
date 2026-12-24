@@ -1323,7 +1323,9 @@ void cSecondaryManager::ChooseCars()
 // world 4, and in adventure races the world's boss (0x1f / 0x35 on track 5) or the track's rival (8..11) --
 // and gets that NPC's minifig and car; an NPC with no car (-2) takes one of the world's cars in turn. Then,
 // on world 3 with cheat bit 9 on, every human racer is dressed as NPC 5 in car 0x1a and 1 is returned
-// (0 otherwise). Both static tables are LR2.MAP function statics (GenericRacerNPCs$3393 / XalaxRacerNPCs$3394).
+// (0 otherwise). The cheat / npc / car numbers starting at -1 are the PS2 body; `car` is a reference because retail
+// walks the slot and the tables off one pointer [inferred]. Both static tables are LR2.MAP function statics
+// (GenericRacerNPCs$3393 / XalaxRacerNPCs$3394).
 int cSecondaryManager::ChooseAIPlayers(sCharacterInfo *characters, int *cars)
 {
     static int GenericRacerNPCs[8] = { 0, 5, 2, 1, 3, 7, 6, 4 };
@@ -1332,26 +1334,24 @@ int cSecondaryManager::ChooseAIPlayers(sCharacterInfo *characters, int *cars)
     int firstCar = FirstCarsPerWorld[gpRaceData->m_world];
     int numCars = NumCarsPerWorld[gpRaceData->m_world];
     int i;
-    int *generic = GenericRacerNPCs;
-    int *xalax = XalaxRacerNPCs;
-    int *car = cars;
 
-    for (i = 0; i < gpRaceData->m_numRacers; i++, generic++, xalax++, car++) {
+    for (i = 0; i < gpRaceData->m_numRacers; i++) {
         if (gpRaceData->m_players[i].m_control != 2)
             continue;
+        int &car = cars[i];
         int npc;
         switch (gpRaceData->m_world) {
         case 2:
             if (gpRaceData->m_gameMode == 6 && gpRaceData->m_track == 5)
                 npc = 0x1f;
             else
-                npc = *generic;
+                npc = GenericRacerNPCs[i];
             break;
         case 4:
             if (gpRaceData->m_gameMode == 6 && gpRaceData->m_track == 5)
                 npc = 0x35;
             else
-                npc = *xalax;
+                npc = XalaxRacerNPCs[i];
             break;
         default:
             if (gpRaceData->m_gameMode == 6) {
@@ -1362,27 +1362,36 @@ int cSecondaryManager::ChooseAIPlayers(sCharacterInfo *characters, int *cars)
                 default: npc = 8;  break;
                 }
             } else {
-                npc = *generic;
+                npc = GenericRacerNPCs[i];
             }
             break;
         case 1:
         case 3:
-            npc = *generic;
+            npc = GenericRacerNPCs[i];
             break;
         }
         bodyparts->GetCharacterInfo(NPCInfo[npc].name, characters[i]);
-        *car = NPCInfo[npc].field_10;
-        if (*car == -2)
-            *car = firstCar + i % numCars;
+        car = NPCInfo[npc].field_10;
+        if (car == -2)
+            car = firstCar + i % numCars;
     }
 
-    if (gpRaceData->m_world == 3 && m_cheatDetector->IsCheatActive(9)) {
+    int cheat = -1;
+    if (gpRaceData->m_world == 3 && m_cheatDetector->IsCheatActive(9))
+        cheat = 9;
+    int cheatNpc = -1;
+    int cheatCar = -1;
+    if (cheat == 9) {
+        cheatNpc = 5;
+        cheatCar = 0x1a;
+    }
+    if (cheatNpc != -1 && cheatCar != -1) {
         sCharacterInfo info;
-        bodyparts->GetCharacterInfo(NPCInfo[5].name, info);
+        bodyparts->GetCharacterInfo(NPCInfo[cheatNpc].name, info);
         for (i = 0; i < gpRaceData->m_numRacers; i++) {
             if (gpRaceData->m_players[i].m_control == 1) {
                 characters[i] = info;
-                cars[i] = 0x1a;
+                cars[i] = cheatCar;
             }
         }
         return 1;
