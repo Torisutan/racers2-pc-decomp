@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **89.3 %** of game code bytes `###########################...`  
+Byte-identical: **89.4 %** of game code bytes `###########################...`  
 Byte-identical: **98.1 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,339 (98.1 %) | 898,986 (89.3 %) |
+| Byte-identical with the original | 6,340 (98.1 %) | 900,348 (89.4 %) |
 | Reimplemented, accepted near-match | 38 | 44,405 |
-| Written, not yet byte-identical | 31 | 44,759 |
+| Written, not yet byte-identical | 30 | 43,397 |
 | Not yet written | 54 | 18,552 |
 | **Game code total** | **6,462** | **1,006,702** |
 
@@ -264,7 +264,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/screenfades/ScreenFades.cpp` | 7/7 | 100.0 % |
 | `src/screenprint/ScreenPrint.cpp` | 10/10 | 100.0 % |
 | `src/sea/Sea.cpp` | 15/15 | 100.0 % |
-| `src/secondaries/Secondaries.cpp` | 78/79 | 91.5 % |
+| `src/secondaries/Secondaries.cpp` | 79/79 | 100.0 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 11/11 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 8/8 | 100.0 % |
 | `src/selectcar/SelectCar.cpp` | 42/42 | 100.0 % |

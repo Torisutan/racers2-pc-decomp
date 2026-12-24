@@ -196,9 +196,78 @@ def masked_equal(ours: bytes, og: bytes, reloc_offs) -> bool:
     return a == b
 
 
+def switch_tables_equal(coff: dict, secnum: int, st: int, en: int, pc: int, size: int) -> bool:
+    """True if all that the obj function [st, en) holds behind its first `size` bytes is the switch data of those
+    bytes, and retail holds the same behind pc + size (the row's size may cover the code only).
+
+    A table starts only where the code's own dispatch (`jmp [r*4+T]`, `mov r8/movzx r32, byte ptr [r+T]`) points
+    with a DIR32 field, and retail's field must point to the same place. Before the first table only the compiler's
+    alignment filler may stand, behind the last only padding up to the next 16 bytes. Every jump table dword must be
+    a DIR32 field into the code whose target, relative to the function, is retail's; every index byte must be
+    retail's and select an existing entry. (jumptable.py applies the same rule to disassembled lines.)"""
+    from verify_tu import TABLE_FILLER
+    sec, body = coff["sections"][secnum - 1], sec_bytes(coff, secnum)[st:en]
+    og = M.retail_read(pc, len(body) + 16)
+    if og is None or len(og) != len(body) + 16:
+        return False
+    target = {}
+    for r, si, t in sec["relocs"]:
+        if st <= r <= en - 4 and t == DIR32 and coff["symbols"][si]["secnum"] == secnum:
+            target[r - st] = coff["symbols"][si]["value"] + struct.unpack_from("<I", body, r - st)[0] - st
+
+    def same(off):
+        return target[off] == struct.unpack_from("<I", og, off)[0] - pc
+
+    tables = {}
+    for off, to in target.items():
+        if off + 4 > size or to < size:
+            continue
+        op = body[max(off - 3, 0):off]
+        if op[:2] == b"\xff\x24" and op[2] & 0xC7 == 0x85:
+            kind = "dd"
+        elif (op[-2:-1] == b"\x8a" or op[:2] == b"\x0f\xb6") and op[-1] & 0xC0 == 0x80 and op[-1] & 7 != 4:
+            kind = "db"
+        else:
+            return False                          # something else reads behind the code: not understood
+        if not same(off) or tables.setdefault(to, kind) != kind:
+            return False
+    if not tables:
+        return False
+    starts = sorted(tables)
+    filler = body[size:starts[0]]
+    if starts[0] >= len(body) or filler != og[size:starts[0]] or (filler and filler not in TABLE_FILLER):
+        return False
+    entries, index = 0, b""
+    for k, start in enumerate(starts):
+        end = off = starts[k + 1] if k + 1 < len(starts) else len(body)
+        if tables[start] == "dd":
+            off = start
+            while off < end and off in target:
+                if not (0 <= target[off] < size and same(off)):
+                    return False
+                off += 4
+            if off == start or (pc + start) % 4:
+                return False
+            entries += (off - start) // 4
+        else:
+            while off > start and body[off - 1] in (0x90, 0xCC):
+                off -= 1
+            if off == start or body[start:off] != og[start:off]:
+                return False
+            index += body[start:off]
+        if off != end and k + 1 < len(starts):
+            return False
+    if any(b >= entries for b in index):
+        return False
+    pad = body[off:] + og[off:off + -(pc + off) % 16]
+    after = struct.unpack_from("<I", og, off)[0] - pc
+    return all(b in (0x90, 0xCC) for b in pad) and not 0 <= after < size      # retail's table ends here as well
+
+
 def resolve(coff: dict, pc: int, size: int):
     """Obj functions whose bytes == OG[pc, pc+size) with relocation dwords masked (trailing 0x90/0xCC
-    of the OG span tolerated). Returns [(secnum, start, end, name)]."""
+    of the OG span tolerated; behind it in the obj only padding or the function's own switch tables, see
+    switch_tables_equal). Returns [(secnum, start, end, name)]."""
     og = M.retail_read(pc, size)
     if og is None:
         return []
@@ -206,7 +275,8 @@ def resolve(coff: dict, pc: int, size: int):
     for secnum, st, en, name in func_extents(coff):
         body = sec_bytes(coff, secnum)[st:en]
         if len(body) > size:                      # the obj carries the same 0x90 alignment pad
-            if any(b not in (0x90, 0xCC) for b in body[size:]):
+            if (any(b not in (0x90, 0xCC) for b in body[size:])
+                    and not switch_tables_equal(coff, secnum, st, en, pc, size)):
                 continue
             body, en = body[:size], st + size
         n = en - st

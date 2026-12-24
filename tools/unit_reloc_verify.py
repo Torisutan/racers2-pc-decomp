@@ -56,6 +56,7 @@ Nothing here writes to the repo: the only files created are in the system temp d
 
   python tools/unit_reloc_verify.py
   python tools/unit_reloc_verify.py --only str5
+  python tools/unit_reloc_verify.py --only tables
 """
 from __future__ import annotations
 import argparse, contextlib, io, json, os, shutil, sys
@@ -267,13 +268,110 @@ def control_literal_addend(src, name, pc, size, table, address):
     return equal
 
 
+# (src, label, pc, code size, jump table entries, index bytes): the row's size covers the code only
+TABLE_ROWS = [
+    ("src/secondaries/Secondaries.cpp", "?SetRaceData@cSecondaryManager@@QAEXXZ", 0x00428650, 0x552, 18, 0),
+    ("src/secondaries/Secondaries.cpp", "?FindKeyboardLayoutType@cSecondaryManager@@QAEXXZ", 0x0042ab00, 0x132, 9, 43),
+]
+
+
+def control_switch_tables(src, name, pc, size, entries, index):
+    """reloc_target_check.resolve() finds a code-only row behind which its switch tables stand, and only then."""
+    from unittest.mock import patch
+    import reloc_target_check as RT
+
+    def need(truth, what):
+        if not truth:
+            raise AssertionError(f"{name}: {what}")
+
+    with open(M.compile_obj(os.path.join(M.ROOT, src), "sp5", FLAGS, INC), "rb") as fh:
+        coff = M.coff_obj(fh.read())
+    secnum, st, en, _ = next(x for x in RT.func_extents(coff) if x[3] == name)
+    sec, raw = coff["sections"][secnum - 1], coff["sections"][secnum - 1]["ptrraw"] + st
+    slot = {r - st: k for k, (r, _s, _t) in enumerate(sec["relocs"]) if st <= r < en}
+    table = [o for o in sorted(slot) if o >= size]
+    first, end = table[0], table[-1] + 4
+    need(len(table) == entries and end - first == 4 * entries, f"{len(table)} jump table entries")
+    retail = M.retail_read(pc, en - st + 32)
+
+    def found(data=(), relocs=(), og=()):
+        """resolve() on a changed copy: {offset: bytes} in our body and in retail, {offset: (symbol, type)}."""
+        blob, image, recs = bytearray(coff["data"]), bytearray(retail), list(sec["relocs"])
+        for off, new in dict(data).items():
+            blob[raw + off:raw + off + len(new)] = new
+        for off, new in dict(og).items():
+            image[off:off + len(new)] = new
+        for off, new in dict(relocs).items():
+            recs[slot[off]] = (st + off, *new)
+        sections = list(coff["sections"])
+        sections[secnum - 1] = dict(sec, relocs=recs)
+        changed = dict(coff, data=bytes(blob), sections=sections)
+        with patch.object(M, "retail_read", lambda va, n: bytes(image[va - pc:va - pc + n])):
+            return name in [h[3] for h in RT.resolve(changed, pc, size)]
+
+    def rec(off):
+        return sec["relocs"][slot[off]][1:]
+
+    def goal(off):
+        return int.from_bytes(retail[off:off + 4], "little")
+
+    def dword(value):
+        return (value & 0xFFFFFFFF).to_bytes(4, "little")
+
+    need(found(), "the honest object is not found")
+    a, b = next((x, y) for x, y in zip(table, table[1:]) if goal(x) != goal(y))
+    last, code = table[-1], next(o for o in range(size) if not any(k <= o < k + 4 for k in slot))
+    dispatch = next(o for o in sorted(slot) if o < size and goal(o) == pc + first)
+    other = next(k for k, s in enumerate(coff["symbols"]) if s and s["secnum"] not in (0, secnum) and s["secnum"] > 0)
+    behind = dword(size + 1 - (goal(a) - pc))
+    cases = {
+        "two entries exchanged": dict(relocs={a: rec(b), b: rec(a)}),
+        "our table one entry short": dict(data={last: b"\x90" * 4}, relocs={last: (0, 0)}),
+        "retail's table one entry short": dict(og={last: b"\x90" * 4}),
+        "an entry behind the code": dict(data={a: behind}),
+        "an entry behind the code, retail's too": dict(data={a: behind}, og={a: dword(pc + size + 1)}),
+        "an entry into another section": dict(relocs={a: (other, M.COFF_DIR32)}),
+        "an entry without a relocation": dict(relocs={a: (rec(a)[0], 0)}),
+        "an entry relocated relatively": dict(relocs={a: (rec(a)[0], M.COFF_REL32)}),
+        "a changed code byte": dict(data={code: bytes([retail[code] ^ 1])}),
+        "a dispatch to the second entry": dict(data={dispatch: dword(4)}),
+        "a dispatch to the second entry in retail": dict(og={dispatch: dword(pc + first + 4)}),
+    }
+    if first > size:
+        cases["changed filler before the table"] = dict(data={size: b"\xcc"})
+    if index:
+        need(coff["data"][raw + end:raw + end + index] == retail[end:end + index], "the index bytes")
+        cases["a changed index byte"] = dict(data={end: bytes([retail[end] ^ 1])})
+        cases["the last index byte changed"] = dict(data={end + index - 1: bytes([retail[end + index - 1] ^ 1])})
+        cases["an index without an entry, retail's too"] = dict(data={end: bytes([entries])}, og={end: bytes([entries])})
+    else:
+        cases["retail's table one entry longer"] = dict(og={end: dword(goal(last))})
+        cases["a byte behind the table"] = dict(data={end: b"\x01"}, og={end: b"\x01"})
+    for what, change in cases.items():
+        need(not found(**change), f"{what} was accepted")
+    return f"found; refused: {', '.join(cases)}"
+
+
+def run_switch_tables(failures):
+    print("\n== CONTROL 12: a row whose size covers the code only is found if its own switch tables follow")
+    for row in TABLE_ROWS:
+        try:
+            print(f"   0x{row[2]:08x} {control_switch_tables(*row)}")
+        except (AssertionError, KeyError, StopIteration, SystemExit) as exc:
+            failures.append(f"control 12: {exc!r}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", help="run one row id (str0..str5) plus the controls that need it")
+    ap.add_argument("--only", help="run one row id (str0..str5) plus the controls that need it, or `tables` (control 12)")
     a = ap.parse_args()
 
     failures = []
+    if a.only == "tables":
+        run_switch_tables(failures)
+        print("\n" + ("\n".join(failures) or "CONTROL 12: OK"))
+        return 1 if failures else 0
     print("== CONTROL 1: the six adjudicated STRICT rows must VERIFY with zero FAILED fields")
     print(f"{'row':6} {'address':11} {'DIR32 closed/total':19} {'REL32':13} {'FAILED':6} verdict")
     got = {}
@@ -889,6 +987,8 @@ def main() -> int:
             print(f"   0x{row[2]:08x} {control_literal_addend(*row)}")
         except (AssertionError, KeyError, StopIteration, SystemExit) as exc:
             failures.append(f"control 11: {exc}")
+
+    run_switch_tables(failures)
 
     print()
     if failures:
