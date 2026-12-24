@@ -16,7 +16,6 @@
 #include "Object.h"   // cObject spine (0x58)
 #include "Maths.h"    // Vector
 #include "SplinePoint.h"   // cSplSection and the default point
-#include <stddef.h>   // offsetof
 
 // CreateBasisMatrix and CreateFirstDerivative use four rows of polynomial coefficients.
 // The PAL initializer constructs gMySpline, a 0x88-byte object in LR2.MAP. Field names are inferred.

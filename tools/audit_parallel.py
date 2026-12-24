@@ -159,6 +159,13 @@ def main():
             bounds = (br.returncode, [l.strip() for l in bout.splitlines()
                                       if l.startswith(('BOUNDARIES', '  NEW', '  fixed', 'audit_boundaries'))])
             print(f'  boundaries: rc={br.returncode} ' + (bounds[1][-1] if bounds[1] else '?'), flush=True)
+        # Stage 4 (2026-12-24): the size and offset checks of the headers. They are empty in the builds compared with
+        # retail (their declarations move VC6's symbol numbers), so they are compiled here. It cannot be skipped.
+        hr = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'header_checks.py'), '--jobs', str(a.j)],
+                            capture_output=True, text=True, cwd=ROOT, errors='replace')
+        hout = [l for l in ((hr.stdout or '') + (hr.stderr or '')).splitlines() if l.strip()]
+        hchecks = (hr.returncode, hout[-40:] or ['HEADER CHECKS: no output'])
+        print(f'  header checks: rc={hr.returncode} ' + hchecks[1][-1], flush=True)
     finally:
         if not a.no_claim:
             subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'lr2.py'), 'release', 'build', '--agent', a.agent],
@@ -174,6 +181,8 @@ def main():
     if bounds is not None:
         lines += ['', 'BOUNDARIES (tools/audit_boundaries.py):'] + ['  ' + l for l in bounds[1]]
         passed = passed and bounds[0] == 0
+    lines += ['', 'HEADER CHECKS (tools/header_checks.py):'] + ['  ' + l for l in hchecks[1]]
+    passed = passed and hchecks[0] == 0
     out = '\n'.join(lines + ['', summary, 'GATE: PASS (parallel)' if passed else 'GATE: FAIL (parallel)',
                              f'wall time {time.time() - t0:.0f} s, {len(procs)} shards'])
     print(out)

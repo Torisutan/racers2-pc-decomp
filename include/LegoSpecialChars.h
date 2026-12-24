@@ -16,23 +16,6 @@
 
 #include "Renderer.h"
 
-// Initialise widens the inline token. LoadTextures reads the texture filename pointer at +0x10.
-// Member names are inferred from those two callers on PC and PAL.
-struct sSCIconDef {
-    char        code[16];
-    const char* textureName;
-    float       aspectRatio;
-    float       heightScale;
-};
-extern sSCIconDef InitSpecialCharIcons[];   // 0x0053fcf0 (PS2 InitSpecialCharIcons)
-
-// The special-char STRING definition table (0x14 stride): an inline code token plus the localisation id
-// whose wide text becomes the replacement.
-struct sSCStringDef {
-    char code[0x10];    // +0x00
-    int  stringId;      // +0x10
-};                      // 0x14
-extern sSCStringDef InitSpecialCharStrings[];   // 0x0053fe10 (PS2 InitSpecialCharStrings)
 struct cLegoSpecialCharManager : cSpecialCharManager {
     cLegoSpecialCharManager() : m_iconData(0), m_stringData(0) {}
     sSpecialCharIcon*   m_iconData;    // +0x9c
@@ -45,8 +28,6 @@ struct cLegoSpecialCharManager : cSpecialCharManager {
     void UnloadTextures();  // 0x00433700 (PS2 0x0033ea80)  release every special-char icon texture
 };
 
-LR2_CHECK(sizeof(sSCIconDef) == 0x1c && offsetof(sSCIconDef, textureName) == 0x10 &&
-                            sizeof(sSCStringDef) == 0x14 && offsetof(sSCStringDef, stringId) == 0x10);
 LR2_CHECK(sizeof(cLegoSpecialCharManager) == 0xa4 && offsetof(cLegoSpecialCharManager, m_iconData) == 0x9c);
 
 // The registered instance lives in gOverlayManager.specialMgr (+0x2494c = 0x00679b74, typed

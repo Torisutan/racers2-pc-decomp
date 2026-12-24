@@ -2,7 +2,6 @@
 #define LR2_WEAPONSMANAGER_H
 #include "LayoutCheck.h"
 
-#include <stddef.h>   // offsetof (layout guards)
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 #include "EffectRenderer.h"
 #include "Maths.h"

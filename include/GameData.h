@@ -12,10 +12,8 @@
 #include "RaceData.h"   // sCarCreationData (the saved-car bank records)
 #include "PlayerName.h"   // sPlayerName -- m_names[] is a by-value member array now
 #include "LegoControllerMappings.h"   // sLegoControllerMappings -- m_mappings[2] is by value
-#include <stddef.h>   // offsetof (layout guards)
 
 // A 20-byte player-name buffer as stored in the sGameData table (POD view; the real sPlayerName has ctors).
-struct sGDName { unsigned short w[10]; };
 // The object @0x679b74 notified on each SetPlayerName. It was modelled here as a local `sGDNameSink` view
 // with a method called "SetName"; BOTH names were wrong. It is the cLegoSpecialCharManager singleton and the
 // method is cLegoSpecialCharManager::SetPlayerName -- registering a player name IS registering a special-char
@@ -113,6 +111,7 @@ struct sGameData {
     int            m_lastWorld;           // +0x7f9c world picked in the world menu (stored with gpRaceData->m_world)
     int            m_lastTrack[5];        // +0x7fa0 last track picked, indexed by world; all 1 at first
     unsigned int   m_marker;              // +0x7fb4 0xf00cf00c, the end of the block [inferred name]
+    int            m_checkSum;            // +0x7fb8 of everything before it (CopyDataToSaveToBuffer 0x00428540) [inferred name]
     void SetPlayerName(const sPlayerName& name, int i);   // 0x0040ad30  store name[i] + notify the sink
 };
 // NAME IS ORACLE-ATTESTED (resolved 2026-07-30, closing a documented dead end -- the kickoff had this
@@ -126,6 +125,7 @@ struct sGameData {
 // reads 0x0053e3c0. Formerly `g_gameData`, plus per-TU aliases `g_lockDataOwner` (StoryControl.h) and
 // `g_serverNamePrefix` (NetworkControl.h), both collapsed onto this one symbol.
 LR2_CHECK(offsetof(sGameData, m_mappings) == 0xb4);
+LR2_CHECK(sizeof(sGameData) == 0x7fbc);
 LR2_CHECK(offsetof(sGameData, m_savedCars) == 0x94c);
 LR2_CHECK(offsetof(sGameData, m_runtimeTrackLock) == 0x220);
 extern sGameData* gpGameData;   // 0x0053e3bc  [name attested: LR2.MAP .sdata, Game Control.cpp]

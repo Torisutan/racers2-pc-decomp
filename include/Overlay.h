@@ -64,13 +64,6 @@ struct sTextStringProps {
     }
 };
 
-// One overlay-quad UV corner. The cOverlayTextureManager ctor builds each record's 2-element corner pool with
-// ArrayConstruct(rec+8, 8, 2, TrivialElementCtor), so the corner is an 8-byte element. Names [inferred].
-struct sOverlayUV {
-    float u;                                      // +0
-    float v;                                      // +4
-};
-
 // One texture record (stride 0x14): the renderer texture handle plus the quad's two UV corners {u0,v0,u1,v1}.
 // SetNewSpecialCharIconTexture names cTextureRect in LR2.MAP. The default constructor is the out-of-line copy at
 // PC 0x0040b840 (handle = 0); where it is expanded in place VC6 calls the array helper for the two corners.
@@ -298,7 +291,6 @@ struct cOverlayManager : cObject {
 };
 
 // Layout guards (2026-11-30). Negative array size = the VC6-era static assert; header-only, no code.
-#include <stddef.h>
 LR2_CHECK(sizeof(cTextureRect) == 0x14 && offsetof(sOverlayProps, texture) == 0x2c && sizeof(sOverlayProps) == 0x54);
 LR2_CHECK(sizeof(cTextString) == 0x254);
 LR2_CHECK(offsetof(cTextString, props) == 0x208 && offsetof(cTextString, specialIdx) == 0x23c);

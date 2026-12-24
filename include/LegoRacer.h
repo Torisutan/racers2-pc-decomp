@@ -355,7 +355,6 @@ inline cInputDevice *cLegoRacer::GetForceFeedbackDevice()
         return 0;
 }
 
-#include <stddef.h>   // offsetof (layout guards)
 LR2_CHECK(offsetof(cLegoRacer, m_playerControl) == 0xb0);
 LR2_CHECK(offsetof(cLegoRacer, m_ghostCar) == 0x11c);
 LR2_CHECK(offsetof(cLegoRacer, m_position) == 0x14c);

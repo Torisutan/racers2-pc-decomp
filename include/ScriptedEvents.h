@@ -95,26 +95,6 @@ struct sInitCinematicEvent {
 //   cMobileFadeEvent        0x0053347c  (2 own)
 //   cActorLinkEvent         0x005333cc  (5 own)
 
-// Execute() forwards to a sub-object (the parsed target) via a declared-only callee (reloc-masked).
-struct cEventTarget {
-    // FireYesNo (0x00480060) -> cEventList::EnterYesNoState, FireSound (0x0047fe40) ->
-    // cEventList::StartSound, FireMobileFade (0x004a3120) -> cObject::SetFading and
-    // FireExpression (0x0047c870) -> cScriptActor::SetNextExpression(int,float) are ATTESTED
-    // members of OTHER classes -- their call sites now cast to the real receiver.
-    void FireActorMotion(int a);                  // OG 0x0047c900
-    void FireActorLink(int a, void *p);           // OG 0x0047c9c0
-    void FireMobileMotion(int a, int b, int c, int d, int e); // OG 0x00480140
-    void FireScreenFade(int a, int b);            // OG 0x00478dd0
-    // FireCameraShake DELETED 2026-10-16 (it was: void FireCameraShake(float,float,int); // OG 0x0047ff90).
-    // The invented symbol was wrong on ADDRESS, OWNER and 3rd-param TYPE: the only retail caller,
-    // cCameraShakeEvent::Execute 0x00480cd0, emits e8 a7 f2 fe ff at 0x00480ce4 = call 0x0046ff90 =
-    // cEffectCameraShaker::StartGlobalShake(float,float,cLegoRacer*) (LR2.MAP:17656), declared in
-    // CameraShaker.h. 0x0047ff90 is cEventList::SetSpeed(float) -- a byte-DONE row, ret 4, ONE argument
-    // against the THREE this caller pushes. The v1 golden masks the call displacement, which is why the
-    // gate never caught it. Call site repointed in src/events2/ScriptedEvents.cpp.
-    void FireActorPos1(void *p);                  // OG 0x0047c940
-    void FireActorPos2(void *p);                  // OG 0x0047c970
-};
 
 // 0x00554490: was `void *g_npcTextMgr` here, a second symbol on it -- the "jibber sink" IS the NPC-text
 // manager, and the jibber flag lands at its +0x6c. Collapsed 2026-07-30.

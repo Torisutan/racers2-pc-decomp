@@ -7,7 +7,27 @@
 #include "GameData.h"      // sGameData *gpGameData @0x0053e3bc -- m_names[i] feeds SetPlayerName
 #include "BuilderCommon.h" // cOverlayManager gOverlayManager @0x00655228 (RegisterSpecialCharManager)
 
-sSCIconDef InitSpecialCharIcons[] = {
+// The two table layouts live here: LR2.MAP keeps the element counts private to this file (object,local), and no
+// other file names the types or the tables.
+// Initialise widens the inline token. LoadTextures reads the texture filename pointer at +0x10.
+// Member names are inferred from those two callers on PC and PAL.
+struct sSCIconDef {
+    char        code[16];
+    const char* textureName;
+    float       aspectRatio;
+    float       heightScale;
+};
+
+// The special-char STRING definition table (0x14 stride): an inline code token plus the localisation id
+// whose wide text becomes the replacement.
+struct sSCStringDef {
+    char code[0x10];    // +0x00
+    int  stringId;      // +0x10
+};                      // 0x14
+LR2_CHECK(sizeof(sSCIconDef) == 0x1c && offsetof(sSCIconDef, textureName) == 0x10 &&
+                            sizeof(sSCStringDef) == 0x14 && offsetof(sSCStringDef, stringId) == 0x10);
+
+sSCIconDef InitSpecialCharIcons[] = {   // 0x0053fcf0
     {"~~X", "Game Data\\Frontend\\Ch Builder Bits\\enter.tga", 1.0f, 1.4f},
     {"~~T", "Game Data\\Frontend\\Ch Builder Bits\\escape.tga", 1.0f, 1.2f},
     {"~~FRENCHT", "Game Data\\Frontend\\Ch Builder Bits\\echap.tga", 1.0f, 1.2f},
@@ -21,7 +41,7 @@ sSCIconDef InitSpecialCharIcons[] = {
 };
 static int NumInitSpecialCharIcons = sizeof(InitSpecialCharIcons) / sizeof(InitSpecialCharIcons[0]); // 0x0053fe08
 
-sSCStringDef InitSpecialCharStrings[] = {
+sSCStringDef InitSpecialCharStrings[] = {   // 0x0053fe10
     {"~~1UP", 0},
     {"~~2UP", 0},
     {"~~O", 0},

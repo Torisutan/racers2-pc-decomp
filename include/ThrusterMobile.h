@@ -2,7 +2,6 @@
 #define LR2_THRUSTERMOBILE_H
 #include "LayoutCheck.h"
 
-#include <stddef.h>      // offsetof (layout guards)
 #include "InitGeneralMobile.h"   // sInitGeneralMobile (0xf0) -- sInitThrusterMobile's base
 #include "RGBA.h"
 #include "GenMobile.h"   // cGeneralMobile spine -- the real base teardown (PC 0x004bcef0, PS2 0x00303760)

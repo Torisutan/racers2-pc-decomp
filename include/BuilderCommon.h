@@ -375,7 +375,6 @@ public:
 };
 
 // Layout guards (compile-time; negative array size on mismatch).
-#include <stddef.h>   // offsetof
 #define LR2_BC_AT(T, m, off) LR2_CHECK(offsetof(T, m) == (off));
 LR2_BC_AT(sScrollingMenuTier, count, 0x04)
 LR2_BC_AT(sScrollingMenuTier, curCol, 0x2c)

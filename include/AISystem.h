@@ -7,7 +7,6 @@
 #include "LayoutCheck.h"
 
 #include "ControlData.h"
-#include <stddef.h>     // offsetof (layout guards)
 #include "Renderer.h"   // cRenderer spine + the attested singleton gpRenderer (0x00549dfc)
 
 #include "RenderObject.h"   // cRenderObject spine (ShutDown 0x004a9b40 / Initialise 0x004a9880)
@@ -30,11 +29,6 @@ struct cGeneralMobile;
 // The AI-object type name the init record carries (a global name buffer @0x00553888).
 #include "ScratchName.h"   // the shared staging name buffer @0x00553888
 
-// cObject engine base — only the qualified (non-virtual, direct-reloc) base teardown/init calls are needed.
-struct cObjectB {
-    // DeleteRenderObject (0x004aa530) moved to the cObject spine -- it is attested as
-    // cObject::DeleteRenderObject, not a member of this per-TU view.
-};
 
 // cAIQuad::ShutDownObject callees — uniquely-named declared-only views (stay clear of the dup-type ratchet;
 // cRenderer/cRenderObject/cApplication are owned by their own headers). All reloc-masked.

@@ -221,7 +221,6 @@ struct cGameManager : cObject {
     cController *GetController(int player) { return m_controllers[player]; }   // [inferred] 0x0042894f
     sInitLegoRacer              *m_playerRecords[8];   // +0x110 (PS2 +0xf8) racer init descriptors; CreateARacer fills and passes one
     sGameData                    m_gameData;           // +0x130 the game-data block gpGameData points at
-    char _gameDataTail[0x80ec - 0x130 - sizeof(sGameData)];   // rest of sGameData (not yet modelled)
     // +0x80ec: the race/session block gpRaceData points at (PS2 +0x80d4: cGameManager::InitialiseRaceData
     // writes it in place, so it is EMBEDDED on both platforms). Type + PS2-attested layout: RaceData.h.
     sRaceData                    m_raceData;

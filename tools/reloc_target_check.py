@@ -102,7 +102,8 @@ def build_claims() -> dict[str, set[int]]:
     claims: dict[str, set[int]] = collections.defaultdict(set)
     decl = re.compile(r"^\s*(?:extern\s+|static\s+|const\s+|volatile\s+|unsigned\s+|signed\s+|struct\s+|"
                       r"class\s+)*[A-Za-z_][\w:<>]*[\s*&]+(?:[A-Za-z_][\w:]*::)?([A-Za-z_]\w*)\s*"
-                      r"(?:\[[^\]]*\]\s*)*(?:=[^;]*|\((.*)\))?\s*;")
+                      # 24.12.2026: the opening line of a table definition counts too: `T Name[] = {   // 0x00...`.
+                      r"(?:\[[^\]]*\]\s*)*(?:(?:=[^;]*|\((.*)\))?\s*;|=\s*\{[^;]*$)")
     for base in ("include", "src"):
         for dp, _dn, fns in os.walk(os.path.join(ROOT, base)):
             for fn in fns:

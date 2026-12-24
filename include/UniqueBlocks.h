@@ -5,7 +5,6 @@
 #include "Object.h"     // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 #include "FileName.h"   // sFileName -- the 0x80-byte base of sUniqueBlockDataFromUBFile (see below)
 #include "Maths.h"      // Vector (record seat offset)
-#include <stddef.h>     // offsetof (layout guards)
 
 // Unique Blocks.cpp — cLegoUniqueBlocks: a lookup table of "unique block" records (special buildable
 // pieces). Fixed-stride record array (stride 0x13c) starting at this+0x1fc, count at this+0x1f8. Each

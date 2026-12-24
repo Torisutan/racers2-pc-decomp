@@ -341,7 +341,6 @@ struct cGreenHudArrowThing : cGeneralMobileFadable {
     void ShutDownObject();       // 0x004332b0 (slot 7): free material @+0x18c then base teardown
 };
 
-#include <stddef.h>
 LR2_CHECK(sizeof(cGreenHudArrowThing) == 0x194);
 LR2_CHECK(offsetof(cHUD, manager) == 0x60);
 LR2_CHECK(offsetof(cHUD, m_texts) == 0x70);

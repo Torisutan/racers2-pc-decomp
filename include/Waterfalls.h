@@ -2,7 +2,6 @@
 #define LR2_WATERFALLS_H
 #include "LayoutCheck.h"
 
-#include <stddef.h>   // offsetof (layout guards)
 #include "String24.h"
 #include "Maths.h"     // Vector
 #include "BGRA.h"      // cBGRA (m_splashColour)

@@ -270,7 +270,6 @@ struct cSpotLight : cObject, cLight {
     virtual void SetDirection(Vector &dir) { m_direction = dir; }   // slot 20  0x004ffd40 (PS2 0x0032c1a0)
 };
 
-#include <stddef.h>   // offsetof (guards only; no code)
 LR2_CHECK(offsetof(cPointLight, m_lightIndex) == 0x90);
 LR2_CHECK(sizeof(cPointLight) == 0xb0);
 LR2_CHECK(offsetof(cPointLight, m_position) == 0x94);

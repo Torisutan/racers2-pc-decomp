@@ -42,9 +42,9 @@
 
 #ifndef MENUCTOR_H
 #define MENUCTOR_H
-// LR2.MAP StartMenu__17cSecondaryManagerF9eMenuType. The values are not attested, so the methods still take int. The MAP also
-// has eMenuControllers; with both types StartFrontEnd 0x004297d0 turns (symbol count), so that one is left out for now.
+// LR2.MAP StartMenu__17cSecondaryManagerF9eMenuType. The values are not attested, so the methods still take int.
 enum eMenuType { eMenuType_unreconstructed };
+enum eMenuControllers { eMenuControllers_unreconstructed };
 
 #include "LayoutCheck.h"
 

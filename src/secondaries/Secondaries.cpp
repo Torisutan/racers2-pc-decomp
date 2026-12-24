@@ -172,11 +172,9 @@ void *operator new(unsigned int n);   // 0x004a4190 (the OG's only allocator; 10
 #include "SoundInterface.h" // cSoundInterface::GetSoundSystem
 
 #include "IntConstants.h"   // g_cdCheckDone @0x00554460 (was a raw VA below -- unmapped in this build)
-extern "C" int CmdLine_HasArg(const char *sw);   // 0x004b4a60
 
 #include "InitSoundEffect.h"
-extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (statically-linked CRT)
-extern "C" int CmdLine_GetArgInt(const char *sw);   // 0x004b4b30 (src/platform/CmdLine.cpp, PC-only)
+#include <stdio.h>
 #include "StoryControl.h"
 
 // The save-data staging buffer, ORACLE-NAMED by LR2.MAP:
@@ -195,14 +193,6 @@ extern "C" int CmdLine_GetArgInt(const char *sw);   // 0x004b4b30 (src/platform/
 // (include/Secondaries.h:37, defined in THIS TU at 0x00428620), so both calls below go through the
 // spine type and resolve to the one definition this compiland already owns.
 
-// BLOCK-COPY IDIOM -- read before "simplifying". A hand-written `do { *d++ = *s++; }` loop does NOT
-// reproduce the OG: MSVC 6 /O2 emits it as a real dec/jnz loop (measured: 8 instructions per copy,
-// control-flow 33%). What MSVC folds into `mov ecx,N / mov esi / mov edi / rep movsd` is a STRUCT
-// ASSIGNMENT of a large object, and the OG's own dword counts are exactly `sizeof / 4` -- the OG
-// source assigned whole objects. sStoryData is sized to 0x1e34 by the spine (0x78d dwords); the game
-// blob needs a size view because include/GameData.h models only the accessor-touched fields, and the
-// 0x7fbc is re-measured from the copy itself (0x1fef dwords at 0x0042855a), not guessed.
-struct sGameDataBlobView { char _d[0x7fbc]; };
 
 #include <string.h>   // strcat
 #include "File.h"
@@ -961,7 +951,7 @@ void cSecondaryManager::UpdateLoadSave(float dt)
 // block-copies the whole object. The names, the buffer identity and the size agree on BOTH sides.
 void cSecondaryManager::CopyDataToSaveToBuffer()
 {
-    *(sGameDataBlobView *)LoadSaveDataBuffer = *(const sGameDataBlobView *)gpGameData;
+    *(sGameData *)LoadSaveDataBuffer = *(const sGameData *)gpGameData;
     *(sStoryData *)(LoadSaveDataBuffer + 0x1fef) = gTheGameManager.m_storyMgr->m_loaded;
     LoadSaveDataBuffer[0x1fee] =                    // buffer + 0x7fb8
         ((cSecondaryManager *)this)->CalculateCheckSum(LoadSaveDataBuffer, 0x7fb8);
@@ -1002,7 +992,7 @@ int cSecondaryManager::CopyLoadedDataFromBuffer()
     if (LoadSaveDataBuffer[0x1fee] != sum1)             // buffer + 0x7fb8 -- GATE 2 (checksum 1)
         return 0;
 
-    *(sGameDataBlobView *)gpGameData = *(const sGameDataBlobView *)LoadSaveDataBuffer;
+    *(sGameData *)gpGameData = *(const sGameData *)LoadSaveDataBuffer;
 
     int sum2 = ((cSecondaryManager *)this)->CalculateCheckSum(LoadSaveDataBuffer + 0x1fef, 0x1e30);
     if (LoadSaveDataBuffer[0x277b] != sum2)             // buffer + 0x9dec -- GATE 3 (checksum 2)

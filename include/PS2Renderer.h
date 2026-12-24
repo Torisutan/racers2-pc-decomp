@@ -15,7 +15,6 @@
 
 #include <windows.h>
 #include <d3d8.h>      // IDirect3DDevice8 / D3DLIGHT8 (docs/reference/dx8)
-#include <stddef.h>    // offsetof (layout guards only)
 #include "PrimitiveBuffer.h"
 #include "Point.h"     // sPoint
 #include "Lighting.h"  // sColour

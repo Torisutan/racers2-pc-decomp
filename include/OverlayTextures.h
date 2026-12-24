@@ -15,7 +15,6 @@ struct sFileName;                                 // 128-byte path holder (inclu
 
 // The bodypart manager singleton (@0x00554494), viewed here only for the two base indices
 // GetPlayerFaceIndex subtracts: the head base @+0x458 and the face base @+0x470.
-struct cOTBodypartBases { char _pad[0x458]; int headBase; char _pad2[0x470 - 0x45c]; int faceBase; };
 // 0x00554494 is ONE object; this TU's `cOTBodypartBases` view is kept (it models only the slots/fields this
 // consumer uses) but now reaches the canonical global by cast -- a cast-only view adds no symbol.
 struct cBodypartManager;
