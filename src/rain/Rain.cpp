@@ -197,15 +197,24 @@ void cWorldRain::SetupRainDrops()
     }
 }
 
+// [inferred] A random lens coordinate, just off either screen edge at the extremes. The PS2 calls gRandom and the draw for these
+// two values and expands them for size and life; the finished cScreenSnow::Regenerate 0x0046d880 has the same helper.
+static inline float GetRandomPos()
+{
+    return (gRandom()->GetNonCriticalRandFloat() - 0.1f) * 1.2f;
+}
+
 // cScreenRain::Regenerate(float)  (OG 0x0046b310, 0x15b; PS2 expands it in cWorldRain::Update 0x002f2400) -- start a new drop
 // on the lens: random size and place, 100 to 200 updates to live. `aspect` stretches it for the shape of the screen.
 // The life is drawn into the parameter (its slot [ebp+8] holds the value at 0x0046b44a), the sum as a statement of its own.
-// OPEN: at 0x0046b402 both stores of the second size stand before the lea of its address, ours has the lea first.
+// OPEN: at 0x0046b402 both stores of the second size stand before the lea of its address, ours has the lea first. Byte-identical
+// with a local for the result in GetRandomPos and the size drawn by a1.GetScaledRand(0.01f); the local is known only from the
+// bytes, so it waits for the owner.
 void cScreenRain::Regenerate(float aspect)
 {
     float size = gRandom()->GetNonCriticalRandFloat(0.01f);
     size += 0.015f;
-    sPoint position((gRandom()->GetNonCriticalRandFloat() - 0.1f) * 1.2f, (gRandom()->GetNonCriticalRandFloat() - 0.1f) * 1.2f);
+    sPoint position(GetRandomPos(), GetRandomPos());
     overlay1->SetPosition(position);
     overlay1->SetSize(sPoint(size, size * aspect));
     overlay2->SetPosition(position);

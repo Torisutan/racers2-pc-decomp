@@ -34,15 +34,17 @@ static inline float RandomBetween(cRandomWrapper *random, float low, float high)
 }
 
 // [inferred] 0 up to `scale` through cRandqfloat::rand, as in cSteamPoint::UpdateObject: retail stores the scale between
-// GetRandomWrapper and rand at the first two draws below.
+// GetRandomWrapper and rand at the first two draws below. The result goes through a local there too.
 static inline float NonCriticalRand(cRandomWrapper *random, float scale)
 {
-    return scale * random->a1.rand();
+    float value = scale * random->a1.rand();
+    return value;
 }
 
 // cClouds::InitialiseObject()  (OG 0x0046aab0, 0x3aa; PS2 0x2f5470) -- load the two textures and scatter the clouds. All
 // layers drift roughly the same way: one direction for the world, plus up to 0.35 * PI for each layer.
-// NOT matched. Retail calls cRandqfloat::rand 0x0043bcb0 for the two directions and expands it for every cloud, so rand is a
+// OPEN (98.5): at 0x0046ad39 retail loads and negates m_halfWidth after the state of the generator, ours before it, and one
+// draw (0x0046ac36) reads the generator through the other of two equal addresses. Retail calls cRandqfloat::rand 0x0043bcb0 for the two directions and expands it for every cloud, so rand is a
 // header inline there (LR2.MAP: multidef) and the inline budget decides; Random.h only declares it.
 void cClouds::InitialiseObject()
 {
