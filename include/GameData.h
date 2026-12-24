@@ -140,11 +140,6 @@ extern sGameData* gpGameData;   // 0x0053e3bc  [name attested: LR2.MAP .sdata, G
 struct sFileName;               // FileName.h -- only passed by const-ref here, so incomplete suffices
 struct sBrickCreationWrapper;   // opaque -- the LoadInCarCreationData sink embedded at record +0x20
 
-// cBrickManager::LoadInCarCreationData(const sFileName&, sBrickCreationWrapper*) per LR2.MAP
-// (PS2 0x002c0d30, Brick Builder.cpp). PC DIVERGENCE: the PC build emits it as a plain 2-arg
-// __cdecl call (`push`/`push`/`call`/`add esp,8`, no `this` in ECX), NOT a __thiscall method, so it
-// is declared here as a free function to reproduce the OG call sequence.
-void LoadInCarCreationData(const sFileName &name, sBrickCreationWrapper *out);   // 0x00403380
 
 // Per-player default car-creation file paths, indexed by player slot ("Game Data\\Car Builder\\...").
 extern const char *g_defaultCarNames[];   // 0x0053ed7c

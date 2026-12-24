@@ -80,6 +80,82 @@ void cSoundOutputStereo::Release()
     }
 }
 
+// Folded with the cSoundOutputBasic one (0x004f0c50)
+IDirectSoundBuffer *cSoundOutputStereo::CreateBuffer(const void *wave, unsigned int flags)
+{
+    void *block1 = 0;
+    int size1 = 0;
+    int written1 = 0;
+    void *block2 = 0;
+    int size2 = 0;
+    int written2 = 0;
+    WAVEFORMATEX *header = 0;
+    unsigned char *data = 0;
+    int size = 0;
+    int encoding = 0;
+
+    if (m_device == 0)
+        return 0;
+    if (!DSParseWaveResource(wave, &header, &data, &size, &encoding) || header == 0 || data == 0 || size <= 0)
+        return 0;
+
+    IDirectSoundBuffer *buffer;
+    DSBUFFERDESC desc;
+    memset(&desc, 0, sizeof(desc));
+    desc.dwSize = sizeof(desc);
+    desc.dwFlags = DSBCAPS_CTRLFREQUENCY | DSBCAPS_CTRLPAN | DSBCAPS_CTRLVOLUME;
+    desc.dwBufferBytes = size;
+    desc.lpwfxFormat = header;
+    if (m_device->CreateSoundBuffer(&desc, &buffer, 0) != DS_OK)
+        return 0;
+    if (buffer->Lock(0, size, &block1, (DWORD *)&size1, &block2, (DWORD *)&size2, DSBLOCK_ENTIREBUFFER) != DS_OK) {
+        buffer->Release();
+        return 0;
+    }
+    if (size1 > size)
+        size1 = size;
+    if (block1 && size1 > 0) {
+        DSCopyWaveData(block1, data, size1, encoding);
+        size -= size1;
+        data += size1;
+        written1 = size1;
+    }
+    if (size2 > size)
+        size2 = size;
+    if (block2 && size2 > 0) {
+        DSCopyWaveData(block2, data, size2, encoding);
+        size -= size2;
+        data += size2;
+        written2 = size2;
+    }
+    if (buffer->Unlock(block1, written1, block2, written2) != DS_OK) {
+        buffer->Release();
+        return 0;
+    }
+    return buffer;
+}
+
+// Folded with the cSoundOutput3D one (0x004efd30)
+void cSoundOutputStereo::ReleaseBuffer(IDirectSoundBuffer **buffer)
+{
+    if (*buffer) {
+        Stop(*buffer);
+        (*buffer)->Release();
+        *buffer = 0;
+    }
+}
+
+// Folded with the cSoundOutputBasic one (0x004f0e60)
+IDirectSoundBuffer *cSoundOutputStereo::DuplicateBuffer(IDirectSoundBuffer *buffer)
+{
+    if (buffer == 0)
+        return 0;
+    if (m_device->DuplicateSoundBuffer(buffer, &buffer) != DS_OK)
+        return 0;
+    m_device->Compact();
+    return buffer;
+}
+
 // OG 0x004f06c0
 void cSoundOutputStereo::ReleaseEffect(cPS2SoundEffect *effect)
 {
@@ -90,6 +166,32 @@ void cSoundOutputStereo::ReleaseEffect(cPS2SoundEffect *effect)
     }
 }
 
+// Empty.
+void cSoundOutputStereo::UpdateListener()
+{
+}
+
+// Folded with the cSoundOutput3D one (0x004efdd0)
+unsigned int cSoundOutputStereo::GetSampleRate(const void *wave, unsigned int unused)
+{
+    WAVEFORMATEX *header = 0;
+    unsigned char *data = 0;
+    int size = 0;
+    if (DSParseWaveResource(wave, &header, &data, &size, 0) && header && data && size > 0)
+        return header->nSamplesPerSec;
+    return 0;
+}
+
+// Folded with the cSoundOutputBasic one (0x004f0ed0)
+int cSoundOutputStereo::Play(IDirectSoundBuffer *buffer, unsigned int loop)
+{
+    if (buffer == 0)
+        return 0;
+    if (cSoundOutputStereo::IsPlaying(buffer) == 0 && buffer->Play(0, 0, loop ? DSBPLAY_LOOPING : 0) != DS_OK)
+        return 0;
+    return 1;
+}
+
 // OG 0x004f06f0
 int cSoundOutputStereo::Stop(IDirectSoundBuffer *buffer)
 {
@@ -98,6 +200,43 @@ int cSoundOutputStereo::Stop(IDirectSoundBuffer *buffer)
     if (IsPlaying(buffer) && buffer->Stop() != DS_OK)
         return 0;
     return 1;
+}
+
+// Folded with the cSoundOutputBasic one (0x004f0f20)
+int cSoundOutputStereo::IsPlaying(IDirectSoundBuffer *buffer)
+{
+    DWORD status;
+    if (buffer == 0)
+        return 0;
+    if (buffer->GetStatus(&status) != DS_OK)
+        return 0;
+    return status & DSBSTATUS_PLAYING;
+}
+
+// Folded with the cSoundOutputBasic one (0x004f0f50)
+int cSoundOutputStereo::SetFrequency(IDirectSoundBuffer *buffer, int frequency)
+{
+    int result = 1;
+    DWORD current;
+    if (buffer == 0)
+        return 0;
+    if (frequency < DSBFREQUENCY_MIN)
+        frequency = DSBFREQUENCY_MIN;
+    else if (frequency > DSBFREQUENCY_MAX)
+        frequency = DSBFREQUENCY_MAX;
+    if (buffer->GetFrequency(&current) != DS_OK || current != frequency) {
+        if (buffer->SetFrequency(frequency) != DS_OK)
+            result = 0;
+    }
+    return result;
+}
+
+// Folded with the cSoundOutputBasic one (0x004f0fb0)
+int cSoundOutputStereo::Rewind(IDirectSoundBuffer *buffer)
+{
+    if (buffer == 0)
+        return 0;
+    return buffer->SetCurrentPosition(0) == DS_OK;
 }
 
 static cPS2SoundInterface *stereoSoundSystem;   // 0x006e47f4 [inferred name]

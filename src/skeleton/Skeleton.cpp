@@ -101,6 +101,12 @@ void *cRegisterSkeleton::MakeGameObj(int version, void *initData)
     return 0;
 }
 
+// PS2 0x00220b70
+int cRegisterSkeleton::GetVersionNum()
+{
+    return 1;
+}
+
 // cRegisterSkeleton::cRegisterSkeleton()  (OG 0x004c2d70, 0x1a bytes; `ret` at 0x004c2d89, then SIX `90`
 // before MakeGameObj at 0x004c2d90). ORACLE: LR2.MAP lists gRegisterSkeleton and pRegisterSkeleton in
 // `skeleton.cpp`, this TU.

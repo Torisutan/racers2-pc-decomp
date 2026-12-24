@@ -155,6 +155,12 @@ int cCarUpgradeAwards::GetCarUpgradeFromWorld(int world) const
     return r;
 }
 
+// PS2 0x0034c150
+void cCarUpgradeAwards::Reset()
+{
+    m_bits = 0;
+}
+
 // cCarUpgradeAwards::HasCarUpgrade(int) const  (OG FUN_00410e70, 23B)  PS2 0x34c160
 int cCarUpgradeAwards::HasCarUpgrade(int type) const
 {

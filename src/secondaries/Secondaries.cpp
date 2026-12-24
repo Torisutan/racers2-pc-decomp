@@ -83,18 +83,10 @@ LR2_CHECK(sizeof(cSecondaryManager) == 0x4f8);
 // covers only bytes no function of this TU touches.
 #include "Camera.h"
 // cCamera::m_active (+0x1c0) / m_affectsWorld (+0x1cc) are real members of include/Camera.h since 02.12.2026.
-// cDirectionalLight = cObject (0x58) followed by its cLight sub-object @+0x58 (the SwitchLight receiver;
-// a plain member, not an MI base: the OG forms `lea ecx,[eax+58h]` with NO null guard).
-struct cDirLightView : cObject {
-    cLight m_light;                  // +0x58
-};
 // cObjectControl -- the packed state dword every cObject carries at +0x08 (canonical model:
 // src/object/ObjectControl.cpp, TU-local there too). bit4 = editor-sleep-all.
 // (The former TU-local cObjHeadView is gone: include/Object.h names cObject::m_State.m_flags @+0x08 since
 // the 27.11.2026 spine run, so the control word is reached through the real base.)
-// A racer's per-race state block (racer+0x120) -- only the finished flag (+0x3c) is read here.
-struct sRacerRaceStateView { char _pad00[0x3c]; int finished; };
-struct sRacerFinishView    { char _pad00[0x120]; sRacerRaceStateView *raceState; };
 
 // The object at 0x005544a8 is the cMENU manager (`g_menuManager`), NOT the secondary manager -- that one is
 // `g_secondaryManager` @0x00554470 (see CarBuilderManager.h / StoryControl.h / Menu.cpp). This TU previously
@@ -106,12 +98,6 @@ struct sRacerFinishView    { char _pad00[0x120]; sRacerRaceStateView *raceState;
 // stores + PushMenu tail identify it as the PS2 StartMenu__12cMenuManagerF9eMenuType16eMenuControllers
 // twin @0x00298ac0. So the two yes/no-submenu accessors below are forwarders reading the MENU manager's
 // +0x208/+0x210 — exactly as their PS2 twins read the same global (iRam004326a0).
-struct cMenuMgrView {
-    char _pad000[0x208];
-    int  m_yesNoSubMenuActive;   // +0x208
-    char _pad20c[0x210 - 0x20c];
-    int  m_lastYesNoResult;      // +0x210
-    void StartMenu(int menuType, int controllers); void RestartMenu(int controllers, int menuType); void StartYesNoSubMenu(const void *pt, int a, int b, int c, int d, int e); };   // 0x0041dd50 / RestartMenu 0x0041ddb0 / StartYesNoSubMenu 0x00423640
 // g_menuManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 void operator delete(void *p);                  // 0x004a41b0
 
@@ -177,7 +163,7 @@ void *operator new(unsigned int n);   // 0x004a4190 (the OG's only allocator; 10
 // CD-check manager singletons (declared-only cross-TU views; masked relocs). UnloadTextures =
 // cLegoSpecialCharManager (0x00433700), DestroyFonts = cLegoFontManager (0x0042d020); both live in the
 // 0x5544xx manager-singleton block (uniquely named here to keep this TU self-contained).
-struct cCDCharMgr { void UnloadTextures(); void LoadTextures(); };  // 0x00433700 / LoadTextures 0x00433680
+#include "LegoSpecialChars.h"
 #include "Font.h"   // cLegoFontManager -- the real class behind the cCDFontMgr view
 #include "UniqueBlocks.h"   // cLegoUniqueBlocks @this+0x74
 #include "NPCText.h"        // cNPCTextManager::DestroyNPCs
@@ -294,7 +280,7 @@ cSecondaryManager::cSecondaryManager(sInitSecondaryManager *init)
 // body needs it and the existing declaration sits below. Identical type, so it is ONE symbol.
 
 // --- TU-LOCAL VIEWS -----------------------------------------------------------------------------
-// Idiom: cUbiqItemA / cInlA in src/menu/Menu.cpp, cMenuMgrView in this file. The
+// Idiom: cUbiqItemA / cInlA in src/menu/Menu.cpp. The
 // include/ spine models most of these classes as METHOD-ONLY views, so their sizeof there is not the
 // object size; a sized view is what makes `new <view>` push the OG allocation size. The mangled ctor
 // name a view mints is therefore view-specific (a masked reloc in the skeleton) -- the OG ctor ADDRESS
@@ -348,7 +334,7 @@ void cSecondaryManager::InitialiseObject()
     for (int i = 0; i < 46; i++) {
         m_carCreationData[i] = (sBrickCreationWrapper *)cMemorySystem::GetMemorySys()->GetMemoryHigh(
             sizeof(sBrickCreationWrapper), "Secondaries CCD Store");
-        LoadInCarCreationData(sFileName(g_defaultCarNames[i]), m_carCreationData[i]);
+        cBrickManager::LoadInCarCreationData(sFileName(g_defaultCarNames[i]), m_carCreationData[i]);
     }
 
     m_charBuilder = new cCharacterBuilderManager;
@@ -714,7 +700,7 @@ int cSecondaryManager::UpdateObject(float dt)
 void cSecondaryManager::StartMenu(int menuType)
 {
     m_state = 2;
-    ((cMenuMgrView *)gTheGameManager.m_menuMgr)->StartMenu(menuType, 0);
+    gTheGameManager.m_menuMgr->StartMenu(menuType, 0);
     m_background->SetMode(2);
     m_menuBox->SwitchOnOff(1);
     m_circularThing->SwitchOnOff(1);
@@ -728,7 +714,7 @@ void cSecondaryManager::StartMenu(int menuType)
 void cSecondaryManager::RestartMenu()
 {
     m_state = 2;
-    ((cMenuMgrView *)gTheGameManager.m_menuMgr)->RestartMenu(0, -1);
+    gTheGameManager.m_menuMgr->RestartMenu(0, -1);
     m_background->SetMode(2);
     m_menuBox->SwitchOnOff(1);
     m_circularThing->SwitchOnOff(1);
@@ -740,7 +726,7 @@ void cSecondaryManager::RestartMenu()
 void cSecondaryManager::StartYesNoSubMenu(const sPoint &pt, int a, int b, int c, int d, int e)
 {
     m_state = 2;
-    ((cMenuMgrView *)gTheGameManager.m_menuMgr)->StartYesNoSubMenu(&pt, a, b, c, d, e);
+    gTheGameManager.m_menuMgr->StartYesNoSubMenu(pt, a, b, c, d, e);
     m_menuBox->SwitchOnOff(1);
 }
 
@@ -749,10 +735,10 @@ void cSecondaryManager::StartYesNoSubMenu(const sPoint &pt, int a, int b, int c,
 // COMDAT of the vtable this TU instantiates.
 
 // cSecondaryManager::IsYesNoSubMenuActive() — OG FUN_00427e90.
-int cSecondaryManager::IsYesNoSubMenuActive() { return ((cMenuMgrView *)gTheGameManager.m_menuMgr)->m_yesNoSubMenuActive; }
+int cSecondaryManager::IsYesNoSubMenuActive() { return gTheGameManager.m_menuMgr->m_yesNoActive; }
 
 // cSecondaryManager::GetLastYesNoSubMenuResult() — OG FUN_00427ea0.
-int cSecondaryManager::GetLastYesNoSubMenuResult() { return ((cMenuMgrView *)gTheGameManager.m_menuMgr)->m_lastYesNoResult; }
+int cSecondaryManager::GetLastYesNoSubMenuResult() { return gTheGameManager.m_menuMgr->m_lastYesNoResult; }
 
 // cSecondaryManager::UpdateMenu(sEdgeControlData *, float)  (OG 0x00427eb0, 0x382 bytes; PS2 0x002a25e0) -- update the
 // menus and do what the chosen item asks for: start or restart the race, open a builder, leave the game.
@@ -1526,7 +1512,7 @@ void cSecondaryManager::ReturnDirectionalLight(cDirectionalLight *&out, int slot
         return;
     m_dirLightIds[i] = -1;
     out = 0;
-    ((cDirLightView *)m_dirLights[i])->m_light.SwitchLight(0);
+    m_dirLights[i]->SwitchLight(0);
 }
 
 // cSecondaryManager::SaveGame()  (OG 0x00429370, 0x36 bytes; PS2 0x2a57c0) — enter the save-game state
@@ -1677,7 +1663,7 @@ void cSecondaryManager::StartCarBuilder(int a, int b)
 
 // TU-LOCAL VIEW, NOT A NEW CLASS. cSecondaryManager is owned by this compiland (LR2.MAP) but declared on
 // the include/Secondaries.h spine, which 39 directories transitively include; adding one member there
-// would re-gate all of them. The idiom is this file's own (cAmbLightInitView, cMenuMgrView,
+// would re-gate all of them. The idiom is this file's own (cAmbLightInitView,
 // sSndSettingsView). The METHOD name is LR2.MAP's, at L16667:
 //   002A5CF0 00000054 .text cSecondaryManager::SetVideoToPlay(const char*) (Secondaries.cpp)
 // Do NOT name this cSecondaryManagerView -- include/GameControl.h already declares that name (C2011).
@@ -1970,7 +1956,7 @@ void cSecondaryManager::LoadStuffNeededForCDCheck()
 {
     gpRenderer->SetLoadingState(0);
     gTheGameManager.m_fontMgr->LoadFonts(2);
-    ((cCDCharMgr *)gTheGameManager.m_specialCharMgr)->LoadTextures();
+    gTheGameManager.m_specialCharMgr->LoadTextures();
     m_camera->SetCameraActive();
     if (gpRenderer->SetLoadingState(2) == 0)
         RequestExitGame();
@@ -1985,7 +1971,7 @@ void cSecondaryManager::LoadStuffNeededForCDCheck()
 void cSecondaryManager::DestroyStuffNeededForCDCheck()
 {
     m_camera->m_active = 0;
-    ((cCDCharMgr *)gTheGameManager.m_specialCharMgr)->UnloadTextures();
+    gTheGameManager.m_specialCharMgr->UnloadTextures();
     gTheGameManager.m_fontMgr->DestroyFonts(2);
 }
 

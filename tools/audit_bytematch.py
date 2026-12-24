@@ -430,6 +430,15 @@ def main() -> int:
             pool_lbl.setdefault(key[3], (key[0], tr))
             pool_of.setdefault(key[3], key[0])
         by_src = V._index_by_src(pool_lbl)         # src -> [(label, triples)]
+        # A file built under several variants has one body per variant, and the maps above keep only the first
+        # (`pack` before `sp5`). A call inside a candidate reaches the body of the candidate's OWN object, so its
+        # context sees that variant's functions first (CarLockData.cpp 24.12.2026: a false FIXUP-BAD).
+        by_var: dict = {}                          # (backend, flags) -> (label map, per-file index)
+        for var in {k[1:3] for k in pool} if len({k[1:3] for k in pool}) > 1 else ():
+            own = {k[3]: (k[0], tr) for k, tr in sorted(pool.items(), key=lambda kv: cand_src(kv[0]), reverse=True)
+                   if k[1:3] == var}
+            m = {**pool_lbl, **own}
+            by_var[var] = (m, V._index_by_src(m))
         # TARGET-IDENTITY index for this unit. Built from the same BYTES the adjudication reads (never a
         # path: the shared build cache reuses one filename per basename across variants), and rebuilt per
         # unit so the index is a function of the unit being gated, not of the order units were gated in.
@@ -582,7 +591,8 @@ def main() -> int:
                             and c[:3] in fx_of):
                         fctx = V.FixupCtx(fx_of[c[:3]], c[3], og_lines,
                                           {"va": info["va"], "size": info["size"]},
-                                          pool_lbl, pool_of, og_tr, ours_tr, by_src,
+                                          by_var.get(c[1:3], (pool_lbl,))[0], pool_of, og_tr, ours_tr,
+                                          by_var.get(c[1:3], (None, by_src))[1],
                                           my_src_path=c[0])
                         ctxs[c] = fctx
                     ours_of[c] = (ours_tr, ours_pairs)

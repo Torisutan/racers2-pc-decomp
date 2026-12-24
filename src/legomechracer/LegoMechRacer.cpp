@@ -174,6 +174,11 @@ void cLegoMechRacer::SetIgnorePlayerInputs(int ignore)
     SetIgnoreControllerInputs(ignore);
 }
 
+// PS2 0x00330620. Empty on PS2 and PC.
+void cLegoMechRacer::TurboBoost(float amount)
+{
+}
+
 // cRenderObject::SetShadowable as this teardown uses it. Per-TU view with a unique name, matching the
 // established pattern for 0x004aa260 (cf. cBergRenderObj, cMiniFigShadowObj, cStomperRenderObj).
 #include "RenderObject.h"   // cRenderObject (SetShadowable 0x004aa260, PS2-attested)   // 0x004aa260
@@ -300,6 +305,19 @@ void cLegoMechRacer::SetPosition(const Vector &pos, int update)
     }
 }
 
+// PS2 0x003306e0; folded with the berg one (0x0043e710)
+void cLegoMechRacer::SetOrientation(const Quaternion &q, int update)
+{
+    m_skeleton->SetOrientation(q);
+    if (update) {
+        Quaternion *dst = &m_orientation;
+        Quaternion *src = m_skeleton->GetQuaternion();
+        Quaternion *arg = &m_seatOrient;
+        *dst = *src;
+        *dst *= *arg;
+    }
+}
+
 // cLegoMechRacer::ModeRunning(float)  (OG 0x004464d0, 0x14a; PS2 0x00330430) -- blend from standing to running,
 // change the animation speed with the pedals and stand still again below the lowest speed.
 void cLegoMechRacer::ModeRunning(float dt)
@@ -332,6 +350,21 @@ void cLegoMechRacer::ModeRunning(float dt)
     m_animMaster->SetManualParameters(1, m_runScale, m_standBlend, 0.0f);
     if (m_runScale > 0.0f)
         m_skeleton->ProcessFootsteps(1);
+}
+
+// PS2 0x003305e0. Empty on PS2 and PC.
+void cLegoMechRacer::ModeJumping(float dt)
+{
+}
+
+// PS2 0x003305f0. Empty on PS2 and PC.
+void cLegoMechRacer::StopPlayerMoving(int stop)
+{
+}
+
+// PS2 0x00330600. Empty on PS2 and PC.
+void cLegoMechRacer::KillPlayerMotion()
+{
 }
 
 // cLegoMechRacer::InitialiseObject()  (OG 0x00445f40, 0x233; PS2 0x0032fc80) -- create the mech skeleton on the

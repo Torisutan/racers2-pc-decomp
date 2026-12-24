@@ -5,13 +5,6 @@
 // allocate the 0x2a624-byte sound object (FUN_004a4190), construct it (FUN_004af380 with FUN_0043dcd0's
 // arg), then register a one-shot atexit teardown (thunk 0x4af2e0). Backend base.
 
-extern void *FUN_004a4190(unsigned int n);   // allocator (returns the block, or 0)
-extern void *FUN_0043dcd0();                 // construct argument source
-
-// The allocated block, constructed in place; Construct returns the live cSoundInterface* singleton.
-struct cSoundInterface;
-struct cSoundSystemBlock { cSoundInterface *Construct(void *arg); };   // FUN_004af380 (__thiscall)
-
 #include "SoundInterface.h"   // cSoundInterface spine (this TU defines the static GetSoundSystem getter)
 #include "SoundEngine.h"      // the concrete sound system and its streaming music player
 #include "MemorySystem.h"
@@ -32,7 +25,6 @@ struct cSoundSystemBlock { cSoundInterface *Construct(void *arg); };   // FUN_00
 #include "InitSoundEffect.h"
 
 
-extern "C" void sound_atexit_thunk();      // 0x004af2e0
 extern "C" int  atexit(void (*func)());    // 0x00519f5e (CRT atexit)
 
 // OG 0x004af2b0
@@ -41,17 +33,22 @@ float sSoundVector::GetLength() const
     return (float)sqrt(x * x + y * y + z * z);
 }
 
+// The CRT calls this one at exit. (OG 0x004af2e0; name [inferred])
+static void SoundSystemAtExit()
+{
+    ShutdownSoundSystem();
+}
+
 // cSoundInterface::GetSoundSystem(int)  (OG FUN_004af2f0) -- return the singleton, constructing it on the
 // first call with quality==1.
 cSoundInterface *cSoundInterface::GetSoundSystem(int quality)
 {
     if (g_soundSystem == 0 && quality == 1) {
         g_soundInit = GetSoundWindow();
-        cSoundSystemBlock *blk = (cSoundSystemBlock *)FUN_004a4190(0x2a624);
-        g_soundSystem = blk ? blk->Construct(FUN_0043dcd0()) : 0;
+        g_soundSystem = new cPS2SoundInterface(GetReverbType());
         if (g_soundAtexitOnce != 0) {
             g_soundAtexitOnce = 0;
-            atexit(sound_atexit_thunk);
+            atexit(SoundSystemAtExit);
         }
     }
     return g_soundSystem;

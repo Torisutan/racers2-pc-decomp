@@ -455,6 +455,53 @@ void cBergAIObject::DecideWhereToGo(float dt)
     m_control.m_axis[0] = (signed char)(axisValue * 127.0f);
 }
 
+// PS2 0x0035ee10; folded with the mech one (0x0045a4e0)
+void cBergAIObject::Recovering()
+{
+    if (m_supervisor->m_i58 > 0 && m_section) {
+        float stuck = cMobilePhysics::DeltaTime * 0.2f;
+        m_stuckTime += stuck;
+        cAISection::sAINode *node = &m_section->m_nodes[m_sectionNode];
+        m_steeringDirection = node->pos;
+        Vector pos = *m_mobile->GetPosition();
+        pos.y -= 4.0f;
+        m_steeringDirection -= pos;
+        if (m_steeringDirection.GetLengthSquared() < 0.001f)
+            m_steeringDirection = Vector(0.0f, 0.0f, 1.0f);
+        float dist = m_steeringDirection.Normalise();
+        float left = node->leftWidth;
+        float right = node->rightWidth;
+        float width = left < right ? node->leftWidth : node->rightWidth;
+        if (dist < width) {
+            m_state = 1;
+            m_stuckTime = 0.0f;
+        } else if (width * 4.0f > dist) {
+            float t = (dist - width) / (width * 3.0f);
+            Matrix *m = m_mobile->GetRotationMat();
+            Vector heading;
+            float hx = m->m[2];
+            heading.x = hx;
+            float hy = m->m[5];
+            heading.y = hy;
+            float hz = m->m[8];
+            heading.z = hz;
+            Vector curve;
+            m_supervisor->GetAverageCurve(&m_section, &m_sectionNode, *m_mobile->GetPosition(), m_lineDirection,
+                                          curve, 0, heading);
+            curve.x = (1.0f - t) * curve.x;
+            curve.y = (1.0f - t) * curve.y;
+            curve.z = (1.0f - t) * curve.z;
+            m_steeringDirection.x = t * m_steeringDirection.x;
+            m_steeringDirection.y = t * m_steeringDirection.y;
+            m_steeringDirection.z = t * m_steeringDirection.z;
+            m_steeringDirection += curve;
+        }
+    }
+    m_control.SetButton(1, 1);
+    m_control.SetButton(2, 0);
+    m_control.SetButton(4, 0);
+}
+
 // cBergAIObject::ExaminePerception()  (OG 0x00454070, 0x172; PS2 ExaminePerception__13cBergAIObjectFv) --
 // when the driven mobile is a racer (type 3): bubble-sort the perceived targets by descending cosAngle,
 // then walk them once per PerceptPriority class (checkpoints / obstacles), tracking each in turn and

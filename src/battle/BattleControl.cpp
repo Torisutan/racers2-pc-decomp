@@ -43,6 +43,12 @@ cBattleManager::~cBattleManager()
 {
 }
 
+// PS2 0x002da930
+void cBattleManager::InitialiseObject()
+{
+    cObject::InitialiseObject();
+}
+
 const float BattleEndTime = 5.0f;         // 0x0052f430  [inferred]
 const float BattleIntroTime = 5.0f;       // 0x0052f438  [inferred]
 const float BattleGoMessageTime = 1.0f;   // 0x0052f43c  [inferred]

@@ -64,6 +64,19 @@ void cSoundOutputBasic::Initialise(HWND window)
     m_status = 1;
 }
 
+// Folded with the cSoundOutputStereo one (0x004f0690)
+void cSoundOutputBasic::Release()
+{
+    if (m_primaryBuffer) {
+        m_primaryBuffer->Release();
+        m_primaryBuffer = 0;
+    }
+    if (m_device) {
+        m_device->Release();
+        m_device = 0;
+    }
+}
+
 // OG 0x004f0c50
 IDirectSoundBuffer *cSoundOutputBasic::CreateBuffer(const void *wave, unsigned int flags)
 {
@@ -150,12 +163,38 @@ void cSoundOutputBasic::ReleaseEffect(cPS2SoundEffect *effect)
     }
 }
 
+// Empty.
+void cSoundOutputBasic::UpdateListener()
+{
+}
+
+// Folded with the cSoundOutput3D one (0x004efdd0)
+unsigned int cSoundOutputBasic::GetSampleRate(const void *wave, unsigned int unused)
+{
+    WAVEFORMATEX *header = 0;
+    unsigned char *data = 0;
+    int size = 0;
+    if (DSParseWaveResource(wave, &header, &data, &size, 0) && header && data && size > 0)
+        return header->nSamplesPerSec;
+    return 0;
+}
+
 // OG 0x004f0ed0
 int cSoundOutputBasic::Play(IDirectSoundBuffer *buffer, unsigned int loop)
 {
     if (buffer == 0)
         return 0;
     if (cSoundOutputBasic::IsPlaying(buffer) == 0 && buffer->Play(0, 0, loop ? DSBPLAY_LOOPING : 0) != DS_OK)
+        return 0;
+    return 1;
+}
+
+// Folded with the cSoundOutput3D one (0x004efe40)
+int cSoundOutputBasic::Stop(IDirectSoundBuffer *buffer)
+{
+    if (buffer == 0)
+        return 0;
+    if (cSoundOutputBasic::IsPlaying(buffer) && buffer->Stop() != DS_OK)
         return 0;
     return 1;
 }

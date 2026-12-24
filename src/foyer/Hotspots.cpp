@@ -41,6 +41,12 @@ int cFoyerHotSpot::CheckObjectActivation(const Vector &p) const
     return 0;
 }
 
+// PS2 0x002964a0 (0x6c there)
+int cFoyerHotSpot::GetObjectSize()
+{
+    return sizeof(cFoyerHotSpot);
+}
+
 // cRegisterFoyerHotSpot -- the object-registry factory for cFoyerHotSpot (LR2.MAP MakeGameObj__21cRegisterFoyerHotSpotFiPv,
 // Hotspots.cpp). TU-local like the other registration classes.
 struct cRegisterFoyerHotSpot : cClassRegistration {

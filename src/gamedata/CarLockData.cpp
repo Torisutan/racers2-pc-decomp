@@ -146,6 +146,12 @@ void cTrackLockData::UnlockWorld(int world)
     m_worldOrder[i] = world;
 }
 
+// PS2 0x00325360; folded into 0x0042b200
+int cTrackLockData::IsWorldUnlocked(int world)
+{
+    return (bits0 & (1 << world)) != 0;
+}
+
 // UnlockAllTracksForUnlockedWorlds  (OG FUN_0040b2c0, PS2 0x3255e0) -- for every unlocked world, unlock all its
 // tracks (skipping the 5th unless `all` and world!=0) and, if `bonuses`, its bonuses too. PC calls the sibling
 // predicates/setters out-of-line (PS2 inlined the bit-math).

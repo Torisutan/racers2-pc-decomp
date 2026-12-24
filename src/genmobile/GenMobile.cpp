@@ -24,6 +24,16 @@ cGeneralMobileReplayChecker::~cGeneralMobileReplayChecker()
 {
 }
 
+// PS2 0x00303590. Empty on PS2 and PC.
+void cGeneralMobileReplayChecker::SetMobileReplayCheckerMode(int mode)
+{
+}
+
+// PS2 0x003035a0. Empty on PS2 and PC.
+void cGeneralMobileReplayChecker::DoMobileReplayCheck(int frame, int stage)
+{
+}
+
 // cGeneralMobile::cGeneralMobile(eObjType, sInitGeneralMobile*)  (OG 0x004bce10, 0x8c; PS2 0x003035b0)
 // cObject gets the whole record and the physics subobject (the `this ? this+0x58 : 0` conversion), the
 // cMobilePhysics base gets init+0x34; then the model is created at the body's own position/orientation.

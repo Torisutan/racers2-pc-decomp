@@ -663,6 +663,12 @@ void cExplosionHotFragments::RenderDirectly(void *)
     gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);
 }
 
+// PS2 0x002ec590; folded with the fireball one
+void cExplosionHotFragments::Shutdown()
+{
+    ((cEffectObj *)this)->Reinitialise();
+}
+
 // cExplosionHotFragments::Update()  (OG 0x004714d0, 0xf3; vtable slot 1) -- age the burst; when it
 // outlives its lifetime free every particle and report dead, otherwise integrate each particle and
 // advance the fade. Returns 0 when the effect is finished, 1 while it is live.
@@ -1157,4 +1163,39 @@ int cExplosionSmokingDebris::Update()
         }
     }
     return 1;
+}
+
+// The camp fire and the sparks were never written: all their functions are empty on both platforms.
+void cExplosionCampFire::Initialise()
+{
+}
+
+int cExplosionCampFire::Update()
+{
+    return 0;
+}
+
+void cExplosionCampFire::Render()
+{
+}
+
+void cExplosionCampFire::Shutdown()
+{
+}
+
+void cExplosionSparks::Initialise()
+{
+}
+
+int cExplosionSparks::Update()
+{
+    return 0;
+}
+
+void cExplosionSparks::Render()
+{
+}
+
+void cExplosionSparks::Shutdown()
+{
 }

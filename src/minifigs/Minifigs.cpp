@@ -1066,6 +1066,11 @@ void cLegoMiniFig::ModeInitNoAnimation()
     cCollisionSystem::DisableCollisions(skeleton->m_collObj);
 }
 
+// PS2 0x00290bd0. Empty on PS2 and PC.
+void cLegoMiniFig::ModeNoAnimation(float dt)
+{
+}
+
 // 0x00452a40 on the SKELETON is cWalkerSkeleton::SetForwardDirFromQuat (include/WalkerSkeleton.h; was a
 // TU-local `cMiniFigSkelOrient::SetOrientation` view until 27.11.2026).
 

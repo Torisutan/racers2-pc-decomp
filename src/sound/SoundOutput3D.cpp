@@ -145,6 +145,17 @@ void cSoundOutput3D::ReleaseBuffer(IDirectSoundBuffer **buffer)
     }
 }
 
+// Folded with the cSoundOutputBasic one (0x004f0e60)
+IDirectSoundBuffer *cSoundOutput3D::DuplicateBuffer(IDirectSoundBuffer *buffer)
+{
+    if (buffer == 0)
+        return 0;
+    if (m_device->DuplicateSoundBuffer(buffer, &buffer) != DS_OK)
+        return 0;
+    m_device->Compact();
+    return buffer;
+}
+
 // OG 0x004efd60
 void cSoundOutput3D::ReleaseEffect(cPS2SoundEffect *effect)
 {
@@ -174,6 +185,16 @@ unsigned int cSoundOutput3D::GetSampleRate(const void *wave, unsigned int unused
     return 0;
 }
 
+// Folded with the cSoundOutputBasic one (0x004f0ed0)
+int cSoundOutput3D::Play(IDirectSoundBuffer *buffer, unsigned int loop)
+{
+    if (buffer == 0)
+        return 0;
+    if (cSoundOutput3D::IsPlaying(buffer) == 0 && buffer->Play(0, 0, loop ? DSBPLAY_LOOPING : 0) != DS_OK)
+        return 0;
+    return 1;
+}
+
 // OG 0x004efe40
 int cSoundOutput3D::Stop(IDirectSoundBuffer *buffer)
 {
@@ -182,6 +203,17 @@ int cSoundOutput3D::Stop(IDirectSoundBuffer *buffer)
     if (cSoundOutput3D::IsPlaying(buffer) && buffer->Stop() != DS_OK)
         return 0;
     return 1;
+}
+
+// Folded with the cSoundOutputBasic one (0x004f0f20)
+int cSoundOutput3D::IsPlaying(IDirectSoundBuffer *buffer)
+{
+    DWORD status;
+    if (buffer == 0)
+        return 0;
+    if (buffer->GetStatus(&status) != DS_OK)
+        return 0;
+    return status & DSBSTATUS_PLAYING;
 }
 
 // OG 0x004efe80
@@ -199,6 +231,14 @@ int cSoundOutput3D::SetFrequency(IDirectSoundBuffer *buffer, int frequency)
         result = 0;
     }
     return result;
+}
+
+// Folded with the cSoundOutputBasic one (0x004f0fb0)
+int cSoundOutput3D::Rewind(IDirectSoundBuffer *buffer)
+{
+    if (buffer == 0)
+        return 0;
+    return buffer->SetCurrentPosition(0) == DS_OK;
 }
 
 // The position within the nearest listener's range, and the owner's velocity; an effect without its own place goes

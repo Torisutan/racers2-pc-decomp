@@ -755,3 +755,8 @@ void cSandyBonusGame::UpdateMapHUDItems()
 void cSandyBonusGame::ProcessPickup(void *pickup)
 {
 }
+
+// PS2 0x003172c0. Empty on PS2 and PC.
+void cSandyBonusGame::StaticCollision(float dt)
+{
+}

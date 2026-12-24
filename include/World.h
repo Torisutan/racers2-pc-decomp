@@ -29,7 +29,7 @@ struct cWorld : cObject {
     // MEMBER initialiser, so it is copied before the cWorld vptr store -- exactly the OG order
     // (MSVC6 constructs members before installing the class's own vptr).
     cWorld(sFileName &name) : cObject(1, 0, 0), m_fileName(name) {}
-    virtual ~cWorld();               // PS2 0x00219cb0 (World.cpp) [declared-only: World.cpp not reconstructed]
+    virtual ~cWorld() {}            // PS2 0x00219cb0, inline (LR2.MAP multidef)
     virtual void InitialiseObject();         // slot 4 = cWorld::InitialiseObject PC 0x004e63b0
 
     sFileName m_fileName;            // +0x58  the world file (cWorld::InitialiseObject / cLegoWorld read it)

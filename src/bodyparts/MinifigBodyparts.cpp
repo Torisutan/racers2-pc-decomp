@@ -226,6 +226,18 @@ void cBodypartManager::InitialiseObject()
     cObject::InitialiseObject();
 }
 
+// PS2 0x0028ccf0
+void cBodypartManager::ShutDownObject()
+{
+    cObject::ShutDownObject();
+}
+
+// PS2 0x0028cd00
+int cBodypartManager::UpdateObject(float dt)
+{
+    return 0;
+}
+
 // cBodypartManager::GetHeadModelName(int, int)  (OG 0x0044d870, 0x4c bytes)
 // Return the head record for (index, variant) -- its first member is the name, hence the attested name.
 sFileName *cBodypartManager::GetHeadModelName(int a, int variant)
@@ -523,4 +535,9 @@ void cBodypartManager::TrashAllTheThingsThatNeedTrashing()
     for (i = n - 1; i >= n - 9; i--)
         CacheTorso(i, 0, 0);
     ClearHeadCache();
+}
+
+// PS2 0x0028dbd0
+cBodypartManager::~cBodypartManager()
+{
 }

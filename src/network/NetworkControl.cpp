@@ -34,6 +34,18 @@ cNetworkControl::cNetworkControl(sInitNetworkControl *init)
     m_initialised = 1;
 }
 
+// PS2 0x00303bd0
+void cNetworkControl::ShutDownObject()
+{
+    cObject::ShutDownObject();
+}
+
+// PS2 0x00303be0
+void cNetworkControl::InitialiseObject()
+{
+    cObject::InitialiseObject();
+}
+
 // cNetworkControl::GetMyDataFromGameManager()  (OG 0x00494b20, 0x1a4; PS2
 // GetMyDataFromGameManager__15cNetworkControlFv 0x305980) -- body-confirmed.
 // Find this station's own player record (the 0x334-stride table at +0xe50, matched on the local player

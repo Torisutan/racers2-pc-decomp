@@ -148,3 +148,15 @@ int cDemoManager::UpdateObject(float dt)
 cDemoManager::~cDemoManager()
 {
 }
+
+// PS2 0x00350f30
+void cDemoManager::InitialiseObject()
+{
+    cObject::InitialiseObject();
+}
+
+// PS2 0x00350f40
+void cDemoManager::ShutDownObject()
+{
+    cObject::ShutDownObject();
+}

@@ -217,3 +217,8 @@ int cArcticBonusGame::StateActive(float dt)
 
     return 1;
 }
+
+// PS2 0x00312990. Empty on PS2 and PC.
+void cBonusGameManager::Render()
+{
+}

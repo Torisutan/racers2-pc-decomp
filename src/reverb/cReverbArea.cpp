@@ -86,6 +86,12 @@ inline cReverbGateway::~cReverbGateway()
     gTheGameManager.m_reverbAreaMgr->Reset();
 }
 
+// PS2 0x003577f0
+int cReverbGateway::UpdateObject(float dt)
+{
+    return 1;
+}
+
 // cRegisterReverbArea -- the factory for cReverbArea (LR2.MAP MakeGameObj__19cRegisterReverbAreaFiPv,
 // cReverbArea.cpp). TU-local like its two siblings.
 struct cRegisterReverbArea : cClassRegistration {

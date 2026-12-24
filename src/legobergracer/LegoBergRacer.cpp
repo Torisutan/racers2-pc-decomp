@@ -193,6 +193,16 @@ const Vector &cLegoBergRacer::GetSurfaceNormal()
     return m_skeleton->m_surfaceNormal;
 }
 
+// PS2 0x00361010. Empty on PS2 and PC.
+void cLegoBergRacer::RepairRacer()
+{
+}
+
+// PS2 0x00361020. Empty on PS2 and PC.
+void cLegoBergRacer::HitThePits(float dt)
+{
+}
+
 // cLegoBergRacer::GetLastGroundContact()  (OG 0x0043e9b0, 0xc bytes; PS2 0x00360f60) — return the address of
 // the last-ground-contact field (@+0x2dc) inside the same sub-object (@+0x1f4). Body-confirmed vs PS2 0x360f60.
 const Vector &cLegoBergRacer::GetLastGroundContact()
@@ -405,6 +415,37 @@ void cLegoBergRacer::ModeRunning(float dt)
 
     if (m_runScale > g_tenth52f3c8)
         m_skeleton->ProcessFootsteps(1);
+}
+
+// PS2 0x00360aa0. Empty on PS2 and PC.
+void cLegoBergRacer::StopPlayerMoving(int stop)
+{
+}
+
+// PS2 0x00360ab0. Empty on PS2 and PC.
+void cLegoBergRacer::KillPlayerMotion()
+{
+}
+
+// PS2 0x00360ac0; folded with the mech one (0x00446630)
+void cLegoBergRacer::SetIgnorePlayerInputs(int ignore)
+{
+    SetIgnoreControllerInputs(ignore);
+}
+
+// PS2 0x00360ad0. Empty on PS2 and PC.
+void cLegoBergRacer::TurboBoost(float amount)
+{
+}
+
+// PS2 0x00360ae0; folded with the mech one (0x00446640)
+void cLegoBergRacer::SetPosition(const Vector &pos, int update)
+{
+    m_skeleton->SetPosition(pos);
+    if (update) {
+        m_position = *m_skeleton->GetPosition();
+        m_position += m_seatOffset;
+    }
 }
 
 void cLegoBergRacer::SetDefaultMode()

@@ -493,6 +493,12 @@ void cLegoNormalRacer::KillPlayerMotion()
     m_car->RequestKillMotion(g_four5303a4 * cAtomPhysics::PhysicsDeltaTime);   // cCar slot 21 (vtable +0x54)
 }
 
+// PS2 0x0032c4e0; folded with the mech one (0x00446630)
+void cLegoNormalRacer::SetIgnorePlayerInputs(int ignore)
+{
+    SetIgnoreControllerInputs(ignore);
+}
+
 // cLegoNormalRacer::RepairRacer()  (OG 0x00447b90, 0x1e bytes; PS2 0x0032c4f0)
 // Make sure the racer is back in driving mode, then fully repair the car. PS2 INLINES the whole
 // set-driving-mode body; MSVC OUTLINES it as a call to SetModeDriving (0x00447990, already matched), so
