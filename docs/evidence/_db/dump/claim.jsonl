@@ -1,3 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
 ["0x4a2550", "port1", null, "2026-12-24T10:11:25", "2026-12-24T05:41:25"]
+["src/collision/CollisionPhysics.cpp", "port1", null, "2026-12-24T10:20:44", "2026-12-24T05:50:44"]
+["src/collision/ScShape.cpp", "port1", null, "2026-12-24T10:20:47", "2026-12-24T05:50:47"]
 ["src/file/FileSupportGeneric.cpp", "port1", null, "2026-12-24T10:06:33", "2026-12-24T05:36:33"]
