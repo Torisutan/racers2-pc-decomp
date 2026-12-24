@@ -737,6 +737,8 @@ void cSpline::GetNormal(Vector &out, int section, float t) const
 }
 
 // The length of section `section` from `start` to `end` (0 to 1). (PC 0x004d1aa0, PAL 0x0021b1d0)
+// OPEN: frame and calls are those of retail; it keeps `section` in ebp and gives that register to `inside` for a moment after
+// GetPoint (0x004d1ce6), ours keeps `inside` in ebp and `section` in ebx.
 float cSpline::CalculateCurveLength(int section, float end, float start, int cacheLength)
 {
     if (end == 0.0f) {
@@ -771,10 +773,10 @@ float cSpline::CalculateCurveLength(int section, float end, float start, int cac
         return length;
     }
 
-    Vector last = origin;
-    float length = 0.0f;
     const float numSteps = 16.0f;
     static float Stepper = 1.0f / numSteps;
+    float length = 0.0f;
+    Vector last = origin;
     int inside = 1;
     float t = start;
     for (int i = 0; t < end; i++) {
@@ -789,7 +791,8 @@ float cSpline::CalculateCurveLength(int section, float end, float start, int cac
         } else {
             Vector point;
             GetPoint(point, section, t);
-            Vector step(point.x - last.x, point.y - last.y, point.z - last.z);
+            Vector step = point;
+            step -= last;
             float distance = step.GetLength();
             length += distance;
             last = point;
