@@ -151,6 +151,11 @@ void cStartLightsManager::End()
 
 #include "Textures.h"
 
+// [inferred, inlining evidence only] Set the diffuse colour of a lamp's light, as cMaterialProps::SetLightColour does for a material.
+// cStartLightsManager::SetLightColour 0x00410090 needs it: with a plain assignment the colour is multiplied from the stack first.
+// As a member of cLight (Lighting.h) it gives the same bytes here but turns finished rows elsewhere.
+static inline void SetDiffuse(cPointLight &light, const sColour &colour) { light.m_diffuse = colour; }
+
 // PC 0x00410090 / PAL 0x002b4c50. The material handles come from GetMaterial
 // in Begin (PAL 0x2b4780); its fourth RGBA group is the light-bank colour.
 void cStartLightsManager::SetLightColour(int index, int colour)
@@ -162,10 +167,10 @@ void cStartLightsManager::SetLightColour(int index, int colour)
     } else {
         if (colour == 2) {
             col = sColour(0.0f, 1.0f, 0.0f, 0.0f);
-            static_cast<cPointLight *>(m_lightObject)->m_diffuse = sColour(0.0f, kStartLightIntensity, 0.0f, 0.0f);
+            SetDiffuse(*static_cast<cPointLight *>(m_lightObject), sColour(0.0f, kStartLightIntensity, 0.0f, 0.0f));
         } else {
             col = sColour(1.0f, 0.0f, 0.0f, 0.0f);
-            static_cast<cPointLight *>(m_lightObject)->m_diffuse = sColour(kStartLightIntensity, 0.0f, 0.0f, 0.0f);
+            SetDiffuse(*static_cast<cPointLight *>(m_lightObject), sColour(kStartLightIntensity, 0.0f, 0.0f, 0.0f));
         }
         static_cast<cPointLight *>(m_lightObject)->SetLightInfo();
         static_cast<cPointLight *>(m_lightObject)->SwitchLight(1);
@@ -273,7 +278,7 @@ int cStartLightsManager::UpdateObject(float dt)
         colour.a = 0.0f;
         m_brightness = (g_one52f2d0 / kStartFadeDuration * dt) * kStartLightIntensity;
         colour.g = m_brightness;
-        static_cast<cPointLight *>(m_lightObject)->m_diffuse = colour;
+        SetDiffuse(*static_cast<cPointLight *>(m_lightObject), colour);
         static_cast<cPointLight *>(m_lightObject)->SetLightInfo();
         m_brightness /= kStartLightIntensity;
         SetLightColour(0, 2);
