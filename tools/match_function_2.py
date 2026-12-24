@@ -606,7 +606,7 @@ def og_disasm_cached() -> list[str]:
     return open(cf, encoding="utf-8").read().splitlines()
 
 
-def extract_obj_func(lines: list[str], func: str, og_size: int | None = None) -> list:
+def extract_obj_func(lines: list[str], func: str, og_size: int | None = None, to_end: bool = False) -> list:
     """Pull the instructions of `func` (a dumpbin label) out of an obj disassembly.
 
     MSVC internal labels ($Lnnnn, $SGnnnn, ... — always `$`-prefixed) are NOT function
@@ -616,11 +616,19 @@ def extract_obj_func(lines: list[str], func: str, og_size: int | None = None) ->
     instruction, which drops an inline jump table / trailing pad that dumpbin would
     otherwise decode as junk instructions (the OG side is byte-sliced, so it has none).
 
+    `to_end` (owner OK 24.12.2026, matcher-tail-cut): when OURS is a little longer than retail, og_size cuts its
+    last instructions off and the lost `ret` reads as a control-flow difference (0x00477830). If the window ends
+    before an unconditional end (ret/jmp), the following instructions up to the first one are kept as well, at most
+    16 bytes and never past a label (a jump table starts at one). Only the single-function matcher asks for it.
+
     Returns (addr, hex_bytes, text) per instruction."""
     out, capturing, base = [], False, None
+    tail, tail_open = [], to_end
     for ln in lines:
         m = LABEL.match(ln)
         if m:
+            if base is not None and og_size is not None and out and out[-1][0] - base + len(out[-1][1]) // 2 >= og_size:
+                tail_open = False
             if m.group(1).startswith("$"):
                 continue                       # internal label: not a function boundary
             capturing = (m.group(1) == func)
@@ -633,6 +641,13 @@ def extract_obj_func(lines: list[str], func: str, og_size: int | None = None) ->
                 if base is None:
                     base = addr
                 if og_size is not None and addr - base >= og_size:
+                    ends = lambda i: i[2].split(None, 1)[0].lower() in ("ret", "retn", "jmp")
+                    if tail_open and out and not ends(out[-1]) and addr - base < og_size + 16:
+                        tail.append((addr, mi.group(2).replace(" ", "").lower(), mi.group(3)))
+                        if ends(tail[-1]):
+                            out += tail
+                            capturing = False
+                        continue
                     capturing = False          # past the function's byte window
                     continue
                 out.append((addr, mi.group(2).replace(" ", "").lower(), mi.group(3)))
@@ -2205,7 +2220,8 @@ def golden_row_va(gpath: str):
 
 
 def mask_static_reloc_literals(obj_bytes, func: str, ours_triples: list, ours_pairs: list) -> list:
-    """Mask OUR bare literals that are really DIR32 relocation addends against a STATIC symbol.
+    """Mask OUR bare literals that are really DIR32 relocation addends against a STATIC symbol, or (owner OK
+    24.12.2026, t6-symbol-offset) a non-zero addend against any other symbol: `mov esi,8` for TankTrackLinks+8.
 
     A file-scope or function-local static (`static T x;`, `$S1572`) is referenced through its section
     symbol, so dumpbin prints the field as the section offset (`mov edi,18h`) where the linked exe holds
@@ -2237,12 +2253,13 @@ def mask_static_reloc_literals(obj_bytes, func: str, ours_triples: list, ours_pa
     for rva, symidx, rtype in sec["relocs"]:
         if rtype != COFF_DIR32 or symidx >= len(coff["symbols"]):
             continue
-        if coff["symbols"][symidx]["sclass"] != 3:          # IMAGE_SYM_CLASS_STATIC
-            continue
+        static = coff["symbols"][symidx]["sclass"] == 3      # IMAGE_SYM_CLASS_STATIC
         i = next((k for k, (s, n) in enumerate(spans) if s <= rva and rva + 4 <= s + n), None)
         if i is None:
             continue
         addend = struct.unpack_from("<i", data, sec["ptrraw"] + rva)[0]
+        if not static and addend == 0:
+            continue
         skel, b = out[i]
         head, sep, tail = skel.rpartition(" |")
         if not sep:
@@ -2600,7 +2617,7 @@ def main() -> int:
         fail("need --src and --func to compile and compare ours")
     obj = compile_obj(a.src, a.backend, a.flags, a.inc)
     og_size = int(a.og_size, 16) if a.og_size else None
-    ours_triples = extract_obj_func(disasm(obj, a.backend), a.func, og_size)
+    ours_triples = extract_obj_func(disasm(obj, a.backend), a.func, og_size, to_end=True)
     # The same table rendering on our side, from the obj's own DIR32 relocations (tools/jumptable.py).
     ours_triples = JT.retile_obj(ours_triples, coff_obj(open(obj, "rb").read()), a.func, og_size)
     # Match the OURS normalization to the golden's format so a v1 golden keeps passing under the

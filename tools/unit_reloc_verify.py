@@ -71,7 +71,7 @@ SCRATCH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")   # noq
 ROWS = [
     ("str0", "src/random/Random.cpp", "?GetRandomWrapper@cRandomWrapper@@SAPAU1@XZ",
      0x004b99b0, 0x5f, "base", "4 DIR32 addends 0/0/0x14/0x28/0x34 on one local static"),
-    ("str1", "src/materialanimators/MaterialAnimators.cpp", "_$E6",
+    ("str1", "src/materialanimators/MaterialAnimators.cpp", "_$E51",
      0x0045ec20, 0x1f, "base", "one DIR32 addend 0x0c on g_TankTrackLinks"),
     ("str2", "src/materialanimators/MaterialAnimators.cpp",
      "?SetShieldAnimator@cGameManager@@QAEXPAUcRenderObject@@M@Z",

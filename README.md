@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **89.0 %** of game code bytes `###########################...`  
+Byte-identical: **89.1 %** of game code bytes `###########################...`  
 Byte-identical: **98.0 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,331 (98.0 %) | 895,614 (89.0 %) |
-| Reimplemented, accepted near-match | 35 | 38,785 |
-| Written, not yet byte-identical | 41 | 53,461 |
+| Byte-identical with the original | 6,333 (98.0 %) | 896,485 (89.1 %) |
+| Reimplemented, accepted near-match | 37 | 40,798 |
+| Written, not yet byte-identical | 37 | 50,577 |
 | Not yet written | 55 | 18,842 |
 | **Game code total** | **6,462** | **1,006,702** |
 
@@ -245,7 +245,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 51/52 | 93.0 % |
 | `src/racer/LegoRacer.cpp` | 51/52 | 76.8 % |
-| `src/rain/Rain.cpp` | 18/20 | 75.8 % |
+| `src/rain/Rain.cpp` | 19/20 | 79.6 % |
 | `src/random/Random.cpp` | 6/6 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 8/8 | 100.0 % |
 | `src/render/AVIVideoFile.cpp` | 4/4 | 100.0 % |
@@ -264,7 +264,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/screenfades/ScreenFades.cpp` | 7/7 | 100.0 % |
 | `src/screenprint/ScreenPrint.cpp` | 10/10 | 100.0 % |
 | `src/sea/Sea.cpp` | 15/15 | 100.0 % |
-| `src/secondaries/Secondaries.cpp` | 77/79 | 88.2 % |
+| `src/secondaries/Secondaries.cpp` | 78/79 | 91.5 % |
 | `src/secondariesbg/SecondariesBackground.cpp` | 11/11 | 100.0 % |
 | `src/secondaryfx/SecondaryEffectsManager.cpp` | 8/8 | 100.0 % |
 | `src/selectcar/SelectCar.cpp` | 42/42 | 100.0 % |

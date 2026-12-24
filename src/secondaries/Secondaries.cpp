@@ -1324,7 +1324,7 @@ void cSecondaryManager::ChooseCars()
 // and gets that NPC's minifig and car; an NPC with no car (-2) takes one of the world's cars in turn. Then,
 // on world 3 with cheat bit 9 on, every human racer is dressed as NPC 5 in car 0x1a and 1 is returned
 // (0 otherwise). The cheat / npc / car numbers starting at -1 are the PS2 body; `car` is a reference because retail
-// walks the slot and the tables off one pointer [inferred]. Both static tables are LR2.MAP function statics
+// walks the slot and the tables off one pointer [inferred]; `character` is known only from the bytes (owner OK 24.12.2026). Both static tables are LR2.MAP function statics
 // (GenericRacerNPCs$3393 / XalaxRacerNPCs$3394).
 int cSecondaryManager::ChooseAIPlayers(sCharacterInfo *characters, int *cars)
 {
@@ -1339,6 +1339,7 @@ int cSecondaryManager::ChooseAIPlayers(sCharacterInfo *characters, int *cars)
         if (gpRaceData->m_players[i].m_control != 2)
             continue;
         int &car = cars[i];
+        sCharacterInfo &character = characters[i];
         int npc;
         switch (gpRaceData->m_world) {
         case 2:
@@ -1370,7 +1371,7 @@ int cSecondaryManager::ChooseAIPlayers(sCharacterInfo *characters, int *cars)
             npc = GenericRacerNPCs[i];
             break;
         }
-        bodyparts->GetCharacterInfo(NPCInfo[npc].name, characters[i]);
+        bodyparts->GetCharacterInfo(NPCInfo[npc].name, character);
         car = NPCInfo[npc].field_10;
         if (car == -2)
             car = firstCar + i % numCars;

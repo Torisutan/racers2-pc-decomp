@@ -122,6 +122,15 @@ def main() -> int:
     if a.cmd == "pending":
         replied = {e.get("id") for e in es if e.get("kind") in ("reply", "close") and e.get("person") == me}
         todo = [q for q in questions if q.get("id") not in replied]
+        # A thread we answered once can hold a newer question (24.12.2026: a request waited hours unseen): the other
+        # side's last entry, if it asks something and is later than our last one. Closed threads do not count.
+        last, closed = {}, set()
+        for e in es:
+            if e.get("id") and e.get("kind") in ("open", "reply", "close"):
+                last.setdefault(e["id"], {})[e.get("person") == me] = e
+                (closed.add if e["kind"] == "close" else closed.discard)(e["id"])
+        todo += [v[False] for k, v in last.items() if k in replied and k not in closed and False in v and True in v
+                 and "?" in v[False].get("text", "") and v[False].get("ts", "") > v[True].get("ts", "")]
         print(f"inbox: {len(todo)} question(s) for {me} without a reply from {me}")
         for e in todo:
             print(line("Q", e))
