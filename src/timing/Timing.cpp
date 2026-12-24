@@ -162,10 +162,10 @@ void cMDTimer::ResetTimers()
 // remainder converted to microseconds (remainder * 1000000 / frequency). Two out-pointers receive them.
 int cMDTimer::GetTimeInMicroSeconds(unsigned int *pSec, unsigned int *pUsec)
 {
-    unsigned __int64 ticks = ReadTSC() - m_resetTsc;
-    unsigned __int64 secs = ticks / m_frequency;
-    unsigned __int64 rem = ticks - secs * m_frequency;
-    unsigned __int64 usec = (rem * 1000000) / m_frequency;
+    __int64 ticks = ReadTSC() - m_resetTsc;
+    __int64 secs = ticks / m_frequency;
+    __int64 rem = ticks - secs * m_frequency;
+    __int64 usec = (rem * 1000000) / m_frequency;
     *pSec = (unsigned int)secs;
     *pUsec = (unsigned int)usec;
     return (int)usec;

@@ -127,9 +127,9 @@ cOcclusionDeterminer::cOcclusionDeterminer(char *fileName, cTerrain2 &terrain, i
     }
     if (m_numGridCells > 0) {
         memory = cMemorySystem::GetMemorySys();
-        m_gridCells = (sOcclusionGridCell *)memory->GetMemory(m_numGridCells * sizeof(sOcclusionGridCell), "List of invisible terrain grids");
+        m_gridCells = (sOcclusionGridCell *)memory->GetMemoryHigh(m_numGridCells * sizeof(sOcclusionGridCell), "List of invisible terrain grids");
         memory = cMemorySystem::GetMemorySys();
-        m_visibleGrids = (sOcclusionLevelInfo **)memory->GetMemory(m_numGridCells * sizeof(sOcclusionLevelInfo *), "List of invisible terrain grids");
+        m_visibleGrids = (sOcclusionLevelInfo **)memory->GetMemoryHigh(m_numGridCells * sizeof(sOcclusionLevelInfo *), "List of invisible terrain grids");
         int cell;
         int z;
         for (z = 0, cell = 0; z < terrain.m_gridCols; z++) {
@@ -200,9 +200,9 @@ cOcclusionDeterminer::cOcclusionDeterminer(char *fileName, cTerrain2 &terrain, i
     }
     m_visibilityBytes *= m_numCells;
     memory = cMemorySystem::GetMemorySys();
-    bufac = (sOcclusionLevelInfo *)memory->GetMemory(m_numCells * count * sizeof(sOcclusionLevelInfo), "Occlusion quad trees");
+    bufac = (sOcclusionLevelInfo *)memory->GetMemoryHigh(m_numCells * count * sizeof(sOcclusionLevelInfo), "Occlusion quad trees");
     memory = cMemorySystem::GetMemorySys();
-    m_visibilityData = (unsigned char *)memory->GetMemory(m_visibilityBytes, "Occlusion quad tree visibility data");
+    m_visibilityData = (unsigned char *)memory->GetMemoryHigh(m_visibilityBytes, "Occlusion quad tree visibility data");
     fmemset(m_visibilityData, 0, m_visibilityBytes);
     unsigned char *states = m_visibilityData;
     sOcclusionLevelInfo *info = bufac;
@@ -223,7 +223,7 @@ cOcclusionDeterminer::cOcclusionDeterminer(char *fileName, cTerrain2 &terrain, i
     int depth = m_depth;
     m_rowShift = Power2Shift(width);
     for (i = 0; i < count; i++) {
-        grids[i] = (cOcclusionGridInfo *)cMemorySystem::GetMemorySys()->GetMemory(width * depth * sizeof(cOcclusionGridInfo), "Occlusion grid info");
+        grids[i] = (cOcclusionGridInfo *)cMemorySystem::GetMemorySys()->GetMemoryHigh(width * depth * sizeof(cOcclusionGridInfo), "Occlusion grid info");
         width >>= 1;
         depth >>= 1;
     }

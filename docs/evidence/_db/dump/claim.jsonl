@@ -1,1 +1,5 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["src/camera/CinematicCamera.cpp", "port1", null, "2026-12-24T01:24:15", "2026-12-23T20:54:15"]
+["src/render/Rendering.cpp", "port1", null, "2026-12-24T01:24:18", "2026-12-23T20:54:18"]
+["src/terrainocclusion/TerrainOclusion.cpp", "port1", null, "2026-12-24T01:24:22", "2026-12-23T20:54:22"]
+["src/timing/Timing.cpp", "port1", null, "2026-12-24T01:24:25", "2026-12-23T20:54:25"]

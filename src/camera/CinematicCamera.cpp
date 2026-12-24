@@ -9,7 +9,7 @@
 #include "ReverbArea.h"        // cObject::GetcObject 0x004a37f0 (the one shared declaration)
 #include <stdio.h>             // sprintf
 #include <stdlib.h>            // atoi
-#include <string.h>            // strchr
+#include <string.h>            // strrchr
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 
@@ -203,7 +203,7 @@ void cCinematicCamera::InitialiseObject()
             cCinematicDirector *director = cCinematicDirector::Instance();
             director->RegisterCamera(this);
         }
-        char *space = strchr(m_objName.d, ' ');
+        char *space = strrchr(m_objName.d, ' ');
         int n = space ? atoi(space + 1) : 0;
         char name[0x40];
         sprintf(name, "cine_spline%i", n);

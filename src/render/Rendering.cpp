@@ -2238,7 +2238,7 @@ int cPS2Renderer::CreateNormalMap(const char *name, cTGABitmap &bitmap)
     normalMap.SetNumColours(0);
     normalMap.bitsPerPixel = 32;
     normalMap.buf0 = 0;
-    normalMap.buf4 = cMemorySystem::GetMemorySys()->GetMemory(width * height * 4, "Temporary normal map");
+    normalMap.buf4 = cMemorySystem::GetMemorySys()->GetMemoryHigh(width * height * 4, "Temporary normal map");
     cBGRA *palette = (cBGRA *)bitmap.buf0;
     cBGRA *out = (cBGRA *)normalMap.GetData();
     for (int y = 0; y < height; y++) {
