@@ -118,9 +118,12 @@ struct cCinematicOperator {
     // Class-scope world axes (PS2-attested cCinematicOperator::WORLD_*_VECTOR, PS2 .rodata 0x0038A548..).
     // On PC they are ctor-initialised .bss Vectors, written at load time by CinematicOperator.cpp's
     // initializers 0x0045c5a0 / 0x0045c5d0 / 0x0045c600 (defined there, in that order).
+    // private: their place in retail's .bss follows a hash of the decorated names, which holds the access.
+private:
     static const Vector WORLD_FORWARD_VECTOR;   // 0x0056fb18  (0, 0, 1)
     static const Vector WORLD_RIGHT_VECTOR;     // 0x0056fa90  (1, 0, 0)
     static const Vector WORLD_UP_VECTOR;        // 0x0056fb28  (0, 1, 0)
+public:
     // PS2 `m_ClearShot__18cCinematicOperator` (CinematicOperator.cpp .data, 0x5c): the default-constructed
     // shot every new shot is reset from. Was the repo-local view cCinematicOperatorStatics::m_ClearShot typed as
     // a raw 23-dword blob (ScriptedEvents.h) until 15.12.2026; its PC load-time initializer 0x0045c630 is
