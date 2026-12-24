@@ -13,9 +13,11 @@ import argparse, collections, glob, json, os, re, shutil, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import build_link as B
 import match_function_2 as M
+import vendor_libs
 
-SYSLIBS = ('LIBCMT', 'KERNEL32', 'USER32', 'GDI32', 'ADVAPI32', 'WINMM', 'OLE32', 'SHELL32', 'UUID')
-DXLIBS = ('d3d8', 'd3dx8', 'dinput8', 'dxguid', 'dsound')
+SYSLIBS = ('LIBCMT', 'OLDNAMES', 'OLEAUT32', 'KERNEL32', 'USER32', 'GDI32', 'ADVAPI32', 'WINMM', 'OLE32', 'SHELL32', 'UUID')
+DXLIBS = ('d3d8', 'd3dx8', 'dinput8', 'dxguid', 'dsound', 'strmiids', 'quartz')
+SHFOLDER = os.path.join(M.ROOT, 'docs', 'reference', 'psdk-feb2001', 'lib', 'SHFOLDER.LIB')
 
 
 def compile_all(srcs, backend, work, jobs):
@@ -63,11 +65,15 @@ def check(srcs, backend, jobs, libs=True):
             f.write('extern "C" void LinkTestEntry() { }\n' if libs else B.ENTRY_SRC)      # LIBCMT brings its own _fltused
         res = compile_all(list(srcs) + [entry], backend, work, jobs)
         objs = [o for _, o, _ in res if o]
-        lib = [os.path.join(M.SP6_LIB, x + '.LIB') for x in SYSLIBS] + [os.path.join(M.DX8, 'lib', x + '.lib') for x in DXLIBS]
+        lib = [os.path.join(M.SP6_LIB, x + '.LIB') for x in SYSLIBS] + [os.path.join(M.DX8, 'lib', x + '.lib') for x in DXLIBS] + [SHFOLDER]
+        # the third-party sources ATD linked, unchanged (docs/ai/third-party.md)
+        lib += [x for x in map(vendor_libs.build, vendor_libs.LIBS) if x] if libs else []
         lib = [x for x in lib if os.path.exists(x)] if libs else []
         rsp, img = os.path.join(work, 'link.rsp'), os.path.join(work, 'check.exe')
         with open(rsp, 'w') as f:
-            f.write('\n'.join(['/NOLOGO', '/NODEFAULTLIB', '/ENTRY:LinkTestEntry', '/SUBSYSTEM:CONSOLE', '/OUT:check.exe']
+            f.write('\n'.join(['/NOLOGO', '/NODEFAULTLIB', '/OUT:check.exe']
+                              # the game starts at the WinMainCRTStartup of LIBCMT
+                              + (['/SUBSYSTEM:WINDOWS'] if libs else ['/ENTRY:LinkTestEntry', '/SUBSYSTEM:CONSOLE'])
                               + [f'"{os.path.normpath(x)}"' for x in objs + lib]))
         binp = M.toolchain_bin(backend)
         r = M.run([os.path.join(binp, 'LINK.EXE'), '@' + rsp], cwd=work,
