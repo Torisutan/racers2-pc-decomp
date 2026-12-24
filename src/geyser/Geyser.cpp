@@ -102,7 +102,7 @@ void cGeyserObject::Initialise()
 // cGeyserObject::Update()  (OG 0x00477830, 0x635 bytes; PS2 0x0032e110) -- one step of the jet. It waits, builds up to
 // full strength, blows for a while with random dips, dies down and waits again. At most one particle starts per step;
 // those in the air fade, stretch along their way, drift with the wind and spread out at the top.
-// OPEN (97.7): only operand order is left, at four random draws and in the sum for pos.z (0x00477a46).
+// OPEN (99.6): only the operand order in the sum for pos.z is left (0x00477a46).
 int cGeyserObject::Update()
 {
     static int TextureIndex = 0;   // 0x005726c4  PS2 TextureIndex$1686
@@ -165,26 +165,27 @@ int cGeyserObject::Update()
                     tint.b--;
                 p->m_tint = tint;
 
+                Vector &vel = p->m_vel;   // [inferred, known only from the bytes (owner OK 24.12.2026)]
                 Vector old = p->m_pos;
                 Vector &pos = p->m_pos;
-                pos += p->m_vel;
+                pos += vel;
                 Vector way = pos;
                 way -= old;
                 p->m_pos = pos;
                 float length = way.GetLength();
                 p->SetSize((4.0f - p->m_f4c) / 3.5f, length * 3.0f);
 
-                Vector lastWind = gTheGameManager.m_effectsMgr->wind->m_lastWind;
+                Vector lastWind = gTheGameManager.GetEffectsManager()->wind->m_lastWind;
                 lastWind *= 30.0f;
-                Vector wind = gTheGameManager.m_effectsMgr->wind->m_wind;
+                Vector wind = gTheGameManager.GetEffectsManager()->wind->m_wind;
                 wind *= 30.0f;
-                p->m_vel -= lastWind;
-                p->m_vel += wind;
+                vel -= lastWind;
+                vel += wind;
 
                 if (p->m_vel.y > 0.5f && (gRandom()->GetNonCriticalRandInt() & 0x7f) > 0x78) {
                     float size = gRandom()->GetNonCriticalRandFloat(0.5f);
                     size += 0.5f;
-                    gTheGameManager.m_effectsMgr->dustPuffs->MakeDustParticle(pos, cBGRA(0x40, 0x40, 0x40, 0), size + 1.0f, size);
+                    gTheGameManager.GetEffectsManager()->dustPuffs->MakeDustParticle(pos, cBGRA(0x40, 0x40, 0x40, 0), size + 1.0f, size);
                 }
                 if ((m_active != 3 ? p->m_f5c : 1.0f) * 0.8f > p->m_vel.y) {
                     if (p->m_fade <= 1.0f)
@@ -205,7 +206,7 @@ int cGeyserObject::Update()
             if ((i & 0xf) == 0) {
                 float size = gRandom()->GetNonCriticalRandFloat(0.5f);
                 size += 0.5f;
-                gTheGameManager.m_effectsMgr->dustPuffs->MakeDustParticle(pos, cBGRA(0x40, 0x40, 0x40, 0), size + 2.0f, size);
+                gTheGameManager.GetEffectsManager()->dustPuffs->MakeDustParticle(pos, cBGRA(0x40, 0x40, 0x40, 0), size + 2.0f, size);
             }
             p->m_vel = jet;
             p->m_tex = m_frames[TextureIndex & 3];
