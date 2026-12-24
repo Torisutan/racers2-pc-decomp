@@ -693,11 +693,6 @@ static inline cRenderGroup &RenderGroup(cModel *model, int level, int index)
 // GetNumIndices(ePrimitiveType) is a cRenderGroup member that LR2.MAP lists for AI System.cpp; the other names are
 // [inferred].
 
-static inline unsigned short NumVertices(const cRenderGroup &group)
-{
-    return group.f2;
-}
-
 static inline void SetRadius(cModel *model, float radius) // retail passes the radius through the FPU (0x004b5d8c)
 {
     model->m_radius = radius;
@@ -734,7 +729,7 @@ void cAIQuad::MakeModel()
     AddBlend(RenderGroup(m_model, 0, 0).m_textureBlends, 0, g_AIQuadTexture, 0, 0);
     RenderGroup(m_model, 0, 0).SetNumPrimitives(4);
     RenderGroup(m_model, 0, 0).SetNumVertices(4);
-    RenderGroup(m_model, 0, 0).SetVertexBuffer(gpRenderer->CreateVertexBuffer(0xb, NumVertices(RenderGroup(m_model, 0, 0)), 1, 0));
+    RenderGroup(m_model, 0, 0).SetVertexBuffer(gpRenderer->CreateVertexBuffer(0xb, RenderGroup(m_model, 0, 0).GetNumVertices(), 1, 0));
 
     // Position, normal and one texture coordinate for each corner.
     cSourceVertexBuffer vertices(0xb, 4, 1, 4);

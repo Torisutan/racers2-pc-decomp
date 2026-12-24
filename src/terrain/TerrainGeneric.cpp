@@ -246,11 +246,6 @@ void CreateMipVertex(sMapGrid *grid, sMapGrid *finer, int x, int z)
 #include "DebugHandling.h"     // Fatal 0x004ab2a0
 #include <string.h>
 
-// [inferred] CreateMip4Accels passes the vertex count to CreateVertexBuffer as `mov ax` + `and 0xffff`, the code of
-// an inline returning unsigned short; reading f2 directly gives `xor eax` + `mov ax`. Kept in this file: declaring it
-// in RenderGroup.h reorders cLegoMechRacer::SetupFootsteps 0x00446790 (byte-identical without it).
-static inline unsigned short GetNumVertices(const cRenderGroup &group) { return group.f2; }
-
 // cTerrain2::CreateMip4Accels(cFile*)  (OG 0x004c9fa0, 0x68d; PS2 0x00308980) -- the far-distance terrain:
 // cut the heightmap into 16x16 blocks and give each one a cRenderGroup of (dim/128+1)^2 vertices drawn as
 // one zig-zag triangle strip. The strip's indices are the same for every block, so one index buffer is
@@ -348,7 +343,7 @@ void cTerrain2::CreateMip4Accels(cFile *file)
         mip.m_group.SetNumVertices(numVerts);
         mip.m_group.f0 = numPrims;
         mip.m_group.SetMaterial(m_baseMaterial);
-        mip.m_group.SetVertexBuffer(gpRenderer->CreateVertexBuffer(0xb, GetNumVertices(mip.m_group), 1, 0));
+        mip.m_group.SetVertexBuffer(gpRenderer->CreateVertexBuffer(0xb, mip.m_group.GetNumVertices(), 1, 0));
         mip.m_group.SetPrimitiveBuffer(indexBuffer);
         mip.m_group.m_textureBlends.Clear();
         mip.m_group.m_textureBlends.AddBlend(0, m_mipTexture, 0, 0);

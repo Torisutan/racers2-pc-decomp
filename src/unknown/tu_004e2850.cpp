@@ -381,21 +381,21 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
         s = Alloc(0);
         s->m_numStages = 1;
         sStateNode *node = &m_nodes[m_numNodes++];
-        s->m_stages[0].AddStageState(node, 0, 1, 1);
+        s->m_stages[0].AddStageState(node, 0, D3DTSS_COLOROP, D3DTOP_DISABLE);
         return 1;
     }
     case 1: {
         // [inferred table name] PC 0x0067ca78
         static sStateCmd map01Commands[] = {
-            sStateCmd(1, 4, 0),
-            sStateCmd(2, 2, 0),
-            sStateCmd(3, 0, 0),
-            sStateCmd(4, 4, 0),
-            sStateCmd(5, 2, 0),
-            sStateCmd(6, 0, 0),
-            sStateCmd(0x12, 2, 0),
-            sStateCmd(1, 1, 1),
-            sStateCmd(4, 1, 1)
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 0),
+            sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 0),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 0),
+            sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0),
+            sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 0),
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_DISABLE, 1),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_DISABLE, 1)
         };
 
         s = Alloc(rg->GetMapTypes());
@@ -407,20 +407,20 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
     case 2: {
         // [inferred table name] PC 0x0067cd10
         static sStateCmd map02Commands[] = {
-            sStateCmd(1, 4, 0),
-            sStateCmd(2, 2, 0),
-            sStateCmd(3, 0, 0),
-            sStateCmd(4, 4, 0),
-            sStateCmd(5, 2, 0),
-            sStateCmd(6, 0, 0),
-            sStateCmd(0x12, 2, 0),
-            sStateCmd(0x18, 2, 0),
-            sStateCmd(1, 1, 1),
-            sStateCmd(4, 1, 1)
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 0),
+            sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 0),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 0),
+            sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0),
+            sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 0),
+            sStateCmd(D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2, 0),
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_DISABLE, 1),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_DISABLE, 1)
         };
         // [inferred table name] PC 0x0067ca50
         static sStateCmd map02Reset[] = {
-            sStateCmd(0x18, 0, 0)
+            sStateCmd(D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE, 0)
         };
 
         s = Alloc(rg->GetMapTypes());
@@ -434,19 +434,19 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
     case 0x200: {
         // [inferred table name] PC 0x0067c040
         static sStateCmd map200Commands[] = {
-            sStateCmd(1, 4, 0),
-            sStateCmd(2, 2, 0),
-            sStateCmd(3, 0, 0),
-            sStateCmd(4, 4, 0),
-            sStateCmd(5, 2, 0),
-            sStateCmd(6, 0, 0),
-            sStateCmd(0x12, 2, 0),
-            sStateCmd(1, 1, 1),
-            sStateCmd(4, 1, 1)
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 0),
+            sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 0),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 0),
+            sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0),
+            sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 0),
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_DISABLE, 1),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_DISABLE, 1)
         };
         // [inferred table name] PC 0x0067cd00
         static sStateCmd map200Reset[] = {
-            sStateCmd(0x18, 0, 0)
+            sStateCmd(D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE, 0)
         };
 
         s = Alloc(rg->GetMapTypes());
@@ -458,10 +458,10 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
         sStateNode *node;
         if (gMDRenderer.AreCubeTexturesAvailable() == 0) {
             node = &m_nodes[m_numNodes++];
-            s->m_stages[0].AddStageState(node, 0, 0x18, 2);
+            s->m_stages[0].AddStageState(node, 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
         } else {
             node = &m_nodes[m_numNodes++];
-            s->m_stages[0].AddStageState(node, 0, 0x18, 3);
+            s->m_stages[0].AddStageState(node, 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT3);
         }
         return Submit(s, rg, 1);
     }
@@ -469,69 +469,69 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
         if (flag == 1) {
             // [inferred table name] PC 0x0067c120
             static sStateCmd map11Commands[] = {
-                sStateCmd(1, 4, 0),
-                sStateCmd(2, 2, 0),
-                sStateCmd(3, 0, 0),
-                sStateCmd(4, 4, 0),
-                sStateCmd(5, 2, 0),
-                sStateCmd(6, 0, 0),
-                sStateCmd(0x12, 2, 0),
-                sStateCmd(1, 7, 1),
-                sStateCmd(2, 0, 1),
-                sStateCmd(3, 0, 1),
-                sStateCmd(4, 7, 1),
-                sStateCmd(5, 0, 1),
-                sStateCmd(6, 0, 1),
-                sStateCmd(0x12, 2, 1),
-                sStateCmd(0xb, 2, 2),
-                sStateCmd(1, 4, 2),
-                sStateCmd(2, 2, 2),
-                sStateCmd(3, 2, 2),
-                sStateCmd(4, 4, 2),
-                sStateCmd(5, 2, 2),
-                sStateCmd(6, 2, 2),
-                sStateCmd(0x12, 2, 2),
-                sStateCmd(0xb, 3, 3),
-                sStateCmd(1, 2, 3),
-                sStateCmd(2, 0, 3),
-                sStateCmd(3, 0, 3),
-                sStateCmd(4, 2, 3),
-                sStateCmd(5, 0, 3),
-                sStateCmd(6, 0, 3),
-                sStateCmd(0x12, 2, 3),
-                sStateCmd(0xb, 4, 4),
-                sStateCmd(1, 4, 4),
-                sStateCmd(2, 1, 4),
-                sStateCmd(3, 0, 4),
-                sStateCmd(4, 4, 4),
-                sStateCmd(5, 1, 4),
-                sStateCmd(6, 0, 4),
-                sStateCmd(0x12, 2, 4),
-                sStateCmd(0xb, 5, 5),
-                sStateCmd(1, 7, 5),
-                sStateCmd(2, 0x13, 5),
-                sStateCmd(3, 3, 5),
-                sStateCmd(4, 7, 5),
-                sStateCmd(5, 0x13, 5),
-                sStateCmd(6, 3, 5),
-                sStateCmd(0x12, 2, 5),
-                sStateCmd(0xb, 6, 6),
-                sStateCmd(1, 4, 6),
-                sStateCmd(2, 3, 6),
-                sStateCmd(3, 3, 6),
-                sStateCmd(4, 4, 6),
-                sStateCmd(5, 3, 6),
-                sStateCmd(6, 3, 6),
-                sStateCmd(0x12, 2, 6),
-                sStateCmd(0xb, 7, 7),
-                sStateCmd(1, 2, 7),
-                sStateCmd(2, 3, 7),
-                sStateCmd(3, 3, 7),
-                sStateCmd(4, 2, 7),
-                sStateCmd(5, 3, 7),
-                sStateCmd(6, 3, 7),
-                sStateCmd(0x12, 2, 7),
-                sStateCmd(0x3c, 0xffffffff)
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 0),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 0),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 0),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 0),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TEXTURE, 0),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 0),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_ADD, 1),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_DIFFUSE, 1),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 1),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_ADD, 1),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_DIFFUSE, 1),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 1),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 1),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 2, 2),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 2),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 2),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_TEXTURE, 2),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 2),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TEXTURE, 2),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TEXTURE, 2),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 2),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 3, 3),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_SELECTARG1, 3),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_DIFFUSE, 3),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 3),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_SELECTARG1, 3),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_DIFFUSE, 3),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 3),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 3),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 4, 4),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 4),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_CURRENT, 4),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 4),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 4),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_CURRENT, 4),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 4),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 4),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 5, 5),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_ADD, 5),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TFACTOR | D3DTA_COMPLEMENT, 5),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_TFACTOR, 5),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_ADD, 5),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TFACTOR | D3DTA_COMPLEMENT, 5),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TFACTOR, 5),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 5),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 6, 6),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 6),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TFACTOR, 6),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_TFACTOR, 6),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 6),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TFACTOR, 6),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TFACTOR, 6),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 6),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 7, 7),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_SELECTARG1, 7),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TFACTOR, 7),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_TFACTOR, 7),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_SELECTARG1, 7),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TFACTOR, 7),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TFACTOR, 7),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 7),
+                sStateCmd(D3DRS_TEXTUREFACTOR, 0xffffffff)
             };
 
             s = Alloc(rg->GetMapTypes());
@@ -547,74 +547,74 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
         if (flag == 1) {
             // [inferred table name] PC 0x0067c610
             static sStateCmd map03Commands[] = {
-                sStateCmd(1, 4, 0),
-                sStateCmd(2, 2, 0),
-                sStateCmd(3, 0, 0),
-                sStateCmd(4, 4, 0),
-                sStateCmd(5, 2, 0),
-                sStateCmd(6, 0, 0),
-                sStateCmd(0x12, 2, 0),
-                sStateCmd(1, 7, 1),
-                sStateCmd(2, 0, 1),
-                sStateCmd(3, 0, 1),
-                sStateCmd(4, 7, 1),
-                sStateCmd(5, 0, 1),
-                sStateCmd(6, 0, 1),
-                sStateCmd(0x12, 2, 1),
-                sStateCmd(0xb, 2, 2),
-                sStateCmd(1, 4, 2),
-                sStateCmd(2, 2, 2),
-                sStateCmd(3, 2, 2),
-                sStateCmd(4, 4, 2),
-                sStateCmd(5, 2, 2),
-                sStateCmd(6, 2, 2),
-                sStateCmd(0x12, 2, 2),
-                sStateCmd(0xb, 3, 3),
-                sStateCmd(1, 2, 3),
-                sStateCmd(2, 0, 3),
-                sStateCmd(3, 0, 3),
-                sStateCmd(4, 2, 3),
-                sStateCmd(5, 0, 3),
-                sStateCmd(6, 0, 3),
-                sStateCmd(0x12, 2, 3),
-                sStateCmd(0xb, 4, 4),
-                sStateCmd(1, 4, 4),
-                sStateCmd(2, 1, 4),
-                sStateCmd(3, 0, 4),
-                sStateCmd(4, 4, 4),
-                sStateCmd(5, 1, 4),
-                sStateCmd(6, 0, 4),
-                sStateCmd(0x12, 2, 4),
-                sStateCmd(0xb, 5, 5),
-                sStateCmd(1, 7, 5),
-                sStateCmd(2, 0x13, 5),
-                sStateCmd(3, 3, 5),
-                sStateCmd(4, 7, 5),
-                sStateCmd(5, 0x13, 5),
-                sStateCmd(6, 3, 5),
-                sStateCmd(0x12, 2, 5),
-                sStateCmd(0xb, 6, 6),
-                sStateCmd(1, 4, 6),
-                sStateCmd(2, 3, 6),
-                sStateCmd(3, 3, 6),
-                sStateCmd(4, 4, 6),
-                sStateCmd(5, 3, 6),
-                sStateCmd(6, 3, 6),
-                sStateCmd(0x12, 2, 6),
-                sStateCmd(0xb, 7, 7),
-                sStateCmd(1, 2, 7),
-                sStateCmd(2, 3, 7),
-                sStateCmd(3, 3, 7),
-                sStateCmd(4, 2, 7),
-                sStateCmd(5, 3, 7),
-                sStateCmd(6, 3, 7),
-                sStateCmd(0x12, 2, 7),
-                sStateCmd(0x18, 2, 1),
-                sStateCmd(0x3c, 0xffffffff)
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 0),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 0),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 0),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 0),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TEXTURE, 0),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 0),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_ADD, 1),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_DIFFUSE, 1),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 1),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_ADD, 1),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_DIFFUSE, 1),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 1),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 1),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 2, 2),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 2),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 2),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_TEXTURE, 2),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 2),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TEXTURE, 2),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TEXTURE, 2),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 2),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 3, 3),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_SELECTARG1, 3),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_DIFFUSE, 3),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 3),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_SELECTARG1, 3),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_DIFFUSE, 3),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 3),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 3),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 4, 4),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 4),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_CURRENT, 4),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 4),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 4),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_CURRENT, 4),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 4),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 4),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 5, 5),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_ADD, 5),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TFACTOR | D3DTA_COMPLEMENT, 5),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_TFACTOR, 5),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_ADD, 5),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TFACTOR | D3DTA_COMPLEMENT, 5),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TFACTOR, 5),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 5),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 6, 6),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 6),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TFACTOR, 6),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_TFACTOR, 6),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 6),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TFACTOR, 6),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TFACTOR, 6),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 6),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 7, 7),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_SELECTARG1, 7),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TFACTOR, 7),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_TFACTOR, 7),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_SELECTARG1, 7),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TFACTOR, 7),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TFACTOR, 7),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 7),
+                sStateCmd(D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2, 1),
+                sStateCmd(D3DRS_TEXTUREFACTOR, 0xffffffff)
             };
             // [inferred table name] PC 0x0067ca68
             static sStateCmd map03Reset[] = {
-                sStateCmd(0x18, 0, 1)
+                sStateCmd(D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE, 1)
             };
 
             s = Alloc(rg->GetMapTypes());
@@ -632,73 +632,73 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
         if (flag == 1) {
             // [inferred table name] PC 0x0067d668
             static sStateCmd map201Commands[] = {
-                sStateCmd(1, 4, 0),
-                sStateCmd(2, 2, 0),
-                sStateCmd(3, 0, 0),
-                sStateCmd(4, 4, 0),
-                sStateCmd(5, 2, 0),
-                sStateCmd(6, 0, 0),
-                sStateCmd(0x12, 2, 0),
-                sStateCmd(1, 7, 1),
-                sStateCmd(2, 0, 1),
-                sStateCmd(3, 0, 1),
-                sStateCmd(4, 7, 1),
-                sStateCmd(5, 0, 1),
-                sStateCmd(6, 0, 1),
-                sStateCmd(0x12, 2, 1),
-                sStateCmd(0xb, 2, 2),
-                sStateCmd(1, 4, 2),
-                sStateCmd(2, 2, 2),
-                sStateCmd(3, 2, 2),
-                sStateCmd(4, 4, 2),
-                sStateCmd(5, 2, 2),
-                sStateCmd(6, 2, 2),
-                sStateCmd(0x12, 2, 2),
-                sStateCmd(0xb, 3, 3),
-                sStateCmd(1, 2, 3),
-                sStateCmd(2, 0, 3),
-                sStateCmd(3, 0, 3),
-                sStateCmd(4, 2, 3),
-                sStateCmd(5, 0, 3),
-                sStateCmd(6, 0, 3),
-                sStateCmd(0x12, 2, 3),
-                sStateCmd(0xb, 4, 4),
-                sStateCmd(1, 4, 4),
-                sStateCmd(2, 1, 4),
-                sStateCmd(3, 0, 4),
-                sStateCmd(4, 4, 4),
-                sStateCmd(5, 1, 4),
-                sStateCmd(6, 0, 4),
-                sStateCmd(0x12, 2, 4),
-                sStateCmd(0xb, 5, 5),
-                sStateCmd(1, 7, 5),
-                sStateCmd(2, 0x13, 5),
-                sStateCmd(3, 3, 5),
-                sStateCmd(4, 7, 5),
-                sStateCmd(5, 0x13, 5),
-                sStateCmd(6, 3, 5),
-                sStateCmd(0x12, 2, 5),
-                sStateCmd(0xb, 6, 6),
-                sStateCmd(1, 4, 6),
-                sStateCmd(2, 3, 6),
-                sStateCmd(3, 3, 6),
-                sStateCmd(4, 4, 6),
-                sStateCmd(5, 3, 6),
-                sStateCmd(6, 3, 6),
-                sStateCmd(0x12, 2, 6),
-                sStateCmd(0xb, 7, 7),
-                sStateCmd(1, 2, 7),
-                sStateCmd(2, 3, 7),
-                sStateCmd(3, 3, 7),
-                sStateCmd(4, 2, 7),
-                sStateCmd(5, 3, 7),
-                sStateCmd(6, 3, 7),
-                sStateCmd(0x12, 2, 7),
-                sStateCmd(0x3c, 0xffffffff)
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 0),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 0),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 0),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 0),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TEXTURE, 0),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 0),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_ADD, 1),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_DIFFUSE, 1),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 1),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_ADD, 1),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_DIFFUSE, 1),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 1),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 1),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 2, 2),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 2),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 2),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_TEXTURE, 2),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 2),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TEXTURE, 2),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TEXTURE, 2),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 2),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 3, 3),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_SELECTARG1, 3),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_DIFFUSE, 3),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 3),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_SELECTARG1, 3),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_DIFFUSE, 3),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 3),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 3),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 4, 4),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 4),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_CURRENT, 4),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 4),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 4),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_CURRENT, 4),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 4),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 4),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 5, 5),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_ADD, 5),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TFACTOR | D3DTA_COMPLEMENT, 5),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_TFACTOR, 5),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_ADD, 5),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TFACTOR | D3DTA_COMPLEMENT, 5),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TFACTOR, 5),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 5),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 6, 6),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 6),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TFACTOR, 6),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_TFACTOR, 6),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 6),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TFACTOR, 6),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TFACTOR, 6),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 6),
+                sStateCmd(D3DTSS_TEXCOORDINDEX, 7, 7),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_SELECTARG1, 7),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TFACTOR, 7),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_TFACTOR, 7),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_SELECTARG1, 7),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TFACTOR, 7),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TFACTOR, 7),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 7),
+                sStateCmd(D3DRS_TEXTUREFACTOR, 0xffffffff)
             };
             // [inferred table name] PC 0x0067c600
             static sStateCmd map201Reset[] = {
-                sStateCmd(0x18, 0, 1)
+                sStateCmd(D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE, 1)
             };
 
             s = Alloc(rg->GetMapTypes());
@@ -711,10 +711,10 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
             sStateNode *node;
             if (gMDRenderer.AreCubeTexturesAvailable() == 0) {
                 node = &m_nodes[m_numNodes++];
-                s->m_stages[0].AddStageState(node, 1, 0x18, 2);
+                s->m_stages[0].AddStageState(node, 1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
             } else {
                 node = &m_nodes[m_numNodes++];
-                s->m_stages[0].AddStageState(node, 1, 0x18, 3);
+                s->m_stages[0].AddStageState(node, 1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT3);
             }
             return 1;
         }
@@ -724,30 +724,30 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
         if (gMDRenderer.IsMultiTextureAvailable() == 1) {
             // [inferred table name] PC 0x0067bd78
             static sStateCmd map241Commands[] = {
-                sStateCmd(1, 4, 0),
-                sStateCmd(2, 2, 0),
-                sStateCmd(3, 0, 0),
-                sStateCmd(4, 3, 0),
-                sStateCmd(6, 0, 0),
-                sStateCmd(0x12, 2, 0),
-                sStateCmd(1, 0x10, 1),
-                sStateCmd(2, 2, 1),
-                sStateCmd(3, 1, 1),
-                sStateCmd(4, 3, 1),
-                sStateCmd(6, 3, 1),
-                sStateCmd(0x12, 2, 1),
-                sStateCmd(1, 1, 2),
-                sStateCmd(4, 1, 2),
-                sStateCmd(0xf, 0),
-                sStateCmd(0x8d, 1),
-                sStateCmd(0x91, 1),
-                sStateCmd(STATE_COMMAND_TYPE4, 0x3c)
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 0),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 0),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 0),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_SELECTARG2, 0),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 0),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_BLENDCURRENTALPHA, 1),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 1),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_CURRENT, 1),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_SELECTARG2, 1),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TFACTOR, 1),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 1),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_DISABLE, 2),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_DISABLE, 2),
+                sStateCmd(D3DRS_ALPHATESTENABLE, FALSE),
+                sStateCmd(D3DRS_COLORVERTEX, TRUE),
+                sStateCmd(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1),
+                sStateCmd(STATE_COMMAND_TYPE4, D3DRS_TEXTUREFACTOR)
             };
             // [inferred table name] PC 0x0067c560
             static sStateCmd map241Reset[] = {
-                sStateCmd(0x8d, 0),
-                sStateCmd(0x91, 0),
-                sStateCmd(0x18, 0, 1)
+                sStateCmd(D3DRS_COLORVERTEX, FALSE),
+                sStateCmd(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_MATERIAL),
+                sStateCmd(D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE, 1)
             };
 
             s = Alloc(rg->GetMapTypes());
@@ -760,42 +760,42 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
             sStateNode *node;
             if (gMDRenderer.AreCubeTexturesAvailable() == 0) {
                 node = &m_nodes[m_numNodes++];
-                s->m_stages[0].AddStageState(node, 1, 0x18, 2);
+                s->m_stages[0].AddStageState(node, 1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
             } else {
                 node = &m_nodes[m_numNodes++];
-                s->m_stages[0].AddStageState(node, 1, 0x18, 3);
+                s->m_stages[0].AddStageState(node, 1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT3);
             }
             if (Submit(s, rg, 0) == 1)
                 return 1;
         }
         // [inferred table name] PC 0x0067da98
         static sStateCmd map241Fallback[] = {
-            sStateCmd(1, 4, 0),
-            sStateCmd(2, 2, 0),
-            sStateCmd(3, 0, 0),
-            sStateCmd(4, 3, 0),
-            sStateCmd(6, 3, 0),
-            sStateCmd(0x12, 2, 0),
-            sStateCmd(1, 1, 1),
-            sStateCmd(4, 1, 1),
-            sStateCmd(0xf, 0),
-            sStateCmd(0x8d, 1),
-            sStateCmd(0x91, 1),
-            sStateCmd(STATE_COMMAND_TYPE5, 0x3c)
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 0),
+            sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 0),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_SELECTARG2, 0),
+            sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TFACTOR, 0),
+            sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 0),
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_DISABLE, 1),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_DISABLE, 1),
+            sStateCmd(D3DRS_ALPHATESTENABLE, FALSE),
+            sStateCmd(D3DRS_COLORVERTEX, TRUE),
+            sStateCmd(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1),
+            sStateCmd(STATE_COMMAND_TYPE5, D3DRS_TEXTUREFACTOR)
         };
         // [inferred table name] PC 0x0067c0d0
         static sStateCmd map241Blend[] = {
-            sStateCmd(1, 2, 0),
-            sStateCmd(0x1b, 1),
-            sStateCmd(0x13, 5),
-            sStateCmd(0x14, 6),
-            sStateCmd(STATE_COMMAND_TYPE6, 0x3c)
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_SELECTARG1, 0),
+            sStateCmd(D3DRS_ALPHABLENDENABLE, TRUE),
+            sStateCmd(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA),
+            sStateCmd(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA),
+            sStateCmd(STATE_COMMAND_TYPE6, D3DRS_TEXTUREFACTOR)
         };
         // [inferred table name] PC 0x0067d228
         static sStateCmd map241FallbackReset[] = {
-            sStateCmd(0x8d, 0),
-            sStateCmd(0x91, 0),
-            sStateCmd(0x18, 0, 0)
+            sStateCmd(D3DRS_COLORVERTEX, FALSE),
+            sStateCmd(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_MATERIAL),
+            sStateCmd(D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE, 0)
         };
 
         s = Alloc(rg->GetMapTypes());
@@ -809,10 +809,10 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
         sStateNode *node;
         if (gMDRenderer.AreCubeTexturesAvailable() == 0) {
             node = &m_nodes[m_numNodes++];
-            s->m_stages[1].AddStageState(node, 0, 0x18, 2);
+            s->m_stages[1].AddStageState(node, 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
         } else {
             node = &m_nodes[m_numNodes++];
-            s->m_stages[1].AddStageState(node, 0, 0x18, 3);
+            s->m_stages[1].AddStageState(node, 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT3);
         }
         return Submit(s, rg, 1);
     }
@@ -820,57 +820,57 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
         if (flag == 1) {
             // [inferred table name] PC 0x0067cf38
             static sStateCmd map205Commands[] = {
-                sStateCmd(1, 4, 0),
-                sStateCmd(2, 2, 0),
-                sStateCmd(3, 0, 0),
-                sStateCmd(4, 4, 0),
-                sStateCmd(5, 2, 0),
-                sStateCmd(6, 0, 0),
-                sStateCmd(0x12, 2, 0),
-                sStateCmd(1, 7, 1),
-                sStateCmd(2, 0x13, 1),
-                sStateCmd(3, 3, 1),
-                sStateCmd(4, 7, 1),
-                sStateCmd(5, 0x13, 1),
-                sStateCmd(6, 3, 1),
-                sStateCmd(0x12, 2, 1),
-                sStateCmd(1, 4, 2),
-                sStateCmd(2, 2, 2),
-                sStateCmd(3, 2, 2),
-                sStateCmd(4, 4, 2),
-                sStateCmd(5, 3, 2),
-                sStateCmd(6, 3, 2),
-                sStateCmd(1, 2, 3),
-                sStateCmd(2, 0x22, 3),
-                sStateCmd(4, 2, 3),
-                sStateCmd(5, 3, 3),
-                sStateCmd(1, 4, 4),
-                sStateCmd(2, 1, 4),
-                sStateCmd(3, 0, 4),
-                sStateCmd(4, 4, 4),
-                sStateCmd(5, 1, 4),
-                sStateCmd(6, 0, 4),
-                sStateCmd(1, 7, 5),
-                sStateCmd(2, 0, 5),
-                sStateCmd(3, 0, 5),
-                sStateCmd(4, 7, 5),
-                sStateCmd(5, 3, 5),
-                sStateCmd(6, 3, 5),
-                sStateCmd(1, 4, 6),
-                sStateCmd(2, 3, 6),
-                sStateCmd(3, 3, 6),
-                sStateCmd(4, 4, 6),
-                sStateCmd(5, 3, 6),
-                sStateCmd(6, 3, 6),
-                sStateCmd(1, 2, 7),
-                sStateCmd(2, 3, 7),
-                sStateCmd(4, 2, 7),
-                sStateCmd(5, 3, 7),
-                sStateCmd(0x3c, 0xffffffff)
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 0),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 0),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 0),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 0),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TEXTURE, 0),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 0),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_ADD, 1),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TFACTOR | D3DTA_COMPLEMENT, 1),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_TFACTOR, 1),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_ADD, 1),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TFACTOR | D3DTA_COMPLEMENT, 1),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TFACTOR, 1),
+                sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 1),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 2),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 2),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_TEXTURE, 2),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 2),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TFACTOR, 2),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TFACTOR, 2),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_SELECTARG1, 3),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE | D3DTA_ALPHAREPLICATE, 3),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_SELECTARG1, 3),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TFACTOR, 3),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 4),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_CURRENT, 4),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 4),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 4),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_CURRENT, 4),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 4),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_ADD, 5),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_DIFFUSE, 5),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 5),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_ADD, 5),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TFACTOR, 5),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TFACTOR, 5),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 6),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TFACTOR, 6),
+                sStateCmd(D3DTSS_COLORARG2, D3DTA_TFACTOR, 6),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 6),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TFACTOR, 6),
+                sStateCmd(D3DTSS_ALPHAARG2, D3DTA_TFACTOR, 6),
+                sStateCmd(D3DTSS_COLOROP, D3DTOP_SELECTARG1, 7),
+                sStateCmd(D3DTSS_COLORARG1, D3DTA_TFACTOR, 7),
+                sStateCmd(D3DTSS_ALPHAOP, D3DTOP_SELECTARG1, 7),
+                sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TFACTOR, 7),
+                sStateCmd(D3DRS_TEXTUREFACTOR, 0xffffffff)
             };
             // [inferred table name] PC 0x0067db58
             static sStateCmd map205Reset[] = {
-                sStateCmd(0x18, 0, 1)
+                sStateCmd(D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE, 1)
             };
 
             s = Alloc(rg->GetMapTypes());
@@ -883,10 +883,10 @@ int cRenderSetupCache::BuildRenderSetup(cRenderGroup *rg, int flag)
             sStateNode *node;
             if (gMDRenderer.AreCubeTexturesAvailable() == 0) {
                 node = &m_nodes[m_numNodes++];
-                s->m_stages[0].AddStageState(node, 1, 0x18, 2);
+                s->m_stages[0].AddStageState(node, 1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
             } else {
                 node = &m_nodes[m_numNodes++];
-                s->m_stages[0].AddStageState(node, 1, 0x18, 3);
+                s->m_stages[0].AddStageState(node, 1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT3);
             }
             return 1;
         }
@@ -1144,22 +1144,22 @@ int cRenderSetupCache::BuildFallbackRenderSetup(cRenderGroup *rg, int unused)
     case 0x11: {
         // [inferred table name] PC 0x0067cc70
         static sStateCmd map11[] = {
-            sStateCmd(1, 4, 0),
-            sStateCmd(2, 2, 0),
-            sStateCmd(3, 0, 0),
-            sStateCmd(4, 4, 0),
-            sStateCmd(5, 2, 0),
-            sStateCmd(6, 0, 0),
-            sStateCmd(0x12, 2, 0),
-            sStateCmd(1, 1, 1),
-            sStateCmd(4, 1, 1)
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 0),
+            sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 0),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 0),
+            sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0),
+            sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 0),
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_DISABLE, 1),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_DISABLE, 1)
         };
         // [inferred table name] PC 0x0067da58
         static sStateCmd map11Blend[] = {
-            sStateCmd(0x1b, 1),
-            sStateCmd(0xf, 0),
-            sStateCmd(0x13, 2),
-            sStateCmd(0x14, 2)
+            sStateCmd(D3DRS_ALPHABLENDENABLE, TRUE),
+            sStateCmd(D3DRS_ALPHATESTENABLE, FALSE),
+            sStateCmd(D3DRS_SRCBLEND, D3DBLEND_ONE),
+            sStateCmd(D3DRS_DESTBLEND, D3DBLEND_ONE)
         };
 
         sRenderSetup *s = Alloc(rg->GetMapTypes());
@@ -1173,22 +1173,22 @@ int cRenderSetupCache::BuildFallbackRenderSetup(cRenderGroup *rg, int unused)
     case 0x101: {
         // [inferred table name] PC 0x0067cdb0
         static sStateCmd map101[] = {
-            sStateCmd(1, 4, 0),
-            sStateCmd(2, 2, 0),
-            sStateCmd(3, 0, 0),
-            sStateCmd(4, 2, 0),
-            sStateCmd(5, 2, 0),
-            sStateCmd(0x12, 2, 0),
-            sStateCmd(1, 1, 1),
-            sStateCmd(4, 1, 1)
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 0),
+            sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 0),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_SELECTARG1, 0),
+            sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 0),
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_DISABLE, 1),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_DISABLE, 1)
         };
         // [inferred table name] PC 0x0067cee8
         static sStateCmd map101Blend[] = {
-            sStateCmd(1, 2, 0),
-            sStateCmd(0x1b, 1),
-            sStateCmd(0xf, 0),
-            sStateCmd(0x13, 1),
-            sStateCmd(0x14, 4)
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_SELECTARG1, 0),
+            sStateCmd(D3DRS_ALPHABLENDENABLE, TRUE),
+            sStateCmd(D3DRS_ALPHATESTENABLE, FALSE),
+            sStateCmd(D3DRS_SRCBLEND, D3DBLEND_ZERO),
+            sStateCmd(D3DRS_DESTBLEND, D3DBLEND_INVSRCCOLOR)
         };
 
         sRenderSetup *s = Alloc(rg->GetMapTypes());
@@ -1202,23 +1202,23 @@ int cRenderSetupCache::BuildFallbackRenderSetup(cRenderGroup *rg, int unused)
     case 0x21: {
         // [inferred table name] PC 0x0067d5f8
         static sStateCmd map21[] = {
-            sStateCmd(1, 2, 0),
-            sStateCmd(2, 2, 0),
-            sStateCmd(4, 2, 0),
-            sStateCmd(5, 2, 0),
-            sStateCmd(0x12, 2, 0),
-            sStateCmd(1, 1, 1),
-            sStateCmd(4, 1, 1)
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_SELECTARG1, 0),
+            sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_SELECTARG1, 0),
+            sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 0),
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_DISABLE, 1),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_DISABLE, 1)
         };
         // [inferred table name] PC 0x0067c590
         static sStateCmd map21Blend[] = {
-            sStateCmd(1, 4, 0),
-            sStateCmd(2, 2, 0),
-            sStateCmd(3, 0, 0),
-            sStateCmd(0x1b, 1),
-            sStateCmd(0xf, 0),
-            sStateCmd(0x13, 1),
-            sStateCmd(0x14, 3)
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 0),
+            sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 0),
+            sStateCmd(D3DRS_ALPHABLENDENABLE, TRUE),
+            sStateCmd(D3DRS_ALPHATESTENABLE, FALSE),
+            sStateCmd(D3DRS_SRCBLEND, D3DBLEND_ZERO),
+            sStateCmd(D3DRS_DESTBLEND, D3DBLEND_SRCCOLOR)
         };
 
         sRenderSetup *s = Alloc(rg->GetMapTypes());
@@ -1232,26 +1232,26 @@ int cRenderSetupCache::BuildFallbackRenderSetup(cRenderGroup *rg, int unused)
     case 0x201: {
         // [inferred table name] PC 0x0067d358
         static sStateCmd map201[] = {
-            sStateCmd(1, 4, 0),
-            sStateCmd(2, 2, 0),
-            sStateCmd(3, 0, 0),
-            sStateCmd(4, 4, 0),
-            sStateCmd(5, 2, 0),
-            sStateCmd(6, 0, 0),
-            sStateCmd(0x12, 2, 0),
-            sStateCmd(1, 1, 1),
-            sStateCmd(4, 1, 1)
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 0),
+            sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 0),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 0),
+            sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0),
+            sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 0),
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_DISABLE, 1),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_DISABLE, 1)
         };
         // [inferred table name] PC 0x0067ca10
         static sStateCmd map201Blend[] = {
-            sStateCmd(0x1b, 1),
-            sStateCmd(0xf, 0),
-            sStateCmd(0x13, 2),
-            sStateCmd(0x14, 2)
+            sStateCmd(D3DRS_ALPHABLENDENABLE, TRUE),
+            sStateCmd(D3DRS_ALPHATESTENABLE, FALSE),
+            sStateCmd(D3DRS_SRCBLEND, D3DBLEND_ONE),
+            sStateCmd(D3DRS_DESTBLEND, D3DBLEND_ONE)
         };
         // [inferred table name] PC 0x0067cc58
         static sStateCmd map201Reset[] = {
-            sStateCmd(0x18, 0, 0)
+            sStateCmd(D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE, 0)
         };
 
         sRenderSetup *s = Alloc(rg->GetMapTypes());
@@ -1263,34 +1263,34 @@ int cRenderSetupCache::BuildFallbackRenderSetup(cRenderGroup *rg, int unused)
         s->m_stages[1].SetDecl(9, 0);
         s->m_stages[2].m_2c = 0;
         if (gMDRenderer.AreCubeTexturesAvailable() == 0)
-            s->m_stages[1].AddStageState(&m_nodes[m_numNodes++], 0, 0x18, 2);
+            s->m_stages[1].AddStageState(&m_nodes[m_numNodes++], 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
         else
-            s->m_stages[1].AddStageState(&m_nodes[m_numNodes++], 0, 0x18, 3);
+            s->m_stages[1].AddStageState(&m_nodes[m_numNodes++], 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT3);
         return Submit(s, rg, 1);
     }
     case 0x205: {
         if (gMDRenderer.IsMultiTextureAvailable() == 1) {
         // [inferred table name] PC 0x0067d4b0
         static sStateCmd map205[] = {
-            sStateCmd(1, 4, 0),
-            sStateCmd(2, 2, 0),
-            sStateCmd(3, 0, 0),
-            sStateCmd(4, 2, 0),
-            sStateCmd(5, 2, 0),
-            sStateCmd(0x12, 2, 0),
-            sStateCmd(1, 0x12, 1),
-            sStateCmd(2, 2, 1),
-            sStateCmd(3, 1, 1),
-            sStateCmd(4, 3, 1),
-            sStateCmd(5, 2, 1),
-            sStateCmd(6, 1, 1),
-            sStateCmd(0x12, 2, 1),
-            sStateCmd(1, 1, 2),
-            sStateCmd(4, 1, 2)
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 0),
+            sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 0),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_SELECTARG1, 0),
+            sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 0),
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATEALPHA_ADDCOLOR, 1),
+            sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 1),
+            sStateCmd(D3DTSS_COLORARG2, D3DTA_CURRENT, 1),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_SELECTARG2, 1),
+            sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TEXTURE, 1),
+            sStateCmd(D3DTSS_ALPHAARG2, D3DTA_CURRENT, 1),
+            sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 1),
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_DISABLE, 2),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_DISABLE, 2)
         };
         // [inferred table name] PC 0x0067d2e8
         static sStateCmd map205Reset[] = {
-            sStateCmd(0x18, 0, 1)
+            sStateCmd(D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE, 1)
         };
 
             sRenderSetup *s = Alloc(rg->GetMapTypes());
@@ -1301,9 +1301,9 @@ int cRenderSetupCache::BuildFallbackRenderSetup(cRenderGroup *rg, int unused)
             s->m_stages[0].SetDecl(9, 1);
             s->m_stages[1].m_2c = 0;
             if (gMDRenderer.AreCubeTexturesAvailable() == 0)
-                s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 1, 0x18, 2);
+                s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
             else
-                s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 1, 0x18, 3);
+                s->m_stages[0].AddStageState(&m_nodes[m_numNodes++], 1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT3);
             return Submit(s, rg, 0);
         }
         // Single-texture devices use the same three-pass setup as map mask 3.
@@ -1311,27 +1311,27 @@ int cRenderSetupCache::BuildFallbackRenderSetup(cRenderGroup *rg, int unused)
     case 3: {
         // [inferred table name] PC 0x0067d258
         static sStateCmd map03[] = {
-            sStateCmd(1, 4, 0),
-            sStateCmd(2, 2, 0),
-            sStateCmd(3, 0, 0),
-            sStateCmd(4, 4, 0),
-            sStateCmd(5, 2, 0),
-            sStateCmd(6, 0, 0),
-            sStateCmd(0x12, 2, 0),
-            sStateCmd(1, 1, 1),
-            sStateCmd(4, 1, 1)
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_MODULATE, 0),
+            sStateCmd(D3DTSS_COLORARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_COLORARG2, D3DTA_DIFFUSE, 0),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_MODULATE, 0),
+            sStateCmd(D3DTSS_ALPHAARG1, D3DTA_TEXTURE, 0),
+            sStateCmd(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0),
+            sStateCmd(D3DTSS_MIPFILTER, D3DTEXF_LINEAR, 0),
+            sStateCmd(D3DTSS_COLOROP, D3DTOP_DISABLE, 1),
+            sStateCmd(D3DTSS_ALPHAOP, D3DTOP_DISABLE, 1)
         };
         // [inferred table name] PC 0x0067d2f8
         static sStateCmd map03Blend[] = {
-            sStateCmd(0x18, 2, 0),
-            sStateCmd(0x1b, 1),
-            sStateCmd(0xf, 0),
-            sStateCmd(0x13, 2),
-            sStateCmd(0x14, 2)
+            sStateCmd(D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2, 0),
+            sStateCmd(D3DRS_ALPHABLENDENABLE, TRUE),
+            sStateCmd(D3DRS_ALPHATESTENABLE, FALSE),
+            sStateCmd(D3DRS_SRCBLEND, D3DBLEND_ONE),
+            sStateCmd(D3DRS_DESTBLEND, D3DBLEND_ONE)
         };
         // [inferred table name] PC 0x0067dd00
         static sStateCmd map03Reset[] = {
-            sStateCmd(0x18, 0, 0)
+            sStateCmd(D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE, 0)
         };
 
         sRenderSetup *s = Alloc(rg->GetMapTypes());
