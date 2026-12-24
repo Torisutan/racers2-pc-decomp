@@ -10,18 +10,14 @@
 #include "ArrayConstruct.h"
 
 #include "FileName.h"                    // sFileName (128-byte path buffer) — GetPlayerFaceFileName out-param
-#include <string.h>                     // strlen -- VC6 /Oi inlines it as the OG repne scasb (PS2 0x343e90 calls strlen)
+#include <string.h>                     // strcpy; strlen -- VC6 /Oi inlines it as the OG repne scasb (PS2 0x343e90 calls strlen)
 #include "PoolConstants.h"
 #include "Bodyparts.h"      // cBodypartManager
 #include "CharacterInfo.h"  // sCharacterInfo
-extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
-extern "C" char *strcpy(char *dst, const char *src);
-#pragma intrinsic(strcpy)
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
-
-
 #include "GameData.h"   // gpGameData->m_language
+extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
 
 // cOverlayTextureManager::cOverlayTextureManager()  (OG 0x00434240, 0x60 bytes; PS2 0x00340d10) — m_loaded is cleared
 // before the compiler-generated construction of m_tex (cTextureRect's default ctor), so it is in the initialiser
@@ -36,12 +32,14 @@ cOverlayTextureManager::cOverlayTextureManager()
         m_playerFace[i] = -1;
 }
 
+// cOverlayTextureManager::~cOverlayTextureManager()  (PS2 0x00340d90) -- empty; LR2.MAP lists it here, between the
+// constructor and LoadHUDTextures. The PC linker folded it into the shared empty function.
+cOverlayTextureManager::~cOverlayTextureManager()
+{
+}
+
 // cOverlayTextureManager::LoadHUDTextures(int)  (0x004342a0, PS2 0x00340de0) -- once (flag 1): the HUD's own graphics (one
 // picture, 14 parts), the digits, the gold brick, the weapon and timer icons, and the map of this track.
-// strcpy as an MSVC intrinsic so the inlined repne-scasb/rep-movs shape is emitted instead of a CRT call.
-// Placed HERE (not at the top of the file) so its codegen effect cannot reach the blessed functions above.
-// (sRaceDataHudView retired 03.12.2026: gpRaceData is the typed sRaceData, include/RaceData.h.)
-
 void cOverlayTextureManager::LoadHUDTextures(int mode)
 {
     (void)mode;   // DEAD: pushed by the caller at 0x00432ee9, never read here; needed for `ret 4`
@@ -187,7 +185,7 @@ void cOverlayTextureManager::LoadHUDTextures(int mode)
 }
 
 // cOverlayTextureManager::RemoveHUDTextures(int)  (OG 0x00434b20, 0x91 bytes) — if loaded (flag 1), free the
-// HUD texture set: single @+4, then 10 @+0x310 (backward), single @+0x7c, then 14 @+0x90 (forward), single
+// HUD texture set: single @+4, then 10 @+0x310 (last first), single @+0x7c, then 14 @+0x90 (forward), single
 // @+0x234. All stride 0x14. The int arg is unused (RET 4).
 void cOverlayTextureManager::RemoveHUDTextures(int mode)
 {
@@ -195,21 +193,11 @@ void cOverlayTextureManager::RemoveHUDTextures(int mode)
     if (m_loaded & 1) {
         m_loaded &= ~1;
         gpRenderer->UnloadTexture(m_tex[0].m_handle, 1);
-        sOverlayTexture *p = &m_tex[0x27];
-        int i = 0xa;
-        do {
-            gpRenderer->UnloadTexture(p->m_handle, 1);
-            p--;
-            i--;
-        } while (i != 0);
+        for (int i = 39; i >= 30; i--)
+            gpRenderer->UnloadTexture(m_tex[i].m_handle, 1);
         gpRenderer->UnloadTexture(m_tex[6].m_handle, 1);
-        sOverlayTexture *q = &m_tex[7];
-        int j = 0xe;
-        do {
-            gpRenderer->UnloadTexture(q->m_handle, 1);
-            q++;
-            j--;
-        } while (j != 0);
+        for (int j = 7; j <= 20; j++)
+            gpRenderer->UnloadTexture(m_tex[j].m_handle, 1);
         gpRenderer->UnloadTexture(m_tex[0x1c].m_handle, 1);
     }
 }
@@ -502,10 +490,8 @@ void cOverlayTextureManager::LoadPlayerFace(int idx)
     sFileName fn;
     GetPlayerFaceFileName(fn, idx);
     int part = idx & 3;
-    unsigned char column = (unsigned char)(part & 1);
-    unsigned char row = (unsigned char)((part >> 1) & 1);
-    unsigned char left = (unsigned char)(column * 128);
-    unsigned char top = (unsigned char)(row * 128);
+    unsigned char left = (unsigned char)((part & 1) * 128);
+    unsigned char top = (unsigned char)(((part & 2) >> 1) * 128);
     m_tex[idx].m_handle = gpRenderer->LoadTexture(fn.name, 0, -1, 1, 1);
     unsigned char right = (unsigned char)(left + 127);
     unsigned char bottom = (unsigned char)(top + 127);
@@ -544,33 +530,28 @@ void cOverlayTextureManager::LoadPlayerFaceTextures(const sCharacterInfo *info)
 // cOverlayTextureManager::RemovePlayerFaceTextures(const sCharacterInfo*)  (OG 0x00435bc0, 0x7f bytes) — when
 // info!=0, free the (up to 2) live player-face slots recorded @+0x15e8/+0x15e4 (indices into the handle table,
 // stride 5, handle @+4), marking each spent (-1); when info==0 and loaded (flag 8), free all 64 character-face
-// handles @+0xcc0 (backward, stride 0x14).
+// handles @+0xcc0 (last first).
 void cOverlayTextureManager::RemovePlayerFaceTextures(const sCharacterInfo *info)
 {
-    if (info != 0) {
+    if (info) {
         if (m_playerFace[0] == -1)
             return;
-        int *s = &m_playerFace[1];
-        int i = 2;
-        do {
-            if (*s != -1) {
-                gpRenderer->UnloadTexture(m_tex[*s].m_handle, 1);
-                *s = -1;
-            }
-            s -= 1;
-            i--;
-        } while (i != 0);
     } else {
-        if (m_loaded & 8) {
-            m_loaded &= ~8;
-            sOverlayTexture *p = &m_tex[0xa3];
-            int i = 0x40;
-            do {
-                gpRenderer->UnloadTexture(p->m_handle, 1);
-                p--;
-                i--;
-            } while (i != 0);
+        if ((m_loaded & 8) == 0)
+            return;
+        m_loaded &= ~8;
+    }
+
+    if (info) {
+        for (int i = 1; i >= 0; i--) {
+            if (m_playerFace[i] != -1) {
+                gpRenderer->UnloadTexture(m_tex[m_playerFace[i]].m_handle, 1);
+                m_playerFace[i] = -1;
+            }
         }
+    } else {
+        for (int i = 163; i >= 100; i--)
+            gpRenderer->UnloadTexture(m_tex[i].m_handle, 1);
     }
 }
 
@@ -631,28 +612,18 @@ void cOverlayTextureManager::LoadMenuTextures(int mode)
 }
 
 // cOverlayTextureManager::RemoveMenuTextures(int)  (OG 0x00436070, 0x5f bytes) — if loaded (flag 0x10), clear
-// the flag then free two texture runs: when mode==0 the 8 handles @+0xdec (backward, stride 0x14), then always
-// the 7 handles @+0xd4c (backward, stride 0x14).
+// the flag then free two texture runs: when mode==0 the 8 handles @+0xdec (last first), then always
+// the 7 handles @+0xd4c (last first).
 void cOverlayTextureManager::RemoveMenuTextures(int mode)
 {
     if (m_loaded & 0x10) {
         m_loaded &= ~0x10;
         if (mode == 0) {
-            sOverlayTexture *p = &m_tex[0xb2];
-            int i = 8;
-            do {
-                gpRenderer->UnloadTexture(p->m_handle, 1);
-                p--;
-                i--;
-            } while (i != 0);
+            for (int i = 0xb2; i >= 0xab; i--)
+                gpRenderer->UnloadTexture(m_tex[i].m_handle, 1);
         }
-        sOverlayTexture *q = &m_tex[0xaa];
-        int j = 7;
-        do {
-            gpRenderer->UnloadTexture(q->m_handle, 1);
-            q--;
-            j--;
-        } while (j != 0);
+        for (int i = 0xaa; i >= 0xa4; i--)
+            gpRenderer->UnloadTexture(m_tex[i].m_handle, 1);
     }
 }
 
@@ -856,18 +827,13 @@ void cOverlayTextureManager::LoadSecondaryBackGroundTextures()
 }
 
 // cOverlayTextureManager::RemoveSecondaryBackGroundTextures()  (OG 0x00436f20, 0x30 bytes) — if loaded
-// (flag 0x40), free the group's 16 texture handles (from @+0x1238 walked FORWARD, stride 0x14).
+// (flag 0x40), free the group's 16 texture handles (first to last, as on PS2).
 void cOverlayTextureManager::RemoveSecondaryBackGroundTextures()
 {
     if (m_loaded & 0x40) {
         m_loaded &= ~0x40;
-        sOverlayTexture *p = &m_tex[0xe9];
-        int i = 0x10;
-        do {
-            gpRenderer->UnloadTexture(p->m_handle, 1);
-            p++;
-            i--;
-        } while (i != 0);
+        for (int i = 0xe9; i <= 0xf8; i++)
+            gpRenderer->UnloadTexture(m_tex[i].m_handle, 1);
     }
 }
 
@@ -919,18 +885,13 @@ void cOverlayTextureManager::LoadSecondaryCircularThingTextures()
 }
 
 // cOverlayTextureManager::RemoveSecondaryCircularThingTextures()  (OG 0x00437350, 0x30 bytes) — if loaded
-// (flag 0x80), free the group's 19 texture handles (from @+0x14e0 walked backward, stride 0x14).
+// (flag 0x80), free the group's 19 texture handles (last to first, as on PS2).
 void cOverlayTextureManager::RemoveSecondaryCircularThingTextures()
 {
     if (m_loaded & 0x80) {
         m_loaded &= ~0x80;
-        sOverlayTexture *p = &m_tex[0x10b];
-        int i = 0x13;
-        do {
-            gpRenderer->UnloadTexture(p->m_handle, 1);
-            p--;
-            i--;
-        } while (i != 0);
+        for (int i = 0x10b; i >= 0xf9; i--)
+            gpRenderer->UnloadTexture(m_tex[i].m_handle, 1);
     }
 }
 
@@ -1016,19 +977,14 @@ void cOverlayTextureManager::LoadLoadingScreenTextures(int world)
 }
 
 // cOverlayTextureManager::RemoveLoadingScreenTextures(int)  (OG 0x00437770, 0x34 bytes) — if loaded (flag
-// 0x200), free the group's 10 texture handles (from @+0x15d0 walked backward, stride 0x14). The int arg is
+// 0x200), free the group's 10 texture handles (last to first, as on PS2). The int arg is
 // unused (present in the ABI => RET 4).
 void cOverlayTextureManager::RemoveLoadingScreenTextures(int mode)
 {
     (void)mode;
     if (m_loaded & 0x200) {
         m_loaded &= ~0x200;
-        sOverlayTexture *p = &m_tex[0x117];
-        int i = 0xa;
-        do {
-            gpRenderer->UnloadTexture(p->m_handle, 1);
-            p--;
-            i--;
-        } while (i != 0);
+        for (int i = 0x117; i >= 0x10e; i--)
+            gpRenderer->UnloadTexture(m_tex[i].m_handle, 1);
     }
 }
