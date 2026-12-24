@@ -20,24 +20,24 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **88.5 %** of game code bytes `###########################...`  
+Byte-identical: **88.6 %** of game code bytes `###########################...`  
 Byte-identical: **97.8 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,318 (97.8 %) | 890,729 (88.5 %) |
+| Byte-identical with the original | 6,319 (97.8 %) | 891,788 (88.6 %) |
 | Reimplemented, accepted near-match | 34 | 37,170 |
 | Written, not yet byte-identical | 49 | 58,045 |
-| Not yet written | 60 | 20,753 |
+| Not yet written | 59 | 19,694 |
 | **Game code total** | **6,461** | **1,006,697** |
 
 Excluded from the totals: 107 blocks of statically linked library code (169,430 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
-- Last full byte-accuracy gate: PASS (2026-12-24)
+- Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,432
 
 <details><summary>Per source file</summary>
 
@@ -237,7 +237,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/platform/CmdLine.cpp` | 4/4 | 100.0 % |
 | `src/platform/FPUControl.cpp` | 3/3 | 100.0 % |
 | `src/platform/PlatformSpecificAccelerator.cpp` | 6/6 | 100.0 % |
-| `src/platform/Screenshot.cpp` | 5/5 | 100.0 % |
+| `src/platform/Screenshot.cpp` | 6/6 | 100.0 % |
 | `src/platform/WindowUtil.cpp` | 17/17 | 100.0 % |
 | `src/postrace/PostRace.cpp` | 7/7 | 100.0 % |
 | `src/race/RaceControl.cpp` | 36/36 | 100.0 % |

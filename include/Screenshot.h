@@ -5,7 +5,7 @@
 #include "FileName.h"
 
 void SetScreenshotDirectory(const sDirectoryName &directory);   // 0x004bb1f0
-void SaveScreenshot();                                          // 0x004bb210 [declared-only]
+void SaveScreenshot();                                          // 0x004bb210
 
 extern sDirectoryName gScreenshotDirectory;   // 0x00679ef8
 extern int gScreenshotDirectorySet;           // 0x00679f80

@@ -11,6 +11,11 @@ ATOM RegisterMainWindowClass(WNDPROC procedure, UINT background);               
 int  OpenMainWindow(int unused, int x, int y, int width, int height, int fullScreen);   // 0x004b4800 [inferred]
 void Window_ResizeClient(HWND hwnd);                                               // 0x004b4de0
 
+int  Window_GetWidth(HWND hwnd);                                                   // 0x004b4b80
+int  Window_GetHeight(HWND hwnd);                                                  // 0x004b4bb0
+LONG Window_GetLeft(HWND hwnd);                                                    // 0x004b4be0
+LONG Window_GetTop(HWND hwnd);                                                     // 0x004b4c00
+
 extern HWND g_resizeTarget;   // 0x00679b80  (target window shared with the EnumChildWindows callback)
 
 #endif // LR2_WINDOWUTIL_H

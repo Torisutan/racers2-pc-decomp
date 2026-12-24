@@ -1,3 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["src/clouds/Clouds.cpp", "lead", null, "2026-12-24T01:33:30", "2026-12-24T04:03:30"]
-["src/rain/Rain.cpp", "lead", null, "2026-12-24T01:36:32", "2026-12-24T04:06:32"]
+["hdr:Screenshot.h", "port1", null, "2026-12-24T01:42:29", "2026-12-23T21:12:29"]
+["hdr:WindowUtil.h", "port1", null, "2026-12-24T01:42:32", "2026-12-23T21:12:32"]
+["src/platform/Screenshot.cpp", "port1", null, "2026-12-24T01:42:24", "2026-12-23T21:12:24"]
