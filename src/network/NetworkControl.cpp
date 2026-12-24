@@ -16,7 +16,6 @@
 #include "LegoRacer.h"     // cLegoRacer::m_networkPlayerId / SetRacerControl
 #include "MenuCtor.h"      // cMenuManager::PopMenu
 #include "StringConstants.h"
-#include "PoolConstants.h"
 #include "DebugHandling.h"
 // The lap-count trace is a pooled literal, homed in src/data/StringConstants.cpp. Ours carried a
 // TRAILING NEWLINE the image does not have: "Server thinks there are %d laps\n" occurs 0 times,
@@ -336,6 +335,9 @@ void cNetworkControl::ProcessServer(float dt)
 
 #include "BattleManager.h"   // cBattleManager::QuitBattle
 #include "RaceControl.h"     // cRaceManager::QuitRace
+
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_2_5342b8 = 2.0f;   // 0x005342b8
 
 // cNetworkControl::ProcessClient(float)  (OG 0x00493dd0, 0x2bf bytes; PS2 0x00304640) -- the client's side of the
 // session: look for servers, connect, hand the player's data over, chat, load and race.

@@ -27,7 +27,7 @@
 #include "ActiveLights.h"
 #include "FMemclear.h"
 #include "MathsConstants.h"
-#include "PoolConstants.h"
+
 
 // The renderer singleton, device and light records are shared through PS2Renderer.h.
 // Direct3D COM calls use stdcall, including the explicit receiver on the stack.
@@ -166,7 +166,8 @@ void cPS2Renderer::SetupLights(const Vector *position, float radius, int solidSh
     sPCLight *light = lights;
     for (int i = 0; i < lightPoolTail; i++, light++) {
         if (light->flagBits.switchedOn == 1) {
-            if (light->range == gModelBBoxInit) {
+            float range = light->range;
+            if (range == 2147483647.0f) {
                 if (solidShadow == 1)
                     direction += *(const Vector *)&light->light.Direction;
                 active.mask |= 1 << i;
@@ -400,10 +401,10 @@ void cSpotLight::SetLightInfo()
 void cAmbientLight::SetLightInfo()
 {
     sColour c;
-    c.r = m_init.m_colour.r * g_pt00392157_53590c;
-    c.g = m_init.m_colour.g * g_pt00392157_53590c;
-    c.b = m_init.m_colour.b * g_pt00392157_53590c;
-    c.a = m_init.m_colour.a * g_pt00392157_53590c;
+    c.r = m_init.m_colour.r * (1.0f / 255.0f);
+    c.g = m_init.m_colour.g * (1.0f / 255.0f);
+    c.b = m_init.m_colour.b * (1.0f / 255.0f);
+    c.a = m_init.m_colour.a * (1.0f / 255.0f);
     gMDRenderer.SetAmbientColour(c);
 }
 

@@ -29,8 +29,8 @@ Byte-identical: **98.5 %** of game functions `##############################`
 |---|---:|---:|
 | Byte-identical with the original | 6,368 (98.5 %) | 922,841 (91.7 %) |
 | Reimplemented, accepted near-match | 26 | 32,469 |
-| Written, not yet byte-identical | 23 | 37,129 |
-| Not yet written | 45 | 14,263 |
+| Written, not yet byte-identical | 24 | 40,870 |
+| Not yet written | 44 | 10,522 |
 | **Game code total** | **6,462** | **1,006,702** |
 
 Excluded from the totals: 107 blocks of statically linked library code (169,407 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -255,7 +255,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/render/PCTextures.cpp` | 36/38 | 93.9 % |
 | `src/render/Renderer.cpp` | 27/28 | 78.3 % |
 | `src/render/Rendering.cpp` | 65/70 | 80.3 % |
-| `src/render/TerrainRendering.cpp` | 5/5 | 100.0 % |
+| `src/render/TerrainRendering.cpp` | 5/6 | 32.0 % |
 | `src/render/VertexBuffers.cpp` | 34/34 | 100.0 % |
 | `src/renderobject/RenderObject.cpp` | 17/17 | 100.0 % |
 | `src/reverb/cReverbArea.cpp` | 44/44 | 100.0 % |

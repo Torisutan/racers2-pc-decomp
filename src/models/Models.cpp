@@ -52,13 +52,12 @@ extern void *operator new(unsigned int size);   // engine op-new (0x004a4190)
 // cRenderSkin — canonical definition lives in SkinProcess.h (its own TU's home). This was a .cpp-LOCAL
 // duplicate until 2026-08-01; the spine ratchet flagged it as soon as the real header appeared.
 #include "SkinProcess.h"   // cRenderSkin (ctor 0x004e7f10 parses the SKN0 chunk against the model)
-#include "PoolConstants.h"
 #include "StringConstants.h"
 
 // MyPrintf — global debug printf (declared-only, cdecl varargs).
 void MyPrintf(const char *fmt, ...);   // 0x004ab3b0
 
-// The float constant seeding the SKN0 recentre's z-min bound (0x0053545c == 0x4f000000 == 2.1474836e+09).
+const float cModel::MAX_RADIUS = 10000.0f;   // 0x00535458 (LR2.MAP)
 // The .MDL debug format string used by the collision-regen path (@0x00549bdc).
 
 // cModel::ReplaceTexture(oldId, newId)  (OG 0x004a95b0, 0x7e bytes) — PS2 cModel::ReplaceTexture 0x20cb40.
@@ -378,8 +377,8 @@ static inline float ModelsAbs(float value)
 // why each component of the offset is negated first (0x004a933b).
 static inline int IsSameVector(const Vector &a, const Vector &b)
 {
-    return ModelsAbs(a.x - b.x) <= gRepeatWidthThreshold && ModelsAbs(a.y - b.y) <= gRepeatWidthThreshold &&
-           ModelsAbs(a.z - b.z) <= gRepeatWidthThreshold;
+    return ModelsAbs(a.x - b.x) <= 0.0001f && ModelsAbs(a.y - b.y) <= 0.0001f &&
+           ModelsAbs(a.z - b.z) <= 0.0001f;
 }
 
 // cRenderGroup::CopyWithOffset(const cRenderGroup &, const Vector &)  (OG 0x004a9300, 0x276 bytes; PS2 0x0020c5b0) --

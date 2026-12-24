@@ -18,7 +18,6 @@
 #include "Explosion.h"
 #include "RenderObject.h"   // cRenderObject::m_model (+0x08) -- the default debris model
 #include "MobilePhysics.h"  // cAtomPhysics::PhysicsDeltaMS
-#include "PoolConstants.h"
 #include "Random.h"        // cRandomWrapper::GetRandomWrapper
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"

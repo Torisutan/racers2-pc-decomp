@@ -107,7 +107,7 @@ struct sGridInfo {
     // copy (0x004c9f42) comes out.
     char sameLayers : 1;          // +0x11e bit 0: the grid before it in m_gridList has the same layers (CreateGridInfo) [inferred name]
     char kind : 7;                // +0x11e bits 1-7: 7 = never occluded (InvisibleGridCheck 0x004d4ec0) [name inferred]
-    unsigned char numLayers;      // +0x11f used entries of terrainLayers (CreateGridInfo 0x004c9efb) [inferred name]
+    signed char numLayers;        // +0x11f used entries of terrainLayers (CreateGridInfo 0x004c9efb) [inferred name]
 };
 LR2_CHECK(sizeof(sGridInfo) == 0x120);
 

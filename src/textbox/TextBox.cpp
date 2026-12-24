@@ -19,6 +19,12 @@
 #include "Menu.h"              // NiceRedColour
 #include <string.h>
 
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float gTextBoxDefaultCharTime = 0.1f;   // 0x00530a04
+
+// [inferred names] Named in the source: retail loads them from memory where a plain number is folded or stored directly.
+const float g_tbLineGap = 0.0f;   // 0x00530a00
+
 // Sizes of the parts of a text box: its corners, the speaker's head, the text and the arrow.
 static const sPoint TextBoxCornerSize(0.0225f, 0.0299f);    // 0x0056c028
 static const sPoint TextBoxHeadSize(0.1104f, 0.1224f);      // 0x0056c2d8

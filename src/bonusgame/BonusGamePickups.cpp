@@ -103,7 +103,7 @@ void cBonusPickup::ShutDownObject()
 // "if it cannot be collected, collect it". The old name made every call site say the opposite of itself.
 int cBonusPickup::IgnoreRacerCollision()
 {
-    if (collectTimer > g_zero52f2f0) {
+    if (collectTimer > 0.0f) {
         return 1;
     }
     return 0;
@@ -309,9 +309,9 @@ const float g_bpBobHeight = 0.2f;                     // 0x00534484  [inferred]
 
 void cBonusPickup::StateActive(float dt)
 {
-    if (collectTimer > g_zero52f2f0) {
+    if (collectTimer > 0.0f) {
         collectTimer = collectTimer - dt;
-        if (collectTimer < g_zero52f2f0) {
+        if (collectTimer < 0.0f) {
             collectTimer = 0.0f;
             SetState(1, 0, 0);
         }
@@ -326,7 +326,7 @@ void cBonusPickup::StateActive(float dt)
         m_bobPhase = m_bobPhase - g_bpBobPeriod;
 
     Vector bobPos = pos;
-    float rate = g_bpInvBobPeriod * g_pi_534470;
+    float rate = g_bpInvBobPeriod * PI;
     float ang = rate * m_bobPhase;
     bobPos.y = (float)sin(ang + ang) * g_bpBobHeight + bobPos.y;
     m_spawn->SetPosition(bobPos);
@@ -392,7 +392,7 @@ void cBonusPickup::StateInAir(float dt)
     Vector pos = spawnPos;
     Vector vel = spawnVel;
     vel *= t;
-    vel.y += (float)sin(t * g_pi_534470) * g_bpAirHeight;
+    vel.y += (float)sin(t * PI) * g_bpAirHeight;
     pos += vel;
 
     m_spawn->SetPosition(pos);

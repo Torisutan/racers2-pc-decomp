@@ -5,7 +5,6 @@
 #include "InitCObject.h"      // sInitCObject
 #include "InitSoundEffect.h"  // sInitSoundEffect
 #include "MathsConstants.h"
-#include "PoolConstants.h"
 
 // The fast-forward sound, the marker texture and the manager's own descriptor. All three names are in LR2.MAP.
 static char *FF_SOUND_FILE = "game data\\sounds\\common\\looped\\fastfwrd.vag";       // 0x00548620
@@ -141,6 +140,9 @@ void cTriggerManager::ShutDownObject()
 #include <math.h>
 #pragma intrinsic(sin)
 #include "Point.h"     // sPoint -- the 8-byte {float x, y} pair cOverlay::SetPosition takes
+
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_3pt14159274_5331e4 = 3.1415927f;   // 0x005331e4
 
 // PI as a NAMED constant, not a literal. 0x005331e4 lives in THIS TU's own .rdata, immediately before the
 // cTriggerManager vtable at 0x005331f0 -- and writing it as the literal `3.1415927f` lets VC6 fold it into

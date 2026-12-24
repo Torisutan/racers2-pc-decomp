@@ -1,7 +1,6 @@
 // CinematicCamera.cpp — cCinematicCamera object-registry factory. PS2 twin CinematicCamera.cpp. Backend base.
 
 #include "CinematicCamera.h"
-#include "PoolConstants.h"   // g_one52f2d0 (= 1.0f) -- the numerator of SetTrackSpline's reciprocal
 #include "Maths.h"           // Vector -- SetTrackSpline copies its endpoints WHOLE, not field by field
 #include "Spline.h"          // cSpline::m_sections -- the track endpoints SetTrackSpline caches
 #include "MathsConstants.h"
@@ -125,7 +124,7 @@ void cCinematicCamera::SetTrackSpline(const cSpline *track)
     m_trackDelta = track->m_sections[1].a;
     m_trackDelta -= m_trackStart;   // inline Vector::operator-= (Maths.h)
 
-    m_trackInvLenSq = g_one52f2d0 / m_trackDelta.GetLengthSquared();
+    m_trackInvLenSq = 1.0f / m_trackDelta.GetLengthSquared();
 }
 
 // cRegisterCinematicTarget::cRegisterCinematicTarget()  (OG 0x0045b260, 0x1a bytes; `ret` at 0x0045b279,

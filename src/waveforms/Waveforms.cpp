@@ -2,7 +2,6 @@
 
 #include <math.h>   // sin -- VC6 /O2 implies /Oi, so this inlines to the OG bare fsin (precedent
                     // src/weapons/WeaponStealth.cpp:3)
-#include "PoolConstants.h"   // g_one52f2d0 @ 0x0052f2d0 (= 1.0f), the shared 1.0f pool scalar
 #include "Waveforms.h"
 #include "MathsConstants.h"
 
@@ -51,7 +50,7 @@ float cWaveFormSin::PhaseEvaluate(float phase)
 // g_one52f2d0, include/PoolConstants.h:37) sits on the RIGHT: x*2 - 1.
 float cWaveFormSaw::PhaseEvaluate(float phase)
 {
-    return ((phase + f14) * 2.0f - g_one52f2d0) * f08 + f04;
+    return ((phase + f14) * 2.0f - 1.0f) * f08 + f04;
 }
 
 // cWaveFormInvSaw::PhaseEvaluate(float)  (OG 0x0047b130, 0x18 bytes; PS2 0x0035D480, size 0x34) --
@@ -61,7 +60,7 @@ float cWaveFormSaw::PhaseEvaluate(float phase)
 // Put 1.0f on the wrong side in either function and the first divergence is 0x0047b0d9 / 0x0047b139.
 float cWaveFormInvSaw::PhaseEvaluate(float phase)
 {
-    return (g_one52f2d0 - (phase + f14) * 2.0f) * f08 + f04;
+    return (1.0f - (phase + f14) * 2.0f) * f08 + f04;
 }
 
 // --- Evaluate members, the three remaining shapes, ~cWaveForm (matcher-2 tier-1 batch, 2026-11-27) ------
@@ -92,7 +91,7 @@ float cWaveFormInvSaw::PhaseEvaluate(float phase)
 float cWaveFormSin::Evaluate(float t)
 {
     f14 = t * f10 + f0c;
-    int i = FloatToInt(f14 - g_half52f408);
+    int i = FloatToInt(f14 - 0.5f);
     f14 = f14 - (float)i;
     return (float)sin(f14 * TWOPI) * f08 + f04;
 }
@@ -101,18 +100,18 @@ float cWaveFormSin::Evaluate(float t)
 float cWaveFormSaw::Evaluate(float t)
 {
     f14 = t * f10 + f0c;
-    int i = FloatToInt(f14 - g_half52f408);
+    int i = FloatToInt(f14 - 0.5f);
     f14 = f14 - (float)i;
-    return (f14 * 2.0f - g_one52f2d0) * f08 + f04;
+    return (f14 * 2.0f - 1.0f) * f08 + f04;
 }
 
 // cWaveFormInvSaw::Evaluate(float)  (OG 0x0047b0f0, 0x3c; PS2 0x0035D3C0) -- FSUBR: 1 - 2x.
 float cWaveFormInvSaw::Evaluate(float t)
 {
     f14 = t * f10 + f0c;
-    int i = FloatToInt(f14 - g_half52f408);
+    int i = FloatToInt(f14 - 0.5f);
     f14 = f14 - (float)i;
-    return (g_one52f2d0 - f14 * 2.0f) * f08 + f04;
+    return (1.0f - f14 * 2.0f) * f08 + f04;
 }
 
 // cWaveFormTriangle::Evaluate(float)  (OG 0x0047af50, 0x5b; PS2 0x0035CFD0) -- tail = Triangle::PhaseEvaluate shape.
@@ -133,28 +132,24 @@ float cWaveFormTriangle::PhaseEvaluate(float phase)
 {
     float x = phase + f14;
     if (x < 0.5)
-        return (x * 2.0f - g_one52f2d0) * f08 + f04;
-    return (g_one52f2d0 - x * 2.0f) * f08 + f04;
+        return (x * 2.0f - 1.0f) * f08 + f04;
+    return (1.0f - x * 2.0f) * f08 + f04;
 }
 
 // cWaveFormSquare::PhaseEvaluate(float)  (OG 0x0047b050, 0x32; PS2 0x0035D270)
 // fcomp float 0.5f (0x0052f408); low half -1.0f (0x0052f2d4), high half 1.0f (0x0052f2d0).
 float cWaveFormSquare::PhaseEvaluate(float phase)
 {
-    if (phase + f14 < g_half52f408)
-        return g_neg1_52f2d4 * f08 + f04;
-    return g_one52f2d0 * f08 + f04;
+    return (phase + f14 < 0.5f ? -1.0f : 1.0f) * f08 + f04;
 }
 
 // cWaveFormSquare::Evaluate(float)  (OG 0x0047aff0, 0x59; PS2 0x0035D1A0)
 float cWaveFormSquare::Evaluate(float t)
 {
     f14 = t * f10 + f0c;
-    int i = FloatToInt(f14 - g_half52f408);
+    int i = FloatToInt(f14 - 0.5f);
     f14 = f14 - (float)i;
-    if (f14 < g_half52f408)
-        return g_neg1_52f2d4 * f08 + f04;
-    return g_one52f2d0 * f08 + f04;
+    return (f14 < 0.5f ? -1.0f : 1.0f) * f08 + f04;
 }
 
 #include "Random.h"   // cRandomWrapper
@@ -163,7 +158,7 @@ float cWaveFormSquare::Evaluate(float t)
 float cWaveFormNoise::Evaluate(float t)
 {
     f14 = t * f10 + f0c;
-    int i = FloatToInt(f14 - g_half52f408);
+    int i = FloatToInt(f14 - 0.5f);
     f14 = f14 - (float)i;
     float v = (float)sin(f14 * TWOPI) * f08 + f04;
     return cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * v;

@@ -203,7 +203,6 @@ void cHUDManager::CalcMapParameters()
     m_mapScaleY = MapSize.y / height;
 }
 
-#include "PoolConstants.h"   // g_zero52f2f0 / g_half52f408 (the shared 0.0f / 0.5f pool slots)
 
 // cHUDManager::CalcMapPosition(Vector&,sPoint&)  (OG 0x0042d5f0, 0xeb bytes; PS2 0x00337320) -- world (x,z)
 // relative to map corner 1, rotated by the CalcMapParameters transform, scaled to the map, clamped to

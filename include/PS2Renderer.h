@@ -166,7 +166,7 @@ struct sTerrainVertex {
 };
 struct sTerrainScreenVertex {
     float x, y, z, rhw;
-    DWord diffuse;
+    cBGRA diffuse;
     float u, v;
 };
 
@@ -291,6 +291,8 @@ struct cPS2Renderer : cRenderer {
     virtual void RenderTriangleList(Vector *, int);   // slot  79  -> PC 0x004e03d0
     virtual void RenderPolygon(struct cPolygon &);   // slot  80  -> PC 0x004e0db0
     virtual void SetupParticleRendering(int, eTransparencyType, float, float); // slot 81, PC 0x004df6b0
+    void BeginParticleRendering();    // LR2.MAP, unused on PC; return types [inferred]
+    void FinishParticleRendering();
     virtual void RenderParticle(cParticle &);   // slot 82, PC 0x004df7d0
     virtual void RenderParticleSetup(cParticle &);   // slot  83  -> PC 0x004df6e0
     virtual void RenderShadowVolume(int);   // slot  84  -> PC 0x004dffb0

@@ -7,7 +7,6 @@
 #include "String24.h"   // String24(const char*) 0x004a2130 — the LoadSounds sound-name temporaries
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
-#include "PoolConstants.h"
 
 const char *SlizerParticleTextureName = "game data\\common\\effects\\common\\textures\\star.tga";   // 0x00548c78
 const char *SlizerPolygonTextureName = "game data\\common\\effects\\common\\textures\\disc trail\\trail01.tga";   // 0x00548c7c
@@ -402,6 +401,9 @@ int cWeaponSlizer::PreparePhysics()
 }
 
 #include "Maths.h"   // Vector(float,float,float) -- the ray origin/direction temporaries
+
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_10_533bd0 = 10.0f;   // 0x00533bd0
 
 #define SF (this->cObject::m_State.m_flags)   // the cObject flags word
 

@@ -6,7 +6,6 @@
 
 #include "UniqueBlocks.h"
 #include "Maths.h"           // Vector — the out-parameter and the per-vertex position
-#include "PoolConstants.h"   // g_one52f2d0 (= 1.0f) — the reciprocal numerator
 #include "Models.h"          // cModel / cDetailLevel — the seat model's group list
 #include "RenderGroup.h"     // cRenderGroup (0x3c) — the element walked per seat
 #include "MathsConstants.h"

@@ -25,7 +25,6 @@
 #include "MenuItems.h"    // gOverlayManager (0x00655228) -- cExplosionScreenFlash::Initialise grabs its overlay
 #include "GenMobile.h"     // cGeneralMobileFadable -- the debris boulder @+0x1f4 (GetPosition = cMobilePhysics slot 5)
 #include "MobilePhysics.h"  // cAtomPhysics::PhysicsDeltaMS
-#include "PoolConstants.h"
 #include "RenderObject.h"   // cBoulderObject::Render
 #include "Models.h"   // cBoulderObject::Render
 #include "ActiveLights.h"   // cBoulderObject::Render
@@ -79,7 +78,7 @@ void cExplosionFireball::Initiate(const Vector &pos, float scale, int count, int
     field20 = 0;
     int step;
     if (scale > 0.0f)
-        step = FloatToInt(cAtomPhysics::PhysicsDeltaMS / scale * g_65536_5325a4);
+        step = FloatToInt(cAtomPhysics::PhysicsDeltaMS / scale * 65536.0f);
     else
         step = 0;
     field24 = step;
@@ -122,6 +121,9 @@ void cExplosionFireball::Render()
 #include <math.h>
 #pragma intrinsic(sqrt)
 #include "Camera.h"   // gCurrentCamera (0x00679ef0) + cCamera::m_affectsWorld (+0x1cc)
+
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_pi532d3c = 3.1415927f;   // 0x00532d3c
 // 0x0052f49c (= 0.25f, PoolConstants.h:56) is NOT declared as an extern here on purpose -- see the
 // commutation lever recorded on cExplosionFireball::Update below; this TU spells it as a LITERAL.
 
@@ -180,7 +182,7 @@ int cExplosionFireball::Update()
     uv.m_handle = field2c;
     int c = field20;
     uv.m_uv[0].u = (float)((c >> 16) & 3) * 0.25f;
-    uv.m_uv[0].v = g_one52f2d0 - (float)(c >> 18) * 0.25f;
+    uv.m_uv[0].v = 1.0f - (float)(c >> 18) * 0.25f;
     uv.m_uv[1].u = uv.m_uv[0].u + 0.25f;
     uv.m_uv[1].v = uv.m_uv[0].v - 0.25f;
     p->m_tex = uv;
@@ -333,7 +335,7 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
 
     int step;
     if (lifetime > 0.0f) {
-        step = FloatToInt((cAtomPhysics::PhysicsDeltaMS / lifetime) * g_65536_5325a4);
+        step = FloatToInt((cAtomPhysics::PhysicsDeltaMS / lifetime) * 65536.0f);
     } else {
         step = 0;
     }
@@ -347,12 +349,12 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
     if (step != 0) {
         m_puffInterval = 50.0f;
         m_colour = 0xffffffff;
-        m_lifetime = (float)cAtomPhysics::PhysicsFPS * g_20_531894;
+        m_lifetime = (float)cAtomPhysics::PhysicsFPS * 20.0f;
         m_sound->StartSound();   // cSoundEffect slot 13 (+0x34)
     } else {
         m_puffInterval = 10.0f;
         m_colour = 0xffff8000;
-        m_lifetime = (float)cAtomPhysics::PhysicsFPS * g_ten52f3e4;
+        m_lifetime = (float)cAtomPhysics::PhysicsFPS * 10.0f;
     }
 
     float azim = CriticalRand(gRandom(), g_pi532d3c + g_pi532d3c);
@@ -645,7 +647,8 @@ void cExplosionHotFragments::RenderDirectly(void *)
     cBGRA tints[16];
     for (int i = 0; i < 16; i++) {
         tints[i] = m_colour;
-        tints[i] *= ((float)sin(phase) * 0.5f + g_half52f408) * shimmer + glow;   // the pooled 0.5 on the add stops VC6 factoring to (sin + 1) * 0.5
+        float wave = (float)sin(phase) * 0.5f;
+        tints[i] *= (wave + 0.5f) * shimmer + glow;
         phase = (PI + PI) * 0.0625f + phase;
     }
     gpRenderer->SetRenderPipeline(RENDER_PIPELINE_BEGIN_PARTICLES);

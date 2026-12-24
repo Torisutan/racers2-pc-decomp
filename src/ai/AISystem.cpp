@@ -3,7 +3,6 @@
 #include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
 #include "AISystem.h"
 #include <string.h>   // memcpy
-#include "PoolConstants.h"   // g_zero52f2f0, g_10000_535458
 #include "Maths.h"   // complete Vector -- TestPosition copies it by value (the OG's 12-byte temp)
 #include "VisualizationObjects.h"   // cRGBA + vizSetOutline/vizSetColour/vizAddSphere (cKillSphere::UpdateObject)
 #include "MathsConstants.h"
@@ -390,9 +389,9 @@ int cKillBox::PointInBox(const Vector &pos)
     d.x = d.x - m_centre.x;
     d.y = d.y - m_centre.y;
     d.z = d.z - m_centre.z;
-    if (d.x < g_zero52f2f0) d.x = -d.x;
-    if (d.y < g_zero52f2f0) d.y = -d.y;
-    if (d.z < g_zero52f2f0) d.z = -d.z;
+    if (d.x < 0.0f) d.x = -d.x;
+    if (d.y < 0.0f) d.y = -d.y;
+    if (d.z < 0.0f) d.z = -d.z;
     if (d.x < m_halfExtent.x &&
         d.y < m_halfExtent.y &&
         d.z < m_halfExtent.z)
@@ -748,7 +747,7 @@ void cAIQuad::MakeModel()
     vertices.SetTextureCoord(3, 0, cTextureUV(0.0f, 1.0f));
     RenderGroup(m_model, 0, 0).GetVertexBuffer()->AddVertices(vertices, 0);
 
-    SetRadius(m_model, g_10000_535458);
+    SetRadius(m_model, cModel::MAX_RADIUS);
     RenderGroup(m_model, 0, 0).SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)0, RenderGroup(m_model, 0, 0).GetNumIndices((ePrimitiveType)0)));
     if (RenderGroup(m_model, 0, 0).GetPrimitiveBuffer()->Open(0, RenderGroup(m_model, 0, 0).GetNumIndices((ePrimitiveType)0), 1) == 1) {
         // Two triangles, each wound both ways.

@@ -3,7 +3,6 @@
 
 #include "MouseControl.h"
 #include "ControlData.h"     // cControlData -- the raw buttons and axes Update reads
-#include "PoolConstants.h"   // gAnalogScale
 #include <string.h>
 #include "MathsConstants.h"
 #include "Point.h"
@@ -139,13 +138,13 @@ void cMouseControl::Update(const cControlData &data)
         sPoint pos;
         GetCursorPosition(pos);
 
-        pos.x += (float)data.m_axis[0] * gAnalogScale * CursorSpeed;
+        pos.x += (float)data.m_axis[0] * (1.0f / 127.0f) * CursorSpeed;
         if (pos.x < 0.0f)
             pos.x = 0.0f;
         else if (pos.x > 1.0f)
             pos.x = 1.0f;
 
-        pos.y += (float)data.m_axis[1] * gAnalogScale * CursorSpeed;
+        pos.y += (float)data.m_axis[1] * (1.0f / 127.0f) * CursorSpeed;
         if (pos.y < 0.0f)
             pos.y = 0.0f;
         else if (pos.y > 1.0f)

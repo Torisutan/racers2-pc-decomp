@@ -409,7 +409,6 @@ void cScriptActor::SetNextExpression(int expr, float t)
 }
 
 #include "String24.h"   // String24 -- the anim name is copied in by value
-#include "PoolConstants.h"   // g_zero52f2f0
 
 // cScriptActor::SetNextAnim(String24&, float, float)  (OG 0x0047c780, 0xe8; PS2
 // SetNextAnim__12cScriptActorFR8String24ff 0x2eae70) -- body-confirmed.

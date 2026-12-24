@@ -1091,7 +1091,6 @@ void cTerrain2::ShutDownObject()
 
 #include <math.h>
 #pragma intrinsic(sqrt)
-#include "PoolConstants.h"   // g_zero52f2f0, g_half52f408
 #include <stdlib.h>   // __max
 
 // PS2 takes the length of the corner difference, clears its height and takes the length again.
@@ -1104,7 +1103,7 @@ void cTerrain2::ShutDownObject()
 void cTerrain2::SetupMipDists()
 {
     float maxDiag = 0.0f;
-    float maxFlat = g_zero52f2f0;
+    float maxFlat = 0.0f;
     for (int i = 0; i < m_numGrids; i++) {
         Vector gap(m_grids[i].corners[7].x - m_grids[i].corners[0].x,
                    m_grids[i].corners[7].y - m_grids[i].corners[0].y,

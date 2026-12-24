@@ -23,7 +23,6 @@
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
 #include "MiniFigConstants.h"
-#include "PoolConstants.h"
 
 int CmdLine_HasArg(char *arg);                  // 0x004b4a60
 
@@ -503,6 +502,9 @@ void cRaceManager::StopRacersAndWeapons()
 #include "StoryControl.h"   // g_storyMgr @0x00554484 -- the dynamic-difficulty scalar lives at +0x1e28
 #include "DebugHandling.h"  // Fatal
 
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_pt03_52f734 = 0.03f;   // 0x0052f734
+
 
 // cRaceManager::AdjustDynamicDifficulty()  (OG 0x0040e490, 0x1ac; PS2 0x2b2760) -- body-confirmed.
 // Rubber-banding. Walk every racer (count gpRaceData+0x18, object array +0x28, per-racer record array
@@ -534,7 +536,7 @@ void cRaceManager::AdjustDynamicDifficulty()
             }
         } else {
             float mx = 0.0f;
-            float mn = g_99999997952_52f79c;
+            float mn = 100000000000.0f;
             if (timer->m_numLaps > 0) {
                 aiCount++;
                 for (int j = 0; j < timer->m_numLaps; j++) {

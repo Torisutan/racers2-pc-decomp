@@ -42,7 +42,6 @@ extern void *operator new(unsigned int size);
 // ARE members, so the calls thread `this` through ecx exactly as the OG does.
 #include "EventList.h"   // cEventList god-object spine (this TU owns the parser/Keyword methods + layout)
 #include "ScriptedEvents.h"   // sInitCinematicEvent
-#include "PoolConstants.h"   // gRepeatWidthThreshold (0x0052fb5c = 0.0001f)   // cScriptedEvent (m_type +4, m_time +8): the objects in cEventList::events[]
 
 // cEventList::GetSecondaryKeyword()  (OG 0x0047cee0, 0x6c bytes; LR2.MAP, unused: inlined on PS2)
 // Read the next token; return true while it is NOT the "$end" block terminator (the OG literal at
@@ -301,9 +300,9 @@ void cEventList::KeywordCinematic()
         }
     }
     int zero = 0;
-    if (ScriptAbs(0.0f - init.objDir.x) <= gRepeatWidthThreshold &&
-        ScriptAbs(0.0f - init.objDir.y) <= gRepeatWidthThreshold &&
-        ScriptAbs(0.0f - init.objDir.z) <= gRepeatWidthThreshold)
+    if (ScriptAbs(0.0f - init.objDir.x) <= 0.0001f &&
+        ScriptAbs(0.0f - init.objDir.y) <= 0.0001f &&
+        ScriptAbs(0.0f - init.objDir.z) <= 0.0001f)
         zero = 1;
     if (zero)
         init.objDir = init.objPos;

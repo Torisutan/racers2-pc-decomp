@@ -40,7 +40,6 @@
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->GetMemoryHigh / FreeMemory
 #include "Maths.h"          // Vector (cLegoBrickObject::MoveThisBrick delta) -- MoveSelectedBrick
 #include "FloatToInt.h"      // FloatToInt -- the round-to-nearest float->int the OG fistp sites use (approved helper)
-#include "PoolConstants.h"   // g_one52f2d0 (= 1.0f)
 #include "UniqueBlocks.h"   // cLegoUniqueBlocks::FindSeatPosition (0x00405cf0) -- GetCurrentChassisSeatPos
 #include "FileName.h"
 #include "File.h"            // cFile -- LoadInCarCreationData

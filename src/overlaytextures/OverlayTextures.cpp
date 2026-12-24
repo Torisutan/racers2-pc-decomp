@@ -11,7 +11,6 @@
 
 #include "FileName.h"                    // sFileName (128-byte path buffer) — GetPlayerFaceFileName out-param
 #include <string.h>                     // strcpy; strlen -- VC6 /Oi inlines it as the OG repne scasb (PS2 0x343e90 calls strlen)
-#include "PoolConstants.h"
 #include "Bodyparts.h"      // cBodypartManager
 #include "CharacterInfo.h"  // sCharacterInfo
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)

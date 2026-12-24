@@ -56,10 +56,10 @@ struct cLegoMechRacer : cLegoRacer {
     // the two animation blends into the walker's anim master @+0x1f8.
     void ModeStanding(float dt);   // 0x00446420
     void ModeRunning(float dt);    // 0x004464d0 (PS2 0x00330430)
-    static float m_MechMinRunScale;      // 0x005316a8 [inferred]  the mech twins of the four cLegoBergRacer statics, same order
-    static float m_MechMaxRunScale;      // 0x005316ac [inferred]
-    static float m_MechRunScaleAddition; // 0x005316b0 [inferred]
-    static float m_StandToRunFade;    // 0x005316b4 [inferred]
+    static const float m_MinRunScale;      // 0x005316a8 (LR2.MAP)  the mech twins of the four cLegoBergRacer statics, same order
+    static const float m_MaxRunScale;      // 0x005316ac (LR2.MAP)
+    static const float m_RunScaleAddition; // 0x005316b0 (LR2.MAP)
+    static const float m_IdleToRunFade;    // 0x005316b4 (LR2.MAP)
     // 0x00446380 [declared-only; ORACLE NAME UNRESOLVED]. A one-argument mode setter this class calls with
     // 7 (= the running mode InitModeRunning writes). It is NOT the oracle's neighbouring
     // cLegoMechRacer::SetDefaultMode(), which takes no arguments. Named Fn446380 by address, per the

@@ -24,7 +24,6 @@ cWalkerSkeleton::cWalkerSkeleton(sInitSkeleton &init)
 
 #include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "SoundEffect.h"   // cSoundEffect::StartSound (slot 13) on the footstep sounds
-#include "PoolConstants.h"
 
 // cWalkerSkeleton::ProcessFootsteps(int)  (OG 0x00453210, 0x102; PS2
 // ProcessFootsteps__15cWalkerSkeletonFi 0x34bbd0) -- body-confirmed.
@@ -47,8 +46,8 @@ void cWalkerSkeleton::ProcessFootsteps(int leg)
         if (anim != 0)
             rate = anim->frameRate;
         else
-            rate = g_30_53156c;
-        float now = (g_30_53156c / rate) * time;
+            rate = 30.0f;
+        float now = (30.0f / rate) * time;
         if (m_footsteps.m_stepLatch != 0 && now < m_footsteps.m_stepEndTime)
             m_footsteps.m_stepLatch = 0;
         sWalkerStep *step = &m_footsteps.m_steps[m_footsteps.m_stepIndex];

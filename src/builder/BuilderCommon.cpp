@@ -11,8 +11,28 @@
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
-#include "PoolConstants.h"
 #include "BuilderOverlays.h"   // ScrollingMenuProps
+
+// The menu constants in retail order. The cScrollingMenu:: names are from LR2.MAP, the file-local ones [inferred].
+static const float IconObjectScreenScale = 13.5f;   // 0x00532698
+static const float EnlargedIconObjectScale = 1.5f;   // 0x0053269c
+static const float IconObjectCamFov = 80.0f;   // 0x005326a0
+static const float NormalIconSize = 0.08f;   // 0x005326a4
+const float cScrollingMenu::ENLARGED_ICON_SIZE = 0.115f;   // 0x005326a8
+static const float IconEnlargeRange = 0.03f;   // 0x005326ac
+static const float IconGap = 0.07f;   // 0x005326b0
+static const float VerticalIconGap = 0.025f;   // 0x005326b4
+const float cScrollingMenu::ASPECT_RATIO = 4.0f / 3.0f;   // 0x005326b8
+const float cScrollingMenu::ICON_Y_POSITION = 0.19f;   // 0x005326bc
+const float cScrollingMenu::LEFT_RIGHT_TIME = 0.3f;   // 0x005326c0
+const float cScrollingMenu::UP_DOWN_TIME = 0.4f;   // 0x005326c4
+const float cScrollingMenu::FADE_TEXT_TIME = 0.2f;   // 0x005326c8
+const float cScrollingMenu::TEXT_Y_POSITION = 0.252f;   // 0x005326cc
+const float cScrollingMenu::TEXT_SCALE = 0.4f;   // 0x005326d0
+static const float TextScrollSpeed = -0.125f;   // 0x005326d4
+const char *cScrollingMenu::DISABLED_ICON_NAME = "Game Data\\Frontend\\Ch Builder Bits\\cross2.tga";   // 0x00543e48
+const char *cScrollingMenu::ARROW_INACTIVE_NAME = "Game Data\\Frontend\\Ch Builder Bits\\Arrows Inactive.tga";   // 0x00543e4c
+const char *cScrollingMenu::ARROW_ACTIVE_NAME = "Game Data\\Frontend\\Ch Builder Bits\\Arrows Active.tga";   // 0x00543e50
 
 // Where the menus' icon object sits and how its camera looks at it.
 static const Vector IconObjectCentrePos(100.0f, -100.0f, 0.0f);       // 0x00570cc8
@@ -143,9 +163,9 @@ void cScrollingMenu::AddItem(sInitScrollingMenuItem& init, int col)
     if (init.model != 0) {
         item->model = cModel::Read(init.model, 0, 0, 1);
         FindModelParams(item->model, item);
-        float f = g_one52f2d0;
-        if (init.scale != g_zero52f2f0)
-            f = g_one52f2d0 / init.scale;
+        float f = 1.0f;
+        if (init.scale != 0.0f)
+            f = 1.0f / init.scale;
         item->scale = item->scale * f;
         item->spinAngle.y = item->spinAngle.y + init.yOffset;
         m_f1e5c = 1;
@@ -155,8 +175,8 @@ void cScrollingMenu::AddItem(sInitScrollingMenuItem& init, int col)
 
     if (init.car != 0) {
         item->car = init.car;
-        if (init.scale > g_thousandth530658)
-            item->scale = g_one52f2d0 / init.scale;
+        if (init.scale > 0.001f)
+            item->scale = 1.0f / init.scale;
         else
             item->scale = 1.0f;
         item->spinAngle = Vector(0.0f, init.yOffset, 0.0f);
@@ -260,7 +280,7 @@ void cScrollingMenu::InitIconOverlays()
     props.clip[0] = sPoint(0.0f, 0.0f);
     props.clip[1] = sPoint(1.0f, 1.0f);
     props.corner[0] = sPoint(0.0f, 0.0f);
-    props.corner[1] = sPoint(gBuilderConst_5326a4, gBuilderConst_5326a4 * ASPECT_RATIO);
+    props.corner[1] = sPoint(NormalIconSize, NormalIconSize * ASPECT_RATIO);
     props.colour = cBGRA(0xff, 0xff, 0xff, 0xff);
     props.flags = 1;
     props.texture.m_handle = -1;
@@ -367,8 +387,8 @@ void cScrollingMenu::ShowText()
         m_curText = (m_curText == 0);
         m_activeMove = 5;
         cScrollingTextString* t0 = m_text[0];
-        m_moveTime = cScrollingMenuFadeTextTime;
-        m_moveRate = 1.0f / cScrollingMenuFadeTextTime;
+        m_moveTime = FADE_TEXT_TIME;
+        m_moveRate = 1.0f / FADE_TEXT_TIME;
         t0->m_textString->SetVisibility(1);
         m_text[1]->m_textString->SetVisibility(1);
     }
@@ -385,8 +405,8 @@ void cScrollingMenu::HideText()
     m_text[flag]->SetText(-1, 0, 0.0f);
     m_text[m_curText]->m_textString->SetVisibility(1);
     m_activeMove = 5;
-    m_moveTime = cScrollingMenuFadeTextTime;
-    m_moveRate = 1.0f / cScrollingMenuFadeTextTime;
+    m_moveTime = FADE_TEXT_TIME;
+    m_moveRate = 1.0f / FADE_TEXT_TIME;
 }
 
 // cScrollingMenu::SetFont(cFont*)  (OG 0x00461260, 0x30 bytes) — push the font + the fixed TEXT_SCALE into
@@ -394,8 +414,8 @@ void cScrollingMenu::HideText()
 void cScrollingMenu::SetFont(cFont* font)
 {
     cScrollingTextString** text = m_text;
-    text[0]->SetFontAndSize(font, cScrollingMenuTextScale);
-    text[1]->SetFontAndSize(font, cScrollingMenuTextScale);
+    text[0]->SetFontAndSize(font, TEXT_SCALE);
+    text[1]->SetFontAndSize(font, TEXT_SCALE);
 }
 
 // cScrollingMenu::DoMoveLeft()  (OG 0x00463060, 0x56 bytes; PS2 0x2764C0) — step the icon carousel one notch left:
@@ -407,7 +427,7 @@ void cScrollingMenu::DoMoveLeft()
     float fVar1 = m_moveRate * m_moveTime;
     SetTierIconPositions(m_curTier,
                          m_curItem,
-                         -((gBuilderConst_5326a4 + gBuilderConst_5326b0) * m_moveSpeed * fVar1),
+                         -((NormalIconSize + IconGap) * m_moveSpeed * fVar1),
                          0.0f);
     DoTextCrossFade(fVar1);
 }
@@ -419,7 +439,7 @@ void cScrollingMenu::DoMoveRight()
     float fVar1 = m_moveRate * m_moveTime;
     SetTierIconPositions(m_curTier,
                          m_curItem,
-                         (gBuilderConst_5326a4 + gBuilderConst_5326b0) * m_moveSpeed * fVar1,
+                         (NormalIconSize + IconGap) * m_moveSpeed * fVar1,
                          0.0f);
     DoTextCrossFade(fVar1);
 }
@@ -704,7 +724,7 @@ void cScrollingTextString::ScrollBy(float* delta)
 void cScrollingTextString::Update(float dt)
 {
     float delta[2];
-    delta[0] = gScrollSpeed * dt;
+    delta[0] = TextScrollSpeed * dt;
     delta[1] = 0.0f;
     ScrollBy(delta);
 }
@@ -764,7 +784,7 @@ void cScrollingMenu::EndBuild()
         for (int c = 0; c < 5; c++)
             m_tiers[t].curItem[c] = m_tiers[t].head[c];
 
-    m_iconTex = gpRenderer->LoadTexture(g_scrollIconTexPath, 0, -1, 1, 1);
+    m_iconTex = gpRenderer->LoadTexture(DISABLED_ICON_NAME, 0, -1, 1, 1);
 
     InitIconOverlays();
     InitIconObjects();
@@ -776,7 +796,7 @@ void cScrollingMenu::EndBuild()
     m_iconBgPage = bg->props.texture.m_handle;
 
     cBGRA white(0xff, 0xff, 0xff, 0xff);
-    sPoint pos(0.0f, cScrollingMenuTextYPos);
+    sPoint pos(0.0f, TEXT_Y_POSITION);
 
     m_text[0]->m_textString->SetColour(white);
     m_text[1]->m_textString->SetColour(white);
@@ -934,6 +954,8 @@ int cScrollingMenu::Update(float dt)
 // ---------------------------------------------------------------------------------------------
 #include "Camera.h"   // cRect / cCamera / g_screenSize -- SetUpCamera's viewport + aim calls
 
+// [inferred names] Named in the source: retail loads them from memory where a plain number is folded or stored directly.
+
 // 0x005326a0 = 80.0f. It MUST be an extern float, not a literal: the OG copies it with
 // `fld [0x5326a0]` + `fstp [ecx+0x1a4]`, and a literal compiles to `mov dword ptr [ecx+0x1a4],imm`
 // instead (the 15g lever). The sibling at 0x00464c20 folds its FOV into a literal -- per-call-site
@@ -982,7 +1004,7 @@ void cScrollingMenu::SetUpCamera()
     int rx = FloatToInt(IconObjectCamViewPortPos.x * fw);
 
     m_camera->SetDimensions(cRect(rx, ry, rw, rh));
-    m_camera->SetFov(g_IconObjectCamFov);
+    m_camera->SetFov(IconObjectCamFov);
     m_camera->SetCameraActive();
 
     Vector eye = IconObjectCentrePos;
@@ -1046,10 +1068,10 @@ void cStaticOverlayManager::Build(sInitOverlayProps *init, int count)
 
 // 0x00462130 (0x19): fld [5326a8]; fsub [5326a4]; fdivr [52f2d0]; fstp [570cc0]
 // `fdivr m32` computes m32/st, so the dividend is the 1.0f and the divisor is the difference.
-float gBuilderRecip_570cc0 = g_one52f2d0 / (cScrollingMenu::ENLARGED_ICON_SIZE - gBuilderConst_5326a4);
+float gBuilderRecip_570cc0 = 1.0f / (cScrollingMenu::ENLARGED_ICON_SIZE - NormalIconSize);
 
 // 0x00462160 (0x13): fld [52f2d0]; fdiv [5326ac]; fstp [570c7c]
-float gBuilderRecip_570c7c = g_one52f2d0 / g_pt03_5326ac;
+float gBuilderRecip_570c7c = 1.0f / IconEnlargeRange;
 // =============================================================================================
 // cScrollingMenu -- the four navigation/initialisation bodies queued 2026-10-21 (row band
 // 0x00461410..0x004635c0). Evidence packet:
@@ -1064,9 +1086,6 @@ float gBuilderRecip_570c7c = g_one52f2d0 / g_pt03_5326ac;
 // The pool scalars are declared in PoolConstants.h.
 
 const sPoint cScrollingMenu::ARROW_SIZE(0.0537f, 0.1224f);   // 0x00570c60
-const float cScrollingMenu::LEFT_RIGHT_TIME = 0.3f;            // 0x005326c0
-const float cScrollingMenu::ENLARGED_ICON_SIZE = 0.115f;        // 0x005326a8
-const float cScrollingMenu::ICON_Y_POSITION = 0.19f;            // 0x005326bc
 
 // cScrollingMenu::MoveLeft()  (OG 0x00461410, 0x187; PS2 0x00273e70) -- start a move to the next enabled item on the left, or queue it
 // while another move is running. Items with a column of their own are stepped over, and the menu then moves at double
@@ -1236,8 +1255,8 @@ void cScrollingMenu::MoveDown(int step)
     }
     m_text[m_curText]->m_textString->SetVisibility(1);
     m_activeMove = 4;
-    m_moveTime = g_pt4_5326c4;
-    m_moveRate = 1.0f / g_pt4_5326c4;
+    m_moveTime = UP_DOWN_TIME;
+    m_moveRate = 1.0f / UP_DOWN_TIME;
     m_moveSpeed = 1.0f;
 }
 
@@ -1320,8 +1339,8 @@ void cScrollingMenu::FindCarDisplayOffset(sBrickCreationWrapper *car, Vector &of
 // one arrow on either side of the enlarged icon, hidden. Both arrows are in one 128 pixel wide picture.
 void cScrollingMenu::InitArrows()
 {
-    m_arrowPage[0] = gpRenderer->LoadTexture(g_arrowsInactiveTexPath, 0, -1, 1, 1);
-    m_arrowPage[1] = gpRenderer->LoadTexture(g_arrowsActiveTexPath, 0, -1, 1, 1);
+    m_arrowPage[0] = gpRenderer->LoadTexture(ARROW_INACTIVE_NAME, 0, -1, 1, 1);
+    m_arrowPage[1] = gpRenderer->LoadTexture(ARROW_ACTIVE_NAME, 0, -1, 1, 1);
 
     sOverlayProps props;
     props.clip[0] = sPoint(0.0f, 0.0f);
@@ -1340,7 +1359,7 @@ void cScrollingMenu::InitArrows()
         m_arrows[i]->SetVisibility(0);
 
         sPoint pos;
-        float offset = ((gBuilderConst_5326a4 + ENLARGED_ICON_SIZE) * 0.5f + gBuilderConst_5326b0) * 0.5f;
+        float offset = ((NormalIconSize + ENLARGED_ICON_SIZE) * 0.5f + IconGap) * 0.5f;
         if (i == 0)
             pos.x = 0.5f - offset;
         else
@@ -1394,8 +1413,8 @@ void cScrollingMenu::MoveUp()
     }
     m_text[m_curText]->m_textString->SetVisibility(1);
     m_activeMove = 3;
-    m_moveTime = g_pt4_5326c4;
-    m_moveRate = 1.0f / g_pt4_5326c4;
+    m_moveTime = UP_DOWN_TIME;
+    m_moveRate = 1.0f / UP_DOWN_TIME;
     m_moveSpeed = 1.0f;
 }
 
@@ -1411,12 +1430,12 @@ void cScrollingMenu::DoMoveUp()
 
     if (t > 0.65f) {
         fade = (t - 0.65f) * (1.0f / (1.0f - 0.65f));
-        in = (gBuilderConst_5326a4 + gBuilderConst_5326b4) * gBuilderConst_5326b8 * fade;
-        out = (1.0f - fade) * (gBuilderConst_5326a4 + gBuilderConst_5326b4) * gBuilderConst_5326b8;
+        in = (NormalIconSize + VerticalIconGap) * ASPECT_RATIO * fade;
+        out = (1.0f - fade) * (NormalIconSize + VerticalIconGap) * ASPECT_RATIO;
     } else {
         fade = (float)sin(t * PI * (1.0f / 0.65f)) * 0.03f;
         in = -fade;
-        out = (gBuilderConst_5326a4 + gBuilderConst_5326b4) * gBuilderConst_5326b8 + fade;
+        out = (NormalIconSize + VerticalIconGap) * ASPECT_RATIO + fade;
     }
     SetTierIconPositions(m_curTier, m_curItem, 0.0f, -in);
     SetTierIconPositions(m_f1ee8, m_f1ee4, 0.0f, out);
@@ -1432,12 +1451,12 @@ void cScrollingMenu::DoMoveDown()
 
     if (t > 0.65f) {
         fade = (t - 0.65f) * (1.0f / (1.0f - 0.65f));
-        in = (gBuilderConst_5326a4 + gBuilderConst_5326b4) * gBuilderConst_5326b8 * fade;
-        out = (1.0f - fade) * (gBuilderConst_5326a4 + gBuilderConst_5326b4) * gBuilderConst_5326b8;
+        in = (NormalIconSize + VerticalIconGap) * ASPECT_RATIO * fade;
+        out = (1.0f - fade) * (NormalIconSize + VerticalIconGap) * ASPECT_RATIO;
     } else {
         fade = (float)sin(t * PI * (1.0f / 0.65f)) * 0.03f;
         in = -fade;
-        out = (gBuilderConst_5326a4 + gBuilderConst_5326b4) * gBuilderConst_5326b8 + fade;
+        out = (NormalIconSize + VerticalIconGap) * ASPECT_RATIO + fade;
     }
     SetTierIconPositions(m_curTier, m_curItem, 0.0f, in);
     SetTierIconPositions(m_f1ee8, m_f1ee4, 0.0f, -out);
@@ -1541,17 +1560,17 @@ void cScrollingMenu::SetTierIconPositions(int tier, sMenuItemInternal *item, flo
     float x = xOffset + 0.5f;
     float startX = x;
     sMenuItemInternal *first = item;
-    float spacing = gBuilderConst_5326a4 + gBuilderConst_5326b0;
+    float spacing = NormalIconSize + IconGap;
     int left = 0;
     int done = 0;
     do {
         // Only what is on the screen, or just off it.
-        if (x > g_negpt1_52f2f4 && x < 1.1f) {
+        if (x > -0.1f && x < 1.1f) {
             // The icon in the middle is drawn larger; it grows over the last 0.03 on either side.
-            float size = gBuilderConst_5326a4;
-            if (x >= 0.5f - g_pt03_5326ac && x <= 0.5f + g_pt03_5326ac) {
-                size = (ENLARGED_ICON_SIZE - gBuilderConst_5326a4) * ((g_pt03_5326ac - PointAbs(x - 0.5f)) * gBuilderRecip_570c7c)
-                    + gBuilderConst_5326a4;
+            float size = NormalIconSize;
+            if (x >= 0.5f - IconEnlargeRange && x <= 0.5f + IconEnlargeRange) {
+                size = (ENLARGED_ICON_SIZE - NormalIconSize) * ((IconEnlargeRange - PointAbs(x - 0.5f)) * gBuilderRecip_570c7c)
+                    + NormalIconSize;
             }
             if (item->f34 == 0) {
                 cOverlay *icon = m_tierIcons[m_numTierIcons++];
@@ -1563,12 +1582,12 @@ void cScrollingMenu::SetTierIconPositions(int tier, sMenuItemInternal *item, flo
                 cGeneralStatic *object = (cGeneralStatic *)m_poolA[m_numIcons++];
                 object->m_renderObject->m_model = item->model;
                 Vector position = IconObjectCentrePos;
-                position.z -= (x - 0.5f) * gBuilderConst_532698;
-                position.y -= yOffset * gBuilderConst_532698;
+                position.z -= (x - 0.5f) * IconObjectScreenScale;
+                position.y -= yOffset * IconObjectScreenScale;
                 Vector direction = position;
                 direction -= *m_camera->GetPosition();
                 // Moved along the line of sight, so it looks as large as the picture icons.
-                float scale = (1.0f - (1.0f - 1.0f / gBuilderConst_53269c) * (size - gBuilderConst_5326a4) * gBuilderRecip_570cc0);
+                float scale = (1.0f - (1.0f - 1.0f / EnlargedIconObjectScale) * (size - NormalIconSize) * gBuilderRecip_570cc0);
                 scale *= item->scale;
                 scale -= 1.0f;
                 Vector move = direction;
@@ -1611,14 +1630,14 @@ void cScrollingMenu::SetTierIconPositions(int tier, sMenuItemInternal *item, flo
             } else if (item->f34 == 2) {
                 cCarDisplay *display = m_poolB[m_numCarDisplays++];
                 Vector position = IconObjectCentrePos;
-                position.z -= (x - 0.5f) * gBuilderConst_532698;
-                position.y -= yOffset * gBuilderConst_532698;
+                position.z -= (x - 0.5f) * IconObjectScreenScale;
+                position.y -= yOffset * IconObjectScreenScale;
                 Vector direction = position;
                 direction -= *m_camera->GetPosition();
                 Vector carOffset;
                 FindCarDisplayOffset(item->car, carOffset);
                 // Moved along the line of sight, so it looks as large as the picture icons.
-                float scale = (1.0f - (1.0f - 1.0f / gBuilderConst_53269c) * (size - gBuilderConst_5326a4) * gBuilderRecip_570cc0);
+                float scale = (1.0f - (1.0f - 1.0f / EnlargedIconObjectScale) * (size - NormalIconSize) * gBuilderRecip_570cc0);
                 scale *= 8.0f;
                 scale *= item->scale;
                 scale -= 1.0f;
@@ -1674,7 +1693,7 @@ void cScrollingMenu::SetTierIconPositions(int tier, sMenuItemInternal *item, flo
             if (item != 0 && item->IsEnabled(column))
                 found = 1;
         } while (found == 0);
-        if (x < g_negpt1_52f2f4)
+        if (x < -0.1f)
             done = 1;
     } while (done == 0);
 }

@@ -4,7 +4,6 @@
 #include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include <math.h>
 #include "FlameTrail.h"
-#include "PoolConstants.h"
 #include "MathsConstants.h"
 
 // The constants of the effect, in the order of LR2.MAP (all unused there: the PS2 linker dropped them) and of the image.
@@ -64,10 +63,6 @@ void cEffectFlameTrails::Shutdown()
 
 // cAtomPhysics::PhysicsDeltaMS — the per-tick physics delta in ms (global @0x00579114).
 #include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaMS (0x00579114)
-#include "PoolConstants.h"   // g_65536_5325a4, g_pt0125_531680
-// The two time-scale factors are SEPARATE pooled floats in the OG (two `fmul [mem]`, not one folded
-// literal). PS2 source `PhysicsDeltaMS / 80.0 * 65536.0`; the PC load order fld delta / fmul 1/80 /
-// fmul 65536 comes from writing the product with the constants first (reloc-checked).
 
 // cEffectFlameTrails::Reset()  (OG 0x00476040, 0x49; PS2 Reset__18cEffectFlameTrailsFv 0x35a340) — reset the
 // trail run state: clear the run flag (+4) and counters (+0x4430/+0x443c), seed the step budget (+0x4438 =
@@ -76,7 +71,7 @@ void cEffectFlameTrails::Reset()
 {
     field4 = 0;
     field4430 = 0;
-    float v = g_65536_5325a4 * g_pt0125_531680 * cAtomPhysics::PhysicsDeltaMS;
+    float v = 65536.0f * (cAtomPhysics::PhysicsDeltaMS / 80.0f);
     int i = FloatToInt(v);   // dev inline (include/FloatToInt.h): fld/fistp, round-to-nearest
     field4438 = 0x80000;
     field4434 = i;

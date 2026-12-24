@@ -26,7 +26,6 @@
 #pragma intrinsic(sin, cos)
 
 #include "SoundInterface.h"
-#include "PoolConstants.h"
 #include "Menu.h"   // NiceRedColour / NiceBlueColour
 // g_menuManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
@@ -843,6 +842,10 @@ void cStringSelect::SetClipWindow(const sPoint &a, const sPoint &b)
 // object gets a dynamic initialiser that stores the two folded values. That is the whole reason a
 // POD `sPoint` with literal-looking values needs an initialiser function at all.
 static const sPoint SliderSize(1.0f / 32.0f, 1.0f / 24.0f);   // 0x00561208 (.x) / 0x0056120c (.y)
+static const float SliderEndWidth = 0.009765625f;   // 0x005301f0  [inferred] each end picture of the track
+static const float SliderTextScale = 0.35f;   // 0x005301f4
+static const float SliderTextOffset = 0.0f;   // 0x005301f8
+static const float SliderMoveTime = 2.0f;           // 0x005301fc  [inferred] Updates the knob needs for one notch
 
 // cSlider::SetMessageText()  (OG 0x0041ac50, 0x7e bytes; PS2 0x002a92b0) -- when the slider owns a text-
 // element array (@+0x68), pick the notch nearest the current value (@+0x54) via FindNearestNotchValue,
@@ -858,9 +861,9 @@ void cSlider::SetMessageText()
         float out;
         int idx = FindNearestNotchValue(f54, out);
         texts[2]->SetText((unsigned char *)f68[idx].d, 1, 0);
-        texts[2]->SetScale(g_scale301f4);
+        texts[2]->SetScale(SliderTextScale);
         sPoint p = m_position;
-        p.y = g_half52f408 * SliderSize.y + g_slider301f8 + p.y;   // ORDER LOAD-BEARING: VC6 emits FLD <right> / FMUL <left>; the OG fld's SliderSize.y (0x0056120c) and fmuls g_half52f408 (0x0052f408)
+        p.y += SliderSize.y * 0.5f + SliderTextOffset;   // ORDER LOAD-BEARING: VC6 emits FLD <right> / FMUL <left>; the OG fld's SliderSize.y (0x0056120c) and fmuls g_half52f408 (0x0052f408)
         texts[2]->SetPosition(p, -1);
     }
 }
@@ -897,8 +900,6 @@ int cSlider::FindNearestNotchValue(float target, float &out)
     return besti;
 }
 
-static const float SliderEndWidth = 0.009765625f;   // 0x005301f0  [inferred] each end picture of the track
-static const float SliderMoveTime = 2.0f;           // 0x005301fc  [inferred] Updates the knob needs for one notch
 
 // cSlider::Begin(int, const sPoint &, float, float, String24 *, int, int, float)  (OG 0x0041a340, 0x414 bytes) -- show
 // the slider: both ends, the track between them and the knob, a text on either side, the message text and the arrows.
@@ -924,7 +925,7 @@ void cSlider::Begin(int id, const sPoint &pos, float value, float step, String24
     for (i = 0; i < 4; i++) {
         overlay[i] = gOverlayManager.GetOverlay(props);
         overlay[i]->SetTexture(textures->m_tex[0xab + i]);
-        overlay[i]->SetLayer(i == 3 ? 10 : 9);
+        overlay[i]->SetLayer(9 + (i == 3));
         overlay[i]->SetVisibility(1);
     }
 
@@ -949,13 +950,13 @@ void cSlider::Begin(int id, const sPoint &pos, float value, float step, String24
     for (i = 0; i < 3; i++)
         texts[i] = gOverlayManager.GetTextString(textProps, -1);
     texts[0]->SetText(leftText, 0, 0.0f);
-    texts[0]->SetScale(g_scale301f4);
+    texts[0]->SetScale(SliderTextScale);
     sPoint textPosition = m_position;
-    textPosition.y += SliderSize.y * 0.5f + g_slider301f8;
+    textPosition.y += SliderSize.y * 0.5f + SliderTextOffset;
     textPosition.x -= f50 * 0.5f;
     texts[0]->SetPosition(textPosition, -1);
     texts[1]->SetText(rightText, 2, 0.0f);
-    texts[1]->SetScale(g_scale301f4);
+    texts[1]->SetScale(SliderTextScale);
     textPosition.x += f50;
     texts[1]->SetPosition(textPosition, -1);
     SetMessageText();
@@ -983,7 +984,7 @@ void cSlider::Begin(int id, const sPoint &pos, float value, float step, String24
 void cSlider::SetSliderPosition()
 {
     sPoint p = m_position;
-    p.x = (f5c - g_half52f408) * (f50 - SliderSize.x) + p.x;
+    p.x = (f5c - 0.5f) * (f50 - SliderSize.x) + p.x;
     overlay[3]->SetPosition(p);
 }
 

@@ -29,7 +29,6 @@ struct cFont;
 // gOverlayManager.locMgr (+0x24948 = 0x00679b70; LR2.MAP gOverlayManager 0x24950 B).
 #include "Localisation.h"
 
-#include "PoolConstants.h"   // gScrollSpeed, gRepeatWidthThreshold, g_one52f2d0, gRepeatRoundBias, cScrollingMenuTextYPos, cScrollingMenuTextScale, cScrollingMenuFadeTextTime, gBuilderConst_5326b0, gBuilderConst_5326a4, g_zero52f2f0 (canonical declaration, rule 9)
 
 // cOverlay is the spine definition in Overlay.h (included above). Texture page id at +0x30 (read by
 // cStaticOverlayManager::Destroy via raw offset, since the spine cOverlay is method-only).
@@ -41,9 +40,6 @@ struct cFont;
 
 // --- cScrollingMenu::EndBuild globals (declared-only) ---
 // 0x00543e48 holds a POINTER to the icon-sheet path (the OG does `mov eax,[0x543e48]`, one deref).
-extern const char *g_scrollIconTexPath;   // 0x00543e48
-extern const char *g_arrowsInactiveTexPath;   // 0x00543e4c  [inferred], InitArrows
-extern const char *g_arrowsActiveTexPath;     // 0x00543e50  [inferred], InitArrows
 
 // sInitOverlayProps -- one static overlay of a builder screen, as cStaticOverlayManager::Build 0x00460690 takes them
 // (stride 0x44). The first 8 records of CarBuilderProps 0x005461b8 are static data and the rest have the colour
@@ -98,15 +94,7 @@ struct cStaticOverlayManager {
 //   +0x1eec cScrollingTextString* m_text[2]  (the two cross-fading caption strings; +0x1eec / +0x1ef0)
 // Two cScrollingMenu rodata float constants summed by DoMoveLeft/DoMoveRight (0.07f + 0.08f = 0.15f, which the PS2
 // compiler folded to the 0.15 literal — so no separate PS2 symbol survives). Named by address. TODO: confirm the
-// rodata names (candidates from LR2.MAP: cScrollingMenu::LEFT_RIGHT_TIME etc.). Kept as externs so MSVC keeps the
-// runtime FADD instead of folding, matching the OG's FLD/FADD.
-extern float g_pt4_5326c4;                   // 0x005326c4  (= 0.4f; time of MoveUp / MoveDown)
-extern float gBuilderConst_532698;           // 0x00532698  (= 13.5f; SetTierIconPositions: screen to world)
-extern float gBuilderConst_53269c;           // 0x0053269c  (= 1.5f; ditto, how much larger the middle icon is)
-extern float gBuilderConst_5326b4;           // 0x005326b4  (= 0.025f; DoMoveUp / DoMoveDown)
-extern float gBuilderConst_5326b8;           // 0x005326b8  (= 1.333333f; ditto)
 // The icon-object camera FOV SetUpCamera copies from memory (`fld [0x5326a0]`), this compiland's .rdata.
-extern float g_IconObjectCamFov;      // 0x005326a0  = 80.0f
 // 0x00530658 (= 0.001f, AddItem's scale <= eps test) is the shared pool float g_thousandth530658 (PoolConstants.h).
 #include "Maths.h"   // Vector -- sMenuItemInternal::spinAngle
 struct cModel;
@@ -198,6 +186,13 @@ struct cScrollingMenu {
     static const sPoint ARROW_SIZE;     // 0x00570c60  size of an arrow icon (LR2.MAP, Builder Common.cpp)
     static const float LEFT_RIGHT_TIME; // 0x005326c0  0.3f, the sideways scroll time (LR2.MAP, PS2 .rodata)
     static const float ENLARGED_ICON_SIZE; // 0x005326a8  0.115f (LR2.MAP; PS2 .rodata 0x0038a458 holds 0x3deb851f)
+    static const float UP_DOWN_TIME;       // 0x005326c4  0.4f   (LR2.MAP)
+    static const float FADE_TEXT_TIME;     // 0x005326c8  0.2f   (LR2.MAP)
+    static const float TEXT_Y_POSITION;    // 0x005326cc  0.252f (LR2.MAP)
+    static const float TEXT_SCALE;         // 0x005326d0  0.4f   (LR2.MAP)
+    static const char *DISABLED_ICON_NAME;    // 0x00543e48 (LR2.MAP)
+    static const char *ARROW_INACTIVE_NAME;   // 0x00543e4c (LR2.MAP)
+    static const char *ARROW_ACTIVE_NAME;     // 0x00543e50 (LR2.MAP)
     static const float ICON_Y_POSITION;    // 0x005326bc  0.19f  (LR2.MAP; PS2 .rodata 0x0038a468 holds 0x3e428f5c)
     int CheckMouseActivation(cMouseControl *mouse);   // 0x00461cc0 (PS2 CheckMouseActivation__14cScrollingMenuFP13cMouseControl)
     // Quaternion for a rotation of `deg` degrees about Y. DEAD-THIS on PC (never touches `this`,
@@ -314,7 +309,7 @@ struct cScrollingMenu {
     // 0x005326b8 -- ATTESTED as a STATIC MEMBER by LR2.MAP: ASPECT_RATIO__14cScrollingMenu
     // (object,global) found in Builder Common.cpp, .rodata. Screen aspect used to convert the
     // horizontal part-slide gap into a vertical one.
-    static float ASPECT_RATIO;
+    static const float ASPECT_RATIO;
     void ShowIcons();                                                   // LR2.MAP, unused; return type [inferred]
 };
 

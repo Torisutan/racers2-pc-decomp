@@ -8,8 +8,6 @@
 // (the ctor takes the plain sInitCObject: LR2.MAP __ct__13cBergAIObjectFR12sInitCObject)
 
 // Pool float constants (bit patterns, stored via integer moves): 0.8f and 2.0f.
-extern float DAT_00531edc;   // 0x00531edc  (= 0.8f, bits 0x3f4ccccd)
-extern float DAT_00531f00;   // 0x00531f00  (= 2.0f, bits 0x40000000)
 
 #include "CarAI.h"   // cLegoAIObject -- the real base (PS2 chain cBergAIObject : cLegoAIObject : cAIObject : cObject)
 

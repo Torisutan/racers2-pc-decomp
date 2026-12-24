@@ -45,10 +45,10 @@ struct cLegoBergRacer : cLegoRacer {
     // the oracle's own spelling.
     cLegoBergRacer(sInitLegoRacer *init);   // 0x0043e0e0
 
-    static float m_MinRunScale;      // 0x00531310
-    static float m_MaxRunScale;      // 0x00531314
-    static float m_RunScaleAddition; // 0x00531318
-    static float m_IdleToRunFade;    // 0x0053131c
+    static const float m_MinRunScale;      // 0x00531310
+    static const float m_MaxRunScale;      // 0x00531314
+    static const float m_RunScaleAddition; // 0x00531318
+    static const float m_IdleToRunFade;    // 0x0053131c
 
     void ModeRunning(float dt);    // 0x0043e5c0 (PS2 0x003608e0) running mode tick
     // 0x0043e370 (oracle UpdateObject__14cLegoBergRacerFf, Lego Berg Racer.cpp) -- cObject per-frame tick.

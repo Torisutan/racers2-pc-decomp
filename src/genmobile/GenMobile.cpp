@@ -127,7 +127,6 @@ int cGeneralMobile::PreparePhysics()
 }
 
 #include "RenderObject.h"     // cRenderObject::RenderShadow (0x004a9cb0, name attested this tick)
-#include "PoolConstants.h"    // g_zero52f2f0 (0.0f) / g_one52f2d0 (1.0f) -- both are MEMORY operands here
 
 // The render object's own vtable, reached for slot 1 (+0x04). cRenderObject in include/RenderObject.h is a
 // NON-polymorphic method view, and adding virtuals there would change its layout for eleven includers --
@@ -154,14 +153,14 @@ void cGeneralMobileFadable::Render()
 {
     if (m_renderObject != 0 && (m_stealth != 0 || gCurrentCamera == m_fadeCamera)) {
         if (((cObject *)this)->IsVisible() == 1) {
-            if (m_fadeAmount > g_zero52f2f0)
+            if (m_fadeAmount > 0.0f)
                 m_renderObject->m_fadeAmount = (m_fadeAmount);
-            if (m_fadeAmount < g_one52f2d0)
+            if (m_fadeAmount < 1.0f)
                 m_renderObject->Render();
         } else {
-            if (m_fadeAmount > g_zero52f2f0)
+            if (m_fadeAmount > 0.0f)
                 m_renderObject->m_fadeAmount = (m_fadeAmount);
-            if (m_fadeAmount < g_one52f2d0)
+            if (m_fadeAmount < 1.0f)
                 m_renderObject->RenderShadow();
         }
     }

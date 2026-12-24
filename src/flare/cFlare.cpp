@@ -4,7 +4,6 @@
 #include "cFlare.h"
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
-#include "PoolConstants.h"
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190, DONE)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -109,6 +108,9 @@ struct cFlareReleaser { void Release(void *flare); };   // 0x004bd590 (= cPartic
 #include "Renderer.h"   // gpRenderer @0x00549dfc -- its +0x4d0 is the detail/quality level
 
 #include <math.h>
+
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_pt1_531104 = 0.1f;   // 0x00531104
 #pragma intrinsic(cos, sin)
 
                               // by the reciprocal -- the two builds fold this constant in opposite

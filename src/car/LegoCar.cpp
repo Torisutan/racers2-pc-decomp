@@ -10,7 +10,6 @@
 #include "Renderer.h"      // gpRenderer + cRenderer::GetMaterial (0x004c06d0)
 #include "CollisionSFXHolder.h" // cCollisionSFXManager::StartCollSFX (0x0043ccc0) + its singleton
 #include "Random.h"           // cRandomWrapper::GetRandomWrapper (0x004b99b0) -- LCG inlined by callers
-#include "PoolConstants.h"    // g_five530930 (5.0f) -- the POOLED constant, not a fresh literal
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
@@ -664,7 +663,7 @@ void cLegoCar::EnableCar()
     // The physics subobject @+0x58 (cMobilePhysics slots 9 / 8), re-seated from the racer.
     MobilePhysics()->SetOrientation(*racer->GetOrientation());
     MobilePhysics()->SetPosition(*racer->GetPosition());
-    ((sCarSelfSlots *)this)->SetScale_54(g_four5303a4 * cAtomPhysics::PhysicsDeltaTime);
+    ((sCarSelfSlots *)this)->SetScale_54(4.0f * cAtomPhysics::PhysicsDeltaTime);
 }
 
 // [inferred] view of an object vcalled on its slot-13 (vtable +0x34) leg. TWO call sites use it, on two
@@ -703,7 +702,7 @@ void cLegoCar::DamageChassis(float dmg)
     float health = chassisHp - dmg;
     chassisHp = health;
 
-    if (health <= g_zero52f2f0) {
+    if (health <= 0.0f) {
         chassisHp = 0.0f;
         brickManager->DetatchAllBricks(5.0f);
         soundObjects[8]->StartSound();   // chassis-broken sound
@@ -798,7 +797,7 @@ void cLegoCar::FixCar(float t)
         t = t - amt;
     }
 
-    if (t == g_zero52f2f0)
+    if (t == 0.0f)
         return;
 
     // Phase 2: the bricks. `target` is where health ends up; the cursor walks from the current health to
@@ -832,6 +831,9 @@ void cLegoCar::FixCar(float t)
 }
 
 #include "LegoObjectMessages.h"   // LRMSG_* message-name globals
+
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float gMinSndWheelSpeed = 12.0f;   // 0x00530928
 
 // cLegoCar::PreventCollisionImpulse(cCollisionInfo*)  (OG 0x00444d30, 0x31;
 // PS2 PreventCollisionImpulse__8cLegoCarFP14cCollisionInfo 0x00287410, 0x4c)
@@ -891,9 +893,9 @@ int cLegoCar::PreventCollisionImpulse(cCollisionInfo *info)
 // mgr+0x70 is the attached-brick COUNT (AttatchBrickToCar increments it) and is an INT -- note `fild`.
 void cLegoCar::DamageCar(float dmg)
 {
-    if (chassisHp <= g_zero52f2f0)
+    if (chassisHp <= 0.0f)
         return;
-    if (f_2a8 != g_zero52f2f0)
+    if (f_2a8 != 0.0f)
         return;
 
     float spend = 0.0f;
@@ -926,7 +928,7 @@ void cLegoCar::DamageCar(float dmg)
         spend = dmg;
     }
 
-    if (spend != g_zero52f2f0)
+    if (spend != 0.0f)
         DamageChassis(spend);
 }
 
@@ -992,7 +994,6 @@ void cLegoCar::PinkEffectRepair()
 }
 
 // The sound engine's floor for wheel speed: below 12 units/s the engine note does not drop further.
-#include "PoolConstants.h"   // gMinSndWheelSpeed @0x00530928 (= 12.0f, verified 0x41400000)
 
 // The TU's own absolute-value helper [inferred]: clears the float's sign bit rather than calling fabs().
 // The separate-int form (MeshFAbs/OBoxFAbs shape) scores 86.1 in SndCalcBestWheelSpeed vs 75.9 for the
@@ -1041,7 +1042,7 @@ void cLegoCar::SndCalcBestWheelSlip()
     }
     cLegoWheel **p = &wheels[2];   // the two back wheels
     int   i    = 2;
-    float best = g_zero52f2f0;
+    float best = 0.0f;
     do {
         float slip = (*p)->m_f284;
         if (slip > best)
@@ -1287,7 +1288,6 @@ void cCarShellManager::AttachBrick(int idx, cLegoCarBrick *brick)
 }
 
 #include "GenMobile.h"      // cGeneralMobile::UpdatePhysics -- the base this tail-calls
-#include "PoolConstants.h"
 
 // cLegoCar::UpdatePhysics()  (OG 0x004431a0, 0x1bf bytes; PS2 UpdatePhysics__8cLegoCarFv @0x284d70)
 // -- body-confirmed against the twin's opening block.

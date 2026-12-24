@@ -70,7 +70,6 @@ static const sPoint SparkyFoyerMenuPos(0.3f, 0.5f);          // 0x00561720
 #include "ControllerConfig.h"  // cControllerConfig (ctor 0x00415760)
 #include "NetworkMenu.h"       // cLobbyDetailsDisplay (ctor 0x004258d0)
 #include "LeagueTracks.h"      // cLeagueTracks (ctor 0x00416b20)
-#include "PoolConstants.h"
 #include "SecondaryControls.h"  // cSecondaryControls::AreControllersPresent
 
 void operator delete(void *p);          // FUN_004a41b0
@@ -595,7 +594,7 @@ float cMenuManager::GetDialValue(int key)
         i++;
         p++;
     } while (i < 1);
-    return g_zero52f2f0;
+    return 0.0f;
 }
 
 // cMenuManager::GetSliderValue(int)  (OG FUN_004237a0, 49B; ORACLE-NAMED t1076, by elimination)
@@ -611,7 +610,7 @@ float cMenuManager::GetSliderValue(int key)
         i++;
         p++;
     } while (i < 7);
-    return g_zero52f2f0;
+    return 0.0f;
 }
 
 // cMenuManager::CanCancelMenu()  (OG FUN_0041de40, 41B; [inferred])
@@ -2269,6 +2268,9 @@ void cMenuManager::SetMenuClipWindow(const sPoint &mn, const sPoint &mx)
 #include "SecondaryControls.h"
 #include "MessageBox.h"
 
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_pt5_530284 = 0.5f;   // 0x00530284
+
 // cMenuManager::UpdateMenu(float, eMenuControllers, sEdgeControlData *, cSecondaryControls *)  (OG 0x0041caf0, 0x605;
 // PS2 0x00297210) -- one frame of the menu for the controllers it belongs to: the yes/no question if there is one, else
 // moving, changing, choosing and cancelling with the pad or the mouse. Returns the action the menu asks for, 0 = none.
@@ -2485,7 +2487,7 @@ int cMenuManager::UpdateMenuFade(float dt)
     int ret = 0;
     float accum = dt + m_fadeTime;
     m_fadeTime = accum;
-    if (m_fadePhase == 1 && accum >= g_half52f408 * g_pt5_530284) {
+    if (m_fadePhase == 1 && accum >= 0.5f * g_pt5_530284) {
         RemoveMenu(0);
         if (m_depth > 0) {
             int mt = m_nextMenu;
@@ -2494,9 +2496,9 @@ int cMenuManager::UpdateMenuFade(float dt)
                 CreateMenu(mt, m_stack[m_depth - 1].item);
         }
         m_fadePhase = 2;
-        m_fadeTime = m_fadeTime - g_half52f408 * g_pt5_530284;
+        m_fadeTime = m_fadeTime - 0.5f * g_pt5_530284;
     }
-    if (m_fadePhase == 2 && g_half52f408 * g_pt5_530284 <= m_fadeTime) {
+    if (m_fadePhase == 2 && 0.5f * g_pt5_530284 <= m_fadeTime) {
         m_fadePhase = 0;
         m_fadeTime = 0;
         ret = m_pendingAction;

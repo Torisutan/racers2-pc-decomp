@@ -27,7 +27,5 @@ struct cCollisionSFXManager : cObject {
 LR2_CHECK(sizeof(cCollisionSFXManager) == 0xdc);
 
 // This compiland's pooled floats (.rdata), read from memory by StartCollSFX.
-extern float g_five531118;    // 0x00531118 (= 5.0f)
-extern float g_forty53111c;   // 0x0053111c (= 40.0f)
 
 #endif // COLLISIONSFXHOLDER_H

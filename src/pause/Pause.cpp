@@ -143,7 +143,7 @@ void cPauseMode::SetTimeBlock(float dt)
 // FUN_004bb910 -- is the time block still active? Expires (and disarms) once now passes the window.
 int cPauseMode::IsPauseTimeBlockOn()
 {
-    if (m_timeBlock < g_zero52f2f0)
+    if (m_timeBlock < 0.0f)
         return 0;
     float now = GetCurrentTimeInSeconds();
     if (now < m_lastTime) {

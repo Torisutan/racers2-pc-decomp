@@ -127,10 +127,12 @@ float cArcticBonusGame::BonusGameGravity()
 }
 
 // ---------------------------------------------------------------------------------------------------
-#include "PoolConstants.h"  // g_zero52f2f0 (0x0052f2f0 = 0.0f), g_one52f2d0 (0x0052f2d0 = 1.0f)
 #include "Maths.h"          // Vector -- the marker position is COPIED as a struct
 #include "NPCText.h"        // cNPCTextManager + g_npcTextMgr @0x554490; String24 comes with it
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
+
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_pt5_5343d8 = 0.5f;   // 0x005343d8
 
 // 0x005343d8 = 0.5f, INTEGER bit-copied into +0x6c (`mov eax,[..]; mov [..],eax`). A literal 0.5f would
 // give an immediate store instead, so this MUST be spelled as a bare `extern float` -- spelling 2 of the
@@ -161,7 +163,7 @@ float cArcticBonusGame::BonusGameGravity()
 int cArcticBonusGame::StateActive(float dt)
 {
     f64 = f64 - dt;
-    if (f64 < g_zero52f2f0) {
+    if (f64 < 0.0f) {
         f64 = 0.0f;
         field5c = 0;
         PrepareEndState(0x8b);
@@ -178,7 +180,7 @@ int cArcticBonusGame::StateActive(float dt)
         float distance = gap.GetLengthSquared();
         if (distance < DropDistanceSq) {
             m_dropTimer = m_dropTimer - dt;
-            if (m_dropTimer < g_zero52f2f0) {
+            if (m_dropTimer < 0.0f) {
                 m_dropTimer = g_pt5_5343d8;
                 DropPickup();            // slot 30 (vcall)
             }
@@ -192,7 +194,7 @@ int cArcticBonusGame::StateActive(float dt)
         f160 = t;
         switch (f164) {         // `sub eax,0; jz` then `dec eax; jnz` -- the VC6 switch idiom
         case 0:
-            if (t > g_one52f2d0) {
+            if (t > 1.0f) {
                 // ⭐ THE MANAGER IS HOISTED INTO A NAMED LOCAL BECAUSE THE OG PUTS IT IN A CALLEE-SAVED
                 // REGISTER. It loads 0x00554490 into esi (killing `this`) BEFORE building the argument,
                 // then does `mov ecx,esi`; that only happens if the pointer must survive the String24

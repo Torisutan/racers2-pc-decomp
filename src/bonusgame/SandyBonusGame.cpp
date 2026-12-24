@@ -12,7 +12,6 @@
 #include "LegoNormalRacer.h"  // cLegoNormalRacer::m_car -- the taxi (racer +0x1f8)
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
-#include "PoolConstants.h"   // this TU's pooled floats (0x00534750..0x0053477c) + g_zero52f2f0
 #include "SandyBonusGame.h"
 #include "BonusGamesCommon.h"
 
@@ -207,6 +206,14 @@ void cSandyBonusGame::MakeThePassengerStandUpAgain()
 #include "EventList.h"   // cEventList::GetEventList (0x0047f990) -- the CANONICAL spelling
 #include "Maths.h"       // Vector -- the marker position is COPIED as a struct, see the note
 #include "LegoRacer.h"   // cLegoRacer::SetIgnoreControllerInputs (0x0044a550)
+
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_250_53474c = 250.0f;   // 0x0053474c
+static const float g_zero_534750 = 0.0f;   // 0x00534750
+static const float g_pt5_534754 = 0.5f;   // 0x00534754
+static const float g_7pt5_534758 = 7.5f;   // 0x00534758
+static const float g_4_53475c = 4.0f;   // 0x0053475c
+static const float g_3_53477c = 3.0f;   // 0x0053477c
 
 // cSandyBonusGame::StateDrivingWithPassenger(float)  (OG 0x00498a70, 0xe7; PS2
 // StateDrivingWithPassenger__15cSandyBonusGameFf 0x316480) -- body-confirmed.
@@ -506,7 +513,7 @@ int cSandyBonusGame::StateActive(float dt)
         ++m_countdownIdx;
     }
 
-    if (f64 < g_zero52f2f0) {
+    if (f64 < 0.0f) {
         f64 = 0.0f;
         field5c = 0;
         PrepareEndState(0x8b);
@@ -576,9 +583,9 @@ int cSandyBonusGame::StateActive(float dt)
 
 void cSandyBonusGame::StateDrivingSolo(float dt)
 {
-    if (f1a8 > g_zero52f2f0) {
+    if (f1a8 > 0.0f) {
         f1a8 = f1a8 - dt;
-        if (f1a8 < g_zero52f2f0) {
+        if (f1a8 < 0.0f) {
             MakeThePassengerStandUpAgain();
             m_routeState[f1f8] = 1;
         }
@@ -707,7 +714,6 @@ void cSandyBonusGame::LoadPickups()
 // operands were literals VC6 would fold `PI * 0.5f` into a single constant and the `fmul` would vanish.
 // **The pair only survives because exactly one of the two is opaque to the compiler.**
 #include "Overlay.h"        // cOverlay::SetPosition/SetVisibility/SetAngle + sPoint
-#include "PoolConstants.h"  // g_half52f408 (0x0052f408 = 0.5f), the SHARED pool object
 
 #include <math.h>
 // CORRECTED 03.12.2026 by reloc_target_check: the OG is `fld [0x0053473c] (PI); fmul [0x0052f408] (0.5)`.
@@ -735,7 +741,7 @@ void cSandyBonusGame::UpdateMapHUDItems()
 
     GetMapDotPosition(pt, *racer->GetPosition());
     m = *racer->GetOrientation();
-    hud110->SetAngle((float)(atan2(m.m[2], -m.m[8]) - g_half52f408 * g_pi_53473c));
+    hud110->SetAngle((float)(atan2(m.m[2], -m.m[8]) - 0.5f * PI));
     hud110->SetPosition(pt);
     hud110->SetVisibility(1);
 

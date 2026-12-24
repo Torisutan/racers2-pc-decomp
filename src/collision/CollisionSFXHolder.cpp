@@ -6,9 +6,12 @@
 #include "SoundInterface.h"
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
-#include "PoolConstants.h"
 #include "InitSoundEffect.h"
 #include <stdio.h>
+
+// [inferred names] Named in the source: retail loads them from memory where a plain number is folded or stored directly.
+const float g_five531118 = 5.0f;   // 0x00531118
+const float g_forty53111c = 40.0f;   // 0x0053111c
 
 // PC 0x0043c9d0 / PAL 0x00369670. Object type 9; no sounds until InitialiseObject.
 cCollisionSFXManager::cCollisionSFXManager(sInitCObject *init)
@@ -71,8 +74,8 @@ int cCollisionSFXManager::UpdateObject(float)
 float cCollisionSFXManager::CalculateImpactVolume(float volume)
 {
     float t = (volume - g_five531118) / (g_forty53111c - g_five531118);
-    if (t > g_one52f2d0)
-        t = g_one52f2d0;
+    if (t > 1.0f)
+        t = 1.0f;
     return t;
 }
 

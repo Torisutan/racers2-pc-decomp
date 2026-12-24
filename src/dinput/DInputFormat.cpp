@@ -14,7 +14,6 @@
 #include "FMemclear.h" // fmemclear -- the zero-fill twin
 #include <dinput.h>   // DIEFFECT (the buffers are force-feedback effect parameter blocks)
 #include "MathsConstants.h"
-#include "PoolConstants.h"
 
 // ---- Curve builder (OG FUN_00473140, 0x00473140, 3B; [inferred]) ----
 // Stub: ignores its args and returns 0 (null descriptor). `xor eax,eax; ret`.

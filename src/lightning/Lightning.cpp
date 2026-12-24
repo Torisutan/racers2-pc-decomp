@@ -105,7 +105,6 @@ void *cRegisterLightning::MakeGameObj(int version, void *initData)
 }
 #include "Maths.h"          // Vector
 #include "Random.h"         // cRandomWrapper -- the LCG is INLINED here
-#include "PoolConstants.h"
 
 // 0x0050d890 -- ATTESTED as a GLOBAL function by LR2.MAP: `GetBezierPoint__FPC6VectorifR6Vector`
 // (the `__F` mangling carries no class). Evaluate an n-point Bezier at t into `out`.

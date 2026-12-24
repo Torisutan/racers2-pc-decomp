@@ -64,7 +64,6 @@ struct cRegisterScriptTrigger : cClassRegistration {
 };
 extern cRegisterScriptTrigger gRegisterScriptTrigger;   // 0x00572d20
 
-extern float g_three_53325c;       // 0x0053325c  (= 3.0f) marker height offset
 
 // Registration pointer(s) the link pass calls GetVersionNum (vtable slot 2) through. NAMES ATTESTED:
 // LR2.MAP .sdata of this compiland; the PC slot holds the registration object whose ctor registers

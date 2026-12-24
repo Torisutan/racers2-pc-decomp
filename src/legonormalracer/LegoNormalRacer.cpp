@@ -1,6 +1,5 @@
 // Lego Normal Racer.cpp — cLegoNormalRacer (PC reconstruction). See include/LegoNormalRacer.h. Backend base.
 
-#include "PoolConstants.h"   // shared float constants (g_four5303a4 / g_pt15_52fa14)
 #include "LegoNormalRacer.h"
 #include "WeaponsManager.h"   // cWeaponsManager::DoesRacerHaveAWeapon + g_weaponsManager singleton
 #include "LegoRacer.h"   // cLegoRacer::ChangeCurrentMobile 0x004496d0
@@ -490,7 +489,7 @@ void cLegoNormalRacer::StopPlayerMoving(int stop)
 // scheduling an integer load into an x87 stall, not a source-order statement.
 void cLegoNormalRacer::KillPlayerMotion()
 {
-    m_car->RequestKillMotion(g_four5303a4 * cAtomPhysics::PhysicsDeltaTime);   // cCar slot 21 (vtable +0x54)
+    m_car->RequestKillMotion(4.0f * cAtomPhysics::PhysicsDeltaTime);   // cCar slot 21 (vtable +0x54)
 }
 
 // PS2 0x0032c4e0; folded with the mech one (0x00446630)

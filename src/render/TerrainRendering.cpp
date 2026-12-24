@@ -1,11 +1,15 @@
 // Terrain drawing of the PC renderer (file name [inferred]). Its .obj is 0x004ea530..0x004ec3c1: opened by its start-up
 // code after AVIVideoFile.cpp, closed by the start-up code of DInputMouse.cpp at 0x004ec3d0. In between lie the terrain
-// functions of the renderer; 0x004ea690 RenderTerrain is not written yet.
+// functions of the renderer.
 #include "Textures.h"
 #include "PS2Renderer.h"
 #include "FloatToInt.h"
 #include "MathsConstants.h"
 #include "Terrain2.h"
+#include "Application.h"
+#include "Camera.h"
+#include "ActiveLights.h"
+#include "TerrainOcclusion.h"
 
 // OG 0x004ea550 [name inferred]: sews every drawn grid to its neighbours. A neighbour at a coarser mip level makes the
 // grid use the coarse edge on that side.
@@ -46,17 +50,252 @@ void SetGridMipEdges(cTerrain2 *terrain)
 }
 
 // [inferred] What the terrain vertices are made with, set by RenderTerrain.
-struct sTerrainFactors { float x, y, z, w; };
+struct sTerrainFactors {
+    float x, y, z, w;
+    void Set(float newX, float newY, float newZ, float newW) { x = newX; y = newY; z = newZ; w = newW; }   // [inferred]
+};
 static sTerrainFactors s_terrainScale;     // 0x006e4518
 static sTerrainFactors s_terrainUvScale;   // 0x006e4528
 static sTerrainFactors s_normalScale;      // 0x006e4538
 static float s_originX;                    // 0x006e4548
 static float s_originZ;                    // 0x006e454c
+// 0x0054b07c. The weight of a further layer as a grey.
+static DWord s_layerColours[16] = {
+    0xff000000, 0xff101010, 0xff202020, 0xff303030, 0xff404040, 0xff505050, 0xff606060, 0xff707070,
+    0xff808080, 0xff909090, 0xffa0a0a0, 0xffb0b0b0, 0xffc0c0c0, 0xffd0d0d0, 0xffe0e0e0, 0xfff0f0f0
+};
 // 0x0054b0bc. The first layer weight as a grey.
 static DWord s_layerGreys[16] = {
     0xff000000, 0xff101010, 0xff202020, 0xff303030, 0xff404040, 0xff505050, 0xff606060, 0xff707070,
     0xff808080, 0xff909090, 0xffa0a0a0, 0xffb0b0b0, 0xffc0c0c0, 0xffd0d0d0, 0xffe0e0e0, 0xfff0f0f0
 };
+
+// [inferred] The weight of a texture layer at a point, 0 to 15.
+static inline int GetLayerWeight(const sHMapPoint &point, int layer)
+{
+    switch (layer) {
+    case 0:  return point.weight0;
+    case 1:  return point.weight1;
+    case 2:  return point.weight2;
+    default: return point.weight3;
+    }
+}
+
+// cPS2Renderer::RenderTerrain(cTerrain2 *)  (OG 0x004ea690, 0xe9d; PS2 0x0025c0a0 and RenderTerrainNewMethod 0x0025c850)
+// OPEN. Retail has three pieces of this function in assembler (the depth of a grid and the layer weight as a grey level
+// and as an alpha value); they are C++ here until the rest is exact.
+void cPS2Renderer::RenderTerrain(cTerrain2 *terrain)
+{
+    int i;
+    cActiveLights lights;
+    sColour oldAmbient = ambientColour;
+    sColour ambient(terrain->m_shade.f04.r * (1.0f / 255.0f), terrain->m_shade.f04.g * (1.0f / 255.0f), terrain->m_shade.f04.b * (1.0f / 255.0f), 1.0f);
+
+    const Vector *position = terrain->m_physics->GetPosition();
+    const Matrix *rotation = terrain->m_physics->GetRotationMat();
+    SetWorldMatrix(rotation, position);
+    CalculateMatrices();
+    ApplyMaterial(field_c7ed8);
+    SetAmbientColour(ambient);
+    SetZBuffer(1);
+    SetRenderState(D3DRS_AMBIENTMATERIALSOURCE, 1);
+    SetRenderState(D3DRS_DIFFUSEMATERIALSOURCE, 1);
+    SetRenderState(D3DRS_COLORVERTEX, 1);
+    SetStreamSource(terrainVB0, sizeof(sTerrainVertex), 0x152);
+    GetDevice()->SetIndices((IDirect3DIndexBuffer8 *)field_c7ee8->GetHardwareBuffer(), 0);
+    PrepareMovieTexture(-1);
+    for (i = 0; i < 8; i++) {
+        SetTextureStageState(i, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+        SetTextureStageState(i, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+    }
+    const Vector *eye = gCurrentCamera->GetPosition();
+    SetupLights(eye, 1000.0f, 0, lights);
+    if (!UsingHardwareTransformation()) {
+        float brightness = GetDirectionalBrightness();
+        sColour colour(1.0f, 1.0f, 1.0f, 1.0f);
+        cMaterial *material = GetMaterial(field_c7ed8);
+        if (brightness > 1.0f)
+            colour *= brightness;
+        material->props.m_colour10 = colour;
+    }
+
+    s_terrainScale.Set(terrain->m_scale.x, terrain->m_scale.y, terrain->m_scale.z, 0.0f);
+    int width = terrain->m_gridSpanX - 1;
+    int depth = terrain->m_gridSpanZ - 1;
+    s_terrainUvScale.z = 0.0f;
+    s_terrainUvScale.w = 0.0f;
+    s_terrainUvScale.x = 1.0f / width;
+    s_terrainUvScale.y = 1.0f / depth;
+    int numDrawn = 0;
+    int bias = 0;
+    s_terrainUvScale.x *= terrain->m_textureArea.x1 - terrain->m_textureArea.x0;
+    s_terrainUvScale.y *= terrain->m_textureArea.y1 - terrain->m_textureArea.y0;
+    s_normalScale.Set(1.0f / 127.0f, 1.0f / 127.0f, 1.0f / 127.0f, 0.0f);
+
+    int numIndices = field_c7ee8->GetNumIndices();
+    sGridInfo *grid = terrain->m_grids;
+    const Vector *point = &grid->centre;
+    cOcclusionDeterminer *occlusion = terrain->m_occlusion;
+    int maxLevel = terrain->m_maxMipLevels - 1;
+    float *maxDist = &terrain->m_mipDists[maxLevel - 1];
+    float nearDepth = terrain->m_mipNegHalfDiag;
+    nearDepth = transforms.worldView._43 - nearDepth;
+    terrain->SetupDynamicMipDists();
+    if (m_detailLevel <= 3) {
+        maxLevel--;
+        maxDist--;
+        bias = 1;
+        numIndices >>= 3;
+    }
+    for (i = 0; i < terrain->m_numGrids; i++, grid++, point = &grid->centre) {
+        float depth = point->x * transforms.worldView._13 + point->y * transforms.worldView._23
+            + point->z * transforms.worldView._33 + nearDepth;
+        if (depth >= 0.0f
+            && !(occlusion->GetTerrainGridVisibility(i >> occlusion->m_gridColShift, i & occlusion->m_gridColMask) & 7)) {
+            int level = maxLevel;
+            float *dist = maxDist;
+            Vector view;
+            TransformVector(grid->centre, view);
+            float distance = view.GetLengthSquared();
+            while (distance < *dist) {
+                level--;
+                dist--;
+                if (level <= 0)
+                    break;
+            }
+            grid->mipLevel = __min((signed char)((char)bias + (char)level), grid->kind);
+            numDrawn++;
+        } else {
+            grid->mipLevel = -1;
+        }
+    }
+
+    if (numDrawn > 0) {
+        SetGridMipEdges(terrain);
+        int numGrids = terrain->m_numGrids;
+        int halfX = terrain->m_dimX >> 1;
+        int maxVertices = field_c7edc - 0x121;
+        int halfZ = terrain->m_dimZ >> 1;
+        sGridInfo **gridList = terrain->m_gridList;
+        int sameLayers = -1;
+        int count = 0;
+        int indices = 0;
+        int vertices = 0;
+        int batchVertices = 0;
+        sGridInfo *batch[32];
+        int textures[16];
+        for (i = 0; i < terrain->m_numTextures; i++)
+            textures[i] = terrain->m_textures[i];
+
+        for (i = 0; i <= numGrids; i++) {
+            if (i < numGrids) {
+                grid = gridList[i];
+                if (grid->mipLevel < 0) {
+                    sameLayers &= grid->sameLayers;
+                    continue;
+                }
+                if (sameLayers == -1)
+                    sameLayers = grid->sameLayers;
+            }
+            if (i >= numGrids || sameLayers == 0 || count == 32 || batchVertices > maxVertices) {
+                if (count > 0) {
+                    int numLayers = batch[0]->numLayers;
+                    sGridInfo **end = &batch[count];
+                    if (field_c7ee8->Open(0, numIndices, 1) == 1) {
+                        BindTextureHandle(0, stageTexPool[textures[batch[0]->terrainLayers[0]] + 1]);
+                        BYTE *data;
+                        sTerrainVertex *vertex;
+                        if (terrainVB0->Lock(0, batchVertices * sizeof(sTerrainVertex), &data, D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK) == 0) {
+                            vertex = (sTerrainVertex *)data;
+                            for (sGridInfo **g = batch; g < end; g++) {
+                                sGridInfo *info = *g;
+                                s_originX = (float)(info->originX - halfX);
+                                s_originZ = (float)(info->originZ - halfZ);
+                                AddTerrainGrid(vertex, &info->mip[info->mipLevel], info->mipLevel, indices, vertices, info->kind);
+                            }
+                            terrainVB0->Unlock();
+                        }
+                        field_c7ee8->Close(1, 1);
+                        int primitives = indices - 3;
+                        if (primitives > 0) {
+                            if (UsingHardwareTransformation() == 1) {
+                                SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+                                GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertices, 0, primitives);
+                                SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
+                                for (int layer = 1; layer < numLayers; layer++) {
+                                    BindTextureHandle(0, stageTexPool[textures[batch[0]->terrainLayers[layer]] + 1]);
+                                    if (terrainVB0->Lock(0, batchVertices * sizeof(sTerrainVertex), &data, D3DLOCK_NOSYSLOCK) == 0) {
+                                        vertex = (sTerrainVertex *)data;
+                                        for (sGridInfo **g = batch; g < end; g++) {
+                                            sMapGrid *mip = &(*g)->mip[(*g)->mipLevel];
+                                            sHMapPoint *point = (sHMapPoint *)mip->points;
+                                            sTerrainVertex *last = vertex + mip->height * mip->width;
+                                            for (; vertex < last; vertex++, point++)
+                                                vertex->diffuse = s_layerColours[GetLayerWeight(*point, layer)];
+                                        }
+                                        terrainVB0->Unlock();
+                                        GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertices, 0, primitives);
+                                    }
+                                }
+                            } else {
+                                GetDevice()->ProcessVertices(0, 0, vertices, terrainVB1, 0);
+                                SetStreamSource(terrainVB1, sizeof(sTerrainScreenVertex), 0x144);
+                                SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ZERO);
+                                GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertices, 0, primitives);
+                                SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+                                for (int layer = 1; layer < numLayers; layer++) {
+                                    BindTextureHandle(0, stageTexPool[textures[batch[0]->terrainLayers[layer]] + 1]);
+                                    if (terrainVB1->Lock(0, batchVertices * sizeof(sTerrainScreenVertex), &data, D3DLOCK_NOSYSLOCK) == 0) {
+                                        sTerrainScreenVertex *out = (sTerrainScreenVertex *)data;
+                                        for (sGridInfo **g = batch; g < end; g++) {
+                                            sMapGrid *mip = &(*g)->mip[(*g)->mipLevel];
+                                            sHMapPoint *point = (sHMapPoint *)mip->points;
+                                            sTerrainScreenVertex *last = out + mip->height * mip->width;
+                                            for (; out < last; out++, point++)
+                                                out->diffuse.a = GetLayerWeight(*point, layer) << 4;
+                                        }
+                                        terrainVB1->Unlock();
+                                        GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertices, 0, primitives);
+                                    }
+                                }
+                                SetStreamSource(terrainVB0, sizeof(sTerrainVertex), 0x152);
+                            }
+                            if (cApplication::GetApp()->DrawLines()) {
+                                SetRenderState(D3DRS_FILLMODE, D3DFILL_WIREFRAME);
+                                SetMaterialColourOverride(cRGBA(0xff00ffff));
+                                ApplyMaterial(field_c7ed8);
+                                SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+                                BindTextureHandle(0, stageTexPool[0]);
+                                SetZBufferBias(2);
+                                GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertices, 0, primitives);
+                                SetZBufferBias(0);
+                                RemoveMaterialColourOverride();
+                                ApplyMaterial(field_c7ed8);
+                                SetRenderState(D3DRS_COLORVERTEX, 1);
+                                SetZBuffer(1);
+                                SetRenderState(D3DRS_FILLMODE, field_c626c);
+                            }
+                        }
+                    }
+                    batchVertices = 0;
+                    vertices = 0;
+                    indices = 0;
+                    count = 0;
+                }
+                sameLayers = -1;
+            }
+            batch[count++] = grid;
+            sMapGrid *mip = &grid->mip[grid->mipLevel];
+            batchVertices += mip->height * mip->width;
+        }
+    }
+
+    SetTransparency(0);
+    SetRenderState(D3DRS_AMBIENTMATERIALSOURCE, 0);
+    SetRenderState(D3DRS_DIFFUSEMATERIALSOURCE, 0);
+    SetRenderState(D3DRS_COLORVERTEX, 0);
+    SetAmbientColour(oldAmbient);
+}
 
 // 0x004eb530 [inferred name, no PS2 twin]. Writes the vertices of one grid at one mip level and joins its triangles to
 // the strip drawn so far. Squares with a hole are left out. The vertex sums and the strip without holes are inline assembler.

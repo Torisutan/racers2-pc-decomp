@@ -10,7 +10,6 @@
 #include "Lighting.h"
 #include "Camera.h"
 #include "FloatToInt.h"
-#include "PoolConstants.h"
 
 // The character of the character-select menu: its picture on the screen, where it stands, the camera and the
 // three lights. Names from LR2.MAP.

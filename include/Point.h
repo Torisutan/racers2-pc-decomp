@@ -1,7 +1,6 @@
 #ifndef LR2_POINT_H
 #define LR2_POINT_H
 
-#include "PoolConstants.h"
 
 // sPoint — the engine's 2-float UI/overlay point (position, size, clip corner). PS2 oracle: appears
 // only as a parameter type (0 methods), e.g. cOverlay::SetPosition(const sPoint&) /
@@ -39,7 +38,7 @@ struct sPoint {
     // and test it afterwards.
     int operator==(const sPoint &p) const
     {
-        return PointAbs(x - p.x) <= gRepeatWidthThreshold && PointAbs(y - p.y) <= gRepeatWidthThreshold;
+        return PointAbs(x - p.x) <= 0.0001f && PointAbs(y - p.y) <= 0.0001f;
     }
     sPoint &operator*=(float s)
     {

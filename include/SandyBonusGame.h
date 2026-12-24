@@ -8,6 +8,5 @@
 extern int g_sandyPickupNpcType[];   // 0x00534760
 
 // UpdateMapHUDItems loads PI from this compiland's own .rdata copy (see the .cpp note).
-extern const float g_pi_53473c;   // 0x0053473c (= 3.14159274f)
 
 #endif // LR2_SANDYBONUSGAME_H

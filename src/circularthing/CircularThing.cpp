@@ -4,13 +4,23 @@
 #include "CircularThing.h"
 #include <string.h>
 #include <math.h>
-#include "PoolConstants.h"  // g_pi52fa20
 #include "OverlayTextures.h"   // cOverlayTextureManager::m_tex -- the icon texture records
 #include "Overlay.h"   // cOverlay::Free (0x4b2e00) — the elements of the four overlay arrays
 #include "MenuCtor.h"   // cMenuManager -- m_nextMenu / m_depth / m_stack[].item
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
 #include "FloatToInt.h"
+
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_pt5_52fa2c = 0.5f;   // 0x0052fa2c
+static const float g_pt30000001_52fa48 = 0.3f;   // 0x0052fa48
+static const float g_1pt10000002_52fa4c = 1.1f;   // 0x0052fa4c
+
+// [inferred names] Named in the source: retail loads them from memory where a plain number is folded or stored directly.
+const float IconCircleRadius = 0.35f;   // 0x0052fa38
+const float IconCircleSquash = 0.6896551f;   // 0x0052fa3c
+const float FrontIconScale = 1.5f;   // 0x0052fa40
+const float BackIconScale = 0.5f;   // 0x0052fa44
 
 // The overlay/text-string manager singleton (gOverlayManager @0x00655228; see Overlay.h). Declared locally
 // so this TU does not force a spine edit to Overlay.h. GrabOverlays claims its icon overlays through it.
@@ -239,7 +249,7 @@ int cCircularThing::SetUpIconsForMenu(int menu)
             skipped++;
             e[i] = -1.0f;
         } else {
-            e[i] = ((g_pi52fa20 + g_pi52fa20) / (float)count) * (float)(i - skipped);
+            e[i] = ((PI + PI) / (float)count) * (float)(i - skipped);
         }
     }
 
@@ -285,7 +295,7 @@ int cCircularThing::SetUpIconsForMenu(int menu)
 // The PC body never touches `this`.
 void cCircularThing::CalcIconPos(float angle, sPoint &outPos, float &outScale)
 {
-    float twoPi = g_pi52fa20 * 2.0f;
+    float twoPi = PI * 2.0f;
     while (angle < 0.0f)
         angle += twoPi;
     while (angle > twoPi)
@@ -293,16 +303,16 @@ void cCircularThing::CalcIconPos(float angle, sPoint &outPos, float &outScale)
 
     float a = angle;
     a += g_ctPhase55e63c;
-    float u = (float)sin(a - g_pi52fa20 * 0.5f);
-    float v = -((float)sin(a) * g_ctSquash52fa3c);
+    float u = (float)sin(a - PI * 0.5f);
+    float v = -((float)sin(a) * IconCircleSquash);
 
-    outPos.x = (CircularThingYAxis.x * v + CircularThingXAxis.x * u) * g_ctRadius52fa38;
-    outPos.y = (CircularThingYAxis.y * v + CircularThingXAxis.y * u) * g_ctRadius52fa38;
+    outPos.x = (CircularThingYAxis.x * v + CircularThingXAxis.x * u) * IconCircleRadius;
+    outPos.y = (CircularThingYAxis.y * v + CircularThingXAxis.y * u) * IconCircleRadius;
     outPos += CircularThingPos;
     outPos += CircularThingCentreOffset;
 
-    float w = (float)sin(angle + g_pi52fa20 * 0.5f);
-    outScale = (w > 0.0f ? g_ctScaleUp52fa40 : g_ctScaleDn52fa44) * w + 1.0f;
+    float w = (float)sin(angle + PI * 0.5f);
+    outScale = (w > 0.0f ? FrontIconScale : BackIconScale) * w + 1.0f;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -500,8 +510,8 @@ void cCircularThing::Update(float dt)
     }
 
     float distance = FloatAbs(m_targetAngle - m_angle);
-    if (distance > g_pi52fa20)
-        distance = g_pi52fa20 + g_pi52fa20 - distance;
+    if (distance > PI)
+        distance = PI + PI - distance;
     int spinning = distance > 0.01f ? 1 : 0;
     if (spinning) {
         float step = g_ctSpinSpeed55e650 * dt;
@@ -510,12 +520,12 @@ void cCircularThing::Update(float dt)
         } else {
             float target = m_targetAngle;
             while (target < m_angle)
-                target += g_pi52fa20 + g_pi52fa20;
-            m_angle += (target - m_angle < g_pi52fa20 ? 1.0f : -1.0f) * step;
+                target += PI + PI;
+            m_angle += (target - m_angle < PI ? 1.0f : -1.0f) * step;
             if (m_angle < 0.0f)
-                m_angle += g_pi52fa20 + g_pi52fa20;
-            if (m_angle > g_pi52fa20 + g_pi52fa20)
-                m_angle -= g_pi52fa20 + g_pi52fa20;
+                m_angle += PI + PI;
+            if (m_angle > PI + PI)
+                m_angle -= PI + PI;
         }
     }
 

@@ -233,7 +233,6 @@ void *cRegisterLegoStomperMech::MakeGameObj(int version, void *initData)
 // The effects-manager singleton; its camera-shaker sub-object hangs at +0x68 (cEffectsManager::camShaker).
 #include "EffectsManager.h"   // g_effectsManager @0x0055449c (cEffectsManager*)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
-#include "PoolConstants.h"
 
 // The reference animation rate, 30 fps. Same object src/skeleton/WalkerSkeleton.cpp names -- identical
 // spelling and type, so it is one symbol shared, not a duplicate.
@@ -265,7 +264,7 @@ int cLegoStomperMech::UpdateObject(float dt)
         // `fld 30.0`, `fdiv st,st(1)`, `fmul st,st(2)`). Hoisting the rate into its own variable makes
         // MSVC evaluate it FIRST and multiply against memory instead, which is a different shape.
         float time = entry->m_frame.time;
-        dt = time * (g_30_53156c / (entry->m_entry != 0 ? entry->m_entry->frameRate : g_30_53156c));
+        dt = time * (30.0f / (entry->m_entry != 0 ? entry->m_entry->frameRate : 30.0f));
         if (m_cycleDone != 0 && dt < m_cycleEnd)
             m_cycleDone = 0;
         // A DEAD int conversion the OG really does emit: `fld [ebp+8]` / `fistp [ebp-4]`, whose result is

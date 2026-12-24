@@ -30,7 +30,6 @@
 #include "CheckPoint.h"   // cCheckPointSupervisor spine (ChangeRegisteredObject)
 #include "RaceControl.h"   // g_raceMgr @0x00554474
 #include "Textures.h"        // cMaterialProps
-#include "PoolConstants.h"   // g_one52f2d0, g_two52f8a4 (2.0f), g_fifth52f6e4 (0.2f), g_five530930 (5.0f)
 #include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaTime @0x005790d0 (the physics tick length)
 
 
@@ -256,10 +255,10 @@ int cLegoRacer::GetCinematicInterestRating()
     cLegoWeapon *w = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon((cLegoRacer *)this);
     if (w != 0 && w->m_kind == 7)
         return 0;
-    if (m_rating19c > g_zero52f2f0) return 10;
-    if (m_rating1a0 > g_zero52f2f0) return 9;
-    if (m_rageRequest != g_zero52f2f0) return 6;
-    if (m_rating1a4 > g_zero52f2f0) return 5;
+    if (m_rating19c > 0.0f) return 10;
+    if (m_rating1a0 > 0.0f) return 9;
+    if (m_rageRequest != 0.0f) return 6;
+    if (m_rating1a4 > 0.0f) return 5;
     if (m_cameraMode != 2)
         return ((m_checkPointInfo->m_i3c - 1 != 0) ? 0xfffffffd : 0) + 7;
     return 3;
@@ -275,12 +274,12 @@ int cLegoRacer::GetCinematicInterestRating()
 // while the PC calls the existing ResetForcedTexture (0x44ad10) + ResetForcedMaterial (0x44ad30) pair.
 void cLegoRacer::UpdateShield()
 {
-    if (m_shieldTexture != -1 && m_shieldTimeLeft > g_zero52f2f0) {
-        if (m_shieldDuration - g_fifth52f6e4 < m_shieldTimeLeft) {
+    if (m_shieldTexture != -1 && m_shieldTimeLeft > 0.0f) {
+        if (m_shieldDuration - 0.2f < m_shieldTimeLeft) {
             m_shieldStrength =
-                g_one52f2d0 - (m_shieldDuration - m_shieldTimeLeft) * g_five530930;
+                1.0f - (m_shieldDuration - m_shieldTimeLeft) * 5.0f;
         } else {
-            float span = m_shieldDuration - g_two52f8a4;
+            float span = m_shieldDuration - 2.0f;
             if (span < m_shieldTimeLeft)
                 m_shieldStrength = 0.0f;
             else
@@ -289,7 +288,7 @@ void cLegoRacer::UpdateShield()
         gTheGameManager.SetShieldAnimator(((cObject *)this)->m_renderObject, m_shieldStrength);
         float left = m_shieldTimeLeft - cAtomPhysics::PhysicsDeltaTime;
         m_shieldTimeLeft = left;
-        if (left < g_zero52f2f0) {
+        if (left < 0.0f) {
             m_shieldTimeLeft = 0.0f;
             ResetForcedTexture();
             ResetForcedMaterial();
@@ -344,7 +343,7 @@ int cLegoRacer::CanHaveShield()
         return 0;
     if (m_i64 == 2)
         return 1;
-    if (m_f78 > g_zero52f2f0)
+    if (m_f78 > 0.0f)
         return 1;
     return 0;
 }
@@ -925,8 +924,8 @@ __inline float CamAbs(float v)
 // instead of to the sRacerCamOwner view-struct declaration above it.
 static inline int IsSameVector(const Vector &a, const Vector &b)
 {
-    return CamAbs(a.x - b.x) <= gRepeatWidthThreshold && CamAbs(a.y - b.y) <= gRepeatWidthThreshold &&
-           CamAbs(a.z - b.z) <= gRepeatWidthThreshold;
+    return CamAbs(a.x - b.x) <= 0.0001f && CamAbs(a.y - b.y) <= 0.0001f &&
+           CamAbs(a.z - b.z) <= 0.0001f;
 }
 
 int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance, float pitch)
@@ -962,7 +961,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance
                 }
             }
             Vector eye = position;
-            float speed = m_mobile->GetVel().GetLength() * g_2pt2374146_53189c;
+            float speed = m_mobile->GetVel().GetLength() * MPS_TO_MPH;
             distance = speed * 0.4f + 24.0f;
             if (gpRaceData->m_world == 2 && distance > 32.0f)
                 distance = 32.0f;
@@ -1089,7 +1088,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance
 
     if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(12) &&
         !gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(10)) {
-        float fast = m_mobile->GetVel().GetLength() * g_2pt2374146_53189c / 130.0f;
+        float fast = m_mobile->GetVel().GetLength() * MPS_TO_MPH / 130.0f;
         if (1.0f < fast)
             fast = 1.0f;
         m_camFov = (fast * 50.0f + 90.0f) * 0.25f + m_camFov * 0.75f;

@@ -234,7 +234,6 @@ void cGeyserObject::Render()
     }
 }
 
-#include "PoolConstants.h"    // g_zero52f2f0 @0x0052f2f0 (= 0.0f) -- the fcomp is against MEMORY, not an imm
 #include "StringConstants.h"
 
 
@@ -267,7 +266,7 @@ void cGeyserObject::RenderDirectly(void *ctx)
         int n = 0x80;
         do {
             cParticle *q = *slot;
-            if (q != 0 && q->m_fade > g_zero52f2f0) {
+            if (q != 0 && q->m_fade > 0.0f) {
                 if (bound == 0) {
                     gpRenderer->RenderParticleSetup(*q)    /* slot 83 */;
                     bound = 1;

@@ -58,7 +58,6 @@ void operator delete(void *p);  // 0x004a41b0
 #include "Skeleton.h"        // cSkeleton (cObject chain: m_State.m_flags; m_animMaster @+0x1e4)
 #include "Minifigs.h"        // cLegoMiniFig::skeleton
 #include "LegoNormalRacer.h" // cLegoNormalRacer::m_miniFig @+0x1f4
-#include "PoolConstants.h"
 #include "MenuCtor.h"
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys (cEventList::Destroy)
 
@@ -452,6 +451,13 @@ void cEventList::ExecutePendingEvents()
 }
 
 #include "SecondaryControls.h"      // cSecondaryControls::ReadButtons (0x0042b330), reached via the
+
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_pt5_5332d8 = 0.5f;   // 0x005332d8
+static const float g_pt25_5332dc = 0.25f;   // 0x005332dc
+static const float g_1pt25_5332e0 = 1.25f;   // 0x005332e0
+static const float g_3_5332e4 = 3.0f;   // 0x005332e4
+static const float g_negpt03333334_533338 = -0.033333335f;   // 0x00533338
                                     // cSecondaryManager singleton's controls object @+0x78
 
 // cEventList::FlushPositionEvents()  (OG 0x0047f730, 0xf0 bytes) — PS2-INLINED, so it has no address in
@@ -546,7 +552,7 @@ void cEventList::ProcessFastForward(float &dt)
             float scale;
             if (m_ffTimer < g_1pt25_5332e0) {
                 float u = m_ffTimer / g_1pt25_5332e0;
-                scale = u * (g_3_5332e4 - g_one52f2d0) + g_one52f2d0;
+                scale = u * (g_3_5332e4 - 1.0f) + 1.0f;
             }
             else
                 scale = g_3_5332e4;
@@ -868,9 +874,9 @@ void cEventList::StretchEvents(float start, float oldEnd, float newEnd)
 // actors and flush the position events.
 int cEventList::ProcessStateActive(float dt)
 {
-    if (m_clock < g_zero52f2f0) {
+    if (m_clock < 0.0f) {
         m_clock += dt;
-        if (m_clock < g_zero52f2f0)
+        if (m_clock < 0.0f)
             return 1;
         if (m_restoreCamera) {
             m_restorePos = *m_racer->GetPosition();

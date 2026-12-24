@@ -1,7 +1,6 @@
 // Snow.cpp — cWorldSnow (per-camera snow effect). PS2 twin Snow.cpp / cWorldSnow @0x26b300. Backend base.
 // Sibling of cWorldRain (src/rain/Rain.cpp); shares the cEffectRenderer base. One instance per player camera.
 
-#include "PoolConstants.h"   // shared float constants (g_four5303a4 / g_pt15_52fa14)
 #include "Snow.h"
 #include "FloatToInt.h"    // FloatToInt (header inline, fld/fistp)
 #include "Overlay.h"       // cOverlay::Free (0x4b2e00)
@@ -235,9 +234,9 @@ void cWorldSnowManager::InitialiseObject()
     m_init.f34 = n;
 
     if (detail <= 6)
-        f = g_one52f2d0 - (float)(6 - detail) * g_pt15_52fa14;
+        f = 1.0f - (float)(6 - detail) * 0.15f;
     else if (detail >= 8)
-        f = (float)(detail - 8) * g_fifth52f6e4 + g_one52f2d0;
+        f = (float)(detail - 8) * 0.2f + 1.0f;
 
     m_init.f34 = FloatToInt(f * (float)n);
 

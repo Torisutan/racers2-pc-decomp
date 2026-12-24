@@ -7,8 +7,13 @@
 #include "GameControl.h"     // gTheGameManager
 #include "MenuCtor.h"        // cMenuManager::GetMaxTrackNameWidth
 #include "Secondaries.h"
-#include "PoolConstants.h"
 #include "EdgeControlData.h"
+
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_pt025_52fb2c = 0.025f;   // 0x0052fb2c
+
+// [inferred names] Named in the source: retail loads them from memory where a plain number is folded or stored directly.
+const float g_leagueRowScale = 0.4f;   // 0x0052fb30
 
 // cLeagueTracks::cLeagueTracks()  (OG 0x00416b20, 0x57 bytes; PS2 0x00334ec0)
 cLeagueTracks::cLeagueTracks()

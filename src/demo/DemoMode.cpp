@@ -8,6 +8,9 @@
 #include "InitCObject.h"
 #include "Timing.h"   // gpTimer (the first demo is picked by the clock)
 
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float gDemoTimerReset = 45.0f;   // 0x0052f4bc
+
 // The object record of the demo manager.
 static sInitCObject init(10, String24("NoName"), String24(""));   // 0x00554280
 

@@ -12,7 +12,10 @@
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
 #include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
-#include "PoolConstants.h"   // this TU's pooled floats (g_pt5_53456c, g_pt01_534564)
+
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_pt01_534564 = 0.01f;   // 0x00534564
+static const float g_pt5_53456c = 0.5f;   // 0x0053456c
 #include "BonusGamesCommon.h"   // TimeGateValues + the intro-script name strings
 
 // Every bonus game manager is built from the same spawn record.
@@ -510,7 +513,7 @@ int cBonusGameManager::CheckForNewRecordTime()
     float elapsed = f68 - f64;
     // The OG tests "no record yet" FIRST and jumps FORWARD into the record path on it, then falls
     // through to the beaten-the-record test -- i.e. the positive form below, not a combined early return.
-    if (bestTime < g_zero52f2f0 || elapsed < bestTime) {
+    if (bestTime < 0.0f || elapsed < bestTime) {
         // Exactly 20 bytes are copied (mov ecx,5 / rep movsd) -- the holderName array only, NOT the whole
         // 0x18-byte sBestTime -- and `time` is written separately. A fixed-count rep movsd means a struct
         // assignment with a compile-time size, so model the name block as its own 20-byte type.
@@ -637,7 +640,7 @@ int cBonusGameManager::StateActive(float dt)
         ++m_countdownIdx;
     }
 
-    if (f64 < g_zero52f2f0) {
+    if (f64 < 0.0f) {
         f64 = 0.0f;
         field5c = 0;
         PrepareEndState(0x8b);
@@ -654,7 +657,7 @@ int cBonusGameManager::StateActive(float dt)
         float distance = gap.GetLengthSquared();
         if (distance < 500.0f) {
             m_dropTimer = m_dropTimer - dt;
-            if (m_dropTimer < g_zero52f2f0) {
+            if (m_dropTimer < 0.0f) {
                 m_dropTimer = g_pt5_53456c;
                 DropPickup();
             }
@@ -938,9 +941,9 @@ void cBonusGameManager::UpdateHUD()
 void cBonusGameManager::GetMapDotPosition(sPoint &out, const Vector &pos)
 {
     sPoint p;
-    float t = -(g_one52f2d0 - (pos.z - m_mapMinZ) * m_mapInvDepth - g_half52f408);
-    p.x = ((t + g_half52f408) * g_pt8_52f3f8 + g_pt05_52fae0) * m_mapSize.x;
-    p.y = (((pos.x - m_mapMinX) * m_mapInvWidth - g_half52f408 + g_half52f408) * g_pt8_52f3f8 + g_pt05_52fae0)
+    float t = -(1.0f - (pos.z - m_mapMinZ) * m_mapInvDepth - 0.5f);
+    p.x = ((t + 0.5f) * 0.8f + 0.05f) * m_mapSize.x;
+    p.y = (((pos.x - m_mapMinX) * m_mapInvWidth - 0.5f + 0.5f) * 0.8f + 0.05f)
           * m_mapSize.y;
     out = m_mapOrigin;
     out += p;

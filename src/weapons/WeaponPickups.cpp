@@ -17,7 +17,6 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "InitGeneralMobile.h"   // sInitGeneralMobile
 #include "MathsConstants.h"
-#include "PoolConstants.h"
 
 const float cWeaponPickup::m_SpawnTime = 2.0f;   // 0x005339e0
 const float cWeaponPickup::m_WaitTime = 10.0f;   // 0x005339e4

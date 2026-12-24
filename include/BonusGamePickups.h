@@ -17,7 +17,6 @@
 
 // Was `extern float g_pickupCollectThreshold;` -- IgnoreRacerCollision compares the timer against the
 // shared 0.0f pool constant. Collapsed 2026-07-30.
-#include "PoolConstants.h"   // g_zero52f2f0 (canonical declaration, rule 9)
 
 #include "Maths.h"   // Vector -- the launch and terrain-bound members are real value Vectors
 
@@ -117,6 +116,5 @@ LR2_CHECK((unsigned)&((cBonusPickup *)0)->m_terrainMax == 0x1b8);
 void operator delete(void *p);           // 0x004a41b0
 
 // StateActive's bob rate loads PI from this compiland's own .rdata copy (see the .cpp note).
-extern const float g_pi_534470;   // 0x00534470 (= 3.14159274f)
 
 #endif // BONUSGAMEPICKUPS_H

@@ -14,7 +14,6 @@
 
 #include "BonusAIObject.h"
 #include "GameData.h"       // gpRaceData @0x0053e3c0 -- racer array at +0x28
-#include "PoolConstants.h"  // g_zero52f2f0
 #include "Maths.h"          // Vector
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"

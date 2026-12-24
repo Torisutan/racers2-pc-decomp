@@ -1,7 +1,6 @@
 // Splines.cpp - cSpline, cCubicSpline and cRegisterSpline (PS2 oracle Splines.cpp, LR2.MAP).
 
 #include "ClassRegistration.h"   // cClassRegistration + m_vt (0x004bd200, DONE)
-#include "PoolConstants.h"       // g_zero52f2f0 @0x0052f2f0 (= 0.0f)
 
 void operator delete(void *p);                    // 0x004a41b0 (DONE in src/memory/Memory.cpp)
 
@@ -210,7 +209,7 @@ float cSpline::ReCalculateSplineLength()
 {
     int mode = m_closed;
     int segs = m_numSections;
-    float total = g_zero52f2f0;
+    float total = 0.0f;
     if (mode == 0)
         segs--;
     if (segs > 0) {
@@ -361,7 +360,7 @@ void cSpline::MakeModel(cModel *pModel)
         line.GetPrimitiveBuffer()->Close(1, 1);
     }
 
-    SetRadius(pModel, g_10000_535458);
+    SetRadius(pModel, cModel::MAX_RADIUS);
 }
 
 

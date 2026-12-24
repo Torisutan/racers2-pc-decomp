@@ -21,7 +21,6 @@
 #include "RenderGroup.h"    // cRenderGroup::m_flag5 / fc
 #include "RenderObject.h"   // cRenderObject::m_position (cWaterFall::Render depth key)
 #include "StringConstants.h"
-#include "PoolConstants.h"
 
 
 // The effect textures, homed in src/data/StringConstants.cpp. cWaterFall used to pass
@@ -494,7 +493,7 @@ void cWaterFall::UpdateWaterDrops()
                     p->m_pos.x = p->m_pos.x + p->m_vel.x;
                     p->m_pos.y = p->m_vel.y + p->m_pos.y;
                     p->m_pos.z = p->m_vel.z + p->m_pos.z;
-                    p->m_vel.y = p->m_vel.y - g_pt02_52f418;
+                    p->m_vel.y = p->m_vel.y - 0.02f;
                 }
             }
             i++;

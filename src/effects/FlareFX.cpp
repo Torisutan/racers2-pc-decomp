@@ -7,7 +7,6 @@
 #include "RenderObject.h" // cRenderObject::m_orientation (+0x8c) / m_position (+0x9c)
 #include "Random.h"     // cRandomWrapper -- the flare rotation seed draws from full stream a1 (@+0x14)
 #include "MathsConstants.h"
-#include "PoolConstants.h"
 #include "StringConstants.h"
 #include "FloatToInt.h"
 

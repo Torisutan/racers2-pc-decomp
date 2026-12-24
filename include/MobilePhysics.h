@@ -167,6 +167,8 @@ struct cAtomPhysics {
     // [inferred] name. cWeaponCorkScrew::UseWeapon 0x00484750 loads the object through this accessor: read as a plain
     // member the load is scheduled ahead of the momentum store before it.
     struct cCollisionObject *GetCollisionObject() const { return m_collObj; }
+    void Enable();    // LR2.MAP (scShell.cpp), unused on PC; return types [inferred]
+    void Disable();
     // Default ctor, PS2-ATTESTED by __sinit_Minifigs.cpp constructing `cAtomPhysics gLegoCollisionEffects`
     // (0x004280b0, 0x5c B): vptr, owner = 0, collision object = 0, flag bits 0 and 1 cleared -- and nothing
     // else. PC: the dyninit 0x004515d0 for the same global at 0x0056f638.

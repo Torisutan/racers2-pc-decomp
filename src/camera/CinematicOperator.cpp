@@ -14,7 +14,9 @@
 #include <math.h>
 #include "CollisionSystem.h"   // cCollisionObject -> cCollisionShell -> scShape / scOBox (DoFirstPersonView)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
-#include "PoolConstants.h"
+
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_1pt5_52fa70 = 1.5f;   // 0x0052fa70
 
 // Was `extern const float g_defaultRadius;` -- the null-object fallback radius is just the shared
 // 0.0f pool constant; `const` also made it its own symbol (@@3MB). Collapsed 2026-07-30.
@@ -80,7 +82,7 @@ float cCinematicOperator::GetBoundingRadius(const cAtomPhysics* p)
 {
     if (p != 0)
         return p->m_owner->m_occlRadius;   // cObject +0x50
-    return g_zero52f2f0;
+    return 0.0f;
 }
 
 // Shot types without an initialiser. Shares the empty body 0x00479030.
@@ -238,7 +240,7 @@ int cCinematicOperator::UpdateShot(float dt)
 // cCinematicOperator::NoZoom(float)  (OG 0x0045cbe0, 9 bytes) -- `fld [0.0f]; ret 4`.
 float cCinematicOperator::NoZoom(float)
 {
-    return g_zero52f2f0;
+    return 0.0f;
 }
 
 // cCinematicOperator::DefaultZoom(float)  (OG 0x0045cbf0, 6 bytes) -- `fld [ecx+0xc]; ret 4`.
@@ -281,7 +283,7 @@ float cCinematicOperator::ZoomInHold(float dist)
 {
     float t;
     if (m_timer > m_halfLength)
-        t = g_one52f2d0;
+        t = 1.0f;
     else
         t = m_invHalfLength * m_timer;
     return (float)atan(m_targetSize / dist)
@@ -294,7 +296,7 @@ float cCinematicOperator::ZoomIn(float dist)
 {
     float t;
     if (m_timer > m_shot.length)
-        t = g_one52f2d0;
+        t = 1.0f;
     else
         t = m_invLength * m_timer;
     return (float)atan(m_targetSize / dist)
@@ -308,11 +310,11 @@ float cCinematicOperator::HoldZoomOut(float dist)
 {
     float t;
     if (m_timer < m_halfLength) {
-        t = g_one52f2d0;
+        t = 1.0f;
     } else if (m_timer < m_shot.length) {
         t = (m_shot.length - m_timer) * m_invHalfLength;
     } else {
-        t = g_zero52f2f0;
+        t = 0.0f;
     }
     return (float)atan(m_targetSize / dist)
          * (MAX_ZOOM_FACTOR - ZOOM_FACTOR_RANGE * t) * (180.0f / PI);
@@ -325,7 +327,7 @@ float cCinematicOperator::ZoomOut(float dist)
     if (m_timer < m_shot.length)
         t = (m_shot.length - m_timer) * m_invLength;
     else
-        t = g_zero52f2f0;
+        t = 0.0f;
     return (float)atan(m_targetSize / dist)
          * (MAX_ZOOM_FACTOR - ZOOM_FACTOR_RANGE * t) * (180.0f / PI);
 }
@@ -338,14 +340,14 @@ float cCinematicOperator::ZoomOut(float dist)
 void cCinematicOperator::SetZoom(float dist)
 {
     float v = (this->*ZoomFuncs[m_shot.zoomType])(dist);
-    if (v < g_20_531894)
-        v = g_20_531894;
-    else if (v > g_100_52f4a0)
-        v = g_100_52f4a0;
+    if (v < 20.0f)
+        v = 20.0f;
+    else if (v > 100.0f)
+        v = 100.0f;
     // Each arm stores zoomFov itself; the join RELOADS it (`fstp [esi+0x10]` merged, then `fld`) and the
     // named float local keeps the push to the camera on the x87 stack rather than an integer copy.
     if (m_cut == 0)
-        zoomFov = (v - zoomFov) * g_pt01_52f3bc + zoomFov;
+        zoomFov = (v - zoomFov) * 0.01f + zoomFov;
     else
         zoomFov = v;
     float f = zoomFov;

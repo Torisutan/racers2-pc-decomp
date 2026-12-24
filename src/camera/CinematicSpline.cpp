@@ -9,7 +9,6 @@
 #include "Spline.h"            // cSpline : cObject (m_length @+0x68), shared since 03.12.2026
 #include "MathsConstants.h"
 #include "MobilePhysics.h"     // cAtomPhysics::GetRotationMat / GetPosition (SetLastCPPosition)
-#include "PoolConstants.h"     // g_two52f8a4 (2.0f)
 
 // PS2 0x27bbf0 / PC 0x45dc60 (6B). Cached total arc length of the underlying spline.
 float cCinematicSpline::GetLength()

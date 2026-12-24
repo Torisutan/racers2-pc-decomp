@@ -873,7 +873,6 @@ void cCarBuilderManager::DisableMenuItems()
         }
     }
 }
-#include "PoolConstants.h"
 #include <math.h>
 #include "SecondaryControls.h"
 #include "SoundEffect.h"
@@ -953,7 +952,7 @@ void cCarBuilderManager::UpdateCameras(float dt)
     at += lookAt;
     m_cameras[0]->PointAtThereFromHere(eye, at, TopDownCameraUpDir);
 
-    Vector circle(((float)cos(m_orbitAngle) * g_30_532924), 0.0f, ((float)sin(m_orbitAngle) * g_30_532924));
+    Vector circle(((float)cos(m_orbitAngle) * 30.0f), 0.0f, ((float)sin(m_orbitAngle) * 30.0f));
     circle.x += ThreeDCameraCircleCentre.x;
     circle.y += ThreeDCameraCircleCentre.y;
     circle.z += ThreeDCameraCircleCentre.z;

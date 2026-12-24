@@ -4,7 +4,6 @@
 #include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "Application.h"
 // Local extern (same name+type mangles identically; avoids pulling PoolConstants.h into this TU).
-#include "PoolConstants.h"   // gRepeatWidthThreshold (0x0052fb5c = 0.0001f)
 #include "LegoBricks.h"   // cGeneralStatic spine -- the real base teardown @0x004bcef0
 #include "CheckPoint.h"
 #include "Maths.h"     // Vector — the tracked position @+0x4 and the zeroed delta @+0x1c

@@ -23,7 +23,6 @@
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
 #include "Skeleton.h"   // sInitSkeleton
-#include "PoolConstants.h"
 #include "StringConstants.h"
 #include "ShadowInfo.h"
 #include "InitSoundEffect.h"
@@ -70,7 +69,6 @@ static sInitSkeleton MyRamaSkel = sInitSkeleton(   // 0x0056f218
     "game data\\ramas\\rama bodies\\models\\rama body.bsb",
     "game data\\ramas\\rama bodies\\models\\rama body.skn");
 #include "EventList.h"   // cEventList::m_bAnyScriptActive (LR2.MAP static; address on the declaration)
-#include "PoolConstants.h"   // g_zero52f2f0/g_one52f2d0/g_fifth52f6e4/g_two52f8a4/g_five530930
 #include "MobilePhysics.h"   // cAtomPhysics::Physics30FPSRatio @0x00579128
 
 // [inferred] the 8 bytes SetForcedTexture copies as two dwords. Only TriggerShield builds one, and it
@@ -632,7 +630,7 @@ void cLegoMiniFig::ModeDriving(float dt)
     MakeTheMiniFigLookSomewhereInteresting();
 
     cControlData control = *racer->GetControlData(0);
-    float steer = (float)control.m_axis[0] * gAnalogScale;
+    float steer = (float)control.m_axis[0] * (1.0f / 127.0f);
     if (steer < 0.0f) {
         steerLean -= dt * 4.0f;
         if (steerLean < -1.0f)
@@ -732,7 +730,7 @@ void cLegoMiniFig::ModeDriving(float dt)
 void cLegoMiniFig::TellMiniFigAboutCarHit(Vector *hit)
 {
     Vector v = *hit;
-    if (v.z > g_zero52f2f0) {
+    if (v.z > 0.0f) {
         leanSide = 0.2f;
         leanFwd = 0.2f;
         return;
@@ -971,7 +969,7 @@ void cLegoMiniFig::ModeOnFoot(float dt)
                 runBlend = 0.0f;
         }
 
-        float steer = (float)control.m_axis[0] * gAnalogScale;
+        float steer = (float)control.m_axis[0] * (1.0f / 127.0f);
         float step = dt * 3.0f;
         if (steer > 0.1f) {
             turn = 100.0f;
@@ -1345,7 +1343,7 @@ void cLegoMiniFig::ShutdownShield()
 // EARLY RETURNS; the OG's single shared Reset tail is MSVC merging the two exit paths.
 void cLegoMiniFig::UpdateShield()
 {
-    if (shieldTimer <= g_zero52f2f0)
+    if (shieldTimer <= 0.0f)
         return;
     if (cEventList::m_bAnyScriptActive == 1) {
         ResetForcedTexture();
@@ -1353,10 +1351,10 @@ void cLegoMiniFig::UpdateShield()
         return;
     }
     float v;
-    if (shieldDuration - g_fifth52f6e4 < shieldTimer) {
-        v = g_one52f2d0 - (shieldDuration - shieldTimer) * g_five530930;
+    if (shieldDuration - 0.2f < shieldTimer) {
+        v = 1.0f - (shieldDuration - shieldTimer) * 5.0f;
     } else {
-        float span = shieldDuration - g_two52f8a4;
+        float span = shieldDuration - 2.0f;
         if (span < shieldTimer)
             v = 0.0f;
         else
@@ -1367,7 +1365,7 @@ void cLegoMiniFig::UpdateShield()
     gm->SetShieldAnimator(((cObject *)skeleton)->m_renderObject, v);
     float t = shieldTimer - (1.0f / 30.0f) * cAtomPhysics::Physics30FPSRatio;
     shieldTimer = t;
-    if (t < g_zero52f2f0) {
+    if (t < 0.0f) {
         shieldTimer = 0.0f;
         ResetForcedTexture();
         ResetForcedMaterial();
@@ -1388,7 +1386,7 @@ void cLegoMiniFig::TriggerShield(float duration)
 {
     if (cEventList::m_bAnyScriptActive == 1)
         return;
-    if (shieldTimer > g_zero52f2f0)
+    if (shieldTimer > 0.0f)
         return;
 
     // The address is taken, so this really is the whole 8-byte frame the OG's `sub esp,8` allocates.
@@ -1469,11 +1467,11 @@ void cLegoSkeleton::CollisionEffectCallBack(cCollisionInfo *info)
 
     if (other->IsMobile(0)) {
         float d = rel->z * info->normal.z + rel->y * info->normal.y + rel->x * info->normal.x;
-        if (d < g_minusTen52f8a0)
+        if (d < -10.0f)
             m_minifig->TriggerShield(5.0f);
     }
 
-    if (!(info->hitPoint.y < g_negpt40000001_531c8c))
+    if (!(info->hitPoint.y < -0.4f))
         return;
 
     Vector hit = *info->bodyA->GetPosition();

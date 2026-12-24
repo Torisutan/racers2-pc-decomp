@@ -76,6 +76,7 @@ struct cModel {
     // cModel::Read(const char*, int, int, int)  — the model-load factory. STATIC (cdecl, no this): loads a
     // model file by name and returns the constructed cModel* (PS2 cModel::Read 0x20a860).
     static cModel *Read(const char *name, int a, int b, int c);   // 0x004a7d40
+    static const float MAX_RADIUS; // 0x00535458 (LR2.MAP)
     static float MipScreenSize; // PC 0x00549bd8, PAL/MAP name
     static int NoMipping;      // PC 0x0058a170, PAL/MAP name
     // [inferred names] cSkyBox::InitialiseObject 0x004e8fc0 looks the full-detail level (1) up at every use, with

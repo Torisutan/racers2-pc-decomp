@@ -11,7 +11,6 @@
 
 // The demo-timeout reset value (45.0f) lives in a file-scope global; PC copies it into the timer field as
 // a plain float assignment (integer mov of the bit pattern), where PS2 used the 0x42340000 immediate.
-#include "PoolConstants.h"   // gDemoTimerReset (canonical declaration, rule 9)
 
 // Receiver view for the on-screen countdown text the demo owns @+0x64 (a cTextString); only its Free()
 // teardown is reached from this TU, so a declared-only view emits a masked-reloc thiscall CALL.

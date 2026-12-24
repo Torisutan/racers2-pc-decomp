@@ -50,6 +50,5 @@ struct cLeagueTracks : cMenuItem {
     void SetTrackStrings();                                          // 0x00417010 (declared-only callee)
 };
 
-extern float g_leagueRowScale;   // 0x0052fb30 = 0.4f
 
 #endif // LR2_LEAGUETRACKS_H

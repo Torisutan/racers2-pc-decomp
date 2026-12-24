@@ -4,7 +4,6 @@
 #include "RenderObject.h"
 #include "Models.h"
 #include "Application.h"
-#include "PoolConstants.h"
 #include "Renderer.h"
 #include "MathsConstants.h"
 
@@ -169,7 +168,7 @@ void cRenderObject::RenderShadow()
         float radius = m_model->m_radius;
         float d = gpRenderer->GetProjectedSize(radius, depth);
         m_shadowSignificance = d;
-        if ((m_flags & 2) == 2 && d > g_pt02666667_535470)
+        if ((m_flags & 2) == 2 && d > 0.026666667f)
             m_model->RenderShadowVolume(*this);
     }
 }
@@ -216,7 +215,7 @@ void cRenderObject::SetFading(int fade)
     if (fade == 1) {
         m_fadeFar = DefaultFadeBack;
         m_fadeNear = DefaultFadeFront;
-        m_fadeScale = g_one52f2d0 / (DefaultFadeBack - DefaultFadeFront);
+        m_fadeScale = 1.0f / (DefaultFadeBack - DefaultFadeFront);
     } else {
         m_fadeScale = 0.0f;
         m_fadeNear = 8192.0f;

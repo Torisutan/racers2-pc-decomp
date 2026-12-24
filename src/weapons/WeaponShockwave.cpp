@@ -13,7 +13,6 @@
 #include "LegoRacer.h"        // cLegoRacer::m_mobile (+0x1e8) -- Render's position chain
 #include "GenMobile.h"        // cGeneralMobile : cObject (m_renderObject +0x48)
 #include "RenderObject.h"     // cRenderObject::m_position (+0x9c)
-#include "PoolConstants.h"    // g_one52f2d0, g_half52f408, g_pt0125_531680, g_30_53156c
 #include "Textures.h"          // cMaterial::SetLightColour (RenderDirectly)
 #include "Lighting.h"          // sColour
 #include "ActiveLights.h"      // cActiveLights (RenderDirectly's SetupLights argument)

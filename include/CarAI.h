@@ -10,9 +10,6 @@
 // PC 0x005320b8 / 0x00532254 / 0x00531f18). Each lives as a static const int in its own .cpp -- Car AI.cpp's
 // 6-entry table at 0x005320b8 is defined there when its ExaminePerception is written. (Was a shared extern here.)
 // The start-sequence timing constants (Car AI.cpp .rdata; read by StartSequenceInitiated). Names [inferred].
-extern float g_startDelay532054;        // 0x00532054  (= 0.8f) doubled into the base delay
-extern float g_startJitter532058;       // 0x00532058  (= 0.25f) random +-jitter on it
-extern float g_startRageLimit53208c;    // 0x0053208c  (= 10.0f) -> m_rageLimit
 #include "Maths.h"      // Vector / Quaternion members
 #include "AISystem.h"   // cAIObject base (canonical; do NOT re-declare it here)
 struct cLegoWeapon;   // opaque here; DoWeaponUsage takes the weapon handle
@@ -113,7 +110,7 @@ struct cCarAIObject : cLegoAIObject {
     union { float m_stuckTimer; int m_stuckTimerBits; };   // +0x2d8
     int        m_i2dc;              // +0x2dc  ResetObject clears it
     float      m_aheadDist;         // +0x2e0  accumulates time while aligned, used by DoRageUsage
-    union { float m_weaponTimer; int m_weaponTimerBits; }; // +0x2e4  weapon release time
+    float m_weaponTimer; // +0x2e4  weapon release time
     union { float m_f2e8; int m_i2e8; };                   // +0x2e8
     Vector     m_velocity;          // +0x2ec
     Vector     m_pathOffsetStart;   // +0x2f8  [inferred] position at which DecideWhereToGo seeds m_pathOffset
@@ -154,6 +151,9 @@ struct cCarAIObject : cLegoAIObject {
     void UseBloodhound(int use);      // 0x00458fc0 (PS2 0x280940)  set weapon bit @+0x5d |= 8, timer @+0x2e4 = 0.1f
     // 0x00458e70 (PS2 UseThunderball__12cCarAIObjectFi) -- completes the Use* family.
     void UseThunderball(int allowRandomDelay);
+    // [inferred, code evidence only] UseThunderball 0x00458e70 copies the constant as a whole word but loads the random time through
+    // the FPU: one setter that takes a reference gives both.
+    void SetWeaponTimer(const float &time) { m_weaponTimer = time; }
     // 0x00458a70 (PS2 CheckpointTest__12cCarAIObjectFf) -- re-decide which way round the track to go.
     void CheckpointTest(float dt);
     // 0x00457260 (PS2 UpdateDesiredPathOffset__12cCarAIObjectFv) -- ease the lateral path offset.

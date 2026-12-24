@@ -203,6 +203,9 @@ void cScriptTrigger::ShutDownObject()
 #include "Renderer.h"   // cRenderer spine + gpRenderer (0x00549dfc) + GetZOrder(const Vector*) 0x004bdf00
 #include "Maths.h"      // Vector
 
+// [inferred names] Named in the source: retail loads them from memory where a plain number is folded or stored directly.
+const float g_three_53325c = 3.0f;   // 0x0053325c
+
 
 // cScriptTrigger::Render()  (OG 0x0047ed20, 0xae bytes; PS2 Render__14cScriptTriggerFv 0x2d64f0) -- draw the
 // trigger's debug marker: bail unless the marker object exists (+0x17c) and the manager's flag bits 3 and 4

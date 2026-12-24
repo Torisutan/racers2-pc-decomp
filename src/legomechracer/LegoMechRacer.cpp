@@ -9,13 +9,18 @@
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
 #include "Skeleton.h"         // sInitSkeleton
-#include "PoolConstants.h"
 #include "StringConstants.h"
 #include "Models.h"           // cModel (m_boundingBox, m_shadowInfo)
 #include "ShadowInfo.h"
 #include "CollisionSystem.h"
 #include "InitSoundEffect.h"
 #include "SoundEffect.h"
+
+// Run animation speed limits, change per frame and blend rate.
+const float cLegoMechRacer::m_MinRunScale = 0.6f;   // 0x005316a8
+const float cLegoMechRacer::m_MaxRunScale = 1.3f;   // 0x005316ac
+const float cLegoMechRacer::m_RunScaleAddition = 0.05f;   // 0x005316b0
+const float cLegoMechRacer::m_IdleToRunFade = 1.2f;   // 0x005316b4
 
 // The mech skeleton's init descriptor, the twin of BergInitSkel. cActorFactory::NewBossMech uses it too.
 sInitSkeleton g_bossMechInit = sInitSkeleton(   // 0x0056e2a0
@@ -53,7 +58,6 @@ cLegoMechRacer::cLegoMechRacer(sInitLegoRacer *init)
 }
 
 #include "Maths.h"   // Quaternion -- SetDefaultMode copies the racer orientation into a frame local
-#include "PoolConstants.h"
 
 
 // cLegoMechRacer::SetDefaultMode()  (OG 0x004463b0, 0x57 bytes, ends 0x00446406 then nine `90`;
@@ -123,7 +127,7 @@ void cLegoMechRacer::ModeStanding(float dt)
     if (edge.m_driving.accelerate)
         ChangeMechMode(7);
     if (m_standBlend > 0.0f) {
-        m_standBlend -= m_StandToRunFade * dt;
+        m_standBlend -= m_IdleToRunFade * dt;
         if (m_standBlend < 0.0f)
             m_standBlend = 0.0f;
     }
@@ -323,7 +327,7 @@ void cLegoMechRacer::SetOrientation(const Quaternion &q, int update)
 void cLegoMechRacer::ModeRunning(float dt)
 {
     if (m_standBlend < 1.0f) {
-        m_standBlend += m_StandToRunFade * dt;
+        m_standBlend += m_IdleToRunFade * dt;
         if (m_standBlend > 1.0f)
             m_standBlend = 1.0f;
         m_animMaster->SetManualParameters(0, 1.0f, 1.0f - m_standBlend, 0.0f);
@@ -331,19 +335,19 @@ void cLegoMechRacer::ModeRunning(float dt)
 
     cControlData edge = *GetControlData(0);
     if (edge.m_driving.brake) {
-        m_runScale -= m_MechRunScaleAddition * 3.0f;
+        m_runScale -= m_RunScaleAddition * 3.0f;
     } else if (edge.m_driving.accelerate) {
-        if (m_runScale < m_MechMaxRunScale) {
-            m_runScale += m_MechRunScaleAddition;
-            if (m_runScale > m_MechMaxRunScale)
-                m_runScale = m_MechMaxRunScale;
+        if (m_runScale < m_MaxRunScale) {
+            m_runScale += m_RunScaleAddition;
+            if (m_runScale > m_MaxRunScale)
+                m_runScale = m_MaxRunScale;
         }
     } else {
-        m_runScale -= m_MechRunScaleAddition * 0.2f;
+        m_runScale -= m_RunScaleAddition * 0.2f;
     }
 
-    if (m_runScale < m_MechMinRunScale) {
-        m_runScale = m_MechMinRunScale;
+    if (m_runScale < m_MinRunScale) {
+        m_runScale = m_MinRunScale;
         ChangeMechMode(6);
     }
 
@@ -411,7 +415,7 @@ void cLegoMechRacer::InitialiseObject()
     m_animMaster->SetManualParameters(0, 1.0f, 1.0f, 0.0f);
     m_animMaster->SetManualParameters(1, 1.0f, 0.0f, 0.0f);
 
-    m_runScale = m_MechMinRunScale;
+    m_runScale = m_MinRunScale;
     m_standBlend = 0.0f;
     m_v214 = Vector(0.0f, 0.0f, 0.0f);
 
@@ -444,7 +448,7 @@ int cLegoMechRacer::UpdateObject(float dt)
     }
 
     cControlData control = *GetControlData(0);
-    float axis = (float)control.m_axis[0] * gAnalogScale;
+    float axis = (float)control.m_axis[0] * (1.0f / 127.0f);
     float turn = 0.0f;
     if (axis > 0.1f)
         turn = 100.0f;

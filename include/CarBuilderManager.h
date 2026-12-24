@@ -46,7 +46,6 @@ extern float g_2p2_53298c;    // 0x0053298c  (= 2.2f)   width bound
 extern float g_recip2p2_532988;   // 0x00532988  (= 1/2.2f)
 extern float g_6_532984;      // 0x00532984  (= 6.0f)   height bound
 extern float g_recip6_530f94; // 0x00530f94  (= 1/6.0f)
-extern float g_30_532924;     // 0x00532924  (= 30.0f)  orbit radius
 
 // cCamera::PointAtThereFromHere 0x004bb120 is declared on the REAL cCamera in Camera.h (included
 // below) -- NOT as a free function here, which would mint a wrong mangled name.

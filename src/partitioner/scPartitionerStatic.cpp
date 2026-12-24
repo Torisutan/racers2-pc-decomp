@@ -152,7 +152,6 @@ void scVoxel::RemoveInfo(scPartitionerInfo *info, void *pool)
     ((scNodeBuffer *)pool)->Delete(info, head);
 }
 
-#include "PoolConstants.h"   // g_half52f408 (0x0052f408, 0.5f)
 
 // scPartitionerStatic::Add(scPartitionerInfo*)  (OG 0x00508740, 0xff bytes; PS2 0x002cca30) -- convert the
 // info's world-space bounding box (@+0x1c min x, @+0x20 min y, @+0x24 max x, @+0x28 max y) into the grid
@@ -166,10 +165,10 @@ void scPartitionerStatic::Add(scPartitionerInfo *info)
     int w = width;
     float scale = cellScale;
 
-    info->cell[0] = FloatToInt((info->minX - origin.x) * scale - g_half52f408);
-    info->cell[2] = FloatToInt((info->minZ - origin.z) * scale - g_half52f408);
-    info->cell[1] = FloatToInt((info->maxX - origin.x) * scale + g_half52f408);
-    info->cell[3] = FloatToInt((info->maxZ - origin.z) * scale + g_half52f408);
+    info->cell[0] = FloatToInt((info->minX - origin.x) * scale - 0.5f);
+    info->cell[2] = FloatToInt((info->minZ - origin.z) * scale - 0.5f);
+    info->cell[1] = FloatToInt((info->maxX - origin.x) * scale + 0.5f);
+    info->cell[3] = FloatToInt((info->maxZ - origin.z) * scale + 0.5f);
 
     if (info->cell[0] < 0) info->cell[0] = 0;
     if (info->cell[2] < 0) info->cell[2] = 0;
@@ -224,10 +223,10 @@ void scPartitionerStatic::Intersect(scPartitionerInfo *info)
     float scale = cellScale;
     int w = width;
 
-    info->cell[0] = FloatToInt((info->minX - origin.x) * scale - g_half52f408);
-    info->cell[2] = FloatToInt((info->minZ - origin.z) * scale - g_half52f408);
-    info->cell[1] = FloatToInt((info->maxX - origin.x) * scale + g_half52f408);
-    info->cell[3] = FloatToInt((info->maxZ - origin.z) * scale + g_half52f408);
+    info->cell[0] = FloatToInt((info->minX - origin.x) * scale - 0.5f);
+    info->cell[2] = FloatToInt((info->minZ - origin.z) * scale - 0.5f);
+    info->cell[1] = FloatToInt((info->maxX - origin.x) * scale + 0.5f);
+    info->cell[3] = FloatToInt((info->maxZ - origin.z) * scale + 0.5f);
 
     if (info->cell[0] < 0) info->cell[0] = 0;
     if (info->cell[2] < 0) info->cell[2] = 0;

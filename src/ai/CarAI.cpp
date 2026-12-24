@@ -4,9 +4,7 @@
 #include "AISystem.h"   // cAISupervisor::FindWhereIAm (cross-TU call target)
 #include "Maths.h"      // Vector, Quaternion::CreateLineOfSightOri
 #include "Random.h"     // cRandomWrapper::GetRandomWrapper (UseNemesis inlines its LCG)
-#include "PoolConstants.h"   // pooled float constants
 #include "WeaponNemesis.h"   // cWeaponNemesis::m_ReleaseTime @0x00533838 (its compiland header, rule 9)
-#include "IntConstants.h"    // DAT_005320b4 (0.1f stored by its bit pattern)
 #include "MobilePhysics.h"   // cAtomPhysics::m_owner in the UseStealth target-state walk
 #include "LegoCar.h"    // cLegoCar -- the driven mobile (racer back-link @+0x1bc, MrHatesHatesYouAll)
 #include "LegoRacer.h"
@@ -19,8 +17,32 @@
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
 
-// How close another racer must be to block a lane change, squared below. Name [inferred].
+// Tuning values in the order of the retail .rdata (0x0053205c .. 0x005320cf). Names [inferred].
+static const float PathOffsetRate = 0.05f;   // 0x0053205c
+static const float PathSteerScale = 0.6f;      // 0x00532060
+static const float EdgeBrakeDistance = 10.0f;  // 0x00532064
+static const float MaxPathOffset = 0.9f;   // 0x00532068
+static const float AvoidTurnAngle = 50.0f;   // 0x0053206c  degrees [name inferred]
+static const float SidePathOffset = 0.3f;   // 0x00532070
+static const float PathSpreadTime = 1.5f;   // 0x00532074
+static const float AvoidSteerTime = 0.21f;   // 0x00532078 [name inferred]
+static const float g_four53207c = 4.0f;   // 0x0053207c
+static const float g_pt6_532080 = 0.6f;   // 0x00532080
+static const float g_one532084 = 1.0f;   // 0x00532084
+static const float g_ten532088 = 10.0f;   // 0x00532088
+static const float StartRageLimit = 10.0f;   // 0x0053208c
+static const float DefaultCoastSpeed = 20.0f;   // 0x00532090
+static const float DefaultBrakeSpeed = 35.0f;   // 0x00532094
+static const float WorldOneCoastSpeed = 15.0f;  // 0x00532098
+static const float WorldOneBrakeSpeed = 25.0f;  // 0x0053209c
+static const float MaxCornerSpeed = 60.0f;      // 0x005320a0
+static const float FastClosingSpeed = 26.0f;   // 0x005320a4
+static const float SlowClosingSpeed = 10.0f;   // 0x005320a8
 static const float LaneBlockDistance = 6.0f;   // 0x005320ac
+static const float WeaponRetryTime = 0.1f;   // 0x005320b4
+static const int PerceptPriority[6] = { 2, 5, 3, 4, 6, 0 };   // 0x005320b8
+
+// The square of how close another racer must be to block a lane change.
 float g_aiPerceptRangeSq56f7c8 = LaneBlockDistance * LaneBlockDistance;   // 0x0056f7c8
 
 // A target counts as straight ahead within 20 degrees.
@@ -50,6 +72,7 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 #include "WeaponsManager.h"   // cWeaponsManager + g_weaponsManager @0x005544a4
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "LegoObjectMessages.h"   // LRMSG_* message-name globals
+
 
 int cCarAIObject::RefCount; // 0x0056f818; PS2 LR2.MAP names cCarAIObject::RefCount
 
@@ -100,7 +123,7 @@ void cCarAIObject::UseCorkscrew(int use)
         float margin = g_one532084 * 0.75f;
         if (ahead + margin < m_aheadDist) {
             m_control.SetButton(8, 1);
-            m_weaponTimerBits = 0x3f800000;
+            m_weaponTimer = 1.0f;
         }
     }
 }
@@ -144,10 +167,10 @@ void cCarAIObject::MrHatesHatesYouAll()
         gTheGameManager.m_weaponsMgr->ProcessMessage(LRMSG_PlayerFiresWeapon,
                             ((cLegoCar *)m_mobile)->racer);
     }
-    float x = m_rageLimit - g_pt05_52fae0;
+    float x = m_rageLimit - 0.05f;
     m_rageBits = 0;
     m_rageLimit = x;
-    if (x < g_one52f2d0)
+    if (x < 1.0f)
         m_rageLimitBits = 0x3f800000;
 }
 
@@ -160,14 +183,14 @@ void cCarAIObject::UseStealth(int use)
 {
     if (use == 0) {
         m_control.SetButton(8, 1);
-        m_weaponTimerBits = DAT_005320b4;
+        SetWeaponTimer(WeaponRetryTime);
         return;
     }
     for (int i = 0; i < m_numTargets; i++) {
         unsigned int v = (m_targets[i].c->m_owner->m_State.m_flags >> 0xd) & 0xff;
         if (v == 3 || v == 4) {
             m_control.SetButton(8, 1);
-            m_weaponTimerBits = DAT_005320b4;
+            SetWeaponTimer(WeaponRetryTime);
             i = m_numTargets;
         }
     }
@@ -293,7 +316,7 @@ void cCarAIObject::IAmStuckHelpMe()
         cAISection::sAINode *node = &m_section->m_nodes[m_sectionNode];
         m_spawnPos = node->pos;
         float y = m_spawnPos.y;
-        m_spawnPos.y = y + g_two52f8a4;
+        m_spawnPos.y = y + 2.0f;
         Vector dir = node->dir;
         if (m_forwards == 0) {
             dir.x = -dir.x;
@@ -412,7 +435,7 @@ void cCarAIObject::StandardProjectileUsage()
                 dot = -1.0f;
             if (dot > PickupMaxDotP) {
                 m_control.SetButton(8, 1);
-                m_weaponTimerBits = DAT_005320b4;
+                SetWeaponTimer(WeaponRetryTime);
                 return;
             }
         }
@@ -463,7 +486,7 @@ void cCarAIObject::UseSlizer(int use)
 void cCarAIObject::UseShockwave(int use)
 {
     m_control.m_buttons[1] |= 8;
-    m_weaponTimerBits = DAT_005320b4;
+    SetWeaponTimer(WeaponRetryTime);
 }
 
 // cCarAIObject::UseBloodhound(int use)  (OG 0x00458fc0, 0x16 bytes; PS2 0x00280940) — flag the bloodhound weapon
@@ -471,7 +494,7 @@ void cCarAIObject::UseShockwave(int use)
 void cCarAIObject::UseBloodhound(int use)
 {
     m_control.m_buttons[1] |= 8;
-    m_weaponTimerBits = DAT_005320b4;
+    SetWeaponTimer(WeaponRetryTime);
 }
 
 // [inferred] name and inline form: the a0-stream sibling of the MAP-attested cRandomWrapper::GetNonCriticalRandFloat
@@ -492,14 +515,13 @@ static inline float GetCriticalRandFloat(cRandomWrapper *random)
 // the release time into +0x2e4. With `fire` clear that is a flat 0.1f; otherwise it is
 // (m_ReleaseTime - 1.0f) + v*4.0f, where v is a random value in [-range, +range] and range = 1.0f - (+0x24c).
 // The PS2 twin calls cRandqfloat::rand for the draw; the PC expands it.
-// The 0.1f store is an INTEGER move of the bit pattern (IntConstants' DAT_005320b4), matching the OG.
 // The OG loads 0x00533838 = cWeaponNemesis::m_ReleaseTime (6.0), as the PS2 twin says (mapping in WeaponNemesis.h).
 void cCarAIObject::UseNemesis(int fire)
 {
     if (m_heldWeapon != 0) {
         m_control.m_driving.useWeapon = 1;
         if (fire == 0) {
-            m_weaponTimerBits = DAT_005320b4;   // 0.1f, stored as its bit pattern
+            SetWeaponTimer(WeaponRetryTime);
             return;
         }
         float range = 1.0f - m_skill;
@@ -509,6 +531,7 @@ void cCarAIObject::UseNemesis(int fire)
     }
 }
 #include "WeaponsManager.h"   // cWeaponsManager::DoesRacerHaveAWeapon + g_weaponsManager @0x005544a4
+
 // cCarAIObject::DoRageUsage()  (OG 0x00458be0, 0x108; PS2 DoRageUsage__12cCarAIObjectFv 0x280350)
 // -- body-confirmed. Two independent decisions per frame, both writing bits of the AI intent byte @+0x5d.
 //
@@ -582,10 +605,10 @@ void cCarAIObject::UseThunderball(int allowRandomDelay)
     if (threat > a + b) {
         m_control.m_driving.useWeapon = 1;
         if (allowRandomDelay != 0 && cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() >= 0.3f) {
-            m_weaponTimer = cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() + 1.0f;
+            SetWeaponTimer(cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() + 1.0f);
             return;
         }
-        m_weaponTimerBits = DAT_005320b4;   // 0.1f
+        SetWeaponTimer(WeaponRetryTime);
     }
 }
 
@@ -636,7 +659,7 @@ void cCarAIObject::CheckpointTest(float dt)
                     m_i2d0 = 0;
                 else
                     m_f2d0 = m_f2d0 + dt;
-                if (m_f2d0 > g_onehalf532074) {
+                if (m_f2d0 > PathSpreadTime) {
                     m_forwards = (m_forwards == 0);
                     m_i2d0 = 0;
                 }
@@ -664,10 +687,10 @@ void cCarAIObject::UpdateDesiredPathOffset()
 {
     int blocked = 0;
 
-    if (m_desiredPathOffset > g_pt9_532068)
-        m_desiredPathOffset = g_pt9_532068;
-    else if (m_desiredPathOffset < -g_pt9_532068)
-        m_desiredPathOffset = -g_pt9_532068;
+    if (m_desiredPathOffset > MaxPathOffset)
+        m_desiredPathOffset = MaxPathOffset;
+    else if (m_desiredPathOffset < -MaxPathOffset)
+        m_desiredPathOffset = -MaxPathOffset;
 
     float diff = m_desiredPathOffset - m_pathOffset;
     if (diff > 0.05f || diff < -0.05f) {
@@ -690,7 +713,7 @@ void cCarAIObject::UpdateDesiredPathOffset()
         }
     }
     if (!blocked)
-        m_pathOffset -= (m_pathOffset - m_desiredPathOffset) * g_pt05_53205c;
+        m_pathOffset -= (m_pathOffset - m_desiredPathOffset) * PathOffsetRate;
 }
 
 // cCarAIObject::DoCheckpointInteraction()  (OG 0x00458160, 0x1d9; PS2
@@ -734,7 +757,7 @@ int cCarAIObject::DoCheckpointInteraction()
         if (((cAIObject *)this)->FindQuadrant(cpRight, toMe, fwd) == 0) {
             Vector at = *m_tracked->GetPosition();
             float v = ((cAIObject *)this)->ApproxCollisionPredict(at, m_tracked->m_owner->m_renderObject->m_model->GetRadius());
-            if (v <= g_one52f2d0 && v < g_pt8_52f3f8)
+            if (v <= 1.0f && v < 0.8f)
                 return 0;
             commit = 1;
             m_desiredPathOffsetBits = 0;
@@ -808,11 +831,6 @@ int cCarAIObject::DoPowerupCollect()
 }
 
 // Corner speed limits from the Car AI.cpp read-only constant pool. Names [inferred].
-static const float DefaultCoastSpeed = 20.0f;   // 0x00532090
-static const float DefaultBrakeSpeed = 35.0f;   // 0x00532094
-static const float WorldOneCoastSpeed = 15.0f;  // 0x00532098
-static const float WorldOneBrakeSpeed = 25.0f;  // 0x0053209c
-static const float MaxCornerSpeed = 60.0f;      // 0x005320a0
 
 // AIProfiles -- PS2 LR2.MAP `.rodata AIProfiles (Car AI.cpp)`, 0xa0 bytes = eight 5-float rows, PC 0x005320d0
 // (right after the 6-int PerceptPriority at 0x005320b8). ResetObject picks row m_instanceIndex - 1 (racer
@@ -911,8 +929,6 @@ void cCarAIObject::ResetObject()
     m_spawnOri = *m_mobile->GetQuaternion();
 }
 // Steering limits from the file's constants. Names [inferred].
-static const float PathSteerScale = 0.6f;      // 0x00532060
-static const float EdgeBrakeDistance = 10.0f;  // 0x00532064
 
 // cCarAIObject::DecideWhereToGo(float) (OG 0x00456a00, 0x852 bytes; PAL 0x0027d600).
 void cCarAIObject::DecideWhereToGo(float dt)
@@ -1015,7 +1031,7 @@ void cCarAIObject::DecideWhereToGo(float dt)
         float offset = m_trackOffset;
         if (offset < 0.0f)
             offset = -offset;
-        if (distanceFromLine < EdgeBrakeDistance && offset > g_pt9_532068 && m_speed > DefaultCoastSpeed) {
+        if (distanceFromLine < EdgeBrakeDistance && offset > MaxPathOffset && m_speed > DefaultCoastSpeed) {
             m_control.SetButton(2, 1);
             steer *= 1.0f + m_targetDist;
             m_stateTimer += dt;
@@ -1060,7 +1076,7 @@ void cCarAIObject::DecideWhereToGo(float dt)
         if (!m_control.m_driving.flag4 && m_speed > m_speedThreshold)
             m_control.SetButton(1, 0);
 
-        if (m_stateTimer > g_onehalf532074) {
+        if (m_stateTimer > PathSpreadTime) {
             m_prevSection = m_section;
             m_prevSectionNode = m_sectionNode;
             m_supervisor->FindWhereIAm(&m_section, &m_sectionNode, *m_mobile->GetPosition());
@@ -1098,7 +1114,7 @@ void cCarAIObject::Following(float dt)
         m_cutSceneState = 0;
         if (m_fireAfterFollowing) {
             m_control.SetButton(8, 1);
-            m_weaponTimerBits = DAT_005320b4;
+            SetWeaponTimer(WeaponRetryTime);
             m_fireAfterFollowing = 0;
         }
     }
@@ -1112,12 +1128,10 @@ void cCarAIObject::Following(float dt)
 // steer away from it: take the racing-line curve (or the car's heading off the line), rotate it about the
 // up axis by 25..50 degrees -- more the sooner the hit -- to the side away from the obstacle, and hold that
 // for 0.21 s (state 2, or 10 from the lock-on state 9). At speed, ease off / brake as the hit gets closer.
-static const float AvoidTurnAngle = 50.0f;   // 0x0053206c  degrees [name inferred]
-static const float AvoidSteerTime = 0.21f;   // 0x00532078 [name inferred]
 
 int cCarAIObject::DoObstacleAvoid()
 {
-    if (m_speed < g_10_5320a8)
+    if (m_speed < SlowClosingSpeed)
         return 0;
     Vector delta = *m_tracked->GetPosition();
     float urgency = m_tracked->m_owner->m_occlRadius;
@@ -1190,18 +1204,18 @@ int cCarAIObject::DoCarInteraction()
         at -= mp;
         float dist = at.Normalise();
         if (!(cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() < m_f240)) {
-            if ((closing > g_26_5320a4 && dist < 20.0f) || (closing > g_10_5320a8 && dist < 5.0f)) {
+            if ((closing > FastClosingSpeed && dist < 20.0f) || (closing > SlowClosingSpeed && dist < 5.0f)) {
                 ret = DoObstacleAvoid();
-            } else if (closing > 0.0f && closing < g_10_5320a8 && dist < LaneBlockDistance) {
+            } else if (closing > 0.0f && closing < SlowClosingSpeed && dist < LaneBlockDistance) {
                 if (m_desiredPathOffset > 0.05f) {
-                    m_desiredPathOffset = g_pt3_532070;
+                    m_desiredPathOffset = SidePathOffset;
                 } else if (m_desiredPathOffset < -0.05f) {
-                    m_desiredPathOffset = -g_pt3_532070;
+                    m_desiredPathOffset = -SidePathOffset;
                 } else {
                     if (cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() > 0.5f)
-                        m_desiredPathOffset = g_pt3_532070;
+                        m_desiredPathOffset = SidePathOffset;
                     else
-                        m_desiredPathOffset = -g_pt3_532070;
+                        m_desiredPathOffset = -SidePathOffset;
                 }
             }
         }
@@ -1294,7 +1308,6 @@ void cCarAIObject::PinkMe()
 
 // The percept classes ExaminePerception tries, in order. LR2.MAP: PerceptPriority (object,local) .rodata,
 // 0x18 bytes, Car AI.cpp.
-static const int PerceptPriority[6] = { 2, 5, 3, 4, 6, 0 };   // 0x005320b8
 
 // cCarAIObject::ExaminePerception()  (OG 0x004577b0, 0x2da; PS2 ExaminePerception__12cCarAIObjectFv 0x0027e7c0)
 // -- the Mech/Berg body with the racer's six percept classes: when the driven mobile is a racer (type 3),
@@ -1604,7 +1617,7 @@ int cCarAIObject::UpdateObject(float dt)
         m_f2e8 = 0.0f;
     if (m_f2e8 > g_ten532088) {
         m_f2e8 = 0.0f;
-        m_weaponTimerBits = DAT_005320b4;   // 0.1f
+        SetWeaponTimer(WeaponRetryTime);
         m_control.SetButton(8, 1);
     }
     if (m_weaponTimer > 0.0f)
@@ -1643,29 +1656,29 @@ int cCarAIObject::UpdateObject(float dt)
 // jittered by a random +-0.25; otherwise base + 0.25. The rage limit resets to 10.
 void cCarAIObject::StartSequenceInitiated()
 {
-    float base = g_startDelay532054 * 2.0f;
+    float base = StartLightTime * 2.0f;
     cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
     float value;
     if (random->m_randomEnabled == 0) {
-        value = g_zero52f2f0;
+        value = 0.0f;
     } else {
         unsigned int state = random->a0.m_mult * random->a0.m_state + random->a0.m_inc;
         random->a0.m_state = state;
         union { unsigned int bits; float value; } result;
         result.bits = (random->a0.m_mask & state) | random->a0.m_biasBits;
-        value = result.value - g_one52f2d0;
+        value = result.value - 1.0f;
     }
     if (value < m_skill) {
         cRandomWrapper *jitterRandom = cRandomWrapper::GetRandomWrapper();
         float jitter;
         if (jitterRandom->m_randomEnabled == 0) {
-            jitter = g_neg1_52f2d4;
+            jitter = -1.0f;
         } else {
-            jitter = jitterRandom->a0.GetScaledRand(2.0f) - g_one52f2d0;
+            jitter = jitterRandom->a0.GetScaledRand(2.0f) - 1.0f;
         }
-        m_stateTimer = g_startJitter532058 * jitter + base;
+        m_stateTimer = PowerStartTime * jitter + base;
     } else {
-        m_stateTimer = g_startJitter532058 + base;
+        m_stateTimer = PowerStartTime + base;
     }
-    m_rageLimit = g_startRageLimit53208c;
+    m_rageLimit = StartRageLimit;
 }

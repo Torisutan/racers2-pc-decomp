@@ -10,8 +10,13 @@
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
 #include "Skeleton.h"         // sInitSkeleton
-#include "PoolConstants.h"
 #include "StringConstants.h"
+
+// Run animation speed limits, change per frame and blend rate.
+const float cLegoBergRacer::m_MinRunScale = 0.3f;   // 0x00531310
+const float cLegoBergRacer::m_MaxRunScale = 1.1f;   // 0x00531314
+const float cLegoBergRacer::m_RunScaleAddition = 0.05f;   // 0x00531318
+const float cLegoBergRacer::m_IdleToRunFade = 1.2f;   // 0x0053131c
 
 // The berg skeleton's static init descriptor. PS2 .bss `BergInitSkel` (0x1f0) in Lego Berg Racer.cpp;
 // the PS2 twin passes it to the skeleton ctor exactly as PC does.
@@ -318,11 +323,11 @@ int cLegoBergRacer::UpdateObject(float dt)
     case 10: ModeRunning(dt);  break;
     }
 
-    float axis = (float)GetControlData(0)->m_axis[0] * gAnalogScale;
+    float axis = (float)GetControlData(0)->m_axis[0] * (1.0f / 127.0f);
     float turn = 0.0f;
-    if (axis > g_tenth52f3c8)
+    if (axis > 0.1f)
         turn = 100.0f;
-    else if (axis < g_negpt1_52f2f4)
+    else if (axis < -0.1f)
         turn = -100.0f;
 
     m_skeleton->SteerWalkerSkeletonByAngle(turn);
@@ -380,12 +385,12 @@ void cLegoBergRacer::SetOrientation(const Quaternion &q, int update)
 // stops at the `fsubr`, and it is byte-identical. Both constants still resolve to the same pooled floats.
 void cLegoBergRacer::ModeRunning(float dt)
 {
-    if (m_runBlend < g_one52f2d0) {
+    if (m_runBlend < 1.0f) {
         float w = m_IdleToRunFade * dt + m_runBlend;
         m_runBlend = w;
-        if (w > g_one52f2d0)
+        if (w > 1.0f)
             m_runBlend = 1.0f;
-        m_animMaster->SetManualParameters(0, 1.0f, g_one52f2d0 - m_runBlend, 0.0f);
+        m_animMaster->SetManualParameters(0, 1.0f, 1.0f - m_runBlend, 0.0f);
     }
 
     int buttons = *(int *)GetControlData(0);
@@ -410,7 +415,7 @@ void cLegoBergRacer::ModeRunning(float dt)
     m_animMaster->SetManualParameters(1, m_runScale,
                               m_runBlend, 0.0f);
 
-    if (m_runScale > g_tenth52f3c8)
+    if (m_runScale > 0.1f)
         m_skeleton->ProcessFootsteps(1);
 }
 

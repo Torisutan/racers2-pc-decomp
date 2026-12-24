@@ -11,7 +11,6 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
-#include "PoolConstants.h"
 #include "AISystem.h"
 #include "RaceControl.h"
 #include "Explosion.h"

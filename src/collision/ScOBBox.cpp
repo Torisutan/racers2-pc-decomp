@@ -48,7 +48,6 @@
 // the fsqrt radius @+0x0c. (Was a TU-local 0x10 copy until 2026-12-05.)
 #include "ScSphere.h"
 #include "ScMesh.h"          // scEdge
-#include "PoolConstants.h"
 
 // 0x005321f8 -- the NEGATIVE companion of g_pt05_52fae0 (== -0.05 at runtime): FindMax brackets each
 // axis projection between the two, so the pair forms a symmetric dead-zone. Address-named; nothing in

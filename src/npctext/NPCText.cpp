@@ -53,7 +53,6 @@ struct sColourPair {
 // open, since cHUD::UpdateBonusTimer reads its first dword as a float scale instead.
 #include "Hud.h"   // cHUDManager (+ cHUDPositions @+0x64) + g_hudManager @0x00554480
 #include "IntConstants.h"
-#include "PoolConstants.h"
 #include "StringConstants.h"
 
 // The Localisation strings manager singleton (cLocalisationStringsManager*). StartNPCText resolves the
@@ -296,7 +295,7 @@ void cNPCTextManager::StartNPCText(int type, const String24 &str, float dur, int
     float charTime = renderer->GetDefaultTextBoxCharTime();
     int len = mywcslen(wstr);
     float flen = (float)len;
-    float lead = dur - g_half52f408;
+    float lead = dur - 0.5f;
     if (flen * charTime > lead)
         renderer->OverrideTextBoxCharTime(lead / flen);
 }

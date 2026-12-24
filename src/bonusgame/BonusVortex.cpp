@@ -12,9 +12,11 @@
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
-#include "PoolConstants.h"
 #include <math.h>
 #include "FloatToInt.h"
+
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_1_530b98 = 1.0f;   // 0x00530b98
 
 const cBGRA cBonusVortex::VortexColourUndetermined(255, 160, 160, 70);         // 0x0056cb70  blue
 const cBGRA cBonusVortex::VortexColourEasy(160, 255, 160, 70);                 // 0x0056c310  green

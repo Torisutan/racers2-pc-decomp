@@ -19,7 +19,6 @@ struct Vector;
 struct Quaternion;
 
 
-#include "PoolConstants.h"   // g_zero52f2f0 (canonical declaration, rule 9)
 
 // The renderer as ShutdownShield uses it (declared-only view; masked reloc vcalls are direct thiscalls here).
 

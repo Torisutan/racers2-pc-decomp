@@ -27,7 +27,6 @@ void *cRegisterBoulderSpitter::MakeGameObj(int version, void *initData)
     return 0;
 }
 #include "Renderer.h"        // cRenderer -- the +0x4d0 counter the spawn rate scales against
-#include "PoolConstants.h"   // g_five530930 (5.0f) -- the pooled constant the OG divides by
 
 // cBoulderSpitter::InitialiseObject()  (OG 0x0046f7d0, 0x6e bytes; PS2 0x36c600, vtable slot 4) -- unless the
 // object is flagged out (+0x8 bit 23), cache the rock model at +0xc0 and, when the renderer's +0x4d0 counter
@@ -53,7 +52,7 @@ void cBoulderSpitter::InitialiseObject()
         m_model = cModel::Read("game data\\common\\effects\\explosions\\models\\rock2.md2", 1, 0, 0);
         int n = gpRenderer->m_detailLevel;
         if (n < 5)
-            m_init.m_spawnInterval = m_init.m_spawnInterval * (g_five530930 / (float)n);
+            m_init.m_spawnInterval = m_init.m_spawnInterval * (5.0f / (float)n);
     }
     cObject::InitialiseObject();   // 0x004a2f10
     m_timer = 0;

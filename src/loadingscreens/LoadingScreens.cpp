@@ -145,7 +145,11 @@ void cLoadingScreensManager::Begin(int mode)
 #include "Renderer.h"        // cRenderer + gpRenderer @0x00549dfc [name oracle-attested]
 #include "Camera.h"          // cCamera::Use 0x004ba280
 #include "Secondaries.h"     // cSecondaryManager + g_secondaryManager @0x00554470
-#include "PoolConstants.h"
+
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_pt68000001_5309bc = 0.68f;   // 0x005309bc
+static const float g_pt015625_5309c0 = 0.015625f;   // 0x005309c0
+static const float g_pt01171875_5309c4 = 0.01171875f;   // 0x005309c4
 
 // The overlay manager is an OBJECT at 0x00655228, not a pointer to one (the OG sets its receiver with
 // `mov ecx,0x655228`, the immediate itself). Re-declared here with the SAME name and type that

@@ -15,7 +15,6 @@
 // addressed under src/terrainocclusion/goldens/. Renaming either would cost real edits to fix nothing.
 
 #include "TerrainOcclusion.h"
-#include "PoolConstants.h"   // g_1em5_52f2f8, g_one52f2d0 (RayOccluded)
 #include "Point.h"
 #include "Raytracing.h"   // RayTriangleIntersect 0x004f8470 (RayIntersectCell)
 #include "Terrain2.h"
@@ -1195,7 +1194,7 @@ int cTerrain2::RayOccluded(const Vector &from, const Vector &to, float &t, Vecto
     pOcclusionNormal = &normal;
     pOcclusionPosition = &hit;
     gpTerrain = this;
-    if (RayDir.x * RayDir.x + RayDir.z * RayDir.z + RayDir.y * RayDir.y < g_1em5_52f2f8)
+    if (RayDir.x * RayDir.x + RayDir.z * RayDir.z + RayDir.y * RayDir.y < 1e-05f)
         return 0;
     float invX = 1.0f / m_scale.x;
     float invZ = 1.0f / m_scale.z;

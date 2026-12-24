@@ -12,6 +12,10 @@
 // buckets 685 (pRayPos) and 693 (FF_SOUND_INIT). TWOPI is 687; the earlier TWO_PI is 901 and cannot be right.
 const float TWOPI = PI + PI;
 
+// Speed conversion from metres a second. 210 retail files keep this pair right behind their own PI. Names [inferred].
+const float MPS_TO_MPH = 60.0f * 60.0f / 1609.0f;
+const float MPS_TO_KPH = 60.0f * 60.0f / 1000.0f;
+
 // Exchange two floats through their bits: the three xors in 0x004f8470 and in each axis of 0x0050ad60. A macro of three statements: as an
 // inline function or as one expression RayTriangleIntersect 0x004f8470 gets too small an inline budget [inferred, inlining evidence only].
 #define SwapFloats(a, b) { *(int *)&(a) ^= *(int *)&(b); *(int *)&(b) ^= *(int *)&(a); *(int *)&(a) ^= *(int *)&(b); }

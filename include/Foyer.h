@@ -109,7 +109,6 @@ struct cRegisterFoyerStartPos : cClassRegistration {
 // The screen fader is gTheGameManager.m_secondaryFxMgr->m_effect (cSecondaryEffectsManager +0x58 ->
 // cEffectScreenFades::ScreenFade 0x00478dd0, LR2.MAP-attested). The old cFadeHost/cFader stand-ins and the
 // transitional g_fadeHost extern were retired 2026-12-10.
-#include "PoolConstants.h"   // gFadeTime (canonical declaration, rule 9)
 // Foyer session / jump-point globals (both pointers).
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 // 0x00554484 is ONE object; the `((char *)g_storyMgr)` view is kept as a CAST (a cast-only view adds no symbol).

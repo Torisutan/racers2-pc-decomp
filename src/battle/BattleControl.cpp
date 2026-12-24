@@ -294,7 +294,6 @@ void cBattleManager::EndBattle(int destroyTrack)
 }
 
 // The ranking pass starts from -1100.0f, lower than any real score.
-#include "PoolConstants.h"
 
 // cBattleManager::UpdateBattleInfo()  (OG 0x00406710, 0xc1; PS2 UpdateBattleInfo__14cBattleManagerFv
 // 0x2db0e0) -- body-confirmed. Rebuild the battle scoreboard. The per-racer records live at +0x60,

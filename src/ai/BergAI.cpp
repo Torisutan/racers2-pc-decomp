@@ -30,6 +30,10 @@ void *cRegisterBergAIObject::MakeGameObj(int version, void *initData)
 
 #include "RaceData.h"   // gpRaceData
 
+// [inferred names] Named in the source: retail loads them from memory where a plain number is folded or stored directly.
+const float DAT_00531edc = 0.8f;   // 0x00531edc
+const float DAT_00531f00 = 2.0f;   // 0x00531f00
+
 // Berg reset halves this speed before applying the race difficulty.
 // Steering tuning. [inferred] names, retail order.
 static const float LineSteerDamping = 0.5f;  // 0x00531ee4  share of the line offset that is not steered away
@@ -99,7 +103,6 @@ void cBergAIObject::StartSequenceInitiated()
 
 #include "RaceControl.h"      // g_raceMgr @0x00554474 -- its +0x64 is the race context
 #include "WeaponsManager.h"   // g_weaponsManager @0x005544a4
-#include "PoolConstants.h"    // g_pt05_52fae0 (= 0.05f), g_one52f2d0
 #include "LegoBergRacer.h"   // cBergSkeleton::m_racer (+0x39c)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
@@ -179,10 +182,10 @@ void cBergAIObject::BergSMASH()
     gTheGameManager.m_weaponsMgr->ProcessMessage(LRMSG_PlayerDemandsWeapon, payload);
     gTheGameManager.m_weaponsMgr->ProcessMessage(LRMSG_PlayerFiresWeapon,
         ((cBergSkeleton *)m_mobile)->m_racer);
-    float c = m_smashCooldown - g_pt05_52fae0;
+    float c = m_smashCooldown - 0.05f;
     m_smashing = 0.0f;
     m_smashCooldown = c;
-    if (c < g_one52f2d0)
+    if (c < 1.0f)
         m_smashCooldown = 1.0f;
 }
 

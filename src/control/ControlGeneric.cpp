@@ -35,7 +35,6 @@ struct sControlDevInfo { char pad[0x5c]; int dev1; int dev2; };
 #include "ControlInterface.h"   // cControlInterface spine
 // Device resolver singleton (pointer stored at 0x549e80); virtual slot 4 (vtable+0x10) resolves.
 #include "InputManager.h"   // g_inputManager @0x00549e80 -- GetDevice (virtual slot 4)
-#include "PoolConstants.h"
 #include "GameControl.h"
 
 // GetRealDevice()  (OG FUN_004b7dd0, 0x004b7dd0, 0x5e bytes; PS2 cController::GetRealDevice 0x21cb10)

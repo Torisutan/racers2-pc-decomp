@@ -18,7 +18,6 @@ void operator delete(void *p);                        // 0x004a41b0
 
 // Teardown callee views (declared-only, reloc-masked): the cObject base + the pooled cTextBox sub-object @+0x58
 // (its vtable slot 7 = ShutDownObject, slot 0 = scalar deleting dtor).
-#include "PoolConstants.h"   // gTextBoxDefaultCharTime (canonical declaration, rule 9)
 // The owned text-string / overlay handles were modelled here as cTBTextString / cTBOverlay; each minted a
 // duplicate mangled name for one real function, so both now use the real classes (alias collapse 2026-07-30).
 #include "Overlay.h"   // cOverlay (Free 0x004b2e00) + cTextString (Free 0x004b3920) -- spine owner
@@ -63,7 +62,6 @@ struct sLegoControllerMappings;             // opaque; only passed by const-ref
 // --- cTextBox::SplitUpText support -------------------------------------------------------------
 // Layout constants and the two scratch buffers the word-wrapper works through. Names are the PS2
 // oracle's (LR2.MAP rodata/bss labels), addresses are PC.
-extern float          g_tbLineGap;          // 0x00530a00  added to the per-line height
 extern unsigned short g_tbWord[];           // 0x0056bfd8  the word being accumulated  (PS2 "Word")
 extern unsigned short g_tbSpecialString[];  // 0x0056c234  the special string being copied [inferred]
 extern unsigned short g_tbCharBuffer[];     // 0x0056c030  the 0x100-wide read chunk    (PS2 "CharBuffer")

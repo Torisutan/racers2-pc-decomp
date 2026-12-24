@@ -308,7 +308,6 @@ void cLegoBrickObject::SetNewWireframeEffectPos(const Vector &from, const Vector
 }
 
 #include <math.h>   // fabs
-#include "PoolConstants.h"   // g_pt01_52f3bc
 
 // cLegoBrickObject::UpdateObject(float)  (OG 0x00403a50, 0x19a bytes; PS2 0x002c1120) -- hide the brick while
 // flag 0x80 is set, run the wireframe fall (bounce between the start and the target height, WireframeFallTime per
@@ -350,7 +349,7 @@ int cLegoBrickObject::UpdateObject(float dt)
                 if ((target - m_wireframeY) * m_wireframeRate < 0.0f)
                     m_wireframeY = target;
             }
-            if (m_wireframeTime < g_pt01_52f3bc) {
+            if (m_wireframeTime < 0.01f) {
                 m_wireframeCount--;
                 if (m_wireframeCount < -1)
                     m_wireframeCount = 1;

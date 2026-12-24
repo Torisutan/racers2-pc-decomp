@@ -4,7 +4,6 @@
 #include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "CharacterBuilder.h"
 #include "Camera.h"          // cCamera (SetDimensions/SetCameraActive/PointAtThereFromHere) + cRect + g_screenSize
-#include "PoolConstants.h"   // viewport ratio constants
 #include "Maths.h"           // Vector
 #include "Minifigs.h"       // cLegoMiniFig (Pick*/ChangeMiniFigMode)
 #include "Bodyparts.h"      // gBodypartMgr (unlocked-part counts)
@@ -20,6 +19,16 @@
 #include "BuilderOverlays.h"            // CharBuilderProps
 #include "CharacterBuilderMenuTest.h"   // the menu tables
 
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_tenth532724 = 0.1f;   // 0x00532724
+static const float g_pt009_532728 = 0.009f;   // 0x00532728
+static const float g_pt055_53272c = 0.055f;   // 0x0053272c
+
+// [inferred names] Named in the source: retail loads them from memory where a plain number is folded or stored directly.
+const float RightColumnX = 0.9f;   // 0x00532730
+const float MinimumColumnGap = 0.5f;   // 0x00532734
+const float ShadowOffset = 0.005f;   // 0x00532738
+
 // The descriptor of the builder's own minifig.
 static sInitLegoMiniFig fig_init(0, 5, 0, 0, 0, NoName);   // 0x00570d00
 
@@ -33,7 +42,7 @@ static sBuilderLightDesc CharacterBuilderDirLightInit[2] = {   // 0x00570d88
 };
 
 // Furthest right a part label may start: just short of the right-hand column.
-float g_pt85_570d80 = g_pt9_532730 - 0.05f;   // 0x00570d80
+float g_pt85_570d80 = RightColumnX - 0.05f;   // 0x00570d80
 // placement new: provided by include/CollisionSystem.h (reached via Minifigs.h). Defining it here too
 // is a redefinition (C2084), so this TU relies on that one.
 
@@ -313,16 +322,16 @@ void cCharacterBuilderManager::Begin(int world)
     // re-read from the object would reload it.
     float w0 = m_texts[0]->cachedWidth;
     float w2 = m_texts[2]->cachedWidth;
-    float x = (g_pt9_532730 - w2) + w0 * 0.5f;
+    float x = (RightColumnX - w2) + w0 * 0.5f;
     if (x > g_pt85_570d80)
         x = g_pt85_570d80;
-    if (x < w0 + g_half532734)
-        x = w0 + g_half532734;
+    if (x < w0 + MinimumColumnGap)
+        x = w0 + MinimumColumnGap;
 
     m_texts[0]->SetPosition(sPoint(x, g_pt009_532728), -1);
-    m_texts[1]->SetPosition(sPoint(x + g_pt005_532738, g_pt009_532728 + g_pt005_532738), -1);
-    m_texts[2]->SetPosition(sPoint(g_pt9_532730, g_pt055_53272c), -1);
-    m_texts[3]->SetPosition(sPoint(g_pt9_532730 + g_pt005_532738, g_pt055_53272c + g_pt005_532738), -1);
+    m_texts[1]->SetPosition(sPoint(x + ShadowOffset, g_pt009_532728 + ShadowOffset), -1);
+    m_texts[2]->SetPosition(sPoint(RightColumnX, g_pt055_53272c), -1);
+    m_texts[3]->SetPosition(sPoint(RightColumnX + ShadowOffset, g_pt055_53272c + ShadowOffset), -1);
 
     m_texts[4]->SetText(
         gpGameData->m_names[m_world].name, 9, 0.0f);
@@ -621,25 +630,25 @@ int cCharacterBuilderManager::SelectBodyPart(sScrollingMenuItem &item)
     case 0:
         m_miniFig->SetNextBuilderAnim("CB_HEAD", 1.0f, 0);
         m_menu.MoveDown(-1);
-        InitScrollingState(4, g_pt4_5326c4);
+        InitScrollingState(4, cScrollingMenu::UP_DOWN_TIME);
         m_mode++;
         break;
     case 1:
         m_miniFig->SetNextBuilderAnim("CB_HAT", 1.0f, 0);
         m_menu.MoveDown(-1);
-        InitScrollingState(4, g_pt4_5326c4);
+        InitScrollingState(4, cScrollingMenu::UP_DOWN_TIME);
         m_mode++;
         break;
     case 2:
         m_miniFig->SetNextBuilderAnim("CB_TORSO", 1.0f, 0);
         m_menu.MoveDown(-1);
-        InitScrollingState(4, g_pt4_5326c4);
+        InitScrollingState(4, cScrollingMenu::UP_DOWN_TIME);
         m_mode++;
         break;
     case 3:
         m_miniFig->SetNextBuilderAnim("CB_LEGS", 0.66f, 0);
         m_menu.MoveDown(-1);
-        InitScrollingState(4, g_pt4_5326c4);
+        InitScrollingState(4, cScrollingMenu::UP_DOWN_TIME);
         m_mode++;
         break;
     case 4:
@@ -647,7 +656,7 @@ int cCharacterBuilderManager::SelectBodyPart(sScrollingMenuItem &item)
         case 1:
             result = 2;
             m_menu.MoveDown(-1);
-            InitScrollingState(4, g_pt4_5326c4);
+            InitScrollingState(4, cScrollingMenu::UP_DOWN_TIME);
             m_menu.SetDefaultSelection(4, 0, 0);
             m_mode = 0;
             break;
@@ -729,7 +738,7 @@ int cCharacterBuilderManager::Update(float dt, cSecondaryControls *controls)
                 sound = 2;
                 if (item.type) {
                     m_menu.MoveUp();
-                    InitScrollingState(3, g_pt4_5326c4);
+                    InitScrollingState(3, cScrollingMenu::UP_DOWN_TIME);
                     m_mode--;
                     gTheGameManager.m_npcTextMgr->StartNPCText((eNPCType)0, (eNPCTextType)2, -1.0f, m_world);
                 } else {

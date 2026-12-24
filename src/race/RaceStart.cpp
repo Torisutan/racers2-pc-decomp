@@ -8,7 +8,6 @@
 #include "Particles.h"     // cParticle fields written by cStartLights::SetupLights
 #include "CheckPoint.h"    // selected checkpoint polygon centre
 #include "RaceData.h"      // game mode / track offsets
-#include "PoolConstants.h"
 #include <math.h>
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
@@ -276,7 +275,7 @@ int cStartLightsManager::UpdateObject(float dt)
         colour.r = 0.0f;
         colour.b = 0.0f;
         colour.a = 0.0f;
-        m_brightness = (g_one52f2d0 / kStartFadeDuration * dt) * kStartLightIntensity;
+        m_brightness = (1.0f / kStartFadeDuration * dt) * kStartLightIntensity;
         colour.g = m_brightness;
         SetDiffuse(*static_cast<cPointLight *>(m_lightObject), colour);
         static_cast<cPointLight *>(m_lightObject)->SetLightInfo();

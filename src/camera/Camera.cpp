@@ -112,7 +112,6 @@ void cCamera::SetCameraActive()
 }
 
 #include "MobilePhysics.h"   // cMobilePhysics spine -- this TU owns the accessor bodies below
-#include "PoolConstants.h"   // g_zero52f2f0, g_one52f2d0
 
 // cRegisterCamera::cRegisterCamera()  (OG 0x004b9a50, 0x1a bytes) -- the 0x1a registration idiom for "cCamera".
 inline cRegisterCamera::cRegisterCamera()

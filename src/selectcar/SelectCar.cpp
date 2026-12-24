@@ -13,7 +13,6 @@
 #include "Lighting.h"      // sColour, cRGBA
 #include "Camera.h"
 #include "FloatToInt.h"
-#include "PoolConstants.h"
 
 // The car of the car-select menu: its picture on the screen, where it stands, the camera and the three lights.
 static const sPoint CarSelectViewPortSize(0.4f, 0.5f);               // 0x0056b990

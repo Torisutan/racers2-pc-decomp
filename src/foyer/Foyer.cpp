@@ -19,6 +19,9 @@
 cRegisterFoyerStartPos RegisterFoyerStartPos;   // 0x0056cb90
 #include "foyer.h"
 
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float gFadeTime = 0.7f;   // 0x00530c78
+
 
 
 // The story-script name table (24-byte names) -- ORACLE NAME (globals index #4377, confirmed: PS2

@@ -7,7 +7,6 @@
 // NOTE: the PC DX8 HUD implementation diverges heavily from the PS2 one (see memory camera-hud-scout) — only
 // the destructor pair is reconstructed here so far.
 
-#include "PoolConstants.h"   // shared float constants (g_four5303a4 / g_pt15_52fa14)
 #include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "RenderObject.h"
@@ -798,6 +797,9 @@ void cHUDManager::SetHUDArrowEnabled(cLegoRacer *racer, int enabled)
 #include "StoryControl.h"   // cGoldenBrickAwards (embedded in cStoryManager @+0x1df4) + g_storyMgr
 #include "String24.h"       // the 24-byte scratch buffer the counter is formatted into
 
+// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
+static const float g_3pt82999992_53075c = 3.83f;   // 0x0053075c
+
 
 // cHUD::UpdateGoldenBrick()  (OG 0x004321f0, 0x6f bytes; PS2 UpdateGoldenBrick__4cHUDFv 0x33cd70)
 // -- refresh the golden-brick counter text as "collected/total". Does nothing outside a live session
@@ -1083,12 +1085,12 @@ void cHUD::UpdateRecordLapDisplay(float dt)
         // ARM ORDER IS LOAD-BEARING: the OG FALLS THROUGH into the new-record check and emits the
         // countdown block LAST. Writing the countdown as the `if` arm emits it first and misplaces the
         // whole block (75.0% skeleton with 16 instructions transposed).
-        if (m_recordTimer < g_zero52f2f0) {
+        if (m_recordTimer < 0.0f) {
             cCheckPointObjectInfo *lapObj = ownerRacer->m_checkPointInfo;
             unsigned int flags = lapObj->m_flags;
             if ((flags & 4) != 0 && (flags & 8) != 0) {
                 float lapTime = lapObj->m_timer->m_lastLap;
-                if (m_bestLap < g_zero52f2f0 ||
+                if (m_bestLap < 0.0f ||
                     lapTime < m_bestLap) {
                     m_bestLap = lapTime;
                     m_recordTimer = g_3pt82999992_53075c;
@@ -1110,7 +1112,7 @@ void cHUD::UpdateRecordLapDisplay(float dt)
         } else {
             float t = m_recordTimer - dt;
             m_recordTimer = t;
-            if (t < g_zero52f2f0) {
+            if (t < 0.0f) {
                 m_texts[14]->SetText(-1, 0, 0.0f);
                 SetRecordText();
             }
@@ -1134,7 +1136,7 @@ void cHUD::UpdateRecordLapDisplay(float dt)
 // DOWNWARD from this+0xe4.
 void cHUD::UpdateSpeedo()
 {
-    float speed = ownerRacer->m_mobile->m_vel.GetLength() * g_2pt2374146_530730;
+    float speed = ownerRacer->m_mobile->m_vel.GetLength() * MPS_TO_MPH;
 
     if (speed < m_shownSpeed)
         m_speedHold += cMobilePhysics::DeltaTime;

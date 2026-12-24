@@ -19,7 +19,6 @@
 
 #include "IntConstants.h"
 
-int DAT_005320b4 = 1036831949;   // 0x005320b4  0x3dcccccd  (= 0.1f as float bits)
 int g_frameStarted = 1;   // 0x005499c0  0x00000001
 int g_reverbValue = 1;   // 0x0054225c  0x00000001
 int g_soundAtexitOnce = 1;   // 0x00549f50  0x00000001

@@ -14,7 +14,6 @@
 #include "Overlay.h"   // cTextString + sPoint (via Point.h) + cBGRA spine defs (attested; owner defs are below)
 #include "Renderer.h"    // gpRenderer @0x00549dfc (oracle-attested singleton; Render uses its vtable)
 #include "SpecialChars.h"// cSpecialCharManager::SetSpecialCharOverlayInfo 0x004c4fc0 (declared, DONE)
-#include "PoolConstants.h"
 #include "Camera.h"       // gCurrentCamera @0x00679ef0 (RenderOverlay reads its camera type / m_affectsWorld)
 #include "TextureBlends.h"// cTextureBlends (RenderOverlay builds one on the stack)
 #include <math.h>
@@ -114,7 +113,7 @@ void cOverlay::SetSize(const sPoint &s)
     if (s.x >= 0.0f) {
         float d;
         if ((unsigned char)props.flags & 1) {
-            d = (s.x - (props.corner[1].x - props.corner[0].x)) * g_half52f408;
+            d = (s.x - (props.corner[1].x - props.corner[0].x)) * 0.5f;
             props.corner[0].x = props.corner[0].x - d;
             d = d + props.corner[1].x;
         } else {
@@ -125,7 +124,7 @@ void cOverlay::SetSize(const sPoint &s)
     if (s.y >= 0.0f) {
         float d;
         if ((unsigned char)props.flags & 1) {
-            d = (s.y - (props.corner[1].y - props.corner[0].y)) * g_half52f408;
+            d = (s.y - (props.corner[1].y - props.corner[0].y)) * 0.5f;
             props.corner[0].y = props.corner[0].y - d;
             d = d + props.corner[1].y;
         } else {
@@ -335,7 +334,7 @@ void cTextString::SetText(unsigned short *s, int flags, float f)
         out++;
     }
     if ((props.styleFlags & 0x20) && f != 0.0f)
-        props.charPeriod = g_pi535c94 * 2.0f / f;
+        props.charPeriod = PI * 2.0f / f;
     cSpecialCharManager *mgr = gOverlayManager.specialMgr;
     do {
         int len = 1;
@@ -565,7 +564,7 @@ void cTextString::SetScale(float scale)
 float cTextString::GetScale() const
 {
     if ((unsigned char)props.styleFlags & 8) return props.scale;
-    return g_one52f2d0;
+    return 1.0f;
 }
 
 // [inferred] names. The three sizes of a font on the screen. The same products stand in GetStringHeight, Render, CalcStringWidth, the
@@ -892,7 +891,7 @@ void cTextString::Render(cTextureBlends &blends)
     overlay.clip[0] = props.clip[0];
     overlay.clip[1] = props.clip[1];
     if (IsStyleSet(*this, 0x40)) // pulse the alpha
-        colour.a = (unsigned char)FloatToInt(sinf(g_pi535c94 * animTime * 3.0f) * 95.0f + 160.0f);
+        colour.a = (unsigned char)FloatToInt(sinf(PI * animTime * 3.0f) * 95.0f + 160.0f);
     overlay.i44 = 7;
 
     unsigned short ch;
