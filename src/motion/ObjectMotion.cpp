@@ -53,18 +53,18 @@ void cObjectList::MoveAllObjects(float dt)
     int i;
     for (i = 0; i < (int)NumPhysicalObjects; i++) {
         cObject *object = MainpPhysicalList[i];
-        if (object->m_control.IsSleeping())
+        if (object->m_State.IsSleeping())
             continue;
         cMobilePhysics *physics = (cMobilePhysics *)object->m_physics;
         if (physics != 0 && physics->IsMobile(0)) {
             if (physics->m_a1) {
-                physics->m_owner->m_control.SetFlag1(1);
+                physics->m_owner->m_State.SetFlag1(1);
                 physics->m_a1 = 0;
             }
-            if (object->m_control.IsSleeping())
+            if (object->m_State.IsSleeping())
                 continue;
             if (physics->m_a0) {
-                physics->m_owner->m_control.SetFlag1(0);
+                physics->m_owner->m_State.SetFlag1(0);
                 physics->m_a0 = 0;
             }
         }
@@ -75,7 +75,7 @@ void cObjectList::MoveAllObjects(float dt)
         cObject *object = MainpPhysicalList[i];
         if (object->GetSpecialType() == 1)
             break;
-        if (!object->m_control.IsSleeping())
+        if (!object->m_State.IsSleeping())
             object->UpdatePhysics();
     }
     int last = i;
@@ -84,13 +84,13 @@ void cObjectList::MoveAllObjects(float dt)
             cObject *object = MainpPhysicalList[i];
             if (object->GetSpecialType() != 1)
                 break;
-            if (!object->m_control.IsSleeping())
+            if (!object->m_State.IsSleeping())
                 object->UpdatePhysics();
         }
     }
     for (; i >= 0; i--) {
         cObject *object = MainpPhysicalList[i];
-        if (!object->m_control.IsSleeping())
+        if (!object->m_State.IsSleeping())
             object->UpdatePhysics();
     }
 
@@ -139,7 +139,7 @@ void cObject::UpdateCollObjectPosition()
     int state;
     if (phys->flags & 1)
         state = -2;
-    else if (phys->IsMobile(0) && phys->m_owner->m_control.IsSleeping())
+    else if (phys->IsMobile(0) && phys->m_owner->m_State.IsSleeping())
         state = -1;
     else
         state = phys->GetPhysicsGroup();
@@ -256,8 +256,8 @@ int cObjectList::RespondToCollisions(cCollisionInfo *&contacts)
                     mobileA->m_linMomentum += infoA.v14;
                     mobileA->m_angMomentum += infoA.v20;
                     mobileA->UpdateVelAndw();
-                    a->m_owner->m_control.SetFlag1(0);
-                    b->m_owner->m_control.SetFlag1(0);
+                    a->m_owner->m_State.SetFlag1(0);
+                    b->m_owner->m_State.SetFlag1(0);
                 }
             }
         }

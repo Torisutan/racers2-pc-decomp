@@ -218,6 +218,8 @@ struct cTerrain2 : cObject, cAtomPhysics {
     int   GetCornerPoints(int gx, int gz, struct Vector *out);   // 0x004c3f40 (PS2 0x310110)
     // Non-zero when the ground blocks the line from `from` to `to`; `t` is the fraction to test up to.
     int   RayOccluded(const Vector &from, const Vector &to, float &t, Vector &hit, Vector &normal); // 0x004d6160 (PS2 0x30ffd0)
+    // LR2.MAP: unused in Terrain Oclusion.cpp, so it has no body here. Return type [inferred] from RayOccluded.
+    int   RayOccludedWorld(const Vector &from, const Vector &to, float &t, Vector &hit, Vector &normal);
     int   DataFileExists();                       // FUN_004cc7b0  (PS2 0x30C280)
     void  ReadTerrainData();                      // 0x004cc300 (PS2 0x0030bc30)
     void  WriteTerrainData();                     // 0x004cbf30 (PS2 WriteTerrainData__9cTerrain2Fv 0x30b6d0)

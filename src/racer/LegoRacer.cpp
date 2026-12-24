@@ -574,7 +574,7 @@ cLegoRacer *cLegoRacer::CreateARacer(int idx)
 // put it on its start position.
 void cLegoRacer::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         m_aiSupervisor = 0;
         if (gTheGameManager.m_gameMode == 4) {
             m_aiSupervisor = (cAISupervisor *)gTheGameManager.m_raceMgr->m_aiSupervisor;
@@ -613,7 +613,7 @@ void cLegoRacer::InitialiseObject()
     ResetForcedMaterial();
     if (m_aiSupervisor != 0) {
         m_obj8c->InitialiseObject();
-        m_obj8c->m_control.SetFlag22(1);
+        m_obj8c->m_State.SetFlag22(1);
         m_aiSupervisor->SetAIObjectSleeping(m_mobile, 1);
     }
     if (m_camera != 0)

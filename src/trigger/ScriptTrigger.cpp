@@ -27,7 +27,7 @@ struct cTriggerStoryMgr { int PlayStoryContinuationScript(int script); };   // 0
 // one pushed argument and an `add esp,4`.
 struct sFileName;
 
-#define TF m_objControl   // the cObject flags word this function rewrites
+#define TF m_State.m_flags   // the cObject flags word this function rewrites
 
 // cScriptTrigger::cScriptTrigger(sInitScriptTrigger*)  (OG 0x0047e8d0, 0xf9 bytes; PS2 0x002d5e60) -- copy the
 // trigger sphere and the two event-list names from the spawn data, then the same control-word updates
@@ -43,11 +43,11 @@ cScriptTrigger::cScriptTrigger(sInitScriptTrigger *init)
       m_enabled(init->enabled),
       m_showMarker(0)
 {
-    m_control.SetSleepingRender(0);
-    m_control.SetFlag1(1);
+    m_State.SetSleepingRender(0);
+    m_State.SetFlag1(1);
     if (m_radiusSq < 0.1f)
         m_enabled = 0;
-    m_control.SetSleepingUpdate(m_enabled == 0);
+    m_State.SetSleepingUpdate(m_enabled == 0);
 }
 
 // cScriptTrigger::InitialiseObject()  (OG 0x0047e9d0, 0xa1 bytes; PS2 0x2d6070, vtable slot 4) -- unless the
@@ -225,7 +225,7 @@ void cScriptTrigger::Render()
         return;
 
     // The OG MATERIALISES the +8 flag address (`add eax,8; mov eax,[eax]`) rather than folding it.
-    unsigned int *pf = &cTriggerManager::Instance()->m_objControl;
+    unsigned int *pf = &cTriggerManager::Instance()->m_State.m_flags;
     unsigned int f = *pf;
     if (((f & 8) | ((f >> 1) & 8)) != 0)
         return;

@@ -34,9 +34,9 @@ void cWeaponIcespikes::ActivateWeapon(cLegoRacer *racer)
 void cWeaponIcespikes::DeactivateWeapon()
 {
     cLegoWeapon::DeactivateWeapon();
-    m_control.SetSleepingUpdate(1);
-    m_control.SetSleepingRender(1);
-    m_control.SetFlag1(1);
+    m_State.SetSleepingUpdate(1);
+    m_State.SetSleepingRender(1);
+    m_State.SetFlag1(1);
 }
 
 #include "Random.h"   // cRandomWrapper::GetRandomWrapper 0x004b99b0
@@ -359,7 +359,7 @@ void cWeaponIcespikes::UseWeapon()
         return;
     }
     f188 = 1;
-    unsigned int *ctl = &m_objControl;
+    unsigned int *ctl = &m_State.m_flags;
     if (*ctl & 4)
         *ctl &= ~4;
     if (*ctl & 8) {
@@ -412,7 +412,7 @@ int cWeaponIcespikes::DropASpike()
 // sleeps until the weapon is used.
 void cWeaponIcespikes::InitialiseObject()
 {
-    if (!(m_objControl & 0x800000)) {
+    if (!(m_State.m_flags & 0x800000)) {
         m_texture = gpRenderer->LoadTexture("game data\\arctic\\textures\\icecrystal.tga", 0, -1, 1, 1);
         unsigned char c = (unsigned char)FloatToInt(255.0f);
         cBGRA white;
@@ -459,7 +459,7 @@ void cWeaponIcespikes::InitialiseObject()
         }
     }
     cLegoWeapon::InitialiseObject();
-    m_control.SetSleepingRender(1);
-    m_control.SetSleepingUpdate(1);
-    m_control.SetFlag1(1);
+    m_State.SetSleepingRender(1);
+    m_State.SetSleepingUpdate(1);
+    m_State.SetFlag1(1);
 }

@@ -201,7 +201,7 @@ void cLegoMiniFig::InitialiseObject()
     cBodypartManager *bpm = gTheGameManager.m_bodypartMgr;
     int created = 0;
 
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         created = 1;
         if (racer) {
             int i = racer->m_playerSlot;
@@ -231,12 +231,12 @@ void cLegoMiniFig::InitialiseObject()
         }
         skelInit->name = skelName;
         skeleton = new cLegoSkeleton(*skelInit);
-        skeleton->m_objControl |= 0x400000;
+        skeleton->m_State.m_flags |= 0x400000;
 
         sFileName headModel = *bpm->GetHeadModelName(curHead, figType);
         MyInitHeadGM.modelFile = headModel;
         head = new cGeneralMobileFadable(8, &MyInitHeadGM);
-        head->m_objControl |= 0x400000;
+        head->m_State.m_flags |= 0x400000;
         skeleton->SetHeadMaxViewAngle(70.0f);
 
         defTex[0] = -1;
@@ -265,7 +265,7 @@ void cLegoMiniFig::InitialiseObject()
     }
 
     cObject::InitialiseObject();
-    m_control.SetFlags13_20(6);
+    m_State.SetFlags13_20(6);
     _unk94 = 0;
     origHeadModel = 0;
     skeleton->InitialiseObject();
@@ -280,13 +280,13 @@ void cLegoMiniFig::InitialiseObject()
     shieldTimer = 0.0f;
     ResetForcedTexture();
     ResetForcedMaterial();
-    skeleton->cObject::m_control.SetFlags13_20(6);
+    skeleton->cObject::m_State.SetFlags13_20(6);
     skeleton->m_minifig = this;
     skeleton->SetPosition(startPos);
     skeleton->SetOrientation(startOrient);
     skeleton->InitialiseWalkingValues(racer, 0);
     head->InitialiseObject();
-    head->cObject::m_control.SetFlags13_20(1);
+    head->cObject::m_State.SetFlags13_20(1);
 
     if (figType == 0) {
         torsoTex = defTex[0];
@@ -513,10 +513,10 @@ void cLegoMiniFig::ChangeMiniFigMode(int mode)
 {
     if (mode == 5) {
         skeleton->SetSkeletonDisplayOff(1);
-        head->m_control.SetSleepingRender(1);
+        head->m_State.SetSleepingRender(1);
     } else {
         skeleton->SetSkeletonDisplayOff(0);
-        head->m_control.SetSleepingRender(0);
+        head->m_State.SetSleepingRender(0);
     }
     skeleton->SetImmobile(0);
     switch (mode) {
@@ -1104,7 +1104,7 @@ void cLegoMiniFig::ModeInitStanding()
     int *nf = &node->flags;
     *nf = (*nf & ~1) | (on & 1);
 
-    unsigned int *sf = &skeleton->m_objControl;
+    unsigned int *sf = &skeleton->m_State.m_flags;
     if ((*sf & 2) != 2)
         *sf = *sf | 2;
 

@@ -48,6 +48,8 @@ struct cOcclusionLink {
     signed char    m_level;      // +0  -2 = not linked (GetOcclusionLink's default), else a grid level
     unsigned char  m_shift;      // +1  (cell & 3) * 2
     short          m_index;      // +2  cell >> 2
+
+    cOcclusionLink() : m_level(-1), m_shift(0), m_index(0) {}   // PS2 cObject::cObject 0x00215d50 stores the same three
 };
 // The visibility of one grid level: two bits per cell. The +0xac table holds one per level for every viewing cell;
 // GetTerrainGridVisibility 0x004d42e0 steps through the same 8-byte records at +0xb0. Names [inferred].

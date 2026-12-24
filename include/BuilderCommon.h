@@ -23,7 +23,7 @@ struct cFont;
 // invented aliases for SetText/CatText/SetText(int); the .cpp call sites use the attested names now.
 // (m_position sPoint @ +0x210 ; m_stringWidth float @ +0x250, read by raw offset in BuilderCommon.cpp.)
 #include "Overlay.h"
-#include "Object.h"   // cObject (m_poolA icon objects; m_objControl flag word)
+#include "Object.h"   // cObject (m_poolA icon objects; m_State.m_flags flag word)
 
 // The text-id -> wide-string table is cLocalisationStringsManager (GetString 0x004b78c0), reached as
 // gOverlayManager.locMgr (+0x24948 = 0x00679b70; LR2.MAP gOverlayManager 0x24950 B).

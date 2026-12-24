@@ -36,6 +36,11 @@ struct sFlameTrail {
     cAtomPhysics    *m_phys;            // +0x214 owning emitter
     sFlameTrail     *m_prev;            // +0x218
     sFlameTrail     *m_next;            // +0x21c the trail that continues this one (StartANewTrail: prev->m_next = new) [inferred]
+
+    // LR2.MAP, unused, Flame Trail.cpp, in this order after the constants of cEffectFlameTrails.
+    static const float TextureScalar;       // 0x00532f34  u per unit of length
+    static const float IntensityScalar1;    // 0x00532f38  run-in per unit of length
+    static const float IntensityScalar2;    // 0x00532f3c  run-out per unit of length
 };
 LR2_CHECK(sizeof(sFlameTrail) == 0x220);
 
@@ -57,6 +62,21 @@ LR2_CHECK(sizeof(sFlameTrail) == 0x220);
 // State belongs to the derived effect. PS2 0x359f20 constructs 32 trail
 // arrays, each containing 16 points, before clearing the primitive.
 struct cEffectFlameTrails : cEffectRenderer {
+    // LR2.MAP, unused, Flame Trail.cpp, in this order; the eleven values that need no code at start-up fill 0x00532f14 to
+    // 0x00532f3c without a gap (with the three of sFlameTrail).
+    static const float m_MaxSectionTime;       // 0x00532f14
+    static const float m_InitialFade;          // 0x00572688
+    static const float m_TerminalFade;         // 0x0057268c
+    static const float m_MaxSectionLength;     // 0x00532f18
+    static const float m_InvMaxSectionLength;  // 0x00572698
+    static const float m_MaxSectionLengthSQ;   // 0x00572694
+    static const float m_MaxLinkedLengthSQ;    // 0x00532f1c
+    static const float m_FrameRate;            // 0x00532f20
+    static const float m_MaxSectionHeight;     // 0x00532f24
+    static const float m_Grow;                 // 0x00532f28
+    static const float m_Hold;                 // 0x00532f2c
+    static const float m_SegWidth;             // 0x00532f30
+
     int               field4;           // +0x04
     sFlameTrail       trails[32];       // +0x08..0x4407  (32 * 0x220)
     int               textures[8];      // +0x4408..0x4427 (8 texture handles, freed high->low by Shutdown)

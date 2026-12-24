@@ -20,16 +20,16 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **88.9 %** of game code bytes `###########################...`  
+Byte-identical: **89.0 %** of game code bytes `###########################...`  
 Byte-identical: **98.0 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,330 (98.0 %) | 895,444 (88.9 %) |
+| Byte-identical with the original | 6,331 (98.0 %) | 895,614 (89.0 %) |
 | Reimplemented, accepted near-match | 35 | 38,785 |
-| Written, not yet byte-identical | 42 | 53,631 |
+| Written, not yet byte-identical | 41 | 53,461 |
 | Not yet written | 55 | 18,842 |
 | **Game code total** | **6,462** | **1,006,702** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 
 - Last full byte-accuracy gate: PASS (2026-12-24)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,432
 
 <details><summary>Per source file</summary>
 
@@ -215,7 +215,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/npctext/NPCTextCtor.cpp` | 3/3 | 100.0 % |
 | `src/nvr/NVRsystem.cpp` | 8/8 | 100.0 % |
 | `src/object/AppMainLoop.cpp` | 2/2 | 100.0 % |
-| `src/object/ObjectControl.cpp` | 28/29 | 93.4 % |
+| `src/object/ObjectControl.cpp` | 29/29 | 100.0 % |
 | `src/object/ObjectDebugRendering.cpp` | 8/8 | 100.0 % |
 | `src/object/ObjectRendering.cpp` | 11/11 | 100.0 % |
 | `src/object/TimeController.cpp` | 2/2 | 100.0 % |

@@ -23,7 +23,6 @@ extern float gFadeTime;   // 0x00530c78
 extern float gModelBBoxInit;   // 0x0053545c
 extern float g_pt02666667_535470;   // 0x00535470 (= 0x3cda740e, ~0.026666667f)
 extern const float g_10000_535458;   // 0x00535458 (= 10000.0f; PS2 role cModel::MAX_RADIUS)
-extern float g_neg1100_52f4a4;   // 0x0052f4a4 (= -1100.0f)
 extern float g_pt5_5343d8;   // 0x005343d8 (= 0.5f)
 extern float g_pt5_53456c;   // 0x0053456c (= 0.5f)
 extern const float g_pt01_534564;   // 0x00534564 (= 0.01f)
@@ -37,11 +36,7 @@ extern const float g_pt5_534754;   // 0x00534754 (= 0.5f)
 // 0x005326a8 is cScrollingMenu::ENLARGED_ICON_SIZE (BuilderCommon.h).
 extern float g_pt03_5326ac;   // 0x005326ac (= 0.03f)
 // 0x005326bc is cScrollingMenu::ICON_Y_POSITION (BuilderCommon.h).
-extern float g_4pt166_5326e0;   // 0x005326e0 (= 4.1666665f)
-extern float g_pt24_5326e4;   // 0x005326e4 (= 0.24f)
 extern float g_pt002_5326e8;   // 0x005326e8 (= 0.002f)
-extern float g_f55_5326ec;   // 0x005326ec (= 55.0f)
-extern float g_f69_5326f0;   // 0x005326f0 (= 69.0f)
 extern float g_1over128_53166c;   // 0x0053166c (= 1/128)
 extern float g_three52f440;   // 0x0052f440 (= 3.0f)
 extern float g_pt01_52f3bc;   // 0x0052f3bc (= 0.01f)
@@ -68,15 +63,12 @@ extern float g_1pt10000002_52fa4c;   // 0x0052fa4c (= 1.1f)
 extern const float g_pt49000001_52f404;   // 0x0052f404 (= 0.49f)
 extern const float g_pt00390625_5309ec;   // 0x005309ec (= 1/256)
 extern float g_127_531934;   // 0x00531934 (= 127.0f)
-extern float g_pt4_532f30;   // 0x00532f30 (= 0.4f)
-extern float g_3pt14159274_532f54;   // 0x00532f54 (= 3.14159274f)
 extern float g_256_532f60;   // 0x00532f60 (= 256.0f)
 extern float g_pt5_5332d8;   // 0x005332d8 (= 0.5f)
 extern float g_pt25_5332dc;   // 0x005332dc (= 0.25f)
 extern float g_1pt25_5332e0;   // 0x005332e0 (= 1.25f)
 extern float g_3_5332e4;   // 0x005332e4 (= 3.0f)
 extern float g_negpt03333334_533338;   // 0x00533338 (= -1/30)
-extern float gRepeatRoundBias;   // 0x005326f8
 extern float gRepeatWidthThreshold;   // 0x0052fb5c
 extern float gScrollSpeed;   // 0x005326d4
 extern const float gTextBoxDefaultCharTime;   // 0x00530a04
@@ -110,12 +102,6 @@ extern float g_pt15_52fa14;   // 0x0052fa14  (= 0.15f)
 // Flame Trail.cpp shape constants. The two 3.0f live at DIFFERENT pool addresses and are used for
 // different things -- one is the default trail WIDTH, the other the maximum segment LENGTH -- so
 // they must stay separate objects even though the value is the same.
-extern float g_three532f14;   // 0x00532f14  (= 3.0f)  default trail width
-extern float g_three532f18;   // 0x00532f18  (= 3.0f)  maximum segment length
-extern float g_pt25_532f34;   // 0x00532f34  (= 0.25f) per-point U advance
-extern float g_pt05_532f38;   // 0x00532f38  (= 0.05f) per-point V advance
-extern float g_pt75_532f24;   // 0x00532f24  (= 0.75f) RenderDirectly trail-height scale per m_mode
-extern float g_fifth532f3c;   // 0x00532f3c  (= 0.2f)  RenderDirectly run-out per unit segment length
 extern float g_tenth52f3c8;    // 0x0052f3c8  (= 0.1f)
 // 65536.0 -- the scale that turns a per-step fraction into a 16.16 fixed-point increment.
 extern float g_65536_5325a4;   // 0x005325a4  (= 65536.0f)
@@ -187,10 +173,8 @@ extern float g_pt02_52f418;   // 0x0052f418 (= 0.02f)
 extern float g_10_533bd0;   // 0x00533bd0 (= 10.0f); not in PoolConstants.h, and the OG pushes its VALUE
 
 // Added 16.12.2026 (lead pass over header-blocked rows; values read from the exe):
-extern float g_pt16_531c38;      // 0x00531c38 (= 0.16f)          cLegoMiniFig::ModeCarBuilder 0x004504a0
 extern float g_1over180_530c58;  // 0x00530c58 (= 1/180)          cWalkerSkeleton::SteerWalkerSkeletonByAngle 0x00452a80
 extern float g_8_530478;         // 0x00530478 (= 8.0f)           cTerrain2::SetupDynamicMipDists 0x004cb530
-extern float g_68_5367fc;        // 0x005367fc (= 68.0f)          cTerrain2::SetupDynamicMipDists 0x004cb530
 extern float g_2_5342b8;         // 0x005342b8 (= 2.0f; PS2 literal) cNetworkControl::CheckDataIsPresent 0x004949a0
 extern float g_1em5_52f2f8;      // 0x0052f2f8 (= 1e-5f)          cTerrain2::RayOccluded 0x004d6160
 

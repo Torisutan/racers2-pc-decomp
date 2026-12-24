@@ -894,7 +894,7 @@ void cGameManager::LoadFoyer()
     sInitHUDManager init(sInitCObject(2, String24("HUD Manager")), 2);
     m_hudMgr = new cHUDManager(&init);
     m_hudMgr->InitialiseObject();
-    m_hudMgr->m_control.SetFlag22(1);
+    m_hudMgr->m_State.SetFlag22(1);
 
     m_loadingScreensMgr->SetLoadingProgress(0.9f);
     m_loadingScreensMgr->Update(0);
@@ -971,7 +971,7 @@ void cGameManager::LoadTrack()
     if (m_gameMode == 4) {
         sInitRaceManager init(sInitCObject(2, String24(s_raceManagerName), String24(DAT_553888)));
         m_raceMgr = new cRaceManager(&init);
-        m_raceMgr->m_control.SetFlag22(1);
+        m_raceMgr->m_State.SetFlag22(1);
         m_raceMgr->InitialiseObject();
     }
 
@@ -1001,7 +1001,7 @@ void cGameManager::LoadTrack()
         init.mapMode = 1;
     m_hudMgr = new cHUDManager(&init);
     m_hudMgr->InitialiseObject();
-    m_hudMgr->m_control.SetFlag22(1);
+    m_hudMgr->m_State.SetFlag22(1);
 
     m_loadingScreensMgr->SetLoadingProgress(0.9f);
     m_loadingScreensMgr->Update(0);
@@ -1360,14 +1360,14 @@ void cGameManager::CreateInGameManagers(float from, float to)
 
     sInitEffectsManager effectsInit(sInitCObject(2, String24("Effects Manager"), String24("")));
     m_effectsMgr = new cEffectsManager(&effectsInit);
-    m_effectsMgr->m_control.SetFlag22(1);
+    m_effectsMgr->m_State.SetFlag22(1);
     m_effectsMgr->InitialiseObject();
     m_loadingScreensMgr->SetLoadingProgress(range * 0.1f + from);
     m_loadingScreensMgr->Update(0);
 
     sInitWeaponsManager weaponsInit(sInitCObject(2, String24("Weapons Manager"), String24("")));
     m_weaponsMgr = new cWeaponsManager(&weaponsInit);
-    m_weaponsMgr->m_control.SetFlag22(1);
+    m_weaponsMgr->m_State.SetFlag22(1);
     m_weaponsMgr->InitialiseObject();
     float blocksFrom = range * 0.2f + from;
     m_loadingScreensMgr->SetLoadingProgress(blocksFrom);
@@ -1566,7 +1566,7 @@ int cGameManager::UpdateObject(float dt)
 // as long as the game does. Stops at once when the game runs straight off the CD.
 void cGameManager::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         m_notRunningOffCD = !cSecondaryManager::CheckGameIsNotRunningStraightOffCDCosThatWouldBeVeryNaughtyAccordingToLego();
         if (m_notRunningOffCD == 0)
             return;
@@ -1593,7 +1593,7 @@ void cGameManager::InitialiseObject()
 
         sInitCObject pauseDetectorInit(cObjectControl(1, 1), String24("Pause Detector"), String24(""));
         m_pauseDetector = new cLegoPauseDetector(&pauseDetectorInit);
-        m_pauseDetector->m_control.SetFlag22(1);
+        m_pauseDetector->m_State.SetFlag22(1);
         m_pauseDetector->InitialiseObject();
 
         m_pauseController = new cLegoPauseController;
@@ -1612,7 +1612,7 @@ void cGameManager::InitialiseObject()
         sInitBodypartManager bodypartInit(sInitCObject(cObjectControl(1), String24("Bodypart Manager")), headFile, torsoFile, legFile,
                                           faceFile, alienHeadFile, alienTorsoFile, ramaHeadFile, ramaTorsoFile);
         m_bodypartMgr = new cBodypartManager(&bodypartInit);
-        m_bodypartMgr->m_control.SetFlag22(1);
+        m_bodypartMgr->m_State.SetFlag22(1);
         m_bodypartMgr->InitialiseObject();
 
         m_overlayTextureMgr = new cOverlayTextureManager;
@@ -1621,47 +1621,47 @@ void cGameManager::InitialiseObject()
 
         sInitSecondaryManager secondaryMgrInit(sInitCObject(cObjectControl(1), String24("Secondary Manager"), String24("")));
         m_secondaryMgr = new cSecondaryManager(&secondaryMgrInit);
-        m_secondaryMgr->m_control.SetFlag22(1);
+        m_secondaryMgr->m_State.SetFlag22(1);
         m_secondaryMgr->InitialiseObject();
 
         sInitCObject killSphereSupervisorInit(cObjectControl(1), String24("KillSphereSupervisor"), String24(""));
         m_killSphereSupervisor = new cKillSphereSupervisor(killSphereSupervisorInit);
-        m_killSphereSupervisor->m_control.SetFlag22(1);
+        m_killSphereSupervisor->m_State.SetFlag22(1);
         m_killSphereSupervisor->InitialiseObject();
 
         sInitCObject reverbAreaMgrInit(cObjectControl(1, 1), String24("ReverbManager"), String24(""));
         m_reverbAreaMgr = new cReverbAreaManager(&reverbAreaMgrInit);
-        m_reverbAreaMgr->m_control.SetFlag22(1);
+        m_reverbAreaMgr->m_State.SetFlag22(1);
         m_reverbAreaMgr->InitialiseObject();
 
         sInitBattleManager battleMgrInit(sInitCObject(cObjectControl(1), String24("Battle Manager"), String24("")));
         m_battleMgr = new cBattleManager(&battleMgrInit);
-        m_battleMgr->m_control.SetFlag22(1);
+        m_battleMgr->m_State.SetFlag22(1);
         m_battleMgr->InitialiseObject();
 
         sInitFoyerManager foyerMgrInit(sInitCObject(cObjectControl(1), String24("Foyer Manager"), String24("")));
         m_foyerMgr = new cFoyerManager(&foyerMgrInit);
-        m_foyerMgr->m_control.SetFlag22(1);
+        m_foyerMgr->m_State.SetFlag22(1);
         m_foyerMgr->InitialiseObject();
 
         sInitTextBoxManager textBoxMgrInit(sInitCObject(cObjectControl(1), String24("Text Box Manager"), String24("")));
         m_textBoxMgr = new cTextBoxManager(&textBoxMgrInit);
-        m_textBoxMgr->m_control.SetFlag22(1);
+        m_textBoxMgr->m_State.SetFlag22(1);
         m_textBoxMgr->InitialiseObject();
 
         sInitNPCTextManager npcTextMgrInit(sInitCObject(cObjectControl(1), String24("NPC Text Manager"), String24("")));
         m_npcTextMgr = new cNPCTextManager(&npcTextMgrInit);
-        m_npcTextMgr->m_control.SetFlag22(1);
+        m_npcTextMgr->m_State.SetFlag22(1);
         m_npcTextMgr->InitialiseObject();
 
         sInitSecondaryEffectsManager secondaryFxMgrInit(sInitCObject(cObjectControl(1), String24("SecondaryFX Manager"), String24("")));
         m_secondaryFxMgr = new cSecondaryEffectsManager(&secondaryFxMgrInit);
-        m_secondaryFxMgr->m_control.SetFlag22(1);
+        m_secondaryFxMgr->m_State.SetFlag22(1);
         m_secondaryFxMgr->InitialiseObject();
 
         sInitMenuManager menuMgrInit(sInitCObject(cObjectControl(1, 1), String24("Menu Manager"), String24("")));
         m_menuMgr = new cMenuManager(&menuMgrInit);
-        m_menuMgr->m_control.SetFlag22(1);
+        m_menuMgr->m_State.SetFlag22(1);
         m_menuMgr->InitialiseObject();
 
         m_specialCharMgr = new cLegoSpecialCharManager;
@@ -1669,11 +1669,11 @@ void cGameManager::InitialiseObject()
 
         sInitNetworkControl networkControlInit(sInitCObject(cObjectControl(1), String24("Network App Layer"), String24("")));
         m_networkControl = new cNetworkControl(&networkControlInit);
-        m_networkControl->m_control.SetFlag22(1);
+        m_networkControl->m_State.SetFlag22(1);
         m_networkControl->InitialiseObject();
 
         m_demoMgr = new cDemoManager;
-        m_demoMgr->m_control.SetFlag22(1);
+        m_demoMgr->m_State.SetFlag22(1);
         m_demoMgr->InitialiseObject();
 
         for (i = 0; i < 8; i++)
@@ -1684,7 +1684,7 @@ void cGameManager::InitialiseObject()
 
         sInitScreenPrint screenPrintInit(sInitCObject(cObjectControl(1), String24("ScreenPrinter"), String24("")));
         m_screenPrint = new cScreenPrint(screenPrintInit);
-        m_screenPrint->m_control.SetFlag22(1);
+        m_screenPrint->m_State.SetFlag22(1);
         m_screenPrint->InitialiseObject();
 
         if (CmdLine_HasArg("/overdraw"))

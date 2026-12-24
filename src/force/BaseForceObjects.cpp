@@ -4,7 +4,7 @@
 #include "Maths.h"   // Vector + Matrix; operator*=(const Matrix&) @0x004a4e00 is the transform below
 #include "MobilePhysics.h"
 #include "CollisionSystem.h"
-#include "Object.h"   // cObject::m_objControl -- the contacted body owner's control word
+#include "Object.h"   // cObject::m_State.m_flags -- the contacted body owner's control word
 #include "MathsConstants.h"
 
 const float cPassiveForceObject::m_MaxContactDepth = 0.03f;         // 0x005368d8 (PS2 0x003878e8)
@@ -78,7 +78,7 @@ int cPassiveForceObject::ForceObjectIsSleeping()
 {
     for (int i = 0; i < 2; i++) {
         cAtomPhysics *body = pts[i].m_body;
-        if (body->IsMobile(0) && !body->m_owner->m_control.IsSleeping())
+        if (body->IsMobile(0) && !body->m_owner->m_State.IsSleeping())
             return 0;
     }
     return 1;
@@ -105,7 +105,7 @@ void cPassiveForceObject::ApplyForce(int flip)
     for (i = 0; i < 2; i++) {
         if (pts[i].f28 == 0) {
             cMobilePhysics *body = (cMobilePhysics *)pts[i].m_body;
-            if (!body->m_owner->m_control.IsSleeping()) {
+            if (!body->m_owner->m_State.IsSleeping()) {
                 applied = 1;
                 Vector force = m_force;
                 if (i == 1)
@@ -123,7 +123,7 @@ void cPassiveForceObject::ApplyForce(int flip)
 
     if (applied) {
         for (i = 0; i < 2; i++) {
-            if (pts[i].f28 == 0 && pts[i].m_body->m_owner->m_control.IsSleeping())
+            if (pts[i].f28 == 0 && pts[i].m_body->m_owner->m_State.IsSleeping())
                 ((cMobilePhysics *)pts[i].m_body)->m_a0 = 1;
         }
     }

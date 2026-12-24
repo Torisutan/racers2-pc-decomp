@@ -30,7 +30,7 @@ float cScriptActor::m_Speed = 0.0f;   // 0x00572b58
 
 // The spline skeleton is the real cSplineSkeleton (SplineSkeleton.h): new(0xc0) + its ctor, then the virtual
 // InitialiseObject (slot 4). +0x08 takes an UNGUARDED `or 0x400000` and a GUARDED bit-2 set (the
-// m_control.sleepUpdate bitfield store); +0x9c (m_flags) an `and ~2`. (Three views retired 2026-12-11.)
+// m_State.sleepUpdate bitfield store); +0x9c (m_flags) an `and ~2`. (Three views retired 2026-12-11.)
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 
@@ -52,9 +52,9 @@ void cScriptActor::Initialise()
     m_splineSkeleton = skel;
     skel->InitialiseObject();
 
-    skel->m_control.SetFlag22(1);
+    skel->m_State.SetFlag22(1);
     skel->m_flags &= ~2;
-    skel->m_control.SetSleepingUpdate(1);
+    skel->m_State.SetSleepingUpdate(1);
 
     if (m_actorType != 0)
         m_skeleton = cActorFactory::Instance()->NewActor(m_actorType);
@@ -132,7 +132,7 @@ void cScriptActor::StartScript()
     m_skeleton->HeadOverride(0);
 
     m_linked = 0;
-    unsigned int *pflags = &m_splineSkeleton->m_objControl;
+    unsigned int *pflags = &m_splineSkeleton->m_State.m_flags;
     if ((*pflags & 4) != 0)
         *pflags = *pflags & 0xfffffffb;
 }
@@ -260,7 +260,7 @@ void cScriptActor::EndScript()
     am->SetManualSpeed(0, m_manualSpeed0);   // raw-dword setter (see SetNextAnim note)
     am->SetManualSpeed(1, m_manualSpeed1);
 
-    unsigned int *pflags = &m_splineSkeleton->m_objControl;
+    unsigned int *pflags = &m_splineSkeleton->m_State.m_flags;
     if ((*pflags & 4) != 4)
         *pflags |= 4;
 }

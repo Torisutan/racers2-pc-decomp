@@ -11,7 +11,7 @@
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 // placement new now comes from CollisionSystem.h (included here); a second definition is C2084.
 
-#include "GenMobile.h"        // cGeneralMobile: the m_spawn object (cObject slots, m_objControl, m_collObj, Set*)
+#include "GenMobile.h"        // cGeneralMobile: the m_spawn object (cObject slots, m_State.m_flags, m_collObj, Set*)
 #include "RaceData.h"         // gpRaceData->m_gameMode (the InitialiseObject tail test)
 #include "WeaponsManager.h"   // cWeaponsManager::RenderPickupBand + g_weaponsManager @0x005544a4
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
@@ -141,9 +141,9 @@ cWeaponPickup::~cWeaponPickup()
 
 void cWeaponPickup::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         m_spawn = new cGeneralMobile(8, &MyInitSpinBrickGM);   // 0x004bce10 (PS2 __ct__14cGeneralMobileF8eObjTypeP18sInitGeneralMobile)
-        m_spawn->m_objControl = m_spawn->m_objControl | 0x400000;
+        m_spawn->m_State.m_flags = m_spawn->m_State.m_flags | 0x400000;
 
         cSoundInterface *sys = cSoundInterface::GetSoundSystem(1);
 
@@ -171,7 +171,7 @@ void cWeaponPickup::InitialiseObject()
     cGeneralStatic::InitialiseObject();
     m_occlRadius = 1.0f;
     gTheGameManager.m_weaponsMgr->RegisterPickup(this);
-    m_objControl = (m_objControl & 0xffe05fff) | 0x4000;
+    m_State.m_flags = (m_State.m_flags & 0xffe05fff) | 0x4000;
 
     m_spawn->InitialiseObject();   // cObject slot 4 = InitialiseObject
     cCollisionSystem::DisableCollisions(
@@ -328,7 +328,7 @@ void cWeaponPickup::PlayPickupSound()
 void cWeaponPickup::SetStatus(int mode)
 {
     cCollisionObject *col = m_collObj;
-    unsigned int *f = &m_objControl;
+    unsigned int *f = &m_State.m_flags;
 
     switch (mode) {
     case 1:
@@ -342,7 +342,7 @@ void cWeaponPickup::SetStatus(int mode)
             if ((*f & 8) == 0)
                 *f = *f | 0x2000000;
         }
-        unsigned int *sf = &m_spawn->m_objControl;
+        unsigned int *sf = &m_spawn->m_State.m_flags;
         if ((*sf & 8) != 0) {
             *sf = *sf & 0xfffffff7;
             if ((*sf & 8) == 0)
@@ -361,7 +361,7 @@ void cWeaponPickup::SetStatus(int mode)
             if ((*f & 8) == 0)
                 *f = *f | 0x2000000;
         }
-        unsigned int *sf = &m_spawn->m_objControl;
+        unsigned int *sf = &m_spawn->m_State.m_flags;
         if ((*sf & 8) != 8) {
             *sf = (*sf & 0xfffffff7) | 8;
             if ((*sf & 8) == 0)
@@ -381,7 +381,7 @@ void cWeaponPickup::SetStatus(int mode)
             if ((*f & 8) == 0)
                 *f = *f | 0x2000000;
         }
-        unsigned int *sf = &m_spawn->m_objControl;
+        unsigned int *sf = &m_spawn->m_State.m_flags;
         if ((*sf & 8) != 8) {
             *sf = (*sf & 0xfffffff7) | 8;
             if ((*sf & 8) == 0)

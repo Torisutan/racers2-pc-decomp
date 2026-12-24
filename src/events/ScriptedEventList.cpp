@@ -50,12 +50,12 @@ void operator delete(void *p);  // 0x004a41b0
 
 #include "EventList.h"   // cEventList god-object spine (this TU owns the runtime methods)
 #include "ScriptedEvents.h" // cScriptedEvent -- the collected events
-#include "SplineLinker.h"  // cSplineLinker (cObject base: m_objControl flag word)
+#include "SplineLinker.h"  // cSplineLinker (cObject base: m_State.m_flags flag word)
 #include "LegoRacer.h"     // cLegoRacer m_playerSlot / m_camera / m_camOneShot / m_mobile
 #include "GenMobile.h"     // cGeneralMobile (cObject base) -- the racer's m_mobile
 #include "StoryControl.h"  // sRaceData / RaceData() -- per-player m_viewport
 #include <stddef.h>          // offsetof (layout asserts in LegoNormalRacer.h)
-#include "Skeleton.h"        // cSkeleton (cObject chain: m_objControl; m_animMaster @+0x1e4)
+#include "Skeleton.h"        // cSkeleton (cObject chain: m_State.m_flags; m_animMaster @+0x1e4)
 #include "Minifigs.h"        // cLegoMiniFig::skeleton
 #include "LegoNormalRacer.h" // cLegoNormalRacer::m_miniFig @+0x1f4
 #include "PoolConstants.h"
@@ -79,7 +79,7 @@ struct cEvEventObj { virtual void e0(); virtual void e1(); virtual void Teardown
 // game mode 6). The text-box events are initialised after all the others, then the actors.
 void cEventList::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         m_actors = new cScriptActor[12];
 
         static sInitSplineLinker linkerInit(sInitCObject(10), String24(""), String24(""));
@@ -87,7 +87,7 @@ void cEventList::InitialiseObject()
         for (i = 0; i < 2; i++) {
             m_linkers[i] = new cSplineLinker(&linkerInit);
             m_linkers[i]->InitialiseObject();
-            unsigned int *f = &m_linkers[i]->m_objControl;
+            unsigned int *f = &m_linkers[i]->m_State.m_flags;
             if ((*f & 4) != 4)
                 *f |= 4;
         }
@@ -203,7 +203,7 @@ void cEventList::Start()
     for (int j = 0; j < 2; j++)
         m_linkerSpeed[j] = 0;
     for (int k = 0; k < 2; k++) {
-        unsigned int *control = &m_linkers[k]->m_objControl;
+        unsigned int *control = &m_linkers[k]->m_State.m_flags;
         if (*control & 4)
             *control &= ~4;
     }
@@ -226,7 +226,7 @@ void cEventList::End()
     cSplineLinker **pp = m_linkers;
     int n = 2;
     do {
-        unsigned int *pf = &(*pp)->m_objControl;
+        unsigned int *pf = &(*pp)->m_State.m_flags;
         unsigned int f = *pf;
         if ((f & 4) != 4)
             *pf = f | 4;
@@ -384,7 +384,7 @@ cEventList *cEventList::Create(sFileName &name)
     }
 
     cEventList *e = new cEventList(name);
-    unsigned int *f = &e->m_objControl;
+    unsigned int *f = &e->m_State.m_flags;
     *f |= 0x400000;
     e->InitialiseObject();
     if ((*f & 4) != 4)
@@ -606,8 +606,8 @@ void cEventList::Activate(cLegoRacer *racer, int a)
 
     cSkeleton *skel = ((cLegoNormalRacer *)racer)->m_miniFig->skeleton;
     m_actors->SetSkeleton(skel);
-    if (skel->m_control.flag1 != 1)
-        skel->m_control.flag1 = 1;
+    if (skel->m_State.flag1 != 1)
+        skel->m_State.flag1 = 1;
 
     cCinematicDirector *dir = cCinematicDirector::Instance();
     m_viewportState = dir->GetViewportState(RaceData()->m_players[m_racer->m_playerSlot].m_viewport);
@@ -628,14 +628,14 @@ void cEventList::Activate(cLegoRacer *racer, int a)
         Start();
     }
 
-    cTriggerManager::Instance()->m_control.SetSleepingRender(1);
+    cTriggerManager::Instance()->m_State.SetSleepingRender(1);
 
     gTheGameManager.m_menuMgr->FinishMenu(1);
     gTheGameManager.m_npcTextMgr->RemoveNPCText();
     m_bAnyScriptActive = 1;
 
-    if (m_control.sleepUpdate)
-        m_control.sleepUpdate = 0;
+    if (m_State.sleepUpdate)
+        m_State.sleepUpdate = 0;
 }
 
 #include "LegoNormalRacer.h"   // cLegoNormalRacer::SetModeDriving (0x00447990)
@@ -693,7 +693,7 @@ void cEventList::DeActivate()
             gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, 0);
 
         if (m_restoreRacer != 0) {
-            unsigned int *pf = &m_racer->m_mobile->m_objControl;
+            unsigned int *pf = &m_racer->m_mobile->m_State.m_flags;
             unsigned int f = *pf;
             if ((f & 2) != 0) {
                 f &= ~2;
@@ -714,7 +714,7 @@ void cEventList::DeActivate()
     cTriggerManager::Instance()->SetFFEffectEnabled(0);
     m_state = 0;
 
-    unsigned int *tf = &((cObject *)cTriggerManager::Instance())->m_objControl;
+    unsigned int *tf = &((cObject *)cTriggerManager::Instance())->m_State.m_flags;
     unsigned int tflags = *tf;
     if ((tflags & 8) != 0) {
         tflags &= ~8;
@@ -729,10 +729,10 @@ void cEventList::DeActivate()
 
     m_bAnyScriptActive = 0;
 
-    int ef2 = *(int *)&((cObject *)this)->m_objControl;
+    int ef2 = *(int *)&((cObject *)this)->m_State.m_flags;
     if ((ef2 & 4) != 4) {
         ef2 |= 4;
-        *(int *)&((cObject *)this)->m_objControl = ef2;
+        *(int *)&((cObject *)this)->m_State.m_flags = ef2;
     }
 }
 
@@ -887,8 +887,8 @@ int cEventList::ProcessStateActive(float dt)
             cGeneralMobile *mobile = m_racer->m_mobile;
             mobile->SetPosition(m_mobileStart->m_position);
             mobile->SetOrientation(m_mobileStart->m_orientation);
-            if ((mobile->m_objControl & 2) != 2)
-                mobile->m_objControl |= 2;
+            if ((mobile->m_State.m_flags & 2) != 2)
+                mobile->m_State.m_flags |= 2;
         }
         gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(1, 0);
         m_state = 1;

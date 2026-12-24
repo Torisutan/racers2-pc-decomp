@@ -192,6 +192,74 @@ int cPS2Renderer::CreateVideoTexture(cPS2Texture *texture)
     return 1;
 }
 
+// 0x004d92a0 [inferred name], no PS2 counterpart. Fill all levels of a texture, or of one face of a cube texture, from an
+// image. The level of the image that has the size of the texture comes first; when there is none, a scaled copy is used.
+int cPS2Renderer::UploadMipLevels(cPS2Texture *texture, cTGABitmap &bitmap, int face)
+{
+    cBitmap scaled = bitmap;
+    int levels = (unsigned char)bitmap.colorMapType;
+    int width = bitmap.GetWidth();
+    int height = bitmap.GetHeight();
+    int first = 0;
+    int i;
+    if (texture->m_bit5 == 1)
+        first = 1;
+    if (texture->m_width != width >> first || texture->m_height != height >> first) {
+        for (i = 0; i < levels; i++) {
+            if (texture->m_width == width >> (first + i) && texture->m_height == height >> (first + i)) {
+                first += i;
+                break;
+            }
+        }
+        if (i == levels) {
+            scaled.m_width = texture->m_width << first;
+            scaled.m_height = texture->m_height << first;
+            int size;
+            if (scaled.m_width < scaled.m_height)
+                size = scaled.m_width;
+            else
+                size = scaled.m_height;
+            int count = 0;
+            while (size > 0) {
+                size >>= 1;
+                count++;
+            }
+            if (levels > (unsigned char)count)
+                levels = (unsigned char)count;
+            scaled.SetMipMaps(levels);
+            scaled.buf4 = cMemorySystem::GetMemorySys()->GetMemory(scaled.GetRequiredMemory(), "Temporary scaled bitmap");
+            ScaleBitmap(bitmap, scaled);
+        }
+    }
+    if (texture->m_bit3 == 1) {
+        D3DCUBEMAP_FACES cubeFace = GetCubeFace(face);
+        for (i = 0; i < texture->m_mipLevels; i++) {
+            IDirect3DSurface8 *surface;
+            D3DLOCKED_RECT rect;
+            ((IDirect3DCubeTexture8 *)texture->m_d3dTextures[0])->GetCubeMapSurface(cubeFace, i, &surface);
+            if (LockSurface(0, surface, &rect) == 1) {
+                CopyBitmap(first + i, (cTGABitmap &)scaled, textureFormats[texture->m_format], rect);
+                UnlockSurface(surface);
+            }
+            surface->Release();
+        }
+    } else {
+        for (i = 0; i < texture->m_mipLevels; i++) {
+            IDirect3DSurface8 *surface;
+            D3DLOCKED_RECT rect;
+            ((IDirect3DTexture8 *)texture->m_d3dTextures[0])->GetSurfaceLevel(i, &surface);
+            if (LockSurface(0, surface, &rect) == 1) {
+                CopyBitmap(first + i, (cTGABitmap &)scaled, textureFormats[texture->m_format], rect);
+                UnlockSurface(surface);
+            }
+            surface->Release();
+        }
+    }
+    if (scaled.buf4 != bitmap.GetData())
+        cMemorySystem::GetMemorySys()->FreeMemory(scaled.buf4);
+    return 1;
+}
+
 // 0x004d9610 [inferred name]. Drop the largest level of the system copy: a new texture of half the size takes over the
 // levels that are left. Done once per texture.
 void cPS2Texture::HalveSize()

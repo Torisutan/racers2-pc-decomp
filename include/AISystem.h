@@ -63,7 +63,7 @@ struct Vector;   // Maths.h — only referenced (incomplete type suffices for th
 // @+0x1f4). The cObject base is attested by the chain cBonusAIObject : cLegoAIObject : cAIObject : cObject
 // (BonusAIObject.h). Member names [inferred].
 // `c` RETYPED 02.12.2026 (Car AI.cpp raw cleanup): cCarAIObject::UseStealth reads c->+4->+8, i.e.
-// cAtomPhysics::m_owner then cObject::m_objControl, and UpdateLockedState compares c against the
+// cAtomPhysics::m_owner then cObject::m_State.m_flags, and UpdateLockedState compares c against the
 // tracked percept body @+0x284 (itself dispatched through cAtomPhysics-style slot 5 GetPos). a/b untouched.
 struct sAITargetSlot {
     float m_distance;                           // +0x00  UseThunderball compares it with 4096.0f [inferred]

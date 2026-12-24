@@ -7,11 +7,22 @@
 #include "PoolConstants.h"
 #include "MathsConstants.h"
 
-// Trail fade and segment values, worked out from the trail's two base constants. Names [inferred].
-static const float FlameTrailFadeStart = g_three532f14 - g_three532f14 * 0.05f;      // 0x00572688
-static const float FlameTrailFadeTime = g_three532f14 * 0.3f;                        // 0x0057268c
-static const float FlameTrailInvSegmentLength = 1.0f / g_three532f18;                // 0x00572698
-static const float FlameTrailSegmentLengthSq = g_three532f18 * g_three532f18;        // 0x00572694
+// The constants of the effect, in the order of LR2.MAP (all unused there: the PS2 linker dropped them) and of the image.
+const float cEffectFlameTrails::m_MaxSectionTime = 3.0f;                                               // 0x00532f14
+const float cEffectFlameTrails::m_InitialFade = m_MaxSectionTime - m_MaxSectionTime * 0.05f;           // 0x00572688
+const float cEffectFlameTrails::m_TerminalFade = m_MaxSectionTime * 0.3f;                              // 0x0057268c
+const float cEffectFlameTrails::m_MaxSectionLength = 3.0f;                                             // 0x00532f18
+const float cEffectFlameTrails::m_InvMaxSectionLength = 1.0f / m_MaxSectionLength;                     // 0x00572698
+const float cEffectFlameTrails::m_MaxSectionLengthSQ = m_MaxSectionLength * m_MaxSectionLength;        // 0x00572694
+const float cEffectFlameTrails::m_MaxLinkedLengthSQ = 25.0f;                                           // 0x00532f1c
+const float cEffectFlameTrails::m_FrameRate = 0.1f;                                                    // 0x00532f20
+const float cEffectFlameTrails::m_MaxSectionHeight = 0.75f;                                            // 0x00532f24
+const float cEffectFlameTrails::m_Grow = 0.8f;                                                         // 0x00532f28
+const float cEffectFlameTrails::m_Hold = 0.5f;                                                         // 0x00532f2c
+const float cEffectFlameTrails::m_SegWidth = 0.4f;                                                     // 0x00532f30
+const float sFlameTrail::TextureScalar = 0.25f;                                                        // 0x00532f34
+const float sFlameTrail::IntensityScalar1 = 0.05f;                                                     // 0x00532f38
+const float sFlameTrail::IntensityScalar2 = 0.2f;                                                      // 0x00532f3c
 
 // OG 0x00475c90; PS2 __ct__18cEffectFlameTrailsFv 0x00359f20.
 // Vector members give every point its implicit constructor; MSVC emits
@@ -136,7 +147,7 @@ int cEffectFlameTrails::Update()
 // for every trail chain: walk from each chain's newest trail back through m_prev, summing 0.2 * segment
 // length from the last point down. Then, for each trail with at least two points, open the render group's
 // vertex buffer for count*3 vertices and emit per point: the centre (top UV), centre+side lifted by the
-// trail height, centre-side (bottom UV). The colour fades over the point's last FlameTrailFadeTime of life
+// trail height, centre-side (bottom UV). The colour fades over the point's last m_TerminalFade of life
 // and with the trail's run-in (f20c, grows 0.05/len) and run-out (f210, shrinks 0.2/len); the height
 // follows the same two values clamped below at 0.5, scaled by m_mode * 0.75. Close the buffer, store the
 // counts in the group, draw it.
@@ -158,7 +169,7 @@ void cEffectFlameTrails::RenderDirectly(void *)
                 float length = 0.0f;
                 for (sFlameTrail *t = trail; t; t = t->m_prev) {
                     for (int j = t->m_count - 1; j > 0; j--)
-                        length += g_fifth532f3c * t->m_points[j].m_length;
+                        length += sFlameTrail::IntensityScalar2 * t->m_points[j].m_length;
                     t->f210 = length;
                 }
             }
@@ -178,12 +189,12 @@ void cEffectFlameTrails::RenderDirectly(void *)
             uvTop.u = uvBottom.u = trail->f208;
             float runIn = trail->f20c;
             float runOut = trail->f210;
-            float scale = g_pt75_532f24 * trail->m_mode;
+            float scale = m_MaxSectionHeight * trail->m_mode;
             vb->SetVertex(0);
 
             sFlameTrailPoint *pt = trail->m_points;
             for (int j = trail->m_count - 1; j >= 0; j--) {
-                float fade = (pt->m_width < FlameTrailFadeTime) ? (1.0f / FlameTrailFadeTime) * pt->m_width : 1.0f;
+                float fade = (pt->m_width < m_TerminalFade) ? (1.0f / m_TerminalFade) * pt->m_width : 1.0f;
                 fade *= MIN(MIN(runIn, runOut), 1.0f);
                 float height = scale * MIN(MIN(runIn, MAX(runOut, 0.5f)), 1.0f);
                 cBGRA colour(0xffffffff);
@@ -212,11 +223,11 @@ void cEffectFlameTrails::RenderDirectly(void *)
                 vb->SetNextVertex();
 
                 pt++;
-                uvTop.u += g_pt25_532f34 * pt->m_length;
+                uvTop.u += sFlameTrail::TextureScalar * pt->m_length;
                 uvBottom.u = uvTop.u;
                 if (j > 0) {
-                    runIn += g_pt05_532f38 * pt->m_length;
-                    runOut -= g_fifth532f3c * pt->m_length;
+                    runIn += sFlameTrail::IntensityScalar1 * pt->m_length;
+                    runOut -= sFlameTrail::IntensityScalar2 * pt->m_length;
                 }
             }
 
@@ -268,7 +279,7 @@ void cEffectFlameTrails::DropTrail(Vector &pos, Vector &dir, cAtomPhysics *phys,
             float dx = p.x - last->m_position.x;
             float dy = p.y - last->m_position.y;
             float dz = p.z - last->m_position.z;
-            if (dz * dz + dy * dy + dx * dx > 25.0f) {
+            if (dz * dz + dy * dy + dx * dx > m_MaxLinkedLengthSQ) {
                 tr->m_state = 2;
                 break;
             }
@@ -320,14 +331,14 @@ void cEffectFlameTrails::StartANewTrail(Vector &pos, Vector &dir, cAtomPhysics *
         tr->f20c = prev->f20c;
         prev->m_next = tr;
         for (int i = 1; i < prev->m_count; i++) {
-            tr->f208 += g_pt25_532f34 * prev->m_points[i].m_length;
-            tr->f20c += g_pt05_532f38 * prev->m_points[i].m_length;
+            tr->f208 += sFlameTrail::TextureScalar * prev->m_points[i].m_length;
+            tr->f20c += sFlameTrail::IntensityScalar1 * prev->m_points[i].m_length;
         }
         tr->f208 = (float)fmod(tr->f208, 1.0);
     }
 
     pt->m_position = pos;
-    pt->m_width = g_three532f14;
+    pt->m_width = m_MaxSectionTime;
     if (half != 0)
         pt->m_width *= 0.5f;
 
@@ -342,11 +353,11 @@ void cEffectFlameTrails::StartANewTrail(Vector &pos, Vector &dir, cAtomPhysics *
             return;
         }
         float length = d.GetLength();
-        if (length > g_three532f18) {
-            d *= g_three532f18 / length;
+        if (length > m_MaxSectionLength) {
+            d *= m_MaxSectionLength / length;
             d += last->m_position;
             pt->m_position = d;
-            pt->m_length = g_three532f18;
+            pt->m_length = m_MaxSectionLength;
             UpdateFlamePoint(dir, tr);
             DropTrail(pos, dir, phys, half);
             return;
@@ -371,13 +382,13 @@ void cEffectFlameTrails::ExtendTrail(Vector &pos, Vector &dir, int half, sFlameT
         d = pos;
         d -= pt->m_position;
         length = d.GetLength();
-        if (length > 0.01f && length < g_three532f18) {
+        if (length > 0.01f && length < m_MaxSectionLength) {
             pt++;
             if (IsFlameVertical(d))
                 return;
             pt->m_position = pos;
             pt->m_length = length;
-            pt->m_width = g_three532f14;
+            pt->m_width = m_MaxSectionTime;
             if (half != 0)
                 pt->m_width *= 0.5f;
             UpdateFlamePoint(dir, tr);
@@ -391,17 +402,17 @@ void cEffectFlameTrails::ExtendTrail(Vector &pos, Vector &dir, int half, sFlameT
     if (IsFlameVertical(d) == 1)
         return;
     pt->m_position = pos;
-    pt->m_width = g_three532f14;
+    pt->m_width = m_MaxSectionTime;
     if (half != 0)
         pt->m_width *= 0.5f;
     length = d.GetLength();
     if (length >= 0.01f) {
         tr->m_count++;
-        if (length > g_three532f18) {
-            d *= g_three532f18 / length;
+        if (length > m_MaxSectionLength) {
+            d *= m_MaxSectionLength / length;
             d += pt[-1].m_position;
             pt->m_position = d;
-            pt->m_length = g_three532f18;
+            pt->m_length = m_MaxSectionLength;
             UpdateFlamePoint(dir, tr);
             DropTrail(pos, dir, tr->m_phys, half);
             return;
@@ -474,7 +485,7 @@ void cEffectFlameTrails::UpdateFlamePoint(Vector &dir, sFlameTrail *tr)
         d *= inv;
         CrossProduct(pt->m_side, d, Vector(0.0f, 1.0f, 0.0f));
         pt->m_side.y = 0.0f;
-        pt->m_side *= pt->m_side.GetLength() * g_pt4_532f30;
+        pt->m_side *= pt->m_side.GetLength() * m_SegWidth;
         if (tr->m_count == 2) {
             sFlameTrailPoint *prev = pt - 1;
             prev->m_side = pt->m_side;

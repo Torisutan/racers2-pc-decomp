@@ -62,7 +62,7 @@ cGoldenBrick::cGoldenBrick(sInitGoldenBrick &init)
 // brick and set up its ring of shards, unless the player already has it; then make room for the sparkles.
 void cGoldenBrick::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         if (gTheGameManager.m_storyMgr->RegisterGoldenBrick(this)) {
             StartFade(1);
             m_shardObject = new cRenderObject(this, DAT_553888);

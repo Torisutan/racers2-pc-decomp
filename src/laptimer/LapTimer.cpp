@@ -105,10 +105,10 @@ cLapTimer *cLapTimerManager::GetLapTimer(int maxLaps, int maxBest)
     cLapTimer **slot = m_timers;
     for (int i = 0; i < 8; ++i, ++slot) {
         cLapTimer *timer = *slot;
-        if (timer->m_control.editorSleepAll | timer->m_control.sleepUpdate) {
+        if (timer->m_State.editorSleepAll | timer->m_State.sleepUpdate) {
             RequestLapTimesMemStore(timer, maxLaps, maxBest);
             timer->ClearTimes();
-            timer->m_control.SetSleepingUpdate(0);
+            timer->m_State.SetSleepingUpdate(0);
             return timer;
         }
     }
@@ -173,7 +173,7 @@ extern void *operator new(unsigned int size);                      // engine op-
 // cLapTimerManager::InitialiseObject() (PC 0x004c1a60, PAL 0x00263c70)
 void cLapTimerManager::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         m_memStore = (float *)
             cMemorySystem::GetMemorySys()->GetMemoryHigh(0x1e0, (char *)"LapTimesMemStore");
         sInitCObject init(0xe, String24(DAT_553888),
@@ -185,7 +185,7 @@ void cLapTimerManager::InitialiseObject()
             arg.name = String24(buf);
             cLapTimer *t = new cLapTimer(&arg);
             m_timers[i] = t;
-            t->m_objControl |= 0x400000;
+            t->m_State.m_flags |= 0x400000;
         }
     }
     cObject::InitialiseObject();

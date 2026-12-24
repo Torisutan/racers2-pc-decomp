@@ -120,7 +120,7 @@ int cMobilePhysics::StandardUpdatePhysics()
     if (m_parentPhysics)
         return AttachedUpdatePhysics();
     CheckIfObjectCanSleepNow();
-    if (m_owner->m_control.IsSleeping())
+    if (m_owner->m_State.IsSleeping())
         return 0;
     if (m_immobile)
         return 0;
@@ -161,7 +161,7 @@ void cMobilePhysics::CheckIfObjectCanSleepNow()
             float wy = m_angVel.y;
             float wx = m_angVel.x;
             if (wx * wx + wy * wy + wz * wz < 0.5f) {
-                unsigned &control = m_owner->m_objControl;
+                unsigned &control = m_owner->m_State.m_flags;
                 if ((control & 2) != 2)
                     control |= 2;
             }

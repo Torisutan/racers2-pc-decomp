@@ -87,7 +87,7 @@ void cLegoBrickObject::Activate()
     m_coveredCount = 0;
     m_stateFlags |= 0x30;
 
-    unsigned int *pf = &m_objControl;
+    unsigned int *pf = &m_State.m_flags;
     unsigned int f = *pf;
     if (f & 8) {                      // plain truthiness: `== 8` compiles to and/cmp, not `test al,8`
         f &= 0xfffffff7;
@@ -134,7 +134,7 @@ void cLegoBrickObject::SelectBrick()
 void cLegoBrickObject::DeselectBrick()
 {
     unsigned int *state = (unsigned int *)&m_stateFlags;
-    unsigned int *f = &m_objControl;
+    unsigned int *f = &m_State.m_flags;
 
     *state = *state & 0xffffffdf;
     if (*state & 0x10) {
@@ -247,7 +247,7 @@ void cLegoBrickObject::Deactivate()
 {
     m_stateFlags &= 0xffffffef;
 
-    unsigned int *pf = &m_objControl;
+    unsigned int *pf = &m_State.m_flags;
     unsigned int f = *pf;
     if ((f & 8) != 8) {
         f |= 8;
@@ -315,7 +315,7 @@ void cLegoBrickObject::SetNewWireframeEffectPos(const Vector &from, const Vector
 // leg, m_wireframeCount legs) and keep the render object on the brick's model.
 int cLegoBrickObject::UpdateObject(float dt)
 {
-    unsigned int *pf = &m_objControl;
+    unsigned int *pf = &m_State.m_flags;
     if (m_stateFlags & 0x80) {
         unsigned int f = *pf;
         if ((f & 8) != 8) {

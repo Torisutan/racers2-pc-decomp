@@ -46,7 +46,7 @@ cBonusGameManager::~cBonusGameManager()
 // in the middle of the screen and register the three sounds of the bonus games.
 void cBonusGameManager::InitialiseObject()
 {
-    if (!(m_objControl & 0x800000)) {
+    if (!(m_State.m_flags & 0x800000)) {
         sTextStringProps props;
         textString = gOverlayManager.GetTextString(props, -1);
         textString->SetPosition(sPoint(0.5f, 0.5f), -1);

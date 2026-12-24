@@ -13,7 +13,6 @@ struct sInitSkyBox : sInitCObject {
     sFileName modelFile;     // +0x34 [inferred]
 };
 
-// The packed cObjectControl word is still exposed as unsigned int in Object.h.
 struct cSkyEditorQuery { int GetEditorSleepAll(); };   // 0x004a3140
 
 struct cSkyBox : cObject {

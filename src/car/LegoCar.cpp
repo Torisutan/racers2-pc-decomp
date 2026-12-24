@@ -530,27 +530,27 @@ void cLegoCar::StopSounds()
 // emitted two CALLs, giving 22 instructions against the OG's 74 (25.0%). VC6 treats `inline` as a hint
 // only and has no __forceinline, so a macro is the sole way to guarantee the OG's shape. The subsystem
 // already uses macros this way (BRICK_FLAGS in LegoCarBricks.h).
-// `o` is any cGeneralMobile (the car itself or one of its cLegoWheels): +0x08 is cObject::m_objControl and
+// `o` is any cGeneralMobile (the car itself or one of its cLegoWheels): +0x08 is cObject::m_State.m_flags and
 // +0x60 is the cMobilePhysics subobject's m_collObj (+0x58 + 0x08).
 #define GO_LIMP_FLAGS(o)                                                    \
 {                                                                           \
     cGeneralMobile *o_ = (o);                                               \
-    unsigned int f = o_->m_objControl;                                      \
+    unsigned int f = o_->m_State.m_flags;                                      \
     if ((f & 8) != 8) {                                                     \
         f = f | 8;                                                          \
-        o_->m_objControl = f;                                               \
+        o_->m_State.m_flags = f;                                               \
         if (!(f & 8))                                                       \
-            o_->m_objControl = f | 0x2000000;                               \
+            o_->m_State.m_flags = f | 0x2000000;                               \
     }                                                                       \
-    f = o_->m_objControl;                                                   \
+    f = o_->m_State.m_flags;                                                   \
     if ((f & 2) != 2) {                                                     \
         f = f | 2;                                                          \
-        o_->m_objControl = f;                                               \
+        o_->m_State.m_flags = f;                                               \
     }                                                                       \
-    f = o_->m_objControl;                                                   \
+    f = o_->m_State.m_flags;                                                   \
     if ((f & 4) != 4) {                                                     \
         f = f | 4;                                                          \
-        o_->m_objControl = f;                                               \
+        o_->m_State.m_flags = f;                                               \
     }                                                                       \
     cCollisionSystem::DisableCollisions(o_->m_collObj);                     \
 }
@@ -597,22 +597,22 @@ void cLegoCar::DisableCar()
 // SETTING tests `if ((f & BIT) != BIT)` (`mov r,eax; and r,8; cmp rl,8`). Both appear in this file.
 #define UNLIMP_BIT3(o)                                                      \
 {                                                                           \
-    unsigned int f = (o)->m_objControl;                                     \
+    unsigned int f = (o)->m_State.m_flags;                                     \
     if (f & 8) {                                                            \
         f = f & 0xfffffff7;                                                 \
-        (o)->m_objControl = f;                                              \
+        (o)->m_State.m_flags = f;                                              \
         if (!(f & 8))                                                       \
-            (o)->m_objControl = f | 0x2000000;                              \
+            (o)->m_State.m_flags = f | 0x2000000;                              \
     }                                                                       \
 }
 #define UNLIMP_TAIL(o)                                                      \
 {                                                                           \
-    unsigned int f = (o)->m_objControl;                                     \
+    unsigned int f = (o)->m_State.m_flags;                                     \
     if (f & 2)                                                              \
-        (o)->m_objControl = f & 0xfffffffd;                                 \
-    f = (o)->m_objControl;                                                  \
+        (o)->m_State.m_flags = f & 0xfffffffd;                                 \
+    f = (o)->m_State.m_flags;                                                  \
     if (f & 4)                                                              \
-        (o)->m_objControl = f & 0xfffffffb;                                 \
+        (o)->m_State.m_flags = f & 0xfffffffb;                                 \
     cCollisionSystem::EnableCollisions((o)->m_collObj);                     \
 }
 
@@ -2040,7 +2040,7 @@ void cLegoCar::InitialiseObject()
                 10.0f, MatDiag(1.0f, 1.0f, 1.0f)),
             gLegoWheelModelFileNames[0]));
 
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         created = 1;
         kindDescriptor = gpRaceData->m_players[racer->GetPlayerSlot()].m_wheelData;
         b_248 = 0;
@@ -2128,7 +2128,7 @@ void cLegoCar::InitialiseObject()
 
         sInitCarBrickManager brickManagerInit(sInitCObject(0), brickSource, this);
         brickManager = new cCarBrickManager(&brickManagerInit);
-        brickManager->m_control.flag22 = 1;
+        brickManager->m_State.flag22 = 1;
 
         cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
 
@@ -2309,9 +2309,9 @@ void cLegoCar::InitialiseObject()
 
         wheel->m_physGroup = -4;
         if (kindDescriptor->m_kind <= 8)
-            wheel->m_control.SetSleepingRender(0);
+            wheel->m_State.SetSleepingRender(0);
         else
-            wheel->m_control.SetSleepingRender(1);
+            wheel->m_State.SetSleepingRender(1);
     }
 
     if (created == 1)

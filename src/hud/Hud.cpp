@@ -128,7 +128,7 @@ void cHUD::InitialiseObject()
         init.control.flags13_20 = 1;
         m_arrow = new cGreenHudArrowThing(9, &init);
         m_arrow->InitialiseObject();
-        m_arrow->m_control.SetFlag22(1);
+        m_arrow->m_State.SetFlag22(1);
     }
 
     sTextStringProps textProps;
@@ -439,11 +439,11 @@ void cHUD::ClearHUD()
 
     cObject *obj = m_arrow;
     if (obj != 0) {
-        if ((obj->m_objControl >> 3 & 1) != 1) {
-            unsigned v = 1u << 3 | obj->m_objControl & 0xfffffff7;
-            obj->m_objControl = v;
+        if ((obj->m_State.m_flags >> 3 & 1) != 1) {
+            unsigned v = 1u << 3 | obj->m_State.m_flags & 0xfffffff7;
+            obj->m_State.m_flags = v;
             if ((v & 8) == 0)
-                obj->m_objControl = v | 0x2000000;
+                obj->m_State.m_flags = v | 0x2000000;
         }
     }
 }
@@ -718,7 +718,7 @@ void cHUD::StartHUD(cLegoRacer *racer)
         m_recordTimer = -1.0f;
     }
     WeaponMode = -1;
-    ClearFlag(m_objControl, 4);   // bit 2: update again
+    ClearFlag(m_State.m_flags, 4);   // bit 2: update again
 }
 
 // cGreenHudArrowThing::Render()  (OG 0x004332d0, 0x126; PS2 0x0033e580) -- draw the arrow when it is
@@ -771,7 +771,7 @@ void cGreenHudArrowThing::SetZTesting(int enabled)
 //
 // BYTE-IDENTICAL 06.12.2026 (was a "loop-rotation floor" at 90.3%). Three source facts did it:
 //  * the found-arm lives INSIDE the loop and returns (OG falls through to `ret` on loop exit, no re-test);
-//  * the flag is a BITFIELD write, cObject::m_control.sleepRender (bit 3): the OG's `sete/and 1/shl 3/
+//  * the flag is a BITFIELD write, cObject::m_State.sleepRender (bit 3): the OG's `sete/and 1/shl 3/
 //    and ~8/or` is the bitfield-insert sequence, and the PS2 twin does the same byte-wide;
 //  * the new value is computed BEFORE the flags are read -- the shape of LR2.MAP's address-less inline
 //    cObjectControl::SetSleepingRender(int) (Golden Brick.cpp), whose argument is evaluated first. The
@@ -785,10 +785,10 @@ void cHUDManager::SetHUDArrowEnabled(cLegoRacer *racer, int enabled)
             if (obj == 0)
                 return;
             unsigned int sleep = (enabled == 0);
-            if (obj->m_control.sleepRender != sleep) {
-                obj->m_control.sleepRender = sleep;
-                if (obj->m_control.sleepRender == 0)
-                    obj->m_objControl |= 0x2000000;
+            if (obj->m_State.sleepRender != sleep) {
+                obj->m_State.sleepRender = sleep;
+                if (obj->m_State.sleepRender == 0)
+                    obj->m_State.m_flags |= 0x2000000;
             }
             return;
         }
@@ -1232,7 +1232,7 @@ void cHUDManager::InitialiseObject()
         cHUD *h = mem ? new (mem) cHUD(&arg) : 0;
         m_huds[i] = h;
         h->InitialiseObject();                              // cObject slot 4 = InitialiseObject (virtual)
-        unsigned int *f = &m_huds[i]->m_objControl;
+        unsigned int *f = &m_huds[i]->m_State.m_flags;
         *f = (*f & 0xffbfffff) | 0x400000;
     }
 }
@@ -1637,9 +1637,9 @@ void cHUD::UpdateCPArrow(float dt)
             checkPoint = 1;
             cpMatrix = *ownerRacer->m_mobile->m_physics->GetRotationMat();
             radius = 0.0f;
-            m_arrow->m_control.SetSleepingRender(0);
+            m_arrow->m_State.SetSleepingRender(0);
         } else {
-            m_arrow->m_control.SetSleepingRender(1);
+            m_arrow->m_State.SetSleepingRender(1);
             return;
         }
         break;
@@ -2211,7 +2211,7 @@ int cHUD::UpdateObject(float dt)
             m_stateTime = 0.0f;
             m_mode = 2;
             if (m_arrow != 0)
-                m_arrow->m_control.SetSleepingRender(0);
+                m_arrow->m_State.SetSleepingRender(0);
         }
         int i;
         for (i = 0; i < 17; i++) {

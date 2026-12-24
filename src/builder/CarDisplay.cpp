@@ -44,7 +44,7 @@ void cCarDisplay::Initialise()
         for (int j = 0; j < 4; j++) {
             m_wheels[row][j] = new cGeneralStatic(9, &init);
             m_wheels[row][j]->InitialiseObject();
-            unsigned int &ctl = m_wheels[row][j]->m_objControl;
+            unsigned int &ctl = m_wheels[row][j]->m_State.m_flags;
             ctl |= 0x400000;
         }
     }
@@ -119,7 +119,7 @@ void cCarDisplay::BuildCar(sBrickCreationWrapper *car, const Vector &pos, const 
     sWheelData *wheels = &WheelData[chassisIndex];
     for (int row = 0; row < 9; row++)
         for (int j = 0; j < 4; j++)
-            m_wheels[row][j]->m_control.SetSleepingRender(1);
+            m_wheels[row][j]->m_State.SetSleepingRender(1);
 
     if (wheels->m_kind <= 8) {
         Quaternion flipped(Vector(0.0f, 1.0f, 0.0f), 0.0f);
@@ -138,7 +138,7 @@ void cCarDisplay::BuildCar(sBrickCreationWrapper *car, const Vector &pos, const 
                 wheel->SetOrientation(rot);
             else
                 wheel->SetOrientation(flipped);
-            wheel->m_control.SetSleepingRender(0);
+            wheel->m_State.SetSleepingRender(0);
         }
     }
 }
@@ -170,7 +170,7 @@ void cCarDisplay::DestroyCar()
 {
     for (int i = 0; i < 9; i++)
         for (int j = 0; j < 4; j++) {
-            unsigned int &ctl = m_wheels[i][j]->m_objControl;   // the cObjectControl word (bitfields: journal objcontrol-bitfields)
+            unsigned int &ctl = m_wheels[i][j]->m_State.m_flags;   // the cObjectControl word (bitfields: journal objcontrol-bitfields)
             if ((ctl & 8) != 8) {
                 ctl = (ctl & 0xfffffff7) | 8;
                 if ((ctl & 8) == 0)

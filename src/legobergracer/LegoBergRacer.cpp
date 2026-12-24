@@ -238,7 +238,7 @@ extern void *operator new(unsigned int size);   // 0x004a4190 (engine op-new wra
 #include "CollisionSystem.h"  // cCollisionSystem::EnableCollisions 0x004b9850 (static)
 
 // cLegoBergRacer::InitialiseObject()  (OG 0x0043e100, 0x222 bytes; PS2 0x00360210) -- statement shape
-// from the PS2 twin. On the first call (m_objControl bit 0x800000 clear) create the berg skeleton, flag it
+// from the PS2 twin. On the first call (m_State.m_flags bit 0x800000 clear) create the berg skeleton, flag it
 // persistent, back-link the racer and set the footstep sound up; then initialise it (cObject slot 4),
 // adopt it as the current mobile and -- only when just created -- make it shadowable and size its shadow.
 // Copy the physics group and collision flags across, name the AI object, resolve IDLE_LOOP / RUN_LOOP into
@@ -247,10 +247,10 @@ void cLegoBergRacer::InitialiseObject()
 {
     int created = 0;
 
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         created = 1;
         m_skeleton = new cBergSkeleton(BergInitSkel);
-        m_skeleton->m_objControl |= 0x400000;
+        m_skeleton->m_State.m_flags |= 0x400000;
         m_skeleton->m_racer = this;
         SetupFootsteps();
     }
@@ -267,10 +267,10 @@ void cLegoBergRacer::InitialiseObject()
     }
 
     m_skeleton->m_physGroup = m_i60;
-    // The OG forms &m_objControl first (`add eax,8`) and edits through it -- the codegen of an inline
-    // cObjectControl member (LR2.MAP: Object Control.cpp) on the word; m_objControl is still a plain
-    // unsigned spine-wide, so a reference stands in. PS2 mask = the 8-bit field at bits 13..20 := 6.
-    unsigned &ctl = m_skeleton->m_objControl;
+    // The OG forms &m_State.m_flags first (`add eax,8`) and edits through it -- the codegen of an inline
+    // cObjectControl member (LR2.MAP: Object Control.cpp) on the word; a reference
+    // stands in for it. PS2 mask = the 8-bit field at bits 13..20 := 6.
+    unsigned &ctl = m_skeleton->m_State.m_flags;
     ctl = (ctl & 0xffe01fff) | 0xc000;
     cCollisionSystem::EnableCollisions(m_skeleton->m_collObj);
 

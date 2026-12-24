@@ -174,23 +174,23 @@ void cSkeleton::SetHeadMaxViewAngle(float degrees)
 // re-test is always false after the bit was cleared) and NEVER reached in the ON path (always true after
 // the bit was set). Both facts are visible in the branch polarities and are reproduced here deliberately.
 // BYTE-IDENTICAL 06.12.2026: that whole idiom is the inlined cObjectControl::SetSleepingRender(int) (LR2.MAP
-// address-less inline) on bitfield m_control.sleepRender, value first -- see cHUDManager::SetHUDArrowEnabled.
+// address-less inline) on bitfield m_State.sleepRender, value first -- see cHUDManager::SetHUDArrowEnabled.
 void cSkeleton::SetSkeletonDisplayOff(int on)
 {
     if (on) {
         unsigned int sleep = 1;
-        if (m_control.sleepRender != sleep) {
-            m_control.sleepRender = sleep;
-            if (m_control.sleepRender == 0)
-                m_objControl |= 0x2000000;
+        if (m_State.sleepRender != sleep) {
+            m_State.sleepRender = sleep;
+            if (m_State.sleepRender == 0)
+                m_State.m_flags |= 0x2000000;
         }
         m_skelFlags |= 4;
     } else {
         unsigned int sleep = 0;
-        if (m_control.sleepRender != sleep) {
-            m_control.sleepRender = sleep;
-            if (m_control.sleepRender == 0)
-                m_objControl |= 0x2000000;
+        if (m_State.sleepRender != sleep) {
+            m_State.sleepRender = sleep;
+            if (m_State.sleepRender == 0)
+                m_State.m_flags |= 0x2000000;
         }
         m_skelFlags &= ~4u;
     }
@@ -307,7 +307,7 @@ int cRegisterSkeleton::ConvertInitDataToNewFormat(void *, unsigned int &size, in
 // head bone looks.
 void cSkeleton::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         cFile file(m_skeletonFile.name, kFileRead, 0);
         int size = file.Size();
         unsigned char *data = (unsigned char *)cMemorySystem::GetMemorySys()->GetMemory(size, "skeleton buffer space");
@@ -328,7 +328,7 @@ void cSkeleton::InitialiseObject()
 
         m_animMaster = new cAnimMaster(this, data);
         m_animMaster->InitialiseObject();
-        unsigned &ctl = m_animMaster->m_objControl;
+        unsigned &ctl = m_animMaster->m_State.m_flags;
         ctl |= 0x400000;
         cMemorySystem::GetMemorySys()->FreeMemory(data);
     }

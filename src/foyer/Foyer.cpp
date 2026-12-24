@@ -613,7 +613,7 @@ void cFoyerManager::SetBossGate()
 
     if (mgr->m_current.m_trackLock.IsTrackUnlocked(gpRaceData->m_world, 5)) {
         if (barrier != 0) {
-            unsigned int *f = &barrier->m_objControl;
+            unsigned int *f = &barrier->m_State.m_flags;
             if ((*f & 8) != 8) {
                 *f = *f | 8;
                 if ((*f & 8) == 0)
@@ -623,7 +623,7 @@ void cFoyerManager::SetBossGate()
                 barrier->m_physics->m_collObj);
         }
         if (barrier2 != 0) {
-            unsigned int *f = &barrier2->m_objControl;
+            unsigned int *f = &barrier2->m_State.m_flags;
             if ((*f & 8) != 0) {
                 *f = *f & 0xfffffff7;
                 if ((*f & 8) == 0)
@@ -634,7 +634,7 @@ void cFoyerManager::SetBossGate()
         }
     } else {
         if (barrier2 != 0) {
-            unsigned int *f = &barrier2->m_objControl;
+            unsigned int *f = &barrier2->m_State.m_flags;
             if ((*f & 8) != 8) {
                 *f = *f | 8;
                 if ((*f & 8) == 0)
@@ -644,7 +644,7 @@ void cFoyerManager::SetBossGate()
                 barrier2->m_physics->m_collObj);
         }
         if (barrier != 0) {
-            unsigned int *f = &barrier->m_objControl;
+            unsigned int *f = &barrier->m_State.m_flags;
             if ((*f & 8) != 0) {
                 *f = *f & 0xfffffff7;
                 if ((*f & 8) == 0)
@@ -737,7 +737,7 @@ void cFoyerManager::SetChallengePositions(int mode)
             character->SetPosition(Hidden);
         }
 
-        trigger->m_control.SetSleepingUpdate(sel[i * 2 + 1] == 0);
+        trigger->m_State.SetSleepingUpdate(sel[i * 2 + 1] == 0);
     }
 
     if (mode == 1

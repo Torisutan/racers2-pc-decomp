@@ -20,7 +20,7 @@ cCollisionSFXManager::cCollisionSFXManager(sInitCObject *init)
 // Col01 to Col14.
 void cCollisionSFXManager::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         m_soundCount = 14;
         cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
         for (int i = 0; i < m_soundCount; i++) {

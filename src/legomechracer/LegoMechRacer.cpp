@@ -341,10 +341,10 @@ void cLegoMechRacer::InitialiseObject()
 {
     int created = 0;
 
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         created = 1;
         m_skeleton = new cMechSkeleton(g_bossMechInit);
-        m_skeleton->m_objControl |= 0x400000;
+        m_skeleton->m_State.m_flags |= 0x400000;
         m_skeleton->m_racer = this;
         SetupFootsteps();
     }
@@ -360,7 +360,7 @@ void cLegoMechRacer::InitialiseObject()
         model->m_shadowInfo->SetNoOffset();
     }
 
-    unsigned &ctl = m_skeleton->m_objControl;
+    unsigned &ctl = m_skeleton->m_State.m_flags;
     ctl = (ctl & 0xffe01fff) | 0xc000;
     cCollisionSystem::EnableCollisions(m_skeleton->m_collObj);
 

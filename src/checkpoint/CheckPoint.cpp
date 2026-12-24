@@ -184,7 +184,7 @@ void cCheckPointSupervisor::ChangeRegisteredObject(cGeneralMobile *from, cGenera
 void cCheckPoint::InitialiseObject()
 {
     cGeneralStatic::InitialiseObject();
-    m_control.SetFlags13_20(5);
+    m_State.SetFlags13_20(5);
     m_savedModel = m_renderObject->m_model;
     m_savedModel2 = m_savedModel;
     cCollisionSystem::EnableCollisions(GetCollisionObject());
@@ -582,13 +582,13 @@ void cCheckPointSupervisor::VisualiseCPLinks()
 // manager and again after the base init. Both calls are re-issued, matching the twin.
 void cCheckPointSupervisor::InitialiseObject()
 {
-    if ((((cObject *)this)->m_objControl & 0x800000) == 0) {
+    if ((((cObject *)this)->m_State.m_flags & 0x800000) == 0) {
         if (cApplication::GetApp()->IsEditor() == 0) {
             sInitCObject init(0, String24("Lap Timer Manager"), String24(DAT_553888));
             void *mem = ::operator new(0x80);
             cLapTimerManager *mgr = mem ? new (mem) cLapTimerManager(&init) : 0;
             m_lapTimers = mgr;
-            mgr->m_objControl = (mgr->m_objControl & 0xffbfffff) | 0x400000;
+            mgr->m_State.m_flags = (mgr->m_State.m_flags & 0xffbfffff) | 0x400000;
         }
     }
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10

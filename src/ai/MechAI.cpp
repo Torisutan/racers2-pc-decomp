@@ -9,7 +9,7 @@
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
 #include <math.h>        // sqrt
-#include "GenMobile.h"   // cGeneralMobile (m_mobile->m_objControl in ExaminePerception)
+#include "GenMobile.h"   // cGeneralMobile (m_mobile->m_State.m_flags in ExaminePerception)
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -448,7 +448,7 @@ void cMechAIObject::Recovering()
 // handing the first in-range one to its interaction; if none takes, restore the tracked percept.
 void cMechAIObject::ExaminePerception()
 {
-    if ((unsigned char)(m_mobile->m_objControl >> 13) == 3 && m_numTargets != 0) {
+    if ((unsigned char)(m_mobile->m_State.m_flags >> 13) == 3 && m_numTargets != 0) {
         if (m_numTargets > 1) {
             int swapped;
             do {
@@ -470,7 +470,7 @@ void cMechAIObject::ExaminePerception()
             done = 0;
             int i = 0;
             while (i < m_numTargets) {
-                unsigned int objControl = m_targets[i].c->m_owner->m_objControl;
+                unsigned int objControl = m_targets[i].c->m_owner->m_State.m_flags;
                 m_tracked = m_targets[i].c;
                 char type = (char)(objControl >> 13);
                 if (type == PerceptPriority[p]) {

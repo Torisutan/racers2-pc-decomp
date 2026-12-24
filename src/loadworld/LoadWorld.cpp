@@ -418,7 +418,7 @@ cLegoWorld::cLegoWorld(sFileName &name)
 // layer manager from its own record. The objects themselves are spawned later, layer by layer (LoadLayerMask).
 void cLegoWorld::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         int listSize = cApplication::GetApp()->GetMaxcObjects() * sizeof(cObject *);
         m_objects = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(listSize, "cObject Pointer List");
         m_initOrder = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(listSize, "cObject Pointer sorted List");
@@ -616,7 +616,7 @@ void cLegoWorld::InitialiseGameObjects(float from, float to)
         cObject **q = m_initOrder;
         for (int k = m_numObjects; k > 0; k--) {
             cObject *obj = *q;
-            if (mask.IsLayerOn((unsigned char)(obj->m_objControl >> 5))) {
+            if (mask.IsLayerOn((unsigned char)(obj->m_State.m_flags >> 5))) {
                 obj->InitialiseObject();                  // InitialiseObject (vtable slot 4)
                 progress = progress + to;
                 loading->SetLoadingProgress(progress);
@@ -648,7 +648,7 @@ void cLegoWorld::ShutdownGameObjects()
         cObject **p = &m_initOrder[n - 1];
         for (; n > 0; n--) {
             cObject *obj = *p;
-            if (mask.IsLayerOn((unsigned char)(obj->m_objControl >> 5)))
+            if (mask.IsLayerOn((unsigned char)(obj->m_State.m_flags >> 5)))
                 obj->ShutDownObject();          // ShutDownObject (vtable slot 7)
             p--;
         }

@@ -89,7 +89,7 @@ void *cObjectList::GetWorldCamera(int index)
         cCamera *camera = (cCamera *)MainpObjectList[i];
         if ((camera->m_objType >> 8) != 3)
             return 0;
-        if (!camera->m_control.active && camera->m_affectsWorld != 0) {
+        if (!camera->m_State.active && camera->m_affectsWorld != 0) {
             if (n == index)
                 return camera;
             n++;
@@ -107,7 +107,7 @@ int cObjectList::GetNumWorldCameras()
         cCamera *camera = (cCamera *)MainpObjectList[i];
         if ((camera->m_objType >> 8) != 3)
             break;
-        if (!camera->m_control.active && camera->m_affectsWorld != 0)
+        if (!camera->m_State.active && camera->m_affectsWorld != 0)
             n++;
     }
     return n;
@@ -136,12 +136,12 @@ void cObjectList::MoveRenderObjectsToSubFrame(float subFrame)
     for (unsigned int i = NumPhysicalObjects; i > 0; i--, list++) {
         cObject *object = *list;
         cAtomPhysics *physics = object->m_physics;
-        if (physics != 0 && !(object->m_control.sleepRender | object->m_control.editorSleepAll)) {
+        if (physics != 0 && !(object->m_State.sleepRender | object->m_State.editorSleepAll)) {
             Vector oldPos;
             Quaternion oldQuat;
             physics->GetOldPQ(oldPos, oldQuat);
-            if (object->m_control.flag25) {
-                object->m_control.SetFlag25(0);
+            if (object->m_State.flag25) {
+                object->m_State.SetFlag25(0);
                 object->StoreSubFrameState(*physics->GetPosition(), *physics->GetQuaternion());
                 physics->StoreOldPQ();
             } else if (whole) {
@@ -255,7 +255,7 @@ void cObjectList::RenderAllObjects(float subFrame)
             cCamera *camera = (cCamera *)MainpObjectList[i];
             if ((camera->m_objType >> 8) != 3)
                 break;
-            if (camera->m_active == 0 || camera->m_control.active)
+            if (camera->m_active == 0 || camera->m_State.active)
                 continue;
             if (firstCamera == -1)
                 firstCamera = i;
@@ -278,7 +278,7 @@ void cObjectList::RenderAllObjects(float subFrame)
                     cObject *object;
                     for (; index < numObjects; index++) {
                         object = MainpObjectList[index];
-                        if (!(object->m_control.sleepRender | object->m_control.editorSleepAll) && object->m_renderObject != 0)
+                        if (!(object->m_State.sleepRender | object->m_State.editorSleepAll) && object->m_renderObject != 0)
                             break;
                     }
                     gpRenderer->SetZBufferWriteOnly();
@@ -300,7 +300,7 @@ void cObjectList::RenderAllObjects(float subFrame)
                 cObject **next = &MainpObjectList[index];
                 cObject **end = &MainpObjectList[numObjects];
                 do {
-                    if (!((*next)->m_control.sleepRender | (*next)->m_control.editorSleepAll))
+                    if (!((*next)->m_State.sleepRender | (*next)->m_State.editorSleepAll))
                         (*next)->Render();
                     next++;
                 } while (next != end);
@@ -356,7 +356,7 @@ void cObjectList::RenderAllObjects(float subFrame)
             cCamera *camera = (cCamera *)MainpObjectList[i];
             if ((camera->m_objType >> 8) != 3)
                 break;
-            if (camera->m_active != 0 && !camera->m_control.active) {
+            if (camera->m_active != 0 && !camera->m_State.active) {
                 camera->Use();
                 if (camera->_unk1c8 != -1)
                     gOverlayManager.RenderOverlay(1);

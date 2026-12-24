@@ -90,10 +90,10 @@ void cScrollingMenu::Hide()
     n = 0x32;
     do {
         cObject* item = *pa;
-        if (item != 0 && (item->m_objControl & 8) != 8) {
-            item->m_objControl |= 8;
-            if ((item->m_objControl & 8) == 0)
-                item->m_objControl |= 0x2000000;
+        if (item != 0 && (item->m_State.m_flags & 8) != 8) {
+            item->m_State.m_flags |= 8;
+            if ((item->m_State.m_flags & 8) == 0)
+                item->m_State.m_flags |= 0x2000000;
         }
         pa++;
         n--;
@@ -287,7 +287,7 @@ void cScrollingMenu::InitIconObjects()
         for (int i = 0; i < 0x32; i++) {
             m_poolA[i] = new cGeneralStatic(9, &init);
             m_poolA[i]->InitialiseObject();
-            unsigned int &ctl = m_poolA[i]->m_objControl;
+            unsigned int &ctl = m_poolA[i]->m_State.m_flags;
             ctl |= 0x400000;
         }
         m_f1ebc = m_poolA[0]->m_renderObject->m_model;
@@ -853,10 +853,10 @@ int cScrollingMenu::Update(float dt)
             cObject *ic = m_poolA[n];
             if (ic != 0) {
                 unsigned int sleep = 1;
-                if (ic->m_control.sleepRender != sleep) {
-                    ic->m_control.sleepRender = sleep;
-                    if (ic->m_control.sleepRender == 0)
-                        ic->m_objControl |= 0x2000000;
+                if (ic->m_State.sleepRender != sleep) {
+                    ic->m_State.sleepRender = sleep;
+                    if (ic->m_State.sleepRender == 0)
+                        ic->m_State.m_flags |= 0x2000000;
                 }
             }
         }
@@ -881,10 +881,10 @@ int cScrollingMenu::Update(float dt)
         cObject *ic = m_poolA[n];
         if (ic != 0) {
             unsigned int sleep = 1;
-            if (ic->m_control.sleepRender != sleep) {
-                ic->m_control.sleepRender = sleep;
-                if (ic->m_control.sleepRender == 0)
-                    ic->m_objControl |= 0x2000000;
+            if (ic->m_State.sleepRender != sleep) {
+                ic->m_State.sleepRender = sleep;
+                if (ic->m_State.sleepRender == 0)
+                    ic->m_State.m_flags |= 0x2000000;
             }
         }
     }
@@ -1570,7 +1570,7 @@ void cScrollingMenu::SetTierIconPositions(int tier, sMenuItemInternal *item, flo
                 Quaternion rotation;
                 CalculateRotationQuat(rotation, item->f50);
                 object->SetOrientation(rotation);
-                object->m_control.SetSleepingRender(0);
+                object->m_State.SetSleepingRender(0);
                 if (item->f48 != -1) {
                     sWheelData *wheel = &WheelData[item->f48];
                     cCarBuilderManager *builder = gTheGameManager.m_secondaryMgr->m_carBuilder;
@@ -1593,9 +1593,9 @@ void cScrollingMenu::SetTierIconPositions(int tier, sMenuItemInternal *item, flo
                             else
                                 wheelObject->SetOrientation(turned);
                             if (wheel->m_kind <= 8)
-                                wheelObject->m_control.SetSleepingRender(0);
+                                wheelObject->m_State.SetSleepingRender(0);
                             else
-                                wheelObject->m_control.SetSleepingRender(1);
+                                wheelObject->m_State.SetSleepingRender(1);
                         }
                     }
                 }

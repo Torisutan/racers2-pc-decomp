@@ -161,7 +161,7 @@ void cExplosionManager::Initialise()
             sprintf(ExplosionObjectGM.name.d, "Explosion Boulder %d", i);
             debris->m_debris = new cBoulderObject(8, &ExplosionObjectGM);
             debris->m_debris->InitialiseObject();
-            debris->m_debris->m_control.SetFlag22(1);
+            debris->m_debris->m_State.SetFlag22(1);
             debris->ToggleDebrisObject(0);
 
             sInitSoundEffect init(SoundName, SoundFileName, ExplosionObjectGM.name, 1);

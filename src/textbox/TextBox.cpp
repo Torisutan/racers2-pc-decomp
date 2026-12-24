@@ -539,7 +539,7 @@ inline void *operator new(unsigned int, void *p) { return p; }     // placement 
 // typedef, or a separate declaration of the same shape is UNRESOLVED. Recorded rather than guessed.
 void cTextBoxManager::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         sInitCObject init(2, String24("NoName"), String24(DAT_553888));
         sInitCObject arg = init;
         int i = 0;
@@ -551,7 +551,7 @@ void cTextBoxManager::InitialiseObject()
             cTextBox *box = mem ? new (mem) cTextBox(&arg) : 0;
             m_boxes[i] = box;
             m_boxes[i]->InitialiseObject();   // virtual InitialiseObject (cTextBox 0x00437a30)
-            unsigned int *f = &m_boxes[i]->m_objControl;
+            unsigned int *f = &m_boxes[i]->m_State.m_flags;
             *f = (*f & 0xffbfffff) | 0x400000;
             i++;
         } while (i < 1);

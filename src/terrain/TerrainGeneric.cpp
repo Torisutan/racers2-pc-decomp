@@ -1037,7 +1037,7 @@ int cTerrain2::DataFileExists()
 void cTerrain2::ShutDownObject()
 {
     cObject::ShutDownObject();
-    if ((m_objControl & 1) == 0) {
+    if ((m_State.m_flags & 1) == 0) {
         gpRenderer->RemoveTerrainFromShadowList(this);
         if (m_occlusion != 0) {
             delete m_occlusion;
@@ -1515,7 +1515,7 @@ static inline void SetDifference(Vector &result, const Vector &a, const Vector &
 // maps and written back to the file.
 void cTerrain2::InitialiseObject()
 {
-    if (!(m_objControl & 0x800000)) {
+    if (!(m_State.m_flags & 0x800000)) {
         sFileName name;
         cObject::m_renderObject = new cRenderTerrain(this);
         m_groupMaterial = gpRenderer->LoadMaterial(m_shade, 1);

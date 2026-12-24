@@ -41,6 +41,7 @@ struct eObjType {
     // outgoing argument slot. A ctor that hands its own tag on pushes the dword (0x0043f8d0, 0x0042f140).
 };
 
+#include "ObjectControlWord.h"  // cObjectControl
 #include "TerrainOcclusion.h"   // cOcclusionLink (embedded at +0x4c)
 #include "InitCObject.h"   // sInitCObject (moved to its own header 27.11.2026; text unchanged)
 
@@ -137,82 +138,8 @@ struct cObject {
     // no member names); they describe the attested use. The owner TU src/object/ObjectControl.cpp still
     // carries its own non-polymorphic model with the same offsets.
     int            m_objType;        // +0x04  eObjType id (category<<8 | order); `>>8` = object type
-    // cObjectControl bitfields, read by PAL GetLapTimer 0x264010 and
-    // cPointLight::InitialiseObject 0x2b4130. Field names [inferred].
-    // The packed spelling remains for consumers awaiting the shared control type.
-    union {
-        unsigned int m_objControl;     // +0x08
-        struct sControlBits {          // [inferred] struct name; the real class is cObjectControl (open item objcontrol-class)
-            unsigned int active : 1;
-            unsigned int flag1 : 1;
-            unsigned int sleepUpdate : 1;
-            unsigned int sleepRender : 1;
-            unsigned int editorSleepAll : 1;
-            unsigned int layer : 8;
-            unsigned int flags13_20 : 8;   // [inferred] extent: cLegoCarBrick::InitialiseObject stores 1 (PS2 mask 0xffe01fff)
-            unsigned int flag21 : 1;
-            unsigned int flag22 : 1;
-            unsigned int flags23_24 : 2;
-            unsigned int flag25 : 1;       // set when SetSleepingRender clears sleepRender (wake request) [inferred]
-            unsigned int flags26_31 : 6;
-
-            // [inferred] name: the update-bit twin of the MAP-attested cObjectControl::SetSleepingRender(int).
-            // Same "store only on change" test, seen inlined in cCinematicCamera and cLapTimerManager::GetLapTimer.
-            void SetSleepingUpdate(int sleep)
-            {
-                if (sleepUpdate != (unsigned int)sleep)
-                    sleepUpdate = sleep;
-            }
-
-            // MAP-attested SetSleepingRender__14cObjectControlFi. Body from the copies inlined in
-            // cWeaponIcespikes::DeactivateWeapon (PC 0x00486030, PS2 0x00363410).
-            void SetSleepingRender(int sleep)
-            {
-                if (sleepRender != (unsigned int)sleep) {
-                    sleepRender = sleep;
-                    if (!sleepRender)
-                        flag25 = 1;
-                }
-            }
-
-            // [inferred] name: the same setter for the wake request. cObjectList::MoveRenderObjectsToSubFrame 0x004aa7b0 tests
-            // the bit, then runs the setter, which tests it again (PS2 0x00218c30 shows both tests too).
-            void SetFlag25(int value)
-            {
-                if (flag25 != (unsigned int)value)
-                    flag25 = value;
-            }
-
-            // [inferred] name: the same setter for bit 0. cObjectList::ReInitialiseAllObjects 0x004a35f0 reads the word once for
-            // its own tests and again here, as an inlined member call does.
-            void SetActive(int value)
-            {
-                if (active != (unsigned int)value)
-                    active = value;
-            }
-
-            // [inferred] name: the same setter for bit 1, inlined after the two above in DeactivateWeapon.
-            void SetFlag1(int value)
-            {
-                if (flag1 != (unsigned int)value)
-                    flag1 = value;
-            }
-
-            // [inferred] name and inline form: cPassiveForceObject::ForceObjectIsSleeping 0x004cd820 forms the address of
-            // the control word before reading it, as an inlined member call does; PS2 tests the same two bits.
-            int IsSleeping() const { return flag1 | editorSleepAll; }
-
-            // [inferred] name and inline form. The field is a byte: LR2.MAP's cObjectControl ctor takes two unsigned
-            // chars (FiiiiUciUciii), the layer and this one. Stored through this member, cLegoCarBrick::InitialiseObject
-            // 0x0043f920 is byte-identical; stored directly it is not.
-            void SetFlags13_20(unsigned char value) { flags13_20 = value; }
-
-            // [inferred] name and inline form: cGameManager::LoadFoyer 0x004096e8 and cSecondaryManager::InitialiseObject
-            // 0x004272f8 form the address of the control word before they set the bit.
-            void SetFlag22(int value) { flag22 = value; }
-        } m_control;
-    };
-    unsigned int   m_objSavedControl;// +0x0c  control word snapshot (InitialiseObject restores/saves it)
+    cObjectControl m_State;          // +0x08
+    cObjectControl BackupState;      // +0x0c  the control word as InitialiseObject found it
     String24       m_objName;        // +0x10  own name (GetcObject key)
     String24       m_objParentName;  // +0x28  parent name (InitialiseObject auto-links when non-empty)
     cObject       *m_objParent;      // +0x40  parent link (LinkToParent / UnlinkFromParent)

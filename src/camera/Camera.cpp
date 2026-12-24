@@ -414,7 +414,7 @@ int cCamera::FlyCamera()
 // source condition is `== 0`.
 cCamera::~cCamera()
 {
-    if ((m_objControl & 1) == 0)
+    if ((m_State.m_flags & 1) == 0)
         gpRenderer->DeleteViewport(m_viewport);
     if (gCurrentCamera == this)
         gCurrentCamera = 0;
@@ -432,7 +432,7 @@ cCamera::~cCamera()
 // NAMED LOCAL for +0x1c0: the OG loads it into eax BEFORE zeroing +0x348 and only then tests it.
 void cCamera::InitialiseObject()
 {
-    if ((m_objControl & 0x00800000) == 0) {
+    if ((m_State.m_flags & 0x00800000) == 0) {
         if (m_viewRect.w == 0) {
             m_viewRect.y = 0;
             m_viewRect.x = 0;

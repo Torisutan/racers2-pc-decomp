@@ -39,7 +39,7 @@ cLegoWeapon::cLegoWeapon(sInitLegoWeapon *init) : cGeneralMobile(0xb, init), sta
 {
 }
 
-// The object flags word @+0x08 (bit 2 = collision asleep) is cObject::m_objControl (03.12.2026; was a raw
+// The object flags word @+0x08 (bit 2 = collision asleep) is cObject::m_State.m_flags (03.12.2026; was a raw
 // F(0x08) accessor macro).
 
 // Pin the layout: the conversion must not have resized the object. 0x194 = the flat view's size, and
@@ -78,8 +78,8 @@ void cLegoWeapon::DeactivateWeapon()
 {
     state = 0;
     gTheGameManager.m_weaponsMgr->WeaponIsInactive(this, m_target);
-    if ((m_objControl & 4) != 4)
-        m_objControl |= 4;
+    if ((m_State.m_flags & 4) != 4)
+        m_State.m_flags |= 4;
     SleepWeaponCollision();
 }
 
@@ -95,8 +95,8 @@ void cLegoWeapon::InitialiseObject()
     cGeneralMobile::InitialiseObject();   // cGeneralMobile::InitialiseObject 0x004bced0
     state = 0;
     m_target = 0;
-    if ((m_objControl & 4) != 4)
-        m_objControl |= 4;
+    if ((m_State.m_flags & 4) != 4)
+        m_State.m_flags |= 4;
     SleepWeaponCollision();
 }
 
@@ -115,8 +115,8 @@ void cLegoWeapon::ActivateWeapon(cLegoRacer *racer)
     *(int *)&timer = DAT_00533498;
     m_target = racer;
     gTheGameManager.m_weaponsMgr->WeaponIsActive(this, racer);
-    if ((m_objControl & 4) != 0)
-        m_objControl &= ~4u;
+    if ((m_State.m_flags & 4) != 0)
+        m_State.m_flags &= ~4u;
 }
 
 // cLegoWeapon::StealWeapon()  (OG 0x00481540, 0x2f bytes; PS2 0x2e7c20) -- only a selected weapon (state 3) can

@@ -55,11 +55,6 @@ struct sPCLight {
 typedef unsigned long DWord;
 
 
-// A 4-byte color passed BY VALUE to SetFogColor -- its bytes sit at [esp+4..+7], read individually.
-struct sFogColor {
-    unsigned char b0, b1, b2, b3;
-};
-
 // One viewport slot in cRenderer::viewports[] (stride 0x1c): a 4-byte header then the
 // D3DVIEWPORT8 the device is handed.
 struct sViewportRec {

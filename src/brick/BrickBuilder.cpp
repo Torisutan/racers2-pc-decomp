@@ -111,7 +111,7 @@ void cBrickManager::InitialiseObject()
         for (int j = 0; j < 4; j++) {
             wheelObjects[i][j] = new cGeneralStatic(9, &init);
             wheelObjects[i][j]->InitialiseObject();
-            unsigned int &ctl = wheelObjects[i][j]->m_objControl;
+            unsigned int &ctl = wheelObjects[i][j]->m_State.m_flags;
             ctl |= 0x400000;
         }
     }
@@ -327,7 +327,7 @@ int cBrickManager::ActivateANewBrick(int id, int rotation)
             for (j = 0; j < 9; j++) {
                 for (k = 0; k < 4; k++) {
                     cGeneralStatic *wheel = wheelObjects[j][k];
-                    unsigned int *pf = &wheel->m_objControl;
+                    unsigned int *pf = &wheel->m_State.m_flags;
                     unsigned int f = *pf;
                     if ((f & 8) != 8) {
                         f |= 8;
@@ -354,7 +354,7 @@ int cBrickManager::ActivateANewBrick(int id, int rotation)
                     else
                         wheel->SetOrientation(flipped);
 
-                    unsigned int *pf = &wheel->m_objControl;
+                    unsigned int *pf = &wheel->m_State.m_flags;
                     unsigned int f = *pf;
                     if ((f & 8) != 0) {
                         f &= ~8;
@@ -426,7 +426,7 @@ int cBrickManager::DeactivateCurrentBrick()
         field_19c = 0;
         for (int i = 0; i < 9; i++)
             for (int j = 0; j < 4; j++)
-                wheelObjects[i][j]->m_control.SetSleepingRender(1);
+                wheelObjects[i][j]->m_State.SetSleepingRender(1);
     }
     brickList[index]->Deactivate();
     numActiveBricks--;
@@ -635,7 +635,7 @@ void cBrickManager::ClearBrickManager()
     for (int i = 0; i < 9; i++) {
         for (int j = 0; j < 4; j++) {
             cGeneralStatic *brick = wheelObjects[i][j];
-            unsigned int *pf = &brick->m_objControl;
+            unsigned int *pf = &brick->m_State.m_flags;
             unsigned int f = *pf;
             if ((f & 8) != 8) {
                 f |= 8;

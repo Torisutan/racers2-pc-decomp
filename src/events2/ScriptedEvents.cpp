@@ -248,7 +248,7 @@ void cMobilePositionEvent::Execute()
 {
     m_target->SetPosition(m_source->m_position);
     m_target->SetOrientation(m_source->m_orientation);
-    unsigned int *p = &m_target->m_objControl;
+    unsigned int *p = &m_target->m_State.m_flags;
     if ((*p & 2) != 2)
         *p |= 2;
     RenderSleepFree(m_target->m_collObj);
@@ -569,7 +569,7 @@ void cSpinnerEvent::Execute()
 // emits `setnz` at 0x00480ee3 and 0x00480f1b, so the wanted bit here is (param != 0).
 void cRenderSleepEvent::Execute()
 {
-    unsigned int *f = &m_target->m_objControl;
+    unsigned int *f = &m_target->m_State.m_flags;
     unsigned int want = (m_sleep != 0);
     if (((*f >> 3) & 1) != want) {
         *f = (*f & 0xfffffff7) | ((want & 1) << 3);
@@ -577,7 +577,7 @@ void cRenderSleepEvent::Execute()
             *f = *f | 0x2000000;
     }
 
-    unsigned int *g = &m_target->m_objControl;
+    unsigned int *g = &m_target->m_State.m_flags;
     unsigned int want2 = (m_sleep != 0);
     if (((*g >> 2) & 1) != want2)
         *g = (*g & 0xfffffffb) | ((want2 & 1) << 2);

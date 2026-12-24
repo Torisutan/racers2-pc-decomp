@@ -201,7 +201,7 @@ static sInitGeneralMobile myGenMobInit(   // 0x005780e0
 // sDirectoryName(const char*) are one folded body (0x004a2320); sFileName is the member's type.
 void cBonusPickup::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         sFileName file(gTheGameManager.m_bonusGameMgr->modelPath);
         myGenMobInit.modelFile = file;
 
@@ -210,7 +210,7 @@ void cBonusPickup::InitialiseObject()
         // &myGenMobInit (0x005780e0), the object's base.
         m_spawn = new cGeneralMobile(8, &myGenMobInit);
 
-        m_spawn->m_objControl = m_spawn->m_objControl | 0x400000;
+        m_spawn->m_State.m_flags = m_spawn->m_State.m_flags | 0x400000;
 
         // The node is spelled INLINE at both call sites, not held in a local: the OG re-establishes
         // `mov ecx,esi` AND re-reads the vtable `mov edx,[esi]` before each of the two vcalls.
@@ -427,7 +427,7 @@ void cBonusPickup::StateInAir(float dt)
 // timer as a folded immediate (`c7 86 90 01 00 00 00 00 00 40`), the literal tell.
 void cBonusPickup::SetState(int newState, Vector *origin, Vector *target)
 {
-    unsigned int *f = &m_objControl;
+    unsigned int *f = &m_State.m_flags;
 
     switch (newState) {
     case 0:
@@ -440,7 +440,7 @@ void cBonusPickup::SetState(int newState, Vector *origin, Vector *target)
         if ((*f & 2) != 2)
             *f = *f | 2;
         cCollisionSystem::DisableCollisions(m_collObj);
-        unsigned int *sf = &m_spawn->m_objControl;
+        unsigned int *sf = &m_spawn->m_State.m_flags;
         if ((*sf & 8) != 8) {
             *sf = (*sf & 0xfffffff7) | 8;
             if ((*sf & 8) == 0)
@@ -458,7 +458,7 @@ void cBonusPickup::SetState(int newState, Vector *origin, Vector *target)
         if ((*f & 2) != 0)
             *f = *f & 0xfffffffd;
         cCollisionSystem::EnableCollisions(m_collObj);
-        unsigned int *sf = &m_spawn->m_objControl;
+        unsigned int *sf = &m_spawn->m_State.m_flags;
         if ((*sf & 8) != 0) {
             *sf = *sf & 0xfffffff7;
             if ((*sf & 8) == 0)
@@ -483,7 +483,7 @@ void cBonusPickup::SetState(int newState, Vector *origin, Vector *target)
         if ((*f & 2) != 2)
             *f = *f | 2;
         cCollisionSystem::DisableCollisions(m_collObj);
-        unsigned int *sf = &m_spawn->m_objControl;
+        unsigned int *sf = &m_spawn->m_State.m_flags;
         if ((*sf & 8) != 0) {
             *sf = *sf & 0xfffffff7;
             if ((*sf & 8) == 0)
@@ -501,7 +501,7 @@ void cBonusPickup::SetState(int newState, Vector *origin, Vector *target)
         if ((*f & 2) != 0)
             *f = *f & 0xfffffffd;
         cCollisionSystem::EnableCollisions(m_collObj);
-        unsigned int *sf = &m_spawn->m_objControl;
+        unsigned int *sf = &m_spawn->m_State.m_flags;
         if ((*sf & 8) != 0) {
             *sf = *sf & 0xfffffff7;
             if ((*sf & 8) == 0)

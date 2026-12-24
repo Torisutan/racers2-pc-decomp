@@ -135,7 +135,7 @@ void cCarAIObject::MrHatesHatesYouAll()
     // The driven mobile is the AI's cLegoCar (racer back-link @+0x1bc); the type test reads the cObject
     // control word's bits 13.. (object category 3).
     cLegoCar *mobile = (cLegoCar *)m_mobile;
-    if ((unsigned char)(mobile->m_objControl >> 0xd) == 3) {
+    if ((unsigned char)(mobile->m_State.m_flags >> 0xd) == 3) {
         void *packet[2];
         packet[0] = mobile->racer;
         packet[1] = (void *)8;
@@ -163,7 +163,7 @@ void cCarAIObject::UseStealth(int use)
         return;
     }
     for (int i = 0; i < m_numTargets; i++) {
-        unsigned int v = (m_targets[i].c->m_owner->m_objControl >> 0xd) & 0xff;
+        unsigned int v = (m_targets[i].c->m_owner->m_State.m_flags >> 0xd) & 0xff;
         if (v == 3 || v == 4) {
             m_control.SetButton(8, 1);
             m_weaponTimerBits = DAT_005320b4;
@@ -567,7 +567,7 @@ void cCarAIObject::UseThunderball(int allowRandomDelay)
     float nearCount = 0.0f;
     float farCount = 0.0f;
     for (int i = 0; i < m_numTargets; i++) {
-        if ((unsigned char)(m_targets[i].c->m_owner->m_objControl >> 0xd) == 3) {
+        if ((unsigned char)(m_targets[i].c->m_owner->m_State.m_flags >> 0xd) == 3) {
             if (m_targets[i].m_distance < 4096.0f)
                 nearCount += 1.0f;
             else
@@ -678,7 +678,7 @@ void cCarAIObject::UpdateDesiredPathOffset()
         m_mobile->GetRotationMat()->GetColumn(1, up);
 
         for (int i = 0; i < m_numTargets && !blocked; i++) {
-            if ((unsigned char)(m_targets[i].c->m_owner->m_objControl >> 13) == 3 &&
+            if ((unsigned char)(m_targets[i].c->m_owner->m_State.m_flags >> 13) == 3 &&
                 m_targets[i].m_distance < g_aiPerceptRangeSq56f7c8) {
                 Vector at = *m_targets[i].c->GetPosition();
                 at -= *m_mobile->GetPosition();
@@ -847,7 +847,7 @@ static inline float GetProfileValue(const float &value)
 void cCarAIObject::ResetObject()
 {
     cLegoCar *mobile = (cLegoCar *)m_mobile;
-    if ((unsigned char)(mobile->m_objControl >> 0xd) == 3)
+    if ((unsigned char)(mobile->m_State.m_flags >> 0xd) == 3)
         m_i324 = mobile->racer->m_i64 == 5;
     m_perceptionRange = 2100.0f;
     if (m_supervisor->m_i58 > 0) {
@@ -1033,7 +1033,7 @@ void cCarAIObject::DecideWhereToGo(float dt)
 
         unsigned short slowdown = node->slowdown;
         float corner = slowdown / 100.0f;
-        if ((unsigned char)(m_mobile->m_objControl >> 13) == 3)
+        if ((unsigned char)(m_mobile->m_State.m_flags >> 13) == 3)
             corner *= 1.0f + static_cast<cLegoCar *>(m_mobile)->racer->m_cornerSpeedBias;
         corner = 1.0f - corner;
         float coastSpeed;
@@ -1053,7 +1053,7 @@ void cCarAIObject::DecideWhereToGo(float dt)
             else if (coastSpeed < m_speed)
                 m_control.SetButton(1, 0);
         }
-        if ((unsigned char)(m_mobile->m_objControl >> 13) == 3 && coastSpeed < m_speed &&
+        if ((unsigned char)(m_mobile->m_State.m_flags >> 13) == 3 && coastSpeed < m_speed &&
             static_cast<cLegoCar *>(m_mobile)->bestSlip > 4.0f)
             m_control.SetButton(1, 0);
         if (!m_control.m_driving.flag4 && m_speed > m_speedThreshold)
@@ -1067,7 +1067,7 @@ void cCarAIObject::DecideWhereToGo(float dt)
         }
     }
 
-    if ((unsigned char)(m_mobile->m_objControl >> 13) != 3) {
+    if ((unsigned char)(m_mobile->m_State.m_flags >> 13) != 3) {
         if (steer > 0.1f)
             steer = 1.0f;
         else if (steer < -0.1f)
@@ -1171,7 +1171,7 @@ int cCarAIObject::DoCarInteraction()
     float gap = m_desiredPathOffset - m_pathOffset;
     if (gap > 0.05f || gap < -0.05f)
         return 0;
-    if ((unsigned char)(m_mobile->m_objControl >> 0xd) == 3 &&
+    if ((unsigned char)(m_mobile->m_State.m_flags >> 0xd) == 3 &&
         ((cLegoCar *)m_tracked->m_owner)->racer->m_i80 == 0)
         return 0;
     Vector at = *m_tracked->GetPosition();
@@ -1261,7 +1261,7 @@ void cCarAIObject::PinkMe()
             pos.y -= 2.0f;
     }
     cLegoRacer *racer;
-    if ((unsigned char)(m_mobile->m_objControl >> 13) != 3) {
+    if ((unsigned char)(m_mobile->m_State.m_flags >> 13) != 3) {
         m_mobile->MobilePhysics()->SetPosition(pos);
         m_mobile->MobilePhysics()->SetOrientation(ori);
         m_mobile->MobilePhysics()->ZeroKineticEnergy();
@@ -1303,7 +1303,7 @@ static const int PerceptPriority[6] = { 2, 5, 3, 4, 6, 0 };   // 0x005320b8
 // the tracked percept is restored; if a new one took and it is a racer, it may become the new m_m328.
 void cCarAIObject::ExaminePerception()
 {
-    if ((unsigned char)(m_mobile->m_objControl >> 13) == 3 && m_numTargets != 0) {
+    if ((unsigned char)(m_mobile->m_State.m_flags >> 13) == 3 && m_numTargets != 0) {
         if (m_numTargets > 1) {
             m_heldWeapon = 0;
             int swapped;
@@ -1327,7 +1327,7 @@ void cCarAIObject::ExaminePerception()
             done = 0;
             int i = 0;
             while (i < m_numTargets) {
-                unsigned int objControl = m_targets[i].c->m_owner->m_objControl;
+                unsigned int objControl = m_targets[i].c->m_owner->m_State.m_flags;
                 m_tracked = m_targets[i].c;
                 char type = (char)(objControl >> 13);
                 if (type == PerceptPriority[p]) {
@@ -1377,7 +1377,7 @@ void cCarAIObject::ExaminePerception()
             m_tracked = saved;
         } else if (m_tracked != saved) {
             m_m328 = 0;
-            if ((unsigned char)(m_targets[found].c->m_owner->m_objControl >> 13) == 3) {
+            if ((unsigned char)(m_targets[found].c->m_owner->m_State.m_flags >> 13) == 3) {
                 if (cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() < m_f250)
                     m_m328 = (cGeneralMobile *)m_tracked->m_owner;
             }
@@ -1400,7 +1400,7 @@ int cCarAIObject::UpdateObject(float dt)
     m_control.m_buttons[0] = 0;
 
     int notDriving;
-    if ((unsigned char)(m_mobile->m_objControl >> 13) == 3)
+    if ((unsigned char)(m_mobile->m_State.m_flags >> 13) == 3)
         notDriving = ((cLegoCar *)m_mobile)->racer->m_racerControl != 2;
     else
         notDriving = ((cLegoSkeleton *)m_mobile)->m_minifig->racer->m_racerControl != 2;
@@ -1416,7 +1416,7 @@ int cCarAIObject::UpdateObject(float dt)
     if (m_recoverTimer < 0.0f) {
         int wheels = 0;
         int inCutScene = 0;
-        if ((unsigned char)(m_mobile->m_objControl >> 13) == 3) {
+        if ((unsigned char)(m_mobile->m_State.m_flags >> 13) == 3) {
             cLegoCar *car = (cLegoCar *)m_mobile;
             wheels = car->m_groundedWheels;
             inCutScene = car->racer->m_flags & 4;
@@ -1493,13 +1493,13 @@ int cCarAIObject::UpdateObject(float dt)
         m_checkpointDt = 0.0f;
     }
     if (m_i1f8 == 17) {
-        if ((unsigned char)(m_mobile->m_objControl >> 13) == 3 && m_cutSceneState == 0) {
+        if ((unsigned char)(m_mobile->m_State.m_flags >> 13) == 3 && m_cutSceneState == 0) {
             cLegoWeapon *weapon = gTheGameManager.m_weaponsMgr->DoesRacerHaveAWeapon(((cLegoCar *)m_mobile)->racer);
             if (weapon != 0)
                 DoWeaponUsage(weapon);
             DoRageUsage();
         }
-        if ((unsigned char)(m_mobile->m_objControl >> 13) != 3)
+        if ((unsigned char)(m_mobile->m_State.m_flags >> 13) != 3)
             m_i2ac = 1;
         else if (((cLegoCar *)m_mobile)->chassisHp / ((cLegoCar *)m_mobile)->f_2b0 < m_targetDist / 2.0f)
             m_i2ac = 1;
@@ -1624,7 +1624,7 @@ int cCarAIObject::UpdateObject(float dt)
     }
 
     cLegoRacer *racer;
-    if ((unsigned char)(m_mobile->m_objControl >> 13) != 3)
+    if ((unsigned char)(m_mobile->m_State.m_flags >> 13) != 3)
         racer = ((cLegoSkeleton *)m_mobile)->m_minifig->racer;
     else
         racer = ((cLegoCar *)m_mobile)->racer;

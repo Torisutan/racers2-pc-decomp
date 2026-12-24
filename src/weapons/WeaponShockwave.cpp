@@ -47,7 +47,7 @@ cWeaponShockwave::cWeaponShockwave(sInitLegoWeapon *init)
 void cWeaponShockwave::UseWeapon()
 {
     state = 5;
-    m_control.SetSleepingRender(0);
+    m_State.SetSleepingRender(0);
     f188 = 1;
     m_f6a4 = 0;
     m_f6a8 = 0;
@@ -112,7 +112,7 @@ void cWeaponShockwave::ActivateWeapon(cLegoRacer *racer)
 // sub-object, which is exactly the cSubShutdownV view ShutDownObject already uses at this offset.
 void cWeaponShockwave::DeactivateWeapon()
 {
-    unsigned int *f = &m_objControl;                     // cObject +0x08 control word
+    unsigned int *f = &m_State.m_flags;                     // cObject +0x08 control word
     if ((*f & 8) != 8) {
         *f = (*f & 0xfffffff7) | 8;
         if ((*f & 8) == 0)
@@ -256,7 +256,7 @@ float cWeaponShockwave::GetTotalWeaponEffectTime()
 //      pointer (VC6 binds a call on a member object directly) -- as ShutDownObject does.
 void cWeaponShockwave::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         cShockwaveRing *ring = &m_ring;
         ring->Initialise();
 
@@ -299,8 +299,8 @@ void cWeaponShockwave::InitialiseObject()
 
     cLegoWeapon::InitialiseObject();
 
-    m_control.SetSleepingRender(1);
-    m_control.SetSleepingUpdate(1);
+    m_State.SetSleepingRender(1);
+    m_State.SetSleepingUpdate(1);
     m_shockCount = 0;
 }
 

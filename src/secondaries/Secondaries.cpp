@@ -90,7 +90,7 @@ struct cDirLightView : cObject {
 };
 // cObjectControl -- the packed state dword every cObject carries at +0x08 (canonical model:
 // src/object/ObjectControl.cpp, TU-local there too). bit4 = editor-sleep-all.
-// (The former TU-local cObjHeadView is gone: include/Object.h names cObject::m_objControl @+0x08 since
+// (The former TU-local cObjHeadView is gone: include/Object.h names cObject::m_State.m_flags @+0x08 since
 // the 27.11.2026 spine run, so the control word is reached through the real base.)
 // A racer's per-race state block (racer+0x120) -- only the finished flag (+0x3c) is read here.
 struct sRacerRaceStateView { char _pad00[0x3c]; int finished; };
@@ -342,7 +342,7 @@ void cSecondaryManager::InitialiseObject()
                      Vector(0.0f, 0.0f, 0.0f), 0, 0, 0, 0, 1, 0.01f);
     m_camera = new cCamera(&init);
     m_camera->InitialiseObject();
-    m_camera->m_control.SetFlag22(1);
+    m_camera->m_State.SetFlag22(1);
     m_camera->m_affectsWorld = 0;
 
     for (int i = 0; i < 46; i++) {
@@ -1749,7 +1749,7 @@ void cSecondaryManager::StartFrontEnd(int world)
     for (i = 0; i < 3; i++) {
         m_cameras3D[i] = new cCamera(&cameraInit);
         m_cameras3D[i]->InitialiseObject();
-        m_cameras3D[i]->m_control.SetFlag22(1);
+        m_cameras3D[i]->m_State.SetFlag22(1);
         m_cameras3D[i]->_unk1c8 = -1;
         m_cameras3D[i]->m_active = 0;
         m_cameras3D[i]->_unk318 = 0;

@@ -164,15 +164,15 @@ static inline void Add(Vector &v, const Vector &other)
 // the PS2 twin's cObject inlines are. Name [inferred].
 static inline void SleepForGood(cObject *object)
 {
-    if (object->m_control.sleepUpdate != 1)
-        object->m_control.sleepUpdate = 1;
-    if (object->m_control.sleepRender != 1) {
-        object->m_control.sleepRender = 1;
-        if (object->m_control.sleepRender == 0)
-            object->m_objControl |= 0x2000000;
+    if (object->m_State.sleepUpdate != 1)
+        object->m_State.sleepUpdate = 1;
+    if (object->m_State.sleepRender != 1) {
+        object->m_State.sleepRender = 1;
+        if (object->m_State.sleepRender == 0)
+            object->m_State.m_flags |= 0x2000000;
     }
-    if (object->m_control.flag1 != 1)
-        object->m_control.flag1 = 1;
+    if (object->m_State.flag1 != 1)
+        object->m_State.flag1 = 1;
 }
 
 // cCinematicCamera::cCinematicCamera(sInitCinematicCamera*)  (OG 0x0045b2b0, 0x104 bytes; PS2 0x0027bc10)
@@ -198,7 +198,7 @@ cCinematicCamera::cCinematicCamera(sInitCinematicCamera *init)
 // camera's spline and track by the number after the space in its own name ("cine_spline%i"/"cine_track%i").
 void cCinematicCamera::InitialiseObject()
 {
-    if (!(m_objControl & 0x800000)) {
+    if (!(m_State.m_flags & 0x800000)) {
         if (m_a0 == 0) {
             cCinematicDirector *director = cCinematicDirector::Instance();
             director->RegisterCamera(this);

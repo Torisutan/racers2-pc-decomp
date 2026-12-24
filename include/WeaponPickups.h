@@ -34,7 +34,7 @@ struct cWeaponPickup : cGeneralStatic {
     int             m_status;      // +0xb4  SetStatus mode (0..3); UpdateObject switches on it
     float           m_stateTimer;  // +0xb8  per-status timer (2.0f / 0 / 10.0f seeds)
     int             m_fBC;         // +0xbc  InitialiseObject 0; role unattested
-    cGeneralMobile *m_spawn;       // +0xc0  the visible brick (cObject slots 0/4/7, m_objControl, m_collObj)
+    cGeneralMobile *m_spawn;       // +0xc0  the visible brick (cObject slots 0/4/7, m_State.m_flags, m_collObj)
     float           m_spin;        // +0xc4  UpdateFloatingBrick spin angle
     float           m_bobPhase;    // +0xc8  UpdateFloatingBrick bob phase
     cSoundEffect   *m_sound;       // +0xcc  looping pickup sound (PlayPickupSound slot 13; StopSound on shutdown)

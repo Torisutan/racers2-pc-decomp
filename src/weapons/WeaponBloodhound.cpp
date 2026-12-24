@@ -121,7 +121,7 @@ void cWeaponBloodhound::UseWeapon()
 {
     cLegoWeapon::UseWeapon();
     state = 4;
-    unsigned int *pf = &m_objControl;
+    unsigned int *pf = &m_State.m_flags;
     unsigned int f = *pf;
     if ((f & 8) != 0) {
         f &= ~8;
@@ -170,7 +170,7 @@ void cWeaponBloodhound::DeactivateWeapon()
     // cached `unsigned int f` reproduces the OG's `or al,8; test al,8; mov [esi+8],eax; jnz` exactly.
     // Same correction as ticks 13v/13w/13x -- fourth instance of this floor class, fourth byte match.
     // Note the SECOND block carries NO re-test (`or al,2; mov [esi+8],eax`, fall through): per-block, always.
-    unsigned int *pf = &m_objControl;
+    unsigned int *pf = &m_State.m_flags;
     unsigned int f = *pf;
     if ((f & 8) != 8) {
         f |= 8;
@@ -597,7 +597,7 @@ int cWeaponBloodhound::TrackTarget()
 void cWeaponBloodhound::InitialiseObject()
 {
     int first = 0;
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         first = 1;
         char name[] = "game data\\common\\textures\\bh_engburst_01.tga";
         for (int i = 0; i < 3; i++) {
@@ -642,9 +642,9 @@ void cWeaponBloodhound::InitialiseObject()
         model->m_shadowInfo->SetDimensions(*model->m_boundingBox, 1.3f, 1.3f);
     }
 
-    m_control.SetSleepingRender(1);
-    m_control.SetSleepingUpdate(1);
-    m_control.SetFlag1(1);
+    m_State.SetSleepingRender(1);
+    m_State.SetSleepingUpdate(1);
+    m_State.SetFlag1(1);
 
     float angle = 0.0f;
     float step = (PI + PI) * (1.0f / 8.0f);

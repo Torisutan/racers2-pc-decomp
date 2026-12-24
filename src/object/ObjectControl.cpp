@@ -116,13 +116,13 @@ void cObject::ShutDownObject()
 void cObject::InitialiseObject()
 {
     cObject::ObjectsNeedOccluding = 1;
-    unsigned int flags = (unsigned int)m_objControl;
+    unsigned int flags = (unsigned int)m_State.m_flags;
     int bVar1 = 1;
     if ((flags & 0x800000) == 0x800000) {
         bVar1 = 0;
-        m_objControl = m_objSavedControl;
+        m_State.m_flags = BackupState.m_flags;
     } else {
-        m_objSavedControl = (int)flags;
+        BackupState.m_flags = (int)flags;
     }
     if (m_physics != 0)
         m_physics->StoreOldPQ();   // cAtomPhysics slot 16
@@ -142,9 +142,9 @@ void cObject::InitialiseObject()
         cObject *parent = cObject::GetcObject(m_objParentName, 1, 0);
         LinkToParent(parent, 0);
     }
-    m_objControl |= 0x800000;
-    if (m_objControl & 1)
-        m_objControl &= 0xfffffffe;
+    m_State.m_flags |= 0x800000;
+    if (m_State.m_flags & 1)
+        m_State.m_flags &= 0xfffffffe;
 }
 
 void operator delete(void *p);  // 0x004a41b0
@@ -360,7 +360,7 @@ void cObjectList::InitialiseAllObjects()
     if (i < cObjectList::NumOfWorldObjects) {
         do {
             cObject *obj = cObjectList::MainpObjectList[i];
-            if (obj->m_objControl & 1) {
+            if (obj->m_State.m_flags & 1) {
                 cApplication::GetApp()->DisplayStatus(obj->m_objName.d);
                 obj->InitialiseObject();
             }
@@ -390,14 +390,14 @@ void cObjectList::ReInitialiseAllObjects()
             cObject *obj = cObjectList::MainpObjectList[i];
             if (obj->ReInitialisable() != 0) {
                 int ok = 1;
-                if (obj->m_control.active)
+                if (obj->m_State.active)
                     ok = 0;
-                if (!(obj->m_objControl & 0x800000))
+                if (!(obj->m_State.m_flags & 0x800000))
                     ok = 0;
-                if (obj->m_control.flag22)
+                if (obj->m_State.flag22)
                     ok = 0;
                 if (ok)
-                    obj->m_control.SetActive(1);
+                    obj->m_State.SetActive(1);
             }
             i++;
         } while (i < (int)cObjectList::NumOfWorldObjects);
@@ -407,7 +407,7 @@ void cObjectList::ReInitialiseAllObjects()
     if ((int)cObjectList::NumOfWorldObjects > 0) {
         do {
             cObject *obj = cObjectList::MainpObjectList[i];
-            if ((obj->m_objControl & 1) != 0 && obj->ReInitialisable() != 0) {
+            if ((obj->m_State.m_flags & 1) != 0 && obj->ReInitialisable() != 0) {
                 cApplication::GetApp()->DisplayStatus(obj->m_objName.d);
                 obj->InitialiseObject();
             }
@@ -435,7 +435,7 @@ void cObjectList::UpdateAllObjects(float dt)
         unsigned int n = cObjectList::NumOfWorldObjects;
         do {
             cObject *obj = *p;
-            unsigned int flags = obj->m_objControl;
+            unsigned int flags = obj->m_State.m_flags;
             if ((((flags >> 2) & 4) | (flags & 4)) == 0)
                 obj->UpdateObject(dt);
             p++;
@@ -447,14 +447,14 @@ void cObjectList::UpdateAllObjects(float dt)
 
 
 // cObjectList::ShutDownAllObjects()  (OG 0x004a3710, 0x68 bytes; no PS2 body) -- call ShutDownObject (slot 7) on every
-// object whose bit 22 of m_objControl is clear. A shutdown can take objects out of the list; the index then follows the
+// object whose bit 22 of m_State.m_flags is clear. A shutdown can take objects out of the list; the index then follows the
 // object to its new place, or stays where it is if the object itself is gone.
 void cObjectList::ShutDownAllObjects()
 {
     for (unsigned int i = 0; i < cObjectList::NumOfWorldObjects; i++) {
         unsigned int prevCount = cObjectList::NumOfWorldObjects;
         cObject *obj = cObjectList::MainpObjectList[i];
-        if ((obj->m_objControl & 0x400000) == 0)
+        if ((obj->m_State.m_flags & 0x400000) == 0)
             obj->ShutDownObject();
         if (prevCount != cObjectList::NumOfWorldObjects) {
             int removed = prevCount - cObjectList::NumOfWorldObjects;
@@ -470,7 +470,7 @@ void cObjectList::ShutDownAllObjects()
 
 // cObjectControl — the editor/game object-control state holder. field0 is a byte flag word; bit4 = the
 // "editor sleep all" flag. PS2 twin cObjectControl (Object Control.cpp).
-#include "ObjectControlWord.h"   // cObjectControl
+#include "ObjectControlInline.h"   // cObjectControl with its constructor
 
 // cObjectControl::GetEditorSleepAll()  (OG FUN_004a3140, 0x10 bytes; PS2 0x2165c0) -- return bit4 of the flags.
 unsigned int cObjectControl::GetEditorSleepAll()
@@ -561,7 +561,7 @@ void cLayerMask::FlipLayer(unsigned char nn)
 // cObjectList::GetcObject(const String24&, int, cLayerMask*)  (OG 0x004a3780, 0x6d bytes; the PS2 build expands it in
 // cObject::GetcObject 0x216dc0, LR2.MAP lists the name as unused) --
 // find the object whose 24-char name (+0x10) equals `key`; when `layer` is given, also require the object's
-// layer (m_control.layer) to be enabled in it. `this` is dead (iterates the master list). String24::operator== is
+// layer (m_State.layer) to be enabled in it. `this` is dead (iterates the master list). String24::operator== is
 // inlined on PC (PS2 calls it). The hit goes through a result local + break: per-hit returns lose the OG's
 // `xor eax,eax` before the loop test.
 cObject *cObjectList::GetcObject(const String24 &key, int unused, cLayerMask *layer)
@@ -569,7 +569,7 @@ cObject *cObjectList::GetcObject(const String24 &key, int unused, cLayerMask *la
     cObject *found = 0;
     for (unsigned int i = 0; i < cObjectList::NumOfWorldObjects; i++) {
         cObject *obj = cObjectList::MainpObjectList[i];
-        if (obj->m_objName == key && (layer == 0 || layer->IsLayerOn(obj->m_control.layer))) {
+        if (obj->m_objName == key && (layer == 0 || layer->IsLayerOn(obj->m_State.layer))) {
             found = obj;
             break;
         }
@@ -583,35 +583,21 @@ cObject *cObjectList::GetcObject(const String24 &key, int unused, cLayerMask *la
 // +0x40, render +0x48), set the fade default (+0x50 = 0x4f000000) and physics (+0x54), install the cObject
 // vtable, then -- if a spawn descriptor is supplied -- copy its state in (adjusting for game/editor), force the
 // "active" bit0, and finally register with the master object list.
-// REIMPL near-match 93.1% skeleton / 100% control-flow, FLAT across all 5 backends. Behaviorally EXACT (offsets
-// byte-verified). Residual = invariant prologue instruction scheduling: the OG orders `xor esi,esi` before
-// `lea edi`, hoists the `cmp param3,0` test up among the field stores, and addresses the +0x0c zero via ebp+disp
-// rather than the just-computed edi -- MSVC won't reproduce that ordering from straight-line C. No golden.
-// 27.11.2026 (cObject spine run): the two String24 members are now real members, so the compiler emits
-// their default-ctor calls (FUN_004a2170) itself, after the declaration-order initialisers of +0x04/+0x08/
-// +0x0c -- the OG order. The former `+0x3c = 0` store was not in the OG (0x004a2e20 stores +0x40/+0x44/
-// +0x48 only; PS2 0x00215d50 agrees) and is dropped.
+// Every member is an initializer (retail stores them before the vtable pointer); the two control words, the name buffers
+// and the occlusion link are built by their own constructors.
 cObject::cObject(eObjType objType, sInitCObject *init, cAtomPhysics *physics)
-    : m_objType(objType.id), m_objControl(0), m_objSavedControl(0)
+    : m_objType(objType.id), m_objParent(0), m_objInit(0), m_renderObject(0), m_occlRadius(2147483648.0f), m_physics(physics)
 {
-    m_objParent = 0;
-    m_objInit = 0;
-    m_renderObject = 0;
-    m_occlusionLink.m_level = -1;
-    m_occlusionLink.m_shift = 0;
-    m_occlusionLink.m_index = 0;
-    m_occlRadius = 2147483648.0f;   // 2^31 (OG: mov [ebp+50h],4F000000h)
-    m_physics = physics;
     if (init != 0) {
         m_objInit = init;
         ((cObjectControl *)init)->AdjustStateForGame();
-        m_objControl = init->ctl;
+        m_State.m_flags = init->ctl;
         m_objName = init->name;
         m_objParentName = init->owner;
     }
-    unsigned int f = (unsigned int)m_objControl;
+    unsigned int f = (unsigned int)m_State.m_flags;
     if ((f & 1) != 1)
-        m_objControl = (int)((f & 0xfffffffe) ^ 1);
+        m_State.m_flags = (int)((f & 0xfffffffe) ^ 1);
     cObjectList::GetpObjList()->AddObjectToList(this);
 }
 

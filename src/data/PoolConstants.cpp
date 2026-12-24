@@ -54,7 +54,6 @@ float g_thousandth530658 = 0.0010000000474974513f;   // 0x00530658  (bits 0x3a83
 float gDemoTimerReset = 45.0f;   // 0x0052f4bc  (bits 0x42340000)
 float gFadeTime = 0.699999988079071f;   // 0x00530c78  (bits 0x3f333333)
 float gModelBBoxInit = 2147483648.0f;   // 0x0053545c  (bits 0x4f000000)
-float gRepeatRoundBias = 0.49998998641967773f;   // 0x005326f8  (bits 0x3efffeb0)
 float gRepeatWidthThreshold = 9.999999747378752e-05f;   // 0x0052fb5c  (bits 0x38d1b717)
 float gScrollSpeed = -0.125f;   // 0x005326d4  (bits 0xbe000000)
 const float gTextBoxDefaultCharTime = 0.10000000149011612f;   // 0x00530a04  (bits 0x3dcccccd)
@@ -68,13 +67,8 @@ float g_fifth52f6e4 = 0.20000000298023224f;   // 0x0052f6e4  (bits 0x3e4ccccd)
 float g_five530930 = 5.0f;   // 0x00530930  (bits 0x40a00000)
 float g_thirtieth5309d0 = 0.0333333351f;   // 0x005309d0  (bits 0x3d088889, = 1/30)
 float g_slider301f8 = 0.0f;   // 0x005301f8  (bits 0x00000000)
-// Flame Trail.cpp UpdateFlamePoint (0x00476dd0) shape constants. Values read out of the retail image at
-// the address in the comment (0x0052f3bc = 0a d7 23 3c, 0x00532f30 = cd cc cc 3e).
+// Flame Trail.cpp UpdateFlamePoint (0x00476dd0). Value read out of the retail image at the address in the comment.
 float g_pt01_52f3bc = 0.009999999776482582f;   // 0x0052f3bc  (bits 0x3c23d70a = 0.01f; retail bytes 0a d7 23 3c)
-float g_pt4_532f30 = 0.4f;     // 0x00532f30  (bits 0x3ecccccd)
-// Flame Trail.cpp RenderDirectly (0x00476220). Retail bytes 00 00 40 3f / cd cc 4c 3e.
-float g_pt75_532f24 = 0.75f;   // 0x00532f24  (bits 0x3f400000)
-float g_fifth532f3c = 0.20000000298023224f;   // 0x00532f3c  (bits 0x3e4ccccd)
 float g_neg1_52f2d4 = -1.0f;   // 0x0052f2d4  (bits 0xbf800000)
 float g_negpt1_52f2f4 = -0.10000000149011612f;   // 0x0052f2f4  (bits 0xbdcccccd)
 float g_pt89999998_52f3f4 = 0.8999999761581421f;   // 0x0052f3f4  (bits 0x3f666666)
@@ -89,7 +83,6 @@ float g_pt6_532080 = 0.6000000238418579f;    // 0x00532080  (bits 0x3f19999a; re
 float g_ten532088 = 10.0f;    // 0x00532088  (bits 0x41200000; retail bytes 00 00 20 41)
 float g_pt95_5321f0 = 0.949999988079071f;    // 0x005321f0  (bits 0x3f733333; the dword right after the
                                               //  cCarAIObject vtable 0x00532180+0x70)
-float g_neg1100_52f4a4 = -1100.0f;   // 0x0052f4a4  (bits 0xc4898000)
 float g_pt69999999_52f6e0 = 0.699999988079071f;   // 0x0052f6e0  (bits 0x3f333333)
 float g_pt03_52f734 = 0.029999999329447746f;   // 0x0052f734  (bits 0x3cf5c28f)
 float g_99999997952_52f79c = 99999997952.0f;   // 0x0052f79c  (bits 0x51ba43b7)
@@ -135,7 +128,6 @@ float g_pi532d3c = 3.1415927410125732f;   // 0x00532d3c  (bits 0x40490fdb)
 // per-TU, like g_255_52f89c in CircularThing.cpp. Neighbours read in the image and deliberately NOT
 // reused: 0x00532d4c = 0.0005f, 0x00532d54 = 1/60f, 0x00532d58 = another PI.
 float g_24th532d50 = 0.0416666679f;   // 0x00532d50  (bits 0x3d2aaaab)
-float g_3pt14159274_532f54 = 3.1415927410125732f;   // 0x00532f54  (bits 0x40490fdb)
 float g_256_532f60 = 256.0f;   // 0x00532f60  (bits 0x43800000)
 float g_pt75_533014 = 0.75f;   // 0x00533014  (bits 0x3f400000)
 float g_3pt14159274_5330f4 = 3.1415927410125732f;   // 0x005330f4  (bits 0x40490fdb)
@@ -176,10 +168,6 @@ float g_127_531934 = 127.0f;   // 0x00531934  (bits 0x42fe0000)  -- declared ext
 // tree adjacency only -- adjacency is not an attestation, so the slots keep value+address names.
 // 0x005326c0 = cScrollingMenu::LEFT_RIGHT_TIME (confirmed global sibling, PS2 0x0038a470): defined in BuilderCommon.cpp.
 float g_pt4_5326c4 = 0.4000000059604645f;   // 0x005326c4  (bits 0x3ecccccd)
-float g_pt24_5326e4 = 0.23999999463558197f;   // 0x005326e4  (bits 0x3e75c28f)
-float g_4pt166_5326e0 = 4.1666669845581055f;   // 0x005326e0  (bits 0x40855556)
-float g_f55_5326ec = 55.0f;   // 0x005326ec  (bits 0x425c0000)
-float g_f69_5326f0 = 69.0f;   // 0x005326f0  (bits 0x428a0000)
 float g_1over128_53166c = 0.0078125f;   // 0x0053166c  (bits 0x3c000000)
 float g_pt002_5326e8 = 0.0020000000949949026f;   // 0x005326e8  (bits 0x3b03126f)
 float g_three52f440 = 3.0f;   // 0x0052f440  (bits 0x40400000)
@@ -198,9 +186,7 @@ float g_32_531948 = 32.0f;   // 0x00531948  (bits 0x42000000)
 float g_24_53194c = 24.0f;   // 0x0053194c  (bits 0x41c00000)
 
 // Added 16.12.2026 (see PoolConstants.h):
-float g_pt16_531c38 = 0.1599999964237213f;      // 0x00531c38  (bits 0x3e23d70a)
 float g_1over180_530c58 = 0.0055555556900799274f; // 0x00530c58  (bits 0x3bb60b61)
 float g_8_530478 = 8.0f;                         // 0x00530478  (bits 0x41000000)
-float g_68_5367fc = 68.0f;                       // 0x005367fc  (bits 0x42880000)
 float g_2_5342b8 = 2.0f;                         // 0x005342b8  (bits 0x40000000)
 float g_1em5_52f2f8 = 9.999999747378752e-06f;    // 0x0052f2f8  (bits 0x3727c5ac)

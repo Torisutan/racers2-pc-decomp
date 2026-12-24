@@ -54,13 +54,13 @@ int cThePits::PreventCollisionImpulse(cCollisionInfo *info)
 void cThePits::InitialiseObject()
 {
     cGeneralStatic::InitialiseObject();   // cGeneralStatic::InitialiseObject 0x004a3de0 (real base)
-    unsigned int v = cObject::m_objControl;
+    unsigned int v = cObject::m_State.m_flags;
     if ((v & 8) != 8) {
         v |= 8;
-        cObject::m_objControl = v;
+        cObject::m_State.m_flags = v;
         if ((v & 8) == 0) {                  // dead re-check the compiler keeps (v now has bit 3)
             v |= 0x2000000;
-            cObject::m_objControl = v;
+            cObject::m_State.m_flags = v;
         }
     }
 }

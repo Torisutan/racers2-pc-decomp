@@ -48,7 +48,7 @@ cLegoNormalRacer::cLegoNormalRacer(sInitLegoRacer *init)
 // on the first call, initialise both and name the AI object that belongs to this kind of racer.
 void cLegoNormalRacer::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         sInitLegoMiniFig figInit(this, 1, 0, 0, 0, NoName);
         m_miniFig = new cLegoMiniFig(figInit);
 
@@ -60,13 +60,13 @@ void cLegoNormalRacer::InitialiseObject()
     }
 
     m_miniFig->InitialiseObject();
-    unsigned &figCtl = m_miniFig->m_objControl;
+    unsigned &figCtl = m_miniFig->m_State.m_flags;
     figCtl |= 0x400000;
 
     m_car->InitialiseObject();
-    unsigned &carCtl = m_car->m_objControl;
+    unsigned &carCtl = m_car->m_State.m_flags;
     carCtl |= 0x400000;
-    m_car->cObject::m_control.SetFlags13_20(3);
+    m_car->cObject::m_State.SetFlags13_20(3);
     m_car->skidLevel = 0.0f;
     m_mobile = m_car;
 

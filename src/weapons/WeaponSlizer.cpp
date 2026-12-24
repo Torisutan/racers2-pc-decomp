@@ -57,21 +57,21 @@ cWeaponSlizer::cWeaponSlizer(sInitWeaponSlizer *init) : cLegoWeapon(init)
 // trail quads.
 void cWeaponSlizer::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         if (m_ParticleTextureIndex == -1)
             m_ParticleTextureIndex = gpRenderer->LoadTexture(SlizerParticleTextureName, (eMapType)0, -1, 1, 1);
         if (m_PolygonTextureIndex == -1)
             m_PolygonTextureIndex = gpRenderer->LoadTexture(SlizerPolygonTextureName, (eMapType)0, -1, 1, 1);
         LoadSounds();
         m_sensor = new cWeaponSensor;
-        m_sensor->m_objControl |= 0x400000;
+        m_sensor->m_State.m_flags |= 0x400000;
     }
     cLegoWeapon::InitialiseObject();
     m_sensor->InitialiseObject();
-    m_control.SetSleepingRender(1);
-    m_control.SetSleepingUpdate(1);
-    m_control.SetFlag1(1);
-    m_control.SetFlags13_20(4);
+    m_State.SetSleepingRender(1);
+    m_State.SetSleepingUpdate(1);
+    m_State.SetFlag1(1);
+    m_State.SetFlags13_20(4);
 
     int texture = m_PolygonTextureIndex;
     for (int i = 0; i < 0x40; i++) {
@@ -289,9 +289,9 @@ void cWeaponSlizer::Launch()
     SetOrientation(*m_target->GetOrientation());
     m_sensorHit = m_v1b0;
 
-    m_control.SetSleepingRender(0);
-    m_control.SetFlag1(0);
-    m_sensor->m_control.SetFlag1(0);
+    m_State.SetSleepingRender(0);
+    m_State.SetFlag1(0);
+    m_sensor->m_State.SetFlag1(0);
     m_launched = 1;
     state = 4;
     cCollisionSystem::EnableCollisions(GetCollisionObject());
@@ -403,7 +403,7 @@ int cWeaponSlizer::PreparePhysics()
 
 #include "Maths.h"   // Vector(float,float,float) -- the ray origin/direction temporaries
 
-#define SF (this->cObject::m_objControl)   // the cObject flags word
+#define SF (this->cObject::m_State.m_flags)   // the cObject flags word
 
 // cWeaponSensor::InitialiseObject()  (OG 0x0048d600, 0xb4 bytes; PS2 0x2fd510, vtable slot 4) -- run the
 // cGeneralMobile base init, set three bitfields on the flags word @+0x8, then disable the sensor's collision
@@ -708,9 +708,9 @@ void cWeaponSlizer::DeactivateWeapon()
         gTheGameManager.GetEffectsManager()->GetExplosionManager()->InitiateHotFragments(pos, 1.5f, 3.0f, 256, cBGRA(64, 64, 255, 0), 1.0f);
         m_snd2cb4->StartSound();
     }
-    m_control.SetSleepingRender(1);
-    m_control.SetFlag1(1);
-    m_sensor->m_control.SetFlag1(1);
+    m_State.SetSleepingRender(1);
+    m_State.SetFlag1(1);
+    m_sensor->m_State.SetFlag1(1);
     cCollisionSystem::DisableCollisions(m_collObj);
     cCollisionSystem::DisableCollisions(m_sensor->m_collObj);
     cLegoWeapon::DeactivateWeapon();

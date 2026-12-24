@@ -31,7 +31,7 @@ cSkeleton *cActorFactory::NewBerg()
         obj = obj != 0 ? new (obj) cSkeleton(g_bergInit) : 0;
         m_berg = obj;
         obj->InitialiseObject();   // InitialiseObject (vtable slot 4)
-        unsigned int *pf = &m_berg->m_objControl;
+        unsigned int *pf = &m_berg->m_State.m_flags;
         *pf |= 0x400000;
     }
     m_refCount++;
@@ -103,9 +103,9 @@ cSkeleton *cActorFactory::NewBossMech()
         else
             a = 0;
         m_bossMech = a;
-        m_bossMech->m_objControl |= 0x400000;
+        m_bossMech->m_State.m_flags |= 0x400000;
         m_bossMech->InitialiseObject();   // InitialiseObject
-        unsigned int *pf = &m_bossMech->m_objControl;
+        unsigned int *pf = &m_bossMech->m_State.m_flags;
         unsigned int f = *pf;
         if ((f & 2) != 2)
             *pf = f | 2;
@@ -176,7 +176,7 @@ cSkeleton *cActorFactory::NewRocketRacer()
         g_rocketRacerInit.torso = mgr->GetTorsoID((char *)"rocket racer", partId);
         g_rocketRacerInit.legs = mgr->GetLegsID((char *)"rocket racer");
         m_rocketRacer = new cLegoMiniFig(g_rocketRacerInit);
-        m_rocketRacer->m_objControl |= 0x400000;
+        m_rocketRacer->m_State.m_flags |= 0x400000;
         m_rocketRacer->SetStartPosition(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f));
         m_rocketRacer->InitialiseObject();   // InitialiseObject
     }
@@ -199,7 +199,7 @@ cSkeleton *cActorFactory::NewSparky()
         g_sparkyInit.torso = mgr->GetTorsoID((char *)"sparky", partId);
         g_sparkyInit.legs = mgr->GetLegsID((char *)"sparky");
         m_sparky = new cLegoMiniFig(g_sparkyInit);
-        m_sparky->m_objControl |= 0x400000;
+        m_sparky->m_State.m_flags |= 0x400000;
         m_sparky->SetStartPosition(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f));
         m_sparky->InitialiseObject();   // InitialiseObject
     }
@@ -220,7 +220,7 @@ cSkeleton *cActorFactory::NewAlienQueen()
         g_alienQueenInit.torso = mgr->GetTorsoID((char *)"rigel", partId);
         g_alienQueenInit.face = -1;
         m_alienQueen = new cLegoMiniFig(g_alienQueenInit);
-        m_alienQueen->m_objControl |= 0x400000;
+        m_alienQueen->m_State.m_flags |= 0x400000;
         m_alienQueen->SetStartPosition(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f));
         m_alienQueen->InitialiseObject();
     }
@@ -242,7 +242,7 @@ cSkeleton *cActorFactory::NewSanister()
         g_sanisterInit.torso = mgr->GetTorsoID((char *)"sam sanister", partId);
         g_sanisterInit.legs = mgr->GetLegsID((char *)"sam sanister");
         m_sanister = new cLegoMiniFig(g_sanisterInit);
-        m_sanister->m_objControl |= 0x400000;
+        m_sanister->m_State.m_flags |= 0x400000;
         m_sanister->SetStartPosition(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f));
         m_sanister->InitialiseObject();
     }

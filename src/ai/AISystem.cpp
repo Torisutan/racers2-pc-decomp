@@ -427,17 +427,17 @@ int cKillBox::PointInBox(const Vector &pos)
 // AddSphere straight on the returned pointer. "KillSphereSupervisor" @0x0053e590 read out of the image.
 void cKillSphere::InitialiseObject()
 {
-    if ((((cObject *)this)->m_objControl & 0x800000) == 0) {
+    if ((((cObject *)this)->m_State.m_flags & 0x800000) == 0) {
         if (cApplication::GetApp()->IsEditor() == 0) {
-            unsigned int f = ((cObject *)this)->m_objControl;
+            unsigned int f = ((cObject *)this)->m_State.m_flags;
             if ((f & 4) != 4)
-                ((cObject *)this)->m_objControl = (f & 0xfffffffb) | 4;
+                ((cObject *)this)->m_State.m_flags = (f & 0xfffffffb) | 4;
             cKillSphereSupervisor *o = (cKillSphereSupervisor *)cObject::GetcObject(String24("KillSphereSupervisor"), 0, 0);
             o->AddSphere(this);
         } else {
-            unsigned int f = ((cObject *)this)->m_objControl;
+            unsigned int f = ((cObject *)this)->m_State.m_flags;
             if ((f & 4) != 0)
-                ((cObject *)this)->m_objControl = f & 0xfffffffb;
+                ((cObject *)this)->m_State.m_flags = f & 0xfffffffb;
         }
     }
     cObject::InitialiseObject();          // cObject::InitialiseObject 0x004a2f10
@@ -485,7 +485,7 @@ struct cKS_EditorQuery { unsigned int GetEditorSleepAll(); };   // 0x004a3140 (t
 int cKillSphere::UpdateObject(float dt)
 {
     if (cApplication::GetApp()->IsEditor() &&
-        ((cKS_EditorQuery *)&((cObject *)this)->m_objControl)->GetEditorSleepAll() == 0) {
+        ((cKS_EditorQuery *)&((cObject *)this)->m_State.m_flags)->GetEditorSleepAll() == 0) {
         vizSetOutline(0);
         cRGBA c;
         c.r = 0x80;
@@ -518,7 +518,7 @@ int cKillSphere::UpdateObject(float dt)
 int cKillBox::UpdateObject(float dt)
 {
     if (cApplication::GetApp()->IsEditor() &&
-        ((cKS_EditorQuery *)&((cObject *)this)->m_objControl)->GetEditorSleepAll() == 0) {
+        ((cKS_EditorQuery *)&((cObject *)this)->m_State.m_flags)->GetEditorSleepAll() == 0) {
         vizSetOutline(0);
         cRGBA c;
         c.r = 0x80;
@@ -536,7 +536,7 @@ int cKillBox::UpdateObject(float dt)
 // works with half of the size.
 void cKillBox::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         if (cApplication::GetApp()->IsEditor()) {
             m_corners = (Vector *)cMemorySystem::GetMemorySys()->GetMemoryHigh(sizeof(pBaseVerts), "KillBox Vis Mesh vertices");
             memcpy(m_corners, pBaseVerts, sizeof(pBaseVerts));
@@ -546,14 +546,14 @@ void cKillBox::InitialiseObject()
                 m_corners[i].z = (m_size.z / 2.0f) * m_corners[i].z;
                 m_corners[i] += m_centre;
             }
-            unsigned int f = m_objControl;
+            unsigned int f = m_State.m_flags;
             if ((f & 4) != 0)
-                m_objControl = f & ~4;
+                m_State.m_flags = f & ~4;
         }
         if (cApplication::GetApp()->IsEditor() == 0) {
-            unsigned int f = m_objControl;
+            unsigned int f = m_State.m_flags;
             if ((f & 4) != 4)
-                m_objControl = (f & 0xfffffffb) | 4;
+                m_State.m_flags = (f & 0xfffffffb) | 4;
             cKillSphereSupervisor *o = (cKillSphereSupervisor *)cObject::GetcObject(String24("KillSphereSupervisor"), 0, 0);
             o->AddBox(this);
         }
@@ -948,7 +948,7 @@ void cAIObject::PerceiveEnvironment()
     for (int n = list->NumCollidableObjects; n > 0; n--, objs++) {
         cObject *obj = *objs;
         cAtomPhysics *phys = obj->m_physics;
-        if (phys == 0 || (unsigned char)(obj->m_objControl >> 13) == 1 || obj->m_renderObject == 0 || phys == myPhys)
+        if (phys == 0 || (unsigned char)(obj->m_State.m_flags >> 13) == 1 || obj->m_renderObject == 0 || phys == myPhys)
             continue;
         if (phys->GetpParentPhysics() == (int)myPhys)
             continue;

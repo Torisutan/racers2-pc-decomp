@@ -106,7 +106,7 @@ void cCarBrickManager::InitialiseObject()
                            "game data\\objects\\bricks\\square\\1X1 black.MD2"),
         this, 0);
 
-    if (!(m_objControl & 0x800000)) {
+    if (!(m_State.m_flags & 0x800000)) {
         static int BrickID;   // 0x0056d2e8
         m_brickCount = 0;
         cMemorySystem *memory = cMemorySystem::GetMemorySys();
@@ -167,7 +167,7 @@ void cCarBrickManager::InitialiseObject()
                 strcpy(DefaultBrick.name.d, name);
                 cLegoCarBrick *brick = new cLegoCarBrick(DefaultBrick);
                 *brickSlot = brick;
-                brick->cObject::m_control.SetFlag22(1);
+                brick->cObject::m_State.SetFlag22(1);
                 int id = placed->uniqueId;
                 cModel *model = blocks->GetUniqueModel(id, 0);
                 brick->cObject::m_renderObject->m_model = model;
@@ -210,8 +210,8 @@ void cCarBrickManager::InitialiseObject()
 void cLegoCarBrick::InitialiseObject()
 {
     cGeneralMobile::InitialiseObject();   // cGeneralMobile::InitialiseObject 0x004bced0
-    this->cObject::m_control.SetFlags13_20(1);
-    if ((this->cObject::m_objControl & 0x800000) == 0
+    this->cObject::m_State.SetFlags13_20(1);
+    if ((this->cObject::m_State.m_flags & 0x800000) == 0
         && m_manager->m_car->racer->CanHaveShield() == 1)
         gTheGameManager.AddToShieldAnimator(this->cObject::m_renderObject, 0.0f);
 }
@@ -318,7 +318,7 @@ void cCarBrickManager::ShutDownObject()
     m_car->cObject::m_renderObject->m_model = 0;
     cObject::ShutDownObject();
 
-    if (m_objControl & 0x800000) {
+    if (m_State.m_flags & 0x800000) {
         m_car->shellManager->ShutDownObject();
         delete m_car->shellManager;
         m_car->shellManager = 0;
@@ -521,7 +521,7 @@ void cCarBrickManager::AttatchBrickToCar(int idx, float dt)
 
     brick->m_state &= ~8;
 
-    unsigned int &ctl = brick->m_objControl;
+    unsigned int &ctl = brick->m_State.m_flags;
     if (ctl & 2)
         ctl = ctl & 0xfffffffd;
 
@@ -578,15 +578,15 @@ int cLegoCarBrick::UpdateObject(float dt)
             float fade = (m_looseTime - cDetachedBricksManager::m_FadeTime) / (cDetachedBricksManager::m_SleepTime - cDetachedBricksManager::m_FadeTime);
             SetFading(0);
             SetFadeAmount(fade);
-            this->cObject::m_control.SetFlag1(1);
+            this->cObject::m_State.SetFlag1(1);
         }
         int finished = (m_state >> 3) & 1; if (m_looseTime >= cDetachedBricksManager::m_SleepTime) finished = 1;
         if (finished) {
             m_state |= 8;
             m_state &= ~0x10;
-            this->cObject::m_control.SetFlag1(1);
-            this->cObject::m_control.SetSleepingRender(1);
-            this->cObject::m_control.SetSleepingUpdate(1);
+            this->cObject::m_State.SetFlag1(1);
+            this->cObject::m_State.SetSleepingRender(1);
+            this->cObject::m_State.SetSleepingUpdate(1);
             SetFading(1);
             ((cMobilePhysics *)this->cObject::m_physics)->m_a0 = 0;
             cCollisionSystem::DisableCollisions(m_collObj);

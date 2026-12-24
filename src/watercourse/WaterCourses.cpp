@@ -289,14 +289,8 @@ void *cRegisterWaterCourse::MakeGameObj(int version, void *initData)
 // cWaterCourseGrid::cWaterCourseGrid()  (OG 0x00500d20, 0x1b; PS2 __ct__16cWaterCourseGridFv 0x346340) —
 // zero the grid record, seeding the +0x08 sentinel byte to 0xff.
 cWaterCourseGrid::cWaterCourseGrid()
+    : m_vertexBuffer(0), m_heights(0), m_radius(0.0f), f38(0)
 {
-    m_vertexBuffer = 0;
-    m_heights = 0;
-    m_occlusionLink.m_level = -1;
-    m_occlusionLink.m_shift = 0;
-    m_occlusionLink.m_index = 0;
-    m_radius = 0.0f;
-    f38 = 0;
 }
 
 // cRegisterWaterCourse::cRegisterWaterCourse()  (OG 0x00501ad0, 0x1a bytes; `ret` at 0x00501ae9, then SIX

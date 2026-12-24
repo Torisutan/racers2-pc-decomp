@@ -50,7 +50,7 @@ cWeaponThunderBall::~cWeaponThunderBall()
 // render group (a sphere of 16 by 16 cells with a bubble texture and an environment map), its material and its three sounds.
 void cWeaponThunderBall::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         cMaterialProps material;
 
         m_kind = 6;
@@ -137,10 +137,10 @@ void cWeaponThunderBall::InitialiseObject()
         m_fireSink->StopSound();
     }
 
-    m_control.SetSleepingRender(1);
-    m_control.SetSleepingUpdate(1);
+    m_State.SetSleepingRender(1);
+    m_State.SetSleepingUpdate(1);
     cLegoWeapon::InitialiseObject();
-    m_control.SetFlags13_20(0);
+    m_State.SetFlags13_20(0);
 }
 
 // cWeaponThunderBall::ActivateWeapon(cLegoRacer*)  (OG 0x0048f060, 0x63 bytes, ends 0x0048f0c3 then
@@ -168,7 +168,7 @@ void cWeaponThunderBall::InitialiseObject()
 // The base call leaves ecx alone (`mov ecx,esi` / `call 0x00481500`), the same shape ActivateWeapon uses.
 void cWeaponThunderBall::DeactivateWeapon()
 {
-    unsigned int *pf = &m_objControl;
+    unsigned int *pf = &m_State.m_flags;
     unsigned int f = *pf;
     if ((f & 8) != 8) {
         f |= 8;
@@ -229,7 +229,7 @@ void cWeaponThunderBall::UseWeapon()
 {
     state = 5;
 
-    m_control.SetSleepingRender(0);
+    m_State.SetSleepingRender(0);
 
     for (int i = 0; i < gpRaceData->m_numRacers; i++)
         m_hit[i] = 0;

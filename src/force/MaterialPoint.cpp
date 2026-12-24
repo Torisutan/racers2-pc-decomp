@@ -7,7 +7,7 @@
 #include "Maths.h"   // Vector
 #include "MathsConstants.h"
 
-#include "Object.h"          // cObject::m_objControl (the body owner's flag word)
+#include "Object.h"          // cObject::m_State.m_flags (the body owner's flag word)
 #include "MobilePhysics.h"   // cAtomPhysics -- the contacted body: IsMobile (slot 0), GetPosition (slot 5),
                              // GetRotationMat (slot 6). The PS2 twins call the same three slots (+8/+0x1c/+0x20
                              // with its two-entry vtable header); the TU-local cAtomPhysicsBodyV view is retired.
@@ -104,7 +104,7 @@ static inline bool IsHeld(const unsigned int *control)
 void cMaterialPoint::GetWorldAcceleration(Vector &out)
 {
     cMobilePhysics *body = (cMobilePhysics *)m_body;
-    if (f28 != 0 || IsHeld(&body->m_owner->m_objControl)) {
+    if (f28 != 0 || IsHeld(&body->m_owner->m_State.m_flags)) {
         out = Vector(0.0f, 0.0f, 0.0f);
     } else {
         out.SetScaled(body->m_accumFC, body->m_invMass);

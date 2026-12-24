@@ -599,7 +599,7 @@ void cRaceManager::InitialiseObject()
     m_startOfRace = sor;
     sor->InitialiseObject();                                // cStartOfRace vtable slot 4 (0x004103c0)
     {
-        unsigned int *f = &m_startOfRace->m_objControl;
+        unsigned int *f = &m_startOfRace->m_State.m_flags;
         *f = (*f & 0xffbfffff) | 0x400000;
     }
 }

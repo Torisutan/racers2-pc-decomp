@@ -116,7 +116,7 @@ void cWeaponStealth::UseWeapon()
 // visible again and stop both sounds. The racer is only tested for the first two stores.
 void cWeaponStealth::DeactivateWeapon()
 {
-    unsigned int *pf = &m_objControl;
+    unsigned int *pf = &m_State.m_flags;
     unsigned int f = *pf;
     if ((f & 8) != 8) {
         f |= 8;
@@ -181,7 +181,7 @@ void cWeaponStealth::ProcessMessage(String24 &msg, void *racer)
 // being invisible and the sound of a theft; every time, start hidden and idle.
 void cWeaponStealth::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
 
         String24 SFXName1("Stealth Loop");
@@ -206,9 +206,9 @@ void cWeaponStealth::InitialiseObject()
         m_fxB->StopSound();
     }
     cLegoWeapon::InitialiseObject();
-    m_control.SetSleepingRender(1);
-    m_control.SetSleepingUpdate(1);
-    m_control.SetFlag1(1);
+    m_State.SetSleepingRender(1);
+    m_State.SetSleepingUpdate(1);
+    m_State.SetFlag1(1);
 }
 
 // cWeaponStealth::UpdateObject(float)  (OG 0x0048e120, 0x239 bytes; PS2 0x00355000) -- stay with the racer. Phase 0

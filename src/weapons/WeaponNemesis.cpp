@@ -67,7 +67,7 @@ cWeaponNemesis::cWeaponNemesis(sInitLegoWeapon *init) : cLegoWeapon(init)
 void cWeaponNemesis::UseWeapon()
 {
     state = 5;
-    unsigned int *pf = &m_objControl;
+    unsigned int *pf = &m_State.m_flags;
     unsigned int f = *pf;
     if ((f & 8) != 0) {
         f &= ~8;
@@ -125,7 +125,7 @@ void cWeaponNemesis::UseWeapon()
 // FOLDED into the addressing mode because the base is `this`.
 void cWeaponNemesis::DeactivateWeapon()
 {
-    unsigned int *pf = &m_objControl;
+    unsigned int *pf = &m_State.m_flags;
     unsigned int f = *pf;
     if ((f & 8) != 8) {
         f |= 8;
@@ -146,7 +146,7 @@ void cWeaponNemesis::DeactivateWeapon()
 // pictures of the tornado and its whisps and the four sounds. Every time: hide the weapon and set up both quad banks.
 void cWeaponNemesis::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         char texName[60] = "game data\\common\\effects\\common\\textures\\tornado\\test01.tga";
         int i;
         for (i = 0; i < 16; i++) {
@@ -209,9 +209,9 @@ void cWeaponNemesis::InitialiseObject()
     cLegoWeapon::InitialiseObject();
 
     // Hidden and asleep until it is used.
-    m_control.SetSleepingRender(1);
-    m_control.SetSleepingUpdate(1);
-    m_control.SetFlag1(1);
+    m_State.SetSleepingRender(1);
+    m_State.SetSleepingUpdate(1);
+    m_State.SetFlag1(1);
 
     cBGRA colour;
     colour.b = 0x30;
@@ -263,7 +263,7 @@ void cWeaponNemesis::InitialiseObject()
         }
     }
 
-    m_control.SetFlags13_20(4);
+    m_State.SetFlags13_20(4);
 }
 
 #include "RenderObject.h"
@@ -466,8 +466,8 @@ int cWeaponNemesis::PreparePhysics()
         sweep *= strength;
         sweep *= 2.0f;
         force += sweep;
-        if (mobile->cMobilePhysics::m_owner->m_control.IsSleeping())
-            mobile->cMobilePhysics::m_owner->m_control.SetFlag1(0);
+        if (mobile->cMobilePhysics::m_owner->m_State.IsSleeping())
+            mobile->cMobilePhysics::m_owner->m_State.SetFlag1(0);
         force *= 0.2f;
         float weight = m_mass;
         weight *= cMobilePhysics::AccelDueToGravity;

@@ -61,7 +61,7 @@ void cWeaponCorkScrew::InitialiseObject()
     strcpy(MyInitSpinnerCO.name.d, MyInitDrillTipGM.name.d);
     strcat(MyInitSpinnerCO.name.d, "SPN");
 
-    if ((m_objControl & 0x800000) == 0) {
+    if ((m_State.m_flags & 0x800000) == 0) {
         cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
         String24 launchName("Launch");
         String24 flyName("FlyLoop");
@@ -102,9 +102,9 @@ void cWeaponCorkScrew::InitialiseObject()
         snd5b8->StopSound();
 
         sub1f4 = new cGeneralMobile(12, &MyInitDrillTipGM);
-        sub1f4->m_control.SetFlag22(1);
+        sub1f4->m_State.SetFlag22(1);
         sub1f8 = new cSpinner(MyInitSpinnerCO);
-        sub1f8->m_control.SetFlag22(1);
+        sub1f8->m_State.SetFlag22(1);
         if (m_engineTex[0] == -1) {
             m_engineTex[0] = gpRenderer->LoadTexture("Game data\\common\\textures\\corkscrew_trail_01.tga", 0, -1, 1, 1);
             m_engineTex[1] = gpRenderer->LoadTexture("Game data\\common\\textures\\corkscrew_trail_02.tga", 0, -1, 1, 1);
@@ -112,25 +112,25 @@ void cWeaponCorkScrew::InitialiseObject()
             m_engineTex[3] = gpRenderer->LoadTexture("Game data\\common\\textures\\corkscrew_trail_04.tga", 0, -1, 1, 1);
         }
         sub208 = new cWeaponSensor;
-        sub208->m_control.SetFlag22(1);
+        sub208->m_State.SetFlag22(1);
     }
     cLegoWeapon::InitialiseObject();
     sub208->InitialiseObject();
 
-    m_control.SetSleepingRender(1);
-    m_control.SetSleepingUpdate(1);
-    m_control.SetFlag1(1);
+    m_State.SetSleepingRender(1);
+    m_State.SetSleepingUpdate(1);
+    m_State.SetFlag1(1);
     cCollisionSystem::DisableCollisions(m_collObj);
     cCollisionSystem::DisableCollisions(sub208->m_collObj);
-    m_control.SetFlags13_20(4);
+    m_State.SetFlags13_20(4);
 
     sub1f4->InitialiseObject();
     sub1f8->InitialiseObject();
-    sub1f4->m_control.SetSleepingRender(1);
-    sub1f4->m_control.SetSleepingUpdate(1);
-    sub1f4->m_control.SetFlag1(1);
-    sub208->m_control.SetFlag1(1);
-    sub208->m_control.SetSleepingUpdate(1);
+    sub1f4->m_State.SetSleepingRender(1);
+    sub1f4->m_State.SetSleepingUpdate(1);
+    sub1f4->m_State.SetFlag1(1);
+    sub208->m_State.SetFlag1(1);
+    sub208->m_State.SetSleepingUpdate(1);
 
     m_furrowUp = Vector(0.0f, 1.0f, 0.0f);
     m_furrow = -1;
@@ -143,7 +143,7 @@ void cWeaponCorkScrew::DeactivateWeapon()
 {
     cCollisionSystem::DisableCollisions(m_collObj);
     cCollisionSystem::DisableCollisions(sub208->m_collObj);
-    unsigned int *pf = &m_objControl;
+    unsigned int *pf = &m_State.m_flags;
     unsigned int f = *pf;
     if ((f & 8) != 8) {
         f |= 8;
@@ -156,7 +156,7 @@ void cWeaponCorkScrew::DeactivateWeapon()
         f |= 2;
         *pf = f;
     }
-    pf = &sub1f4->m_objControl;
+    pf = &sub1f4->m_State.m_flags;
     f = *pf;
     if ((f & 8) != 8) {
         f |= 8;
@@ -164,13 +164,13 @@ void cWeaponCorkScrew::DeactivateWeapon()
         if ((f & 8) == 0)
             *pf = f | 0x2000000;
     }
-    pf = &sub1f4->m_objControl;
+    pf = &sub1f4->m_State.m_flags;
     f = *pf;
     if ((f & 2) != 2) {
         f |= 2;
         *pf = f;
     }
-    pf = &sub208->m_objControl;
+    pf = &sub208->m_State.m_flags;
     f = *pf;
     if ((f & 8) != 8) {
         f |= 8;
@@ -178,7 +178,7 @@ void cWeaponCorkScrew::DeactivateWeapon()
         if ((f & 8) == 0)
             *pf = f | 0x2000000;
     }
-    pf = &sub208->m_objControl;
+    pf = &sub208->m_State.m_flags;
     f = *pf;
     if ((f & 2) != 2) {
         f |= 2;
@@ -434,12 +434,12 @@ void cWeaponCorkScrew::UseWeapon()
     m_time = 0.0f;
     m_driveSpeed = 50.0f;
     m_phase = 1;
-    m_control.SetSleepingRender(0);
-    m_control.SetFlag1(0);
-    sub1f4->m_control.SetSleepingRender(0);
-    sub1f4->m_control.SetFlag1(0);
-    sub208->m_control.SetFlag1(0);
-    sub208->m_control.SetSleepingUpdate(0);
+    m_State.SetSleepingRender(0);
+    m_State.SetFlag1(0);
+    sub1f4->m_State.SetSleepingRender(0);
+    sub1f4->m_State.SetFlag1(0);
+    sub208->m_State.SetFlag1(0);
+    sub208->m_State.SetSleepingUpdate(0);
     m_hold.z = 0.0f;
     m_hold.x = 0.0f;
     m_hold.y = 2.0f;

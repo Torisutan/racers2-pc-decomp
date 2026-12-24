@@ -31,15 +31,15 @@ cEffectsManager::~cEffectsManager() {}
 
 // cEffectsManager::InitialiseObject()  (OG 0x00470ce0, slot 4; PS2 cEffectsManager::InitialiseObject
 // @0x2cf650) -- build all 13 sub-effects, once. The whole construction block is skipped when the cObject
-// "already built" flag (m_objControl bit 0x800000) is set, so a re-init only runs the tail: the base
+// "already built" flag (m_State.m_flags bit 0x800000) is set, so a re-init only runs the tail: the base
 // cObject init, the explosion manager's Initialise, a Reset of the three skid-trail flavours (note the
 // order -- skidmarks, ICE CRACKS, then cork furrow, which is NOT the creation order) and a dust-puff purge.
 //
 // The compiler inlines the car smoke, sparkles and flares constructors as a field clear and a vptr store.
 void cEffectsManager::InitialiseObject()
 {
-    if ((m_objControl & 0x800000) == 0) {
-        if (((cObject *)&gParticleManager)->m_control.active)   // cParticleManager is a cObject (EngineLinking.cpp spelling)
+    if ((m_State.m_flags & 0x800000) == 0) {
+        if (((cObject *)&gParticleManager)->m_State.active)   // cParticleManager is a cObject (EngineLinking.cpp spelling)
             gParticleManager.InitialiseObject();
 
         cEffectWind *wd = (cEffectWind *)::operator new(0x3c);
