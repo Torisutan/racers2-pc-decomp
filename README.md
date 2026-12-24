@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **90.4 %** of game code bytes `###########################...`  
+Byte-identical: **90.6 %** of game code bytes `###########################...`  
 Byte-identical: **98.3 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,349 (98.3 %) | 910,262 (90.4 %) |
-| Reimplemented, accepted near-match | 31 | 37,184 |
-| Written, not yet byte-identical | 29 | 41,383 |
+| Byte-identical with the original | 6,351 (98.3 %) | 912,125 (90.6 %) |
+| Reimplemented, accepted near-match | 30 | 35,752 |
+| Written, not yet byte-identical | 28 | 40,952 |
 | Not yet written | 53 | 17,873 |
 | **Game code total** | **6,462** | **1,006,702** |
 
@@ -83,7 +83,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/car/CarBuilderMenu.cpp` | 4/4 | 100.0 % |
 | `src/car/CarBuilderOverlays.cpp` | 4/4 | 100.0 % |
 | `src/car/LegoCar.cpp` | 86/87 | 96.1 % |
-| `src/car/LegoCarBricks.cpp` | 44/46 | 70.5 % |
+| `src/car/LegoCarBricks.cpp` | 45/46 | 76.8 % |
 | `src/car/LegoWheel.cpp` | 30/31 | 57.4 % |
 | `src/car/Wheel.cpp` | 20/20 | 100.0 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 84/84 | 100.0 % |
@@ -178,7 +178,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/legotextstrings/LegoTextStrings.cpp` | 2/2 | 100.0 % |
 | `src/lighting/Lighting.cpp` | 26/26 | 100.0 % |
 | `src/lighting/PS2Lighting.cpp` | 19/19 | 100.0 % |
-| `src/lightning/Lightning.cpp` | 17/18 | 73.6 % |
+| `src/lightning/Lightning.cpp` | 18/18 | 100.0 % |
 | `src/list/IntrusiveList.cpp` | 9/9 | 100.0 % |
 | `src/loadingscreens/LoadingScreens.cpp` | 21/21 | 100.0 % |
 | `src/loadworld/Layers.cpp` | 6/6 | 100.0 % |

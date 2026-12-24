@@ -419,12 +419,15 @@ int cLightningThread::Update()
     step *= 1.0f / init->pointCount;
     direction.Normalise();
 
-    Vector pos = init->start;
-    points[0] = init->start;
-    points[init->pointCount - 1] = init->end;
+    // [inferred, known only from the bytes (owner OK 24.12.2026)]: start, last and lastPoint; other combinations give the same bytes. A counter per loop as on PS2.
+    const Vector &start = init->start;
+    Vector pos = start;
+    points[0] = start;
+    int last = init->pointCount - 1;
+    Vector &lastPoint = points[last];
+    lastPoint = init->end;
     cRandomWrapper *random;
-    int i;
-    for (i = 1; i < init->pointCount - 1; i++) {
+    for (int i = 1; i < init->pointCount - 1; i++) {
         pos += step;
         random = cRandomWrapper::GetRandomWrapper();
         points[i].x = pos.x + random->GetNonCriticalRandFloat(init->jitter) - halfJitter;
@@ -455,15 +458,15 @@ int cLightningThread::Update()
     waveOffset.x = init->waveRadius;
     waveOffset.y = 0.0f;
     waveOffset.z = 0.0f;
-    for (i = 0; i < init->pointCount; i++) {
+    for (int n = 0; n < init->pointCount; n++) {
         float scale = sinf(wave) * SineLut(angle >> 16);
         angle += angleStep;
         wave += phaseStep;
-        offset.x = (interpolated[i].x + waveOffset.x) * scale;
-        offset.y = (interpolated[i].y + waveOffset.y) * scale;
-        offset.z = (interpolated[i].z + waveOffset.z) * scale;
+        offset.x = (interpolated[n].x + waveOffset.x) * scale;
+        offset.y = (interpolated[n].y + waveOffset.y) * scale;
+        offset.z = (interpolated[n].z + waveOffset.z) * scale;
         offset *= orientation;
-        points[i] += offset;
+        points[n] += offset;
     }
     phase += phaseSpeed;
 

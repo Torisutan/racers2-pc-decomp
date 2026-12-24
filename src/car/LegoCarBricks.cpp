@@ -466,12 +466,16 @@ void cCarBrickManager::DetatchBrickFromCar(int idx, float dt)
     b->m_state = (b->m_state & ~1) | 4;
     b->m_looseTime = 0.0f;
     cCollisionSystem::EnableCollisions(b->GetCollisionObject());
-    b->SetPhysicsGroup(((cLegoRacer *)m_car->racer)->m_i60 + 2);
+    cLegoRacer *racer = (cLegoRacer *)m_car->racer;   // [inferred, known only from the bytes (owner OK 24.12.2026)]
+    int group = racer->m_i60 + 2;                     // [inferred, known only from the bytes (owner OK 24.12.2026)]
+    b->SetPhysicsGroup(group);
 
     Vector push;
-    push.x = cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() - 0.5f;
+    push.x = cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat();
+    push.x -= 0.5f;   // [inferred, known only from the bytes (owner OK 24.12.2026)]
     push.y = cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat();
-    push.z = cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() - 0.5f;
+    push.z = cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat();
+    push.z -= 0.5f;   // [inferred, known only from the bytes (owner OK 24.12.2026)]
 
     b->m_queuedVel = m_car->m_vel;
     b->m_pendingMask |= 2;
