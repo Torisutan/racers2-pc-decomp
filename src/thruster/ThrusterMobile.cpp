@@ -137,11 +137,11 @@ void cThrusterMobile::InitialiseObject()
         flare.size = 1.25f;
         GetEffectPosition(position, "THRUSTERPOS01");
         flare.pos = position;
-        ((cEffectFlares *)gTheGameManager.m_effectsMgr->flares)->StartFlare(flare);
+        gTheGameManager.m_effectsMgr->flares->StartFlare(flare);
         m_thrusterA->AttachToObject(this, position);
         GetEffectPosition(position, "THRUSTERPOS02");
         flare.pos = position;
-        ((cEffectFlares *)gTheGameManager.m_effectsMgr->flares)->StartFlare(flare);
+        gTheGameManager.m_effectsMgr->flares->StartFlare(flare);
         m_thrusterB->AttachToObject(this, position);
         if (GetEffectPosition(position, "FLAREPOS01") != 0) {
             flare.pos = position;
@@ -151,7 +151,7 @@ void cThrusterMobile::InitialiseObject()
             flare.col[0] = m_flareColour.b;
             flare.col[3] = m_flareColour.a;
             flare.type = m_flareKind;
-            ((cEffectFlares *)gTheGameManager.m_effectsMgr->flares)->StartFlare(flare);
+            gTheGameManager.m_effectsMgr->flares->StartFlare(flare);
         }
     }
 }

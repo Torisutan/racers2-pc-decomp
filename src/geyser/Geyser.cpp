@@ -184,7 +184,7 @@ int cGeyserObject::Update()
                 if (p->m_vel.y > 0.5f && (gRandom()->GetNonCriticalRandInt() & 0x7f) > 0x78) {
                     float size = gRandom()->GetNonCriticalRandFloat(0.5f);
                     size += 0.5f;
-                    ((cEffectDustPuffs *)gTheGameManager.m_effectsMgr->dustPuffs)->MakeDustParticle(pos, cBGRA(0x40, 0x40, 0x40, 0), size + 1.0f, size);
+                    gTheGameManager.m_effectsMgr->dustPuffs->MakeDustParticle(pos, cBGRA(0x40, 0x40, 0x40, 0), size + 1.0f, size);
                 }
                 if ((m_active != 3 ? p->m_f5c : 1.0f) * 0.8f > p->m_vel.y) {
                     if (p->m_fade <= 1.0f)
@@ -205,7 +205,7 @@ int cGeyserObject::Update()
             if ((i & 0xf) == 0) {
                 float size = gRandom()->GetNonCriticalRandFloat(0.5f);
                 size += 0.5f;
-                ((cEffectDustPuffs *)gTheGameManager.m_effectsMgr->dustPuffs)->MakeDustParticle(pos, cBGRA(0x40, 0x40, 0x40, 0), size + 2.0f, size);
+                gTheGameManager.m_effectsMgr->dustPuffs->MakeDustParticle(pos, cBGRA(0x40, 0x40, 0x40, 0), size + 2.0f, size);
             }
             p->m_vel = jet;
             p->m_tex = m_frames[TextureIndex & 3];
@@ -538,7 +538,7 @@ LR2_CHECK((unsigned)&((sInitGeyser *)0)->colour == 0x44);
 
 void *cRegisterGeyser::MakeGameObj(int version, void *initData)
 {
-    cEffectGeyser *mgr = ((cEffectsManager *)gTheGameManager.m_effectsMgr)->geyser;   // +0x7c
+    cEffectGeyser *mgr = gTheGameManager.m_effectsMgr->geyser;   // +0x7c
     sInitGeyser *init = (sInitGeyser *)initData;
     mgr->MakeGeyser(init->pos, init->colour, init->life);
     return (void *)1;

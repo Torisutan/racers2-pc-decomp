@@ -524,7 +524,7 @@ int cWeaponCorkScrew::UpdatePhysics()
         m_linMomentum = m_vel;
         Vector below = pos;
         below.y -= 0.5f;
-        ((cEffectDustPuffs *)gTheGameManager.m_effectsMgr->dustPuffs)->MakeDustParticle(below, cBGRA(128, 128, 128, 128), 0.5f, size);
+        gTheGameManager.m_effectsMgr->dustPuffs->MakeDustParticle(below, cBGRA(128, 128, 128, 128), 0.5f, size);
         Vector ahead = pos;
         ahead.AddScaled(DeltaTime, m_vel);
         sub208->SetSensorPosition(ahead, m_up, m_vel);

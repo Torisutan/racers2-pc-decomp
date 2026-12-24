@@ -487,7 +487,7 @@ int cFireWork::Update()
         m_rocketVel.y -= 0.025f;
         m_rocketPos += m_rocketVel;
         Vector trail = m_rocketPos;
-        ((cEffectDustPuffs *)gTheGameManager.m_effectsMgr->dustPuffs)->MakeDustParticle(trail, cBGRA(0x80, 0x80, 0x80, 0x80), 0.1f,
+        gTheGameManager.m_effectsMgr->dustPuffs->MakeDustParticle(trail, cBGRA(0x80, 0x80, 0x80, 0x80), 0.1f,
             gRandom()->GetNonCriticalRandFloat() * 0.3f + 0.2f);
         way -= m_rocketPos;
         float length = way.GetLength();
@@ -584,7 +584,7 @@ int cFireWork::Update()
                             particle->m_live++;
                             if (i & 1)
                                 ((cSoundEffect *)m_sounds[4])->StartSound();
-                            ((cEffectDustPuffs *)gTheGameManager.m_effectsMgr->dustPuffs)->MakeDustParticle(particle->m_pos, cBGRA(0x40, 0x40, 0x40, 0x40), 1.0f, 1.0f);
+                            gTheGameManager.m_effectsMgr->dustPuffs->MakeDustParticle(particle->m_pos, cBGRA(0x40, 0x40, 0x40, 0x40), 1.0f, 1.0f);
                         } else {
                             particle->m_live = 0;
                         }
@@ -757,7 +757,7 @@ struct cRegisterFireWork {
 
 void *cRegisterFireWork::MakeGameObj(int version, void *initData)
 {
-    cFireWorkManager *mgr = ((cEffectsManager *)gTheGameManager.m_effectsMgr)->firework;
+    cFireWorkManager *mgr = gTheGameManager.m_effectsMgr->firework;
     sInitFireWork *init = (sInitFireWork *)initData;
     mgr->MakeFireWork(init->pos, init->scale);
     return (void *)1;

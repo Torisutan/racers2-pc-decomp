@@ -815,7 +815,7 @@ void cGameManager::ResetInGameManagers()
     cEffectsManager *m2 = m_effectsMgr;
     if (m2 != 0)
         m2->InitialiseObject();                    // InitialiseObject (slot 4)
-    ((cEffectFlameTrails *)m_effectsMgr->flameTrails)->Reset();
+    m_effectsMgr->flameTrails->Reset();
 }
 
 // cGameManager::ReinitialiseObjectsAndManagers()  (OG 0x004086e0, 0x30; PS2 0x2b8520) -- re-init every game

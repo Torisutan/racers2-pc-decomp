@@ -36,7 +36,7 @@ struct cLegoCollisionEffects {
         dust.x += cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.5f) - 0.25f;
         dust.z += cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat(0.5f) - 0.25f;
         dust.y += 0.5f * size;
-        ((cEffectDustPuffs *)gTheGameManager.m_effectsMgr->dustPuffs)->MakeDustParticle(dust, colour, size, 0.0f);
+        gTheGameManager.m_effectsMgr->dustPuffs->MakeDustParticle(dust, colour, size, 0.0f);
     }
 };
 extern cLegoCollisionEffects gLegoCollisionEffects;     // 0x0056f638

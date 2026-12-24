@@ -322,7 +322,7 @@ int cLegoWheel::UpdatePhysics()
             Vector up;
             renderRotation.GetColumn(1, up);
             if (up.y > 0.25f)
-                ((cEffectFlameTrails *)gTheGameManager.GetEffectsManager()->flameTrails)
+                gTheGameManager.GetEffectsManager()->flameTrails
                     ->DropTrail(contact, up, this, fast);
         }
     }

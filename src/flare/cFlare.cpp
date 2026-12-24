@@ -38,7 +38,7 @@ void cFlare::InitialiseObject()
         init.col[0] = src->col[2];
         init.col[3] = src->col[3];
         init.type = src->type;
-        cEffectFlares *fx = ((cFlareMgr *)gTheGameManager.m_effectsMgr)->flares;
+        cEffectFlares *fx = gTheGameManager.m_effectsMgr->flares;
         m_handle = fx->StartFlare(init);
     }
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10
@@ -51,7 +51,7 @@ void cFlare::ShutDownObject()
 {
     cObject::ShutDownObject();                      // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
     if (m_handle != -1) {
-        cFlareMgr *mgr = (cFlareMgr *)gTheGameManager.m_effectsMgr;
+        cEffectsManager *mgr = gTheGameManager.m_effectsMgr;
         if (mgr != 0) {
             cEffectFlares *fx = mgr->flares;
             if (fx != 0)
@@ -68,10 +68,10 @@ void cFlareCircle::ShutDownObject()
 {
     cObject::ShutDownObject();                      // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
     int *p = m_handles;
-    if (*p != -1 && gTheGameManager.m_effectsMgr != 0 && ((cFlareMgr *)gTheGameManager.m_effectsMgr)->flares != 0) {
+    if (*p != -1 && gTheGameManager.m_effectsMgr != 0 && gTheGameManager.m_effectsMgr->flares != 0) {
         int i = 0;
         while (i < m_count) {
-            ((cFlareMgr *)gTheGameManager.m_effectsMgr)->flares->StopFlare(*p);
+            gTheGameManager.m_effectsMgr->flares->StopFlare(*p);
             *p = -1;
             i++;
             p++;
@@ -95,14 +95,14 @@ struct cFlareReleaser { void Release(void *flare); };   // 0x004bd590 (= cPartic
 // `cFlareEffect` IS A REPO-LOCAL DUPLICATE OF THE ORACLE'S `cEffectFlares`, and the tree
 // already said so in three places before this tick:
 //   include/cFlare.h  "0x00477350 cEffectFlares::StopFlare(int) [byte-DONE]" on the declaration
-//   include/cFlare.h  cFlareMgr's comment: "cEffectsManager: cEffectFlares* @+0x84"
+//   include/cFlare.h  (former cFlareMgr view) comment: "cEffectsManager: cEffectFlares* @+0x84"
 //   the golden itself: cEffectFlares.StopFlare.match
 // and the LAYOUTS are the same object: the body indexes `this + handle*0x18 + 4` and
 // `this + 0x1804`, which include/FlareFX.h models as sFlareContainer flares[256] at +0x04,
 // stride 0x18, and int field1804. LR2.MAP attests StopFlare__13cEffectFlaresFi in FlareFX.cpp.
 //
 // The cFlareEffect VIEW was COLLAPSED onto cEffectFlares 2026-10-16 (queue spine-unify-sinitflare):
-// include/cFlare.h now includes include/FlareFX.h and cFlareMgr::flares is cEffectFlares *, so this
+// include/cFlare.h now includes include/FlareFX.h and cEffectsManager::flares is cEffectFlares *, so this
 // TU's two call sites (StartFlare / StopFlare) reach the canonical cEffectFlares directly -- same
 // addresses, and the ?StartFlare@cFlareEffect / ?StopFlare@cFlareEffect link externals are gone.
 
@@ -161,7 +161,7 @@ void cFlareCircle::InitialiseObject()
                 init.pos = cfg->centre;
                 init.pos.x += cosf(a) * cfg->radius;
                 init.pos.z += sinf(a) * cfg->radius;
-                cEffectFlares *fx = ((cFlareMgr *)gTheGameManager.m_effectsMgr)->flares;
+                cEffectFlares *fx = gTheGameManager.m_effectsMgr->flares;
                 m_handles[i] = fx->StartFlare(init);
                 a += step;
         }

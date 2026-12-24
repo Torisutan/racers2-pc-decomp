@@ -146,7 +146,7 @@ void cWeaponBloodhound::UseWeapon()
     SetOrientation(*vehicle->GetQuaternion());
     mat = quat;
     SetPosition(*m_target->GetPosition());
-    cEffectFlares *flares = (cEffectFlares *)gTheGameManager.m_effectsMgr->flares;
+    cEffectFlares *flares = gTheGameManager.m_effectsMgr->flares;
     sInitFlare flare;
     flare.f0c = (int)this;
     flare.pos = m_FlareOffset;
@@ -185,7 +185,7 @@ void cWeaponBloodhound::DeactivateWeapon()
     }
     m_trail->StopSound();
     if (m_flareSlot != -1) {
-        ((cEffectFlares *)gTheGameManager.m_effectsMgr->flares)->StopFlare(m_flareSlot);
+        gTheGameManager.m_effectsMgr->flares->StopFlare(m_flareSlot);
         m_flareSlot = -1;
     }
     m_huntTarget = 0;
@@ -244,7 +244,7 @@ void cWeaponBloodhound::Render()
     cBGRA colour = m_EngineColour;
     colour *= m_flicker;
     if (m_flareSlot != -1)
-        ((cEffectFlares *)gTheGameManager.m_effectsMgr->flares)->SetBrightness(m_flareSlot, m_flicker);
+        gTheGameManager.m_effectsMgr->flares->SetBrightness(m_flareSlot, m_flicker);
     if (m_enginePower > 0.0f) {
         sRenderTri *tri = m_burst;
         sRenderTri *previous = &m_burst[7];

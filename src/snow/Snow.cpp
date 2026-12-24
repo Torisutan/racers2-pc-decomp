@@ -129,7 +129,7 @@ int cWorldSnowManager::UpdateObject(float dt)
 }
 
 // cWorldSnowManager::Render()  (OG 0x0046ead0, 0x27 bytes; PS2 `Render__18cWorldSnowManagerFv` 0x26ceb0,
-// 104B) -- draw every live per-camera snow child by dispatching cEffectChild::Render (vtable slot 2,
+// 104B) -- draw every live per-camera snow child by dispatching cEffectRenderer::Render (vtable slot 2,
 // `call [eax+8]`) on each.
 //
 // **THE MANAGER'S Render, NOT THE CHILD'S.** cWorldSnow::Render 0x0046e340 is the per-camera one and is

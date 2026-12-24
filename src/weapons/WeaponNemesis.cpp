@@ -371,7 +371,7 @@ int cWeaponNemesis::UpdateObject(float dt)
     cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
     smoke.y += random->GetCriticalRandFloat(m_f1a4 * 1.5f);
     smoke.z += cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat(-spread, spread);
-    ((cEffectCarSmoke *)gTheGameManager.m_effectsMgr->carSmoke)->MakeSmokeMask(smoke, m_f1a4 * 1.5f, 0xffff9030);
+    gTheGameManager.m_effectsMgr->carSmoke->MakeSmokeMask(smoke, m_f1a4 * 1.5f, 0xffff9030);
     SetPosition(m_origin);
     return 1;
 }

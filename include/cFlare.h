@@ -16,12 +16,11 @@
 // layout is proven by two exact frame tilings -- 0x0043c650 (sub esp,1ch, the temp fills it exactly)
 // and 0x0043c7a0 (sub esp,28h = 1ch temp + 3 dwords); consumers read only +0x00..+0x18 (PC 0x00477170,
 // PS2 twin 0x32F660). See docs/evidence/_audit/spine-dup-unification-2026-10-15.md. This TU builds an
-// sInitFlare and calls cEffectFlares::StartFlare/StopFlare through cFlareMgr::flares, so it includes the
-// header for the complete types. The invented cFlareEffect view is gone; cFlareMgr::flares is now the
+// sInitFlare and calls cEffectFlares::StartFlare/StopFlare through cEffectsManager::flares, so it includes the
+// header for the complete types. The invented cFlareEffect view is gone; cEffectsManager::flares is the
 // attested cEffectFlares sub-object of cEffectsManager at +0x84.
 #include "FlareFX.h"
 
-struct cFlareMgr    { char _pad[0x84]; cEffectFlares *flares; };      // cEffectsManager: cEffectFlares* @+0x84
 #include "EffectsManager.h"   // g_effectsManager @0x0055449c (cEffectsManager*)
 
 #include "InitCObject.h"   // sInitCObject -- the spawn descriptors below extend it

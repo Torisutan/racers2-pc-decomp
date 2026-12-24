@@ -1021,7 +1021,7 @@ void cLegoMiniFig::ModeOnFoot(float dt)
             if (up.y > 0.25f) {
                 Vector pos = hitPos;
                 pos.y += 0.2f;
-                ((cEffectFlameTrails *)gTheGameManager.m_effectsMgr->flameTrails)->DropTrail(pos, up, m_physics, 1);
+                gTheGameManager.m_effectsMgr->flameTrails->DropTrail(pos, up, m_physics, 1);
             }
         } else {
             runSpeed -= dt * 5.0f;

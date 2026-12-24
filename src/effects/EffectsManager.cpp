@@ -46,12 +46,12 @@ void cEffectsManager::InitialiseObject()
         wind = wd != 0 ? new (wd) cEffectWind() : 0;
 
         cEffectCarSmoke *cs = (cEffectCarSmoke *)::operator new(0x40c);
-        carSmoke = (cEffectChild *)(cs != 0 ? new (cs) cEffectCarSmoke() : 0);
-        carSmoke->ev0();
+        carSmoke = cs != 0 ? new (cs) cEffectCarSmoke() : 0;
+        carSmoke->Initialise();
 
         cEffectSparkles *sp = (cEffectSparkles *)::operator new(0x7dc);
-        sparkles = (cEffectChild *)(sp != 0 ? new (sp) cEffectSparkles() : 0);
-        sparkles->ev0();
+        sparkles = sp != 0 ? new (sp) cEffectSparkles() : 0;
+        sparkles->Initialise();
 
         camShaker = new cEffectCameraShaker;
         camShaker->Initialise();
@@ -69,8 +69,8 @@ void cEffectsManager::InitialiseObject()
         iceCracks->Initialise();
 
         cEffectDustPuffs *dp = (cEffectDustPuffs *)::operator new(0x810);
-        dustPuffs = (cEffectChild *)(dp != 0 ? new (dp) cEffectDustPuffs() : 0);
-        dustPuffs->ev0();
+        dustPuffs = dp != 0 ? new (dp) cEffectDustPuffs() : 0;
+        dustPuffs->Initialise();
 
                 geyser = new cEffectGeyser;
         geyser->Initialise();
@@ -79,12 +79,12 @@ void cEffectsManager::InitialiseObject()
         firework->Initialise();
 
         cEffectFlares *fl = (cEffectFlares *)::operator new(0x1818);
-        flares = (cEffectChild *)(fl != 0 ? new (fl) cEffectFlares() : 0);
-        flares->ev0();
+        flares = fl != 0 ? new (fl) cEffectFlares() : 0;
+        flares->Initialise();
 
         cEffectFlameTrails *ft = (cEffectFlameTrails *)::operator new(0x4440);
-        flameTrails = (cEffectChild *)(ft != 0 ? new (ft) cEffectFlameTrails() : 0);
-        flameTrails->ev0();
+        flameTrails = ft != 0 ? new (ft) cEffectFlameTrails() : 0;
+        flameTrails->Initialise();
 
                 explosion = new cExplosionManager;
     }
@@ -93,7 +93,7 @@ void cEffectsManager::InitialiseObject()
     skidmarks->Reset();
     iceCracks->Reset();
     corkFurrow->Reset();
-    ((cEffectDustPuffs *)dustPuffs)->FreeAllParticles();
+    dustPuffs->FreeAllParticles();
 }
 
 // cEffectsManager::UpdateObject(float)  (OG 0x00471080, slot 6; PS2 cEffectsManager::UpdateObject @0x2cfb10)

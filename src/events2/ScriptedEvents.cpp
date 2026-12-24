@@ -264,7 +264,7 @@ void cScreenFadeEvent::Execute()
 // cSmokeEvent::Execute()  (OG 0x00480f70, 0x15 bytes) — dialogue mgr (@0x55449c)->+0x58; arg = field@+0x10 + 0x58.
 void cSmokeEvent::Execute()
 {
-    ((cEffectCarSmoke *)((cEffectsManager *)gTheGameManager.m_effectsMgr)->carSmoke)->MakeSmokeCloud(m_target->m_position);
+    gTheGameManager.m_effectsMgr->carSmoke->MakeSmokeCloud(m_target->m_position);
 }
 
 // cCameraShakeEvent::Execute()  (OG 0x00480cd0, 0x1a bytes) -- effects mgr (@0x55449c)->+0x68, which is
@@ -274,7 +274,7 @@ void cSmokeEvent::Execute()
 // cEventList::SetSpeed(float). Byte-neutral re-point (call displacement is a relocation).
 void cCameraShakeEvent::Execute()
 {
-    ((cEffectCameraShaker *)((cEffectsManager *)gTheGameManager.m_effectsMgr)->camShaker)
+    ((cEffectCameraShaker *)gTheGameManager.m_effectsMgr->camShaker)
         ->StartGlobalShake(1.0f, 10.0f, (cLegoRacer *)0);
 }
 

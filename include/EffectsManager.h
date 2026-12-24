@@ -5,8 +5,14 @@
 #ifndef EFFECTSMANAGER_H
 #define EFFECTSMANAGER_H
 
-// cObjectG (manager base) + cEffectChild (sub-effect view): shared spine (Update@1, Render@2, Shutdown@4).
-#include "EffectManagerBase.h"
+#include "Object.h"
+
+// The cEffectRenderer sub-effects, driven through their virtuals.
+struct cEffectCarSmoke;
+struct cEffectSparkles;
+struct cEffectDustPuffs;
+struct cEffectFlares;
+struct cEffectFlameTrails;
 
 // The non-cEffectRenderer sub-effects, ticked/rendered/torn down via direct (non-virtual) calls.
 #include "Wind.h"   // cEffectWind spine (Update @0x0047b260)
@@ -28,19 +34,19 @@ struct sInitEffectsManager : sInitCObject {
 };
 struct cEffectsManager : cObject {
     cEffectsManager(sInitEffectsManager *init);   // 0x00470c80
-    cEffectChild  *carSmoke;            // +0x58
+    cEffectCarSmoke *carSmoke;            // +0x58
     cEffectWind   *wind;                // +0x5c
-    cEffectChild  *sparkles;            // +0x60
+    cEffectSparkles *sparkles;            // +0x60
     cExplosionManager *explosion;          // +0x64
     cEffectCameraShaker *camShaker;     // +0x68
     cEffectSkidmarks *skidmarks;         // +0x6c
     cEffectCorkFurrow *corkFurrow;        // +0x70
     cEffectIceCracks *iceCracks;           // +0x74
-    cEffectChild  *dustPuffs;           // +0x78 (torn down via slot 4; not ticked in UpdateObject)
+    cEffectDustPuffs *dustPuffs;           // +0x78 (torn down via slot 4; not ticked in UpdateObject)
     cEffectGeyser *geyser;              // +0x7c
     cFireWorkManager *firework;            // +0x80
-    cEffectChild  *flares;              // +0x84
-    cEffectChild  *flameTrails;         // +0x88
+    cEffectFlares *flares;              // +0x84
+    cEffectFlameTrails *flameTrails;         // +0x88
 
     cExplosionManager *GetExplosionManager() { return explosion; }   // [inferred] 0x00496130
 

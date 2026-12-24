@@ -678,7 +678,7 @@ int cLegoCarBrick::UpdateObject(float dt)
         orientation = spin;
         MobilePhysics()->SetPosition(position);
         MobilePhysics()->SetOrientation(orientation);
-        ((cEffectSparkles *)gTheGameManager.m_effectsMgr->sparkles)->StartSparkle(position);
+        gTheGameManager.m_effectsMgr->sparkles->StartSparkle(position);
     }
     return 1;
 }
