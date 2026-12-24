@@ -20,24 +20,24 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **88.7 %** of game code bytes `###########################...`  
-Byte-identical: **97.8 %** of game functions `#############################.`
+Byte-identical: **97.9 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,322 (97.8 %) | 893,134 (88.7 %) |
+| Byte-identical with the original | 6,324 (97.9 %) | 893,154 (88.7 %) |
 | Reimplemented, accepted near-match | 34 | 37,936 |
 | Written, not yet byte-identical | 47 | 56,750 |
-| Not yet written | 58 | 18,877 |
-| **Game code total** | **6,461** | **1,006,697** |
+| Not yet written | 57 | 18,862 |
+| **Game code total** | **6,462** | **1,006,702** |
 
-Excluded from the totals: 107 blocks of statically linked library code (169,430 bytes: C runtime, third-party SDKs), which are not reimplemented.
+Excluded from the totals: 107 blocks of statically linked library code (169,407 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-24)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -113,7 +113,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/collision/ScSphere.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
 | `src/collision/ScTriangle.cpp` | 21/21 | 100.0 % |
-| `src/collision/ScVisualisation.cpp` | 8/8 | 100.0 % |
+| `src/collision/ScVisualisation.cpp` | 2/2 | 100.0 % |
 | `src/control/ControlGeneric.cpp` | 35/35 | 100.0 % |
 | `src/control/ControlInterface.cpp` | 9/9 | 100.0 % |
 | `src/control/SecondaryControls.cpp` | 11/11 | 100.0 % |
@@ -216,6 +216,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/nvr/NVRsystem.cpp` | 8/8 | 100.0 % |
 | `src/object/AppMainLoop.cpp` | 2/2 | 100.0 % |
 | `src/object/ObjectControl.cpp` | 28/29 | 93.4 % |
+| `src/object/ObjectDebugRendering.cpp` | 8/8 | 100.0 % |
 | `src/object/ObjectRendering.cpp` | 11/11 | 100.0 % |
 | `src/object/TimeController.cpp` | 2/2 | 100.0 % |
 | `src/overlay/Overlay.cpp` | 57/58 | 83.4 % |
