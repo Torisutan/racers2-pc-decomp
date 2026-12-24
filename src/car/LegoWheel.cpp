@@ -158,8 +158,9 @@ int cLegoWheel::PreparePhysics()
 }
 
 // PC 0x0044b3d0, PAL 0x003528f0. Resolve the suspension load and tyre slip at the wheel's contact.
-// Not matched (59.4 %). Retail calls the four-channel cBGRA constructor (0x0044bda0) and, inside the first two
-// GetLength() calls, Vector::Dot (0x00431ef0); here VC6 has inline budget left and expands all three.
+// Not matched. Retail calls the four-channel colour constructor (0x0044bda0) and, inside the first two GetLength()
+// calls, Vector::Dot (0x00431ef0); here VC6 has inline budget left and expands all three. With that budget used up this
+// text gives retail's frame, blocks and registers; about 29 small inline calls after the surface test are missing.
 int cLegoWheel::UpdatePhysics()
 {
     cLegoCar *car = static_cast<cLegoCar *>(m_objParent);
@@ -198,8 +199,8 @@ int cLegoWheel::UpdatePhysics()
         if (terrain && m_contactOwner == terrain && (car->flags_214 & 1) == 0) {
             car->flags_214 |= 1;
             terrain->GetSurfacePropsAtPos(props, carPosition, 1.0f);
-            if (props.m_surfaceId >= racer->m_surfaceFX.m_surfaceId)
-                racer->m_surfaceFX = props;
+            if (props.m_surfaceId >= surface->m_surfaceId)
+                *surface = props;
         }
         if ((car->flags_214 & 1) == 0) {
             sPhysicalSurfaceProps *contactSurface = m_contactOwner->m_physics->GetSurfaceProps();
@@ -207,8 +208,8 @@ int cLegoWheel::UpdatePhysics()
                 if (contactSurface->m_surfaceId == 100)
                     m_i2ac = 5;
                 car->flags_214 |= 2;
-                if (contactSurface->m_surfaceId >= racer->m_surfaceFX.m_surfaceId)
-                    racer->m_surfaceFX = *contactSurface;
+                if (contactSurface->m_surfaceId >= surface->m_surfaceId)
+                    *surface = *contactSurface;
             }
         }
     }
@@ -220,16 +221,16 @@ int cLegoWheel::UpdatePhysics()
     Vector offset = mount;
     offset += carPosition;
     offset -= contact;
-    float length = springAxis.Dot(offset);
+    float length = offset.Dot(springAxis);
     if (length < 0.0f)
         length = 0.0f;
     else if (length > 2.0f * m_restLength)
         length = 2.0f * m_restLength;
 
     Vector velocity;
-    velocity.CrossProduct(body->m_angVel, mount);
+    velocity.CrossProduct(body->GetAngVel(), mount);
     {
-        Vector bodyVelocity = body->m_vel;
+        Vector bodyVelocity = body->GetVel();
         velocity += bodyVelocity;
     }
     Vector groundVelocity;
@@ -277,9 +278,10 @@ int cLegoWheel::UpdatePhysics()
     float roadTorque = 0.0f;
     float slipSpeed = slip.GetLength();
     if (slipSpeed > 0.0001f) {
-        grip = grip * load * car->racer->m_driveAndBrakeScale * car->GetSurfaceGrip();
+        float driveScale = car->racer->m_driveAndBrakeScale;
+        grip = grip * load * driveScale * car->GetSurfaceGrip();
         if (slipSpeed < 2.0f)
-            grip *= slipSpeed * 0.5f;
+            grip *= slipSpeed / 2.0f;
         grip /= slipSpeed;
         friction.SetScaled(slip, grip);
         roadTorque = -(friction.Dot(tread) * m_radius);
@@ -306,20 +308,22 @@ int cLegoWheel::UpdatePhysics()
         m_tyreMarks.StopIceCracks();
 
     if (rear && racer) {
-        int raging = 0;
+        int leaveTrail = 0;
         int fast = 0;
         if (racer->m_rageStrength != 0.0f)
-            raging = 1;
-        if (car->f_218 != 0.0f && racer->m_mobile->m_vel.GetLength() * 2.2374146f > 50.0f)
+            leaveTrail = 1;
+        if (car->f_218 != 0.0f && SquareRoot(racer->GetMobile()->GetVel().GetLengthSquared()) * 2.2374146f > 50.0f) {
+            leaveTrail = 1;
             fast = 1;
-        if (fast || raging) {
+        }
+        if (leaveTrail) {
             Matrix renderRotation;
-            renderRotation = racer->m_mobile->m_renderObject->m_orientation;
+            renderRotation = racer->GetMobile()->m_renderObject->m_orientation;
             Vector up;
             renderRotation.GetColumn(1, up);
             if (up.y > 0.25f)
-                ((cEffectFlameTrails *)gTheGameManager.m_effectsMgr->flameTrails)
-                    ->DropTrail(contact, up, (cAtomPhysics *)MobilePhysics(), fast);
+                ((cEffectFlameTrails *)gTheGameManager.GetEffectsManager()->flameTrails)
+                    ->DropTrail(contact, up, this, fast);
         }
     }
     MoveTheWheel(length, roadTorque);

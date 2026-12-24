@@ -22,20 +22,20 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **88.7 %** of game code bytes `###########################...`  
+Byte-identical: **88.8 %** of game code bytes `###########################...`  
 Byte-identical: **97.9 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,324 (97.9 %) | 893,154 (88.7 %) |
-| Reimplemented, accepted near-match | 34 | 37,936 |
+| Byte-identical with the original | 6,325 (97.9 %) | 893,473 (88.8 %) |
+| Reimplemented, accepted near-match | 33 | 37,617 |
 | Written, not yet byte-identical | 47 | 56,750 |
 | Not yet written | 57 | 18,862 |
 | **Game code total** | **6,462** | **1,006,702** |
 
 Excluded from the totals: 107 blocks of statically linked library code (169,407 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
-- Last full byte-accuracy gate: PASS (2026-12-24)
+- Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
 - PS2 functions paired with their PC counterpart: 3,430
 
@@ -152,7 +152,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/fonts/Fonts.cpp` | 7/8 | 23.2 % |
 | `src/force/BaseForceObjects.cpp` | 11/11 | 100.0 % |
 | `src/force/ForceObjects.cpp` | 12/12 | 100.0 % |
-| `src/force/MaterialPoint.cpp` | 9/10 | 79.4 % |
+| `src/force/MaterialPoint.cpp` | 10/10 | 100.0 % |
 | `src/foyer/Foyer.cpp` | 43/43 | 100.0 % |
 | `src/foyer/FoyerCtor.cpp` | 7/7 | 100.0 % |
 | `src/foyer/Hotspots.cpp` | 8/8 | 100.0 % |

@@ -84,7 +84,7 @@ int cFont::Load(int fontSlot, char *name, unsigned char *charOrder, int charWidt
     int x = 0;
     m_textures[m_numTextures++] = texture;
     bitmap.LoadFile(name, 1);
-    m_textureSize = FloatToInt((float)sqrt((float)bitmap.GetHeight() * (float)bitmap.GetWidth()));
+    m_textureSize = FloatToInt((float)sqrt((float)bitmap.GetWidth() * (float)bitmap.GetHeight()));
     int size = Power2(m_textureSize);
     if (m_textureSize < (size >> 1) + (size >> 3))
         m_textureSize = size >> 1;
@@ -101,12 +101,12 @@ int cFont::Load(int fontSlot, char *name, unsigned char *charOrder, int charWidt
     texturePage.SetType(bitmap.GetType());
     texturePage.SetBitsPerPixel(bitmap.GetBitsPerPixel());
     texturePage.SetNumColours(bitmap.m_numColours);
+    texturePage.SetData(page);
     texturePage.SetWidth(m_textureSize);
     texturePage.SetHeight(m_textureSize);
-    texturePage.SetData(page);
     texturePage.SetMipMaps(1);
-    m_numGlyphs = bitmap.GetWidth() / charWidth;
     unsigned char *pixels = (unsigned char *)bitmap.GetData();
+    m_numGlyphs = bitmap.GetWidth() / charWidth;
     int top = FindFirstPixelInCharacter(texturePage.GetBitsPerPixel(), pixels, bitmap.GetWidth(), bitmap.GetHeight() - 1, 1,
                                         bitmap.GetWidth());
     int bottom = bitmap.GetHeight() - 1 -
@@ -192,8 +192,9 @@ int cFont::Load(int fontSlot, char *name, unsigned char *charOrder, int charWidt
     digitWidth = 0.0f;
     for (unsigned char digit = '0'; digit <= '9'; digit++) {
         if (order[digit] != 0xff) {
-            if (glyphs[order[digit]].width > digitWidth)
-                digitWidth = glyphs[order[digit]].width;
+            float width = glyphs[order[digit]].width;
+            if (digitWidth < width)
+                digitWidth = width;
         }
     }
     fmemcpy(charMap, order, sizeof(charMap));

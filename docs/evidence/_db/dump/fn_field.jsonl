@@ -33870,6 +33870,7 @@
 ["0x004ce1c0", "floor_class", "\"unclassified\""]
 ["0x004ce1c0", "match", "\"NEAR-OK policy 27.11.2026: skel 97.9 regnorm 97.9 cf 100.0 changed 2/95 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 2, 'INSERT(ours)': 0, 'DELETE(og)': 0}\""]
 ["0x004ce1c0", "notes", "\"void cMaterialPoint::GetWorldAcceleration(Vector &out) -- the world-space acceleration this contact point sees.\\nZero unless the record is live (+0x28 == 0) AND the contacted body has neither of two flag bits set, so a sleeping or disabled body contributes nothing rather than being special-cased by the caller. Otherwise it sums three terms: the body's linear acceleration (+0xfc..+0x104) scaled by +0x124; this point's own stored acceleration (+0x10..+0x18); and the ROTATIONAL term w x r, where w is the body's angular acceleration (+0x108..+0x110) TRANSFORMED INTO WORLD SPACE by the body's matrix at +0xd8 first, and r is this point's offset (+0x1c..+0x24).\\n**PC and PS2 layouts are IDENTICAL here** (piVar1[0x3f] == +0xfc, [0x42] == +0x108, [0x49] == +0x124, +0x36*4 == +0xd8), which is why the twin transcribed cleanly.\\n**NOT const**: the mangling is `GetWorldAcceleration__14cMaterialPointFR6Vector` with no `C` before the `F`, unlike its sibling GetWorldVel 0x004cdf10 which IS const. Declared accordingly in include/BaseForceObjects.h.\""]
+["0x004ce1c0", "obj_label", "\"?GetWorldAcceleration@cMaterialPoint@@QAEXAAUVector@@@Z\""]
 ["0x004ce1c0", "pc_addr", "\"0x004ce1c0\""]
 ["0x004ce1c0", "pc_size", "\"0x13f\""]
 ["0x004ce1c0", "ps2_addr", "\"0x002140b0\""]

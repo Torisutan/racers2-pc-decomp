@@ -13769,6 +13769,7 @@
 [5038528, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/force/MaterialPoint.cpp:103 char *t = (char *)this;"]
 [5038528, "src/force/MaterialPoint.cpp", "base", null, null, 40.9, null, "FLOOR-NEAR-REJECT", "match_function_2.py", "2026-12-04T19:29:17", "raw-free since 04.12.2026 (real cMaterialPoint/cMobilePhysics members); 95 vs 81 insns, OG has a 0x18 frame + spills ours lacks; no golden"]
 [5038528, "src/force/MaterialPoint.cpp", "sp5", null, null, 97.9, 100.0, "NEAR-OK", "accept_near", "2026-12-22T02:47:22", "NEAR-OK policy 27.11.2026: skel 97.9 regnorm 97.9 cf 100.0 changed 2/95 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 2, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
+[5038528, "src/force/MaterialPoint.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-24T03:10:52", null]
 [5038848, "src/force/MaterialPoint.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T05:31:39", null]
 [5039008, "src/waterfalls/Waterfalls.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T20:58:02", null]
 [5039008, "src/waterfalls/Waterfalls.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:33:10", null]

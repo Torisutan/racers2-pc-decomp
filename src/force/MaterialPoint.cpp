@@ -92,11 +92,6 @@ void cMaterialPoint::CacheAccelVec()
 //     (+0x1c..+0x24). That transform is why the twin materialises w as a local -- it is passed by
 //     reference to Vector::operator*=(const Matrix&) and modified in place.
 //
-// **THE ZERO TAIL MUST USE A LOCAL Vector AND COPY IT OUT (same shape as the sibling GetWorldVel).**
-// Writing `out.x = 0.0f;` straight to the reference scores 34.9 against 40.9 for this form (measured 24w,
-// base). PARTIAL TRANSFER ONLY: it produced the store/reload round-trip but NOT the frame -- ours still
-// emits no prologue where the OG has `sub esp,24`, and that remains the FIRST DIVERGENCE and the bulk of
-// the gap (the OG also spills the three offset components and the transformed w across operator*=).
 // NB the mangling has no `C` before the `F` (GetWorldAcceleration__14cMaterialPointFR6Vector), so unlike
 // the sibling GetWorldVel this one is NOT const.
 // Control bits 1 and 4 of the owner. The OG takes the word's address first, so this is an inline of the class at
@@ -109,7 +104,9 @@ static inline bool IsHeld(const unsigned int *control)
 void cMaterialPoint::GetWorldAcceleration(Vector &out)
 {
     cMobilePhysics *body = (cMobilePhysics *)m_body;
-    if (f28 == 0 && !IsHeld(&body->m_owner->m_objControl)) {
+    if (f28 != 0 || IsHeld(&body->m_owner->m_objControl)) {
+        out = Vector(0.0f, 0.0f, 0.0f);
+    } else {
         out.SetScaled(body->m_accumFC, body->m_invMass);
         Vector rel = m_relPos;
         out += m_accel;
@@ -117,12 +114,8 @@ void cMaterialPoint::GetWorldAcceleration(Vector &out)
         Vector w = body->m_accum108;
         w *= body->m_matD8;
         Vector add;
-        add.z = w.x * rel.y - w.y * rel.x;
-        add.x = w.y * rel.z - w.z * rel.y;
-        add.y = w.z * rel.x - w.x * rel.z;
+        add.CrossProduct(w, rel);
         out += add;
-    } else {
-        out = Vector(0.0f, 0.0f, 0.0f);
     }
 }
 
