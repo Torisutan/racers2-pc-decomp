@@ -92,7 +92,7 @@ static cFileCat *pFileCat;
 cFileCat *cFileCat::GetFileCat()
 {
     if (pFileCat == 0) {
-        static cFileCat FileCat;   // guarded ctor + atexit dtor (compiler-generated)
+        static cFileCat FileCat;   // 0x00578b10  guarded ctor + atexit dtor (compiler-generated)
         pFileCat = &FileCat;
     }
     return pFileCat;
