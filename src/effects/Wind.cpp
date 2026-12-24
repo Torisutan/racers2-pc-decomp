@@ -53,13 +53,15 @@ void cEffectWind::Update()
 // cEffectWind::GetGust(float)  (OG 0x0047b400; PS2 GetGust__11cEffectWindFf @0x2cff90) -- scale the amount to 0.003x,
 // draw three values from the second random stream into a gust Vector, store it at +0x24 and return it (PS2
 // returns this+0x24; the OG builds a named stack Vector, copies it in and returns lea [esi+0x24]).
+// The amount is multiplied by the draw first, then doubled, as in PS2 (0x2d000c). Open: in the first draw retail loads the
+// generator's factor before its state (operand order).
 Vector &cEffectWind::GetGust(float amount)
 {
     Vector g;
     amount *= 0.003f;
-    g.x = amount * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f - amount;
-    g.y = amount * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f - amount;
-    g.z = amount * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * 2.0f - amount;
+    g.x = 2.0f * (amount * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat()) - amount;
+    g.y = 2.0f * (amount * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat()) - amount;
+    g.z = 2.0f * (amount * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat()) - amount;
     gust = g;
     return gust;
 }

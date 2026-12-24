@@ -9719,6 +9719,7 @@
 [4698720, "src/effects/Wind.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-23T15:17:20", null]
 [4699136, "src/effects/Wind.cpp", "sp5", null, null, 0.6, 1.0, "FLOOR-NEAR-REJECT", "task.py", "2026-12-16T22:56:12", null]
 [4699136, "src/effects/Wind.cpp", "sp5", null, null, 94.2, 100.0, "NEAR-OK", "accept_near", "2026-12-21T17:29:00", "NEAR-OK policy 27.11.2026: skel 94.2 regnorm 94.2 cf 100.0 changed 4/69 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 4, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
+[4699136, "src/effects/Wind.cpp", "sp5", null, null, 97.1, 100.0, "NEAR-OK", "accept_near", "2026-12-24T09:54:21", "NEAR-OK policy 27.11.2026: skel 97.1 regnorm 97.1 cf 100.0 changed 2/69 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 2, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
 [4699376, "src/actorfactory/ActorFactory.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-16T00:16:23", null]
 [4699376, "src/actorfactory/ActorFactory.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T04:48:34", null]
 [4699376, "src/actorfactory/ActorFactory.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T19:15:04", null]
