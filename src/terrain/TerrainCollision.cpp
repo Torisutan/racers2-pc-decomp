@@ -306,7 +306,10 @@ int cTerrain2::GetSupportPoint(const Vector &pos, Vector &support, Vector &norma
     if (SupportFAbs(slope) < 0.00001f)
         return 0;
     support = local;
-    support.AddScaled((distance - local.DotProduct(plane)) / slope, up);
+    // The locals height and t are known only from the bytes (owner OK 24.12.2026).
+    float height = local.DotProduct(plane);
+    float t = (distance - height) / slope;
+    support.AddScaled(t, up);
     plane.Normalise();
     normal = plane;
     support *= *m_physics->GetRotationMat();

@@ -22,13 +22,13 @@ matcher compares against.
 
 *Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **89.4 %** of game code bytes `###########################...`  
-Byte-identical: **98.1 %** of game functions `#############################.`
+Byte-identical: **90.0 %** of game code bytes `###########################...`  
+Byte-identical: **98.2 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,340 (98.1 %) | 900,348 (89.4 %) |
-| Reimplemented, accepted near-match | 38 | 44,405 |
+| Byte-identical with the original | 6,344 (98.2 %) | 905,946 (90.0 %) |
+| Reimplemented, accepted near-match | 34 | 38,807 |
 | Written, not yet byte-identical | 30 | 43,397 |
 | Not yet written | 54 | 18,552 |
 | **Game code total** | **6,462** | **1,006,702** |
@@ -37,7 +37,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 
 - Last full byte-accuracy gate: PASS (2026-12-24)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,430
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -195,7 +195,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/menu/Menu.cpp` | 90/92 | 72.5 % |
 | `src/menu/MenuCtor.cpp` | 6/6 | 100.0 % |
 | `src/menu_box/MenuBox.cpp` | 55/55 | 100.0 % |
-| `src/menu_items/MenuItems.cpp` | 62/64 | 82.1 % |
+| `src/menu_items/MenuItems.cpp` | 64/64 | 100.0 % |
 | `src/messagebox/MessageBox.cpp` | 7/7 | 100.0 % |
 | `src/minifigs/CDFMiniFigs.cpp` | 13/13 | 100.0 % |
 | `src/minifigs/Minifigs.cpp` | 76/76 | 100.0 % |
@@ -244,7 +244,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/race/RaceControl.cpp` | 36/36 | 100.0 % |
 | `src/race/RaceControlCtor.cpp` | 1/1 | 100.0 % |
 | `src/race/RaceStart.cpp` | 51/52 | 93.0 % |
-| `src/racer/LegoRacer.cpp` | 51/52 | 76.8 % |
+| `src/racer/LegoRacer.cpp` | 52/52 | 100.0 % |
 | `src/rain/Rain.cpp` | 19/20 | 79.6 % |
 | `src/random/Random.cpp` | 6/6 | 100.0 % |
 | `src/raytracing/Raytracing.cpp` | 8/8 | 100.0 % |
@@ -299,7 +299,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/story/StoryControl.cpp` | 68/68 | 100.0 % |
 | `src/sunshine/Sunshine.cpp` | 11/11 | 100.0 % |
 | `src/surface/SurfaceManager.cpp` | 9/9 | 100.0 % |
-| `src/terrain/TerrainCollision.cpp` | 10/11 | 68.0 % |
+| `src/terrain/TerrainCollision.cpp` | 11/11 | 100.0 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 39/40 | 85.8 % |
 | `src/terrainocclusion/TerrainOclusion.cpp` | 28/31 | 78.6 % |

@@ -993,7 +993,8 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance
             }
             cam->SetPosition(eye);
             m_camPos = eye;
-            m_camPos = *cam->GetPosition();
+            Vector *placed = cam->GetPosition();   // local known only from the bytes (owner OK 24.12.2026)
+            m_camPos = *placed;
             m_camAim = eye;
             m_camAim -= position;
             mode = 1;
