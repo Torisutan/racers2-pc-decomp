@@ -81,7 +81,7 @@ struct sNPCLoadHelper {
 // 0x00554488 is ONE object; the `((sNPCLoadHelper *)g_overlayTexMgr)` view is kept as a CAST (a cast-only view adds no symbol).
 #include "OverlayTextures.h"   // g_overlayTexMgr @0x00554488
 
-extern "C" int npc_sprintf(void *dst, const char *fmt, ...);   // FUN_00519f9f (sprintf)
+extern "C" int sprintf(char *dst, const char *fmt, ...);   // 0x00519f9f (CRT)
 
 // cNPCTextManager — cObject-derived NPC subtitle/jibber manager (sizeof == 0x70, per GetObjectSize).
 // Base cObject body occupies [0..0x57]; own fields follow.
@@ -341,7 +341,7 @@ void cNPCTextManager::DestroyNPCs(int ctx)
         if ((mask & (1 << bit)) != 0) {
             int n = gJibberInfo[bit].count;
             while (--n >= 0) {
-                npc_sprintf(tmp.d, gJibberFmt, gJibberInfo[bit].fmtName, n + 1);
+                sprintf(tmp.d, gJibberFmt, gJibberInfo[bit].fmtName, n + 1);
                 cSoundEffect *sound = snd->SfxGetSound(this, &tmp);
                 if (sound != 0)
                     snd->SfxRemoveSound(sound);
@@ -366,11 +366,11 @@ void cNPCTextManager::LoadNPCs(int ctx)
         if ((mask & (1 << bit)) != 0) {
             int count = gJibberInfo[bit].count;
             for (int i = 0; i < count; i++) {
-                npc_sprintf(nameBuf.d, gJibberFmt, gJibberInfo[bit].fmtName, i + 1);
+                sprintf(nameBuf.d, gJibberFmt, gJibberInfo[bit].fmtName, i + 1);
                 if (i + 1 < 10)
-                    npc_sprintf(pathBuf.name, gVoiceFmtLo, gJibberInfo[bit].altName, i + 1);
+                    sprintf(pathBuf.name, gVoiceFmtLo, gJibberInfo[bit].altName, i + 1);
                 else
-                    npc_sprintf(pathBuf.name, gVoiceFmtHi, gJibberInfo[bit].altName, i + 1);
+                    sprintf(pathBuf.name, gVoiceFmtHi, gJibberInfo[bit].altName, i + 1);
                 sInitSoundEffect desc(nameBuf, pathBuf, m_objName);
                 snd->SfxAddSound(&desc, this, 0);
             }

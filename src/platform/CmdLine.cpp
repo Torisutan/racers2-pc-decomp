@@ -7,8 +7,8 @@
 
 extern "C" char        *strncpy(char *dst, const char *src, unsigned int n);
 extern "C" unsigned int  strlen(const char *s);
-extern "C" void  StrLwr_0052e00a(char *s);            // FUN_0052e00a (in-place lower-case; CRT-ish)
-extern "C" char *StrStr_0051adc0(const char *hay, const char *needle); // FUN_0051adc0 (substring)
+extern "C" char *strlwr(char *s);                     // 0x0052e00a (CRT)
+extern "C" char *strstr(const char *hay, const char *needle);   // 0x0051adc0 (CRT)
 
 
 // FUN_004b49e0 -- case-insensitive substring search: find `needle` in `haystack`, returning a pointer
@@ -19,9 +19,9 @@ char *CmdLine_FindArg(char *haystack, char *needle)
     char b[256];
     strncpy(a, haystack, 256);
     strncpy(b, needle, 256);
-    StrLwr_0052e00a(a);
-    StrLwr_0052e00a(b);
-    char *hit = StrStr_0051adc0(a, b);
+    strlwr(a);
+    strlwr(b);
+    char *hit = strstr(a, b);
     if (hit == 0)
         return 0;
     return haystack + (hit - a);
@@ -33,7 +33,7 @@ int CmdLine_HasArg(char *arg)
     return CmdLine_FindArg(gWindowsInfo.commandLine, arg) != 0;
 }
 
-extern "C" int Atoi_0051a19b(const char *s);          // FUN_0051a19b (string->int; CRT atoi)
+extern "C" long atol(const char *s);                  // 0x0051a19b (CRT)
 
 // FUN_004b4a80 -- read the value that follows `arg` on the command line into `out` (max outsize-1
 // chars + NUL). Skips one leading space, honours a single pair of double-quotes (so a quoted value may
@@ -82,7 +82,7 @@ int CmdLine_GetArgInt(char *arg)
                 break;
             p++;
         } while (p < (unsigned char *)&buf[15]);
-        return Atoi_0051a19b((char *)p);
+        return atol((char *)p);
     }
     return 0;
 }

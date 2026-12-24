@@ -126,7 +126,7 @@ int cFile::Seek(int offset)
 // When enabled, a read of "GameData.dat" is transparently redirected to the "GameData.gtc" LZ
 // archive UNLESS the app is in editor mode (cApplication::IsEditor, slot 5; 0 => game => redirect).
 #include "Application.h"   // cApplication::GetApp()->IsEditor() (slot 5)
-extern "C" int __cdecl fs_stricmp(const char *a, const char *b);  // FUN_00524eb0 (_stricmp)
+extern "C" int __cdecl stricmp(const char *a, const char *b);     // 0x00524eb0 (CRT)
 extern "C" int gGtcRedirectEnabled;                          // DAT_00549b58
 
 // cFile::OpenFileForReading  (OG FUN_004a4570, 0xac bytes)
@@ -138,7 +138,7 @@ int cFile::OpenFileForReading(const char *name)
     const char *fname = name;
 
     if (gGtcRedirectEnabled) {
-        if (cApplication::GetApp()->IsEditor() == 0 && fs_stricmp("GameData.dat", name) == 0) {
+        if (cApplication::GetApp()->IsEditor() == 0 && stricmp("GameData.dat", name) == 0) {
             isArchive = 1;
             fname = "GameData.gtc";
             gGtcRedirectEnabled = 0;

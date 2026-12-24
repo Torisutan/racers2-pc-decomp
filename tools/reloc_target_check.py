@@ -23,17 +23,22 @@ global, still reports BYTE-OK. This tool checks the target itself:
 Scope: rows in state DONE (byte-identical modulo relocations), resolved ADDRESS-FIRST: the TU is compiled
 under each pinned (backend, flags) variant (verify_tu.variants_for), and the obj function whose bytes equal
 the OG at [pc, pc+size) with relocation dwords masked IS the row's function -- no label mapping needed.
-REL32 (calls) is not re-checked here: match_function_2's callee identity covers it.
+REL32 (calls) to our own functions are not re-checked here: match_function_2's callee identity covers them.
+
+  LIBRARY  a call of the C runtime (no source, so no callee identity): crt_symbols.py says which library function stands at the
+           retail target, proven against the SP5 LIBCMT.LIB and not from our calls. Result: LIB-OK / LIB-CONFLICT (another
+           function than retail's, or a library function where retail calls something else, or the other way round) /
+           LIB-UNVERIFIED (the target is not in that table: listed, not passed).
 
 Positive control (every run, house rule "a check that cannot fail is masking with extra steps"): the first
 VALUE-OK field is re-checked with one OG byte flipped and the first ID-CONFIRMED with the claim moved +4;
-both must FAIL, else the run prints WEAK and exits 2.
+both must FAIL, else the run prints WEAK and exits 2. The first LIB-OK call is re-checked against a table moved by one entry.
 
   python tools/reloc_target_check.py --all [-j 6]              every DONE row (whole-tree: claim build first)
   python tools/reloc_target_check.py --src src/ai/AISystem.cpp  DONE rows of one TU
   python tools/reloc_target_check.py --pc 0x4b53a0 [--any-state] one row (IDENTIFIED rows need --any-state)
   --verbose prints every field; --json PATH writes the full report.
-Exit: 0 clean, 1 VALUE-MISMATCH / ID-CONFLICT found, 2 WEAK control / usage error.
+Exit: 0 clean, 1 VALUE-MISMATCH / ID-CONFLICT / LIB-CONFLICT found, 2 WEAK control / usage error.
 """
 from __future__ import annotations
 
@@ -49,11 +54,13 @@ from concurrent.futures import ProcessPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import crt_symbols as LIBC  # noqa: E402
 import match_function_2 as M  # noqa: E402
 
 ROOT = M.ROOT
 DB = os.path.join(ROOT, "docs", "evidence", "_db", "lr2.sqlite")
 DIR32, REL32 = 0x6, 0x14
+BAD = ("VALUE-MISMATCH", "ID-CONFLICT", "LIB-CONFLICT")
 SCN_CODE, SCN_UNINIT = 0x20, 0x80
 # OG image 0x401000..0x703fff, written `0x00......` or Ghidra-style `DAT_00......`
 ADDR_RE = re.compile(r"(?:0x|DAT_)00([4-6][0-9a-fA-F]{5}|70[0-3][0-9a-fA-F]{3})\b")
@@ -222,9 +229,64 @@ def object_extent(coff: dict, secnum: int, value: int) -> int:
 
 # ---------------------------------------------------------------- the check
 
+def library_call(name: str, og_to: int, lib) -> dict | None:
+    """Verdict on a call or jump to `name` whose retail target is og_to; None when neither side is the C runtime."""
+    tab, public, own = lib
+    there = tab.get(og_to, set())
+    if name in there:
+        return dict(status="LIB-OK")
+    if there:
+        return dict(status="LIB-CONFLICT", why=f"retail calls {'/'.join(sorted(there))} 0x{og_to:08x} here")
+    if name not in public:
+        return None
+    if LIBC.REPLACEABLE.get(name) and own.get(og_to) == LIBC.REPLACEABLE[name]:
+        return dict(status="LIB-OK", why="the game's own, by its ledger row")
+    at = [a for a, names in tab.items() if name in names]
+    if at:
+        return dict(status="LIB-CONFLICT", why=f"{name} stands at 0x{at[0]:08x}, retail calls 0x{og_to:08x} here")
+    return dict(status="LIB-UNVERIFIED", why=f"no proven library address for {name}, retail calls 0x{og_to:08x}")
+
+
+def library_tables():
+    """(address -> library names, every library name, the rows of ours that replace a library function)"""
+    tab, public, _notes = LIBC.table()
+    own = {r["pc"]: r["ps2_name"] for r in db_rows("state='DONE' and src is not null and src != ''")
+           if r["ps2_name"] in LIBC.REPLACEABLE.values()}
+    return tab, public, own
+
+
+def library_calls_in_order(src: str, func: str, backend: str, flags: str, pc: int, size: int):
+    """For a function that is not byte-identical (accept_near.py, T6): its n-th call against retail's n-th call.
+    Returns (conflicts, notes); a different number of calls is a conflict, because then nothing can be compared."""
+    coff = M.coff_obj(open(M.compile_obj(os.path.join(ROOT, src), backend, flags, []), "rb").read())
+    hit = next((x for x in func_extents(coff) if x[3] == func), None)
+    if hit is None:
+        return [f"{func} is not in the object"], []
+    secnum, st, en, _name = hit
+    code = sec_bytes(coff, secnum)
+    ours = [coff["symbols"][k]["name"] for r, k, t in sorted(coff["sections"][secnum - 1]["relocs"])
+            if st < r < en and t == REL32 and code[r - 1] == 0xE8]
+    retail = []
+    for line in M.og_disasm_cached():
+        m = re.match(r"\s*([0-9A-F]{8}): E8 .*\bcall\s+([0-9A-F]{8})\b", line)
+        if m and pc <= int(m[1], 16) < pc + size:
+            retail.append(int(m[2], 16))
+    if len(ours) != len(retail):
+        return [f"{len(ours)} direct calls, retail {len(retail)}"], []
+    lib = library_tables()
+    bad, notes = [], []
+    for i, (name, to) in enumerate(zip(ours, retail)):
+        v = library_call(name, to, lib)
+        if v and v["status"] == "LIB-CONFLICT":
+            bad.append(f"call {i + 1}: {name}: {v['why']}")
+        elif v and v["status"] == "LIB-UNVERIFIED":
+            notes.append(f"call {i + 1}: {v['why']}")
+    return bad, notes
+
+
 def check_fields(coff: dict, hit, pc: int, claims: dict, flip_og: bool = False, move_claim: int = 0,
-                 src: str | None = None):
-    """Per DIR32 field of one resolved function: dict(kind, status, ...)."""
+                 src: str | None = None, lib=None):
+    """Per DIR32 field, and per call of the C runtime (REL32), of one resolved function: dict(kind, status, ...)."""
     secnum, st, en, _name = hit
     sec = coff["sections"][secnum - 1]
     code = sec_bytes(coff, secnum)
@@ -253,7 +315,18 @@ def check_fields(coff: dict, hit, pc: int, claims: dict, flip_og: bool = False, 
                 f["why"] = f"{ident} claimed 0x{c:08x}, OG operand points at 0x{base:08x}"
 
     for rva, symidx, rtype in sec["relocs"]:
-        if not (st <= rva < en) or rtype != DIR32:
+        if not (st <= rva < en):
+            continue
+        if rtype == REL32 and lib:
+            sym, off = coff["symbols"][symidx], rva - st
+            og = M.retail_read(pc + off, 4)
+            if og is not None:
+                to = (pc + off + 4 + struct.unpack("<i", og)[0] - struct.unpack_from("<i", code, rva)[0]) & 0xFFFFFFFF
+                verdict = library_call(sym["name"], to, lib)
+                if verdict:
+                    out.append(dict(off=off, sym=sym["name"], og_to=to, **verdict))
+            continue
+        if rtype != DIR32:
             continue
         sym = coff["symbols"][symidx]
         name, off = sym["name"], rva - st
@@ -317,7 +390,7 @@ def check_fields(coff: dict, hit, pc: int, claims: dict, flip_og: bool = False, 
 
 def check_src(job):
     """Worker: compile one TU under its variants, resolve its rows, check them. Returns (src, results)."""
-    src, rows, claims = job
+    src, rows, claims, lib = job
     import verify_tu as VT
     objs = []
     for be, fl in VT.variants_for(os.path.join(ROOT, src)):
@@ -345,7 +418,7 @@ def check_src(job):
             res.append(dict(pc=r["pc"], key=r["key"], status="UNRESOLVED", fields=[]))
             continue
         coff = variant[1]
-        runs = [(h, check_fields(coff, h, r["pc"], claims, src=src)) for h in hits]
+        runs = [(h, check_fields(coff, h, r["pc"], claims, src=src, lib=lib)) for h in hits]
         # byte-identical twins (registrar thunks, ICF-able accessors) differ only in WHAT they point
         # at: the candidate whose targets agree with the OG best is the row's function.
         # A candidate equal to the OG WITHOUT masking outranks every masked one: `mov eax, 30; ret`
@@ -360,21 +433,21 @@ def check_src(job):
         def rank(h, fs):
             c = collections.Counter(f["status"] for f in fs)
             unread = sum(1 for f in fs if f["status"] == "UNKNOWN" and "unreadable" in f.get("why", ""))
-            return (not exact(h), c["VALUE-MISMATCH"], c["ID-CONFLICT"], unread,
-                    -(c["VALUE-OK"] + c["ID-CONFIRMED"]))
+            return (not exact(h), c["VALUE-MISMATCH"], c["ID-CONFLICT"] + c["LIB-CONFLICT"], unread,
+                    -(c["VALUE-OK"] + c["ID-CONFIRMED"] + c["LIB-OK"]))
         h, fs = min(runs, key=lambda x: rank(*x))
         res.append(dict(pc=r["pc"], key=r["key"], label=h[3], variant=list(variant[0]),
                         ambiguous=len(hits) > 1, status="CHECKED", fields=fs))
     return src, res
 
 
-def controls(src: str, results: list, claims: dict):
-    """Sabotage the first VALUE-OK and the first ID-CONFIRMED field; both must FAIL."""
+def controls(src: str, results: list, claims: dict, lib):
+    """Sabotage the first VALUE-OK, the first ID-CONFIRMED and the first LIB-OK field; all must FAIL."""
     import verify_tu as VT
-    need = {"VALUE-OK": None, "ID-CONFIRMED": None}
+    need = {"VALUE-OK": None, "ID-CONFIRMED": None, "LIB-OK": None}
     for r in results:
         for f in r.get("fields", []):
-            if f["status"] in need and need[f["status"]] is None:
+            if f["status"] in need and need[f["status"]] is None and not (f["status"] == "LIB-OK" and f.get("why")):
                 need[f["status"]] = (r, f)
     out = {}
     for kind, hit in need.items():
@@ -385,10 +458,13 @@ def controls(src: str, results: list, claims: dict):
         be, fl = r["variant"]
         coff = M.coff_obj(open(M.compile_obj(os.path.join(ROOT, src), be, fl, []), "rb").read())
         h = next(x for x in resolve(coff, r["pc"], db_rows("pc=?", (r["pc"],))[0]["size"]) if x[3] == r["label"])
-        fs = check_fields(coff, h, r["pc"], claims, flip_og=(kind == "VALUE-OK"),
+        tab = lib[0]
+        order = sorted(tab)
+        moved = {a: tab[order[i - 1]] for i, a in enumerate(order)}
+        fs = check_fields(coff, h, r["pc"], claims, lib=(moved, lib[1], {}) if kind == "LIB-OK" else lib, flip_og=(kind == "VALUE-OK"),
                           move_claim=4 if kind == "ID-CONFIRMED" else 0, src=src)
         g = next(x for x in fs if x["off"] == f["off"])
-        out[kind] = "FAILS-AS-EXPECTED" if g["status"] in ("VALUE-MISMATCH", "ID-CONFLICT") else "WEAK"
+        out[kind] = "FAILS-AS-EXPECTED" if g["status"] in BAD else "WEAK"
     return out
 
 
@@ -416,10 +492,14 @@ def main() -> int:
         print("no rows selected")
         return 2
     claims = build_claims()
+    if not os.path.isfile(LIBC.LIB):
+        print("missing: " + LIBC.LIB + " -- library calls cannot be checked")
+        return 2
+    lib = library_tables()
     by_src = collections.defaultdict(list)
     for r in rows:
         by_src[r["src"].replace("\\", "/")].append(r)
-    jobs = [(s, rs, claims) for s, rs in sorted(by_src.items())]
+    jobs = [(s, rs, claims, lib) for s, rs in sorted(by_src.items())]
     results = {}
     if a.j > 1:
         with ProcessPoolExecutor(a.j) as ex:
@@ -441,25 +521,25 @@ def main() -> int:
                 line = (f"  {f['status']:<15} 0x{r['pc']:08x}+0x{f['off']:x} {f['sym'][:48]}"
                         + (f"  {f['why']}" if f.get("why") else "")
                         + (f"  ours={f['ours']} og={f['og']}" if f.get("ours") and not f.get("why") else ""))
-                if f["status"] in ("VALUE-MISMATCH", "ID-CONFLICT"):
+                if f["status"] in BAD:
                     findings.append(f"{s}: {r['key']}\n{line}")
-                elif a.verbose:
+                elif a.verbose or f["status"] == "LIB-UNVERIFIED":
                     print(f"{s}: {r['key']}\n{line}")
             if r["status"] == "UNRESOLVED" and a.verbose:
                 print(f"{s}: UNRESOLVED 0x{r['pc']:08x} {r['key']} (no obj function byte-equal modulo relocs)")
     # positive controls on the first TU offering each kind
-    ctl = {"VALUE-OK": "n/a", "ID-CONFIRMED": "n/a"}
+    ctl = {"VALUE-OK": "n/a", "ID-CONFIRMED": "n/a", "LIB-OK": "n/a"}
     for s, res in sorted(results.items()):
         if all(v != "n/a" for v in ctl.values()):
             break
-        c = controls(s, res, claims)
+        c = controls(s, res, claims, lib)
         for k, v in c.items():
             if ctl[k] == "n/a" and v != "n/a":
                 ctl[k] = v
     for line in findings:
         print(line)
     print("FIELDS :", " ".join(f"{k}={cnt[k]}" for k in
-                              ("VALUE-OK", "VALUE-MISMATCH", "ID-CONFIRMED", "ID-CONFLICT", "UNKNOWN", "SKIP")))
+                              ("VALUE-OK", "VALUE-MISMATCH", "ID-CONFIRMED", "ID-CONFLICT", "UNKNOWN", "SKIP", "LIB-OK", "LIB-CONFLICT", "LIB-UNVERIFIED")))
     print("ROWS   :", " ".join(f"{k[5:]}={v}" for k, v in sorted(cnt.items()) if k.startswith("rows-")))
     print("CONTROL:", " ".join(f"{k}->{v}" for k, v in ctl.items()))
     if a.json:
@@ -468,7 +548,7 @@ def main() -> int:
     if "WEAK" in ctl.values():
         print("RESULT: WEAK - a sabotaged field was not detected; the check proves nothing")
         return 2
-    bad = cnt["VALUE-MISMATCH"] + cnt["ID-CONFLICT"]
+    bad = sum(cnt[k] for k in BAD)
     print("RESULT:", "FINDINGS" if bad else "CLEAN", f"({bad})")
     return 1 if bad else 0
 

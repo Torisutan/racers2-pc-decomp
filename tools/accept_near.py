@@ -12,7 +12,8 @@ match verdict NEAR-OK) only if, on the BEST of the 5 backends, ALL of these hold
   T5  floor score                 skeleton_similarity >= 90  (reg-normalized is reported, not gated:
                                   a pure load REORDER scores equal on both)
   T6  same external effects       same number of CALLs and same number of reloc-masked operands (#)
-                                  on both sides (no missing/extra call, global or constant-pool access)
+                                  on both sides (no missing/extra call, global or constant-pool access), and every call of
+                                  the C runtime goes to the function retail calls (reloc_target_check.py, LIBRARY)
   T7  clean source                the TU passes tools/audit_no_asm_raw.py for this function's file
                                   (no asm, no raw) - NEAR never excuses asm/raw
 Calibrated 27.11.2026 on: Noise::PhaseEvaluate 2/24 load reorder (NEAR), vzTrianglePack::Build 5/43 lea vs\nmov+add reorder (NEAR), scTerrain::Intersect(OBox) 5/28 skel 82 wrong stack frame (REJECT).\nTypical NEAR: register-allocation swaps, load reordering with a pointer bias (`[eax+20]` vs `[eax+36]`),
@@ -112,6 +113,13 @@ def main():
     if not best:
         raise SystemExit('no backend produced a comparison')
     ok, be, checks, m = best
+    # T6, second half: the masked listing cannot show WHICH function a call goes to
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import reloc_target_check as RT
+    wrong, notes = RT.library_calls_in_order(a.src, a.func, be, a.flags or RT.M.DEFAULT_FLAGS, pc, int(og_size, 16))
+    checks['T6 same C runtime functions'] = not wrong
+    for l in wrong + ['unverified: ' + n for n in notes]:
+        print('  ' + l)
     # T7: raw/asm lines inside THIS function are found by demote's scanner only for DONE rows; here we
     # require the whole file listing to carry no hit attributed near the function name
     fname = a.func.split('@')[0].lstrip('?')

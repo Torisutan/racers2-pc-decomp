@@ -14,8 +14,8 @@ extern void EngineError(const char *msg);
 // image, "Out of memory mallocing:%d bytes" exactly once at 0x00549af8.
 
 // CRT free (OG FUN_0051aca8, __cdecl) — used when the engine heap is shut down.
-extern void crtFree(void *p);
-extern void *crtMalloc(unsigned size);                    // OG FUN_0051ab6e (__cdecl CRT malloc)
+extern "C" void free(void *p);
+extern "C" void *malloc(unsigned size);                   // 0x0051ab6e (CRT)
 extern void  EngineErrorf(const char *fmt, unsigned n);   // OG FUN_004ab3b0 (__cdecl, format+arg)
 #include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
 #include "StringConstants.h"
@@ -308,7 +308,7 @@ void *cMemorySystem::InternalMalloc(unsigned size, unsigned low)
 void cMemorySystem::FreeMemory(void *ptr)
 {
     if (engineShutdown) {
-        crtFree(ptr);
+        free(ptr);
         return;
     }
     EnterFunction();
@@ -332,7 +332,7 @@ void cMemorySystem::SetEngineShutDown()
 void *cMemorySystem::GetMemory(unsigned size, char *name)
 {
     if (engineShutdown)
-        return crtMalloc(size);
+        return malloc(size);
     EnterFunction();
     unsigned aligned = (size + 15) & ~15u;
     void *p = InternalMalloc(aligned, 0);
@@ -430,7 +430,7 @@ void cMemorySystem::InternalFree(void *ptr)
 void *cMemorySystem::GetMemoryHigh(unsigned size, char *name)
 {
     if (engineShutdown)
-        return crtMalloc(size);
+        return malloc(size);
     EnterFunction();
     unsigned aligned = (size + 15) & ~15u;
     void *p = InternalMalloc(aligned, 1);
