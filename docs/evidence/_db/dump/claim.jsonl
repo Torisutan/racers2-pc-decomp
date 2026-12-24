@@ -1,7 +1,6 @@
 ["target", "agent", "purpose", "ts", "expires"]
 ["0x43f1c0", "port2", null, "2026-12-24T07:33:39", "2026-12-24T03:03:39"]
 ["0x4d8460", "port2", null, "2026-12-24T07:33:33", "2026-12-24T03:03:33"]
-["build", "auditor-par-15672-14bc6d7d", "audit_parallel", "2026-12-24T07:39:13", "2026-12-24T03:39:13"]
 ["hdr:RenderSetupCache.h", "port2", null, "2026-12-24T07:29:41", "2026-12-24T02:59:41"]
 ["hdr:Rendering.h", "port2", null, "2026-12-24T07:29:46", "2026-12-24T02:59:46"]
 ["hdr:Texture.h", "port2", null, "2026-12-24T07:29:50", "2026-12-24T02:59:50"]
