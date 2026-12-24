@@ -8,25 +8,21 @@
 #include "LegoObjectMessages.h"    // LRMSG_HitPits @0x00576fb0
 
 // cThePits::cThePits(sInitThePits *)  (PC 0x00451b30, inlined on PAL) -- object type 9.
-// auto_inline(off) keeps it out-of-line for MakeGameObj below.
-#pragma auto_inline(off)
+// VC6 keeps it out-of-line for MakeGameObj below.
 cThePits::cThePits(sInitThePits *init)
     : cGeneralStatic(9, init)
 {
 }
-#pragma auto_inline(on)
 
 // cThePits::~cThePits()  (OG 0x00451b90, 0x12 bytes) — restore both vtables (primary 0x00531cf0 @+0,
 // secondary 0x00531ca0 @+0x58) then tail-call (jmp) the cGeneralStatic base dtor 0x004a3db0.
-// auto_inline(off) keeps it out-of-line so the ??_G thunk emits a real masked-reloc CALL.
+// VC6 keeps it out-of-line so the ??_G thunk emits a real masked-reloc CALL.
 // The body is EMPTY on purpose: MSVC generates both vptr restores and the tail-jmp to ~cGeneralStatic
 // 0x004a3db0 from the class shape, and derives ??_G plus the adjustor{88} thunk from this one definition.
-// auto_inline(off) keeps it out-of-line so ??_G emits a real masked-reloc CALL.
-#pragma auto_inline(off)
+// VC6 keeps it out-of-line so ??_G emits a real masked-reloc CALL.
 cThePits::~cThePits()
 {
 }
-#pragma auto_inline(on)
 
 // cThePits::~cThePits() [scalar deleting destructor]  (OG 0x00451b70, 0x1e bytes) — MSVC ??_G thunk
 // (vtable slot 0): run ~cThePits() (RealDtor 0x00451b90), then operator delete(this) iff the deleting

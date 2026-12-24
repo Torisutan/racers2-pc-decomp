@@ -38,12 +38,10 @@ cBattleManager::cBattleManager(sInitBattleManager *init)
 // cBattleManager::~cBattleManager()  (OG 0x004060a0, 0x0b bytes) -- the body is EMPTY: the vtable restore
 // (0x0052f444) and the tail-jump to cObject::~cObject 0x004a2ed0 are compiler-generated from the class shape,
 // and MSVC derives the ??_G scalar deleting dtor (0x00406080) from this one definition.
-// auto_inline(off) keeps it out-of-line so ??_G emits a real masked-reloc CALL.
-#pragma auto_inline(off)
+// VC6 keeps it out-of-line so ??_G emits a real masked-reloc CALL.
 cBattleManager::~cBattleManager()
 {
 }
-#pragma auto_inline(on)
 
 const float BattleEndTime = 5.0f;         // 0x0052f430  [inferred]
 const float BattleIntroTime = 5.0f;       // 0x0052f438  [inferred]

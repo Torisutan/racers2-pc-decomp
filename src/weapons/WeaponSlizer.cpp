@@ -345,16 +345,14 @@ cWeaponSensor::cWeaponSensor() : cGeneralMobile(0xb, &DefaultSensorInit)
 
 // cWeaponSensor::~cWeaponSensor()  (OG 0x0048d5e0, 0x12 bytes) — restore both vtables (primary 0x00533cf4
 // @+0, secondary 0x00533ca4 @+0x58) then tail-call (jmp) the cGeneralMobile base dtor 0x004bcea0.
-// auto_inline(off) keeps it out-of-line so the ??_G thunk emits a real masked-reloc CALL.
+// VC6 keeps it out-of-line so the ??_G thunk emits a real masked-reloc CALL.
 // The body is EMPTY on purpose -- everything in those 0x12 bytes is compiler-generated from the class
 // shape: MSVC restores this class's own two vptrs (primary at +0, cGeneralMobileFadable's at +0x58) and
-// then tail-jumps the base dtor. auto_inline(off) keeps it out-of-line so the ??_G emits a real CALL.
+// then tail-jumps the base dtor. VC6 keeps it out-of-line so the ??_G emits a real CALL.
 // MSVC also derives ??_G (0x0048d5c0) and the adjustor{88} thunk (0x0048da10) from this one definition.
-#pragma auto_inline(off)
 cWeaponSensor::~cWeaponSensor()
 {
 }
-#pragma auto_inline(on)
 
 // cWeaponSensor::UpdatePhysics() / ::PreparePhysics()  (cObject slots 8/9 = cMobilePhysics slots 11/12).
 // Retail's bodies are the shared `xor eax,eax; ret` stub -- trivial overrides that ICF-folded onto it

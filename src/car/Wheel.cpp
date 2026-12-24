@@ -328,9 +328,8 @@ void *cRegisterWheel::MakeGameObj(int version, void *initData)
 // cWheel::cWheel(sInitWheel&)  (OG 0x004cc820, 0x107; PS2 0x00221bb0) -- byte-matched 2026-12-15. Build both
 // bases (cGeneralMobileFadable as eObjType 9, then cPassiveForceObject at +0x18c) and copy the wheel's
 // tuning out of the descriptor; the two suspension rates are stored negated.
-// auto_inline(off) is LOAD-BEARING: cRegisterWheel::MakeGameObj above is byte-matched and calls this ctor
-// through placement new, so letting /O2 inline it would destroy that match.
-#pragma auto_inline(off)
+// Not declared inline: cRegisterWheel::MakeGameObj above calls this ctor
+// through placement new (/O2 in VC6 means /Ob1: only inline functions are expanded).
 cWheel::cWheel(sInitWheel &init)
     : cGeneralMobileFadable(9, &init), m_steerScale(init.steerScale),
       m_brakeTorqueScale(init.brakeTorqueScale), m_engineTorqueScale(init.engineTorqueScale),
@@ -340,7 +339,6 @@ cWheel::cWheel(sInitWheel &init)
       m_forceLeverScale(init.forceLeverScale), m_i238(init.i238)
 {
 }
-#pragma auto_inline(on)
 
 // cRegisterWheel::cRegisterWheel()  (OG 0x004cd730, 0x1a bytes; `ret` at 0x004cd749, then SIX `90` before
 // cRegisterWheel::MakeGameObj at 0x004cd750 -- the +0x20 spacing, CONFIRMED FROM THE BYTES.)

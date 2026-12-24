@@ -23,7 +23,6 @@
 // cMenuManager::cMenuManager(sInitMenuManager*)  (OG 0x0041c310, 0xd6; PS2 @0x00296580, 0x124) -- cObject base
 // with eObjType(9), every menu-state field to its idle default (no menu, nothing pending, all 3 players'
 // worth of active-player bits = 3, highlight -1), then the 14 owned text strings and 18 item slots cleared.
-#pragma auto_inline(off)
 cMenuManager::cMenuManager(sInitMenuManager *init)
     : cObject(9, init, 0), m_depth(0), m_currentMenu(-1), m_nextMenu(-1), m_selection(0),
       m_fadePhase(0), m_pendingAction(0), m_unk1dc(0), m_controlFlags(0), m_canCancel(0), m_unk1ec(0),
@@ -44,7 +43,6 @@ cMenuManager::cMenuManager(sInitMenuManager *init)
 cMenuManager::~cMenuManager()
 {
 }
-#pragma auto_inline(on)
 
 // cMenuManager::ShutDownObject()  (slot 7; OG 0x0041c4d0; PS2 ShutDownObject__12cMenuManagerFv @0x002967e0,
 // 0x5c) -- release the 14 owned text-string handles at handles[] (+0x230), highest index first, then run

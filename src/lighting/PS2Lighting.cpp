@@ -54,7 +54,6 @@ extern void LightBind4beef0(D3DLIGHT8 *light, const cLight *src);
 //      (`mov [eax+0xc62cc],ebx`) and a `lea esi,[eax+0xc62cc]` then serves elements 1 and 2 as [esi+4] and
 //      [esi+8]. Plain element-wise assignment through a float* produces exactly that.
 //  (3) The copies are INTERLEAVED with the argument pushes -- MSVC scheduling, free from source order.
-#pragma auto_inline(off)
 void cPS2Renderer::CommitLight(int id, const Vector *pos, const Vector *dir, float range)
 {
     // Whole-vector copies (one scratch register, biased `lea` cursor): Vector and D3DVECTOR are the same
@@ -65,7 +64,6 @@ void cPS2Renderer::CommitLight(int id, const Vector *pos, const Vector *dir, flo
     IDirect3DDevice8 *dev = pDevice;
     dev->SetLight(id, &lights[id].light);
 }
-#pragma auto_inline(on)
 
 // [inferred] PC-only D3D helper: clear a D3DLIGHT8 record, then map cLight's ambient, diffuse and
 // specular colors into the three D3D color fields. Ghidra's PC body clears 0x1a dwords and copies three
@@ -270,12 +268,10 @@ void cPS2Renderer::RestoreLights()
 //  (2) ONE `lea eax,[edx+ecx+0xc6298]` folds `this`, the scaled index and the bias together.
 //  (3) `handle` is read FIRST, but `out` is read LATE -- `mov ecx,[esp+8]` lands AFTER the whole address
 //      is computed, immediately before the store (the 30f read-late-at-first-use shape).
-#pragma auto_inline(off)
 void cPS2Renderer::GetD3DLight(int id, D3DLIGHT8 **out)
 {
     *out = &lights[id].light;
 }
-#pragma auto_inline(on)
 
 // cPS2Renderer::LookupLight(int)  (OG 0x004bf840, 0x1b) -- map a light id to its record: a plain indexer into an
 // array embedded in the manager, stride 0x70, biased by 0x1c4f elements. SwitchLight (31f) calls it.
@@ -286,14 +282,11 @@ void cPS2Renderer::GetD3DLight(int id, D3DLIGHT8 **out)
 //  (2) `this` IS ADDED LAST (`add eax,ecx` immediately before `ret 4`), and the id is read from [esp+4]
 //      as the very first instruction, before anything else touches a register.
 //
-// auto_inline(off) because this TU's own SwitchLight calls it and the OG emits a real masked-reloc CALL;
-// letting VC6 inline it here would silently break that banked match. Same guard RenderObject.cpp uses.
-#pragma auto_inline(off)
+// Not declared inline: this TU's own SwitchLight calls it and the OG emits a real CALL.
 sPCLight *cPS2Renderer::LookupLight(int id)
 {
     return &lights[id];
 }
-#pragma auto_inline(on)
 
 // cDirectionalLight::SetLightInfo()  (OG 0x004bef60, 0x7e) -- push the light's placement to the renderer:
 // resolve the per-light record from the renderer handle at +0x90, bind it to the light's sub-object at

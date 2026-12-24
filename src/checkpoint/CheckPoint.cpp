@@ -120,13 +120,11 @@ cCheckPointObjectInfo *cCheckPointSupervisor::RegisterObject(cGeneralMobile *obj
 // (0x005361d0) @+0, destroy the embedded cCheckPointObjectInfo[8] array @+0x140 (stride 0x44, ending at
 // +0x360) in REVERSE order — each element dtor is ICF-folded to the shared empty stub 0x00479030 — then
 // tail-call the cObject base dtor 0x004a2ed0. The element dtor is declared-only so the loop survives and
-// emits a per-element `mov ecx,esi; call`. auto_inline(off) keeps the body out-of-line for the ??_G thunk.
+// emits a per-element `mov ecx,esi; call`. VC6 keeps the body out-of-line for the ??_G thunk.
 // The vtable store and the element-dtor loop are compiler-emitted from the real class (03.12.2026).
-#pragma auto_inline(off)
 cCheckPointSupervisor::~cCheckPointSupervisor()
 {
 }
-#pragma auto_inline(on)
 
 // cCheckPointSupervisor::RegisterCheckPoint(cCheckPoint*)  (OG 0x004bc580, 0x11 bytes)
 // Slot the checkpoint into the supervisor's pointer array @+0x68, indexed by the checkpoint's id (@+0xb8).

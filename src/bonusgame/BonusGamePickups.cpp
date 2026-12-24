@@ -112,16 +112,14 @@ int cBonusPickup::IgnoreRacerCollision()
 
 // cBonusPickup::~cBonusPickup()  (OG 0x00495b70, 0x12 bytes) — restore both vtables (primary 0x005344e0
 // @+0, secondary 0x00534490 @+0x58) then tail-call (jmp) the cGeneralMobile base dtor 0x004bcea0.
-// auto_inline(off) keeps it out-of-line so the ??_G thunk emits a real masked-reloc CALL.
+// VC6 keeps it out-of-line so the ??_G thunk emits a real masked-reloc CALL.
 // The body is EMPTY on purpose: MSVC generates both vptr restores (0x005344e0 @+0, 0x00534490 @+0x58) and
 // the tail-jmp to ~cGeneralMobile 0x004bcea0 from the class shape, and derives ??_G (0x00495b50) plus the
-// adjustor{88} thunk (0x004964c0) from this one definition. auto_inline(off) keeps it out-of-line so ??_G
+// adjustor{88} thunk (0x004964c0) from this one definition. VC6 keeps it out-of-line so ??_G
 // emits a real masked-reloc CALL.
-#pragma auto_inline(off)
 cBonusPickup::~cBonusPickup()
 {
 }
-#pragma auto_inline(on)
 
 // cBonusPickup::cBonusPickup(sInitGeneralMobile *)  (OG 0x00495b10, 0x3a) -- NAME ATTESTED by LR2.MAP
 // (`__ct__12cBonusPickupFP18sInitGeneralMobile`, Bonus Game Pickups.cpp), which also corrected the

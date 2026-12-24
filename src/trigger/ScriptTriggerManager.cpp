@@ -45,13 +45,11 @@ cTriggerManager::cTriggerManager()
 }
 
 // cTriggerManager::~cTriggerManager()  (OG 0x0047e350, 0x0b bytes) — restore the vtable (0x005331f0) @+0 then
-// tail-call (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps it out-of-line so the compiler-generated
+// tail-call (jmp) the cObject base dtor 0x004a2ed0. VC6 keeps it out-of-line so the compiler-generated
 // ??_G (0x0047e330, emitted with the vtable because Instance() constructs here) emits a real CALL to it.
-#pragma auto_inline(off)
 cTriggerManager::~cTriggerManager()
 {
 }
-#pragma auto_inline(on)
 
 // cTriggerManager::Instance()  (OG 0x0047e360, 0x47 bytes; PS2 0x002d9710) — Meyers singleton: on first call
 // allocate (0x84) + construct the manager, then virtually InitialiseObject() it. The InitialiseObject() sits

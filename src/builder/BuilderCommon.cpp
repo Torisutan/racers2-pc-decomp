@@ -25,11 +25,9 @@ static const sPoint IconObjectCamViewPortSize(1.0f, 0.12f);           // 0x00570
 // ---- cStaticOverlayManager (a fixed 128-slot bank of static cOverlay sprites) ----
 
 // cStaticOverlayManager::cStaticOverlayManager()  (OG 0x00460680, 0x2 bytes) — empty; slots/count are
-// (re)initialised by Build. Returns this (mov eax,ecx / ret). auto_inline(off) so cScrollingMenu's ctor
+// (re)initialised by Build. Returns this (mov eax,ecx / ret). Not declared inline, so cScrollingMenu's ctor
 // (which embeds one @+0x1ef8) emits a real CALL here instead of inlining this empty body away.
-#pragma auto_inline(off)
 cStaticOverlayManager::cStaticOverlayManager() {}
-#pragma auto_inline(on)
 
 // cScrollingMenu::Show(int page, int flags)  (OG 0x00460e20, 0xea bytes; PS2 0x2735B0-adjacent) — bring the menu
 // on screen: point the "icon_background" overlay at texture `page`, show the static-overlay bank, and (unless

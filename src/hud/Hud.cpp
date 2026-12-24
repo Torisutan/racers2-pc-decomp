@@ -579,13 +579,11 @@ void operator delete(void* p);                  // 0x004a41b0
 
 
 // cHUD::~cHUD()  (real destructor, OG 0x0042e060, 0xa bytes) — reset vptr to cHUD's vtable, tail-call the
-// core-object base dtor. #pragma auto_inline(off) keeps it out-of-line so the ??_G thunk below emits a real
+// core-object base dtor. VC6 keeps it out-of-line so the ??_G thunk below emits a real
 // masked-reloc CALL to it (rather than inlining the vtable store).
-#pragma auto_inline(off)
 cHUD::~cHUD()   // 30.11.2026: real dtor -- compiler-emitted vptr restore + base-dtor tail jump
 {
 }
-#pragma auto_inline(on)
 
 // cHUDManager::cHUDManager(sInitHUDManager*)  (OG 0x00432e40, 0x3a; PS2 0x0033de40) -- base cObject of
 // category 9, take the map mode from the descriptor, start with no HUDs.
@@ -597,13 +595,11 @@ cHUDManager::cHUDManager(sInitHUDManager *init)
 }
 
 // cHUDManager::~cHUDManager()  (OG 0x00432eb0, 0x0b bytes) — restore the vtable (0x00530940) @+0 then
-// tail-call (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps it out-of-line so the ??_G thunk
+// tail-call (jmp) the cObject base dtor 0x004a2ed0. VC6 keeps it out-of-line so the ??_G thunk
 // emits a real masked-reloc CALL.
-#pragma auto_inline(off)
 cHUDManager::~cHUDManager()   // 30.11.2026: real dtor (see ~cHUD)
 {
 }
-#pragma auto_inline(on)
 
 #include "Textures.h"   // cMatPropBlock / cMaterialProps -- the 0x4c prop block this builds on the stack
 

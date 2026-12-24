@@ -112,14 +112,12 @@ void *cRegisterAIQuad::MakeGameObj(int version, void *initData)
 }
 
 // cAIQuad::~cAIQuad()  (OG 0x004b5a50, 0x0b bytes) — restore the vtable (0x00535dc0) @+0 then tail-call
-// (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps the body out-of-line so the ??_G thunk
+// (jmp) the cObject base dtor 0x004a2ed0. VC6 keeps the body out-of-line so the ??_G thunk
 // emits a real masked-reloc CALL.
 // 30.11.2026: a REAL destructor -- the compiler emits the vtable restore and the base-dtor tail jump.
-#pragma auto_inline(off)
 cAIQuad::~cAIQuad()
 {
 }
-#pragma auto_inline(on)
 
 extern "C" void *memset(void *, int, unsigned int);
 #pragma intrinsic(memset)

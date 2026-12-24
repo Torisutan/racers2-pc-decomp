@@ -16,13 +16,11 @@
 extern "C" void *memset(void *dst, int c, unsigned int n);
 
 // cKeyboardBuffer::ClearBuffer()  (OG FUN_00495010, 0x0d bytes) -- wipe the ring storage (rep stosd).
-// Kept out-of-line (auto_inline off) so the ctor calls it, matching the OG.
-#pragma auto_inline(off)
+// Kept out-of-line so the ctor calls it, matching the OG.
 void cKeyboardBuffer::ClearBuffer()
 {
     memset(m_buffer, 0, sizeof(m_buffer));
 }
-#pragma auto_inline(on)
 
 // cKeyboardBuffer::cKeyboardBuffer()  (OG FUN_00494f20, 0x20 bytes) -- reset indices, clear storage.
 cKeyboardBuffer::cKeyboardBuffer()

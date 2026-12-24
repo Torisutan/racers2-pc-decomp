@@ -54,7 +54,6 @@ void cLegoWeapon::SelectWeapon()
 
 // Keep the tiny collision toggles out-of-line so callers (DeactivateWeapon) emit a real `call`
 // (they are separate functions in the OG, not inlined).
-#pragma auto_inline(off)
 
 // cLegoWeapon::SleepWeaponCollision()  (OG 0x00481450, 0x0f bytes) — put the weapon's collision
 // object to sleep (if it has one). PS2 twin 0x2e7a50.
@@ -72,7 +71,6 @@ void cLegoWeapon::WakeWeaponCollision()
         cCollisionSystem::EnableCollisions((cCollisionObject *)m_collObj);
 }
 
-#pragma auto_inline(on)
 
 // cLegoWeapon::DeactivateWeapon()  (OG 0x00481500, 0x3b bytes) — return the weapon to idle: clear the
 // state, drop its active target, flag the collision asleep, and sleep the collision object.

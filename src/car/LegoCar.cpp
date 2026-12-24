@@ -1069,7 +1069,7 @@ float cLegoCar::GetSurfaceGrip()
 // cCarShellManager::FatalIfInitialised() const  (OG 0x004451e0, 0x26 bytes; PS2 0x00287b30)
 // Assert the shell manager has been shut down: if ANY of the four owned pointers is still live, abort
 // with Fatal(). Field order is the OG's test order (+0x4, +0x0, +0x14, +0xc) = PS2 [1],[0],[5],[3].
-// auto_inline(off) keeps FatalIfInitialised out-of-line so the dtor below emits a real (tail) CALL
+// VC6 keeps FatalIfInitialised out-of-line so the dtor below emits a real (tail) CALL
 // rather than inlining the four tests -- the documented VC6 lever (no __declspec(noinline) in MSVC6).
 // cCarShellManager::cCarShellManager()  (OG 0x004451b0, 0x19 bytes; PS2 0x00287aa0)
 // Trivial ctor: zero the seven owned fields. NOT the cObject eObjType-byval floor -- this class is a plain
@@ -1085,7 +1085,6 @@ cCarShellManager::cCarShellManager()
     *(int *)&m_shellSize = 0;     // integer zero store (`mov [esi+0x30],eax` with the shared xor'd eax)
 }
 
-#pragma auto_inline(off)
 void cCarShellManager::FatalIfInitialised() const
 {
     if (m_objects != 0 || m_numObjects != 0 || m_shell != 0 || m_carShell != 0)
@@ -1192,13 +1191,12 @@ void cCarShellManager::SetBricks(cLegoCarBrick **bricks, int count)
 // cCarShellManager::DeleteBricks()  (OG 0x004452e0, 0xb bytes; __thiscall) -- hand the brick-pointer array
 // (@+0x4) back to the engine allocator with a raw ::operator delete (no dtor, no null-check). PS2 inlines this
 // into ShutDownObject, so it has no ADDRESSED oracle entry; the ADDRESS-LESS symbol list still names it
-// `DeleteBricks__16cCarShellManagerFv` (Lego Car.cpp) [name ATTESTED t232]. Kept out-of-line (auto_inline
-// off) so the ShutDownObject call site emits a real CALL rather than folding it in.
+// `DeleteBricks__16cCarShellManagerFv` (Lego Car.cpp) [name ATTESTED t232]. Not declared inline,
+// so the ShutDownObject call site emits a real CALL rather than folding it in.
 void cCarShellManager::DeleteBricks()
 {
     ::operator delete(m_objects);
 }
-#pragma auto_inline(on)
 
 // cCarShellManager::InitialiseObject(cLegoCar*)  (OG 0x004452f0, 0xfd; PS2 0x00287b80, 0x1cc)
 // -- stand the car's collision shell up: assert we are NOT already initialised, seed the shell's local

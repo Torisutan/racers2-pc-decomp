@@ -36,12 +36,10 @@ cBonusVortex::cBonusVortex(sInitBonusVortex *pInit)
 // cBonusVortex::~cBonusVortex()  (OG: no distinct ??1 -- the ??_G at 0x004391c0 calls ~cGeneralStatic
 // 0x004a3db0 directly) -- the body is EMPTY on purpose: MSVC derives the vtable, the scalar-deleting ??_G
 // (slot 0, OG 0x004391c0) and the adjustor{88} thunk (OG 0x004bcd80) from this one definition.
-// auto_inline(off) keeps it out-of-line so ??_G emits a real masked-reloc CALL.
-#pragma auto_inline(off)
+// VC6 keeps it out-of-line so ??_G emits a real masked-reloc CALL.
 cBonusVortex::~cBonusVortex()
 {
 }
-#pragma auto_inline(on)
 
 // cBonusVortex::ShutDownObject()  (slot 7; OG 0x004399d0; PS2 cBonusVortex::ShutDownObject @0x362490) -- run
 // the cGeneralStatic base teardown, then hand every loaded texture back to the renderer, high index first: the

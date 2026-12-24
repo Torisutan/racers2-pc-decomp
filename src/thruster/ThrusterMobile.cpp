@@ -44,7 +44,7 @@ void *cRegisterThrusterMobile::MakeGameObj(int version, void *initData)
 
 // cThrusterMobile::~cThrusterMobile()  (OG 0x00451d60, 0x12 bytes) -- install cThrusterMobile's own two
 // vtables (primary 0x00531db0 @+0, MI secondary 0x00531d60 @+0x58) then TAIL-CALL the cGeneralMobile base
-// dtor. auto_inline(off) keeps it out-of-line, as with every other member of the RealDtor vein.
+// dtor. VC6 keeps it out-of-line, as with every other member of the RealDtor vein.
 //
 // FOUND BY DISPROVING A WORKLIST ROW: this address was proposed as cThrusterMobile::InitialiseObject with
 // size 870. It is 18 bytes. The 870 is the distance from here to the next KNOWN symbol
@@ -53,12 +53,10 @@ void *cRegisterThrusterMobile::MakeGameObj(int version, void *initData)
 // **FULLY COMPILER-GENERATED as of 2026-08-06.** Both vptr stores and the tail-jmp used to be written by
 // hand; cThrusterMobile is a real `: cGeneralMobile`, so MSVC emits all of it from the class shape and
 // derives ??_G (0x00451d40) and the adjustor{88} thunk (0x00452350) from this one definition.
-// auto_inline(off) keeps it out-of-line so ??_G emits a real masked-reloc CALL.
-#pragma auto_inline(off)
+// VC6 keeps it out-of-line so ??_G emits a real masked-reloc CALL.
 cThrusterMobile::~cThrusterMobile()
 {
 }
-#pragma auto_inline(on)
 
 #include <string.h>
 #include "Renderer.h"

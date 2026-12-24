@@ -132,7 +132,6 @@ int cSea::UpdateObject(float)
 }
 
 // cSea::cSea(sInitSea *)  (PC 0x004fdd30) -- the descriptor is built empty and then replaced by the caller's.
-#pragma auto_inline(off)
 cSea::cSea(sInitSea *init) : cObject(9, init, 0)
 {
     initData = *init;
@@ -141,7 +140,6 @@ cSea::cSea(sInitSea *init) : cObject(9, init, 0)
     renderGroup = 0;
     terrain = 0;
 }
-#pragma auto_inline(on)
 
 // cRegisterSea::MakeGameObj(int, void*), PC 0x004ff880 / PAL 0x0036c2b0.
 void *cRegisterSea::MakeGameObj(int, void *initData)

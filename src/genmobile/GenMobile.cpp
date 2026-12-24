@@ -41,19 +41,17 @@ cGeneralMobile::cGeneralMobile(eObjType type, sInitGeneralMobile *init)
 // own vtables (primary 0x005362b4 @+0, secondary derived 0x00536264 @+0x58), run the fade-out helper
 // (0x004aa530, this in ecx), then RESTORE the base secondary interface vtable (0x00531c3c @+0x58, shared by
 // cCamera/cTerrain2 too) via the branchless `this ? this+0x58 : 0` null-guard, then CALL the cObject base
-// dtor 0x004a2ed0 (not a tail-jmp — esi/edi are restored after). auto_inline(off) keeps it out-of-line.
+// dtor 0x004a2ed0 (not a tail-jmp — esi/edi are restored after). VC6 keeps it out-of-line.
 // **FULLY COMPILER-GENERATED as of 2026-08-06.** The vtables (primary 0x005362b4 @+0, secondary 0x00536264
 // @+0x58) and the branchless `this ? this+0x58 : 0` cFadableBase_vt58 restore used to be written by hand
 // here; cGeneralMobile is a real `: cObject, cMobilePhysics`, so MSVC emits all of it from the class shape.
 // The body is just the fade-out helper. Defined under the VIRTUAL name (this IS ~cGeneralMobile, PC
 // 0x004bcea0) so that MSVC also emits ??_G 0x00473b10 and the adjustor{88} thunk 0x0048da40. The HEADER's
 // `virtual ~cGeneralMobile();` stays declared-only -- that is what keeps every subclass dtor tail-jmping.
-#pragma auto_inline(off)
 cGeneralMobile::~cGeneralMobile()
 {
     ((cObject *)this)->DeleteRenderObject();   // 0x004aa530 -- attested cObject::DeleteRenderObject
 }
-#pragma auto_inline(on)
 
 // cGeneralMobile::~cGeneralMobile() [scalar deleting destructor]  (OG 0x00473b10, 0x1e bytes) — the
 // cGeneralMobile base's own MSVC ??_G thunk: run ~cGeneralMobile() (RealDtor 0x004bcea0), then operator

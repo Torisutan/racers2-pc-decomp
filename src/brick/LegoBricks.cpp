@@ -216,12 +216,10 @@ cLegoBrickObject::cLegoBrickObject(sInitLegoBrickObject &init)
 // vtables (primary 0x0052f368 @+0, secondary 0x0052f318 @+0x58) then tail-jmp the cGeneralStatic base dtor
 // 0x004a3db0. The body is EMPTY on purpose: all 0x12 bytes are compiler-generated from the class shape, and
 // MSVC derives ??_G (0x00403980) and the adjustor{88} thunk (0x00403fa0) from this one definition.
-// auto_inline(off) keeps it out-of-line so ??_G emits a real masked-reloc CALL.
-#pragma auto_inline(off)
+// VC6 keeps it out-of-line so ??_G emits a real masked-reloc CALL.
 cLegoBrickObject::~cLegoBrickObject()
 {
 }
-#pragma auto_inline(on)
 
 
 // ⭐ MOVED HERE FROM src/brick/BrickBuilder.cpp AT t1240: 0x00403d50 sits in the middle of this

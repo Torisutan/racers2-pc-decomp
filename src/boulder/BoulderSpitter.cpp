@@ -12,12 +12,10 @@
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 
 // cBoulderSpitter::cBoulderSpitter(sInitBoulderSpitter &)  (PC 0x0046f740) -- the copy is built empty first.
-#pragma auto_inline(off)
 cBoulderSpitter::cBoulderSpitter(sInitBoulderSpitter &init) : cObject(9, &init, 0)
 {
     m_init = init;
 }
-#pragma auto_inline(on)
 
 // cRegisterBoulderSpitter::MakeGameObj(int, void*)  (OG 0x46fa80, 0x25 bytes) — allocate a cBoulderSpitter (0xc4) and construct it from
 // the init data; null on allocation failure. Correlated to PS2 cRegisterBoulderSpitter::MakeGameObj by unique object size 0xc4.

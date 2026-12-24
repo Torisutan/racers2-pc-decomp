@@ -100,15 +100,13 @@ cRegisterWeaponPickup RegisterWeaponPickup;   // 0x00575900
 
 // cWeaponPickup::~cWeaponPickup()  (OG 0x00489280, 0x12 bytes) — restore both vtables (primary 0x00533a38
 // @+0, secondary 0x005339e8 @+0x58) then tail-call (jmp) the cGeneralStatic base dtor 0x004a3db0.
-// auto_inline(off) keeps it out-of-line so the ??_G thunk emits a real masked-reloc CALL.
+// VC6 keeps it out-of-line so the ??_G thunk emits a real masked-reloc CALL.
 // The body is EMPTY on purpose: MSVC generates both vptr restores and the tail-jmp to ~cGeneralStatic
 // 0x004a3db0 from the class shape, and derives ??_G plus the adjustor{88} thunk from this one definition.
-// auto_inline(off) keeps it out-of-line so ??_G emits a real masked-reloc CALL.
-#pragma auto_inline(off)
+// VC6 keeps it out-of-line so ??_G emits a real masked-reloc CALL.
 cWeaponPickup::~cWeaponPickup()
 {
 }
-#pragma auto_inline(on)
 
 // cWeaponPickup::~cWeaponPickup() [scalar deleting destructor]  (OG 0x00489260, 0x1e bytes) — MSVC ??_G
 // thunk (vtable slot 0): run ~cWeaponPickup() (RealDtor 0x00489280), then operator delete(this) iff the

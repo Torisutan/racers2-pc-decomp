@@ -240,13 +240,11 @@ int cCar::GetCameraMode()
 // byte-identical with no change; it had simply never been measured.
 // The eObjType tag 9 is ATTESTED: the OG encodes it literally as `6a 09` at 0x004c7c6b, feeding the stack
 // temp that cGeneralMobileFadable::cGeneralMobileFadable (0x0043f8d0, called at 0x004c7c74) takes BY VALUE.
-// Primary vtable 0x005366d0 @+0, secondary 0x00536680 @+0x58. auto_inline(off) keeps /O2 from folding it.
-#pragma auto_inline(off)
+// Primary vtable 0x005366d0 @+0, secondary 0x00536680 @+0x58. Not declared inline, so /O2 does not fold it.
 cCar::cCar(sInitCar *init)
     : cGeneralMobileFadable(9, init)
 {
 }
-#pragma auto_inline(on)
 
 // cCar::ZeroKineticEnergy()  (OG 0x004c80d0, 0x7f bytes; PS2 ZeroKineticEnergy__4cCarFv 0x00221250)
 //

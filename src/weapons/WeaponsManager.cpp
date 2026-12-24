@@ -470,7 +470,7 @@ cWeaponsManager::cWeaponsManager(sInitWeaponsManager *init)
 }
 
 // cWeaponsManager::~cWeaponsManager()  (OG 0x0048fe90, 0x0b bytes) — restore the vtable (0x00534150) @+0
-// then tail-call (jmp) the cObject base dtor 0x004a2ed0. auto_inline(off) keeps the body out-of-line so
+// then tail-call (jmp) the cObject base dtor 0x004a2ed0. VC6 keeps the body out-of-line so
 // the ??_G thunk emits a real masked-reloc CALL.
 // Since 02.12.2026 the empty body on the real cObject subclass: MSVC emits the vtable 0x00534150 store and the
 // tail jump to ~cObject 0x004a2ed0 itself (cRaceManager precedent, RaceControl.cpp).

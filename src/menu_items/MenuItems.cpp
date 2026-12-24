@@ -152,8 +152,7 @@ void cMenuItem::SetUpArrowOverlays(const sPoint &p, float halfWidth, int layer, 
 
 // cMenuItem::RemoveArrowOverlays()  (OG 0x00419910, 0x24 bytes) — free the item's two arrow overlays
 // (@+0x8, @+0x4 walked backward), nulling each slot. Keystone called by every subclass End(). Kept
-// out-of-line (auto_inline off) so the already-blessed End goldens still emit a CALL here, not an inline.
-#pragma auto_inline(off)
+// out-of-line so the already-blessed End goldens still emit a CALL here, not an inline.
 void cMenuItem::RemoveArrowOverlays()
 {
     cOverlay **p = &arrows[1];
@@ -167,7 +166,6 @@ void cMenuItem::RemoveArrowOverlays()
         i--;
     } while (i != 0);
 }
-#pragma auto_inline(on)
 
 // cSlider::cSlider()  (OG 0x0041a2f0, 0x4b bytes) -- base cMenuItem(-1), then everything empty.
 cSlider::cSlider()
@@ -1038,13 +1036,11 @@ float cSlider::FindMouseSliderVal()
 // store cMenuItem's own vtable (0x00530200) at +0 and return. Subclass destructors chain here after
 // restoring their own vtable.
 //
-// OUT OF LINE behind auto_inline(off): this is CALLED (cStringSelect/cNumberSelect teardown chains to it),
+// OUT OF LINE: this is CALLED (cStringSelect/cNumberSelect teardown chains to it),
 // and an inline body would be inlined at those sites, deleting the call the OG makes -- the iter-49 lesson.
-#pragma auto_inline(off)
 cMenuItem::~cMenuItem()
 {
 }
-#pragma auto_inline(on)
 // cStringSelect::Begin(...)  (OG 0x0041bc20, 0x1d4; PS2 Begin__13cStringSelectFiRC6sPointPiiiPiiffi
 // @0x2aac70) -- arm a string-select widget: copy the caller's entry table in, build its cTextString, place
 // it, and (for multi-entry widgets) put the up/down arrows either side.

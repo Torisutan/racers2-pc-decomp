@@ -63,16 +63,14 @@ Vector vizDefaultCameraPos(0.0f, 0.0f, 0.0f);     // 0x006843f0
 // into ecx FIRST rather than compared in place -- which is what `pvizModel != 0` emits for an extern
 // pointer, not what `!!pvizModel` or a cast would give.
 //
-// **auto_inline(off) IS LOAD-BEARING**: at /O2 MSVC would inline a five-instruction leaf into every
+// Not declared inline: expanding this five-instruction leaf would put it into every
 // caller, and the OG emits a real `e8` CALL from all ten call sites (0x4e86c0, 0x4e86f0, 0x4e8726,
 // 0x4e8830, 0x4e8890, 0x4e89e3, 0x4e8a86, 0x4e8b40, 0x4e8b60, 0x4e8b80). Inlining it here would have
 // silently broken the two already-banked siblings below.
-#pragma auto_inline(off)
 int vizActive_004e86b0()
 {
     return pvizModel != 0;
 }
-#pragma auto_inline(on)
 
 
 // The PAL map names these wrappers. Its vizAddMesh(Vector*,unsigned short*,int,int)

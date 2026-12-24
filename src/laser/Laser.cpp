@@ -148,15 +148,13 @@ void cQuadRing::Build(const cVectorRing &start, const cVectorRing &end, const cB
 // cLaserEffect::~cLaserEffect()  (OG 0x00478290, 0xb bytes; PS2 0x35c500-family) — restore the vtable and
 // tail-chain the cObject base destructor. Single inheritance, one vtable, so the whole body is
 // `mov [ecx],&vt` + `jmp cObject::~cObject`. OG bytes `c7 01 a8 2f 53 00 / e9 35 ac 02 00`; that rel32
-// decodes to 0x004a2ed0 = cObject::~cObject. auto_inline(off) keeps it out-of-line so the ??_G thunk at
+// decodes to 0x004a2ed0 = cObject::~cObject. VC6 keeps it out-of-line so the ??_G thunk at
 // 0x00478270 emits a real masked-reloc CALL.
 // 03.12.2026: a REAL destructor on the real cObject base -- the compiler emits the vptr store
 // (??_7cLaserEffect = 0x00532fa8) and the tail jump to virtual ~cObject (0x004a2ed0) itself.
-#pragma auto_inline(off)
 cLaserEffect::~cLaserEffect()
 {
 }
-#pragma auto_inline(on)
 
 // cLaserEffect::~cLaserEffect() [scalar deleting destructor]  (OG 0x00478270, 0x1e bytes) — MSVC ??_G thunk
 // (vtable slot 0): run ~cLaserEffect(), then operator delete(this) iff the deleting flag is set.

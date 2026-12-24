@@ -167,14 +167,12 @@ void cWaterSheet::ShutDownObject()
 }
 
 // cWaterSheet::~cWaterSheet()  (OG 0x004f71e0, 0x0b bytes) — restore the vtable (0x005370f4) @+0 then tail-call
-// (jmp) the cObject base dtor 0x004a2ed0. (ShutDownObject already freed the owned resources.) auto_inline(off)
+// (jmp) the cObject base dtor 0x004a2ed0. (ShutDownObject already freed the owned resources.) VC6
 // keeps it out-of-line so the ??_G thunk emits a real masked-reloc CALL.
 // 03.12.2026: a REAL destructor on the cObject base -- the compiler emits the vptr store and the jump.
-#pragma auto_inline(off)
 cWaterSheet::~cWaterSheet()
 {
 }
-#pragma auto_inline(on)
 
 // One cell of the water-height simulation: {height, velocity}, stride 8. The array base lives at
 // cWaterSheet+0xb8 and the row shift at +0x7c, so a cell index is `col + (row << shift)`.

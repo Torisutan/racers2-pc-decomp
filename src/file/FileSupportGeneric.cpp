@@ -210,12 +210,10 @@ void cFile::CloseFile()
 // Defined OUT OF LINE on purpose. ~cFile is genuinely CALLED (every scope-exit of a cFile local), and an
 // inline body would be inlined at those call sites, deleting the `call` the OG makes -- the failure measured
 // in iter-49 on cThePits::BaseDtor.
-#pragma auto_inline(off)
 cFile::~cFile()
 {
     CloseFile();
 }
-#pragma auto_inline(on)
 
 // cFile::Size  (OG FUN_004a22c0, 0x004a22c0, 0x0e bytes)
 int cFile::Size()

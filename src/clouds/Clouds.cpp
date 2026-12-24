@@ -105,14 +105,12 @@ void cClouds::ShutDownObject()
 // cClouds::~cClouds()  (OG 0x0046aaa0, 0xb bytes; PS2 0x2f6010) — restore the vtable and tail-chain the cObject
 // base destructor. Single inheritance, one vtable, so the whole body is `mov [ecx],&vt` + `jmp cObject::~cObject`.
 // The OG bytes are `c7 01 ac 29 53 00 / e9 25 84 03 00`, and that rel32 decodes to 0x004a2ed0 = cObject::~cObject.
-// auto_inline(off) keeps the body out-of-line so the ??_G thunk at 0x0046aa80 emits a real masked-reloc CALL.
+// VC6 keeps the body out-of-line so the ??_G thunk at 0x0046aa80 emits a real masked-reloc CALL.
 // The body is EMPTY: the vtable restore and the tail-jump to cObject::~cObject are compiler-generated from
 // the class shape, and MSVC derives the ??_G scalar deleting dtor (0x0046aa80) from this one definition.
-#pragma auto_inline(off)
 cClouds::~cClouds()
 {
 }
-#pragma auto_inline(on)
 
 // cRegisterClouds::MakeGameObj(int, void*)  (OG 0x46b2c0, 0x25 bytes) — allocate a cClouds (0x1e8) and construct it from
 // the init data; null on allocation failure. Correlated to PS2 cRegisterClouds::MakeGameObj by unique object size 0x1e8.

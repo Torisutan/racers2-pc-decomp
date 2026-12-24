@@ -28,13 +28,11 @@ cCinematicDirector::cCinematicDirector() : cObject(9, &init, 0)
 // cCinematicDirector::~cCinematicDirector()  (OG 0x0045b9d0, 0x44 bytes) — restore the vtable, and if the
 // imp block exists: destroy its 4 viewport operators (backward, element dtor = the ICF-folded empty stub),
 // free it, then chain the cObject base dtor. The vtable restore is compiler-emitted (real cObject subclass).
-// Kept out-of-line (auto_inline off) so the compiler-generated ??_G (0x45b9b0; vtable emitted by Instance) CALLs it.
-#pragma auto_inline(off)
+// Kept out-of-line so the compiler-generated ??_G (0x45b9b0; vtable emitted by Instance) CALLs it.
 cCinematicDirector::~cCinematicDirector()
 {
     delete m_imp;
 }
-#pragma auto_inline(on)
 
 // cCinematicDirector::ShutDownObject()  (OG 0x0045bb20, 0x37 bytes; PS2 0x00278f30, vtable slot 7) — run the
 // cObject base teardown, then tear down the shot pool held by the imp block: shut it down (vtable slot 2),

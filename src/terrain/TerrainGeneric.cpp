@@ -158,7 +158,7 @@ cTerrain2::cTerrain2(sInitTerrain2 &init)
 // @+0x1f8 (stride 0x48; ~cRenderGroup 0x004a7cc0 on each record's group at +8) in REVERSE, then RESTORE
 // the base secondary interface vtable (0x00531c3c @+0x58) via the branchless `this ? this+0x58 : 0`
 // null-guard, then CALL the cObject base dtor 0x004a2ed0. Combines the array-destruction + null-guard
-// levers proven on cCheckPointSupervisor + cGeneralMobile. auto_inline(off) keeps it out-of-line.
+// levers proven on cCheckPointSupervisor + cGeneralMobile. VC6 keeps it out-of-line.
 // The vtables (primary 0x00536794 @+0, secondary 0x00536744 @+0x58) and the cFadableBase_vt58 restore are
 // no longer named here: since 2026-08-06 cTerrain2 REALLY derives from cObject + cMobilePhysics, so MSVC
 // emits both vptr stores and the null-guarded secondary restore itself.
@@ -167,11 +167,9 @@ cTerrain2::cTerrain2(sInitTerrain2 &init)
 // sTerrMip4Accel ctor 0x306b20 / dtor 0x306ac0), so destroying the member array calls ~cRenderGroup 0x004a7cc0
 // on +0x200, +0x248, ... in reverse -- byte-identical to the old hand-written loop, which is gone.
 
-#pragma auto_inline(off)
 cTerrain2::~cTerrain2()
 {
 }
-#pragma auto_inline(on)
 
 // cTerrain2 scalar deleting destructor — OG FUN_0044b190. Run the real ~cTerrain2 (0x4c9210, ecx=this, not
 // reloaded), then if the low bit of the hidden flag is set free the object; return this. Confirmed cTerrain2:

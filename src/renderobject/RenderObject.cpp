@@ -9,14 +9,12 @@
 #include "MathsConstants.h"
 
 // cRenderObject::~cRenderObject()  (OG 0x004a9870, 0x07 bytes) — store the vtable (0x00530f98) @+0 and
-// return; no cObject base dtor call (cRenderObject is a lightweight root). auto_inline(off) keeps the body
+// return; no cObject base dtor call (cRenderObject is a lightweight root). VC6 keeps the body
 // out-of-line so the ??_G thunk emits a real masked-reloc CALL.
 // 03.12.2026: a REAL virtual destructor -- the compiler emits the vptr store (??_7cRenderObject).
-#pragma auto_inline(off)
 cRenderObject::~cRenderObject()
 {
 }
-#pragma auto_inline(on)
 
 // cRenderObject::~cRenderObject() [scalar deleting destructor]  (OG 0x0043b8a0, 0x1e bytes) — MSVC
 // ??_G thunk: run ~cRenderObject() (RealDtor 0x004a9870), then operator delete(this) iff the
