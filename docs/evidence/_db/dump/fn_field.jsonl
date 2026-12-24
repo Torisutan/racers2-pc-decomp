@@ -27286,6 +27286,7 @@
 ["0x004a3f30", "floor_class", "\"unclassified\""]
 ["0x004a3f30", "match", "\"85.7% (10 vs 11) under pack/8943 — OG materializes the guard load; ours fuses cmp [mem],1. FLOOR-CRACK PASS 2026-07-02: swept ALL 6 backends (sp5/base/rtm/pack/pack5/sp5fe-pack) = identical fusion, DISPROVING the old 'needs 8966' note. Local temp + volatile read fold back to the fused cmp. A 1-case switch(inFunction){case 1:...} DOES materialize the load (90.9%) but lowers the test as `dec eax` not `cmp eax,1` (sub/dec switch chain) — rejected as implausible source. The mov+cmp pair is unreachable from a plausible if-shape under any vendored toolchain. CLOSED.\""]
 ["0x004a3f30", "notes", "\"re-entrancy guard acquire (this+0x1c). Behaviorally exact.\""]
+["0x004a3f30", "obj_label", "\"?EnterFunction@cMemorySystem@@QAEXXZ\""]
 ["0x004a3f30", "pc_addr", "\"0x004a3f30\""]
 ["0x004a3f30", "pc_size", "\"0x21\""]
 ["0x004a3f60", "evidence", "\"docs/evidence/Memory.cpp/ExitFunction.md\""]

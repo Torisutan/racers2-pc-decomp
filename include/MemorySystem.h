@@ -47,7 +47,9 @@ public:
     unsigned  heapSize;      // +0x10
     unsigned  freeSpace;     // +0x14  (decremented in InternalMalloc)
     unsigned  blockCount;    // +0x18  (decremented in InternalMalloc)
-    int       inFunction;    // +0x1c  (EnterFunction/ExitFunction re-entrancy guard)
+    // volatile: the guard is there for other threads, its message says "Thread overlap, make this wait till its ok". It is
+    // read into a register before the compare (0x004a3f33), as cController::state is.
+    volatile int inFunction; // +0x1c  (EnterFunction/ExitFunction re-entrancy guard)
     int       engineShutdown;// +0x20  (set => alloc/free fall back to the CRT)
 
     // Leaf free-list helpers. `this` is unused by these (they operate on the

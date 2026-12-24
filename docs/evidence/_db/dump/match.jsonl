@@ -12777,6 +12777,7 @@
 [4865728, "src/memory/Memory.cpp", "pack5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:32:26", null]
 [4865824, "src/memory/Memory.cpp", "pack5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-15T22:32:26", null]
 [4865840, null, "pack5", null, null, 85.7, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T5 skeleton>=90"]
+[4865840, "src/memory/Memory.cpp", "sp5", null, null, null, null, "BYTE-OK", "match_function_2", "2026-12-24T09:18:45", null]
 [4865920, null, "pack", null, null, 84.5, 80.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T1 control flow identical, T3 changed<=8, T4 insert+delete<=3, T5 skeleton>=90, T6 same calls & reloc operands"]
 [4865920, "src/memory/Memory.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2", "2026-12-21T23:30:13", null]
 [4866128, "src/memory/Memory.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/memory/Memory.cpp:482 cMemorySystem::GetMemoryHigh", "2026-12-17T18:33:28", null]

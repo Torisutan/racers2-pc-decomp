@@ -200,16 +200,7 @@ void cMemorySystem::InternalBlockInit(unsigned char *blk, unsigned char * /*end*
 }
 
 // cMemorySystem::EnterFunction  (OG FUN_004a3f30, 0x004a3f30, 33 bytes)
-// Re-entrancy guard: entering while already inside is a reentrancy bug -> log it, then
-// mark inside.
-//
-// FUNCTIONAL-EQUIVALENCE FLOOR (single-instruction codegen divergence): 85.7%, ours 10
-// insns vs OG 11. The OG materializes the guard load then compares (`mov eax,[esi+1c];
-// cmp eax,1`); ALL 6 vendored backends (incl. sp5/8966 — the old "needs 8966" theory is
-// disproven) fuse it to `cmp [esi+1c],1`. A local temp and a volatile read both fold back
-// to the fused form; a 1-case `switch` DOES materialize the load but lowers the case test
-// as `dec eax` (sub/dec switch chain), 90.9% — rejected as an implausible source shape.
-// (The sibling ExitFunction byte-matches because its `== 0` test compiles to `mov;test`.)
+// Guard against a second thread: entering while already inside is an error -> log it, then mark inside.
 void cMemorySystem::EnterFunction()
 {
     if (inFunction == 1)
