@@ -98,12 +98,13 @@ Matrix &Matrix::TransposedDiagMatMul(const MatDiag &diag, const Matrix &rotation
 // PC 0x004a5500, PAL 0x002e44f0. Postmultiply by the local rotation.
 Quaternion &Quaternion::operator*=(const Quaternion &q)
 {
-    // Both platforms add q * w first, then *this * q.w, to the cross product.
+    // Both platforms add q * w first, then *this * q.w, to the cross product. The product of the two w is rounded on its own,
+    // as the products inside Dot and CrossProduct are. Copies before scaling, and that rounding: known only from the PC code order.
     Vector first = q;
-    first *= w;
     Vector second = *this;
+    first *= w;
     second *= q.w;
-    w = w * q.w - Dot(q);
+    w = (float)(w * q.w) - Dot(q);
     CrossProduct(*this, q);
     Vector::operator+=(first);
     Vector::operator+=(second);

@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **87.4 %** of game code bytes `##########################....`  
-Byte-identical: **97.7 %** of game functions `#############################.`
+Byte-identical: **87.6 %** of game code bytes `##########################....`  
+Byte-identical: **97.8 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,314 (97.7 %) | 880,210 (87.4 %) |
+| Byte-identical with the original | 6,316 (97.8 %) | 882,081 (87.6 %) |
 | Reimplemented, accepted near-match | 34 | 35,991 |
-| Written, not yet byte-identical | 51 | 60,173 |
-| Not yet written | 62 | 30,323 |
+| Written, not yet byte-identical | 50 | 59,938 |
+| Not yet written | 61 | 28,687 |
 | **Game code total** | **6,461** | **1,006,697** |
 
 Excluded from the totals: 107 blocks of statically linked library code (169,430 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -189,7 +189,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/materialanimators/MaterialAnimators.cpp` | 43/44 | 92.2 % |
 | `src/maths/Bezier.cpp` | 4/4 | 100.0 % |
 | `src/maths/IntSqrt.cpp` | 1/1 | 100.0 % |
-| `src/maths/Maths.cpp` | 28/30 | 80.2 % |
+| `src/maths/Maths.cpp` | 29/30 | 85.5 % |
 | `src/mech/StomperMech.cpp` | 30/30 | 100.0 % |
 | `src/memory/Memory.cpp` | 19/20 | 97.9 % |
 | `src/menu/Menu.cpp` | 90/92 | 72.5 % |
@@ -274,7 +274,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/skeleton/WalkerSkeleton.cpp` | 23/24 | 69.8 % |
 | `src/skinprocess/SkinProcess.cpp` | 6/6 | 100.0 % |
 | `src/skybox/Skybox.cpp` | 11/11 | 100.0 % |
-| `src/snow/Snow.cpp` | 19/19 | 100.0 % |
+| `src/snow/Snow.cpp` | 20/20 | 100.0 % |
 | `src/sound/CdMusic.cpp` | 16/16 | 100.0 % |
 | `src/sound/CommentaryStream.cpp` | 18/18 | 100.0 % |
 | `src/sound/SoundEngine.cpp` | 80/80 | 100.0 % |

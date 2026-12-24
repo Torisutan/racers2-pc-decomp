@@ -19127,6 +19127,7 @@
 ["0x0046dcd0", "evidence", "\"ANCHORED 2026-08-06 by VTABLE-SLOT READ: vtable 0x00532ad8 slot1 (+0x4). **EFFECT-FAMILY (cEffectRenderer) SLOT MAP, validated THREE independent ways against already-tracked functions: cWorldRain::Render 0x0046cad0 at slot2, cExplosionSmokingDebris::RenderDirectly 0x004724d0 at slot3, and cExplosionBlastRing::Initialise 0x00471b80 at slot0.** Map = slot0 Initialise / slot1 Update / slot2 Render / slot3 RenderDirectly / slot4 Shutdown. This family is NOT cObject-derived -- the oracle method set has no *Object suffix and no destructor -- so the cObject 4/6/7/12 map does not apply and slot0 is Initialise, NOT a ??_G. PS2 twin 0x26b780 (3200B).\""]
 ["0x0046dcd0", "match", "\"NOT ATTEMPTED. Newly anchored.\""]
 ["0x0046dcd0", "notes", "\"**pc_size 0x664 IS POPULATED, but its PROVENANCE IS UNRECORDED (this row has no pc_size_note) -- treat the size as UNVERIFIED, NOT confirmed: 28g showed a populated pc_size can still be wrong, and correcting one was worth 9.5 points. This field previously asserted 'pc_size OMITTED -- function end not determined', which CONTRADICTED the row's own pc_size. Cleared by the 28i sweep.**\""]
+["0x0046dcd0", "obj_label", "\"?Update@cWorldSnow@@UAEHXZ\""]
 ["0x0046dcd0", "pc_addr", "\"0x0046dcd0\""]
 ["0x0046dcd0", "pc_size", "\"0x664\""]
 ["0x0046dcd0", "ps2_addr", "\"0x0026b780\""]

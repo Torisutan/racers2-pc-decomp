@@ -440,14 +440,13 @@ void cWorldSnow::SetupParticle(cParticle *particle)
 }
 
 // [inferred] The draw behind the wind: Update 0x0046dcd0 calls cRandqfloat::rand (0x0043bcb0) on the second stream here,
-// and expands the header's draw everywhere else.
-static inline float NonCriticalRand(cRandomWrapper *random) { return random->a1.rand(); }
+// and expands the header's draw everywhere else. The PS2 multiplies each of these draws by 1.0 before it takes 0.5 off; on the
+// PC only the rounding of the draw is left (0x0046de7c, 0x0046ded2), hence the inner brackets (known only from the bytes).
+static inline float NonCriticalRand(cRandomWrapper *random) { return 1.0f * (random->a1.rand()); }
 
 // cWorldSnow::Update()  (OG 0x0046dcd0, 0x664; PS2 0x0026b780; slot 1) -- fade the snow in or out, turn the wind now and
 // then, move the particles and keep them round the centre, and let flakes land on the screen when the camera moves into
 // the snow or the snow blows into the camera.
-// OPEN (97%): all branches match; left are the load order of the camera's move in its length and its product with the view
-// axis, one fsub in each new wind, and the operand order of two random draws.
 int cWorldSnow::Update()
 {
     int land = 0;
@@ -531,7 +530,9 @@ int cWorldSnow::Update()
         float length = move.GetLength();
         Matrix rotation = *camera->MobilePhysics()->GetRotationMat();
         Vector ahead;
-        rotation.GetColumn(2, ahead);
+        ahead.x = rotation.Get(0, 2);
+        ahead.y = rotation.Get(1, 2);
+        ahead.z = rotation.Get(2, 2);
         if (length > 0.005f) {
             if (ahead.Dot(move) > 0.0f) {
                 float draw = cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
