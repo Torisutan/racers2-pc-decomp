@@ -730,7 +730,7 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
                 cSourceVertexBuffer source;
                 file.Read(&source, sizeof(source), 1);
                 if (platformGeometry == 1) {
-                    file.SeekCurrent(source.GetVertexSize() * source.GetNumVertices());
+                    file.SeekCurrent(source.GetNumVertices() * source.GetVertexSize());
                     group->SetVertexBuffer(0);
                     source.m_data = 0;
                     source.m_ownsData = 0;
@@ -739,7 +739,7 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
                     cMemorySystem *vertexMemory = cMemorySystem::GetMemorySys();
                     source.m_data = (char *)vertexMemory->GetMemory(source.GetNumVertices() * vertexSize, "Temporary vertex buffer");
                     source.m_ownsData = 0;
-                    file.Read(source.m_data, source.GetVertexSize() * source.GetNumVertices(), 1);
+                    file.Read(source.m_data, source.GetNumVertices() * source.GetVertexSize(), 1);
                     int flags = gpRenderer->GetAdditionalVertexFlags(blends.m_mapTypes);
                     totalVertices += source.GetNumVertices();
                     group->SetVertexBuffer(gpRenderer->CreateVertexBuffer(
@@ -775,8 +775,8 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
                     group->SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)6, 0));
                     group->GetPrimitiveBuffer()->indexBase = (unsigned short *)geometry;
                 } else {
-                    cPS2PrimitiveBuffer *primitives = gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)type, numIndices);
-                    group->SetPrimitiveBuffer(primitives);
+                    group->SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)type, numIndices));
+                    cPrimitiveBuffer *primitives = group->GetPrimitiveBuffer();
                     if (primitives->Open(0, numIndices, 1) == 1) {
                         primitives->AddIndicesFromFile(file, numIndices);
                         primitives->Close(1, 1);

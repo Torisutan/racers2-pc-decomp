@@ -20,7 +20,6 @@
 static int TerrainCollisionHollowedPoints[90]; // 0x0067a51c
 
 // PC 0x004c46e0, PAL 0x00310b00.
-// OPEN: same frame, one instruction short. Retail keeps x in ecx, z in ebx and mip in edi; ours eax, edi and ebx.
 int cTerrain2::BuildCollisionVertices(scTerrain &terrain, int minX, int minZ, int maxX, int maxZ,
                                       float minHeight)
 {
@@ -43,14 +42,21 @@ int cTerrain2::BuildCollisionVertices(scTerrain &terrain, int minX, int minZ, in
             if (grid && (x < grid->originX || x >= grid->originX + m_gridSpanX ||
                          z < grid->originZ || z >= grid->originZ + m_gridSpanZ)) {
                 // Both builds use the X span for the last bound of the secondary grid.
-                if (previousGrid && x >= previousGrid->originX && x < previousGrid->originX + m_gridSpanX &&
-                    z >= previousGrid->originZ && z < previousGrid->originZ + m_gridSpanX) {
-                    sGridInfo *savedGrid = previousGrid;
-                    previousGrid = grid;
-                    grid = savedGrid;
-                    sMapGrid *savedMip = previousMip;
-                    previousMip = mip;
-                    mip = savedMip;
+                // PS2 has the last arm twice: without a previous grid, and when that grid does not hold the point either.
+                if (previousGrid) {
+                    if (x >= previousGrid->originX && x < previousGrid->originX + m_gridSpanX &&
+                        z >= previousGrid->originZ && z < previousGrid->originZ + m_gridSpanX) {
+                        sGridInfo *savedGrid = previousGrid;
+                        previousGrid = grid;
+                        grid = savedGrid;
+                        sMapGrid *savedMip = previousMip;
+                        previousMip = mip;
+                        mip = savedMip;
+                    } else {
+                        previousGrid = grid;
+                        previousMip = mip;
+                        grid = 0;
+                    }
                 } else {
                     previousGrid = grid;
                     previousMip = mip;
