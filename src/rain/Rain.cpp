@@ -445,7 +445,9 @@ void cWorldRain::Initialise()
 // cWorldRain::Update()  (OG 0x0046c360, 0x765; PS2 0x002f2400) -- fade the rain in or out as the camera leaves or enters a
 // shelter, change the wind now and then, move the drops and keep them within 10 units of the origin, and run the drops on
 // the lens and the thunder.
-// OPEN: retail calls Vector::Dot 0x00431ef0 inside move.GetLength(), ours expands it.
+// The camera direction is read value by value, as in cWorldSnow::Update 0x0046dcd0 (byte-identical).
+// NEAR-OK: seven random draws read the generator through the other of two equal addresses, and the sum for drop->z
+// (0x0046c6aa) has its operands the other way round.
 int cWorldRain::Update()
 {
     Vector move;
@@ -513,7 +515,9 @@ int cWorldRain::Update()
         cameraSpeed = move.GetLength();
         Matrix rotation = *camera->MobilePhysics()->GetRotationMat();
         Vector forward;
-        rotation.GetColumn(2, forward);
+        forward.x = rotation.Get(0, 2);
+        forward.y = rotation.Get(1, 2);
+        forward.z = rotation.Get(2, 2);
         if (cameraSpeed > 0.005f) {
             if (forward.Dot(move) > 0.0f) {
                 float chance = gRandom()->GetNonCriticalRandFloat();
