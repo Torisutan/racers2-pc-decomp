@@ -106,6 +106,32 @@ def cand_src(k) -> str:
     return V.src_key(k[0])
 
 
+def targets_proven(ctx) -> bool:
+    """Is EVERY masked direct branch/call target of this candidate positively identified? check_fixups counts an
+    unresolved target as a residual and passes it; a candidate accepted in place of a closer look-alike, or on the
+    declared address of a function-local static, gets no such benefit (audit-addend-4a2550, 24.12.2026). Proven = the symbol our own fixup
+    names is the one pinned for retail's target row, or its body reproduces that row's bytes."""
+    if ctx is None:
+        return False
+    for i, og in enumerate(ctx.og_tr):
+        sk = M.norm_insn(og[2])
+        ct = V.ct_target(sk)
+        if not ct or "#" not in sk:
+            continue
+        dec, ours = V.rel_disp_of(ctx.og_tr, i), V.rel_disp_of(ctx.ours_tr, i)
+        if not ct[1] or dec is None or ours is None:
+            return False
+        fx = ctx.reloc_at(ctx.ours_tr[i][0] + ours[1])
+        if fx is None:
+            if ours[0] != dec[0]:
+                return False
+            continue
+        row = ctx.row_at(og[0] + len(og[1]) // 2 + dec[0])
+        if row is None or not (ctx.pin(row) == fx[1] or ctx.byte_match(row, fx[1])):
+            return False
+    return True
+
+
 def attribute_bok(verdicts, own_src, is_alias, credited=None):
     """WHICH of our own functions, if any, does this golden's BYTE-OK actually credit?
 
@@ -585,6 +611,20 @@ def main() -> int:
                 # that is a separate, dated proposal that requires a green --all first.
                 if a.reloc_verify:
                     _cands = [ok] if ok else [max(verdicts, key=lambda v: v[2])]
+                    if not ok:
+                        # audit-addend-4a2550 (24.12.2026): the closest candidate may be a look-alike with a wrong
+                        # target (FIXUP-BAD, similarity 1.0) while the right function reads as STRICT only because
+                        # its addend prints as a number. So, only if the closest one does not close, look for a
+                        # STRICT/BYTEDIFF candidate whose fields all close by arithmetic and whose branch targets
+                        # are all proven; without one nothing changes.
+                        def _closes(v):
+                            return (v[1] in ("STRICT", "BYTEDIFF") and v[0][:3] in obj_of and v[0] in ours_of
+                                    and M.reloc_upgrade(og_pairs, ours_of[v[0]][1], M.reloc_verify(
+                                        obj_of[v[0][:3]], v[0][3], ours_of[v[0]][0], og_pairs, va,
+                                        callee_index=unit_idx)))
+                        if not _closes(_cands[0]):
+                            _cands = [v for v in verdicts if v is not _cands[0] and _closes(v)
+                                      and targets_proven(ctxs.get(v[0]))][:1] or _cands
                     if ok:
                         # Two candidates can be BYTE-OK at once: sibling WRAPPERS of identical shape
                         # whose only difference is the callee the strict skeleton MASKS (`call #`),
@@ -631,7 +671,11 @@ def main() -> int:
                             reattributed.append(f"{name} -> {_key[3][:40]} "
                                                 f"(was: {_cands[0][0][3][:40]})")
                         if (not ok and _verdict in ("STRICT", "BYTEDIFF")
-                                and M.reloc_upgrade(og_pairs, ours_of[_key][1], rinfo)):
+                                and M.reloc_upgrade(og_pairs, ours_of[_key][1], rinfo)
+                                # strict_verdict skips the branch targets of a row that is not BYTE-OK yet
+                                and not (_key in ctxs and V.check_fixups(ctxs[_key])[0])
+                                and (targets_proven(ctxs.get(_key)) or not any(
+                                    f["base_src"] == "declared-local-static" for f in rinfo["fields"]))):
                             if rp in exempt:
                                 print(f"  EXEMPT   {name:<44} {_verdict} ({exempt[rp]})  [RELOC: "
                                       f"{_c.get('dir32_closed', 0)} DIR32 + {_c.get('rel32_closed', 0)}"

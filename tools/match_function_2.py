@@ -1165,17 +1165,31 @@ def _reloc_data_claims():
         return {}
 
 
+LOCAL_STATIC_RE = re.compile(r"^_?\?([A-Za-z_]\w*)@\?[0-9A-P]+@?\?\?")
+
+
+def local_static_name(symbol: dict):
+    """The plain name of a function-local static (`static T FileCat;` in GetFileCat is
+    `_?FileCat@?4??GetFileCat@...`), else None."""
+    m = LOCAL_STATIC_RE.match(symbol["name"])
+    return m.group(1) if m and symbol["secnum"] > 0 and not (symbol["type"] & 0x20) else None
+
+
 def declared_addend_base(symbol: dict, addend: int, og_imm: int):
     """The declared address of a named external data object, for an operand whose addend shows as a number.
 
     A nonzero addend, negative ones included (`Table[i - 1]` = `[edx*4-4]`), prints as a literal where retail
     prints an address. Returns (base, "") only if the tree and the index claim exactly ONE address for the name
     (the identity reloc_target_check uses) and that address + addend IS retail's dword. Otherwise (None, why):
-    an unknown address or a wrong index masks nothing."""
-    if symbol["sclass"] != IMAGE_SYM_CLASS_EXTERNAL or symbol["type"] & 0x20:
+    an unknown address or a wrong index masks nothing.
+
+    A function-local static counts as named too (audit-addend-4a2550, 24.12.2026): its declaration line carries
+    the address the same way, and the same two conditions hold for it."""
+    local = local_static_name(symbol)
+    if local is None and (symbol["sclass"] != IMAGE_SYM_CLASS_EXTERNAL or symbol["type"] & 0x20):
         return None, "not a named external data symbol: its address is not known here"
     import reloc_target_check
-    bases = _reloc_data_claims().get(reloc_target_check.ident_of(symbol["name"]) or "", ())
+    bases = _reloc_data_claims().get(local or reloc_target_check.ident_of(symbol["name"]) or "", ())
     if len(bases) != 1:
         return None, ("%d declared addresses for this symbol: symbol + addend cannot be checked, the operand is "
                       "not masked" % len(bases))
@@ -1953,7 +1967,8 @@ def reloc_verify(obj_path: str, func: str, ours_triples: list, og_pairs: list,
                     # at another offset elsewhere in this obj is judged by declared_cross_base above, not here.
                     base, literal_why = declared_addend_base(symbol, raw, og_imm)
                     if base is not None:
-                        cands.append((base, "declared-address", False))
+                        cands.append((base, "declared-local-static" if local_static_name(symbol)
+                                      else "declared-address", False))
                 if not cands and literal_why:
                     f["status"], f["why"] = "UNPROVEN", literal_why     # stays a literal, so the row FAILS on it
                     fields.append(f)

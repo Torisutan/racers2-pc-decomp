@@ -47,6 +47,10 @@ proof that it can:
                        when declared address + addend is retail's dword. A wrong index, an unknown or ambiguous
                        address and a displacement without a relocation must all still FAIL.
 
+  CONTROL 13 (local static) the whole audit on FileSupportGeneric.cpp: _$E6 (`mov ecx,FileCat+2Ch`; `jmp ??1cFile`)
+                       takes 0x004a2550 although the look-alike _$E2 reads as closer. An addend off by 4, another
+                       data symbol, another jump target and a wrong, unknown or ambiguous address must be refused.
+
   CONTROL 8 (rel32)    a REL32 callee whose signature does not locate uniquely in retail
                       must be COUNTED (sig_ambiguous + rel32_ambiguous) and must stay
                       UNRESOLVED, never FAILED. The DIR32-only increment made every
@@ -266,6 +270,66 @@ def control_literal_addend(src, name, pc, size, table, address):
     raw[entries[0] + 8:entries[0] + 10] = b"\x00\x00"        # IMAGE_REL_I386_ABSOLUTE: no fixup
     refused("a displacement without a relocation", bytes(raw), {address}, None)
     return equal
+
+
+def control_local_static():
+    """audit-addend-4a2550: run audit_bytematch itself on objects changed after the compile."""
+    import re, struct
+    from unittest.mock import patch
+    import audit_bytematch as A
+    src, golden = "src/file/FileSupportGeneric.cpp", "startup_4a2550.match"
+    if not os.path.isfile(os.path.join(M.ROOT, "src", "file", "goldens", golden)):
+        return "0x004a2550 is not recorded in this tree, skipped"
+
+    def changed(blob, what):
+        coff, b = M.coff_obj(blob), bytearray(blob)
+        syms = coff["symbols"]
+        me = next(x for x in syms if x["name"] == "_$E6" and x["secnum"] > 0)
+        sec = coff["sections"][me["secnum"] - 1]
+        if isinstance(what, int):
+            at = sec["ptrraw"] + me["value"] + 1
+            struct.pack_into("<i", b, at, struct.unpack_from("<i", b, at)[0] + what)
+        elif what:
+            rva, typ, prefix = what
+            rec = struct.pack("<IIH", *next(r for r in sec["relocs"] if r[0] == me["value"] + rva and r[2] == typ))
+            other = next(i for i, x in enumerate(syms) if prefix in x["name"] and x["secnum"] > 0)
+            hits = [k for k in range(len(b)) if b[k:k + 10] == rec]
+            if not hits:
+                raise AssertionError("control 13: relocation entry not found")
+            for k in hits:
+                struct.pack_into("<I", b, k + 4, syms[other].get("idx", other))
+        return bytes(b)
+
+    real, claims0 = M.compile_obj, dict(M._reloc_data_claims())
+
+    def accepted(what=0, claims=None):
+        def compile_obj(*a, **k):
+            path = real(*a, **k)
+            out = path[:-4] + "_control13.obj"
+            with open(path, "rb") as fh:
+                blob = changed(fh.read(), what)
+            with open(out, "wb") as fh:
+                fh.write(blob)
+            return out
+        table = claims0 if claims is None else dict(claims0, FileCat=claims)
+        text = io.StringIO()
+        with patch.object(M, "compile_obj", compile_obj), patch.object(M, "_reloc_data_claims", lambda: table), \
+                patch.object(sys, "argv", ["audit_bytematch.py", "--src", src]), contextlib.redirect_stdout(text):
+            try:
+                A.main()
+            except SystemExit:
+                pass
+        lines = [ln for ln in text.getvalue().splitlines() if golden in ln]
+        return any("closed by arithmetic" in ln and "<- _$E6" in ln for ln in lines)
+
+    if not accepted():
+        raise AssertionError("control 13: the right function is not accepted")
+    for what, args in (("addend + 4", (4,)), ("addend - 4", (-4,)), ("another data symbol", ((1, 6, "pFileCat"),)),
+                       ("another jump target", ((6, 20, "?GetFileCat@"),)), ("an address off by 4", (0, {0x578b14})),
+                       ("an unknown address", (0, set())), ("an ambiguous address", (0, {0x578b10, 0x578b14}))):
+        if accepted(*args):
+            raise AssertionError(f"control 13: {what} was accepted")
+    return "accepted as _$E6, seven changed versions refused"
 
 
 # (src, label, pc, code size, jump table entries, index bytes): the row's size covers the code only
@@ -989,6 +1053,11 @@ def main() -> int:
             failures.append(f"control 11: {exc}")
 
     run_switch_tables(failures)
+
+    try:
+        print(f"   0x004a2550 {control_local_static()}")
+    except (AssertionError, KeyError, StopIteration) as exc:
+        failures.append(f"control 13: {exc}")
 
     print()
     if failures:

@@ -27,9 +27,9 @@ Byte-identical: **98.5 %** of game functions `##############################`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,362 (98.5 %) | 917,215 (91.1 %) |
+| Byte-identical with the original | 6,363 (98.5 %) | 917,225 (91.1 %) |
 | Reimplemented, accepted near-match | 27 | 32,836 |
-| Written, not yet byte-identical | 25 | 39,701 |
+| Written, not yet byte-identical | 24 | 39,691 |
 | Not yet written | 48 | 16,950 |
 | **Game code total** | **6,462** | **1,006,702** |
 
@@ -144,7 +144,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/explosion/ExplosionEffects.cpp` | 36/37 | 90.2 % |
 | `src/explosion/ExplosionManager.cpp` | 32/32 | 100.0 % |
 | `src/file/FileSupport.cpp` | 22/22 | 100.0 % |
-| `src/file/FileSupportGeneric.cpp` | 28/30 | 96.4 % |
+| `src/file/FileSupportGeneric.cpp` | 29/30 | 96.7 % |
 | `src/file/IDXFileSystem.cpp` | 1/1 | 100.0 % |
 | `src/firework/FireWorks.cpp` | 30/31 | 57.0 % |
 | `src/flare/cFlare.cpp` | 12/12 | 100.0 % |
