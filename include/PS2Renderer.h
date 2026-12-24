@@ -155,7 +155,22 @@ struct sParticleVertex {
     float u, v;
 };
 
-// [inferred] The same vertex for drawings of a few rectangles in screen space, with colours of the game's own type. Both
+// [inferred] The two terrain vertices, spelled as the particle vertex above. CreateDynamicBuffers 0x004acfb0 makes terrainVB0
+// with D3DFVF_XYZ | NORMAL | DIFFUSE | TEX1 (36 bytes) and, without hardware transformation, terrainVB1 with
+// D3DFVF_XYZRHW | DIFFUSE | TEX1 (28 bytes). AddTerrainGrid 0x004eb530 writes the first.
+struct sTerrainVertex {
+    float x, y, z;
+    float normalX, normalY, normalZ;
+    DWord diffuse;
+    float u, v;
+};
+struct sTerrainScreenVertex {
+    float x, y, z, rhw;
+    DWord diffuse;
+    float u, v;
+};
+
+// [inferred] The particle vertex for drawings of a few rectangles in screen space, with colours of the game's own type. Both
 // functions that have one on the stack (RenderShadow 0x004e00ec, RenderOverlay 0x004df26c) build it with this constructor.
 struct sScreenVertex {
     float x, y, z, rhw;
@@ -468,6 +483,8 @@ struct cPS2Renderer : cRenderer {
     int  ChooseDepthFormat();                             // 0x004aebb0 [inferred]
     void DetectNVidia();                                  // 0x004acd00 [inferred] sets field_c7ec4 for some NVidia chips
     void PrepareBitmap(struct cTGABitmap &bitmap);        // 0x004d9b70
+    // 0x004eb530 [inferred]; RenderTerrain 0x004ea690 calls it with the renderer in ecx (0x004eae16)
+    void AddTerrainGrid(sTerrainVertex *&vertex, struct sMapGrid *map, int level, int &numIndices, int &numVertices, int kind);
     void CopyBitmap(int convert, struct cTGABitmap &bitmap, sTextureFormat *format, D3DLOCKED_RECT &rect); // 0x004d8c90
     int  LockSurface(const RECT *area, IDirect3DSurface8 *surface, D3DLOCKED_RECT *rect); // 0x004aeac0
     int  UnlockSurface(IDirect3DSurface8 *surface);       // 0x004aeaf0

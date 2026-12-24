@@ -225,6 +225,16 @@ RULINGS = [
             "tools/user_rulings.py": ['"id": "prepare-bitmap-asm"'],
         },
     },
+    {
+        "id": "terrain-grid-asm",
+        "date": "23.12.2026 (owner: if all the evidence points to asm, you may do it) and 24.12.2026 09:17 (lead agent, naming this function: evidence written up, land it); evidence: journal assembler-rows",
+        "ruling": "0x004eb530 cPS2Renderer::AddTerrainGrid: only the two row sums, the two vertices and the strip without holes. Inline asm for this and nothing else.",
+        "pins": {
+            "src/render/TerrainRendering.cpp": ["fild  word ptr [ecx]", "mov   dword ptr [edi+2], ebx"],
+            "tools/audit_no_asm_raw.py": ["'fxch', ('cPS2Renderer::AddTerrainGrid',)"],
+            "tools/user_rulings.py": ['"id": "terrain-grid-asm"'],
+        },
+    },
 ]
 
 

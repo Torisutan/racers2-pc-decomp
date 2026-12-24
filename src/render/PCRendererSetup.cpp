@@ -167,10 +167,10 @@ int cPS2Renderer::CreateDynamicBuffers()
 {
     pDevice->CreateVertexBuffer(2048 * sizeof(sParticleVertex), vertexBufferUsage | D3DUSAGE_DYNAMIC,
                                 D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1, D3DPOOL_DEFAULT, &particleVB);
-    pDevice->CreateVertexBuffer(field_c7edc * 36, vertexBufferUsage | D3DUSAGE_DYNAMIC,
+    pDevice->CreateVertexBuffer(field_c7edc * sizeof(sTerrainVertex), vertexBufferUsage | D3DUSAGE_DYNAMIC,
                                 D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX1, D3DPOOL_DEFAULT, &terrainVB0);
     if (UsingHardwareTransformation() == 0)
-        pDevice->CreateVertexBuffer(field_c7edc * 28, vertexBufferUsage | D3DUSAGE_DYNAMIC,
+        pDevice->CreateVertexBuffer(field_c7edc * sizeof(sTerrainScreenVertex), vertexBufferUsage | D3DUSAGE_DYNAMIC,
                                     D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1, D3DPOOL_DEFAULT, &terrainVB1);
     return 1;
 }

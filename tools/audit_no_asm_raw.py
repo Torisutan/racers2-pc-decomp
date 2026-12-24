@@ -100,6 +100,8 @@ APPROVED_ASM_FUNCS = {
     # 24.12.2026 owner OK ("yes to both"): the two pixel loops of PrepareBitmap (prepare-bitmap-asm)
     'src/render/PCTextures.cpp': ('movzx', ('cPS2Renderer::CopyBitmap',),
                                   'sub', ('cPS2Renderer::PrepareBitmap',)),
+    # 23./24.12.2026 owner OK per function (journal assembler-rows): row sums, vertices and the strip without holes
+    'src/render/TerrainRendering.cpp': ('fxch', ('cPS2Renderer::AddTerrainGrid',), 'movzx', ('cPS2Renderer::AddTerrainGrid',)),
 }
 
 

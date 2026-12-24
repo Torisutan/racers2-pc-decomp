@@ -36548,6 +36548,7 @@
 ["0x004ea690", "pc_addr", "\"0x004ea690\""]
 ["0x004ea690", "pc_size", "\"0xe9d\""]
 ["0x004eb530", "evidence", "\"ledger cycle C 2026-10-17 (coordinator): size from ledgerfix-toppers3-offbyone-31rows, terminator-verified with tools/check_staged_sizes.py (36 checked PASS=36 FAIL=0); metadata from the census-region-pass-deserts packet table. 1 verified Renderer.cpp caller; callees cTerrain2 x3 | OWNER BASIS: Renderer.cpp [left bracket + caller]\""]
+["0x004eb530", "obj_label", "\"?AddTerrainGrid@cPS2Renderer@@QAEXAAPAUsTerrainVertex@@PAUsMapGrid@@HAAH2H@Z\""]
 ["0x004eb530", "pc_addr", "\"0x004eb530\""]
 ["0x004eb530", "pc_size", "\"0x497\""]
 ["0x004eb530", "ps2_addr", "\"\""]

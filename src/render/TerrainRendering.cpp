@@ -1,6 +1,6 @@
 // Terrain drawing of the PC renderer (file name [inferred]). Its .obj is 0x004ea530..0x004ec3c1: opened by its start-up
 // code after AVIVideoFile.cpp, closed by the start-up code of DInputMouse.cpp at 0x004ec3d0. In between lie the terrain
-// functions of the renderer; 0x004ea690 RenderTerrain and 0x004eb530 are not written yet.
+// functions of the renderer; 0x004ea690 RenderTerrain is not written yet.
 #include "Textures.h"
 #include "PS2Renderer.h"
 #include "FloatToInt.h"
@@ -43,6 +43,277 @@ void SetGridMipEdges(cTerrain2 *terrain)
             }
         }
     }
+}
+
+// [inferred] What the terrain vertices are made with, set by RenderTerrain.
+struct sTerrainFactors { float x, y, z, w; };
+static sTerrainFactors s_terrainScale;     // 0x006e4518
+static sTerrainFactors s_terrainUvScale;   // 0x006e4528
+static sTerrainFactors s_normalScale;      // 0x006e4538
+static float s_originX;                    // 0x006e4548
+static float s_originZ;                    // 0x006e454c
+// 0x0054b0bc. The first layer weight as a grey.
+static DWord s_layerGreys[16] = {
+    0xff000000, 0xff101010, 0xff202020, 0xff303030, 0xff404040, 0xff505050, 0xff606060, 0xff707070,
+    0xff808080, 0xff909090, 0xffa0a0a0, 0xffb0b0b0, 0xffc0c0c0, 0xffd0d0d0, 0xffe0e0e0, 0xfff0f0f0
+};
+
+// 0x004eb530 [inferred name, no PS2 twin]. Writes the vertices of one grid at one mip level and joins its triangles to
+// the strip drawn so far. Squares with a hole are left out. The vertex sums and the strip without holes are inline assembler.
+void cPS2Renderer::AddTerrainGrid(sTerrainVertex *&vertex, sMapGrid *map, int level, int &numIndices, int &numVertices, int kind)
+{
+    int width = map->width;
+    int height = map->height;
+    int count = height * width;
+    int lastRow = height - 1;
+    unsigned short near0 = numVertices;
+    unsigned short far0 = near0 + width;
+    unsigned short *index = field_c7ee8->indexBase + numIndices;
+    const sHMapPoint *point = (const sHMapPoint *)map->points;
+    int step = 1 << level;
+    int rows = height << level;
+    int columns = width << level;
+    sTerrainVertex start;
+    int x, z;
+
+    if (UsingHardwareTransformation() == 1) {
+        for (z = 0; z < rows; z += step) {
+            sTerrainVertex *line = &start;
+            int row = z;
+            // Assembler: two x87 sums interleaved with fxch, a chain no compiled row has; start's address goes through a slot.
+            __asm {
+                fild  row
+                mov   edx, line
+                fld   st(0)
+                fadd  s_originZ
+                fxch  st(1)
+                fmul  s_terrainUvScale.y
+                fxch  st(1)
+                fmul  s_terrainScale.z
+                fxch  st(1)
+                fstp  dword ptr [edx+20h]
+                fstp  dword ptr [edx+8]
+            }
+            for (x = 0; x < columns; x += step, vertex++, point++) {
+                int normalX, normalY, normalZ;
+                int column = x;
+                sTerrainVertex *target = vertex;
+                // Assembler: fild of a 16-bit height from memory (VC6 widens it first), sums interleaved with fxch, stores in pairs.
+                __asm {
+                    mov   ecx, point
+                    fild  word ptr [ecx]
+                    movsx eax, byte ptr [ecx+2]
+                    fmul  s_terrainScale.y
+                    mov   normalX, eax
+                    fild  column
+                    movsx eax, byte ptr [ecx+3]
+                    mov   edx, target
+                    mov   normalY, eax
+                    fld   st(0)
+                    fadd  s_originX
+                    fxch  st(1)
+                    fmul  s_terrainUvScale.x
+                    fxch  st(1)
+                    fmul  s_terrainScale.z
+                    fxch  st(1)
+                    fstp  dword ptr [edx+1ch]
+                    movsx eax, byte ptr [ecx+4]
+                    fstp  dword ptr [edx]
+                    mov   normalZ, eax
+                    fstp  dword ptr [edx+4]
+                    mov   ax, word ptr [ecx+6]
+                    fild  normalX
+                    fmul  s_normalScale.x
+                    fild  normalY
+                    fmul  s_normalScale.y
+                    fild  normalZ
+                    fmul  s_normalScale.z
+                    fxch  st(1)
+                    fstp  dword ptr [edx+10h]
+                    and   eax, 0fh
+                    fstp  dword ptr [edx+14h]
+                    mov   eax, dword ptr s_layerGreys[eax*4]
+                    fstp  dword ptr [edx+0ch]
+                    mov   dword ptr [edx+18h], eax
+                }
+                vertex->z = start.z;
+                vertex->v = start.v;
+            }
+        }
+    } else {
+        for (z = 0; z < rows; z += step) {
+            sTerrainVertex *line = &start;
+            int row = z;
+            // Assembler: as in the branch above.
+            __asm {
+                fild  row
+                mov   edx, line
+                fld   st(0)
+                fadd  s_originZ
+                fxch  st(1)
+                fmul  s_terrainUvScale.y
+                fxch  st(1)
+                fmul  s_terrainScale.z
+                fxch  st(1)
+                fstp  dword ptr [edx+20h]
+                fstp  dword ptr [edx+8]
+            }
+            for (x = 0; x < columns; x += step, vertex++, point++) {
+                int normalX, normalY, normalZ;
+                int column = x;
+                sTerrainVertex *target = vertex;
+                // Assembler: as in the branch above, only the colour differs.
+                __asm {
+                    mov   ecx, point
+                    fild  word ptr [ecx]
+                    movsx eax, byte ptr [ecx+2]
+                    fmul  s_terrainScale.y
+                    mov   normalX, eax
+                    fild  column
+                    movsx eax, byte ptr [ecx+3]
+                    mov   edx, target
+                    mov   normalY, eax
+                    fld   st(0)
+                    fadd  s_originX
+                    fxch  st(1)
+                    fmul  s_terrainUvScale.x
+                    fxch  st(1)
+                    fmul  s_terrainScale.z
+                    fxch  st(1)
+                    fstp  dword ptr [edx+1ch]
+                    movsx eax, byte ptr [ecx+4]
+                    fstp  dword ptr [edx]
+                    mov   normalZ, eax
+                    fstp  dword ptr [edx+4]
+                    mov   ax, word ptr [ecx+6]
+                    fild  normalX
+                    fmul  s_normalScale.x
+                    fild  normalY
+                    fmul  s_normalScale.y
+                    fild  normalZ
+                    fmul  s_normalScale.z
+                    fxch  st(1)
+                    fstp  dword ptr [edx+10h]
+                    shl   eax, 1ch
+                    fstp  dword ptr [edx+14h]
+                    or    eax, 0ffffffh
+                    fstp  dword ptr [edx+0ch]
+                    mov   dword ptr [edx+18h], eax
+                }
+                vertex->z = start.z;
+                vertex->v = start.v;
+            }
+        }
+    }
+
+    int joined;
+    if (numIndices != 0) {
+        *index = index[-1];
+        index++;
+        *index++ = near0;
+        joined = 2;
+    } else {
+        joined = 0;
+    }
+
+    if (kind != 7) {
+        unsigned short *stripStart;
+        if (joined == 0)
+            stripStart = index;
+        else
+            stripStart = index - 1;
+        unsigned short *firstIndex = index;
+        const sHMapPoint *corner = (const sHMapPoint *)map->points + width + 1;
+        int hole = corner->topFlag;
+        for (z = 0; z < lastRow; z++) {
+            for (x = 0; x < width - 1; x++) {
+                if (hole != corner->topFlag) {
+                    hole = corner->topFlag;
+                    if (hole == 0) {
+                        if (index > stripStart) {
+                            *index = index[-1];
+                            index++;
+                            *index++ = near0;
+                            *index++ = near0;
+                            *index++ = near0;
+                        }
+                    } else {
+                        *index++ = near0;
+                        *index++ = far0;
+                    }
+                }
+                if (hole == 0) {
+                    *index++ = near0;
+                    *index++ = far0;
+                }
+                corner++;
+                near0++;
+                far0++;
+            }
+            if (hole == 0) {
+                *index++ = near0;
+                *index++ = far0;
+            }
+            hole = 1;
+            corner++;
+            near0++;
+            far0++;
+        }
+        int added = index - firstIndex;
+        if (added > 0) {
+            *index = index[-1];
+            index++;
+            *index = index[-1];
+            index++;
+            joined += added + 2;
+        } else {
+            joined = 0;
+        }
+    } else {
+        joined += (width * 2 + 1) * lastRow;
+        // Assembler: dword stores that overlap in the 16-bit strip, movzx from the slots of near0 and far0 (VC6: mov + and),
+        // index loaded again although its register still holds it.
+        __asm {
+            movzx eax, near0
+            movzx ebx, far0
+            mov   edi, index
+            mov   edx, lastRow
+            shr   edx, 1
+            mov   ecx, width
+        there:
+            mov   dword ptr [edi], eax
+            mov   dword ptr [edi+2], ebx
+            add   edi, 4
+            inc   eax
+            inc   ebx
+            dec   ecx
+            jnz   there
+            dec   ebx
+            mov   ecx, width
+            mov   dword ptr [edi], ebx
+            add   edi, 2
+            mov   eax, ebx
+            add   ebx, ecx
+        back:
+            mov   dword ptr [edi], eax
+            mov   dword ptr [edi+2], ebx
+            add   edi, 4
+            dec   eax
+            dec   ebx
+            dec   ecx
+            jnz   back
+            inc   ebx
+            mov   ecx, width
+            mov   dword ptr [edi], ebx
+            add   edi, 2
+            mov   eax, ebx
+            add   ebx, ecx
+            dec   edx
+            jnz   there
+        }
+    }
+    numIndices += joined;
+    numVertices += count;
 }
 
 // 0x004eb9d0 (slot 63; PS2 0x0025f0d0). The part of the terrain below a set of points, as one group of triangles in the
