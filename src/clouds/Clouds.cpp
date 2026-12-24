@@ -27,10 +27,13 @@ cClouds::cClouds(sInitClouds &init) : cObject(9, &init, 0), m_clouds(0), tex1e0(
     }
 }
 
-// [inferred] A draw between two limits. The PS2 evaluates both limits first and calls GetScaledRand(high - low).
+// [inferred] A draw between two limits. The PS2 evaluates both limits first and calls GetScaledRand(high - low). The two locals:
+// [inferred, known only from the bytes (owner OK 24.12.2026)].
 static inline float RandomBetween(cRandomWrapper *random, float low, float high)
 {
-    return low + random->a1.GetScaledRand(high - low);
+    float drawn = random->a1.GetScaledRand(high - low);
+    float value = low + drawn;
+    return value;
 }
 
 // [inferred] 0 up to `scale` through cRandqfloat::rand, as in cSteamPoint::UpdateObject: retail stores the scale between
@@ -43,13 +46,12 @@ static inline float NonCriticalRand(cRandomWrapper *random, float scale)
 
 // cClouds::InitialiseObject()  (OG 0x0046aab0, 0x3aa; PS2 0x2f5470) -- load the two textures and scatter the clouds. All
 // layers drift roughly the same way: one direction for the world, plus up to 0.35 * PI for each layer.
-// OPEN (98.5): at 0x0046ad39 retail loads and negates m_halfWidth after the state of the generator, ours before it, and one
-// draw (0x0046ac36) reads the generator through the other of two equal addresses. Retail calls cRandqfloat::rand 0x0043bcb0 for the two directions and expands it for every cloud, so rand is a
-// header inline there (LR2.MAP: multidef) and the inline budget decides; Random.h only declares it.
+// change, position and texture are [inferred, known only from the bytes (owner OK 24.12.2026)].
+// Retail calls cRandqfloat::rand 0x0043bcb0 for the two directions and expands it for every cloud, so rand is a header inline
+// there (LR2.MAP: multidef) and the inline budget decides; Random.h only declares it.
 void cClouds::InitialiseObject()
 {
-    cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-    float windAngle = NonCriticalRand(random, PI + PI);
+    float windAngle = NonCriticalRand(gRandom(), PI + PI);
     float maxWidth = m_init.m_maxWidth;
     float minWidth = m_init.m_maxWidth - m_init.m_maxWidth * 0.125f;
     float maxHeight = m_init.m_maxHeight;
@@ -64,22 +66,24 @@ void cClouds::InitialiseObject()
     m_clouds = new cCloud[m_numClouds];
     cCloud *cloud = m_clouds;
     for (int i = 0; i < 3; i++) {
-        random = cRandomWrapper::GetRandomWrapper();
-        float angle = windAngle + NonCriticalRand(random, PI * 0.35f);
+        float angle = windAngle + NonCriticalRand(gRandom(), PI * 0.35f);
         float sine = (float)sin(angle);
         float cosine = (float)cos(angle);
         for (int j = 0; j < m_init.m_layerClouds[i]; j++, cloud++) {
-            float speed = m_init.m_layerSpeed[i] + (gRandom()->GetNonCriticalRandFloat(m_init.m_layerSpeed[i] * 0.25f) - 0.125f);
+            float change = gRandom()->GetNonCriticalRandFloat(m_init.m_layerSpeed[i] * 0.25f) - 0.125f;
+            float speed = m_init.m_layerSpeed[i] + change;
             Vector velocity(sine * speed, 0.0f, cosine * speed);
             cloud->m_width = RandomBetween(gRandom(), minWidth, maxWidth);
             cloud->m_height = RandomBetween(gRandom(), minHeight, maxHeight);
-            cloud->m_pos = Vector(RandomBetween(gRandom(), -m_init.m_halfWidth, m_init.m_halfWidth), m_init.m_layerHeight[i],
-                                  RandomBetween(gRandom(), -m_init.m_halfWidth, m_init.m_halfWidth));
+            Vector position(RandomBetween(gRandom(), -m_init.m_halfWidth, m_init.m_halfWidth), m_init.m_layerHeight[i],
+                            RandomBetween(gRandom(), -m_init.m_halfWidth, m_init.m_halfWidth));
+            cloud->m_pos = position;
             cloud->m_vel = velocity;
             cloud->m_layer = m_init.m_layerOpacity[i];
             cloud->m_quad.m_mode = m_init.m_additive ? 6 : 2;
             cloud->m_quad.SetColour(cBGRA(0xffffffff));
-            cloud->m_quad.SetTexture(cTextureRect(j & 1 ? tex1e0 : tex1e4, cTextureUV(0.0f, 0.0f), cTextureUV(1.0f, 1.0f)));
+            int texture = j & 1 ? tex1e0 : tex1e4;
+            cloud->m_quad.SetTexture(cTextureRect(texture, cTextureUV(0.0f, 0.0f), cTextureUV(1.0f, 1.0f)));
         }
     }
 }
@@ -190,7 +194,9 @@ static inline float Height(const sInitClouds &init) { return init.m_maxHeight; }
 // cClouds::Render()  (OG 0x0046afd0, 0x2bd; PS2 0x002f5ae0) -- queue every cloud near enough to the camera. Clouds fade out
 // towards the edge of the area and just above the camera, and their corners bend down with the distance. PS2 adds the zero of
 // gap.y to the squared length (0x002f5ae0) and hands the colour on by value.
-// OPEN: retail keeps the right edge in a float local that is set after the first corner is stored (0x0046b1c5, 0x0046b1d7).
+// NEAR: retail has the camera vtable in the other of eax and edx in three of the six calls (0x0046b09e, 0x0046b0eb, 0x0046b206), and
+// its pointer over the corners stands on z where ours stands on y (0x0046b1c2). `left`, `right`, `back`, `front` and `corner` are
+// [inferred, known only from the bytes (owner OK 24.12.2026)]; the order of the corner statements is that of the PS2 twin.
 void cClouds::Render()
 {
     float radius = m_init.m_halfWidth - (Width(m_init) > Height(m_init) ? Width(m_init) : Height(m_init));
@@ -201,8 +207,9 @@ void cClouds::Render()
     Vector position(0.0f, 0.0f, 0.0f);
     gpRenderer->SetWorldMatrix(&rotation, &position);
 
-    cCloud *cloud = m_clouds;
-    for (int i = 0; i < m_numClouds; i++, cloud++) {
+    cCloud *cloud;
+    int i;
+    for (i = 0, cloud = m_clouds; i < m_numClouds; i++, cloud++) {
         Vector gap;
         gap.x = cloud->m_pos.x - gCurrentCamera->GetPosition()->x;
         gap.y = 0.0f;
@@ -225,14 +232,23 @@ void cClouds::Render()
                 cBGRA colour((((level << 8) | level) << 8) | level);
                 cPolygonVertex *vertex = cloud->m_quad.m_vertices;
                 cloud->m_quad.SetColour(colour);
-                vertex[2].m_position.x = vertex[0].m_position.x = cloud->m_pos.x - cloud->m_width;
-                vertex[3].m_position.x = vertex[1].m_position.x = cloud->m_pos.x + cloud->m_width;
-                vertex[1].m_position.z = vertex[0].m_position.z = cloud->m_pos.z - cloud->m_height;
-                vertex[3].m_position.z = vertex[2].m_position.z = cloud->m_pos.z + cloud->m_height;
+                float left = cloud->m_pos.x - cloud->m_width;
+                vertex[0].m_position.x = left;
+                float right = cloud->m_pos.x + cloud->m_width;
+                vertex[1].m_position.x = right;
+                vertex[2].m_position.x = left;
+                vertex[3].m_position.x = right;
+                float back = cloud->m_pos.z - cloud->m_height;
+                vertex[0].m_position.z = back;
+                vertex[1].m_position.z = back;
+                float front = cloud->m_pos.z + cloud->m_height;
+                vertex[2].m_position.z = front;
+                vertex[3].m_position.z = front;
                 for (int j = 0; j < 4; j++) {
-                    float x = vertex[j].m_position.x - gCurrentCamera->GetPosition()->x;
-                    float z = vertex[j].m_position.z - gCurrentCamera->GetPosition()->z;
-                    vertex[j].m_position.y = cloud->m_pos.y + x * x * curve + z * z * curve;
+                    Vector &corner = vertex[j].m_position;
+                    float x = corner.x - gCurrentCamera->GetPosition()->x;
+                    float z = corner.z - gCurrentCamera->GetPosition()->z;
+                    corner.y = cloud->m_pos.y + x * x * curve + z * z * curve;
                 }
                 int z = gpRenderer->GetZOrder(&cloud->m_pos);
                 gpRenderer->AddSorted(3, 0, &cloud->m_quad, z);

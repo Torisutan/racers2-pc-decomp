@@ -454,8 +454,8 @@ void cWorldRain::Initialise()
 // shelter, change the wind now and then, move the drops and keep them within 10 units of the origin, and run the drops on
 // the lens and the thunder.
 // The camera direction is read value by value, as in cWorldSnow::Update 0x0046dcd0 (byte-identical).
-// NEAR-OK: seven random draws read the generator through the other of two equal addresses, and the sum for drop->z
-// (0x0046c6aa) has its operands the other way round.
+// manager is a local as in SetupRainDrops below. occlusion and range: [inferred, known only from the bytes (owner OK 24.12.2026)].
+// NEAR-OK: the sum for drop->z (0x0046c6aa) has its operands the other way round.
 int cWorldRain::Update()
 {
     Vector move;
@@ -463,10 +463,13 @@ int cWorldRain::Update()
     Vector high = origin;
     Vector low = origin;
 
-    if (cOcclusionDeterminer::pOcclusionDeter != 0)
-        outside = cOcclusionDeterminer::pOcclusionDeter->m_underground != 1;
-    if (outside == 1)
-        outside = ((cReverbAreaManager *)gTheGameManager.m_reverbAreaMgr)->IsOutsideAllAreas(camera);
+    cOcclusionDeterminer *occlusion = cOcclusionDeterminer::pOcclusionDeter;
+    if (occlusion != 0)
+        outside = occlusion->m_underground != 1;
+    if (outside == 1) {
+        cReverbAreaManager *manager = gTheGameManager.m_reverbAreaMgr;
+        outside = manager->IsOutsideAllAreas(camera);
+    }
     if (outside == 1) {
         if (intensity < 1.0f)
             intensity += cAtomPhysics::Physics30FPSRatio * (1.0f / 120.0f);
@@ -479,12 +482,13 @@ int cWorldRain::Update()
             intensity = 0.0f;
     }
 
-    high.x += 10.0f;
-    high.y += 10.0f;
-    high.z += 10.0f;
-    low.x -= 10.0f;
-    low.y -= 10.0f;
-    low.z -= 10.0f;
+    float range = 10.0f;
+    high.x += range;
+    high.y += range;
+    high.z += range;
+    low.x -= range;
+    low.y -= range;
+    low.z -= range;
 
     if (windTimer == -300) {
         if (gRandom()->GetNonCriticalRandFloat() > 0.995f) {
@@ -527,12 +531,12 @@ int cWorldRain::Update()
         forward.y = rotation.Get(1, 2);
         forward.z = rotation.Get(2, 2);
         if (cameraSpeed > 0.005f) {
-            if (forward.Dot(move) > 0.0f) {
+            if (forward.DotProduct(move) > 0.0f) {
                 float chance = gRandom()->GetNonCriticalRandFloat();
                 if (chance > 1.0f - (cameraSpeed < 1.0f ? cameraSpeed : 1.0f) * 0.5f)
                     splash = 1;
             }
-        } else if (forward.Dot(wind) < 0.0f) {
+        } else if (forward.DotProduct(wind) < 0.0f) {
             if (gRandom()->GetNonCriticalRandFloat() > 0.95f)
                 splash = 1;
         }
@@ -541,7 +545,7 @@ int cWorldRain::Update()
     for (int j = 0; j < ScreenDropCount; j++) {
         if (drops[j].visible == 1) {
             if (drops[j].age++ >= 30) {
-                drops[j].targetSpeed = FloatToInt(gRandom()->GetNonCriticalRandFloat() * 8.0f) + 2;
+                drops[j].targetSpeed = FloatToInt(gRandom()->GetNonCriticalRandFloat(8.0f)) + 2;
                 drops[j].age = 0;
             }
             if (drops[j].speed < drops[j].targetSpeed)
@@ -574,12 +578,12 @@ int cWorldRain::Update()
 
     thunderTimer--;
     if (thunderTimer < -120 && outside == 1)
-        thunderTimer = FloatToInt(gRandom()->GetNonCriticalRandFloat() * cAtomPhysics::PhysicsFPS * 30.0f);
+        thunderTimer = FloatToInt(cAtomPhysics::PhysicsFPS * gRandom()->GetNonCriticalRandFloat(30.0f));
     if (thunderTimer == 0) {
         flashEnabled = FloatToInt(gRandom()->GetNonCriticalRandFloat());
         thunder[flashEnabled]->StartSound();
         if (flashEnabled == 1) {
-            if (gRandom()->GetNonCriticalRandFloat() * 4.0f <= 2.5f)
+            if (gRandom()->GetNonCriticalRandFloat(4.0f) <= 2.5f)
                 flashEnabled = 0;
         }
     }

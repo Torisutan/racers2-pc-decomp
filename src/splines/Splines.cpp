@@ -724,8 +724,9 @@ void cSpline::GetNormal(Vector &out, int section, float t) const
 }
 
 // The length of section `section` from `start` to `end` (0 to 1). (PC 0x004d1aa0, PAL 0x0021b1d0)
-// OPEN: frame and calls are those of retail; it keeps `section` in ebp and gives that register to `inside` for a moment after
-// GetPoint (0x004d1ce6), ours keeps `inside` in ebp and `section` in ebx.
+// The end point is copied before the test for a straight section, as in the PS2 twin. `from`, `to`, `count` and `following` are
+// [inferred, known only from the bytes (owner OK 24.12.2026)], as is setting the vectors in a statement of their own; other
+// combinations of such locals may give the same bytes.
 float cSpline::CalculateCurveLength(int section, float end, float start, int cacheLength)
 {
     if (end == 0.0f) {
@@ -737,21 +738,29 @@ float cSpline::CalculateCurveLength(int section, float end, float start, int cac
         m_cachedSteps = -1;
     m_cachedSection = section;
 
-    Vector origin = m_sections[section].a;
-    int next = section + 1;
-    if (next >= m_numSections) {
-        if (m_closed)
-            next = 0;
-        else
-            next = m_numSections - 1;
-    }
+    const cSplSection &from = m_sections[section];
+    Vector origin;
+    origin = from.a;
+    int count = m_numSections;
+    int following = section + 1;
+    int next;
+    if (following < count)
+        next = following;
+    else if (m_closed)
+        next = 0;
+    else
+        next = count - 1;
     if (next == section) {
         if (cacheLength)
             m_sections[section].m_length = 0.0f;
         return 0.0f;
     }
-    if (m_sections[section].m_straight) {
-        Vector line = m_sections[next].a;
+    const cSplSection &to = m_sections[next];
+    Vector target;
+    target = to.a;
+    if (from.m_straight) {
+        Vector line;
+        line = target;
         line -= origin;
         line *= end;
         float length = line.GetLength();
@@ -763,9 +772,10 @@ float cSpline::CalculateCurveLength(int section, float end, float start, int cac
     const float numSteps = 16.0f;
     static float Stepper = 1.0f / numSteps;
     float length = 0.0f;
-    Vector last = origin;
-    int inside = 1;
     float t = start;
+    Vector last;
+    last = origin;
+    int inside = 1;
     for (int i = 0; t < end; i++) {
         t += Stepper;
         if (t > end) {
@@ -778,7 +788,8 @@ float cSpline::CalculateCurveLength(int section, float end, float start, int cac
         } else {
             Vector point;
             GetPoint(point, section, t);
-            Vector step = point;
+            Vector step;
+            step = point;
             step -= last;
             float distance = step.GetLength();
             length += distance;

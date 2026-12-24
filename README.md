@@ -22,15 +22,15 @@ matcher compares against.
 
 *Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **91.7 %** of game code bytes `############################..`  
-Byte-identical: **98.5 %** of game functions `##############################`
+Byte-identical: **91.8 %** of game code bytes `############################..`  
+Byte-identical: **98.6 %** of game functions `##############################`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,368 (98.5 %) | 922,841 (91.7 %) |
-| Reimplemented, accepted near-match | 26 | 32,469 |
-| Written, not yet byte-identical | 24 | 40,870 |
-| Not yet written | 44 | 10,522 |
+| Byte-identical with the original | 6,370 (98.6 %) | 924,526 (91.8 %) |
+| Reimplemented, accepted near-match | 27 | 33,170 |
+| Written, not yet byte-identical | 23 | 39,932 |
+| Not yet written | 42 | 9,074 |
 | **Game code total** | **6,462** | **1,006,702** |
 
 Excluded from the totals: 107 blocks of statically linked library code (169,407 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -94,7 +94,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/cinematicgameinterface/CinematicGameInterfaceLR2.cpp` | 17/17 | 100.0 % |
 | `src/circularthing/CircularThing.cpp` | 32/32 | 100.0 % |
 | `src/classregister/ClassRegister.cpp` | 8/8 | 100.0 % |
-| `src/clouds/Clouds.cpp` | 11/12 | 44.9 % |
+| `src/clouds/Clouds.cpp` | 12/13 | 70.8 % |
 | `src/collision/BoundingBox.cpp` | 5/5 | 100.0 % |
 | `src/collision/CollisionPhysics.cpp` | 6/8 | 34.9 % |
 | `src/collision/CollisionSFXHolder.cpp` | 14/14 | 100.0 % |
@@ -293,7 +293,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/spinner/cSpinner.cpp` | 10/10 | 100.0 % |
 | `src/splinelinker/SplineLinker.cpp` | 13/13 | 100.0 % |
 | `src/splines/SplineDefaults.cpp` | 8/8 | 100.0 % |
-| `src/splines/Splines.cpp` | 30/30 | 100.0 % |
+| `src/splines/Splines.cpp` | 31/31 | 100.0 % |
 | `src/splineskeleton/SplineSkeleton.cpp` | 13/13 | 100.0 % |
 | `src/spotlightlinker/SpotLightLinker.cpp` | 9/9 | 100.0 % |
 | `src/story/StoryControl.cpp` | 68/68 | 100.0 % |
