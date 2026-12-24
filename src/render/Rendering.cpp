@@ -1262,36 +1262,35 @@ int cPS2Renderer::EraseBackSurface(unsigned int what)
 int cPS2Renderer::CreateNormalMap(const char *name, cTGABitmap &bitmap)
 {
     cTGABitmap normalMap;
-    if (bitmap.bitsPerPixel != 8 && bitmap.bitsPerPixel != 32)
+    if (bitmap.GetBitsPerPixel() != 8 && bitmap.GetBitsPerPixel() != 32)
         return 0;
     int width = bitmap.GetWidth();
     int height = bitmap.GetHeight();
     normalMap = bitmap;
     normalMap.SetNumColours(0);
-    normalMap.bitsPerPixel = 32;
-    normalMap.buf0 = 0;
-    normalMap.buf4 = cMemorySystem::GetMemorySys()->GetMemoryHigh(width * height * 4, "Temporary normal map");
-    cBGRA *palette = (cBGRA *)bitmap.buf0;
+    normalMap.SetBitsPerPixel(32);
+    normalMap.SetPalette(0);
+    normalMap.SetData(cMemorySystem::GetMemorySys()->GetMemoryHigh(width * height * 4, "Temporary normal map"));
+    cBGRA *palette = (cBGRA *)bitmap.GetPalette();
     cBGRA *out = (cBGRA *)normalMap.GetData();
     for (int y = 0; y < height; y++) {
         for (int x = 0; x < width; x++) {
             float here;
             float right;
             float below;
-            if (bitmap.bitsPerPixel == 8) {
-                unsigned char *pixel = (unsigned char *)bitmap.GetBuffer();
-                pixel += y * width + x;
-                int index = pixel[0];
-                here = (palette[index].r + palette[index].g + palette[index].b) / 765.0f;
-                index = pixel[1];
-                right = (palette[index].r + palette[index].g + palette[index].b) / 765.0f;
-                index = ((unsigned char *)bitmap.GetBuffer())[(y + 1) % height * width + x];
-                below = (palette[index].r + palette[index].g + palette[index].b) / 765.0f;
-            } else if (bitmap.bitsPerPixel == 32) {
-                cBGRA *pixels = (cBGRA *)bitmap.GetBuffer();
+            if (bitmap.GetBitsPerPixel() == 8) {
+                unsigned char *pixels = (unsigned char *)bitmap.GetMipMapData();
+                int index = pixels[y * width + x];
+                here = (palette[index].r + palette[index].g + palette[index].b) * (1.0f / 3.0f) * (1.0f / 255.0f);
+                index = pixels[y * width + x + 1];
+                right = (palette[index].r + palette[index].g + palette[index].b) * (1.0f / 3.0f) * (1.0f / 255.0f);
+                index = pixels[(y + 1) % height * width + x];
+                below = (palette[index].r + palette[index].g + palette[index].b) * (1.0f / 3.0f) * (1.0f / 255.0f);
+            } else if (bitmap.GetBitsPerPixel() == 32) {
+                cBGRA *pixels = (cBGRA *)bitmap.GetMipMapData();
                 here = pixels[y * width + x].a * (1.0f / 255.0f);
                 right = pixels[y * width + (x + 1) % width].a * (1.0f / 255.0f);
-                below = ((cBGRA *)bitmap.GetBuffer())[(y + 1) % height * width + x].a * (1.0f / 255.0f);
+                below = pixels[(y + 1) % height * width + x].a * (1.0f / 255.0f);
             }
             sPoint delta;
             delta.x = (here - right) * 10.0f;

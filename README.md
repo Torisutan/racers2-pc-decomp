@@ -22,13 +22,13 @@ matcher compares against.
 
 *Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **91.9 %** of game code bytes `############################..`  
+Byte-identical: **92.0 %** of game code bytes `############################..`  
 Byte-identical: **98.6 %** of game functions `##############################`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,371 (98.6 %) | 925,245 (91.9 %) |
-| Reimplemented, accepted near-match | 27 | 33,170 |
+| Byte-identical with the original | 6,372 (98.6 %) | 925,925 (92.0 %) |
+| Reimplemented, accepted near-match | 26 | 32,490 |
 | Written, not yet byte-identical | 22 | 39,213 |
 | Not yet written | 42 | 9,074 |
 | **Game code total** | **6,462** | **1,006,702** |
@@ -37,7 +37,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 
 - Last full byte-accuracy gate: PASS (2026-12-24)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,435 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -253,7 +253,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/render/PCRendererSetup.cpp` | 93/93 | 100.0 % |
 | `src/render/PCTextures.cpp` | 36/38 | 93.9 % |
 | `src/render/Renderer.cpp` | 27/28 | 78.3 % |
-| `src/render/Rendering.cpp` | 65/70 | 80.3 % |
+| `src/render/Rendering.cpp` | 66/70 | 83.6 % |
 | `src/render/TerrainRendering.cpp` | 5/6 | 32.0 % |
 | `src/render/VertexBuffers.cpp` | 34/34 | 100.0 % |
 | `src/renderobject/RenderObject.cpp` | 17/17 | 100.0 % |
