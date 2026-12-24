@@ -939,7 +939,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance
         // five frames that agree.
         Vector position = *m_mobile->GetPosition();
         cReverbAreaManager *areas = (cReverbAreaManager *)gTheGameManager.m_reverbAreaMgr;
-        int outside = areas->GetReverbArea(position) == 0 && (m_flags & 4) != 4;
+        int outside = areas->GetReverbArea(position) == 0 && false == (m_flags & 4);   // spelling known only from the bytes
         if (outside != m_cutCamState) {
             m_cutCamCounter++;
             if (m_cutCamCounter >= 5) {

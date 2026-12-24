@@ -1,8 +1,8 @@
 // MovieTextureRenderer.cpp -- the PC movie player: a DirectShow graph whose last filter draws into textures.
 // File name [inferred]. An .obj of its own directly in front of PlayMovie.cpp's (start-up code at 0x004994e0, the next
 // one's at 0x0049a370), followed by the thunks of its vtables (0x0049a300..0x0049a368). No PS2 counterpart.
-// The class CTextureRenderer seems to come from Microsoft's DirectShow sample of the same kind: its class id is the one of
-// the texture renderer among the DirectShow samples.
+// The class CTextureRenderer comes from the DirectX 8 SDK sample directshow/players/texture3d (dshowtextures.h/.cpp): same
+// class id, base class and methods, and the three size members of the sample stand first.
 #include "MovieTextureRenderer.h"
 #include "MathsConstants.h"
 #include "PS2Renderer.h"
@@ -11,8 +11,8 @@
 #include "CmdLine.h"
 #include <stdlib.h>
 
-// The filter that draws a movie into textures, a DirectShow video renderer. No PS2 counterpart; all names here are
-// [inferred] except those of the virtual functions, which are the base class's.
+// The filter that draws a movie into textures, a DirectShow video renderer. No PS2 counterpart. The names of the class, of
+// its overrides and of m_lVid* are the SDK sample's; all others here are [inferred].
 struct __declspec(uuid("71771540-2017-11cf-ae26-0020afd79767")) CLSID_TextureRenderer;   // 0x00549770
 
 class CTextureRenderer : public CBaseVideoRenderer {
@@ -27,9 +27,9 @@ public:
 
 private:
     enum { MAX_TEXTURES = 8 };
-    int                m_width;                          // +0x148
-    int                m_height;                         // +0x14c
-    int                m_pitch;                          // +0x150  bytes per line of a sample
+    LONG               m_lVidWidth;                      // +0x148
+    LONG               m_lVidHeight;                     // +0x14c
+    LONG               m_lVidPitch;                      // +0x150  bytes per line of a sample
     IDirect3DTexture8 *m_systemTextures[MAX_TEXTURES];   // +0x154
     IDirect3DTexture8 *m_videoTextures[MAX_TEXTURES];    // +0x174
     int                m_textureCount;                   // +0x194
@@ -216,20 +216,20 @@ HRESULT CTextureRenderer::SetMediaType(const CMediaType *type)
         return S_OK;
 
     m_pixelFormat.Initialise(m_format);
-    m_width = info->bmiHeader.biWidth;
-    m_height = abs(info->bmiHeader.biHeight);
-    m_pitch = (m_width * m_bytesPerPixel + 3) & ~3;
-    m_textureWidth = m_width;
-    m_textureHeight = m_height;
+    m_lVidWidth = info->bmiHeader.biWidth;
+    m_lVidHeight = abs(info->bmiHeader.biHeight);
+    m_lVidPitch = (m_lVidWidth * m_bytesPerPixel + 3) & ~3;
+    m_textureWidth = m_lVidWidth;
+    m_textureHeight = m_lVidHeight;
     gMDRenderer.ClampTextureSize(&m_textureWidth, &m_textureHeight, 0);
 
     m_rows = 0;
     m_columns = 0;
     int x;
     int y;
-    for (x = 0; x * m_textureWidth < m_width; x++)
+    for (x = 0; x * m_textureWidth < m_lVidWidth; x++)
         m_columns++;
-    for (y = 0; y * m_textureHeight < m_height; y++)
+    for (y = 0; y * m_textureHeight < m_lVidHeight; y++)
         m_rows++;
     m_textureCount = m_rows * m_columns;
 
