@@ -185,7 +185,9 @@ cRegisterClouds gRegisterClouds;     // 0x00571640
 static inline float Width(const sInitClouds &init) { return init.m_maxWidth; }
 static inline float Height(const sInitClouds &init) { return init.m_maxHeight; }
 // cClouds::Render()  (OG 0x0046afd0, 0x2bd; PS2 0x002f5ae0) -- queue every cloud near enough to the camera. Clouds fade out
-// towards the edge of the area and just above the camera, and their corners bend down with the distance.
+// towards the edge of the area and just above the camera, and their corners bend down with the distance. PS2 adds the zero of
+// gap.y to the squared length (0x002f5ae0) and hands the colour on by value.
+// OPEN: retail keeps the right edge in a float local that is set after the first corner is stored (0x0046b1c5, 0x0046b1d7).
 void cClouds::Render()
 {
     float radius = m_init.m_halfWidth - (Width(m_init) > Height(m_init) ? Width(m_init) : Height(m_init));
@@ -200,8 +202,9 @@ void cClouds::Render()
     for (int i = 0; i < m_numClouds; i++, cloud++) {
         Vector gap;
         gap.x = cloud->m_pos.x - gCurrentCamera->GetPosition()->x;
+        gap.y = 0.0f;
         gap.z = cloud->m_pos.z - gCurrentCamera->GetPosition()->z;
-        float distanceSquared = gap.x * gap.x + gap.z * gap.z;
+        float distanceSquared = gap.GetLengthSquared();
         if (distanceSquared < radiusSquared) {
             float opacity = (1.0f - distanceSquared * (1.0f / radiusSquared)) * 350.0f;
             float above = cloud->m_pos.y - gCurrentCamera->GetPosition()->y > 0.0f ? cloud->m_pos.y - gCurrentCamera->GetPosition()->y : 0.0f;
@@ -218,10 +221,7 @@ void cClouds::Render()
                 unsigned int level = FloatToInt(opacity);
                 cBGRA colour((((level << 8) | level) << 8) | level);
                 cPolygonVertex *vertex = cloud->m_quad.m_vertices;
-                vertex[0].m_colour = colour;
-                vertex[1].m_colour = colour;
-                vertex[2].m_colour = colour;
-                vertex[3].m_colour = colour;
+                cloud->m_quad.SetColour(colour);
                 vertex[2].m_position.x = vertex[0].m_position.x = cloud->m_pos.x - cloud->m_width;
                 vertex[3].m_position.x = vertex[1].m_position.x = cloud->m_pos.x + cloud->m_width;
                 vertex[1].m_position.z = vertex[0].m_position.z = cloud->m_pos.z - cloud->m_height;
