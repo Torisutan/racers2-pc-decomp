@@ -356,7 +356,8 @@ int TankTrackMaterialAnimator(cMaterial *material, int mode)
         sTankTrackLink *link = TankTrackLinks;
         for (int i = 0; i < NumTankTrackLinks; i++, link++) {
             if (link->obj == obj) {
-                sTextureBind *bind = gpRenderer->GetTextureBind(link->id, 1);
+                int id = link->id;   // [inferred, known only from the bytes (owner OK 24.12.2026)]
+                sTextureBind *bind = gpRenderer->GetTextureBind(id, 1);
                 if (bind)
                     bind->tex->SetAnimationFrame(link->f8);
                 return 1;
