@@ -37813,6 +37813,7 @@
 ["0x004f3930", "pc_size", "\"0x49\""]
 ["0x004f3930", "ps2_addr", "\"\""]
 ["0x004f3980", "evidence", "\"ledger cycle C 2026-10-17 (coordinator): size from ledgerfix-toppers3-offbyone-31rows, terminator-verified with tools/check_staged_sizes.py (36 checked PASS=36 FAIL=0); metadata from the census-region-pass-deserts packet table. region 0x004f3814..0x004f4190; 'Network packets' 0x0054b768 | OWNER BASIS: Network.cpp [bracket: cNetworkManager rows on both sides; 1 verified Network.cpp caller]\""]
+["0x004f3980", "match", "\"NEAR-OK policy 27.11.2026: skel 97.0 regnorm 77.6 cf 100.0 changed 3/67 comp {'REGISTER_ALLOC': 1, 'CONTROL_FLOW': 0, 'LOGIC': 0, 'INSERT(ours)': 1, 'DELETE(og)': 1}\""]
 ["0x004f3980", "pc_addr", "\"0x004f3980\""]
 ["0x004f3980", "pc_size", "\"0xa9\""]
 ["0x004f3980", "ps2_addr", "\"\""]
