@@ -35,9 +35,8 @@ extern void *operator new(unsigned int size);      // engine op-new wrapper (OG 
 // '~' wildcard). Placeholder-virtual view; semantics of slot 5 unconfirmed -> vq5 name.
 #include "Application.h"   // canonical cApplication view + GetApp() 0x0049a760; slot 5 = IsEditor (model-name mode query)
 
-extern "C" int _stricmp(const char *a, const char *b);
+#include <string.h>
 extern "C" int _strnicmp(const char *a, const char *b, unsigned int n);
-extern "C" unsigned int strlen(const char *s);
 #pragma intrinsic(strlen)
 
 #include "Models.h"   // cModel spine (this TU is its LR2.MAP home; def moved to the shared header 2026-07-20)
@@ -483,7 +482,7 @@ void cDetailLevel::Delete()
 // ============================================================================
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys/GetMemory/FreeMemory — the temp texture/vertex tables
 extern void *operator new[](unsigned int size);   // engine array op-new (aliases 0x004a4190)
-extern "C" double sqrt(double);                    // bbox circular-radius (x87 SQRT floor)
+#include <math.h>
 
 // The render/resource god-object viewed through ITS vtable (the same singleton @0x549dfc as gpRenderer /
 // gpRenderer / gpRenderer). ReadModel threads ~9 slots through it; only those carry real signatures

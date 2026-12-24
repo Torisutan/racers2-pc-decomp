@@ -26,7 +26,7 @@ String24 SandyStoryScriptNames[7] = {   // 0x0055e568
     String24("postmanchallenge"), String24("firemanchallenge"), String24("policemanchallenge")
 };
 
-extern "C" void *memset(void *, int, unsigned);
+#include <string.h>
 #pragma intrinsic(memset)
 
 // ===================== cGoldenBrickAwards =====================

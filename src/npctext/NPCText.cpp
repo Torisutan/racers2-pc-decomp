@@ -72,7 +72,7 @@ struct sColourPair {
 
 #include "OverlayTextures.h"   // g_overlayTexMgr @0x00554488
 
-extern "C" int sprintf(char *dst, const char *fmt, ...);   // 0x00519f9f (CRT)
+#include <stdio.h>
 
 // cNPCTextManager — cObject-derived NPC subtitle/jibber manager (sizeof == 0x70, per GetObjectSize).
 // Base cObject body occupies [0..0x57]; own fields follow.

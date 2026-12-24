@@ -162,7 +162,7 @@ void cTimerText::ConvertTimeToText(float time)
     m_text[7] = (char)(cs % 10) + '0';
 }
 
-extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
+#include <stdio.h>
 extern void *operator new(unsigned int size);                      // engine op-new wrapper (OG 0x004a4190)
 
 // The runtime-filled .data name buffer at 0x00553888 — NOT a string literal. Shared with

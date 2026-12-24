@@ -21,7 +21,7 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 void operator delete(void *p);
 
-extern "C" void *memset(void *, int, unsigned int);
+#include <string.h>
 #pragma intrinsic(memset)
 #include "Application.h"
 

@@ -12,8 +12,7 @@
 // image, "Out of memory mallocing:%d bytes" exactly once at 0x00549af8.
 
 // CRT free (OG FUN_0051aca8, __cdecl) — used when the engine heap is shut down.
-extern "C" void free(void *p);
-extern "C" void *malloc(unsigned size);                   // 0x0051ab6e (CRT)
+#include <stdlib.h>
 #include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
 #include "StringConstants.h"
 

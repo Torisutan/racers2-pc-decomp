@@ -203,7 +203,7 @@ void cSandyBonusGame::MakeThePassengerStandUpAgain()
 
 
 
-extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
+#include <stdio.h>
 #include "EventList.h"   // cEventList::GetEventList (0x0047f990) -- the CANONICAL spelling
 #include "Maths.h"       // Vector -- the marker position is COPIED as a struct, see the note
 #include "LegoRacer.h"   // cLegoRacer::SetIgnoreControllerInputs (0x0044a550)
@@ -709,7 +709,7 @@ void cSandyBonusGame::LoadPickups()
 #include "Overlay.h"        // cOverlay::SetPosition/SetVisibility/SetAngle + sPoint
 #include "PoolConstants.h"  // g_half52f408 (0x0052f408 = 0.5f), the SHARED pool object
 
-extern "C" double atan2(double y, double x);   // intrinsic under /O2 -- compiles to `fpatan`, no call
+#include <math.h>
 // CORRECTED 03.12.2026 by reloc_target_check: the OG is `fld [0x0053473c] (PI); fmul [0x0052f408] (0.5)`.
 // The old `3.141593f * g_half52f408` literal compiled to the SWAPPED pair (fld half; fmul PI) -- same bytes
 // under the masked relocs, wrong targets. VC6 emits `a * b` here as fld b; fmul a (measured: both orders checked), and a literal always goes second, so the PI the OG loads FIRST

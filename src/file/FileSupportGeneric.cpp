@@ -25,16 +25,13 @@
 
 // CRT string helpers, used as MSVC intrinsics so the compiler inlines them
 // (memset -> rep stosd, strcpy -> repne scasb + rep movs) exactly as the OG does.
-extern "C" void *memset(void *dst, int c, unsigned n);
-extern "C" char *strcpy(char *dst, const char *src);
+#include <string.h>
 #pragma intrinsic(memset, strcpy)
 
 // CRT helpers the OG calls out-of-line (NOT intrinsic): strrchr / strncpy.
 extern "C" char *strrchr(const char *s, int c);
-extern "C" char *strncpy(char *dst, const char *src, unsigned n);
 
 // strcat inlined as an intrinsic (strlen dst + strlen src + rep movs), as the OG does.
-extern "C" char *strcat(char *dst, const char *src);
 #pragma intrinsic(strcat)
 
 // Defined below; forward-declared for cFileCat::FileExists (OG FUN_004a2460).

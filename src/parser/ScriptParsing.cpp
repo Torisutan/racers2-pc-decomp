@@ -26,7 +26,7 @@ extern void *operator new(unsigned int size);
 #include "InitSoundEffect.h" // sInitSoundEffect (KeywordSetSound)
 #include "ScratchName.h"    // DAT_553888, the shared scratch name buffer (the init record's owner name)
 
-extern "C" int strcmp(const char *, const char *);
+#include <string.h>
 #pragma intrinsic(strcmp)
 
 // --- parser state: cEventList class statics (LR2.MAP m_pBuffer/m_pCurrent/m_pEnd/m_Keyword/m_TimeStamp;
@@ -504,8 +504,7 @@ int cEventList::GetValue(int category)
     return ValueForKey(category);
 }
 
-extern "C" int atoi(const char *s);      // FUN_0051a226
-extern "C" double atof(const char *s);   // FUN_0051a2c2
+#include <stdlib.h>
 
 // cEventList::GetInt()  (OG 0x0047cfd0, 0x28 bytes; LR2.MAP, unused: inlined on PS2)
 // Read the next token and parse it as an integer.

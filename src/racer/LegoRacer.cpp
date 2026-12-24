@@ -171,7 +171,7 @@ void cLegoRacer::ResetForcedTexture()
 void cLegoRacer::ResetForcedMaterial() { m_forcedMaterial = -1; }
 
 
-extern "C" void *memcpy(void *dst, const void *src, unsigned int n);   // ghost-buffer bulk copy (rep movs)
+#include <string.h>
 
 // Pack a direction vector (4 floats @src) into a 10:10:10:2 uint @dst -- the ghost record's normal slot.
 // FP helper (float*round+bit-pack), declared-only cross-call. OG 0x004a5380, __thiscall(uint* this, float*).
@@ -467,7 +467,7 @@ void cLegoRacer::PlaySound(eRacerSounds snd) const
 }
 
 // --- cLegoRacer::CreateARacer callees / tables (declared-only; every name from the PS2 twin) ---
-extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
+#include <stdio.h>
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 // 0x005544dc is the array include/CinematicGameInterface.h owns; this TU spelled it
 // `g_racerViewportCameras`, minting a second symbol (link-closure alias collapse, 2026-07-30). Same name
@@ -906,7 +906,7 @@ __inline float CamAbs(float v)
 }
 
 
-extern "C" double sqrt(double x);   // CRT; intrinsic under /O2 -- compiles to a bare FSQRT, no call
+#include <math.h>
 #pragma intrinsic(sqrt)
 
 // Pool constants this body needs that include/PoolConstants.h does not declare.

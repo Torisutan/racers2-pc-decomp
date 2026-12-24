@@ -9,7 +9,7 @@
 struct sInitFoyerManager;           // opaque init descriptor passed to the manager ctor
 #include "Maths.h"   // Vector - spine type (was a local POD copy; the OG Vector has ctors)
 
-extern "C" void *memset(void *dst, int c, unsigned int n);
+#include <string.h>
 
 #include "Object.h"                  // cObject spine base (0x58 bytes, polymorphic; ctor FUN_004a2e20)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)

@@ -584,7 +584,7 @@ void cLegoUniqueBlocks::CentreUniqueModel(sUniqueBlockData *data)
     data->rot[0].boundsMax = mx;
 }
 
-extern "C" double fabs(double);
+#include <math.h>
 #pragma intrinsic(fabs)
 
 // cLegoUniqueBlocks::GetPointOnGridFromRenderGroup(cRenderGroup*, Vector&)  (OG 0x00405ab0, 0x240; PS2

@@ -42,7 +42,7 @@
 #include "CollisionSystem.h" // scOBox (scSphere is forward-declared there, defined below)
 #include "MathsConstants.h"
 
-extern "C" double sqrt(double x);   // CRT; MSVC /O2 folds this to a bare FSQRT, as in cHUD::UpdateSpeedo
+#include <math.h>
 
 // scSphere -- the spine type (include/ScSphere.h, 0x14). GetBoundingSphere writes the 3-dword centre and
 // the fsqrt radius @+0x0c. (Was a TU-local 0x10 copy until 2026-12-05.)

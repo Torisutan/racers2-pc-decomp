@@ -17,8 +17,6 @@
 static const char MIPExtention[] = ".MIP";   // 0x005363c0
 
 // strcmp / strcpy inlined as MSVC intrinsics (unrolled compare / strlen + rep movs, as the OG does).
-extern "C" int strcmp(const char *a, const char *b);
-extern "C" char *strcpy(char *dst, const char *src);
 #pragma intrinsic(strcmp, strcpy)
 
 // cBaseTexture::ComputeHash(const char*)  (OG 0x004bffb0, 0x1f bytes)

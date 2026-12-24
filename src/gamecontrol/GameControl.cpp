@@ -73,12 +73,12 @@ sRaceData *gpRaceData = &gTheGameManager.m_raceData;                       // 0x
 
 // DestroyTrack helpers (declared-only; addresses masked): the CRT sprintf, the cRaceManager deferred-sound
 // unload (a no-`this` forward on PC), and the 4 track/battle/bonus/static layer-name strings.
-extern "C" int sprintf(char *buf, const char *fmt, ...);
+#include <stdio.h>
 
 // GetWorldName helpers (addresses masked as relocs). FUN_004b4a60 = "is a levelname override set?" (__cdecl,
 // returns int); FUN_004b4a80 = copy the override into a caller buffer (__cdecl). World-name string literals +
 // the "%s.wrl" save-path format live in the .rdata pool. A 128-byte sDirName path buffer holds the result.
-extern "C" char *strcpy(char *dst, const char *src);
+#include <string.h>
 #pragma intrinsic(strcpy)
 
 // cGameManager::GetWorldName(int)  (OG 0x00408910, 0xdf bytes; PS2 0x2b8880) -- build the save-file world path.
@@ -689,7 +689,6 @@ void cGameManager::ResetCameraViewports()
 #include "FileName.h"                 // sFileName -- PlayVideo takes one by CONST REFERENCE
 #include "GameLoopTimeController.h"   // the function-local static below
 
-extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
 
 // 0x00553888 -- a RUNTIME-FILLED .data name buffer, not an .rdata literal; src/brick/BrickBuilder.cpp
 // already names it. It is the path PREFIX the movie names are appended to.

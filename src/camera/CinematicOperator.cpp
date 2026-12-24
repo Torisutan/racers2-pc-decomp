@@ -248,7 +248,6 @@ float cCinematicOperator::DefaultZoom(float)
 }
 
 extern "C" double atan(double x);   // intrinsic under /O2 -- compiles to `fld1; fpatan`, no call
-extern "C" double sqrt(double x);   // intrinsic under /O2 -- compiles to a bare `fsqrt`, no call
 #pragma intrinsic(sqrt)
 
 // cCinematicOperator::FixedValueZoom(float)  (OG 0x0045cdb0, 6 bytes) -- `fld [ecx+0x28]; ret 4`.

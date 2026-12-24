@@ -92,7 +92,7 @@ static const float RunSpeedNormal = 1.25f;      // 0x00531b30
 static const float RunSpeedRage = 3.0f;         // 0x00531b34
 static const float RunSpeedFullRage = 4.0f;     // 0x00531b38
 static const float RunSpeedOffset = 1.75f;      // 0x00531b3c
-extern "C" double __cdecl sqrt(double);
+#include <math.h>
 #pragma intrinsic(sqrt)
 
 

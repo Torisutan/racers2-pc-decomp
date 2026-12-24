@@ -293,7 +293,7 @@ float cWeaponCorkScrew::GetTotalWeaponEffectTime()
 
 #include "Maths.h"   // Vector::operator*=(const Matrix&) 0x004a4e00, Matrix
 
-extern "C" int rand(void);   // CRT rand (PC 0x0052xxxx thunk)
+#include <stdlib.h>
 
 
 // cWeaponCorkScrew::UpdateEngineEffect()  (OG 0x004852e0, 0x236; PS2

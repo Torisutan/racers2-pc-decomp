@@ -131,7 +131,7 @@ cGuidItemList::cGuidItemList(const cGuidItemList &rhs)
     *this = rhs;
 }
 
-extern "C" void *memset(void *dst, int c, unsigned int n);
+#include <string.h>
 
 // FUN_004a1ee0 -- operator=: self-assign guard, then release-and-deep-copy from rhs. Returns *this.
 cGuidItemList &cGuidItemList::operator=(const cGuidItemList &rhs)

@@ -69,7 +69,7 @@ void cCinematicDirector::Delete()
     }
 }
 
-extern "C" void *memcpy(void *dst, const void *src, unsigned int n);
+#include <string.h>
 #pragma intrinsic(memcpy)
 // The 23-dword default-shot template at 0x0056fa28 is the SAME object ScriptedEvents.h types as
 // `cCinematicOperator::m_ClearShot` (attested) (0x17 == 23 == the "Blk23" in that name). This TU used to declare

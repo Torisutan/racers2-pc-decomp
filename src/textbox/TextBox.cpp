@@ -502,7 +502,7 @@ float cTextBox::SplitUpText(unsigned short *text, const sPoint &size)
     return (lines + 1) * lineHeight + TextBoxTextOffset.y;
 }
 
-extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
+#include <stdio.h>
 extern void *operator new(unsigned int size);                      // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; }     // placement new
 

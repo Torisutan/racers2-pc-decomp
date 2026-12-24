@@ -12,7 +12,7 @@
 // The scanned token is the class STATIC cEventList::m_Keyword (0x00572f28; PS2 0x004836c0) -- so ValueForKey
 // ignores `this`. Backend sp5.
 
-extern "C" int strcmp(const char *, const char *);
+#include <string.h>
 #pragma intrinsic(strcmp)
 
 // The current-token buffer is cEventList::m_Keyword (class static, EventList.h; PS2 ValueForKey strcmp(0x4836c0)).

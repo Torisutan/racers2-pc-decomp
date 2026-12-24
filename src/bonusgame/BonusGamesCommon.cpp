@@ -840,7 +840,7 @@ void cBonusGameManager::DropAllPickups()
 // PI is Maths.h's per-compiland constant (this file's copy is 0x00534540), so it stays a separate load and is not
 // folded with the 0.5.
 
-extern "C" double atan2(double y, double x);   // intrinsic under /O2 -- compiles to `fpatan`, no call
+#include <math.h>
 
 void cBonusGameManager::UpdateMapHUDItems()
 {

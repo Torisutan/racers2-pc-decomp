@@ -119,7 +119,7 @@ void cExplosionFireball::Render()
 }
 
 
-extern "C" double sqrt(double x);   // intrinsic under /O2 -- compiles to a bare `fsqrt`, no call
+#include <math.h>
 #pragma intrinsic(sqrt)
 #include "Camera.h"   // gCurrentCamera (0x00679ef0) + cCamera::m_affectsWorld (+0x1cc)
 // 0x0052f49c (= 0.25f, PoolConstants.h:56) is NOT declared as an extern here on purpose -- see the
@@ -286,8 +286,6 @@ void cExplosionSmokingDebris::Shutdown()
 //
 
 
-extern "C" double sin(double);
-extern "C" double cos(double);
 #pragma intrinsic(sin)   // /Oi: bare `fsin` / `fcos`, no CRT call -- the body has ZERO libc calls
 #pragma intrinsic(cos)
 

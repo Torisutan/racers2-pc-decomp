@@ -13,7 +13,7 @@
 #include "GameControl.h"          // gTheGameManager.m_networkControl (AddMyLine)
 #include "NetworkControl.h"
 
-extern "C" void *memset(void *dst, int c, unsigned int n);
+#include <string.h>
 
 // PS2 0x00305e00, empty: folded onto 0x00479030.
 cKeyboardBuffer::~cKeyboardBuffer()

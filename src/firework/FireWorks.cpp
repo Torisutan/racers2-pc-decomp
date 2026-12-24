@@ -826,7 +826,7 @@ void *cRegisterFireWork::MakeGameObj(int version, void *initData)
 
 #include "FileName.h"   // String24 (+0x00/+0x18/+0xb0 of the descriptor) and sFileName (+0x30)
 
-extern "C" void *memset(void *, int, unsigned int);
+#include <string.h>
 #pragma intrinsic(memset)
 
 #include "InitSoundEffect.h"   // sInitSoundEffect (LR2.MAP SfxAddSound(sInitSoundEffect*,void*,unsigned int);

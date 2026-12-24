@@ -21,7 +21,7 @@
 // MARK), which occurs 0 times in the whole image; the image holds "Bad Brick Index." (a FULL STOP)
 // exactly once, at 0x00542ad0.
 
-extern "C" int strcmp(const char *a, const char *b);   // CRT; /Oi inlines it, no call
+#include <string.h>
 #pragma intrinsic(strcmp)
 
 
@@ -87,7 +87,7 @@ cLegoCar::~cLegoCar()
 #include "ScratchName.h"
 #include "CarBuilderManager.h"
 
-extern "C" double sqrt(double x);
+#include <math.h>
 
 
 // cLegoCar::UpdateObject(float), PC 0x00442730, PAL 0x00284040.
@@ -1409,7 +1409,6 @@ int cLegoCar::PreparePhysics()
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 #include "StoryControl.h"   // sRaceData (RaceData()->m_gameMode)
 
-extern "C" double sqrt(double x);   // CRT; intrinsic under /O2 -- compiles to a bare FSQRT, no call
 #pragma intrinsic(sqrt)
 
 // cLegoCar::CollisionCallBack(cCollisionInfo*, cPhysicsCollInfo&)  (OG 0x00444a00, 0x32f;

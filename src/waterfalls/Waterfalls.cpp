@@ -792,7 +792,7 @@ static inline float WFAbs(float f)
     return *(float *)&bits;
 }
 
-extern "C" double sqrt(double x);   // CRT; intrinsic under /O2 -- a bare fsqrt, no call
+#include <math.h>
 #pragma intrinsic(sqrt)
 
 #define MIN(a, b)   (((a) < (b)) ? (a) : (b))   // [inferred], as in FlameTrail.cpp

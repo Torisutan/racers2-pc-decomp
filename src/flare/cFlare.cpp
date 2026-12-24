@@ -108,8 +108,7 @@ struct cFlareReleaser { void Release(void *flare); };   // 0x004bd590 (= cPartic
 
 #include "Renderer.h"   // gpRenderer @0x00549dfc -- its +0x4d0 is the detail/quality level
 
-extern "C" double cos(double);
-extern "C" double sin(double);
+#include <math.h>
 #pragma intrinsic(cos, sin)
 
                               // by the reciprocal -- the two builds fold this constant in opposite

@@ -287,7 +287,7 @@ void cBonusPickup::InitialiseObject()
 // [esi+0x18c]` is NOT reachable from any one-expression form. Splitting the constant-times-global pair
 // into its own local reproduces it exactly. Likewise `ang + ang`, not `* 2.0f`: VC6 reassociates the
 // flat product and folds PI * 2.0f into a single pooled constant, losing the OG's `fadd st0,st0`.
-extern "C" double sin(double);
+#include <math.h>
 #pragma intrinsic(sin)
 
 // 0x005781f0 = 1.0f / 0.75f, produced by the dynamic initializer at 0x00495ac0 (thunk 0x00495ab0) and

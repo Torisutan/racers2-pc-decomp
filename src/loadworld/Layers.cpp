@@ -32,7 +32,7 @@
 #include "Object.h"   // cObject spine + eObjType + sInitCObject (+ String24)
 #include "MathsConstants.h"
 
-extern "C" void *memset(void *, int, unsigned int);
+#include <string.h>
 #pragma intrinsic(memset)
 
 // One 0x20-byte block, wrapped so it is assignable as a unit (a raw char[0x20] member is not).

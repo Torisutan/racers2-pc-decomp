@@ -28,9 +28,8 @@ cInputManager  g_theInputManager;                     // 0x00653080
 cInputManager *g_inputManager = &g_theInputManager;   // 0x00549e80
 
 extern "C" HRESULT gInputLastHR;      // DAT_00653114 (last DirectInput HRESULT)
-extern "C" void *memset(void *dst, int val, unsigned len);
+#include <string.h>
 #pragma intrinsic(memset)
-extern "C" char *strcpy(char *dst, const char *src);
 #pragma intrinsic(strcpy)
 
 // Turns force feedback on or off on every device that has it. (OG 0x004af000)

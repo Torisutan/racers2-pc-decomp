@@ -441,7 +441,6 @@ void cWaterSheet::UpdateVertexBuffer()
 
 
 
-extern "C" double sqrt(double);
 #pragma intrinsic(sqrt)
 
 // cWaterSheet::Render()  (OG 0x004f8050, 0x157; PS2 0x2c9220; vtable slot 12) -- when the sheet's sphere is in view, pick the level of

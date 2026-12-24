@@ -4,9 +4,7 @@
 #include "Car.h"
 #include "MathsConstants.h"
 
-extern "C" double sin(double);
-extern "C" double cos(double);
-extern "C" double sqrt(double);
+#include <math.h>
 
 #include "Maths.h"   // Vector (the +0x240/+0x268 fields are Vector value-type assignments)
 #include "CollisionSystem.h"   // cCollisionInfo::flags (PreventCollisionImpulse) + the engine operator

@@ -71,7 +71,7 @@ void cNameEntry::GetMouseActiveChar(int &row, int &col, const cMouseControl *mou
     }
 }
 
-extern "C" void *memset(void *, int, unsigned);
+#include <string.h>
 #pragma intrinsic(memset)
 
 // cNameEntry::cNameEntry()  (OG 0x004243b0, 0x71 bytes; PS2 0x31f870) — construct the name-entry widget:

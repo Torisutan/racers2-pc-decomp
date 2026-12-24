@@ -5,9 +5,7 @@
 // Members are STATIC (PC codegen: RET 0, char at [ESP+4], no `this`). Byte-match target.
 
 // CRT string helpers, inlined by MSVC (repne scasb + rep movs) exactly as the OG does.
-extern "C" char *strcpy(char *dst, const char *src);
-extern "C" char *strcat(char *dst, const char *src);
-extern "C" unsigned int strlen(const char *s);
+#include <string.h>
 #pragma intrinsic(strcpy, strcat, strlen)
 
 #include "AsciiParser.h"   // cAsciiParser spine (this TU owns the static tokeniser helpers; bodies below)

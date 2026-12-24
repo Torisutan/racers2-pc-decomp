@@ -11,7 +11,7 @@
 #include "cSound.h"
 #include "MathsConstants.h"
 
-extern "C" unsigned int strlen(const char *);
+#include <string.h>
 #pragma intrinsic(strlen)
 
 // The level-file record of a "Sound" object: the cObject header, then the sound description the PS2 hands to

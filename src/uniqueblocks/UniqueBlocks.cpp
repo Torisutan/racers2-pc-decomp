@@ -122,7 +122,6 @@ void cLegoUniqueBlocks::ShutDownObject()
     cObject::ShutDownObject();                      // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
-extern "C" char *strupr(char *s);   // 0x0052ded6 (CRT)
 #pragma intrinsic(strcmp)
 
 // cLegoUniqueBlocks::ParseUniqueBricksLine(char *&, char *, sUniqueBlockDataFromUBFile *, int)

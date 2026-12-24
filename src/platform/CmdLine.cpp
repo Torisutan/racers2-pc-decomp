@@ -5,10 +5,8 @@
 // Specific.cpp" platform .obj; grouped by concern here). No PS2 oracle -> descriptive LOCAL names +
 // TODO owner. The process command line is cached at gWindowsInfo.commandLine. Backend base.
 
-extern "C" char        *strncpy(char *dst, const char *src, unsigned int n);
-extern "C" unsigned int  strlen(const char *s);
+#include <string.h>
 extern "C" char *strlwr(char *s);                     // 0x0052e00a (CRT)
-extern "C" char *strstr(const char *hay, const char *needle);   // 0x0051adc0 (CRT)
 
 
 // FUN_004b49e0 -- case-insensitive substring search: find `needle` in `haystack`, returning a pointer

@@ -17,7 +17,7 @@
 #include "PoolConstants.h"
 #include "Camera.h"       // gCurrentCamera @0x00679ef0 (RenderOverlay reads its camera type / m_affectsWorld)
 #include "TextureBlends.h"// cTextureBlends (RenderOverlay builds one on the stack)
-extern "C" double sin(double);
+#include <math.h>
 #pragma intrinsic(sin)   // /Oi: a bare `fsin` with no CRT call -- the OG body has zero libc calls
 
 // cOverlay — sibling sprite widget in Overlay.cpp. Fields: clip min @+0x14/+0x18, clip max @+0x1c/+0x20,
@@ -34,7 +34,6 @@ cOverlayManager gOverlayManager(&sInitCObject(11, String24("Global Overlay Manag
 
 
 
-extern "C" double fabs(double);
 #pragma intrinsic(fabs)
 
 // vtable-view for cTextString's slot-0 virtual, which recomputes the cached string width (@+0x250).

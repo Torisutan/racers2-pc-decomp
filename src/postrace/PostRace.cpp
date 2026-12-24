@@ -6,7 +6,7 @@
 #include "RaceData.h"   // gpRaceData
 #include "MathsConstants.h"
 
-extern "C" int sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
+#include <stdio.h>
 
 // Layout of the two player rows, measured from the panel's own position. Names [inferred].
 static const float RowHeight = 0.05f;          // 0x00530488

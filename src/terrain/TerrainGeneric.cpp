@@ -1094,7 +1094,7 @@ void cTerrain2::ShutDownObject()
     DeleteRenderObject();
 }
 
-extern "C" double sqrt(double);
+#include <math.h>
 #pragma intrinsic(sqrt)
 #include "PoolConstants.h"   // g_zero52f2f0, g_half52f408
 #include <stdlib.h>   // __max

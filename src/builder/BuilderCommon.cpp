@@ -799,8 +799,7 @@ void cScrollingMenu::EndBuild()
 // reloc operands are masked, so referencing either matches), 0x005326f4 = 1/360, 0x0052f408 = 0.5f.
 // PI is an EXTERN CONST, which is exactly why the OG computes 2*PI as a RUNTIME `PI + PI` instead of
 // folding it -- the same reason Maths.h records for scPartitioner.cpp's `gTwoPi = PI + PI`.
-extern "C" double sin(double);
-extern "C" double cos(double);
+#include <math.h>
 #pragma intrinsic(sin, cos)
 
 void cScrollingMenu::CalculateRotationQuat(Quaternion &out, int deg)

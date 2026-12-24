@@ -798,7 +798,6 @@ void cHUDManager::SetHUDArrowEnabled(cLegoRacer *racer, int enabled)
 #include "StoryControl.h"   // cGoldenBrickAwards (embedded in cStoryManager @+0x1df4) + g_storyMgr
 #include "String24.h"       // the 24-byte scratch buffer the counter is formatted into
 
-extern "C" int sprintf(char *buf, const char *fmt, ...);   // statically-linked CRT
 
 // cHUD::UpdateGoldenBrick()  (OG 0x004321f0, 0x6f bytes; PS2 UpdateGoldenBrick__4cHUDFv 0x33cd70)
 // -- refresh the golden-brick counter text as "collected/total". Does nothing outside a live session
@@ -1119,7 +1118,6 @@ void cHUD::UpdateRecordLapDisplay(float dt)
     }
 }
 
-extern "C" double sqrt(double x);   // CRT
 #include "MobilePhysics.h"   // cMobilePhysics::DeltaTime
 
 // The 0x14-byte texture block a speedo digit overlay carries at +0x30. It MUST be a single POD type: the
@@ -1173,7 +1171,6 @@ void cHUD::UpdateSpeedo()
                               //   one function in one TU is C2084. Same signature, same body -- no behavior
                               //   change for the InitialiseObject placement new that follows.
 
-extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
 extern void *operator new(unsigned int size);                      // engine op-new wrapper (OG 0x004a4190)
 #if !defined(LR2_COLLISIONSYSTEM_H)
 inline void *operator new(unsigned int, void *p) { return p; }     // placement new

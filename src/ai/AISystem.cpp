@@ -119,7 +119,6 @@ cAIQuad::~cAIQuad()
 {
 }
 
-extern "C" void *memset(void *, int, unsigned int);
 #pragma intrinsic(memset)
 
 // cKillSphereSupervisor::cKillSphereSupervisor(sInitCObject&)  (OG 0x004b5460, 0x27; PS2 0x002c2da0)

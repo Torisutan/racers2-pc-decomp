@@ -537,9 +537,9 @@ void cFoyerManager::DestroyJumpPointScripts(int world)
 // BRANCH-ARM ORDER IS FALL-THROUGH: the `jz`/`jnz` both jump to the "Jump Point" block, so the
 // FALL-THROUGH arm is the "Default Jump Point" one. Both arms carry their OWN sprintf, so the format
 // string is not hoisted into a variable.
-extern "C" int strcmp(const char *a, const char *b);
+#include <string.h>
 #pragma intrinsic(strcmp)
-extern "C" int sprintf(char *buf, const char *fmt, ...);
+#include <stdio.h>
 // **RETURNS int, NOT bool, AND THE CALLER IS THE PROOF**: the OG tests the result with `test eax,eax`.
 // A `bool` return would have produced `test al,al` -- measured, one instruction, 98.6% vs 100.0%.
 // src/platform/CmdLine.cpp declares it `bool`; that TU's own golden cannot tell the two apart (its

@@ -16,15 +16,13 @@
 
 // The CRT sprintf, declared-only (its call is a masked reloc) -- the src/gamecontrol/GameControl.cpp
 // precedent. OG 0x00519f9f.
-extern "C" int sprintf(char *buf, const char *fmt, ...);
+#include <stdio.h>
 
 // fabs as an INTRINSIC (the single x87 fabs opcode, not a CRT call) -- cSlider::FindNearestNotchValue
 // wants `d9 e1` inline on the value already in ST(0).
-extern "C" double fabs(double);
+#include <math.h>
 #pragma intrinsic(fabs)
 // sin/cos as intrinsics -- cDial::SetDotPosition wants the inline `fsin` / `fcos` opcodes.
-extern "C" double sin(double);
-extern "C" double cos(double);
 #pragma intrinsic(sin, cos)
 
 #include "SoundInterface.h"

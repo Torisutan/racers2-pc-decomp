@@ -10,10 +10,10 @@
 #include "MathsConstants.h"
 
 // strlen used as an MSVC intrinsic (inline repne scasb), as the OG emits it.
-extern "C" unsigned int strlen(const char *s);
+#include <string.h>
 #pragma intrinsic(strlen)
 
-extern "C" int vsprintf(char *buf, const char *fmt, va_list ap);   // FUN_0051a231 (__cdecl)
+#include <stdio.h>
 extern "C" void __break(void);                                     // FUN_004e7b80 (int 3 abort)
 
 // MessageBoxA via the import table (CALL dword ptr [__imp__MessageBoxA]).

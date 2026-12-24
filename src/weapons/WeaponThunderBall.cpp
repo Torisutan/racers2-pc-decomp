@@ -248,7 +248,6 @@ void cWeaponThunderBall::UseWeapon()
 
 #include "GameData.h"   // gpRaceData @0x0053e3c0 -- racer count at +0x18, racer array at +0x28
 
-extern "C" double sqrt(double);
 #pragma intrinsic(sqrt)
 
 // cWeaponThunderBall::GenerateVertices(float, int)  (OG 0x0048f850, 0x39d; PS2 GenerateVertices__18cWeaponThunderBallFfi

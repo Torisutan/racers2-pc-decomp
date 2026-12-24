@@ -767,7 +767,7 @@ int cCarBuilderManager::GetChooseBrickState()
     return result;
 }
 
-extern "C" int sprintf(char *dst, const char *fmt, ...);   // 0x00519f9f (CRT)
+#include <stdio.h>
 struct cBricksLeftText { void SetText(const char *s, int a, int b); };   // cTextString::SetText (@this+0x88)
 
 // cCarBuilderManager::SetBricksLeftText()  (OG 0x00469fc0, 0x3f bytes) — format the remaining brick count
