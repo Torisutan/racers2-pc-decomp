@@ -1,3 +1,6 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["0x4a2550", "port1", null, "2026-12-24T10:11:25", "2026-12-24T05:41:25"]
-["src/file/FileSupportGeneric.cpp", "port1", null, "2026-12-24T10:06:33", "2026-12-24T05:36:33"]
+["hdr:DemoMode.h", "lead", null, "2026-12-24T10:17:19", "2026-12-24T12:47:19"]
+["src/demo/DemoMode.cpp", "lead", null, "2026-12-24T10:17:15", "2026-12-24T12:47:15"]
+["src/npctext/NPCText.cpp", "lead", null, "2026-12-24T10:16:56", "2026-12-24T12:46:56"]
+["src/secondaries/Secondaries.cpp", "lead", null, "2026-12-24T10:17:24", "2026-12-24T12:47:24"]
+["src/trigger/ScriptTrigger.cpp", "lead", null, "2026-12-24T10:17:09", "2026-12-24T12:47:09"]
