@@ -1328,7 +1328,7 @@ inline int cCredits::IsLineVisible(cTextString *line)
     if (line == 0)
         return 0;
     float top = line->props.position.y;
-    if (line->GetStringHeight() + line->props.position.y > field2dc && top < field2e4)
+    if (line->GetStringHeight() + line->props.position.y > windowTop.y && top < windowBottom.y)
         return 1;
     return 0;
 }
@@ -1336,14 +1336,14 @@ inline int cCredits::IsLineVisible(cTextString *line)
 // One frame of the credits: move every line, show the ones inside the window, stop when the last one has left it.
 inline void cCredits::Update()
 {
-    cTextString **p = lines;
+    sCreditsString *p = lines;
     for (int i = 0; i < count; i++) {
-        (*p)->MovePosition(sPoint(0.0f, scrollSpeed));
-        cTextString *line = *p;
+        p->m_text->MovePosition(sPoint(0.0f, scrollSpeed));
+        cTextString *line = p->m_text;
         line->SetVisibility(IsLineVisible(line));
         p++;
     }
-    if (GetLineBottom(lines[count - 1]) < field2dc)
+    if (GetLineBottom(lines[count - 1].m_text) < windowTop.y)
         Stop();
 }
 

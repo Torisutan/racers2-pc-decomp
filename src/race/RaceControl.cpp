@@ -34,9 +34,9 @@ void operator delete(void* p);                  // 0x004a41b0
 void cCredits::Stop()
 {
     if (activeFlag != 0) {
-        cTextString **p = lines;
+        sCreditsString *p = lines;
         for (int i = 0; i < count; i++) {
-            (*p)->Free();
+            p->m_text->Free();
             p++;
         }
         activeFlag = 0;
@@ -220,14 +220,14 @@ int cRaceManager::UpdateObject(float dt)
         if (credits != 0 && credits->activeFlag == 0) {
             credits->InitText();
             credits->activeFlag = 1;
-            float dy = credits->firstLineY + 1.0f - credits->lines[0]->props.position.y;
-            cTextString **line = credits->lines;
+            float dy = credits->firstLineY + 1.0f - credits->lines[0].m_text->props.position.y;
+            sCreditsString *line = credits->lines;
             for (int i = 0; i < credits->count; i++) {
                 sPoint movement;
                 movement.x = 0.0f;
                 movement.y = dy;
-                (*line)->MovePosition(movement);
-                (*line)->SetVisibility(0);
+                line->m_text->MovePosition(movement);
+                line->m_text->SetVisibility(0);
                 ++line;
             }
         }
@@ -501,6 +501,7 @@ void cRaceManager::StopRacersAndWeapons()
 }
 
 #include "StoryControl.h"   // g_storyMgr @0x00554484 -- the dynamic-difficulty scalar lives at +0x1e28
+#include "DebugHandling.h"  // Fatal
 
 
 // cRaceManager::AdjustDynamicDifficulty()  (OG 0x0040e490, 0x1ac; PS2 0x2b2760) -- body-confirmed.
@@ -604,109 +605,6 @@ void cRaceManager::InitialiseObject()
 }
 
 // ---------------------------------------------------------------------------------------------------
-// sCreditsString::FitToScreenWidth()  (OG 0x0040e450, 0x3e bytes) -- shrink an over-wide credits line
-// so it fits. The string width lives at cTextString+0x250 (BuilderCommon.h records the same offset as
-// m_stringWidth, read by raw offset there too), and 0x0052f3f4 is a pooled 0.9f -- a THIRD one, distinct
-// from PoolConstants.h's g_pt9_532068 and g_pt9_532730.
-//
-// Both call displacements resolved by hand: `e8 2a5a0a00` -> 0x004b3ea0 cTextString::GetScale (DONE),
-// `e8 c5590a00` -> 0x004b3e50 cTextString::SetScale (REIMPLEMENTED). The first needs no ecx setup
-// because ecx still holds m_text from the null test; the second RE-READS m_text because the call
-// clobbered ecx -- so the member is written out at each use rather than cached in a local.
-
-struct sTextStringProps;
-
-struct sCreditsString {
-    cTextString *m_text;     // +0x00
-    void  FitToScreenWidth();
-    float Helper40e430();    // 0x0040e430 -- role clear, name not attested; see the definition
-    // 0x0040e360 -- place one credits line. `this[-1]` is used, so sCreditsString is an ARRAY element.
-    void  Helper40e360(int slot, const sTextStringProps &props, float yGap, int useGivenY);
-};
-
-// sCreditsString::<unnamed> (OG 0x0040e430, 0x20 bytes) -- the line's bottom edge: its baseline Y at
-// cTextString+0x214 (BuilderCommon.h records +0x210/+0x214 as the position pair) plus its rendered
-// height. Returns the POOLED 0.0f when there is no string. 21x rowed this deliberately UNNAMED, so it
-// keeps a positional name; the class is the same one-member sCreditsString the 29s match established.
-// Call displacement `e8 7a5a0a00` from +0x16 resolves to 0x004b3ec0 cTextString::GetStringHeight.
-float sCreditsString::Helper40e430()
-{
-    if (m_text == 0)
-        return g_zero52f2f0;                                   // `fld [0x0052f2f0]`, not `fldz`
-    return m_text->GetStringHeight() + m_text->props.position.y;
-}
-
-void sCreditsString::FitToScreenWidth()
-{
-    if (m_text != 0) {
-        float w = m_text->cachedWidth;
-        if (w > g_pt89999998_52f3f4)
-            m_text->SetScale(m_text->GetScale() / w * g_pt89999998_52f3f4);
-    }
-}
-
-// ---------------------------------------------------------------------------------------------------
-// sCreditsString::Helper40e360()  (OG 0x0040e360, 0xc6 bytes) -- place one credits line: stack it under
-// the previous line's bottom edge, create its cTextString through gOverlayManager, clamp the scale, then
-// SetText / SetVisibility / SetPosition. Body 0x0040e360..0x0040e425; padding from 0x0040e426.
-//
-// FOUR STACK ARGUMENTS (`ret 0x10`). The order is fixed by the push order at the GetTextString call:
-// `push ebx` then `push edi` puts EDI first, and Overlay.h:131 declares
-// `GetTextString(const sTextStringProps &props, int slot)` -- so EDI is the PROPS (arg2) and EBX is the
-// SLOT (arg1). EDI is read as [esp+0x18] at frame depth 16 (entry+8 = arg2); EBX is read as [esp+0x18]
-// again LATER, after `push ebx` deepens the frame to 20 (entry+4 = arg1).
-//
-// THIS FUNCTION INLINES BOTH ALREADY-BANKED SIBLINGS IN THIS FILE, and they are written here as the same
-// expressions rather than re-derived:
-//   * the `prev ? prev->GetStringHeight() + prev->[+0x214] : g_zero52f2f0` computation IS 29t's
-//     Helper40e430 -- but applied to `this[-1]`, the PREVIOUS array element;
-//   * the `if (w > 0.9f) SetScale(GetScale() / w * 0.9f)` clamp IS 29s's FitToScreenWidth, on the same
-//     third-pooled 0.9f (g_pt89999998_52f3f4).
-// `fst` (not `fstp`) at 0x0040e3cb spills the width AND keeps it for the compare, which is 29s's tell
-// that `w` is a named local reused -- so it is one here too.
-//
-// `[esi-4]` PROVES sCreditsString IS AN ARRAY ELEMENT: the previous line is `this[-1]`, not a member.
-//
-// THE OG CALLS SetText UNCONDITIONALLY ON A POSSIBLY-NULL m_text. The `jz` at 0x0040e3c3 skips only the
-// scale clamp and lands on 0x0040e3f6, which re-reads m_text and calls SetText regardless; only the
-// SetVisibility/SetPosition pair below is guarded by a second null test. That is a latent null-deref in
-// the original and it is REPRODUCED, not fixed (28y).
-//
-// The two dwords from `sub esp,8` are an sPoint seeded from props+0x8/+0xc; the computed Y is written
-// back into it before `lea eax,[esp+8]` hands its address to SetPosition.
-
-void sCreditsString::Helper40e360(int slot, const sTextStringProps &props, float yGap, int useGivenY)
-{
-    sPoint pt = props.position;
-    float y;
-    if (useGivenY == 0) {
-        // written out at each use, NOT cached: the OG consumes [esi-4] as the call receiver and then
-        // RE-READS it for the +0x214 add, which is what keeps it out of a callee-saved register.
-        if (this[-1].m_text == 0)
-            y = g_zero52f2f0;
-        else
-            y = this[-1].m_text->GetStringHeight()
-              + this[-1].m_text->props.position.y;
-    } else {
-        y = pt.y;
-    }
-    pt.y = y + yGap;
-    m_text = gOverlayManager.GetTextString(props, slot);
-    if (m_text != 0) {
-        // yGap is dead once pt.y consumed it, and the OG reuses ITS home slot for the width -- the
-        // 30d-narrowed spill lever, which applies here because both are floats.
-        yGap = m_text->cachedWidth;
-        if (yGap > g_pt89999998_52f3f4)
-            m_text->SetScale(m_text->GetScale() / yGap * g_pt89999998_52f3f4);
-    }
-    m_text->SetText(slot, 9, 0.0f);
-    if (m_text != 0) {
-        m_text->SetVisibility(0);
-        m_text->SetPosition(pt, -1);
-    }
-}
-
-// ---------------------------------------------------------------------------------------------------
 // cRaceManager::AdjustDynamicCatchup()  (OG 0x0040e640, 0xe5 bytes) -- rubber-banding. Find the min and
 // max race progress across the field, take the midpoint, and give every racer a speed multiplier at
 // +0x128 of `clamp(mid - progress, -0.25, +0.25) * 0.8 + 1.1`, i.e. 0.9 when furthest ahead and 1.3 when
@@ -797,9 +695,9 @@ void cRaceManager::EndRace(int destroyTrack)
     cCredits *pool = gTheGameManager.m_credits;
     if (pool != 0 && pool->activeFlag != 0) {
         int i = 0;
-        cTextString **p = pool->lines;
+        sCreditsString *p = pool->lines;
         while (i < pool->count) {
-            (*p)->Free();
+            p->m_text->Free();
             p++;
             i++;
         }
@@ -827,9 +725,401 @@ void cRaceManager::EndRace(int destroyTrack)
 }
 
 
-// ---------------------------------------------------------------------------------------------------
-// cCredits::InitText()  --  OG 0x0040c460 .. 0x0040e35d (0x1efe = 7934 bytes, 2437 instructions).
-// ORACLE LR2.MAP:16752 `002AC060 00006600 .text cCredits::InitText() (Race Control.cpp)` -- NAME and
-// compiland ATTESTED (its neighbours UpdateObject 0x0040ab60 and FitToScreenWidth 0x0040e450 both
-// reproduce in PC link order, so the body belongs in THIS file).  NOT IMPLEMENTED: see queue item
-// impl-0040c460-inittext and docs/evidence/credits/ for the measured frame/unit/constant tables.
+// sCreditsString::GetBottom()  (OG 0x0040e430, 0x20 bytes) -- the bottom edge of a line, 0 without a text.
+inline float sCreditsString::GetBottom()
+{
+    if (m_text == 0)
+        return 0.0f;
+    return m_text->GetStringHeight() + m_text->props.position.y;
+}
+
+// sCreditsString::FitToScreenWidth()  (OG 0x0040e450, 0x3e bytes; PS2 0x002b2660) -- shrink a line that is too wide.
+inline void sCreditsString::FitToScreenWidth()
+{
+    if (m_text != 0) {
+        float width = m_text->GetStringWidth();
+        if (width > 0.9f)
+            m_text->SetScale(m_text->GetScale() / width * 0.9f);
+    }
+}
+
+// sCreditsString::Init(int, const sTextStringProps &, float, int)  (OG 0x0040e360, 0xc6 bytes) -- make one line of the
+// credits, hidden for now, below the line before it.
+inline void sCreditsString::Init(int slot, const sTextStringProps &props, float yGap, int useGivenY)
+{
+    sPoint position = props.position;
+    position.y = useGivenY == 0 ? this[-1].GetBottom() + yGap : position.y + yGap;
+    m_text = gOverlayManager.GetTextString(props, slot);
+    FitToScreenWidth();
+    m_text->SetText(slot, 9, 0.0f);
+    if (m_text != 0) {
+        m_text->SetVisibility(0);
+        m_text->SetPosition(position, -1);
+    }
+}
+
+// cCredits::InitText()  (OG 0x0040c460, 0x1efe bytes; PS2 0x002ac060) -- make all lines of the credits, one below the
+// other, and choose the speed that rolls them past.
+void cCredits::InitText()
+{
+    cFont *font = gTheGameManager.m_fontMgr->m_fonts[3];
+    windowTop = sPoint(0.0f, 0.0f);
+    windowBottom = sPoint(1.0f, 1.0f);
+    firstLineY = 0.55f;
+
+    sTextStringProps title;
+    title.font = font;
+    title.position = sPoint(0.5f, 0.0f);
+    title.colour = cBGRA(90, 90, 255, 255);
+    title.styleFlags = 9;
+    title.scale = 1.3f;
+    title.charPeriod = 1.0f;
+    title.layer = 0;
+    title.scalingEnabled = 0;
+
+    sTextStringProps text;
+    text.font = font;
+    text.position = sPoint(0.5f, 0.0f);
+    text.colour = cBGRA(255, 195, 195, 255);
+    text.styleFlags = 9;
+    text.scale = 1.0f;
+    text.charPeriod = 1.0f;
+    text.layer = 0;
+    text.scalingEnabled = 0;
+
+    sTextStringProps heading;
+    heading.font = font;
+    heading.position = sPoint(0.5f, 0.0f);
+    heading.colour = cBGRA(0, 160, 255, 255);
+    heading.styleFlags = 9;
+    heading.scale = 1.2f;
+    heading.layer = 0;
+    heading.scalingEnabled = 0;
+
+    sCreditsString *line = lines;
+    line->Init(0x248, title, firstLineY, 1);
+    line++;
+    line->Init(0x249, heading, 0.1f, 0);
+    line++;
+    line->Init(0x21d, text, 0.0f, 0);
+    line++;
+    line->Init(0x24a, heading, 0.1f, 0);
+    line++;
+    line->Init(0x21c, text, 0.0f, 0);
+    line++;
+    line->Init(0x295, heading, 0.1f, 0);
+    line++;
+    line->Init(0x224, text, 0.0f, 0);
+    line++;
+    line->Init(0x24b, heading, 0.1f, 0);
+    line++;
+    line->Init(0x220, text, 0.0f, 0);
+    line++;
+    line->Init(0x22c, text, 0.0f, 0);
+    line++;
+    line->Init(0x223, text, 0.0f, 0);
+    line++;
+    line->Init(0x21e, text, 0.0f, 0);
+    line++;
+    line->Init(0x21f, text, 0.0f, 0);
+    line++;
+    line->Init(0x225, text, 0.0f, 0);
+    line++;
+    line->Init(0x24e, heading, 0.1f, 0);
+    line++;
+    line->Init(0x22d, text, 0.0f, 0);
+    line++;
+    line->Init(0x24f, heading, 0.1f, 0);
+    line++;
+    line->Init(0x221, text, 0.0f, 0);
+    line++;
+    line->Init(0x222, text, 0.0f, 0);
+    line++;
+    line->Init(0x250, heading, 0.1f, 0);
+    line++;
+    line->Init(0x22a, text, 0.0f, 0);
+    line++;
+    line->Init(0x251, heading, 0.1f, 0);
+    line++;
+    line->Init(0x229, text, 0.0f, 0);
+    line++;
+    line->Init(0x22b, text, 0.0f, 0);
+    line++;
+    line->Init(0x228, text, 0.0f, 0);
+    line++;
+    line->Init(0x226, text, 0.0f, 0);
+    line++;
+    line->Init(0x330, text, 0.0f, 0);
+    line++;
+    line->Init(0x3a9, text, 0.0f, 0);
+    line++;
+    line->Init(0x252, heading, 0.1f, 0);
+    line++;
+    line->Init(0x227, text, 0.0f, 0);
+    line++;
+    line->Init(0x253, heading, 0.1f, 0);
+    line++;
+    line->Init(0x26e, text, 0.0f, 0);
+    line++;
+    line->Init(0x293, text, 0.0f, 0);
+    line++;
+    line->Init(0x254, heading, 0.1f, 0);
+    line++;
+    line->Init(0x331, text, 0.0f, 0);
+    line++;
+    line->Init(0x255, heading, 0.1f, 0);
+    line++;
+    line->Init(0x26f, text, 0.0f, 0);
+    line++;
+    line->Init(0x256, heading, 0.1f, 0);
+    line++;
+    line->Init(0x332, text, 0.0f, 0);
+    line++;
+    line->Init(0x25a, heading, 0.1f, 0);
+    line++;
+    line->Init(0x22e, text, 0.0f, 0);
+    line++;
+    line->Init(0x25b, heading, 0.1f, 0);
+    line++;
+    line->Init(0x22f, text, 0.0f, 0);
+    line++;
+    line->Init(0x25c, heading, 0.1f, 0);
+    line++;
+    line->Init(0x274, text, 0.0f, 0);
+    line++;
+    line->Init(0x374, title, 0.1f, 0);
+    line++;
+    line->Init(0x25d, heading, 0.1f, 0);
+    line++;
+    line->Init(0x275, text, 0.0f, 0);
+    line++;
+    line->Init(0x25e, heading, 0.1f, 0);
+    line++;
+    line->Init(0x276, text, 0.0f, 0);
+    line++;
+    line->Init(0x373, title, 0.1f, 0);
+    line++;
+    line->Init(0x257, heading, 0.1f, 0);
+    line++;
+    line->Init(0x271, text, 0.0f, 0);
+    line++;
+    line->Init(0x258, heading, 0.1f, 0);
+    line++;
+    line->Init(0x272, text, 0.0f, 0);
+    line++;
+    line->Init(0x259, heading, 0.1f, 0);
+    line++;
+    line->Init(0x273, text, 0.0f, 0);
+    line++;
+    line->Init(0x25f, title, 0.1f, 0);
+    line++;
+    line->Init(0x267, heading, 0.1f, 0);
+    line++;
+    line->Init(0x27f, text, 0.0f, 0);
+    line++;
+    line->Init(0x3b7, heading, 0.1f, 0);
+    line++;
+    line->Init(0x3b8, text, 0.0f, 0);
+    line++;
+    line->Init(0x32e, heading, 0.1f, 0);
+    line++;
+    line->Init(0x277, text, 0.0f, 0);
+    line++;
+    line->Init(0x32f, heading, 0.1f, 0);
+    line++;
+    line->Init(0x27b, text, 0.0f, 0);
+    line++;
+    line->Init(0x278, text, 0.0f, 0);
+    line++;
+    line->Init(0x262, title, 0.1f, 0);
+    line++;
+    line->Init(0x263, heading, 0.1f, 0);
+    line++;
+    line->Init(0x279, text, 0.0f, 0);
+    line++;
+    line->Init(0x264, heading, 0.1f, 0);
+    line++;
+    line->Init(0x27a, text, 0.0f, 0);
+    line++;
+    line->Init(0x3ad, text, 0.0f, 0);
+    line++;
+    line->Init(0x3ba, heading, 0.1f, 0);
+    line++;
+    line->Init(0x380, text, 0.0f, 0);
+    line++;
+    line->Init(0x265, heading, 0.1f, 0);
+    line++;
+    line->Init(0x27d, text, 0.0f, 0);
+    line++;
+    line->Init(0x381, text, 0.0f, 0);
+    line++;
+    line->Init(0x382, text, 0.0f, 0);
+    line++;
+    line->Init(0x3ae, text, 0.0f, 0);
+    line++;
+    line->Init(0x3af, text, 0.0f, 0);
+    line++;
+    line->Init(0x266, heading, 0.1f, 0);
+    line++;
+    line->Init(0x3b9, text, 0.0f, 0);
+    line++;
+    line->Init(0x27c, text, 0.0f, 0);
+    line++;
+    line->Init(0x27e, text, 0.0f, 0);
+    line++;
+    line->Init(0x383, text, 0.0f, 0);
+    line++;
+    line->Init(0x384, text, 0.0f, 0);
+    line++;
+    line->Init(0x385, text, 0.0f, 0);
+    line++;
+    line->Init(0x386, text, 0.0f, 0);
+    line++;
+    line->Init(0x387, text, 0.0f, 0);
+    line++;
+    line->Init(0x3b0, text, 0.0f, 0);
+    line++;
+    line->Init(0x3b1, text, 0.0f, 0);
+    line++;
+    line->Init(0x3b2, text, 0.0f, 0);
+    line++;
+    line->Init(0x3b3, text, 0.0f, 0);
+    line++;
+    line->Init(0x3b4, text, 0.0f, 0);
+    line++;
+    line->Init(0x388, heading, 0.1f, 0);
+    line++;
+    line->Init(0x389, text, 0.0f, 0);
+    line++;
+    line->Init(0x3ab, text, 0.0f, 0);
+    line++;
+    line->Init(0x3ac, text, 0.0f, 0);
+    line++;
+    line->Init(0x38a, heading, 0.1f, 0);
+    line++;
+    line->Init(0x38b, text, 0.0f, 0);
+    line++;
+    line->Init(0x38c, text, 0.0f, 0);
+    line++;
+    line->Init(0x38d, text, 0.0f, 0);
+    line++;
+    line->Init(0x38e, text, 0.0f, 0);
+    line++;
+    line->Init(0x268, title, 0.1f, 0);
+    line++;
+    line->Init(0x37e, heading, 0.1f, 0);
+    line++;
+    line->Init(0x280, text, 0.0f, 0);
+    line++;
+    line->Init(0x37f, heading, 0.1f, 0);
+    line++;
+    line->Init(0x341, text, 0.0f, 0);
+    line++;
+    line->Init(0x376, heading, 0.1f, 0);
+    line++;
+    line->Init(0x281, text, 0.0f, 0);
+    line++;
+    line->Init(0x3b5, text, 0.0f, 0);
+    line++;
+    line->Init(0x342, heading, 0.1f, 0);
+    line++;
+    line->Init(0x343, text, 0.0f, 0);
+    line++;
+    line->Init(0x344, text, 0.0f, 0);
+    line++;
+    line->Init(0x345, text, 0.0f, 0);
+    line++;
+    line->Init(0x346, text, 0.0f, 0);
+    line++;
+    line->Init(0x3a6, text, 0.0f, 0);
+    line++;
+    line->Init(0x269, title, 0.1f, 0);
+    line++;
+    line->Init(0x377, heading, 0.1f, 0);
+    line++;
+    line->Init(0x282, text, 0.0f, 0);
+    line++;
+    line->Init(0x378, heading, 0.1f, 0);
+    line++;
+    line->Init(0x283, text, 0.0f, 0);
+    line++;
+    line->Init(0x26a, title, 0.1f, 0);
+    line++;
+    line->Init(0x379, heading, 0.1f, 0);
+    line++;
+    line->Init(0x284, text, 0.0f, 0);
+    line++;
+    line->Init(0x37a, heading, 0.1f, 0);
+    line++;
+    line->Init(0x285, text, 0.0f, 0);
+    line++;
+    line->Init(0x37b, heading, 0.1f, 0);
+    line++;
+    line->Init(0x286, text, 0.0f, 0);
+    line++;
+    line->Init(0x37c, heading, 0.1f, 0);
+    line++;
+    line->Init(0x287, text, 0.0f, 0);
+    line++;
+    line->Init(0x3a0, heading, 0.1f, 0);
+    line++;
+    line->Init(0x3a1, text, 0.0f, 0);
+    line++;
+    line->Init(0x26b, title, 0.1f, 0);
+    line++;
+    line->Init(0x37d, heading, 0.1f, 0);
+    line++;
+    line->Init(0x291, text, 0.0f, 0);
+    line++;
+    line->Init(0x3a4, heading, 0.1f, 0);
+    line++;
+    line->Init(0x3a5, text, 0.0f, 0);
+    line++;
+    line->Init(0x26c, title, 0.1f, 0);
+    line++;
+    line->Init(0x28f, text, 0.0f, 0);
+    line++;
+    line->Init(0x290, text, 0.0f, 0);
+    line++;
+    line->Init(0x339, text, 0.0f, 0);
+    line++;
+    line->Init(0x38f, text, 0.0f, 0);
+    line++;
+    line->Init(0x288, text, 0.0f, 0);
+    line++;
+    line->Init(0x289, text, 0.0f, 0);
+    line++;
+    line->Init(0x28a, text, 0.0f, 0);
+    line++;
+    line->Init(0x28b, text, 0.0f, 0);
+    line++;
+    line->Init(0x28c, text, 0.0f, 0);
+    line++;
+    line->Init(0x28d, text, 0.0f, 0);
+    line++;
+    line->Init(0x28e, text, 0.0f, 0);
+    line++;
+    line->Init(0x33a, text, 0.0f, 0);
+    line++;
+    line->Init(0x3a7, text, 0.0f, 0);
+    line++;
+    line->Init(0x3a8, text, 0.0f, 0);
+    line++;
+    line->Init(0x3c0, text, 0.0f, 0);
+    line++;
+    line->Init(0x3c1, text, 0.0f, 0);
+    line++;
+    line->Init(0x3bd, text, 0.0f, 0);
+    line++;
+    line->Init(0x3be, text, 0.0f, 0);
+    line++;
+    line->Init(0x3bf, text, 0.0f, 0);
+    line++;
+
+    count = line - lines;
+    if (count > 180)
+        Fatal("Too Many Strings in credits.");
+    float framesPerSecond = (float)cAtomPhysics::PhysicsFPS;
+    // the inner pair of brackets round the sum is known only from the bytes: retail rounds it once more than one pair gives
+    scrollSpeed = -(((0.5f + lines[count - 1].GetBottom())) / (120.0f * framesPerSecond));
+}

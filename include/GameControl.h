@@ -114,20 +114,31 @@ struct sInitGameManager : sInitCObject {
 // The cCredits roll is allocated by cGameManager::InitialiseObject. InitText
 // uses the floats after the line array and Stop clears count and activeFlag.
 struct cTextString;
+struct sTextStringProps;
+
+// One line of the credits; the bodies are in Race Control.cpp. Init and GetBottom are [inferred] names: the PS2 build
+// expands both.
+struct sCreditsString {
+    cTextString *m_text;            // +0x00
+
+    void  FitToScreenWidth();       // 0x0040e450
+    float GetBottom();              // 0x0040e430
+    // 0x0040e360: below the line before this one (this[-1]), or at the record's own height when useGivenY is set
+    void  Init(int slot, const sTextStringProps &props, float yGap, int useGivenY);
+};
+
 struct cCredits {
-    int          count;             // +0x000
-    cTextString *lines[180];        // +0x004..+0x2d3, zeroed by cGameManager::InitialiseObject
-    float        firstLineY;        // +0x2d4, InitText's base Y [inferred]
-    float        field2d8;          // +0x2d8, initial 0.0f
-    float        field2dc;          // +0x2dc, initial 0.0f
-    float        field2e0;          // +0x2e0, initial 1.0f
-    float        field2e4;          // +0x2e4, initial 1.0f
-    float        scrollSpeed;      // +0x2e8, computed from the last line's height [inferred]
-    int          activeFlag;        // +0x2ec
+    int            count;           // +0x000
+    sCreditsString lines[180];      // +0x004..+0x2d3, zeroed by cGameManager::InitialiseObject
+    float          firstLineY;      // +0x2d4, InitText's base Y [inferred]
+    sPoint         windowTop;       // +0x2d8, 0, 0: the part of the screen the lines show in [inferred]
+    sPoint         windowBottom;    // +0x2e0, 1, 1 [inferred]
+    float          scrollSpeed;     // +0x2e8, computed from the last line's height [inferred]
+    int            activeFlag;      // +0x2ec
 
     cCredits() {                    // inline in cGameManager::InitialiseObject 0x00407250
         for (int i = 0; i < 180; i++)
-            lines[i] = 0;
+            lines[i].m_text = 0;
         count = 0;
         activeFlag = 0;
     }
