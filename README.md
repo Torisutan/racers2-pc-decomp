@@ -20,15 +20,15 @@ matcher compares against.
 <!-- STATUS:BEGIN -->
 ## Progress
 
-*Generated 2026-12-25 from the project ledger by `tools/render_readme.py`.*
+*Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **92.0 %** of game code bytes `############################..`  
+Byte-identical: **92.2 %** of game code bytes `############################..`  
 Byte-identical: **98.6 %** of game functions `##############################`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,373 (98.6 %) | 926,222 (92.0 %) |
-| Reimplemented, accepted near-match | 26 | 32,490 |
+| Byte-identical with the original | 6,374 (98.6 %) | 928,236 (92.2 %) |
+| Reimplemented, accepted near-match | 25 | 30,476 |
 | Written, not yet byte-identical | 22 | 39,213 |
 | Not yet written | 42 | 9,074 |
 | **Game code total** | **6,463** | **1,006,999** |
@@ -37,7 +37,7 @@ Excluded from the totals: 106 blocks of statically linked library code (169,110 
 
 - Last full byte-accuracy gate: PASS (2026-12-24)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,435 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -321,7 +321,7 @@ Excluded from the totals: 106 blocks of statically linked library code (169,110 
 | `src/viz/VisualizationObjectsInternal.cpp` | 39/39 | 100.0 % |
 | `src/water/Water.cpp` | 18/18 | 100.0 % |
 | `src/watercourse/WaterCourses.cpp` | 16/17 | 68.7 % |
-| `src/waterfalls/Waterfalls.cpp` | 29/30 | 79.7 % |
+| `src/waterfalls/Waterfalls.cpp` | 30/30 | 100.0 % |
 | `src/waveforms/Waveforms.cpp` | 16/16 | 100.0 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
 | `src/weapons/WeaponBloodhound.cpp` | 48/48 | 100.0 % |

@@ -866,8 +866,9 @@ void cWaterFall::FindWaterfallEdges(int)
 
         // Start at the vertex farthest from the origin.
         for (i = 0; i < recordCount; i++) {
-            if (bestDistance < edge[i].m_pos.GetLengthSquared()) {
-                bestDistance = edge[i].m_pos.GetLengthSquared();
+            float distance = edge[i].m_pos.GetLengthSquared();   // [inferred, known only from the bytes (owner OK 24.12.2026)]
+            if (bestDistance < distance) {
+                bestDistance = distance;
                 best = i;
             }
         }
@@ -907,18 +908,8 @@ void cWaterFall::FindWaterfallEdges(int)
                 edge[i].dist = gap.GetLength();
                 totalEdgeLength += edge[i].dist;
             }
-            if (low.x > edge[i].m_pos.x)
-                low.x = edge[i].m_pos.x;
-            if (low.y > edge[i].m_pos.y)
-                low.y = edge[i].m_pos.y;
-            if (low.z > edge[i].m_pos.z)
-                low.z = edge[i].m_pos.z;
-            if (high.x < edge[i].m_pos.x)
-                high.x = edge[i].m_pos.x;
-            if (high.y < edge[i].m_pos.y)
-                high.y = edge[i].m_pos.y;
-            if (high.z < edge[i].m_pos.z)
-                high.z = edge[i].m_pos.z;
+            low.Min(edge[i].m_pos);
+            high.Max(edge[i].m_pos);
         }
         totalEdgeLength *= 0.999f;
 
