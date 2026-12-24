@@ -136,23 +136,6 @@ void cMessageBox::GetBounds(sPoint &mn, sPoint &mx)
     } while (--i != 0);
 }
 
-// [inferred] The place to split a text: the space nearest to `split`, or `split` itself when there is none. The PS2
-// build has this loop inside Begin.
-static inline int FindSplit(const unsigned short *string, int split)
-{
-    for (int i = 0; i <= split; i++) {
-        if (string[split + i] == ' ') {
-            split += i;
-            return split;
-        }
-        if (string[split - i] == ' ') {
-            split -= i;
-            return split;
-        }
-    }
-    return split;
-}
-
 // cMessageBox::Begin(int, const sPoint &, float)  (OG 0x00423a30, 0x2ca; PS2 0x003364e0) -- show a text. One that is too
 // wide is split at the space nearest its middle, and both lines get the scale the wider one needs.
 void cMessageBox::Begin(int text, const sPoint &centre, float maxWidth)
@@ -185,7 +168,19 @@ void cMessageBox::Begin(int text, const sPoint &centre, float maxWidth)
         unsigned short *from = string;
         while (*from++ != 0)
             length++;
-        int split = FindSplit(string, length >> 1);
+        // The place to split the text: the space nearest to the middle, or the middle itself when there is none.
+        int split = length >> 1;
+        unsigned short *middle = string + (length >> 1);
+        for (i = 0; i <= (length >> 1); i++) {
+            if (middle[i] == ' ') {
+                split = (length >> 1) + i;
+                break;
+            }
+            if (middle[-i] == ' ') {
+                split = (length >> 1) - i;
+                break;
+            }
+        }
         unsigned short *to = TextBuffer;
         from = string;
         for (i = 0; i <= split; i++)

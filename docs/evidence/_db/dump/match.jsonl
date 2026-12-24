@@ -2244,6 +2244,7 @@
 [4340192, "src/messagebox/MessageBox.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T21:29:24", null]
 [4340272, "src/messagebox/MessageBox.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 71.5, 97.0, "FAIL", "match_function_2", "2026-12-22T16:47:46", null]
 [4340272, "src/messagebox/MessageBox.cpp", "base", null, null, 98.7, 100.0, "NEAR-OK", "accept_near", "2026-12-23T12:31:08", "NEAR-OK policy 27.11.2026: skel 98.7 regnorm 98.7 cf 100.0 changed 5/228 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 2, 'INSERT(ours)': 1, 'DELETE(og)': 2}"]
+[4340272, "src/messagebox/MessageBox.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-24T01:28:12", null]
 [4341040, null, null, null, null, null, null, "FLOOR-RAW", "near_batch", "2026-11-27T11:41:25", "failed: T7 raw in body | src/messagebox/MessageBox.cpp:136 if (s != 0 && *(unsigned short *)((char *)s + 4) != 0) {"]
 [4341040, "src/messagebox/MessageBox.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 89.3, 100.0, "FLOOR-NEAR-REJECT", "match_function_2.py", "2026-12-07T11:18:50", null]
 [4341040, "src/messagebox/MessageBox.cpp", "base", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T08:37:21", null]
