@@ -1,1 +1,3 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:VertexBuffer.h", "port1", null, "2026-12-24T00:13:32", "2026-12-23T19:43:32"]
+["src/terrainocclusion/TerrainOclusion.cpp", "port1", null, "2026-12-24T00:13:28", "2026-12-23T19:43:28"]

@@ -99,7 +99,10 @@ struct cSourceVertexBuffer {
     void SetNormal(int i, const Vector &v) { *(Vector *)(m_data + i * size10 + offset04) = v; }
     // cOcclusionDeterminer::GetPolygons 0x004d54f0 reads vertex i's position as m_data + i*size10 + offset00,
     // inline (the cVertexBuffer interface's GetVector(int)).
-    Vector *GetVector(int i) { return (Vector *)(m_data + i * size10 + offset00); }
+    // Through GetVertexOffset, the interface's name too: only so is it small enough to cost no inlining budget in
+    // cOcclusionDeterminer::IsPolygonBackFacing 0x004d5720.
+    char *GetVertexOffset(int i) { return m_data + i * size10; }
+    Vector *GetVector(int i) { return (Vector *)(GetVertexOffset(i) + offset00); }
     // The write cursor (+0x24). cTerrain2::GetGridVertices 0x004ca880 expands all three INLINE and non-virtual
     // on a plain cSourceVertexBuffer (cursor = m_data; store at cursor + offset00; cursor += size10). Inline-only,
     // so LR2.MAP has no symbols; the names are the cVertexBuffer interface's, which cPS2VertexBuffer overrides.
@@ -246,7 +249,7 @@ struct cPS2VertexBuffer : cVertexBuffer, cSourceVertexBuffer {
     virtual void SetVertex(int i) { m_currentVertex = m_data + i * size10; }
     virtual void SetNextVertex() { m_currentVertex += size10; }
     virtual Vector *GetVector() { return (Vector *)(m_currentVertex + offset00); }
-    virtual Vector *GetVector(int i) { return (Vector *)(m_data + i * size10 + offset00); }
+    virtual Vector *GetVector(int i) { return cSourceVertexBuffer::GetVector(i); }
     virtual Vector *GetNormal() { return (Vector *)(m_currentVertex + offset04); }
     virtual Vector *GetNormal(int i) { return (Vector *)(m_data + i * size10 + offset04); }
     virtual cBGRA *GetColour() { return (cBGRA *)(m_currentVertex + offset08); }

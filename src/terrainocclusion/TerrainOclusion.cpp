@@ -1127,7 +1127,6 @@ int cOcclusionDeterminer::SetViewpoint(cCamera &cam)
 
 // cOcclusionDeterminer::IsPolygonBackFacing(int,Vector&)  (OG 0x004d5720, 0x4bc; PS2 0x0030f7f0) -- 1 if `point` is behind
 // a quad of the cell (GetPolygons), tested in each of its four corners.
-// OPEN (journal backfacing-inline-budget): retail expands the third corner whole but for the Dot call; ours stops earlier.
 int cOcclusionDeterminer::IsPolygonBackFacing(int polygon, Vector &point)
 {
     polygon <<= 2;

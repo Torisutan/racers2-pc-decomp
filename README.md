@@ -22,20 +22,20 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **87.3 %** of game code bytes `##########################....`  
+Byte-identical: **87.4 %** of game code bytes `##########################....`  
 Byte-identical: **97.7 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,312 (97.7 %) | 878,776 (87.3 %) |
+| Byte-identical with the original | 6,313 (97.7 %) | 879,988 (87.4 %) |
 | Reimplemented, accepted near-match | 34 | 35,991 |
-| Written, not yet byte-identical | 52 | 61,385 |
+| Written, not yet byte-identical | 51 | 60,173 |
 | Not yet written | 63 | 30,545 |
 | **Game code total** | **6,461** | **1,006,697** |
 
 Excluded from the totals: 107 blocks of statically linked library code (169,430 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
-- Last full byte-accuracy gate: PASS (2026-12-24)
+- Last full byte-accuracy gate: PASS (2026-12-23)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
 - PS2 functions paired with their PC counterpart: 3,430
 
@@ -300,7 +300,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,430 
 | `src/terrain/TerrainCollision.cpp` | 9/11 | 51.2 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 39/40 | 85.8 % |
-| `src/terrainocclusion/TerrainOclusion.cpp` | 27/31 | 69.2 % |
+| `src/terrainocclusion/TerrainOclusion.cpp` | 28/31 | 78.6 % |
 | `src/text/WideString.cpp` | 4/4 | 100.0 % |
 | `src/textbox/TextBox.cpp` | 49/49 | 100.0 % |
 | `src/textures/Textures.cpp` | 38/39 | 94.5 % |
