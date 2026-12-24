@@ -584,24 +584,51 @@ inline cTextureBlend &cTextureBlend::operator=(const cTextureBlend &o)
     return *this;
 }
 
-// [inferred] cTextureBlends::AddBlend for a whole stage; the same step as in cModel::RenderDirectly (Models.cpp).
+// [inferred names] What a render object says about its fade; both builds test the word, not the float.
+static inline float GetFadeAmount(const cRenderObject &object) { return object.m_fadeAmount; }
+static inline int IsFading(const cRenderObject &object) { return *(const int *)&object.m_fadeAmount != 0; }
+// [inferred] The matching getter of cRenderGroup::SetMaterial. cRenderer::RenderLink 0x004bda20 and cModel::RenderDirectly
+// 0x004a7510 both need it as a function that returns the short: only then the material gets its register before the object.
+static inline short GetMaterialIndex(const cRenderGroup &group) { return (short)group.f4; }
+// [inferred] A whole texture stage added to a group's blends, beside cTextureBlends::AddBlend for the single values.
 static inline void AddBlend(cTextureBlends &blends, const cTextureBlend &blend)
 {
     if (blends.m_count < 4) {
-        blends.m_blends[blends.m_count++] = blend;
+        cTextureBlend &entry = blends.m_blends[blends.m_count++];
+        entry = blend;
         blends.m_mapTypes |= 1 << blend.m_mapType;
     }
+}
+// [inferred] A setter of cMaterialProps (Textures.h); as a member it changes the accepted near row 0x004c5bb0. In both
+// sInitWaterCourse's constructor 0x00500290 and cRenderer::RenderLink 0x004bda20 the store of the mode stands in retail's place
+// only when it goes through a function.
+static inline void SetBlendMode(cMaterialProps &material, int blendMode) { material.props.m_blendMode = blendMode; }
+// [inferred] Blend the material of a render object that fades, on top of the transparency it has, and put it back. The
+// same lines stand three times: twice in cRenderer::RenderLink 0x004bda20, once in cModel::RenderDirectly 0x004a7510.
+static inline void StartFade(cMaterial &material, const cRenderObject &object, int &oldBlendMode, float &oldAlpha)
+{
+    oldBlendMode = material.props.m_blendMode;
+    oldAlpha = material.props.m_unknown44;
+    SetBlendMode(material, 1);
+    material.props.m_unknown44 =
+        oldBlendMode == 1 ? 1.0f - (1.0f - oldAlpha) * (1.0f - GetFadeAmount(object)) : GetFadeAmount(object);
+}
+static inline void EndFade(cMaterial &material, int oldBlendMode, const float &oldAlpha)
+{
+    SetBlendMode(material, oldBlendMode);
+    material.props.m_unknown44 = oldAlpha;
 }
 
 // cRenderer::RenderLink(cRenderLink&)  (0x004bda20, PS2 0x002f6650). Draw one queued entry: 0 a render group of an object,
 // with its fade and forced material/texture, 1 an object's whole model, 2 a particle, 3 a polygon, 4 an effect renderer,
 // 5 an effect object. _unk4c8 holds the pipeline phase that is open, so it is only switched between unlike entries.
-// OPEN, see journal `renderlink-blend-ctor`: retail calls the blend constructor, and loads `object` before `group`.
+// OPEN: retail calls the constructor of cTextureBlend for the old blends, here it is expanded (the inline budget).
+// The forced texture is named once, where the old blends are made: PS2 takes its address there, and in the twin of 0x004a7510.
 void cRenderer::RenderLink(cRenderLink &link)
 {
     if (link.type == 0) {
-        cRenderGroup *group = (cRenderGroup *)link.context;
         cRenderObject *object = (cRenderObject *)link.object;
+        cRenderGroup *group = (cRenderGroup *)link.context;
         group->m_flags.m_flag8 = !object->m_sphereClip;
         if (_unk4c8 != 0) {
             _unk4c8 = 0;
@@ -610,62 +637,50 @@ void cRenderer::RenderLink(cRenderLink &link)
         if (currentObject != object) {
             currentObject = object;
             SetWorldMatrix(&object->m_orientation, &object->m_position);
-            float radius = object->m_model->m_radius;
-            SetupLights(&object->m_position, radius, object->m_model->m_solidShadow, object->m_activeLights);
+            SetupLights(&object->m_position, object->m_model->GetRadius(), object->m_model->m_solidShadow, object->m_activeLights);
         }
         if (!object->m_forcedOverride) {
-            if (*(int *)&object->m_fadeAmount == 0) {
+            if (!IsFading(*object)) {
                 ProcessAndRenderGeometry(*group);
             } else {
-                cMaterial *material = GetMaterial((short)group->f4);
-                int blendMode = material->props.m_blendMode;
-                float alpha = material->props.m_unknown44;
-                material->props.m_blendMode = 1;
-                float newAlpha = object->m_fadeAmount;
-                if (blendMode == 1)
-                    newAlpha = 1.0f - (1.0f - newAlpha) * (1.0f - alpha);
-                material->props.m_unknown44 = newAlpha;
+                int blendMode;
+                float alpha;
+                cMaterial *material = GetMaterial(GetMaterialIndex(*group));
+                StartFade(*material, *object, blendMode, alpha);
                 ProcessAndRenderGeometry(*group);
-                material->props.m_blendMode = blendMode;
-                material->props.m_unknown44 = alpha;
+                EndFade(*material, blendMode, alpha);
             }
         } else {
             cTextureBlends oldBlends;
+            const cTextureBlend &forcedTexture = object->m_forcedTexture;
             cMaterial *material;
             int blendMode;
             float alpha;
             int oldMaterial;
-            if (*(int *)&object->m_fadeAmount != 0) {
-                material = GetMaterial((short)group->f4);
-                blendMode = material->props.m_blendMode;
-                alpha = material->props.m_unknown44;
-                material->props.m_blendMode = 1;
-                float newAlpha = object->m_fadeAmount;
-                if (blendMode == 1)
-                    newAlpha = 1.0f - (1.0f - newAlpha) * (1.0f - alpha);
-                material->props.m_unknown44 = newAlpha;
+            if (IsFading(*object)) {
+                material = GetMaterial(GetMaterialIndex(*group));
+                StartFade(*material, *object, blendMode, alpha);
             }
             if (object->m_flag5 == 1)
                 ProcessAndRenderGeometry(*group);
             int forcedMaterial = object->m_forcedMaterial;
             if (forcedMaterial != -1) {
-                oldMaterial = (short)group->f4;
+                oldMaterial = GetMaterialIndex(*group);
                 group->SetMaterial(forcedMaterial);
             }
-            if (object->m_forcedTexture.m_mapType != -1) {
+            if (forcedTexture.m_mapType != -1) {
                 oldBlends = group->m_textureBlends;
                 group->m_textureBlends.Clear();
-                AddBlend(group->m_textureBlends, object->m_forcedTexture);
+                AddBlend(group->m_textureBlends, forcedTexture);
                 CreateRenderSetup(*group);
             }
             ProcessAndRenderGeometry(*group);
-            if (object->m_forcedTexture.m_mapType != -1)
+            if (forcedTexture.m_mapType != -1)
                 group->m_textureBlends = oldBlends;
             if (forcedMaterial != -1)
                 group->SetMaterial(oldMaterial);
-            if (*(int *)&object->m_fadeAmount != 0) {
-                material->props.m_blendMode = blendMode;
-                material->props.m_unknown44 = alpha;
+            if (IsFading(*object)) {
+                EndFade(*material, blendMode, alpha);
             }
         }
     } else {

@@ -996,13 +996,39 @@ inline cTextureBlend &cTextureBlend::operator=(const cTextureBlend &o)
     return *this;
 }
 
-// [inferred] cTextureBlends::AddBlend for a whole stage.
+// [inferred names] What a render object says about its fade; both builds test the word, not the float.
+static inline float GetFadeAmount(const cRenderObject &object) { return object.m_fadeAmount; }
+static inline int IsFading(const cRenderObject &object) { return *(const int *)&object.m_fadeAmount != 0; }
+// [inferred] The matching getter of cRenderGroup::SetMaterial. cRenderer::RenderLink 0x004bda20 and cModel::RenderDirectly
+// 0x004a7510 both need it as a function that returns the short: only then the material gets its register before the object.
+static inline short GetMaterialIndex(const cRenderGroup &group) { return (short)group.f4; }
+// [inferred] A whole texture stage added to a group's blends, beside cTextureBlends::AddBlend for the single values.
 static inline void AddBlend(cTextureBlends &blends, const cTextureBlend &blend)
 {
     if (blends.m_count < 4) {
-        blends.m_blends[blends.m_count++] = blend;
+        cTextureBlend &entry = blends.m_blends[blends.m_count++];
+        entry = blend;
         blends.m_mapTypes |= 1 << blend.m_mapType;
     }
+}
+// [inferred] A setter of cMaterialProps (Textures.h); as a member it changes the accepted near row 0x004c5bb0. In both
+// sInitWaterCourse's constructor 0x00500290 and cRenderer::RenderLink 0x004bda20 the store of the mode stands in retail's place
+// only when it goes through a function.
+static inline void SetBlendMode(cMaterialProps &material, int blendMode) { material.props.m_blendMode = blendMode; }
+// [inferred] Blend the material of a render object that fades, on top of the transparency it has, and put it back. The
+// same lines stand three times: twice in cRenderer::RenderLink 0x004bda20, once in cModel::RenderDirectly 0x004a7510.
+static inline void StartFade(cMaterial &material, const cRenderObject &object, int &oldBlendMode, float &oldAlpha)
+{
+    oldBlendMode = material.props.m_blendMode;
+    oldAlpha = material.props.m_unknown44;
+    SetBlendMode(material, 1);
+    material.props.m_unknown44 =
+        oldBlendMode == 1 ? 1.0f - (1.0f - oldAlpha) * (1.0f - GetFadeAmount(object)) : GetFadeAmount(object);
+}
+static inline void EndFade(cMaterial &material, int oldBlendMode, const float &oldAlpha)
+{
+    SetBlendMode(material, oldBlendMode);
+    material.props.m_unknown44 = oldAlpha;
 }
 
 // cModel::RenderDirectly(cRenderObject&) const -- PC 0x004a7510, PAL 0x00209e80.
@@ -1010,10 +1036,9 @@ static inline void AddBlend(cTextureBlends &blends, const cTextureBlend &blend)
 // set the renderer's current object/world matrix, and prepare lights before walking the selected
 // groups. The group loop and fade-material save/restore follow the PS2 body; PC uses the same group
 // and material offsets with its +4 ABI shift.
-// Not matched (82 %): retail spills `object` over the texture-blend copy, this build spills the loop counter.
 void cModel::RenderDirectly(cRenderObject &object) const
 {
-    int clipped = gCurrentCamera->m_cullingPlanes.IsSphereClipped(&object.m_position, m_radius);
+    int clipped = SphereClipped(gCurrentCamera, &object.m_position, m_radius);
     object.m_owner->PreRenderFunc();
 
     int level = object.m_shadowSignificance < MipScreenSize ? 1 : 0;
@@ -1025,33 +1050,33 @@ void cModel::RenderDirectly(cRenderObject &object) const
     cDetailLevel *detail = &m_detailLevels[level];
     gpRenderer->currentObject = &object;
     gpRenderer->SetWorldMatrix(&object.m_orientation, &object.m_position);
-    if (object.m_bbox != 0)
-        gpRenderer->SetupLights(object.GetCentreOffset(), m_boundingBox->m_unk70, m_solidShadow, object.m_activeLights);
-    else
+    if (object.m_bbox != 0) {
+        int solidShadow = m_solidShadow;
+        float extent = m_boundingBox->m_unk70;
+        gpRenderer->SetupLights(object.GetCentreOffset(), extent, solidShadow, object.m_activeLights);
+    } else {
         gpRenderer->SetupLights(&object.m_position, object.m_model->m_radius, m_solidShadow, object.m_activeLights);
+    }
 
-    if (*(int *)&object.m_fadeAmount != 0) { // both builds test the word, not the float
+    cRenderGroup *group;
+    cRenderGroup *end;
+    if (IsFading(object)) {
         if (m_fadeGroups != 0)
             detail = m_fadeGroups;
-        cRenderGroup *group = detail->groups;
-        cRenderGroup *end = group + detail->groupCount;
+        group = detail->groups;
+        end = group + detail->groupCount;
         for (; group < end; group++) {
             group->m_flags.m_flag8 = clipped == 0;
-            cMaterial *material = gpRenderer->GetMaterial((short)group->f4);
-            int blendMode = material->props.m_blendMode;
-            float alpha = material->props.m_unknown44;
-            material->props.m_blendMode = 1;
-            float newAlpha = object.m_fadeAmount;
-            if (blendMode == 1)
-                newAlpha = 1.0f - (1.0f - newAlpha) * (1.0f - alpha);
-            material->props.m_unknown44 = newAlpha;
+            int blendMode;
+            float alpha;
+            cMaterial *material = gpRenderer->GetMaterial(GetMaterialIndex(*group));
+            StartFade(*material, object, blendMode, alpha);
             gpRenderer->ProcessAndRenderGeometry(*group);
-            material->props.m_blendMode = blendMode;
-            material->props.m_unknown44 = alpha;
+            EndFade(*material, blendMode, alpha);
         }
     } else {
-        cRenderGroup *group = detail->groups;
-        cRenderGroup *end = group + detail->groupCount;
+        group = detail->groups;
+        end = group + detail->groupCount;
         for (; group < end; group++) {
             group->m_flags.m_flag8 = clipped == 0;
             if (!object.m_forcedOverride) {
@@ -1061,23 +1086,24 @@ void cModel::RenderDirectly(cRenderObject &object) const
                     gpRenderer->ProcessAndRenderGeometry(*group);
 
                 cTextureBlends oldBlends;
+                const cTextureBlend &forcedTexture = object.m_forcedTexture;
                 int oldMaterial;
                 int forcedMaterial = object.m_forcedMaterial;
                 if (forcedMaterial != -1) {
-                    oldMaterial = (short)group->f4;
-                    group->f4 = (unsigned short)forcedMaterial;
+                    oldMaterial = GetMaterialIndex(*group);
+                    group->SetMaterial(forcedMaterial);
                 }
-                if (object.m_forcedTexture.m_mapType != -1) {
+                if (forcedTexture.m_mapType != -1) {
                     oldBlends = group->m_textureBlends;
                     group->m_textureBlends.Clear();
-                    AddBlend(group->m_textureBlends, object.m_forcedTexture);
+                    AddBlend(group->m_textureBlends, forcedTexture);
                     gpRenderer->CreateRenderSetup(*group);
                 }
                 gpRenderer->ProcessAndRenderGeometry(*group);
-                if (object.m_forcedTexture.m_mapType != -1)
+                if (forcedTexture.m_mapType != -1)
                     group->m_textureBlends = oldBlends;
                 if (forcedMaterial != -1)
-                    group->f4 = (unsigned short)oldMaterial;
+                    group->SetMaterial(oldMaterial);
             }
         }
     }

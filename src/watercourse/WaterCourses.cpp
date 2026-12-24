@@ -12,6 +12,11 @@ extern void  operator delete(void *p);   // 0x004a41b0
 #include "Renderer.h"
 #include "ScratchName.h"
 
+// [inferred] A setter of cMaterialProps (Textures.h); as a member it changes the accepted near row 0x004c5bb0. In both
+// sInitWaterCourse's constructor 0x00500290 and cRenderer::RenderLink 0x004bda20 the store of the mode stands in retail's place
+// only when it goes through a function.
+static inline void SetBlendMode(cMaterialProps &material, int blendMode) { material.props.m_blendMode = blendMode; }
+
 // sInitWaterCourse::sInitWaterCourse()  (OG 0x00500290, 0x24c bytes; PS2 0x003457e0) -- eight points in a straight line along x.
 sInitWaterCourse::sInitWaterCourse()
     : sInitCObject(0, String24("NoName"), String24(DAT_553888)), m_position(0.0f, 0.0f, 0.0f)
@@ -27,10 +32,10 @@ sInitWaterCourse::sInitWaterCourse()
     m_material.props.m_colour0 = sColour(0.5f, 0.5f, 0.5f, 0.0f);
     m_material.props.m_colour10 = sColour(1.0f, 1.0f, 1.0f, 0.0f);
     m_material.props.m_colour20 = sColour(0.2f, 0.2f, 0.2f, 0.0f);
-    m_material.props.m_lightColour = sColour(0.0f, 0.0f, 0.0f, 0.0f);
+    m_material.SetLightColour(sColour(0.0f, 0.0f, 0.0f, 0.0f));
     m_material.props.m_unknown40 = 10.0f;
     m_material.props.m_unknown44 = 0.0f;
-    m_material.props.m_blendMode = 0;
+    SetBlendMode(m_material, 0);
     m_scrollSpeed[0] = 1.0f;
     m_scrollSpeed[1] = 1.0f;
     m_waveSize = 1.0f;

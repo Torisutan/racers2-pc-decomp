@@ -99,6 +99,10 @@ struct cMaterialProps {
     // constructor of cMaterial calls (0x004be0e9).
     cMaterialProps() { props.m_blendMode = 0; animator = 0; name[0] = 0; }
     void Convert(cShadeProps props);                     // PC 0x004c11e0; LR2.MAP: Convert(cShadeProps)
+    // [inferred] Begin/SetLightColour use the material's fourth RGBA group; so do Rain, the weapons and sInitWaterCourse 0x00500290.
+    void SetLightColour(const sColour &colour) {
+        props.m_lightColour = colour;
+    }
     void SetAnimName(char *name);                          // 0x004c04e0  strcpy name -> this+0x4c [inferred]
 };
 
@@ -113,10 +117,6 @@ struct cMaterial : cMaterialProps {
 
     cMaterial() : inUse(0), refcount(0) {}
 
-    // [inferred] Begin/SetLightColour use the material's fourth RGBA group.
-    void SetLightColour(const sColour &colour) {
-        props.m_lightColour = colour;
-    }
     // [inferred] ProcessAndRenderGeometry 0x004dd620 loads the member before the 1.0f it is subtracted from.
     float GetTransparency() const { return props.m_unknown44; }
     void GetDeviceMaterial(struct _D3DMATERIAL8 *material);  // 0x004fb7f0 [inferred]

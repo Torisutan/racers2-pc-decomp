@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-23 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **88.8 %** of game code bytes `###########################...`  
+Byte-identical: **88.9 %** of game code bytes `###########################...`  
 Byte-identical: **97.9 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,326 (97.9 %) | 894,124 (88.8 %) |
-| Reimplemented, accepted near-match | 33 | 37,617 |
-| Written, not yet byte-identical | 46 | 56,099 |
+| Byte-identical with the original | 6,328 (97.9 %) | 895,424 (88.9 %) |
+| Reimplemented, accepted near-match | 34 | 38,616 |
+| Written, not yet byte-identical | 43 | 53,800 |
 | Not yet written | 57 | 18,862 |
 | **Game code total** | **6,462** | **1,006,702** |
 
@@ -314,13 +314,13 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/trigger/ScriptTriggerManager.cpp` | 16/16 | 100.0 % |
 | `src/uniqueblocks/UniqueBlocks.cpp` | 16/16 | 100.0 % |
 | `src/uniqueblocks/UniqueModifier.cpp` | 14/15 | 82.1 % |
-| `src/unknown/tu_004e2850.cpp` | 46/49 | 72.4 % |
+| `src/unknown/tu_004e2850.cpp` | 47/49 | 76.3 % |
 | `src/video/MovieTextureRenderer.cpp` | 10/10 | 100.0 % |
 | `src/video/PlayMovie.cpp` | 4/4 | 100.0 % |
 | `src/viz/VisualizationObjects.cpp` | 36/36 | 100.0 % |
 | `src/viz/VisualizationObjectsInternal.cpp` | 39/39 | 100.0 % |
 | `src/water/Water.cpp` | 18/18 | 100.0 % |
-| `src/watercourse/WaterCourses.cpp` | 15/17 | 59.2 % |
+| `src/watercourse/WaterCourses.cpp` | 16/17 | 68.7 % |
 | `src/waterfalls/Waterfalls.cpp` | 29/30 | 79.7 % |
 | `src/waveforms/Waveforms.cpp` | 16/16 | 100.0 % |
 | `src/weapons/LegoWeapons.cpp` | 17/17 | 100.0 % |
