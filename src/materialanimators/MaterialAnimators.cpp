@@ -337,7 +337,7 @@ int TankTrackMaterialAnimator(cMaterial *material, int mode)
                     Vector fwd;
                     m->GetColumn(2, fwd);
                     float len = (float)sqrt(lenSq);
-                    vel *= 1.0f / len;
+                    vel /= len;
                     speed = len * fwd.Dot(vel) * 0.02f;
                     if (speed > 0.6f)
                         speed = 0.6f;
