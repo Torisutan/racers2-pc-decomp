@@ -41,6 +41,7 @@ inline cRegisterSpline::cRegisterSpline()
 }
 
 cRegisterSpline RegisterSpline;                   // 0x0067b7a8 (MAP 23694 .bss RegisterSpline, sz 0x1c)
+cClassRegistration *pRegisterSpline = &RegisterSpline;   // 0x0054ab28
 
 void *operator new(unsigned int size);            // engine op-new (0x004a4190)
 

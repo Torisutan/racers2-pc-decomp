@@ -209,6 +209,7 @@ inline cRegisterFlare::cRegisterFlare()
 }
 
 cRegisterFlare gRegisterFlare;   // 0x0056ccf0
+cClassRegistration *pRegisterFlare = &gRegisterFlare;   // 0x0054220c
 
 // cRegisterFlare::MakeGameObj(int, void*)  (OG 0x0043c600, 0x42 bytes; terminator at 0x0043c642).
 //
@@ -281,6 +282,7 @@ inline cRegisterFlareCircle::cRegisterFlareCircle()
 }
 
 cRegisterFlareCircle gRegisterFlareCircle;   // 0x0056ccd0
+cClassRegistration *pRegisterFlareCircle = &gRegisterFlareCircle;   // 0x00542210
 
 // cRegisterFlareCircle::MakeGameObj(int, void*)  (OG 0x0043c750, 0x4e bytes; terminator at 0x0043c79e,
 // then two `90`).

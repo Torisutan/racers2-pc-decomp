@@ -28,6 +28,7 @@ static const float PickupMaxDotP = (float)cos(20.0f * (PI * (1.0f / 180.0f)));  
 
 // The object-registry entry of cCarAIObject; pCarAIObj points here.
 cRegisterCarAIObject RegisterCarAIObject;   // 0x0056f7e0 [inferred name]
+cClassRegistration *pCarAIObj = &RegisterCarAIObject;   // 0x00543590
 // Local externs rather than IntConstants.h / WeaponNemesis.h: a same-name/same-type declaration
 // mangles identically, so it costs no symbol and avoids a header that redefines placement new here.
 

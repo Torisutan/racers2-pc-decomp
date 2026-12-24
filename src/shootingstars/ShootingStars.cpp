@@ -89,6 +89,7 @@ inline cRegisterShootingStarsReg::cRegisterShootingStarsReg()
 }
 
 cRegisterShootingStarsReg gRegisterShootingStars;    // 0x00572710
+cClassRegistration *pRegisterShootingStars = &gRegisterShootingStars;   // 0x005478f8
 
 // cRegisterShootingStars::MakeGameObj(int, void *)  (OG 0x00479b70, 0x25 bytes; the `ret 8` of the NULL
 // tail is at 0x00479b92, then ELEVEN `90` -- READ FROM THE BYTES.)

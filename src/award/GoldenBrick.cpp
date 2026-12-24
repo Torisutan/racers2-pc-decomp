@@ -137,6 +137,7 @@ void *cRegisterGoldenBrick::MakeGameObj(int version, void *initData)
 }
 
 cRegisterGoldenBrick RegisterGoldenBrick;   // 0x0056cbd0
+cClassRegistration *pRegisterGoldenBrick = &RegisterGoldenBrick;   // 0x00541e68
 
 // cGoldenBrick::GoldenBrickCollected()  (OG 0x0043c190, 0x8 bytes; PS2 0x003525c0) — the brick was collected:
 // kick off the fade-out (StartFade(0), which sets the fade state @+0xb4=3 and clears the alpha @+0xb8).

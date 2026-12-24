@@ -174,6 +174,7 @@ struct cRegisterGenMobile : cClassRegistration {
     void *MakeGameObj(int version, void *initData);                  // 0x004bd040
 };
 cRegisterGenMobile gRegisterGenMobile;   // 0x0067a070  (LR2.MAP: object,global in GenMobile.cpp)
+cClassRegistration *pRegisterGenMobile = &gRegisterGenMobile;   // 0x0054a430
 
 // cRegisterGenMobile::MakeGameObj(int, void *)  (PC 0x004bd040, PAL 0x003038e0) -- object type 9. Bit 2 of the
 // control word is forced on for every object this factory spawns.

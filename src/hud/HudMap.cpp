@@ -21,6 +21,7 @@
 // is the inlined ctor: push the class name (string @0x0053fb94), `mov ecx,<object>`, call the
 // cClassRegistration base ctor 0x004bd200, then store this class's vtable (0x005306b4).
 cRegisterMapMarker RegisterMapMarker;   // 0x0056bb08 (NAME ATTESTED: PS2 RegisterMapMarker, via pRegisterMapMarker)
+cClassRegistration *pRegisterMapMarker = &RegisterMapMarker;   // 0x0053fb90
 
 #include "Hud.h"          // cHUD + cHUDManager
 #include "Point.h"        // sPoint

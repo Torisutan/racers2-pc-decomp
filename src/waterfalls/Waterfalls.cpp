@@ -670,6 +670,7 @@ inline cRegisterWaterFall::cRegisterWaterFall()
 }
 
 cRegisterWaterFall gRegisterWaterFall;   // 0x0067b6d8
+cClassRegistration *pRegisterWaterFall = &gRegisterWaterFall;   // 0x0054aaa0
 
 // cRegisterSteamPoint::cRegisterSteamPoint()  (OG 0x004d0af0, 0x1a bytes; `ret` at 0x004d0b09, then SIX
 // `90` before MakeGameObj at 0x004d0b10). ORACLE: LR2.MAP 8010 lists gRegisterSteamPoint in

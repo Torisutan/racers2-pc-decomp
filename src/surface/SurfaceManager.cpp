@@ -27,6 +27,7 @@ void cSurfaceManager::CheatMode_RallySurfaces()
 
 // The registry initializer at 0x004e7e00 calls cClassRegistration with this object.
 cRegisterSurfaceManager RegisterSurfaceManager;   // 0x006843c0
+cClassRegistration *pRegisterSurfaceManager = &RegisterSurfaceManager;   // 0x0054af40
 
 // 0x004e7e20, PAL 0x0032f120
 void *cRegisterSurfaceManager::MakeGameObj(int, void *initData)

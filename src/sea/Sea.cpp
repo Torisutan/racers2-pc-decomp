@@ -720,4 +720,5 @@ inline cRegisterSea::cRegisterSea()
 }
 
 cRegisterSea gRegisterSea;   // 0x006f9ac0
+cClassRegistration *pRegisterSea = &gRegisterSea;   // 0x0054b9ac
 

@@ -701,6 +701,7 @@ inline cRegisterFireWorkReg::cRegisterFireWorkReg()
 }
 
 cRegisterFireWorkReg RegisterFireWork;    // 0x00572180
+cClassRegistration *pRegisterFireWork = &RegisterFireWork;   // 0x005475d0
 
 // cRegisterFireWork::MakeGameObj(int, void *)  (OG 0x00474300, 0x25 bytes; terminator `c2 08 00` ret 8 at
 // 0x00474322, then ELEVEN `90` of padding -- SIZE READ FROM THE BYTES, 0x00474300..0x00474325.)

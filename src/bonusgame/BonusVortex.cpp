@@ -70,6 +70,7 @@ void *cRegisterBonusVortex::MakeGameObj(int version, void *pInit)
 }
 
 static cRegisterBonusVortex gRegisterBonusVortex;   // 0x0056c318
+cClassRegistration *pRegisterBonusVortex = &gRegisterBonusVortex;   // 0x00541b78
 
 // cBonusVortex::UpdateObject(float)  (OG 0x00439a20, 0xe2; PS2 0x362510) -- vtable slot 6. Advance the
 // vortex animation: three dt-scaled accumulators, a wrapping ring index, and a five-slot per-blade angle

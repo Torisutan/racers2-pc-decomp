@@ -658,3 +658,4 @@ inline cRegisterWorldRain::cRegisterWorldRain() : cClassRegistration("cWorldRain
 }
 
 cRegisterWorldRain gRegisterWorldRain;    // 0x005719f0
+cClassRegistration *pRegisterWorldRain = &gRegisterWorldRain;   // 0x00546fc4

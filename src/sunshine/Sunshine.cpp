@@ -56,6 +56,7 @@ inline cRegisterSunFlare::cRegisterSunFlare()
 }
 
 cRegisterSunFlare gRegisterSunFlare; // 0x00571c20
+cClassRegistration *pRegisterSunFlare = &gRegisterSunFlare;   // 0x00547248
 
 // The PAL map names all three tables in cSunFlare::InitialiseObject.
 static float FlareSizes[cSunFlare::FlareCount] = { // 0x005471a0

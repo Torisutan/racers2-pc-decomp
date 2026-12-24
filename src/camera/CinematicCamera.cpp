@@ -21,6 +21,7 @@ inline cRegisterCinematicCamera::cRegisterCinematicCamera()
 }
 
 cRegisterCinematicCamera register_camera;   // 0x0056f868
+cClassRegistration *pRegisterCamera = &register_camera;   // 0x005435bc
 
 // cRegisterCinematicCamera::MakeGameObj(int, void*)  (OG 0x45b220, 0x25 bytes) — allocate a cCinematicCamera (0xa4) and construct it from
 // the init data; null on allocation failure. Correlated to PS2 cRegisterCinematicCamera::MakeGameObj by unique object size 0xa4.
@@ -151,6 +152,7 @@ inline cRegisterCinematicTarget::cRegisterCinematicTarget()
 }
 
 cRegisterCinematicTarget register_target;  // 0x0056f930 (NAME ATTESTED: PS2 register_target)
+cClassRegistration *pRegisterCameraTarget = &register_target;   // 0x005435c0
 
 // Adds `other` into `v`. [inferred]
 static inline void Add(Vector &v, const Vector &other)

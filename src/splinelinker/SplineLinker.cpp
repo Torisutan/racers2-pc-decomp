@@ -81,6 +81,7 @@ void cSplineLinker::StopMotion()
 }
 
 cRegisterSplineLinker gRegisterSplineLinker;   // 0x0067bb20
+cClassRegistration *pRegisterSplineLinker = &gRegisterSplineLinker;   // 0x0054acb8
 
 // cRegisterSplineLinker::MakeGameObj(int, void*)  (OG 0x004d7360, 0x25; PS2 0x002c7430) -- build a
 // cSplineLinker from the spawn descriptor.

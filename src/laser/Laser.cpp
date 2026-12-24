@@ -301,6 +301,7 @@ inline cRegisterLaser::cRegisterLaser()
 }
 
 cRegisterLaser gRegisterLaser;   // 0x005726c8
+cClassRegistration *pRegisterLaser = &gRegisterLaser;   // 0x005478ec
 
 // cLaserEffect::Render()  (OG 0x00478770, 0x33 bytes) -- draw every ring the effect owns.
 //

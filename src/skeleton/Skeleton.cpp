@@ -128,6 +128,7 @@ inline cRegisterSkeleton::cRegisterSkeleton()
 }
 
 cRegisterSkeleton gRegisterSkeleton;   // 0x0067a3f8
+cClassRegistration *pRegisterSkeleton = &gRegisterSkeleton;   // 0x0054a620
 
 // The 16-byte head-look rotation stored at cSkeleton+0x1bc: a quaternion as {axis Vector, scalar w}.
 // TU-LOCAL and uniquely named -- the real `Quaternion` is still only forward-declared in the spine

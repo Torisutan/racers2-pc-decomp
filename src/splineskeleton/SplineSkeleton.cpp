@@ -163,6 +163,7 @@ inline cRegisterSplineSkeleton::cRegisterSplineSkeleton()
 }
 
 cRegisterSplineSkeleton RegisterSplineSkeleton;   // 0x0067bb00
+cClassRegistration *pRegisterSplineSkeleton = &RegisterSplineSkeleton;   // 0x0054aca4
 
 // cSplineSkeleton::InitialiseObject()  (OG 0x004d6350, 0x175 bytes; PS2 0x002c61c0) - resolve the two model
 // names carried in the spawn blob into live objects. Copy the spline name (init+0x34) and skeleton name

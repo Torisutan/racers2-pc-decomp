@@ -534,6 +534,7 @@ inline cRegisterWaterSheet::cRegisterWaterSheet()
 }
 
 cRegisterWaterSheet gRegisterWaterSheet;    // 0x006e4eb0
+cClassRegistration *pRegisterWaterSheet = &gRegisterWaterSheet;   // 0x0054b940
 
 // cRegisterWaterSheet::ConvertInitDataToNewFormat(void*, unsigned int&, int, unsigned int)  (OG 0x004f82c0, 0x185
 // bytes; PS2 0x002c94f0) -- turn a version 1 record into the current one, in place, if the buffer has room.

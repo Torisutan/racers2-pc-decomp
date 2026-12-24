@@ -491,6 +491,7 @@ inline cRegisterGeyserReg::cRegisterGeyserReg()
 }
 
 cRegisterGeyserReg RegisterGeyser;    // 0x005726a8
+cClassRegistration *pRegisterGeyser = &RegisterGeyser;   // 0x005477e0
 
 // cRegisterGeyser::MakeGameObj(int, void *)  (OG 0x00477520, 0x25 bytes; terminator `c2 08 00` at
 // 0x00477542, then ELEVEN `90` to the next function at 0x00477550 -- READ FROM THE BYTES.)

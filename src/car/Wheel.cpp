@@ -367,6 +367,7 @@ inline cRegisterWheel::cRegisterWheel()
 }
 
 cRegisterWheel gRegisterWheel;    // 0x0067b690
+cClassRegistration *pRegisterWheel = &gRegisterWheel;   // 0x0054aa94
 
 // cWheel::PreventCollisionImpulse(cCollisionInfo*)  (OG 0x004cca60, 0x16 bytes)
 //

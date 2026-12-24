@@ -63,3 +63,4 @@ inline cRegisterBonusPickupReg::cRegisterBonusPickupReg()
 }
 
 cRegisterBonusPickupReg theBonusPickupRegistration;   // 0x005781f8  [ORACLE NAME]
+cClassRegistration *pRegisterBonusPickup = &theBonusPickupRegistration;   // 0x00549334

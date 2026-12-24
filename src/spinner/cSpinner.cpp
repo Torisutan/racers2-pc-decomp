@@ -47,6 +47,7 @@ inline cRegisterSpinner::cRegisterSpinner()
 }
 
 cRegisterSpinner gRegisterSpinner;   // 0x0067bb40
+cClassRegistration *pRegisterSpinner = &gRegisterSpinner;   // 0x0054accc
 
 // cSpinner::CalculateRotationQuat()  (OG 0x004d7460, 0xa1 bytes; PS2 0x002fe680, 0xd8) -- turn the spin rate
 // into this step's rotation quaternion. cSpinnerEvent::Execute tail-jumps here after changing the rate. The angle

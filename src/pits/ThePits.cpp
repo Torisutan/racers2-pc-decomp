@@ -109,3 +109,4 @@ inline cRegisterThePits::cRegisterThePits()
 }
 
 cRegisterThePits gRegisterThePits;   // 0x0056f698
+cClassRegistration *pRegisterThePits = &gRegisterThePits;   // 0x00543508

@@ -111,6 +111,7 @@ inline cRegisterSpotLightLinker::cRegisterSpotLightLinker()
 }
 
 cRegisterSpotLightLinker RegisterSpotLightLinker;   // 0x006f9bc8  (NAME ATTESTED: LR2.MAP global RegisterSpotLightLinker; sib #39903)
+cClassRegistration *pRegisterSpotLightLinker = &RegisterSpotLightLinker;   // 0x0054ba8c
 
 // cRegisterSpotLightLinker::MakeGameObj(int, void*)  (OG 0x00501d80, 0x25 bytes; PS2 0x00334170, 0xd0)
 // -- allocate a cSpotLightLinker (0x8c) and construct it from the init data; null on alloc fail.

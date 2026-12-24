@@ -107,6 +107,7 @@ inline cRegisterLightDir::cRegisterLightDir()
 }
 
 cRegisterLightDir RegisterLightDir;   // 0x006f9b60  (MAP 8066 RegisterLightDir; .bss, zero at load)
+cClassRegistration *pRegisterLightDir = &RegisterLightDir;   // 0x0054b9d8
 
 // PC 0x004ff9c0, PAL 0x00334d10.
 void *cRegisterLightDir::MakeGameObj(int, void *initData)
@@ -141,6 +142,7 @@ inline cRegisterLightPoint::cRegisterLightPoint()
 }
 
 cRegisterLightPoint RegisterLightPoint;   // 0x006f9b00
+cClassRegistration *pRegisterLightPoint = &RegisterLightPoint;   // 0x0054b9dc
 
 // PC 0x004ffaf0, PAL 0x00334bd0.
 void *cRegisterLightPoint::MakeGameObj(int, void *initData)
@@ -155,6 +157,7 @@ inline cRegisterLightSpot::cRegisterLightSpot()
 }
 
 cRegisterLightSpot RegisterLightSpot;     // 0x006f9b80
+cClassRegistration *pRegisterLightSpot = &RegisterLightSpot;   // 0x0054b9e0
 
 // PC 0x004ffc10, PAL 0x003349e0.
 void *cRegisterLightSpot::MakeGameObj(int, void *initData)
@@ -169,6 +172,7 @@ inline cRegisterModelAndSpotLight::cRegisterModelAndSpotLight()
 }
 
 cRegisterModelAndSpotLight RegisterModelAndSpotLight;   // 0x006f9b40
+cClassRegistration *pRegisterModelAndSpotLight = &RegisterModelAndSpotLight;   // 0x0054b9e4
 
 inline cModelAndSpotLight::cModelAndSpotLight(sInitModelAndSpotLight *init)
     : cSpotLight(init), m_modelQuat(Vector(0.0f, 0.0f, 0.0f), 1.0f)

@@ -60,6 +60,7 @@ cGeneralStatic::~cGeneralStatic()
 // 0x004a3e10 (thunk 0x004a3e00) then 0x004a3e40 (thunk 0x004a3e30). The two vtables differ (0x0053533c /
 // 0x0053534c), so they are two classes.
 // 2026-12-09 Shank-Mods/port1; shape matches Shank-Mods/racers2 (reference only).
+#include "GenStatic.h"   // pRegisterGenStatic, pRegisterMergedGenStatic
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
 
 struct cRegisterGenStatic : cClassRegistration {
@@ -83,7 +84,9 @@ inline cRegisterMergedGenStatic::cRegisterMergedGenStatic()
 }
 
 cRegisterGenStatic gRegisterGenStatic;               // 0x00578c18
+cClassRegistration *pRegisterGenStatic = &gRegisterGenStatic;   // 0x00549a74
 cRegisterMergedGenStatic gRegisterMergedGenStatic;   // 0x00578c38
+cClassRegistration *pRegisterMergedGenStatic = &gRegisterMergedGenStatic;   // 0x00549a78
 
 // 08.12.2026: rewritten on the real bases. The PS2 twin 0x302f10 is exactly cObject(type, init, this) +
 // the inline cAtomPhysics(this, &init->atomPhysics) + CreateRenderObject(init->modelFile, pos, quat, 0)

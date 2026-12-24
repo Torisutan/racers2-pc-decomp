@@ -316,3 +316,4 @@ inline cRegisterLegoStomperMech::cRegisterLegoStomperMech()
 }
 
 cRegisterLegoStomperMech RegisterLegoStomperMech;    // 0x005773d8
+cClassRegistration *pRegisterLegoStomperMech = &RegisterLegoStomperMech;   // 0x005490ec

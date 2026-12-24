@@ -52,6 +52,7 @@ inline cRegisterReverbInit::cRegisterReverbInit()
 }
 
 cRegisterReverbInit gRegisterReverbInit;   // 0x0056cd98
+cClassRegistration *pRegisterReverbInit = &gRegisterReverbInit;   // 0x00542268
 
 // cRegisterReverbGateway -- the factory for cReverbGateway (LR2.MAP MakeGameObj__22cRegisterReverbGatewayFiPv,
 // cReverbArea.cpp). TU-local like cRegisterReverbInit.
@@ -100,6 +101,7 @@ struct cRegisterReverbArea : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x0043ced0 (PS2 0x00357800)
 };
 cRegisterReverbArea gRegisterReverbArea;          // 0x0056cd58
+cClassRegistration *pRegisterReverbArea = &gRegisterReverbArea;   // 0x00542260
 
 // cRegisterReverbArea::MakeGameObj(int, void*)  (OG 0x0043ced0, 0x38 bytes, ret 8; PS2 0x00357800) -- force
 // control bit 2 on in the descriptor (as the gateway factory does), then allocate 0x8c and construct the area.
@@ -121,6 +123,7 @@ void *cRegisterReverbArea::MakeGameObj(int version, void *initData)
     return 0;
 }
 cRegisterReverbGateway gRegisterReverbGateway;    // 0x0056cd38
+cClassRegistration *pRegisterReverbGateway = &gRegisterReverbGateway;   // 0x00542264
 
 
 // cRegisterReverbGateway::MakeGameObj(int, void*)  (OG 0x0043cf40, 0x288 bytes, ret 8; PS2 0x00357280) --

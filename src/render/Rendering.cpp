@@ -811,7 +811,7 @@ void cPCPerformanceCounters::Read(sGraphicsPerformance &stats)
     stats = g_graphicsPerformance;
 }
 
-// FUN_004de110 (cRenderer vtable slot 13) [inferred -- PC-only DX8, no PS2 twin] -- copy the stored
+// 0x004de110 (slot 13; PS2 SetNoWorldMatrix__12cPS2RendererFv 0x002264f0) -- copy the stored
 // 4x4 world matrix (this+0x73c) into the active matrix slot (this+0x57c) and push it to the device
 // (IDirect3DDevice8::SetTransform, D3DTS_WORLD, device slot 37 / +0x94), then clear this+0x788.
 //
@@ -819,7 +819,7 @@ void cPCPerformanceCounters::Read(sGraphicsPerformance &stats)
 // keeps both pointers in the frame (0x004de121, 0x004de12a), then runs `mov ecx,10h / mov edi,[dest] / mov esi,[source] /
 // rep movsd`. For an assignment or memcpy of 0x40 bytes VC6 loads esi and edi directly and makes no ebp frame, and
 // fmemcpy has the jecxz guards and the byte tail that are missing here.
-void cPS2Renderer::CommitWorldMatrix()
+void cPS2Renderer::SetNoWorldMatrix()
 {
     D3DMATRIX *source = &transforms.storedWorld;
     D3DMATRIX *dest = &transforms.world;

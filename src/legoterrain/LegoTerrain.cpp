@@ -83,3 +83,4 @@ inline cRegisterLegoTerrain::cRegisterLegoTerrain()
 }
 
 cRegisterLegoTerrain gRegisterLegoTerrain;    // 0x0056ec50
+cClassRegistration *pRegisterLegoTerrain = &gRegisterLegoTerrain;   // 0x00542ee0

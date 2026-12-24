@@ -182,6 +182,7 @@ inline cRegisterClouds::cRegisterClouds()
 }
 
 cRegisterClouds gRegisterClouds;     // 0x00571640
+cClassRegistration *pRegisterClouds = &gRegisterClouds;   // 0x00546fb8
 
 // [inferred] The largest cloud size: retail loads both values for the compare and reads the larger one again.
 static inline float Width(const sInitClouds &init) { return init.m_maxWidth; }

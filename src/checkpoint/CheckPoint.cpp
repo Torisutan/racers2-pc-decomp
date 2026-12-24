@@ -625,6 +625,7 @@ inline cRegisterCheckPoint::cRegisterCheckPoint()
 }
 
 cRegisterCheckPoint gRegisterCheckPoint;    // 0x0067a008
+cClassRegistration *pRegisterCheckPoint = &gRegisterCheckPoint;   // 0x0054a3e0
 
 // cRegisterCheckPointSupervisor::cRegisterCheckPointSupervisor()  (OG 0x004bcc20, 0x1a bytes; `ret` at
 // 0x004bcc39, then SIX `90` before cRegisterCheckPointSupervisor::MakeGameObj at 0x004bcc40 -- the +0x20
@@ -657,6 +658,7 @@ inline cRegisterCheckPointSupervisor::cRegisterCheckPointSupervisor()
 }
 
 cRegisterCheckPointSupervisor gRegisterCheckPointSupervisor;    // 0x0067a028
+cClassRegistration *pRegisterCheckPointSupervisor = &gRegisterCheckPointSupervisor;   // 0x0054a3dc
 
 // cCheckPointObjectInfo::GetCPDir()  (OG 0x004bca80, 0x84; PS2 0x00265940) -- the direction to the next
 // checkpoint: m_toCheckPoint, normalised by its known length on first use.

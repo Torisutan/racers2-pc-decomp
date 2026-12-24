@@ -98,14 +98,14 @@ RULINGS = [
     },
     {
         "id": "commit-world-matrix-asm",
-        "date": "22.12.2026 (journal wave15-offers: \"as long as the text is 2003-style and evidence based\")",
-        "ruling": "cPS2Renderer::CommitWorldMatrix 0x004de110 keeps its inline-asm copy `mov ecx,10h / mov edi,dest / "
+        "date": "22.12.2026 (journal wave15-offers: \"as long as the text is 2003-style and evidence based\"); function renamed 24.12.2026 (\"yes rename\")",
+        "ruling": "cPS2Renderer::SetNoWorldMatrix 0x004de110 keeps its inline-asm copy `mov ecx,10h / mov edi,dest / "
                   "mov esi,source / rep movsd`: retail keeps both pointers in an ebp frame and reloads them, which VC6 does "
                   "not generate for an assignment or memcpy, and fmemcpy has guards and a byte tail that are missing here. "
                   "Byte-identical with it. Seventh approved asm exception; it covers this one function only, not the rest "
                   "of Rendering.cpp.",
         "pins": {
-            "src/render/Rendering.cpp": ["void cPS2Renderer::CommitWorldMatrix()", "mov   ecx, 10h", "rep   movsd"],
+            "src/render/Rendering.cpp": ["void cPS2Renderer::SetNoWorldMatrix()", "mov   ecx, 10h", "rep   movsd"],
             "tools/audit_no_asm_raw.py": ["'src/render/Rendering.cpp': ('movsd',"],
             "tools/user_rulings.py": ['"id": "commit-world-matrix-asm"'],
         },

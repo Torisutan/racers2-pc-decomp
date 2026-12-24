@@ -398,6 +398,7 @@ inline cRegisterLightning::cRegisterLightning()
 }
 
 cRegisterLightning gRegisterLightning;   // 0x006f99d0
+cClassRegistration *pRegisterLightning = &gRegisterLightning;   // 0x0054b974
 
 static inline float LightningAbs(float value)   // [inferred]
 {

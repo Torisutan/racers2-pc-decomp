@@ -289,6 +289,7 @@ inline cRegisterWorldSnowReg::cRegisterWorldSnowReg()
 }
 
 cRegisterWorldSnowReg gRegisterWorldSnow;    // 0x00571ba0
+cClassRegistration *pRegisterWorldSnow = &gRegisterWorldSnow;   // 0x0054714c
 
 // cScreenSnow::Regenerate(float)  (OG 0x0046d880, 0x152 bytes; name from the PS2 link map) -- put a flake somewhere new on the screen
 // with a new size, angle, life and turning speed. `aspect` keeps it square.

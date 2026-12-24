@@ -215,7 +215,7 @@ struct cPS2Renderer : cRenderer {
     virtual void SetProjectionMatrix(float scale, float fovX, float fovY, float nearClip, float farClip, int perspective); // slot 10 -> PC 0x004de2e0; PAL 0x225cb0
     virtual void SetWorldMatrix(const Matrix *, const Vector *);   // emitted slot 12 -> PC 0x004de080 (MSVC reverses overload group)
     virtual void SetWorldMatrix(const Quaternion *, const Vector *);   // emitted slot 11 -> PC 0x004ddf30
-    virtual int SetNoWorldMatrix();   // slot  13  -> PC 0x004de110
+    virtual void SetNoWorldMatrix();   // slot  13  -> PC 0x004de110
     virtual void SetViewMatrix(const Matrix *, const Vector *);   // slot  14  -> PC 0x004de160
     virtual void SetupLights(const Vector *, float, int, cActiveLights &); // slot 15 -> PC 0x004bf150; PAL 0x223560
     virtual Vector *GetGlobalLightDirection() { return &globalLightDirection; }   // slot 16 -> PC 0x004abef0; PAL 0x002274a0
@@ -485,6 +485,7 @@ struct cPS2Renderer : cRenderer {
     void PrepareBitmap(struct cTGABitmap &bitmap);        // 0x004d9b70
     // 0x004eb530 [inferred]; RenderTerrain 0x004ea690 calls it with the renderer in ecx (0x004eae16)
     void AddTerrainGrid(sTerrainVertex *&vertex, struct sMapGrid *map, int level, int &numIndices, int &numVertices, int kind);
+    void InitTerrainRendering();   // LR2.MAP (PS2 Render Terrain.cpp), no code in the PC program; return type [inferred]
     void CopyBitmap(int convert, struct cTGABitmap &bitmap, sTextureFormat *format, D3DLOCKED_RECT &rect); // 0x004d8c90
     int  LockSurface(const RECT *area, IDirect3DSurface8 *surface, D3DLOCKED_RECT *rect); // 0x004aeac0
     int  UnlockSurface(IDirect3DSurface8 *surface);       // 0x004aeaf0
@@ -524,7 +525,6 @@ struct cPS2Renderer : cRenderer {
     void ApplyMaterial(cRenderGroup &group);      // 0x004dcf30 [inferred]
     void ApplyViewport(D3DVIEWPORT8 *vp);         // 0x004ae480 [inferred] (pixel rect + viewportMatrix)
     // tiny vtable accessors (0x4ac030..0x4ac090 cluster). Field meanings unconfirmed -> local names.
-    void CommitWorldMatrix();                     // slot 13 (copy stored matrix -> device SetTransform)
     // 0x004ad540 [inferred name, PC-only] D3DFORMAT -> bits per pixel. A non-virtual MEMBER: every PC caller
     // (GetScreenResolution 0x004ad5c0, Initialise 0x004ac130) loads ecx = this before the call; the body
     // never reads it.

@@ -169,3 +169,4 @@ inline cRegisterThrusterMobile::cRegisterThrusterMobile()
 }
 
 static cRegisterThrusterMobile theThrusterMobileRegistration;      // 0x0056f6e0
+cClassRegistration *pRegisterThrusterMobile = &theThrusterMobileRegistration;   // 0x00543518

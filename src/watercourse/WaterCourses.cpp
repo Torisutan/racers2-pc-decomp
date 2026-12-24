@@ -316,6 +316,7 @@ inline cRegisterWaterCourse::cRegisterWaterCourse()
 }
 
 cRegisterWaterCourse gRegisterWaterCourse;    // 0x006f9ba8
+cClassRegistration *pRegisterWaterCourse = &gRegisterWaterCourse;   // 0x0054ba5c
 
 #include <math.h>   // pow (VC6 _CIpow 0x0051b2a0)
 

@@ -133,3 +133,4 @@ inline cRegisterBoulderSpitter::cRegisterBoulderSpitter()
 }
 
 cRegisterBoulderSpitter gRegisterBoulderSpitter;    // 0x00571c40
+cClassRegistration *pRegisterBoulderSpitter = &gRegisterBoulderSpitter;   // 0x00547358
