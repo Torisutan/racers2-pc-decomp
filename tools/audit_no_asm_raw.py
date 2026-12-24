@@ -97,6 +97,7 @@ APPROVED_ASM_FUNCS = {
     'src/viz/VisualizationObjectsInternal.cpp': ('movsd', ('VizCubeGeneric',)),
     'src/platform/FPUControl.cpp': ('finit', ('FPUSetLowPrecisionMode',), 'fstcw', ('FPUSaveState',), 'fldcw', ('FPURestoreState',)),
     'src/debug/DebugHandling.cpp': ('int', ('__break',)),
+    'src/render/PCTextures.cpp': ('movzx', ('cPS2Renderer::CopyBitmap',)),
 }
 
 

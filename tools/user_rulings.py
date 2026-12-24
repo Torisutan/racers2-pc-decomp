@@ -205,6 +205,16 @@ RULINGS = [
             "tools/user_rulings.py": ['"id": "transform-vector-asm"'],
         },
     },
+    {
+        "id": "copy-bitmap-asm",
+        "date": "23.12.2026 (journal assembler-rows: \"use the tracer before deciding; if all the evidence points in the direction that ATD used asm, you may do it\")",
+        "ruling": "0x004d8c90 cPS2Renderer::CopyBitmap: only the colour table loop and the six row and texel loops. Inline asm for this and nothing else.",
+        "pins": {
+            "src/render/PCTextures.cpp": ["push  edx", "movzx ebx, byte ptr [esi+2]"],
+            "tools/audit_no_asm_raw.py": ["'movzx', ('cPS2Renderer::CopyBitmap',)"],
+            "tools/user_rulings.py": ['"id": "copy-bitmap-asm"'],
+        },
+    },
 ]
 
 

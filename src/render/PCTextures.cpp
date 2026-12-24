@@ -51,6 +51,304 @@ int cPS2Renderer::InitialiseTextureFormats()
     return 1;
 }
 
+// 0x004d8c90 [inferred name]. Copy one level of an image into a locked surface, turning its colours into the surface's format.
+// The colour table and the six texel loops are inline assembler, everything else is C++.
+void cPS2Renderer::CopyBitmap(int level, cTGABitmap &bitmap, sTextureFormat *format, D3DLOCKED_RECT &rect)
+{
+    int redLoss = format->pixels.redLoss;
+    int greenLoss = format->pixels.greenLoss;
+    int blueLoss = format->pixels.blueLoss;
+    int alphaLoss = format->pixels.alphaLoss;
+    int redShift = format->pixels.redShift;
+    int greenShift = format->pixels.greenShift;
+    int blueShift = format->pixels.blueShift;
+    int alphaShift = format->pixels.alphaShift;
+    int bytesPerPixel = format->pixels.bytesPerPixel;
+    unsigned int height = bitmap.GetHeight(level);
+    unsigned int width = bitmap.GetWidth(level);
+    void *source = bitmap.GetMipMapData(level);
+    void *dest = rect.pBits;
+    int skip = rect.Pitch - width * bytesPerPixel;
+    switch (bitmap.m_unk10) {
+    case 2: {
+        unsigned int table[256];
+        void *palette = bitmap.buf0;
+        // Assembler: movzx from memory into 32 bits (VC6 /O2 writes xor + mov), all eight shift counts reloaded from their
+        // slots for every entry.
+        __asm {
+            mov   esi, palette
+            lea   edi, table
+            mov   edx, 100h
+        entries:
+            movzx ebx, byte ptr [esi]
+            mov   ecx, blueLoss
+            shr   ebx, cl
+            mov   ecx, blueShift
+            movzx eax, byte ptr [esi+1]
+            shl   ebx, cl
+            mov   ecx, greenLoss
+            shr   eax, cl
+            mov   ecx, greenShift
+            shl   eax, cl
+            or    ebx, eax
+            movzx eax, byte ptr [esi+2]
+            mov   ecx, redLoss
+            shr   eax, cl
+            mov   ecx, redShift
+            shl   eax, cl
+            or    ebx, eax
+            movzx eax, byte ptr [esi+3]
+            mov   ecx, alphaLoss
+            shr   eax, cl
+            mov   ecx, alphaShift
+            shl   eax, cl
+            or    ebx, eax
+            add   esi, 4
+            mov   dword ptr [edi], ebx
+            add   edi, 4
+            dec   edx
+            jnz   entries
+        }
+        switch (bytesPerPixel) {
+        case 4:
+            // Assembler, like the five loops below: the row counter is kept with push edx / pop edx (VC6 uses a slot), and every
+            // texel is widened with movzx from memory.
+            __asm {
+                lea   ebx, table
+                mov   esi, source
+                mov   edi, dest
+                mov   edx, height
+            rows1:
+                push  edx
+                mov   edx, width
+            texels1:
+                movzx eax, byte ptr [esi]
+                inc   esi
+                mov   eax, dword ptr [ebx+eax*4]
+                mov   dword ptr [edi], eax
+                add   edi, 4
+                dec   edx
+                jnz   texels1
+                pop   edx
+                add   edi, skip
+                dec   edx
+                jnz   rows1
+            }
+            break;
+        case 2:
+            // Assembler: as above, 16-bit texels.
+            __asm {
+                lea   ebx, table
+                mov   esi, source
+                mov   edi, dest
+                mov   edx, height
+            rows2:
+                push  edx
+                mov   edx, width
+            texels2:
+                movzx eax, byte ptr [esi]
+                inc   esi
+                mov   eax, dword ptr [ebx+eax*4]
+                mov   word ptr [edi], ax
+                add   edi, 2
+                dec   edx
+                jnz   texels2
+                pop   edx
+                add   edi, skip
+                dec   edx
+                jnz   rows2
+            }
+            break;
+        }
+        break;
+    }
+    case 1:
+        switch (bytesPerPixel) {
+        case 4:
+            // Assembler: push edx / pop edx round each row, movzx from memory, all eight shift counts reloaded for every texel.
+            __asm {
+                mov   esi, source
+                mov   edi, dest
+                mov   edx, height
+            rows3:
+                push  edx
+                mov   edx, width
+            texels3:
+                movzx eax, byte ptr [esi+2]
+                mov   ecx, redLoss
+                shr   eax, cl
+                mov   ecx, redShift
+                shl   eax, cl
+                movzx ebx, byte ptr [esi+1]
+                mov   ecx, greenLoss
+                shr   ebx, cl
+                mov   ecx, greenShift
+                shl   ebx, cl
+                or    eax, ebx
+                movzx ebx, byte ptr [esi]
+                mov   ecx, blueLoss
+                shr   ebx, cl
+                mov   ecx, blueShift
+                shl   ebx, cl
+                or    eax, ebx
+                movzx ebx, byte ptr [esi+3]
+                mov   ecx, alphaLoss
+                shr   ebx, cl
+                mov   ecx, alphaShift
+                shl   ebx, cl
+                or    eax, ebx
+                add   esi, 4
+                mov   dword ptr [edi], eax
+                add   edi, 4
+                dec   edx
+                jnz   texels3
+                pop   edx
+                add   edi, skip
+                dec   edx
+                jnz   rows3
+            }
+            break;
+        case 2:
+            // Assembler: as above, 16-bit texels.
+            __asm {
+                mov   esi, source
+                mov   edi, dest
+                mov   edx, height
+            rows4:
+                push  edx
+                mov   edx, width
+            texels4:
+                movzx eax, byte ptr [esi+2]
+                mov   ecx, redLoss
+                shr   eax, cl
+                mov   ecx, redShift
+                shl   eax, cl
+                movzx ebx, byte ptr [esi+1]
+                mov   ecx, greenLoss
+                shr   ebx, cl
+                mov   ecx, greenShift
+                shl   ebx, cl
+                or    eax, ebx
+                movzx ebx, byte ptr [esi]
+                mov   ecx, blueLoss
+                shr   ebx, cl
+                mov   ecx, blueShift
+                shl   ebx, cl
+                or    eax, ebx
+                movzx ebx, byte ptr [esi+3]
+                mov   ecx, alphaLoss
+                shr   ebx, cl
+                mov   ecx, alphaShift
+                shl   ebx, cl
+                or    eax, ebx
+                add   esi, 4
+                mov   word ptr [edi], ax
+                add   edi, 2
+                dec   edx
+                jnz   texels4
+                pop   edx
+                add   edi, skip
+                dec   edx
+                jnz   rows4
+            }
+            break;
+        }
+        break;
+    case 0:
+        switch (bytesPerPixel) {
+        case 4:
+            // Assembler: push edx / pop edx round each row, movzx from memory, all eight shift counts reloaded for every texel.
+            __asm {
+                mov   esi, source
+                mov   edi, dest
+                mov   edx, height
+            rows5:
+                push  edx
+                mov   edx, width
+            texels5:
+                movzx eax, byte ptr [esi]
+                mov   ecx, redLoss
+                shr   eax, cl
+                mov   ecx, redShift
+                shl   eax, cl
+                movzx ebx, byte ptr [esi+1]
+                mov   ecx, greenLoss
+                shr   ebx, cl
+                mov   ecx, greenShift
+                shl   ebx, cl
+                or    eax, ebx
+                movzx ebx, byte ptr [esi+2]
+                mov   ecx, blueLoss
+                shr   ebx, cl
+                mov   ecx, blueShift
+                shl   ebx, cl
+                or    eax, ebx
+                movzx ebx, byte ptr [esi+3]
+                mov   ecx, alphaLoss
+                shr   ebx, cl
+                mov   ecx, alphaShift
+                shl   ebx, cl
+                or    eax, ebx
+                add   esi, 4
+                mov   dword ptr [edi], eax
+                add   edi, 4
+                dec   edx
+                jnz   texels5
+                pop   edx
+                add   edi, skip
+                dec   edx
+                jnz   rows5
+            }
+            break;
+        case 2:
+            // Assembler: as above, 16-bit texels.
+            __asm {
+                mov   esi, source
+                mov   edi, dest
+                mov   edx, height
+            rows6:
+                push  edx
+                mov   edx, width
+            texels6:
+                movzx eax, byte ptr [esi]
+                mov   ecx, redLoss
+                shr   eax, cl
+                mov   ecx, redShift
+                shl   eax, cl
+                movzx ebx, byte ptr [esi+1]
+                mov   ecx, greenLoss
+                shr   ebx, cl
+                mov   ecx, greenShift
+                shl   ebx, cl
+                or    eax, ebx
+                movzx ebx, byte ptr [esi+2]
+                mov   ecx, blueLoss
+                shr   ebx, cl
+                mov   ecx, blueShift
+                shl   ebx, cl
+                or    eax, ebx
+                movzx ebx, byte ptr [esi+3]
+                mov   ecx, alphaLoss
+                shr   ebx, cl
+                mov   ecx, alphaShift
+                shl   ebx, cl
+                or    eax, ebx
+                add   esi, 4
+                mov   word ptr [edi], ax
+                add   edi, 2
+                dec   edx
+                jnz   texels6
+                pop   edx
+                add   edi, skip
+                dec   edx
+                jnz   rows6
+            }
+            break;
+        }
+        break;
+    }
+}
+
 // 0x004d8950 [inferred name], no PS2 counterpart. Scale an image, with all levels that both have, to the size of another:
 // each texel is the nearest one, found with 16.16 steps.
 void cPS2Renderer::ScaleBitmap(cBitmap &source, cBitmap &destination)
