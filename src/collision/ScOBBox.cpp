@@ -463,7 +463,8 @@ scOBox::scOBox()
 // scOBox::Intersect(scOBox&)  (OG 0x005066f0, 0x2cf; PS2 0x0034f9a0) -- add the contact between two boxes: the corner of
 // one inside a face of the other, or where two edges cross.
 // Both axis pointers are set before anything else, as in the PS2 twin: that keeps the member offset out of the index
-// (0x005068a8). OPEN: the factor order in CrossProduct and the order of the terms in the dot products of the edge case.
+// (0x005068a8). The PS2 twin works out the high corner's distance before the test of the denominator, and writes the
+// triangle flag as a bit field.
 int scOBox::Intersect(scOBox &box)
 {
     const Vector *A = m_axis;
@@ -481,18 +482,18 @@ int scOBox::Intersect(scOBox &box)
     case 1:
     case 2:
         box.FindMax(axis, &contact.hitPoint);
-        contact.f4a &= ~2;
+        contact.triangleFeature = 0;
         contact.normal = axis;
         contact.normalCopy = axis;
         contact.dist = depth;
-        contact.hitPoint.AddScaled(-depth, contact.normal);
+        contact.hitPoint.AddScaled(-contact.dist, contact.normal);
         AddContact();
         break;
     case 3:
     case 4:
     case 5:
         FindMin(axis, &contact.hitPoint);
-        contact.f4a &= ~2;
+        contact.triangleFeature = 0;
         contact.normal = axis;
         contact.normalCopy = axis;
         contact.dist = depth;
@@ -510,7 +511,7 @@ int scOBox::Intersect(scOBox &box)
         int index = axisIndex - 6;
         int boxAxis = index / 3;
         int thisAxis = index - boxAxis * 3;
-        contact.f4a &= ~2;
+        contact.triangleFeature = 0;
         contact.normal = axis;
         contact.normalCopy = axis;
         contact.dist = depth;
@@ -519,12 +520,17 @@ int scOBox::Intersect(scOBox &box)
         FindMin(contact.normal, &low);
         box.FindMax(contact.normal, &high);
         Vector cross;
-        cross.CrossProduct(contact.normal, B[boxAxis]);
+        // boxDir, lowDot and t: [inferred, known only from the bytes (owner OK 24.12.2026)]
+        const Vector &boxDir = B[boxAxis];
+        cross.CrossProduct(contact.normal, boxDir);
+        float highDot = high.DotProduct(cross);
         float fraction = A[thisAxis].DotProduct(cross);
         if (OBoxFAbs(fraction) < 1.0e-7f)
             return 0;
+        float lowDot = low.DotProduct(cross);
+        float t = (highDot - lowDot) / fraction;
         contact.hitPoint = low;
-        contact.hitPoint.AddScaled((high.Dot(cross) - low.Dot(cross)) / fraction, A[thisAxis]);
+        contact.hitPoint.AddScaled(t, A[thisAxis]);
         AddContact();
         break;
     }

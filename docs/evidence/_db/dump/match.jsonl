@@ -17272,6 +17272,7 @@
 [5268864, "src/collision/ScOBBox.cpp", "sp5", null, null, 100.0, 100.0, "REQUEUE", null, "2026-12-22T21:36:13", "byte-identical body held in scratch/held: its scOBox declaration tips StartFrontEnd 0x4297d0 (one load)"]
 [5268864, "src/collision/ScOBBox.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-22T21:42:17", null]
 [5269232, "src/collision/ScOBBox.cpp", "sp5", null, null, 89.8, 100.0, "REQUEUE", "match_function_2", "2026-12-23T04:10:30", "x87 order of the edge-edge case; retail does not fold the +0xc member offset into the box axis index"]
+[5269232, "src/collision/ScOBBox.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-24T20:47:27", null]
 [5269984, null, "base", null, null, 93.3, 100.0, "NEAR-OK", "near_batch", "2026-11-27T11:41:25", "NEAR-OK policy 27.11.2026 (legacy re-measure): changed 2/30 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 2, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
 [5269984, "src/collision/ScOBBox.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-22T09:14:06", null]
 [5270064, null, "base", null, null, 42.4, 100.0, "FLOOR-NEAR-REJECT", "near_batch", "2026-11-27T11:41:25", "failed: T2 length |delta|<=1, T3 changed<=12, T4 insert+delete<=3, T5 skeleton>=90"]

@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **91.8 %** of game code bytes `############################..`  
+Byte-identical: **91.9 %** of game code bytes `############################..`  
 Byte-identical: **98.6 %** of game functions `##############################`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,370 (98.6 %) | 924,526 (91.8 %) |
+| Byte-identical with the original | 6,371 (98.6 %) | 925,245 (91.9 %) |
 | Reimplemented, accepted near-match | 27 | 33,170 |
-| Written, not yet byte-identical | 23 | 39,932 |
+| Written, not yet byte-identical | 22 | 39,213 |
 | Not yet written | 42 | 9,074 |
 | **Game code total** | **6,462** | **1,006,702** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 
 - Last full byte-accuracy gate: PASS (2026-12-24)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -106,7 +106,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/collision/ScInterface.cpp` | 14/14 | 100.0 % |
 | `src/collision/ScInterfaceImplementation.cpp` | 17/17 | 100.0 % |
 | `src/collision/ScMesh.cpp` | 11/11 | 100.0 % |
-| `src/collision/ScOBBox.cpp` | 15/17 | 57.3 % |
+| `src/collision/ScOBBox.cpp` | 16/17 | 66.2 % |
 | `src/collision/ScPhysics.cpp` | 3/3 | 100.0 % |
 | `src/collision/ScShape.cpp` | 11/13 | 52.5 % |
 | `src/collision/ScShell.cpp` | 16/17 | 81.2 % |
