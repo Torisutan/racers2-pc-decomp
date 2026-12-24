@@ -2,7 +2,7 @@
 // the PS2 (names from LR2.MAP).
 
 #include "CharacterBuilderMenuTest.h"
-#include "MathsConstants.h"   // TWO_PI: this compiland's copy is 0x00570ce8
+#include "MathsConstants.h"   // TWOPI: this compiland's copy is 0x00570ce8
 
 // row, id, text, sInitScrollingMenuTier::f70
 sInitScrollingMenuTier CharacterBuilderMenuTiers[5] =   // 0x00544b98

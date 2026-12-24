@@ -71,7 +71,7 @@ void *cRegisterPatch::MakeGameObj(int version, void *initData)
 // EVERY OPERAND DECODED FROM THE BYTES -- four of the five instructions are masked relocs, so the score
 // cannot tell this apart from any other registration initialiser in the image:
 //   push 0x0054a65c  -- the string there READS "cPatch"
-//   mov  ecx,0x0067a480  -- gRegisterPatch
+//   mov  ecx,0x0067a480  -- RegisterPatch
 //   call 0x004bd200  -- cClassRegistration::cClassRegistration
 //   mov  dword ptr [0x0067a480],0x005365c0  -- the REGISTRY's own vtable at object+0; NO SLOTS READ
 
@@ -80,4 +80,4 @@ inline cRegisterPatch::cRegisterPatch()
 {
 }
 
-cRegisterPatch gRegisterPatch;    // 0x0067a480
+cRegisterPatch RegisterPatch;    // 0x0067a480

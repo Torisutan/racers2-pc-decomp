@@ -10,7 +10,7 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 // The registration object; its inline ctor is the load-time initializer. Name [inferred].
-cRegisterBergAIObject gRegisterBergAIObject;   // 0x0056f748
+cRegisterBergAIObject RegisterBergAIObject;   // 0x0056f748
 
 // cBergAIObject::cBergAIObject(sInitCObject&)  (OG 0x00453480, 0x2f; PS2 __ct__13cBergAIObjectFR12sInitCObject) -- an AI object of type 9.
 cBergAIObject::cBergAIObject(sInitCObject &init) : cLegoAIObject(9, &init)

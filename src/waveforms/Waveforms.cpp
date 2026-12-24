@@ -34,13 +34,13 @@ cWaveForm *cWaveForm::Factory(const sInitWaveForm &init)
 // cWaveFormSin::PhaseEvaluate(float)  (OG 0x0047af30, 0x18 bytes; PS2 0x0035CF80, size 0x4C) --
 //   return sin((phase + f14) * 2*PI) * f08 + f04;
 // OG instruction order measured this run: FLD [ESP+4] / FADD [ECX+0x14] / FMUL [0x00572734] / FSIN /
-// FMUL [ECX+8] / FADD [ECX+4] / RET 4. The operand of FMUL is the start-up computed TWO_PI
+// FMUL [ECX+8] / FADD [ECX+4] / RET 4. The operand of FMUL is the start-up computed TWOPI
 // (MathsConstants.h), not a literal. fsin comes from the VC6 /Oi intrinsic of sin() (proven byte-DONE:
 // src/weapons/WeaponStealth.cpp:23, src/bonusgame/BonusGamePickups.cpp:359/405). Argument shape is
 // (t + f14) * twoPi -- writing it as f14 + t * twoPi changes the FLD/FADD order and diverges first.
 float cWaveFormSin::PhaseEvaluate(float phase)
 {
-    return (float)sin((phase + f14) * TWO_PI) * f08 + f04;
+    return (float)sin((phase + f14) * TWOPI) * f08 + f04;
 }
 
 // cWaveFormSaw::PhaseEvaluate(float)  (OG 0x0047b0d0, 0x18 bytes; PS2 0x0035D380, size 0x34) --
@@ -94,7 +94,7 @@ float cWaveFormSin::Evaluate(float t)
     f14 = t * f10 + f0c;
     int i = FloatToInt(f14 - g_half52f408);
     f14 = f14 - (float)i;
-    return (float)sin(f14 * TWO_PI) * f08 + f04;
+    return (float)sin(f14 * TWOPI) * f08 + f04;
 }
 
 // cWaveFormSaw::Evaluate(float)  (OG 0x0047b090, 0x3c; PS2 0x0035D2C0) -- tail = Saw::PhaseEvaluate shape.
@@ -165,7 +165,7 @@ float cWaveFormNoise::Evaluate(float t)
     f14 = t * f10 + f0c;
     int i = FloatToInt(f14 - g_half52f408);
     f14 = f14 - (float)i;
-    float v = (float)sin(f14 * TWO_PI) * f08 + f04;
+    float v = (float)sin(f14 * TWOPI) * f08 + f04;
     return cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat() * v;
 }
 
@@ -174,6 +174,6 @@ float cWaveFormNoise::Evaluate(float t)
 // state(+0x10) = state * mult(+0) + inc(+4); bits = (state & mask(+0xc)) | bias(+8) -> float in [1,2).
 float cWaveFormNoise::PhaseEvaluate(float phase)
 {
-    float v = (float)sin((phase + f14) * TWO_PI) * f08 + f04;
+    float v = (float)sin((phase + f14) * TWOPI) * f08 + f04;
     return v * cRandomWrapper::GetRandomWrapper()->GetNonCriticalRandFloat();
 }

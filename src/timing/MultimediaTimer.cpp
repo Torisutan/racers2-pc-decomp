@@ -1,7 +1,7 @@
 // MultimediaTimer.cpp [inferred file name] -- the PC build's periodic timer and named mutexes, used by the control
 // interface's polling (0x004b94c0..0x004b95a8). Its own .obj: 0x004f4a00 (the start-up 2*PI) to 0x004f4c25, between
 // the last start-up code of the previous .obj and the 2*PI 0x004f4c40 of scInterface Implementation.cpp. PC-only.
-#include "MathsConstants.h"      // TWO_PI: this compiland's copy is 0x006e4e68
+#include "MathsConstants.h"      // TWOPI: this compiland's copy is 0x006e4e68
 #include "MultimediaTimer.h"
 
 cMultimediaTimer  gMultimediaTimer;            // start-up code 0x004f4a30

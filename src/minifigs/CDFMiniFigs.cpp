@@ -64,7 +64,7 @@ inline cRegisterMiniFig::cRegisterMiniFig()
 {
 }
 
-cRegisterMiniFig RegisterMiniFig;   // 0x0056ccb0
+cRegisterMiniFig theMiniFigRegistration;   // 0x0056ccb0
 
 // cRegisterMiniFig::MakeGameObj(int,void*)  (OG 0x0043c470, 0x105 bytes; PS2 0x00321220) -- fill the shared
 // descriptor from the level record: its layer and name, the character's head/torso part ids, and -- for a

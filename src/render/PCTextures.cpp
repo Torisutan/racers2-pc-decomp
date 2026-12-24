@@ -16,7 +16,7 @@
 #include "MemorySystem.h"
 #include "PCTextures.h"
 #include "Camera.h"   // g_screenSize
-#include "MathsConstants.h"   // TWO_PI: this compiland's copy is 0x0067bb64
+#include "MathsConstants.h"   // TWOPI: this compiland's copy is 0x0067bb64
 
 // 0x004d8800. Append one format the device accepts.
 void cPS2Renderer::AddTextureFormat(D3DFORMAT format)

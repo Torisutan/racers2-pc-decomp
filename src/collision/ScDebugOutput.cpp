@@ -2,7 +2,7 @@
 // box and a collision, DrawPartitionInfo, DrawBranch) are unused there and not in retail. What is left of the .obj is the
 // start-up code 0x00511ff0..0x0051200e and the data 0x006ff030..0x006ff043, both alone among libvorbis objects.
 #include "scDebugOutput.h"
-#include "MathsConstants.h"     // TWO_PI: this compiland's copy is 0x006ff030
+#include "MathsConstants.h"     // TWOPI: this compiland's copy is 0x006ff030
 
 // The initialisers are written out in the original: VC6 keeps only such variables in the order of the file, and both the
 // PC and the PS2 build have these four in this order.

@@ -3,7 +3,7 @@
 // No PS2 twin: every name here is [inferred], except those of libogg and libvorbis. OpenDecoder and CloseDecoder follow
 // the start and the end of libvorbis' own decoder_example.c. A failed check stops in the debugger (DebugBreak.h).
 // Not written: Decode 0x004f29f0 (its double to int conversion is inline assembler).
-#include "MathsConstants.h"      // TWO_PI: this compiland's copy is 0x006e4e10
+#include "MathsConstants.h"      // TWOPI: this compiland's copy is 0x006e4e10
 #include <windows.h>
 #include <mmsystem.h>
 #include <dsound.h>

@@ -10,7 +10,7 @@
 #include <vfwmsgs.h>
 #include <stdlib.h>
 #include <string.h>
-#include "MathsConstants.h"     // TWO_PI: this compiland's copy is 0x006e47e0
+#include "MathsConstants.h"     // TWOPI: this compiland's copy is 0x006e47e0
 
 // Stop the CD track and the streamed file. (OG 0x004eec30)
 void cPS2SoundInterface::StopMusic()

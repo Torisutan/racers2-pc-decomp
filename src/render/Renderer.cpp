@@ -23,7 +23,7 @@ extern void *operator new(unsigned int size);
 #include "File.h"
 #include "PrimitiveBuffer.h"
 #include "Textures.h"   // cMaterialProps (the attested 0x58 record) for the 0x004be050 frame local
-#include "MathsConstants.h"   // TWO_PI: start-up code 0x004bd5e0 -> 0x0067a3cc
+#include "MathsConstants.h"   // TWOPI: start-up code 0x004bd5e0 -> 0x0067a3cc
 #include <new>
 #include "FMemclear.h"
 #include "VertexBuffer.h"

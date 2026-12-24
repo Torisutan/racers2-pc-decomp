@@ -12,7 +12,7 @@
 #include "FMemcpy.h"
 #include "DebugHandling.h"  // MyPrintf
 #include "NetSessionRecord.h"
-#include "MathsConstants.h"   // TWO_PI: this compiland's copy is 0x006e4e18
+#include "MathsConstants.h"   // TWOPI: this compiland's copy is 0x006e4e18
 
 // OG 0x004f2fd0
 long __stdcall NetworkPeerMessageHandler(void* userContext, unsigned long messageId, void* data)

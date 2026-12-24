@@ -315,4 +315,4 @@ inline cRegisterLegoStomperMech::cRegisterLegoStomperMech()
 {
 }
 
-cRegisterLegoStomperMech gRegisterLegoStomperMech;    // 0x005773d8
+cRegisterLegoStomperMech RegisterLegoStomperMech;    // 0x005773d8

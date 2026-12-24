@@ -6,7 +6,7 @@
 #include "Object.h"             // a sound's owner is a cObject
 #include "MobilePhysics.h"
 #include "ReverbArea.h"         // cObject::GetcObject
-#include "MathsConstants.h"     // TWO_PI: this compiland's copy is 0x006e4804
+#include "MathsConstants.h"     // TWOPI: this compiland's copy is 0x006e4804
 
 // OG 0x004f11a0
 cObject *cSoundInterface::ObjectGetFromName(String24 name)

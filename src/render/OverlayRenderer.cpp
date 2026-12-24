@@ -5,7 +5,7 @@
 #include <d3d8.h>
 #include "PS2Renderer.h"
 #include "Overlay.h"
-#include "MathsConstants.h"   // TWO_PI: start-up code 0x004fb870 -> 0x006f9988
+#include "MathsConstants.h"   // TWOPI: start-up code 0x004fb870 -> 0x006f9988
 
 // cPS2Renderer::ClipOverlay(sOverlayProps&)  (0x004fb880; PS2 0x00260ee0). Cut an overlay to its clip window, the texture
 // with it. 0 when nothing is left, and on PC for a turned overlay too (the PS2 caller tests the angle instead).

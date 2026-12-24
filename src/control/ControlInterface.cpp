@@ -1,5 +1,5 @@
 // Control Interface.cpp -- the control interface instance and its thread hooks. PC 0x004b93b0-0x004b95bf. Backend: sp5.
-#include "MathsConstants.h"      // TWO_PI: this compiland's copy is 0x00679e28
+#include "MathsConstants.h"      // TWOPI: this compiland's copy is 0x00679e28
 #include "MultimediaTimer.h"     // gpMultimediaTimer
 #include "ControlInterface.h"
 

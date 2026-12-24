@@ -96,10 +96,10 @@ static sLaserTexture gLaserTexture(-1, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 
 
 // cVectorRing::Build(const Vector&, const Vector&, float)  (OG 0x004789b0, 0xb8 bytes; PS2 0x0035ca20) --
 // eight points round `axis` at `radius` about `centre`: a perpendicular rotated by i/8 of a turn. The PC
-// step is this TU's start-up TWO_PI times 0.125 (the PS2 folds it to 0.7853982).
+// step is this TU's start-up TWOPI times 0.125 (the PS2 folds it to 0.7853982).
 void cVectorRing::Build(const Vector &centre, const Vector &axis, float radius)
 {
-    float step = TWO_PI / 8.0f;
+    float step = TWOPI / 8.0f;
     Vector perp;
     PerpendicularVector(perp, axis);
     for (int i = 0; i < 8; i++) {
@@ -186,7 +186,7 @@ void cLaserEffect::InitialiseObject()
         m_rings = new cQuadRing[m_numRings];
         Vector beam = m_end;
         beam -= m_start;
-        float twist = TWO_PI * m_twist / m_numRings;
+        float twist = TWOPI * m_twist / m_numRings;
         Vector side;
         PerpendicularVector(side, m_axis);
         int i;

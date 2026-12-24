@@ -5,7 +5,7 @@
 #include <dsound.h>
 #include <string.h>
 #include "DebugHandling.h"      // MyPrintf
-#include "MathsConstants.h"     // TWO_PI: this compiland's copy is 0x006e47e4
+#include "MathsConstants.h"     // TWOPI: this compiland's copy is 0x006e47e4
 
 // cSoundOutput3D::cSoundOutput3D(HWND)  (OG 0x004ef930)
 cSoundOutput3D::cSoundOutput3D(HWND window)

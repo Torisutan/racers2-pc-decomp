@@ -2,7 +2,7 @@
 // Data only, as on the PS2 (names from LR2.MAP, except gJibberInfo's prefix).
 
 #include "NPC.h"
-#include "MathsConstants.h"   // TWO_PI: this compiland's copy is 0x00570c50
+#include "MathsConstants.h"   // TWOPI: this compiland's copy is 0x00570c50
 
 // number of sounds, sound name, file name
 sJibberInfo gJibberInfo[6] =   // 0x005436e0

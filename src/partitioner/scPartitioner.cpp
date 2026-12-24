@@ -10,7 +10,7 @@
 #include "Partitioner.h"
 #include "PartitionerInfo.h"
 #include "CollisionSystem.h"   // pCollisionManager @0x00679e30
-#include "MathsConstants.h"    // TWO_PI: this compiland's copy is 0x006e4e78 (start-up code 0x004f5130)
+#include "MathsConstants.h"    // TWOPI: this compiland's copy is 0x006e4e78 (start-up code 0x004f5130)
 
 // g_pPartitioner (0x00679e38) is DEFINED in src/collision/ScInterface.cpp -- LR2.MAP:432 says the
 // object lives in scInterface.cpp, not in this compiland. This TU uses it through the extern in

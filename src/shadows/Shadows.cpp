@@ -353,7 +353,7 @@ void cModel::BuildShadowVolume(cRenderObject &object) const
         Vector away = light;
         away *= 50.0f;
 
-        // How far each face looks towards the light. Up to the next object, gRegisterCar 0x0067b638, there is room for
+        // How far each face looks towards the light. Up to the next object, RegisterCar 0x0067b638, there is room for
         // exactly 1000. PS2 has the same function-local static.
         static float Facing[1000];   // 0x0067a698
         int numFaces = m_shadowInfo->m_numFaces;

@@ -4,7 +4,7 @@
 #include "DustPuffs.h"          // Fatal
 #include <dsound.h>
 #include <string.h>
-#include "MathsConstants.h"     // TWO_PI: this compiland's copy is 0x006e47fc
+#include "MathsConstants.h"     // TWOPI: this compiland's copy is 0x006e47fc
 
 // cSoundOutputBasic::cSoundOutputBasic(HWND)  (OG 0x004f0aa0)
 cSoundOutputBasic::cSoundOutputBasic(HWND window)

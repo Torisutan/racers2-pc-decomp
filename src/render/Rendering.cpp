@@ -58,7 +58,7 @@
 
 
 #include "Rendering.h"
-#include "MathsConstants.h"   // TWO_PI: start-up code 0x004dc580 -> 0x0067bc74
+#include "MathsConstants.h"   // TWOPI: start-up code 0x004dc580 -> 0x0067bc74
 
 #include "VertexBuffers.h"   // gDirectVertexAccess @0x00653010 (SetDirectAccess)
 #include "Camera.h"   // g_screenSize @0x0065307c -- the display-settings block

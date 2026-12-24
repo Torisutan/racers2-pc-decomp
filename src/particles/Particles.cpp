@@ -177,7 +177,7 @@ void cParticleManager::FreeParticle(cParticle *p)
 }
 
 // t1299 DEPARTURE NOTE [renamed-from]: the FOUR bodies that opened Renderer.cpp's run --
-//   0x004bd5e0 TWO_PI's start-up code (the shared-header 2*PI constant, i.e. the TU MARKER)
+//   0x004bd5e0 TWOPI's start-up code (the shared-header 2*PI constant, i.e. the TU MARKER)
 //   0x004bd5f0 InitialiseRenderCache / 0x004bd6d0 FreeRenderCache / 0x004bd710 ClearRenderCache
 // -- USED TO BE DEFINED HERE and now live in src/render/Renderer.cpp. The move was owed since
 // t1189 and deferred there in as many words ("gets its own tick"); t1247 named it a FILING debt.

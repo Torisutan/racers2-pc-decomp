@@ -31,7 +31,7 @@ struct cRegisterRaceStartPos : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x0040ecb0 (PS2 0x002b58c0)
 };
 
-cRegisterRaceStartPos gRegisterRaceStartPos;   // 0x0055e248
+cRegisterRaceStartPos RegisterRaceStartPos;   // 0x0055e248
 
 // cRegisterRaceStartPos::MakeGameObj(int, void*)  (OG 0x0040ecb0, 0x87; PS2 0x002b58c0) -- a marker has nothing
 // to update, so make sure it starts with its update switched off.

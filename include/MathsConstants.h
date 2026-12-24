@@ -8,7 +8,9 @@
 // [inferred] name in ATD's style: plain-named file-local header constants (LR2.MAP NoName / MF_IntoRunTime,
 // 67x "(object,local)") and ALL-CAPS constants (PI, SLIZER_PARTICLE_COLOUR). NOT gTwoPi: that is the one real
 // global at 0x006e4e7c (scPartitioner.cpp), and sharing its name bound all 31 copies to it in reloc_target_check.
-const float TWO_PI = PI + PI;
+// Spelling [inferred] from retail's .bss, which SP5 sorts by a hash of the names (1024 buckets): the copies stand between names of
+// buckets 685 (pRayPos) and 693 (FF_SOUND_INIT). TWOPI is 687; the earlier TWO_PI is 901 and cannot be right.
+const float TWOPI = PI + PI;
 
 // Exchange two floats through their bits: the three xors in 0x004f8470 and in each axis of 0x0050ad60. A macro of three statements: as an
 // inline function or as one expression RayTriangleIntersect 0x004f8470 gets too small an inline budget [inferred, inlining evidence only].

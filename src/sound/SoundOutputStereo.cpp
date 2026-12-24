@@ -5,7 +5,7 @@
 #include <dsound.h>
 #include <string.h>
 #include <math.h>
-#include "MathsConstants.h"     // TWO_PI: this compiland's copy is 0x006e47f0
+#include "MathsConstants.h"     // TWOPI: this compiland's copy is 0x006e47f0
 
 // cSoundOutputStereo::cSoundOutputStereo(HWND)  (OG 0x004f04e0)
 cSoundOutputStereo::cSoundOutputStereo(HWND window)

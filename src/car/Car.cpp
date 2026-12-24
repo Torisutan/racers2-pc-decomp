@@ -274,7 +274,7 @@ void cCar::ZeroKineticEnergy()
 // five instructions carry masked relocs, so every registration initialiser in the image byte-matches
 // every other one. Identity here rests on the decoded operands, not on the match:
 //   push 0x0054a774  -- the string there READS "cCar"
-//   mov  ecx,0x0067b648  -- gRegisterCar, the global this initialiser constructs
+//   mov  ecx,0x0067b648  -- RegisterCar, the global this initialiser constructs
 //   call 0x004bd200  -- cClassRegistration::cClassRegistration
 //   mov  dword ptr [0x0067b648],0x00536670  -- the REGISTRY's own vtable; no cCar vtable is involved
 // ORACLE: LR2.MAP attests __vt__12cRegisterCar and MakeGameObj__12cRegisterCarFiPv in Car.cpp, this TU.
@@ -286,4 +286,4 @@ inline cRegisterCar::cRegisterCar()
 {
 }
 
-cRegisterCar gRegisterCar;    // 0x0067b648
+cRegisterCar RegisterCar;    // 0x0067b648

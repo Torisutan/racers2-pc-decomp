@@ -9,7 +9,7 @@ inline cRegisterAwardDisplay::cRegisterAwardDisplay()
 {
 }
 
-cRegisterAwardDisplay gRegisterAwardDisplay;   // 0x0056c2f0
+cRegisterAwardDisplay RegisterAwardDisplay;   // 0x0056c2f0
 
 // cRegisterAwardDisplay::MakeGameObj(int, void *)  (PC 0x00439120, PAL 0x002948c0)
 void *cRegisterAwardDisplay::MakeGameObj(int version, void *initData)

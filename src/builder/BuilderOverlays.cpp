@@ -2,7 +2,7 @@
 // of the scrolling menu. Data only, as on the PS2 (names from LR2.MAP).
 
 #include "BuilderOverlays.h"
-#include "MathsConstants.h"   // TWO_PI: this compiland's copy is 0x00570ce4
+#include "MathsConstants.h"   // TWOPI: this compiland's copy is 0x00570ce4
 
 // name, corners, tile size, colour, texture, texture corners, angle, mode, flags, layer
 sInitOverlayProps CharBuilderProps[25] =   // 0x00543f50

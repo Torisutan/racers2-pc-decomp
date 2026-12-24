@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "CommentaryStream.h"
-#include "MathsConstants.h"     // TWO_PI: this compiland's copy is 0x006e4808
+#include "MathsConstants.h"     // TWOPI: this compiland's copy is 0x006e4808
 
 // OG 0x004f1320
 DWORD WINAPI cStreamingMusic::WorkerThread(void *music)

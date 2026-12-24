@@ -34,7 +34,7 @@ LR2_CHECK(sizeof(cPS2PrimitiveBuffer) == 0x30);
 LR2_CHECK(sizeof(sXformSlot) == 0x44);
 #include <stddef.h>   // offsetof (header-only; the guards below emit no code)
 #include "Rendering.h"
-#include "MathsConstants.h"   // TWO_PI: this compiland's copy is 0x0065306c
+#include "MathsConstants.h"   // TWOPI: this compiland's copy is 0x0065306c
 #define RND_AT(m, off) typedef char _chk_rnd_##m[(offsetof(cPS2Renderer, m) == (off)) ? 1 : -1]
 RND_AT(transforms, 0x53c);
 RND_AT(adapterInfo, 0x864);   RND_AT(adapterCount, 0x38d4);

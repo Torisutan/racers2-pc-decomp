@@ -168,4 +168,4 @@ inline cRegisterThrusterMobile::cRegisterThrusterMobile()
 {
 }
 
-cRegisterThrusterMobile gRegisterThrusterMobile;      // 0x0056f6e0
+static cRegisterThrusterMobile theThrusterMobileRegistration;      // 0x0056f6e0

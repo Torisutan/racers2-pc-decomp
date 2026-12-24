@@ -6,7 +6,7 @@
 #include "Renderer.h"      // cRenderer::UnloadTexture (0x4c0ee0) / UnloadMaterial (0x4c1050)
 #include "MathsConstants.h"
 
-// This TU's one 2*PI is MathsConstants.h's TWO_PI [inferred]: start-up initializer 0x004fc760 -> 0x006f9a50.
+// This TU's one 2*PI is MathsConstants.h's TWOPI [inferred]: start-up initializer 0x004fc760 -> 0x006f9a50.
 // The following thread initializer also reads this TU's PI.
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
