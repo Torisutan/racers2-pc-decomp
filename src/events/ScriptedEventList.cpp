@@ -318,7 +318,7 @@ int cEventList::ProcessStateYesNo(float dt)
 void cEventList::EnterYesNoState()
 {
     sPoint position(0.5f, 0.65f);
-    gTheGameManager.m_secondaryMgr->StartYesNoSubMenu(&position, 0, -1, -1, -1, -1);
+    gTheGameManager.m_secondaryMgr->StartYesNoSubMenu(position, 0, -1, -1, -1, -1);
     m_state = 3;
     m_yesNo.Clear();
     cTriggerManager::Instance()->SetFFEffectEnabled(0);

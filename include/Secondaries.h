@@ -1,6 +1,7 @@
 #ifndef LR2_SECONDARIES_H
 #define LR2_SECONDARIES_H
 
+struct sPoint;
 #include "Object.h"   // cObject::RealDtor 0x004a2ed0 (the real base destructor body)
 #include "FileName.h"  // sFileName m_videoToPlay @+0x90 (PS2 ctor __ct__9sFileNameFv(this+0x90))
 #include "NVRsystem.h" // cNVRInterface::sResource (pNVRResource)
@@ -181,7 +182,7 @@ struct cSecondaryManager : cObject {
     // loads it into ecx for cMenuManager::StartMenu 0x41dd50, whose +0x19c/+0x1a4 stores are the PS2
     // StartMenu__12cMenuManager... twin @0x298ac0) — i.e. these two are forwarders to the menu manager's
     // yes/no-submenu state (+0x208/+0x210), matching the PS2 twins reading the same global.
-    void StartYesNoSubMenu(const void *pt, int a, int b, int c, int d, int e);  // 0x00427e40 (PS2 0x2a2580)
+    void StartYesNoSubMenu(const sPoint &pt, int a, int b, int c, int d, int e);  // 0x00427e40 (PS2 0x2a2580)
     int  IsYesNoSubMenuActive();                               // 0x00427e90
     int  GetLastYesNoSubMenuResult();                          // 0x00427ea0
     static void RequestExitGame();                             // 0x0042a860 [MEDIUM]

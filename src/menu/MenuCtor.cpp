@@ -26,7 +26,7 @@
 cMenuManager::cMenuManager(sInitMenuManager *init)
     : cObject(9, init, 0), m_depth(0), m_currentMenu(-1), m_nextMenu(-1), m_selection(0),
       m_fadePhase(0), m_pendingAction(0), m_unk1dc(0), m_controlFlags(0), m_canCancel(0), m_unk1ec(0),
-      m_saveLoadState(0), m_yesNoActive(0), m_yesNo(0), m_unk210(0), m_unk214(-1), m_activePlayers(3),
+      m_saveLoadState(0), m_yesNoActive(0), m_yesNo(0), m_lastYesNoResult(0), m_unk214(-1), m_activePlayers(3),
       m_nextActivePlayers(0), m_cursor(-1.0f, -1.0f), m_highlight(-1), m_numMenuOptions(0),
       m_overlay(0)
 {

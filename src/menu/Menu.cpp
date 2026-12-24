@@ -2337,10 +2337,10 @@ int cMenuManager::UpdateMenu(float dt, int controllers, sEdgeControlData *contro
             answer = 0;
         if (answer != -1) {
             if (answer != 0) {
-                m_unk210 = m_yesNo->m_value;
+                m_lastYesNoResult = m_yesNo->m_value;
                 sound = 0;
             } else {
-                m_unk210 = 0;
+                m_lastYesNoResult = 0;
                 sound = 1;
             }
             m_yesNo->End();
@@ -2349,7 +2349,7 @@ int cMenuManager::UpdateMenu(float dt, int controllers, sEdgeControlData *contro
             m_unk214 = -1;
             switch (question) {
             case 2:
-                if (m_unk210 != 0) {
+                if (m_lastYesNoResult != 0) {
                     gpRaceData->m_leagueRace = 0;
                     gpRaceData->m_hostWins = 0;
                     gpRaceData->m_world = gpRaceData->m_leagueKind[0];
@@ -2362,7 +2362,7 @@ int cMenuManager::UpdateMenu(float dt, int controllers, sEdgeControlData *contro
                 }
                 break;
             case 1:
-                if (m_unk210 != 0) {
+                if (m_lastYesNoResult != 0) {
                     gTheGameManager.m_storyMgr->StartLoadedAdventure();
                     FinishMenu(1);
                     m_pendingAction = 4;
@@ -2371,7 +2371,7 @@ int cMenuManager::UpdateMenu(float dt, int controllers, sEdgeControlData *contro
                 }
                 break;
             case 0:
-                result = m_unk210 != 0 ? 5 : 0;
+                result = m_lastYesNoResult != 0 ? 5 : 0;
                 break;
             default:
                 result = 14;

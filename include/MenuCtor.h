@@ -114,7 +114,7 @@ struct cMenuManager : cObject {
     int        m_saveLoadState;              // +0x204  NotifyLoadSaveHasFinished dispatch
     int        m_yesNoActive;                // +0x208  a yes/no sub-menu is up
     cYesNo    *m_yesNo;                      // +0x20c  the owned cYesNo sub-menu widget
-    int        m_unk210;                     // +0x210  ctor 0 (role not attested)
+    int        m_lastYesNoResult;            // +0x210  [inferred] read by cSecondaryManager::GetLastYesNoSubMenuResult
     int        m_unk214;                     // +0x214  SelectMenuItem state (0/1/2; role not attested)
     int        m_activePlayers;              // +0x218
     int        m_nextActivePlayers;          // +0x21c  one-shot override for the next PushMenu

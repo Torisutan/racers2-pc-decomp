@@ -37744,6 +37744,7 @@
 ["0x004f2990", "updated", "\"2026-10-19 19:39\""]
 ["0x004f29f0", "evidence", "\"docs/evidence/_audit/unrowed-159-stageable-rows-2026-10-19.json\""]
 ["0x004f29f0", "notes", "\"Staged 2026-10-19 19:39 by tools/stage_unrowed_bodies.py from unrowed-159-stageable-rows-2026-10-19.json (parent packet: unrowed-36-ranges-adjudication-2026-10-19.md (Galileo VI, 59272 B)). Extent and terminator reproduced by that run's independent linear sweep; pad_after_bytes=5 excluded from pc_size. NO NAME ASSERTED -- the artifact's naming supply measured empty, so any name here would be invented. Role: TODO. Closing check: re-run the linear sweep at 0x004f29f0 and confirm the extent ends on the recorded terminator 'ret 8'; if a vtable or literal supplies a name, LR2.MAP must attest it 1:1 before it is used.\""]
+["0x004f29f0", "obj_label", "\"?Decode@cCommentaryStream@@QAEHPADH@Z\""]
 ["0x004f29f0", "pc_addr", "\"0x004f29f0\""]
 ["0x004f29f0", "pc_size", "\"0x4ab\""]
 ["0x004f29f0", "ps2_addr", "null"]

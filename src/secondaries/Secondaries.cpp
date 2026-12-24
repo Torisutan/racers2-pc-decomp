@@ -737,10 +737,10 @@ void cSecondaryManager::RestartMenu()
 // cSecondaryManager::StartYesNoSubMenu(sPoint const&, int,int,int,int,int)  (OG 0x00427e40, 0x44 bytes;
 // PS2 0x2a2580) — enter the yes/no sub-menu state: state(+0x58)=2, forward all six args to the menu manager's
 // StartYesNoSubMenu, then switch the menu-box bank (+0x84) on. Body-confirmed == PS2 (same order/offsets).
-void cSecondaryManager::StartYesNoSubMenu(const void *pt, int a, int b, int c, int d, int e)
+void cSecondaryManager::StartYesNoSubMenu(const sPoint &pt, int a, int b, int c, int d, int e)
 {
     m_state = 2;
-    ((cMenuMgrView *)gTheGameManager.m_menuMgr)->StartYesNoSubMenu(pt, a, b, c, d, e);
+    ((cMenuMgrView *)gTheGameManager.m_menuMgr)->StartYesNoSubMenu(&pt, a, b, c, d, e);
     m_menuBox->SwitchOnOff(1);
 }
 

@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **91.1 %** of game code bytes `###########################...`  
+Byte-identical: **91.2 %** of game code bytes `###########################...`  
 Byte-identical: **98.5 %** of game functions `##############################`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,363 (98.5 %) | 917,225 (91.1 %) |
+| Byte-identical with the original | 6,364 (98.5 %) | 918,420 (91.2 %) |
 | Reimplemented, accepted near-match | 27 | 32,836 |
 | Written, not yet byte-identical | 24 | 39,691 |
-| Not yet written | 48 | 16,950 |
+| Not yet written | 47 | 15,755 |
 | **Game code total** | **6,462** | **1,006,702** |
 
 Excluded from the totals: 107 blocks of statically linked library code (169,407 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-24)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,430
+- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -278,7 +278,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/skybox/Skybox.cpp` | 11/11 | 100.0 % |
 | `src/snow/Snow.cpp` | 20/20 | 100.0 % |
 | `src/sound/CdMusic.cpp` | 16/16 | 100.0 % |
-| `src/sound/CommentaryStream.cpp` | 18/18 | 100.0 % |
+| `src/sound/CommentaryStream.cpp` | 19/19 | 100.0 % |
 | `src/sound/SoundEngine.cpp` | 80/80 | 100.0 % |
 | `src/sound/SoundEngineExternal.cpp` | 8/8 | 100.0 % |
 | `src/sound/SoundHelpers.cpp` | 10/10 | 100.0 % |

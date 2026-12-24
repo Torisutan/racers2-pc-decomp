@@ -17,8 +17,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 // The story-manager singleton @0x554484 (same object g_storyMgr points at, viewed here for its continuation-
 // script query). Local declared-only view — masked reloc.
-struct cTriggerStoryMgr { int PlayStoryContinuationScript(int script); };   // 0x004119b0
-// 0x00554484 is ONE object; the `((cTriggerStoryMgr *)g_storyMgr)` view is kept as a CAST (a cast-only view adds no symbol).
+#include "StoryControl.h"  // cStoryManager
 #include "RaceControl.h"   // g_storyMgr @0x00554484
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 
@@ -100,7 +99,7 @@ void cScriptTrigger::InitialiseObject()
 // when present. Record the activated list @+0x170 and set the fired flag @+0x174. Body-confirmed == PS2.
 void cScriptTrigger::Activate()
 {
-    cTriggerStoryMgr *sm = ((cTriggerStoryMgr *)gTheGameManager.m_storyMgr);
+    cStoryManager *sm = gTheGameManager.m_storyMgr;
     int cond = m_onEnter->m_continuationScript;
     cLegoRacer *racer = cTriggerManager::Instance()->m_racer;
     if (cond != 0) {

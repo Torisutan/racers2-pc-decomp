@@ -57,11 +57,8 @@ struct sColourPair {
 #include "StringConstants.h"
 
 // The Localisation strings manager singleton (cLocalisationStringsManager*). StartNPCText resolves the
-// String24 key to a wide string via GetString(const String24&, unsigned short*&) = FUN_004b7910.
-struct cLocStringsManager {
-    int GetString(const String24 &s, unsigned short *&out);   // FUN_004b7910 (String24 key)
-    int GetString(int index, unsigned short *&out);           // FUN_004b78c0 (int index)
-};
+// String24 key to a wide string via GetString(const String24&, unsigned short*&) 0x004b7910.
+#include "Localisation.h"
 // gLocStringsMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // Lead-in slack subtracted from the requested duration when pacing the per-character time (0x52f408).
@@ -73,12 +70,6 @@ struct cLocStringsManager {
 // The per-category jibber table is gJibberInfo (include/NPC.h, LR2.MAP JibberInfo); both loops index it by
 // category bit exactly as the PS2 twins do (LoadNPCs 0x277eb0 upward, DestroyNPCs 0x278150 downward).
 
-// Singleton at 0x554488: Prep opens a DestroyNPCs/LoadNPCs pass, Finish closes it.
-struct sNPCLoadHelper {
-    void Prep(int ctx);     // FUN_00434ed0
-    void Finish(int ctx);   // FUN_00435870
-};
-// 0x00554488 is ONE object; the `((sNPCLoadHelper *)g_overlayTexMgr)` view is kept as a CAST (a cast-only view adds no symbol).
 #include "OverlayTextures.h"   // g_overlayTexMgr @0x00554488
 
 extern "C" int sprintf(char *dst, const char *fmt, ...);   // 0x00519f9f (CRT)
@@ -278,7 +269,7 @@ void cNPCTextManager::StartNPCText(eNPCType type, eNPCTextType textType, float d
 
         RemoveNPCText();
         unsigned short *wstr = 0;
-        ((cLocStringsManager *)gTheGameManager.m_localisationMgr)->GetString(id, wstr);
+        gTheGameManager.m_localisationMgr->GetString(id, wstr);
         npcType = type;
         timer = dur;
         text = renderer->StartTextBox(wstr, &position, &size, type, jibber, 2, arg5);
@@ -298,7 +289,7 @@ void cNPCTextManager::StartNPCText(int type, const String24 &str, float dur, int
     sColourPair c1 = *(sColourPair *)tags->GetHUDPosition(11);
     RemoveNPCText();
     unsigned short *wstr = 0;
-    ((cLocStringsManager *)gTheGameManager.m_localisationMgr)->GetString(str, wstr);
+    gTheGameManager.m_localisationMgr->GetString(str, wstr);
     timer = dur;
     npcType = type;
     text = renderer->StartTextBox(wstr, &c0, &c1, type, field6c, 2, arg5);
@@ -322,7 +313,7 @@ void cNPCTextManager::StartNPCText(int type, int strId, float dur, int arg5)
     sColourPair c1 = *(sColourPair *)tags->GetHUDPosition(11);
     RemoveNPCText();
     unsigned short *wstr = 0;
-    ((cLocStringsManager *)gTheGameManager.m_localisationMgr)->GetString(strId, wstr);
+    gTheGameManager.m_localisationMgr->GetString(strId, wstr);
     timer = dur;
     npcType = type;
     text = renderer->StartTextBox(wstr, &c0, &c1, type, field6c, 2, arg5);
@@ -348,7 +339,7 @@ void cNPCTextManager::DestroyNPCs(int ctx)
             }
         }
     }
-    ((sNPCLoadHelper *)gTheGameManager.m_overlayTextureMgr)->Finish(ctx);
+    gTheGameManager.m_overlayTextureMgr->RemoveCharacterFaceTextures(ctx);
 }
 
 // cNPCTextManager::LoadNPCs(int ctx)  (OG FUN_00460190, 0x00460190, 0x242/578 bytes)
@@ -357,7 +348,7 @@ void cNPCTextManager::DestroyNPCs(int ctx)
 // "Empty" placeholder, parameter block), and hand it to the sound manager.
 void cNPCTextManager::LoadNPCs(int ctx)
 {
-    ((sNPCLoadHelper *)gTheGameManager.m_overlayTextureMgr)->Prep(ctx);
+    gTheGameManager.m_overlayTextureMgr->LoadCharacterFaceTextures(ctx);
     unsigned int mask = GetJibberMask(ctx);
     cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
     String24 nameBuf;
