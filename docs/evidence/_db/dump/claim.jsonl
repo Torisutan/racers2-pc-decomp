@@ -1,1 +1,7 @@
 ["target", "agent", "purpose", "ts", "expires"]
+["hdr:ObjectControl.h", "lead", null, "2026-12-24T23:02:37", "2026-12-25T01:32:37"]
+["src/menu/Menu.cpp", "lead", null, "2026-12-24T22:57:18", "2026-12-25T01:27:18"]
+["src/object/AppMainLoop.cpp", "lead", null, "2026-12-24T23:02:26", "2026-12-25T01:32:26"]
+["src/object/TimeController.cpp", "lead", null, "2026-12-24T23:02:42", "2026-12-25T01:32:42"]
+["src/pause/Pause.cpp", "lead", null, "2026-12-24T23:02:32", "2026-12-25T01:32:32"]
+["src/shadows/Shadows.cpp", "lead", null, "2026-12-24T22:57:22", "2026-12-25T01:27:22"]

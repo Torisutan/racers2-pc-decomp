@@ -40,7 +40,6 @@
 #include "ObjectControl.h"
 
 static int g_frameStarted = 1;   // 0x005499c0
-unsigned int g_frameCounter;   // 0x006ff530
 
 // AppMainLoop()  (OG FUN_004a3aa0) -- profile the whole frame, run the fixed-timestep move/update
 // loop, then sound + pause + render, and clear the frame-start flag.
@@ -63,7 +62,7 @@ void AppMainLoop()
     float frameDelta;
     while (s_loopTimer.UpdateNewFrame(frameDelta)) {
         sTimeBarHandle *hMove = TimeBar_Start(String24("Move All Time"));
-        list->DoNetworkStoreRecall(g_frameCounter);
+        list->DoNetworkStoreRecall(s_loopTimer.m_f4);
         if (cObjectList::PhysicalAndCollidablesValid != 1)
             list->ValidatePhysicalAndCollidables();
         list->StoreOldPQ();
@@ -74,12 +73,12 @@ void AppMainLoop()
         list->UpdateAllObjects(delta);
         if (cApplication::GetApp()->IsEditor())
             list->InitialiseAllObjects();
-        g_frameCounter++;
+        s_loopTimer.m_f4++;
         TimeBar_Stop(hUpdate);
     }
 
     sTimeBarHandle *hSound = TimeBar_Start(String24("Update Sound Time"));
-    cSoundInterface::GetSoundSystem(1)->UpdateSoundSystem(g_frameCounter);
+    cSoundInterface::GetSoundSystem(1)->UpdateSoundSystem(s_loopTimer.m_f4);
     TimeBar_Stop(hSound);
 
     g_pauseMode.UpdatePauseMode();

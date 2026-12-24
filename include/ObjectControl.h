@@ -4,6 +4,5 @@
 #define LR2_OBJECTCONTROL_H
 
 void AppMainLoop();   // 0x004a3aa0
-extern unsigned int g_frameCounter;       // 0x006ff530  [inferred name]
 
 #endif // LR2_OBJECTCONTROL_H

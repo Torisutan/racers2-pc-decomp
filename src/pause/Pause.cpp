@@ -80,7 +80,6 @@ void cPauseMode::CleanupPossiblePauseLock()
 #include "ObjectControl.h"
 #include "BuilderCommon.h"           // gOverlayManager (cOverlayManager @0x00655228) -- UpdatePauseMode
 
-// 0x006ff530. Named in src/object/AppMainLoop.cpp; the frame count handed to UpdateSound each tick.
 
 // 0x004bb7a0 / 0x004bb7f0 -- the two one-shot callback dispatchers. Both are NULLARY THISCALLS on
 // cPauseMode (the OG leaves the entry `this` in ecx and calls straight through), and both are reached
@@ -130,9 +129,7 @@ void cPauseMode::UpdatePauseMode()
     if (m_controller != 0)
         m_controller->UpdatePauseMode(delta);
 
-    cGameLoopTimeController::GetLoopTimeController();
-
-    cSoundInterface::GetSoundSystem(1)->UpdateSoundSystem(g_frameCounter);
+    cSoundInterface::GetSoundSystem(1)->UpdateSoundSystem(cGameLoopTimeController::GetLoopTimeController().m_f4);
 }
 
 void cPauseMode::SetTimeBlock(float dt)
