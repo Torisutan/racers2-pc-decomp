@@ -20,7 +20,7 @@ public:
     CTextureRenderer(IUnknown *owner, HRESULT *result);
     virtual ~CTextureRenderer();
     virtual HRESULT SetMediaType(const CMediaType *type);      // slot 36
-    virtual HRESULT DoRenderSample(IMediaSample *sample);      // slot 43, 0x00499d30, not written: its two copy loops are assembler
+    virtual HRESULT DoRenderSample(IMediaSample *sample);      // slot 43, 0x00499d30
     virtual HRESULT CheckMediaType(const CMediaType *type);    // slot 44
     int  IsPlaying(IMediaEvent *events);
     void ClearTextures();
@@ -250,6 +250,132 @@ HRESULT CTextureRenderer::SetMediaType(const CMediaType *type)
         m_vertices[i].specular = cBGRA(0);
     }
     m_ready = 1;
+    return S_OK;
+}
+
+// 0x00499d30. One picture arrives: copied into the textures in system memory, drawn from those of the last picture
+// over the whole screen, then handed on to the card.
+// OPEN: 24.8 %; the two loops that copy the pixels look like assembler in retail, written in C++ here
+HRESULT CTextureRenderer::DoRenderSample(IMediaSample *sample)
+{
+    if (m_systemTextures[0] != 0) {
+        int sampleSize = m_bytesPerPixel;
+        sPixelFormat format = m_pixelFormat;
+        IDirect3DDevice8 *device = gMDRenderer.GetDevice();
+        unsigned char *picture;
+        int row;
+        int column;
+
+        sample->GetPointer(&picture);
+        int index = 0;
+        for (row = 0; row < m_rows; row++) {
+            for (column = 0; column < m_columns; column++) {
+                D3DLOCKED_RECT rect;
+                if (m_systemTextures[index]->LockRect(0, &rect, 0, 0) != 0)
+                    return E_FAIL;
+                unsigned char *source = picture + (row * (m_lVidWidth * m_textureHeight) + column * m_textureWidth) * m_bytesPerPixel;
+                unsigned char *target = (unsigned char *)rect.pBits;
+                int width = min(m_lVidWidth - column * m_textureWidth, m_textureWidth);
+                int height = min(m_lVidHeight - row * m_textureHeight, m_textureHeight);
+                int sourceSkip = m_lVidPitch - m_bytesPerPixel * width;
+                int targetSkip = rect.Pitch - format.bytesPerPixel * width;
+
+                if (m_bytesPerPixel >= 3) {
+                    if (format.bytesPerPixel == 4) {
+                        // Four bytes are read for each pixel, so the unused top byte gets the first byte of the next one.
+                        // The last pixel of a line is read as two bytes and one, not to read behind the picture; its top
+                        // byte is the second byte of the pixel before it.
+                        width--;
+                        sourceSkip += m_bytesPerPixel;
+                        targetSkip += format.bytesPerPixel;
+                        do {
+                            DWord pixel;
+                            int left = width;
+                            do {
+                                pixel = *(DWord *)source;
+                                source += sampleSize;
+                                *(DWord *)target = pixel;
+                                target += 4;
+                            } while (--left != 0);
+                            pixel = (((pixel & 0xff00) | source[2]) << 16) | *(unsigned short *)source;
+                            source += sourceSkip;
+                            *(DWord *)target = pixel;
+                            target += targetSkip;
+                        } while (--height != 0);
+                    } else if (format.bytesPerPixel == 2) {
+                        // A pixel of the sample is blue, green, red.
+                        do {
+                            int left = width;
+                            do {
+                                DWord pixel = (source[0] >> format.blueLoss) << format.blueShift;
+                                pixel |= (source[1] >> format.greenLoss) << format.greenShift;
+                                pixel |= (source[2] >> format.redLoss) << format.redShift;
+                                source += sampleSize;
+                                *(unsigned short *)target = (unsigned short)pixel;
+                                target += 2;
+                            } while (--left != 0);
+                            source += sourceSkip;
+                            target += targetSkip;
+                        } while (--height != 0);
+                    }
+                }
+                if (m_systemTextures[index]->UnlockRect(0) != 0)
+                    return E_FAIL;
+                index++;
+            }
+        }
+
+        if (device->BeginScene() == 0) {
+            gMDRenderer.SetZBuffer(0);
+            gMDRenderer.SetTransparency(0);
+            gMDRenderer.SetRenderState(D3DRS_ALPHATESTENABLE, 0);
+            gMDRenderer.SetStreamSource(0, 0, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1);
+
+            float scaleX = (float)(int)m_screen.Width / m_lVidWidth;
+            float scaleY = (float)(int)m_screen.Height / m_lVidHeight;
+            float y = 0.0f;
+            for (row = 0; row < m_rows; row++) {
+                float x = 0.0f;
+                float v;
+                int line = m_rows - row - 1;
+                int used = m_lVidHeight - line * m_textureHeight;
+                if (used < m_textureHeight)
+                    v = (float)used / m_textureHeight;
+                else
+                    v = 1.0f;
+                float height = m_textureHeight * v * scaleY;
+                int texture = line * m_columns;   // [inferred, known only from the bytes (owner OK 24.12.2026)]
+                for (column = 0; column < m_columns; column++) {
+                    float u;
+                    int usedWidth = m_lVidWidth - column * m_textureWidth;
+                    if (usedWidth < m_textureWidth)
+                        u = (float)usedWidth / m_textureWidth;
+                    else
+                        u = 1.0f;
+                    float right = m_textureWidth * u * scaleX + x;
+                    float bottom = height + y;
+
+                    m_vertices[0].x = m_vertices[2].x = x;
+                    m_vertices[0].y = m_vertices[1].y = y;
+                    m_vertices[1].x = m_vertices[3].x = right;
+                    m_vertices[2].y = m_vertices[3].y = bottom;
+                    m_vertices[0].uv.u = m_vertices[2].uv.u = 0.0f;
+                    m_vertices[1].uv.u = m_vertices[3].uv.u = u;
+                    m_vertices[0].uv.v = m_vertices[1].uv.v = v;
+                    m_vertices[2].uv.v = m_vertices[3].uv.v = 0.0f;
+                    device->SetTexture(0, m_videoTextures[texture + column]);
+                    device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, m_vertices, sizeof(sScreenVertex));
+                    x = right;
+                }
+                y += height;
+            }
+            device->SetTexture(0, 0);
+        }
+        device->EndScene();
+        gpRenderer->DisplayBackSurface();
+        for (int i = 0; i < m_textureCount; i++)
+            device->UpdateTexture(m_systemTextures[i], m_videoTextures[i]);
+    }
     return S_OK;
 }
 

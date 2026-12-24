@@ -1783,6 +1783,109 @@ sParticleVertex *cPS2Renderer::AllocateParticleVertices()
     return vertices;
 }
 
+// 0x004df7d0 (slot 82). One particle as a rectangle facing the camera, turned by its angle, written as four vertices with
+// screen coordinates into the particle buffer. Nothing is drawn if it is too near, too small or outside the viewport.
+// OPEN: 33.4 %; the two sums that take the position to the screen are assembler in retail, written in C++ here.
+void cPS2Renderer::RenderParticle(cParticle &particle)
+{
+    float minSize = 0.002f;
+    const Vector *position = &particle.m_pos;
+    Vector screen;
+    float w;
+
+    const D3DMATRIX &toScreen = gMDRenderer.transforms.worldToScreen;
+    screen.z = (position->x * toScreen._13 + toScreen._43 + position->y * toScreen._23) +
+               (position->z * toScreen._33 + particle.m_depthBias);
+    if (*(int *)&screen.z < *(int *)&transforms.nearClipDistance)
+        return;
+    screen.x = position->x * toScreen._11 + position->y * toScreen._21 + position->z * toScreen._31 + toScreen._41;
+    screen.y = position->x * toScreen._12 + position->y * toScreen._22 + position->z * toScreen._32 + toScreen._42;
+    w = position->x * toScreen._14 + position->y * toScreen._24 + position->z * toScreen._34 + toScreen._44;
+    w = 1.0f / w;
+    screen *= w;
+    float scale = w * transforms.projectedPixelScale;
+    float width = particle.m_f38;
+    float height = particle.m_f3c;
+    width *= scale;
+    height *= scale;
+    if (*(int *)&width < *(int *)&minSize)
+        return;
+    float limit = particle.m_size;
+    limit *= viewportHalfSize.x;
+    if (*(int *)&width > *(int *)&limit) {
+        float ratio = limit / width;
+        width *= ratio;
+        height *= ratio;
+    }
+
+    // Floats compared as integers, as long as they are not both negative.
+    float right = screen.x + width;
+    float edge = right;
+    if (*(int *)&edge <= *(int *)&viewportMin.x)
+        return;
+    float bottom = screen.y + height;
+    edge = bottom;
+    if (*(int *)&edge <= *(int *)&viewportMin.y)
+        return;
+    float left = screen.x - width;
+    edge = left;
+    if (*(int *)&edge >= *(int *)&viewportMax.x)
+        return;
+    float top = screen.y - height;
+    edge = top;
+    if (*(int *)&edge >= *(int *)&viewportMax.y)
+        return;
+
+    sParticleVertex *vertices = AllocateParticleVertices();
+    int angle = particle.m_f40;
+    if (angle == 0) {
+        vertices[0].x = vertices[2].x = left;
+        vertices[1].x = vertices[3].x = right;
+        vertices[0].y = vertices[1].y = top;
+        vertices[2].y = vertices[3].y = bottom;
+    } else {
+        float s = SineLut(angle);
+        angle += 0x40;
+        if (angle > 0xff)
+            angle -= 0x100;
+        float c = SineLut(angle);
+        float cw = c * width;
+        float sw = s * width;
+        float ch = c * height;
+        float sh = s * height;
+        float x;
+        float y;
+        x = sh - cw;
+        y = -sw - ch;
+        vertices[0].x = x + screen.x;
+        vertices[0].y = y + screen.y;
+        x = sh + cw;
+        y = sw - ch;
+        vertices[1].x = x + screen.x;
+        vertices[1].y = y + screen.y;
+        x = -cw - sh;
+        y = ch - sw;
+        vertices[2].x = x + screen.x;
+        vertices[2].y = y + screen.y;
+        x = cw - sh;
+        y = ch + sw;
+        vertices[3].x = x + screen.x;
+        vertices[3].y = y + screen.y;
+    }
+
+    float rhw = 1.0f / screen.z;
+    DWORD colour = *(DWORD *)&particle.m_tint;
+    *(DWord *)&vertices[0].u = *(DWord *)&vertices[2].u = *(DWord *)&particle.m_tex.m_uv[0].u;
+    *(DWord *)&vertices[0].v = *(DWord *)&vertices[1].v = *(DWord *)&particle.m_tex.m_uv[0].v;
+    *(DWord *)&vertices[1].u = *(DWord *)&vertices[3].u = *(DWord *)&particle.m_tex.m_uv[1].u;
+    *(DWord *)&vertices[2].v = *(DWord *)&vertices[3].v = *(DWord *)&particle.m_tex.m_uv[1].v;
+    for (sParticleVertex *vertex = &vertices[3]; vertex >= vertices; vertex--) {
+        vertex->z = screen.z;
+        vertex->rhw = rhw;
+        vertex->diffuse = colour;
+    }
+}
+
 // 0x004dfb60 [inferred name]. Hand the texture matrix of a blend's map type to the device: the map-type
 // transform, combined for environment maps with the camera rotation (cube) or the sphere-map scale (flat).
 void cPS2Renderer::ApplyTextureTransform(cTextureBlend *blend, int stage)
