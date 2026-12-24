@@ -74,7 +74,7 @@ int cLegoUniqueBlocks::FindSeatPosition(int block, int seat, Vector &out, int ap
 // Models.h comes from the source file HEAD, which is shared infrastructure rather than a movable
 // block: ShutDownUniqueModelBlocks needs gModelTracker::DeleteModel and sModelDelDtor from it.
 // It is included HERE rather than at the top so nothing above this point is affected.
-#include "Models.h"   // cModelTracker::DeleteModel (0x4a7a70), sModelDelDtor = ~cModel
+#include "Models.h"   // cModelTracker::DeleteModel (0x4a7a70)
 
 #include "RaceData.h"         // sBrickCreationWrapper: the cars whose bricks are loaded
 #include "GameControl.h"      // gTheGameManager: the loading screen
@@ -182,7 +182,7 @@ void cLegoUniqueBlocks::ShutDownUniqueModelBlocks()
                     if (k == 0)
                         gModelTracker.DeleteModel(p);
                     else {
-                        ((sModelDelDtor *)p)->~sModelDelDtor();
+                        p->~cModel();
                         ::operator delete(p);
                     }
                 }

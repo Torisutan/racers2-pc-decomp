@@ -12,9 +12,6 @@
 #include "MemorySystem.h"
 #include "FileSupportGeneric.h"
 
-// File Support Generic.cpp data symbol -> "COMPRESS.INF" (declared extern in File.cpp too).
-// File-service state getter (returns the constant 3); true name unrecovered (see File.cpp). TODO.
-extern int FUN_0049ada0(void);
 
 // --- cCompressedArchive: the GAMEDATA.GTC decompressed-block cache -----------------------------
 // PC-specific manager (single global instance @0x578ca8) that owns the COMPRESS.INF chunk table and
@@ -265,7 +262,7 @@ cCompressedArchive::cCompressedArchive()
     chunks     = 0;
     buffer     = 0;
 
-    if (FUN_0049ada0() >= 2) {
+    if (cFile::UserFunc_GetFileSysMode() >= 2) {
         cFile f(gCompressInfName, kFileRead, 0);
         blockCount = (unsigned int)f.Size() / 20;
         cMemorySystem *ms = cMemorySystem::GetMemorySys();

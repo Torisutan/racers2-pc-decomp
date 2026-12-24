@@ -15,6 +15,11 @@
 
 extern "C" void *memset(void *dst, int c, unsigned int n);
 
+// PS2 0x00305e00, empty: folded onto 0x00479030.
+cKeyboardBuffer::~cKeyboardBuffer()
+{
+}
+
 // cKeyboardBuffer::ClearBuffer()  (OG FUN_00495010, 0x0d bytes) -- wipe the ring storage (rep stosd).
 // Kept out-of-line so the ctor calls it, matching the OG.
 void cKeyboardBuffer::ClearBuffer()

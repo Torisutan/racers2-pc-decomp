@@ -17,7 +17,7 @@
 #include "RaceData.h"   // sRaceData *gpRaceData @0x0053e3c0 (canonical, PS2-attested layout)
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "GameData.h"   // gpGameData->m_language
-extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...);   // 0x00519f9f (CRT)
+#include <stdio.h>
 
 // cOverlayTextureManager::cOverlayTextureManager()  (OG 0x00434240, 0x60 bytes; PS2 0x00340d10) — m_loaded is cleared
 // before the compiler-generated construction of m_tex (cTextureRect's default ctor), so it is in the initialiser

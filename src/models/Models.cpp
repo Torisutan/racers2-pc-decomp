@@ -544,21 +544,6 @@ inline void cModel::CalculateBoundingBox(Vector &low, Vector &high, Vector &offs
     box->CalculateCircular();
 }
 
-// cRenderGroup::GetNumIndices(ePrimitiveType), a header inline in LR2.MAP; kept here because of its one use.
-static inline int GetNumIndices(const cRenderGroup &group, ePrimitiveType type)
-{
-    int numIndices;
-    switch (type) {
-    case 0: numIndices = group.f0 * 3; break;
-    case 1:
-    case 2: numIndices = group.f0 + 2; break;
-    case 3: numIndices = group.f0 * 2; break;
-    case 4: numIndices = group.f0 + 1; break;
-    case 5: numIndices = group.f0; break;
-    }
-    return numIndices;
-}
-
 inline void cModel::AllocateRenderGroups(int level, int count)
 {
     DetailLevel(level).groups = new cRenderGroup[count];
@@ -766,7 +751,7 @@ void cModel::ReadModel(const char *, cFile &file, int dynamic, int c)
                     }
                 } else {
                     file.Read(&type, 4, 1);
-                    numIndices = GetNumIndices(*group, (ePrimitiveType)type);
+                    numIndices = group->GetNumIndices((ePrimitiveType)type);
                 }
 
                 if (platformGeometry == 1) {

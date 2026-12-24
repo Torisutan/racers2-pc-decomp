@@ -3,7 +3,7 @@
 
 #include "UniqueBlocks.h"
 #include "DebugHandling.h"   // Fatal
-#include "Models.h"   // cModelTracker::DeleteModel (0x4a7a70), sModelDelDtor = ~cModel (0x4a7ba0)
+#include "Models.h"   // cModelTracker::DeleteModel (0x4a7a70)
 #include "MathsConstants.h"
 
 // The list of every unique brick (PS2 UniqueBrickNamesFile).

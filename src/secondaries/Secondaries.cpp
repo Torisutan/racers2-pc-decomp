@@ -664,7 +664,7 @@ int cSecondaryManager::UpdateObject(float dt)
             sound->Suspend();
         cVideoInterface::GetVideoPlayer()->PlayVideo(m_videoToPlay, 1);
         sound->Restore();
-        GetLoopTimeController().ResetTimer(0);
+        cGameLoopTimeController::GetLoopTimeController().ResetTimer(0);
         if (gpRaceData->m_storyActive != 0) {
             m_videoToPlay.name[0] = 0;
             int world = gpRaceData->m_world;
@@ -1817,7 +1817,7 @@ void cSecondaryManager::StartFrontEnd(int world)
     m_mouse->Begin();
     cSoundInterface::GetSoundSystem(1)->MasterPauseSounds(0);
     gTheGameManager.PlayMusic(0, 1);
-    GetLoopTimeController().ResetTimer(0);
+    cGameLoopTimeController::GetLoopTimeController().ResetTimer(0);
 }
 
 // cSecondaryManager::FinishFrontEnd(int)  (OG 0x0042a380, 0x1c9 bytes; PS2 0x002a6f50) -- close the front end

@@ -1,6 +1,7 @@
 // Menu Box.cpp — cMenuBoxManager (fixed bank of 6 cMenuBox widgets). PS2 oracle: Menu Box.cpp.
 // See include/MenuBox.h for layout/anchors. Backend base.
 
+#include <string.h>
 #include "MenuBox.h"
 #include "Overlay.h"         // sOverlayProps + cOverlay + cBGRA + cOverlayManager::GetOverlay (0x4b33b0)
 #include "ArrayConstruct.h"  // ArrayConstruct (0x401020) + TrivialElementCtor (0x409190)
@@ -57,9 +58,6 @@ static const sPoint MenuBoxTabCornerSize(0.0625f, 0.083333336f);         // 0x00
 static const sPoint MenuBoxTabBorderSize(0.02f, 0.02f);                  // 0x005611a8
 static const sPoint MenuBoxTabOffset(-0.01f, 0.0f);                      // 0x00561180
 static const sPoint MenuBoxShadowOffsetMult(0.015f, 0.015f);             // 0x00561190
-
-// cOverlay view: only Free() is reached from here (masked reloc to cOverlay::Free 0x004b2e00).
-struct cMBOverlay { void Free(); };
 
 // cMenuBox::GrabOverlays(int a, int b)  (OG 0x00417fd0, 0x1e7 bytes; PS2 GrabOverlays__8cMenuBoxFii @0x00318be0)
 // -- fill the empty slots of the requested overlay banks: the nine pieces of the box and their shadows (a), the nine
@@ -139,14 +137,14 @@ void cMenuBox::Initialise()
 // slot holds two overlay pointers (@slot+0x24 and @slot+0), walked back-to-front; Free each non-null one and null it.
 void cMenuBox::ReturnOverlays()
 {
-    cMBOverlay **p = (cMBOverlay **)&overlaysB[8];   // last slot of bank B; shadow = p[9] (shadowsB)
+    cOverlay **p = &overlaysB[8];   // last slot of bank B; shadow = p[9] (shadowsB)
     int i = 9;
     do {
         if (p[9] != 0) { p[9]->Free(); p[9] = 0; }
         if (*p != 0) { (*p)->Free(); *p = 0; }
         p--;
     } while (--i != 0);
-    p = (cMBOverlay **)&overlaysA[8];                // last slot of bank A; shadow = p[9] (shadowsA)
+    p = &overlaysA[8];                // last slot of bank A; shadow = p[9] (shadowsA)
     i = 9;
     do {
         if (p[9] != 0) { p[9]->Free(); p[9] = 0; }
@@ -332,6 +330,12 @@ void cMenuBoxManager::Update(float dt)
 
     for (i = 0; i < 6; i++)
         m_boxes[i]->Update(dt);
+}
+
+// Folded with String24::String24, 0x004a2170.
+cMenuBoxManager::cMenuBoxManager()
+{
+    memset(m_boxes, 0, sizeof(m_boxes));
 }
 
 // Empty (LR2.MAP); the linker folded it into 0x00479030.

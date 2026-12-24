@@ -17,7 +17,7 @@
 #include "MenuCtor.h"      // cMenuManager::PopMenu
 #include "StringConstants.h"
 #include "PoolConstants.h"
-extern "C" void MyPrintf(const char *fmt, ...);   // 0x004ab3b0 (DebugHandling.cpp)
+#include "DebugHandling.h"
 // The lap-count trace is a pooled literal, homed in src/data/StringConstants.cpp. Ours carried a
 // TRAILING NEWLINE the image does not have: "Server thinks there are %d laps\n" occurs 0 times,
 // "Server thinks there are %d laps" exactly once at 0x005491d0 (pushed at 0x00494c07).
@@ -306,7 +306,7 @@ void cNetworkControl::ProcessServer(float dt)
         m_chat.Update();
         break;
     case 3:
-        if (Fn4949a0(dt) != 0) {
+        if (CheckDataIsPresent(dt) != 0) {
             LoadingComplete();
             m_serverState = 4;
             m_timer = 0;

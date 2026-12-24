@@ -52,6 +52,12 @@ int cSecondaryControls::IsControllerActive(int n) const
     return (m_activeMask & (1 << n)) != 0;
 }
 
+// PS2 0x0032b500 asks the pads. On PC there is always a keyboard: SelectMenuItem calls 0x00406cd0, a folded `return 1`.
+int cSecondaryControls::AreControllersPresent(int count)
+{
+    return 1;
+}
+
 // cSecondaryControls::GetEdgeControlData(int)  (OG FUN_0042b2b0) -- &m_edge[n] (array of 0x10 @ this+0x04).
 void *cSecondaryControls::GetEdgeControlData(int n)
 {

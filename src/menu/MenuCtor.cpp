@@ -19,6 +19,7 @@
 // of Menu.cpp's .obj, so the split is at the right end.
 
 #include "MenuCtor.h"
+#include "Overlay.h"   // sTextStringProps + cOverlayManager::GetTextString (0x004b3470) + cTextString
 
 // cMenuManager::cMenuManager(sInitMenuManager*)  (OG 0x0041c310, 0xd6; PS2 @0x00296580, 0x124) -- cObject base
 // with eObjType(9), every menu-state field to its idle default (no menu, nothing pending, all 3 players'
@@ -49,7 +50,7 @@ cMenuManager::~cMenuManager()
 // the cObject base teardown.
 void cMenuManager::ShutDownObject()   // = ShutDownObject (cObject vtable slot 7)
 {
-    cAIHandle **p = &handles[13];
+    cTextString **p = &handles[13];
     int n = 14;
     do {
         (*p)->Free();
@@ -58,7 +59,6 @@ void cMenuManager::ShutDownObject()   // = ShutDownObject (cObject vtable slot 7
     cObject::ShutDownObject();
 }
 
-#include "Overlay.h"   // sTextStringProps + cOverlayManager::GetTextString (0x004b3470) + cTextString
 
 // The overlay/text-string manager is an OBJECT AT 0x00655228, not a pointer to one -- the OG sets the
 // receiver with `mov ecx,0x655228` (the immediate itself). Declared locally, as BuilderCommon.h /
@@ -73,11 +73,6 @@ void cMenuManager::ShutDownObject()   // = ShutDownObject (cObject vtable slot 7
 // The props are the inline sTextStringProps defaults plus font and layer (font = 0 is stored after the
 // default block, so it is a statement of its own here).
 //
-// THE HANDLES ARE cTextString*. MenuCtor.h models handles[] as `cAIHandle *` from an [inferred] view built
-// off ShutDownObject alone; GetTextString's return type settles what they really are. NOT renamed here --
-// ShutDownObject is byte-DONE against cAIHandle::Free, and the rule is to resolve an inferred view in place
-// rather than rename byte-DONE source. Recorded, cast at the call site.
-//
 // ⭐ AND FOURTEEN TEXT STRINGS IS ITSELF EVIDENCE OF THE CLASS: src/menu/Menu.cpp's own view names five
 // text lines at +0x254 and an overlay at +0x268. A bonus-game AI chaser owning fourteen text strings was
 // the tell nobody read.
@@ -89,10 +84,10 @@ void cMenuManager::InitialiseObject()   // = InitialiseObject (cObject vtable sl
     props.font = 0;
     props.layer = 9;
 
-    cAIHandle **p = &handles[0];
+    cTextString **p = &handles[0];
     int n = 14;
     do {
-        *p = (cAIHandle *)gOverlayManager.GetTextString(props, -1);
+        *p = gOverlayManager.GetTextString(props, -1);
         p++;
     } while (--n);
 }

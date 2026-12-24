@@ -219,3 +219,17 @@ void cMessageBox::Begin(int text, const sPoint &centre, float maxWidth)
         m_str[1]->SetText(second, 9, 0.0f);
     }
 }
+
+// PS2 0x00336900. The same body as ShutDown, both are at 0x00423a00.
+void cMessageBox::End()
+{
+    cTextString **p = &m_str[1];
+    int i = 2;
+    do {
+        if (*p != 0) {
+            (*p)->Free();
+            *p = 0;
+        }
+        p--;
+    } while (--i != 0);
+}

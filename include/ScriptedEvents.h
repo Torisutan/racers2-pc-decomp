@@ -115,7 +115,6 @@ struct cEventTarget {
     void FireActorPos1(void *p);                  // OG 0x0047c940
     void FireActorPos2(void *p);                  // OG 0x0047c970
 };
-extern void RenderSleepFree(void *p);   // OG 0x004b9830 (__cdecl)
 
 // 0x00554490: was `void *g_npcTextMgr` here, a second symbol on it -- the "jibber sink" IS the NPC-text
 // manager, and the jibber flag lands at its +0x6c. Collapsed 2026-07-30.

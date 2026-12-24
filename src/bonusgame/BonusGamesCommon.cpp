@@ -442,7 +442,7 @@ void cBonusGameManager::Begin(int arg)
         field158 = 0;
     }
 
-    GetLoopTimeController().ResetTimer(0);
+    cGameLoopTimeController::GetLoopTimeController().ResetTimer(0);
 }
 
 // cBonusGameManager::Restart()  (OG 0x00497090, 0x132 bytes; PS2 0x00314290, 364B) -- vtable slot 22.
@@ -473,7 +473,7 @@ void cBonusGameManager::Restart()
     gTheGameManager.m_hudMgr->StartHUDOfMode7(racer);
     racer->m_camera->SetCameraActive();
     racer->FreezePlayer(1);
-    GetLoopTimeController().ResetTimer(0);
+    cGameLoopTimeController::GetLoopTimeController().ResetTimer(0);
     gTheGameManager.ReinitialiseObjectsAndManagers();
     InitMapHUDItems();
     InitScoreHUDItems();

@@ -80,9 +80,6 @@ void sDirectoryName::GetFileName(sFileName &out, const char *name)
 // name is reproduced as a literal, i.e. the same value at a different (relocated) address.
 char *gCompressInfName = "Compress.Inf";   // 0x005498ec -> was 0x005498f0: "Compress.Inf"
 
-// OG FUN_0049ada0 — returns the constant 3, stored as cFileCat's initial `state`. True name
-// unrecovered (declared extern; the byte-match masks the call target).
-extern int FUN_0049ada0(void);
 
 // Cached catalog singleton pointer (OG DAT_00578b60). File-scope, zero-initialized.
 static cFileCat *pFileCat;
@@ -106,7 +103,7 @@ cFileCat *cFileCat::GetFileCat()
 cFileCat::cFileCat()
     : field14(0), field18(0), field1c(0), field20(0), field24(0), field28(0), field44(-1), field48(0)
 {
-    state = FUN_0049ada0();
+    state = cFile::UserFunc_GetFileSysMode();
     archiveName  = "GameData.Dat";
     catalogName  = "FileList.Inf";
     compressName = gCompressInfName;

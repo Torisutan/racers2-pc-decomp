@@ -1396,13 +1396,6 @@ int cLegoCar::PreparePhysics()
 // the same field PreparePhysics reads as `+0x1bc` from the primary. Only one method is reached here.
 // [declared-only; masked reloc]
 #include "LegoRacer.h"   // cLegoRacer::TriggerShield 0x0044afb0 (plan row 15; the file already includes this at line 2059)
-struct sRacerShieldView {
-    void TriggerShield(float duration);   // 0x0044afb0 (PS2 cLegoRacer, Lego Racer.cpp)
-    // 0x00449750, ALREADY ROWED as cLegoRacer::ProcessNormalRacerCamera(cCamera*, int&, float, float)
-    // in src/racer/LegoRacer.cpp -- the parameter types below are READ OFF THAT ROW, not inferred from
-    // this call site. It is a direct `call`, no vptr load, with ecx = *(this+0x1bc).
-    void ProcessNormalRacerCamera(struct cCamera *cam, int &mode, float pitch, float speed);
-};
 
 // A 3-float view used ONLY to reach the dot-product helper at 0x00431ef0 (thiscall, one Vector* stack
 // arg, `ret 4`, leaves x*ox + y*oy + z*oz on the x87 stack). DELIBERATELY NOT added to Maths.h's Vector:
@@ -1772,7 +1765,7 @@ int cLegoCar::SpecialCameraControl(cCamera *cam, int &mode)
             f_240 = target;
     }
 
-    ((sRacerShieldView *)racer)->ProcessNormalRacerCamera(cam, mode, f_240, speed);
+    racer->ProcessNormalRacerCamera(cam, mode, f_240, speed);
     return 1;
 }
 

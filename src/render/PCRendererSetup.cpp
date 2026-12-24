@@ -736,7 +736,8 @@ cRenderer *gpRenderer = &gMDRenderer;         // 0x00549dfc
 #include "TGAReader.h"   // cBitmap -- the white 4 x 4 texture
 
 #include "FPUControl.h"   // FPUSaveState / FPUSetLowPrecisionMode / FPURestoreState
-extern void FUN_004b46c0(unsigned int a);                  // 0x004b46c0 [inferred] fed DAT_0067a4ec
+#include "WindowsInfo.h"
+#include "WindowUtil.h"
 
 int  CmdLine_HasArg(char *arg);                            // 0x004b4a60 (src/platform/CmdLine.cpp)
 int  CmdLine_GetArgInt(char *arg);                         // 0x004b4b30 (src/platform/CmdLine.cpp)
@@ -835,7 +836,7 @@ int cPS2Renderer::Initialise()
         cApplication::GetApp()->RenderingOptions();
 
     vertexBufferUsage = g_screenSize->writeOnlyVBs == 1 ? D3DUSAGE_WRITEONLY : 0;
-    FUN_004b46c0(DAT_0067a4ec);
+    CreateMainWindow(gWindowsInfo.windowProcedure);
     if (windowed == 0)
         ShowCursor(FALSE);
     FPUSaveState();

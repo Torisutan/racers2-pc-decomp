@@ -693,19 +693,6 @@ static inline cRenderGroup &RenderGroup(cModel *model, int level, int index)
 // cLegoMiniFig::SetupLegodudeFootsteps 0x00450e70 or cLegoMechRacer::SetupFootsteps 0x00446790.
 // GetNumIndices(ePrimitiveType) is a cRenderGroup member that LR2.MAP lists for AI System.cpp; the other names are
 // [inferred].
-static inline int GetNumIndices(const cRenderGroup &group, ePrimitiveType type)
-{
-    int numIndices;
-    switch (type) {
-    case 0: numIndices = group.f0 * 3; break;
-    case 1:
-    case 2: numIndices = group.f0 + 2; break;
-    case 3: numIndices = group.f0 * 2; break;
-    case 4: numIndices = group.f0 + 1; break;
-    case 5: numIndices = group.f0; break;
-    }
-    return numIndices;
-}
 
 static inline unsigned short NumVertices(const cRenderGroup &group)
 {
@@ -768,8 +755,8 @@ void cAIQuad::MakeModel()
     RenderGroup(m_model, 0, 0).GetVertexBuffer()->AddVertices(vertices, 0);
 
     SetRadius(m_model, g_10000_535458);
-    RenderGroup(m_model, 0, 0).SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)0, GetNumIndices(RenderGroup(m_model, 0, 0), (ePrimitiveType)0)));
-    if (RenderGroup(m_model, 0, 0).GetPrimitiveBuffer()->Open(0, GetNumIndices(RenderGroup(m_model, 0, 0), (ePrimitiveType)0), 1) == 1) {
+    RenderGroup(m_model, 0, 0).SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)0, RenderGroup(m_model, 0, 0).GetNumIndices((ePrimitiveType)0)));
+    if (RenderGroup(m_model, 0, 0).GetPrimitiveBuffer()->Open(0, RenderGroup(m_model, 0, 0).GetNumIndices((ePrimitiveType)0), 1) == 1) {
         // Two triangles, each wound both ways.
         unsigned short indices[12] = { 0, 1, 2,  0, 2, 1,  0, 2, 3,  0, 3, 2 };
         RenderGroup(m_model, 0, 0).GetPrimitiveBuffer()->AddIndices(indices, 12);

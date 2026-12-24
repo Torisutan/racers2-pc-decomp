@@ -63,9 +63,6 @@ void ShowFatalMessageBox(const char *msg)
 // log path.
 char gDebugFilename[256] = "DBUG";   // 0x00549cb4  (LR2.MAP .data 0x374570, 256 bytes)
 
-// File-service state getter (returns the constant 3 in this build); see File.cpp. When it reads 3
-// the debug log is suppressed. True name unrecovered -> TODO.
-extern int  FUN_0049ada0(void);
 
 // LogInit  (OG FUN_004ab370, 0x004ab370, 0x35 bytes)  [name inferred: no separate PS2 symbol --
 // inlined into WriteErrorMessage on PS2]. Truncate/create the log file exactly once.
@@ -87,7 +84,7 @@ void LogInit()
 // CloseFile). LogInit is a REAL call here on PC (`call 0x004ab370`), not inlined as on PS2.
 void WriteErrorMessage(const char *msg, int)
 {
-    if (FUN_0049ada0() == 3)
+    if (cFile::UserFunc_GetFileSysMode() == 3)
         return;
     LogInit();
     cFile f(gDebugFilename, kFileAppend, 0);

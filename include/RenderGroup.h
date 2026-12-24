@@ -1,5 +1,6 @@
 #ifndef LR2_RENDERGROUP_H
 #define LR2_RENDERGROUP_H
+#include "RenderEnums.h"
 #include "LayoutCheck.h"
 
 // cRenderGroup — a renderable primitive group (a material-slot header + 4 slot records). Canonical spine home.
@@ -60,6 +61,20 @@ struct cRenderGroup {
     // [inferred names] The matching getters. ProcessAndRenderGeometryNoSetup 0x004dd9a0 loads both counts as words and
     // masks them after, which VC6 does for a returned unsigned short; ProcessAndRenderGeometry 0x004dd5b8 loads the map
     // types before the address of the cache it passes them to, and 0x004dd5a2 the whole flag word for a one-bit test.
+    // LR2.MAP multidef (PS2 0x00204a80), a header inline: Splines, AI System and Models expand it.
+    int GetNumIndices(ePrimitiveType type) const
+    {
+        int numIndices;
+        switch (type) {
+        case 0: numIndices = f0 * 3; break;
+        case 1:
+        case 2: numIndices = f0 + 2; break;
+        case 3: numIndices = f0 * 2; break;
+        case 4: numIndices = f0 + 1; break;
+        case 5: numIndices = f0; break;
+        }
+        return numIndices;
+    }
     unsigned short GetNumPrimitives() const { return f0; }
     unsigned short GetNumVertices() const { return f2; }
     unsigned int GetMapTypes() const { return m_textureBlends.m_mapTypes; }

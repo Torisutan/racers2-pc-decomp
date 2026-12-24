@@ -1,6 +1,7 @@
 // Demo Mode.cpp - cDemoManager (PC reconstruction). See include/DemoMode.h. Backend base.
 
 #include "DemoMode.h"
+#include "MenuCtor.h"
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
@@ -109,7 +110,7 @@ void cDemoManager::StartDemoRace()
     gpRaceData->m_gameMode = 8;
     gpRaceData->m_mode = 0;
     gTheGameManager.m_secondaryMgr->StartTheRace(1);
-    ((cMenuManager_view *)gTheGameManager.m_menuMgr)->FinishMenu(1);
+    ((cMenuManager *)gTheGameManager.m_menuMgr)->FinishMenu(1);
     m_demoIndex = (m_demoIndex + 1) % 5;
     m_state = 2;
     m_timer = 0.0f;

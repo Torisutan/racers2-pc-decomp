@@ -89,9 +89,6 @@ void cBergSkeleton::ProcessMessage(String24 &, void *)
 {
 }
 
-struct cBergControlData { int m_buttons; };
-struct cBergRacerCtrl   { cBergControlData *GetControlData(int edge); };   // 0x0044a4f0
-
 // cLegoBergRacer::ChangeBergMode(int)  (OG 0x0043e480, 0x17 bytes) -- the mode dispatcher: mode 10 is
 // RUNNING, anything else is STANDING. ATTESTED: the PS2 oracle carries the symbol
 // `ChangeBergMode__14cLegoBergRacerFi` in Lego Berg Racer.cpp (no .text row -- the PS2 build inlined it),
@@ -391,7 +388,7 @@ void cLegoBergRacer::ModeRunning(float dt)
         m_animMaster->SetManualParameters(0, 1.0f, g_one52f2d0 - m_runBlend, 0.0f);
     }
 
-    int buttons = ((cBergRacerCtrl *)this)->GetControlData(0)->m_buttons;
+    int buttons = *(int *)GetControlData(0);
     if (buttons & 0x200) {
         m_runScale -= m_RunScaleAddition * 3.0f;
     } else if (buttons & 0x100) {

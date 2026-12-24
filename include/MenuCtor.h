@@ -48,18 +48,6 @@ enum eMenuType { eMenuType_unreconstructed };
 
 #include "LayoutCheck.h"
 
-// A per-object owned handle; ShutDownObject releases each via Free (thiscall).
-//
-// **These are cTextString* (include/Overlay.h).** InitialiseObject fills handles[] from
-// `gOverlayManager.GetTextString(props, -1)` (0x004b3470), whose return type settles it — the
-// [inferred] cAIHandle view was built off ShutDownObject alone, which only ever calls Free.
-// **DELIBERATELY NOT RENAMED:** ShutDownObject 0x0041c4d0 is byte-DONE against cAIHandle::Free, and
-// the standing rule is to resolve an inferred view IN PLACE rather than rename byte-DONE source.
-// The InitialiseObject call site casts. Fold this into cTextString only alongside a re-verify of 0x0041c4d0.
-struct cAIHandle {
-    void Free();                             // FUN_004b3920 (= cTextString's release)
-};
-
 #include "Object.h"                          // cObject spine base (0x58, polymorphic)
 #include "Point.h"                           // sPoint (value type in member signatures + m_menuPos)
 
@@ -68,7 +56,7 @@ struct cOverlay;           // Overlay.h
 struct cMenuItem;          // menu widget base (Menu Items.cpp) -- MenuItems.h
 struct cYesNo;             // the yes/no sub-menu widget (Menu Items.cpp) -- MenuItems.h
 struct sEdgeControlData;   // EdgeControlData.h
-struct CCWrap756;          // sBrickCreationWrapper as Menu.cpp's GetCCData copies it (0x2f4 opaque bytes)
+struct sBrickCreationWrapper;   // RaceData.h
 
 // One menu-stack record (0x14 bytes). LAYOUT FROM THE BYTES: PushMenu 0x0041dbf0 writes the five dwords
 // at this+0x58+depth*0x14 (+0 type, +4 controller, +8 root flag, +0xc = 0, +0x10 active players), and
@@ -126,7 +114,7 @@ struct cMenuManager : cObject {
     int        m_highlight;                  // +0x228  CreateMenu resets to -1
     int        m_numMenuOptions;             // +0x22c  FindNumMenuOptions
     union {
-        cAIHandle   *handles[14];            // +0x230..0x267  MenuCtor.cpp's [inferred] handle view
+        struct cTextString *handles[14];     // +0x230..0x267  text strings, view of MenuCtor.cpp [inferred]
         cTextString *m_text[14];             //  the same 14 owned cTextString* (InitialiseObject fills
                                              //  them from GetTextString); [9..13] are the five text lines
     };
@@ -204,7 +192,7 @@ struct cMenuManager : cObject {
     // cMenuBox::GetNextMenuType 0x00418fe4.
     int  GetActivePlayer() const { return ~m_activePlayers & 1; }
     int  GetMiniFigInfo(int key, struct sCharacterInfo &info);  // 0x004238a0 (PS2 ...FiR14sCharacterInfo)
-    int  GetCCData(int key, CCWrap756 &out);               // 0x004238e0
+    int  GetCCData(int key, sBrickCreationWrapper &out);               // 0x004238e0
     void SaveMenuData();                                   // 0x00422710
     void NotifyLoadSaveHasFinished(int result);            // 0x00422620
     void CreateMenuItems(int mode);          // 0x0041c710 (PS2 0x00296b50)

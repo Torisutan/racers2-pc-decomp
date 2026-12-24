@@ -145,14 +145,11 @@ void scVoxel::Add(scPartitionerInfo *info, scNodeBuffer *pool)
     head = pool->New(info, head);
 }
 
-// The node pool that unlinks a partitioner-info node from a voxel's chain (thiscall on the pool).
-struct sVoxelPool { void Fn507470(scPartitionerInfo *info, scVoxel *v); };   // 0x00507470
-
 // scVoxel::RemoveInfo(scPartitionerInfo*, void* pool)  (OG 0x005084e0, 0x12 bytes) — forward to the pool's node
-// unlinker: pool->Fn507470(info, this).
+// scNodeBuffer::Delete.
 void scVoxel::RemoveInfo(scPartitionerInfo *info, void *pool)
 {
-    ((sVoxelPool *)pool)->Fn507470(info, this);
+    ((scNodeBuffer *)pool)->Delete(info, head);
 }
 
 #include "PoolConstants.h"   // g_half52f408 (0x0052f408, 0.5f)

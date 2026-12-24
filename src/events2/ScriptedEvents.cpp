@@ -2,6 +2,7 @@
 // Scripted Events.cpp. See include/ScriptedEvents.h. Backend: base.
 
 #include "ScriptedEvents.h"
+#include "CollisionSystem.h"
 #include "CinematicDirector.h"   // cCinematicDirector::Instance (0x45ba20) + SetViewportShot (0x45bcc0)
 #include "EventList.h"           // cEventList::GetActorSkeleton (0x4801a0)
 #include "EffectsManager.h"     // cEffectsManager::carSmoke (+0x58) -- cSmokeEvent
@@ -251,7 +252,7 @@ void cMobilePositionEvent::Execute()
     unsigned int *p = &m_target->m_State.m_flags;
     if ((*p & 2) != 2)
         *p |= 2;
-    RenderSleepFree(m_target->m_collObj);
+    cCollisionSystem::DisableCollisions(m_target->m_collObj);
 }
 
 // cScreenFadeEvent::Execute()  (OG 0x00480c80, 0x15 bytes) — dialogue mgr (@0x5544a0)->+0x58; args @+0x10, 0.

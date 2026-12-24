@@ -745,8 +745,7 @@ void cGameManager::PlayBootVideos()
         player->PlayVideo(path, i != 0);
     }
 
-    static cGameLoopTimeController s_timer(0);
-    s_timer.ResetTimer(0);
+    cGameLoopTimeController::GetLoopTimeController().ResetTimer(0);
 
     snd->Restore();
 }
@@ -1508,7 +1507,7 @@ int cGameManager::UpdateObject(float dt)
     case 3:
         if (m_stateStarted == 0) {
             LoadFoyer();
-            GetLoopTimeController().ResetTimer(0);
+            cGameLoopTimeController::GetLoopTimeController().ResetTimer(0);
             gTheGameManager.SetCamerasActive();
             m_foyerMgr->Begin();
             m_stateStarted = 1;
@@ -1527,7 +1526,7 @@ int cGameManager::UpdateObject(float dt)
     case 5:
         if (m_stateStarted == 0) {
             LoadTrack();
-            GetLoopTimeController().ResetTimer(0);
+            cGameLoopTimeController::GetLoopTimeController().ResetTimer(0);
             if (m_networkControl->m_netMode == 3)
                 m_battleMgr->m_state = 0;
             m_stateStarted = 1;
@@ -1536,7 +1535,7 @@ int cGameManager::UpdateObject(float dt)
     case 6:
         if (m_stateStarted == 0) {
             LoadTrack();
-            GetLoopTimeController().ResetTimer(0);
+            cGameLoopTimeController::GetLoopTimeController().ResetTimer(0);
             m_bonusGameMgr->Begin(gpRaceData->m_track - 1);
             m_stateStarted = 1;
         }

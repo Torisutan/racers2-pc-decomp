@@ -169,7 +169,6 @@ LR2_CHECK((unsigned)&((cModel *)0)->m_unknown3c == 0x3c);
 // cModelTracker (Models.cpp) — the global model-reference table (gModelTracker @0x579168). A count @+0
 // followed by fixed 0x88-byte entries {model ptr @+0, refcount @+0x84}. DeleteModel drops one reference
 // and, when the last one goes, compacts the array down and frees the model.
-struct sModelDelDtor { ~sModelDelDtor(); };   // ~cModel 0x004a7ba0 (declared-only, non-virtual)
 
 // --- cModel::~cModel callees (declared-only; every name from the PS2 twin __dt__6cModelFv 0x0020a5c0) ---
 // NOTE: cModelResources and cDetailLevel are ALREADY defined in src/models/Models.cpp (the owner TU);

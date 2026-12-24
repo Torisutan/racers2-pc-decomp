@@ -254,19 +254,6 @@ static inline cRenderGroup &RenderGroup(cModel *model, int level, int index)
 {
     return model->m_detailLevels[level].groups[index];
 }
-static inline int GetNumIndices(const cRenderGroup &group, ePrimitiveType type)
-{
-    int numIndices;
-    switch (type) {
-    case 0: numIndices = group.f0 * 3; break;
-    case 1:
-    case 2: numIndices = group.f0 + 2; break;
-    case 3: numIndices = group.f0 * 2; break;
-    case 4: numIndices = group.f0 + 1; break;
-    case 5: numIndices = group.f0; break;
-    }
-    return numIndices;
-}
 static inline unsigned short NumVertices(const cRenderGroup &group)
 {
     return group.f2;
@@ -319,8 +306,8 @@ void cSpline::MakeModel(cModel *pModel)
     if (m_closed)
         MakeSectionVertices(vertex, m_numSections - 1);
 
-    RenderGroup(pModel, 0, 0).SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)0, GetNumIndices(RenderGroup(pModel, 0, 0), (ePrimitiveType)0)));
-    if (RenderGroup(pModel, 0, 0).GetPrimitiveBuffer()->Open(0, GetNumIndices(RenderGroup(pModel, 0, 0), (ePrimitiveType)0), 1) == 1) {
+    RenderGroup(pModel, 0, 0).SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)0, RenderGroup(pModel, 0, 0).GetNumIndices((ePrimitiveType)0)));
+    if (RenderGroup(pModel, 0, 0).GetPrimitiveBuffer()->Open(0, RenderGroup(pModel, 0, 0).GetNumIndices((ePrimitiveType)0), 1) == 1) {
         int numQuads = numTubes << 3;
         if (m_closed)
             numQuads--;
@@ -364,7 +351,7 @@ void cSpline::MakeModel(cModel *pModel)
         line.GetVertexBuffer()->Close(1);
     }
 
-    line.SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)3, GetNumIndices(line, (ePrimitiveType)3)));
+    line.SetPrimitiveBuffer(gpRenderer->CreatePrimitiveBuffer((ePrimitiveType)3, line.GetNumIndices((ePrimitiveType)3)));
     if (line.GetPrimitiveBuffer()->Open(0, 0, 1) == 1) {
         for (k = 0; k < m_numSections; k++) {
             unsigned short indices[2] = { k * 2, k * 2 + 1 };

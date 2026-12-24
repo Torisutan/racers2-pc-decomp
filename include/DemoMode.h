@@ -30,7 +30,6 @@ extern sDemoEntry Demos[];   // 0x0053e390
 // Front-end singletons StartDemoRace kicks: the secondary (overlay) manager @0x00554470 starts the race, the
 // cMENU manager @0x005544a8 tears the menu down. Declared-only views -> masked-reloc thiscalls.
 #include "Secondaries.h"   // cSecondaryManager spine + g_secondaryManager (0x00554470)
-struct cMenuManager_view { void FinishMenu(int go); };          // 0x0041de70 (PS2 cMenuManager::FinishMenu)
 // g_menuManager: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // --- cDemoManager::StateActive globals (declared-only views; each TU declares its own) ---

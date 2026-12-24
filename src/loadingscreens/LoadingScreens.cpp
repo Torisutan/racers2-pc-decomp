@@ -1,6 +1,7 @@
 // Loading Screens.cpp — cLoadingScreensManager (loading-screen overlay/brick animation manager). PS2 twin
 // Loading Screens.cpp / cLoadingScreensManager. Backend base. See include/LoadingScreens.h for the anchor.
 
+#include "Timing.h"
 #include "LoadingScreens.h"
 #include "Overlay.h"          // cOverlay::Free (0x4b2e00) — the overlay array elements
 #include "OverlayTextures.h"  // cOverlayTextureManager::RemoveLoadingScreenTextures (0x437770)
@@ -150,11 +151,6 @@ void cLoadingScreensManager::Begin(int mode)
 // `mov ecx,0x655228`, the immediate itself). Re-declared here with the SAME name and type that
 // BuilderCommon.h / DemoMode.h already use, so it resolves to the SAME symbol rather than a second one.
 
-// 0x004b3540 -- an UNROWED cOverlayManager sibling ten bytes past SetNumLayersOnTop (0x004b3530), taking
-// one int. Reached through a CAST-ONLY view: a cast adds no symbol, and this keeps Overlay.h (a 57-dir
-// closure) untouched for the sake of one call.
-struct cOvMgrExtra { void Fn4b3540(int flag); };
-
 
 // cLoadingScreensManager::Update(int)  (OG 0x004339e0, 0xb2; PS2 Update__22cLoadingScreensManagerFi) --
 // pump one frame of the loading screen: advance the brick animation by the elapsed time and, if the
@@ -193,7 +189,7 @@ void cLoadingScreensManager::Update(int noElapsed)
 
     if (gpRenderer->BeginRendering() == 1) {
         gTheGameManager.m_secondaryMgr->m_camera->Use();
-        ((cOvMgrExtra *)&gOverlayManager)->Fn4b3540(0);
+        gOverlayManager.RenderOverlay(0);
         gpRenderer->FinishRendering();
         gpRenderer->DisplayBackSurface();
         gpRenderer->EraseBackSurface(7);
@@ -408,4 +404,12 @@ void cLoadingScreensManager::InitialiseOverlays()
         slot++;
         SetBrickPositionAndSize(i, m_brickPhase[i]);
     }
+}
+
+// PS2 0x0036e7e0. The same code as cLegoCheatDetector::GetCurrentTimeInSeconds, both are at 0x00434150.
+float cLoadingScreensManager::GetCurrentTimeInSeconds()
+{
+    unsigned int sec, usec;
+    gpTimer()->GetTimeInMicroSeconds(&sec, &usec);
+    return (int)(sec * 1000000 + usec) / 1000000.0f;
 }

@@ -2,6 +2,7 @@
 // Backend base.
 
 #include "ReverbArea.h"
+#include "Terrain2.h"
 #include "LayerMask.h"
 #include "Maths.h"      // Vector -- GetReverbArea's oracle parameter type, and its two out-Vectors
 #include "MathsConstants.h"
@@ -411,8 +412,6 @@ int cReverbAreaManager::UpdateObject(float dt)
     return 1;
 }
 
-struct sRaceDataObjFn { void Fn4c4200(const Vector &pos, Vector &out1, Vector &out2); };
-
 // cReverbAreaManager::GetReverbArea(const Vector&)  (OG 0x0043dc40, 0x84 bytes; PS2
 // GetReverbArea__18cReverbAreaManagerFRC6Vector 0x356e20) -- find the reverb area containing `pos`.
 // A flag is computed first: when the race-data object at gpRaceData+0x48 exists, it is asked for two
@@ -434,7 +433,7 @@ void *cReverbAreaManager::GetReverbArea(const Vector &pos)
     // emits the zero early instead and loses the merge.
     void *rd = (void *)gpRaceData->m_terrain;
     if (rd != 0) {
-        ((sRaceDataObjFn *)rd)->Fn4c4200(pos, lo, hi);
+        ((cTerrain2 *)rd)->GetSupportPoint(pos, lo, hi);
         if (pos.y < lo.y)
             below = 1;
         else

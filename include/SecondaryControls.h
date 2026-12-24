@@ -34,8 +34,7 @@ struct cSecondaryControls {
     // args matches the plain `c3` terminator, and the body matches the name: bail unless keyboard
     // device 2 is active, read it, then return the +0x28 bit 6.
     int   KeyboardPauseButtonPressed();      // 0x0042b300 (mangled-section attested)
-    // Attested by LR2.MAP; no PC body of its own is identified (empty or folded, or not located). Return types [inferred].
-    int  AreControllersPresent(int count);         // PS2 0x0032b500
+    int   AreControllersPresent(int count);   // PS2 0x0032b500, PC 0x00406cd0 (folded)
 };
 LR2_CHECK((unsigned)&((cSecondaryControls *)0)->m_edge == 0x04);
 LR2_CHECK((unsigned)&((cSecondaryControls *)0)->m_ctrl3Raw == 0x44);

@@ -19,7 +19,6 @@
 // The frame driver's calls use the owner's method names: RunPhysics=ValidatePhysicalAndCollidables
 // (0x4a34a0), UpdateAll=UpdateAllObjects (0x4a36c0), EditorRefresh=InitialiseAllObjects (0x4a3580).
 #include "ObjectList.h"   // cObjectList spine (Object Control.cpp)
-extern cObjectList *BeginFrameObjects();     // FUN_004a2dd0 (begins frame, returns the list)
 
 // --- fixed-timestep loop controller (WinMain frame pacing) ----------------------------------------
 #include "GameLoopTimeController.h"   // cGameLoopTimeController spine (ctor@0x4a3810 aliases ResetTimer)
@@ -49,14 +48,14 @@ void AppMainLoop()
     if (cApplication::GetApp()->DoNotProcessAppMainLoop())
         return;
 
-    cObjectList *list = BeginFrameObjects();
+    cObjectList *list = cObjectList::GetpObjList();
     float delta = cAtomPhysics::PhysicsDeltaTime;
     if (g_frameStarted != 0 || cApplication::GetApp()->IsEditor()) {
         list->InitialiseAllObjects();
-        list = BeginFrameObjects();
+        list = cObjectList::GetpObjList();
     }
 
-    cGameLoopTimeController &s_loopTimer = GetLoopTimeController();
+    cGameLoopTimeController &s_loopTimer = cGameLoopTimeController::GetLoopTimeController();
     FPUSetLowPrecisionMode();
 
     float frameDelta;

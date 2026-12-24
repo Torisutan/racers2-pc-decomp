@@ -98,7 +98,7 @@ int cRaceManager::UpdateObject(float dt)
 
         {
             int restart = m_restartArg;
-            GetLoopTimeController().ResetTimer(restart);
+            cGameLoopTimeController::GetLoopTimeController().ResetTimer(restart);
         }
         gTheGameManager.ReinitialiseObjectsAndManagers();
         SetCinematicsEnabled(m_restartArg != 0 || gpRaceData->m_gameMode == 8);
@@ -125,7 +125,7 @@ int cRaceManager::UpdateObject(float dt)
         m_checkPoints->ResetTimers();
         {
             int restart = m_restartArg;
-            GetLoopTimeController().ResetTimer(restart);
+            cGameLoopTimeController::GetLoopTimeController().ResetTimer(restart);
         }
         return 1;
     }

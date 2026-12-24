@@ -11,6 +11,7 @@
 // CreateMenu / SelectMenuItem bodies. Member names are role-descriptive (PS2 carries none). Backend sp5/O2.
 
 #include "MenuCtor.h"   // cMenuManager -- the ONE class definition (layout + every member), shared with MenuCtor.cpp
+#include "RaceData.h"
 #include "Random.h"       // cRandomWrapper::GetRandomWrapper / cRandqUINT32 (league draw in SelectMenuItem)
 #include "DemoMode.h"   // cDemoManager::Sleep 0x00406d60 (gTheGameManager.m_demoMgr)
 #include "StoryControl.h"   // cStoryManager::m_loaded (CreateMenu / SelectMenuItem)
@@ -708,16 +709,6 @@ int cMenuManager::GetMiniFigInfo(int key, sCharacterInfo &info)
     return result;
 }
 
-// cCarSelect's GetCCData(sBrickCreationWrapper*&) -- 0x0042bc90, ANOTHER compiland (LR2.MAP L18243,
-// Select Car.cpp; byte-DONE as src/selectcar/goldens/cCarSelect.GetCCData.match).  __thiscall, ONE stack
-// arg, RET 4 (the callee cleans).  Still a local view: SelectCar.h is included now, but the real method takes
-// sBrickCreationWrapper*& and that struct has no complete definition yet (CCWrap756 stands in for it).
-struct cCarSelectView { int GetCCData(void *out); };   // 0x0042bc90
-
-// sBrickCreationWrapper as this body needs it: an OPAQUE 756-byte value so the fill is a STRUCT
-// ASSIGNMENT and MSVC 6.0 emits `mov ecx,0xbd / rep movsd` instead of a memcpy call.  The size is
-// attested twice: include/BrickBuilder.h:124 ("0x2f4 bytes") and the PS2 bank stride of 0xbd ints.
-struct CCWrap756 { char b[0x2f4]; };                   // sBrickCreationWrapper
 
 // cMenuManager::GetCCData(int,sBrickCreationWrapper&)  (OG 0x004238e0, 0x52; PS2 0x002A0C30 size 0xf4
 // [LR2.MAP L16614]) -- the single-slot (i = 0xb, bound 0xc) form of the +0x26c item-scan family: find the
@@ -730,15 +721,15 @@ struct CCWrap756 { char b[0x2f4]; };                   // sBrickCreationWrapper
 // key is dead after the comparison) -- OG `lea eax,[esp+0xc]` + `mov [esp+0xc],0` + `mov esi,[esp+0xc]`.
 // A separately-allocated local forces `sub esp,4` and moves three accesses plus the frame length.  Keep the
 // temp inside the if-arm.  ONE `return r;` only: two of them tail-duplicate instead of merging.
-int cMenuManager::GetCCData(int key, CCWrap756 &out)
+int cMenuManager::GetCCData(int key, sBrickCreationWrapper &out)
 {
     int i = 0xb;
     cMenuItem **p = &m_items[11];
     do {
         cMenuItem *item = *p;
         if (item->selection == key) {
-            CCWrap756 *w = 0;
-            int r = ((cCarSelectView *)item)->GetCCData(&w);
+            sBrickCreationWrapper *w = 0;
+            int r = ((cCarSelect *)item)->GetCCData(w);
             if (w != 0)
                 out = *w;                       // 0xbd dwords = 756 B, rep movsd
             return r;
@@ -4210,7 +4201,7 @@ void cMenuManager::SaveMenuData()
     case 0x21: {
         int player = (m_activePlayers & 1) == 0;
         sRacePlayerRecord *record = &gpRaceData->m_players[player];
-        int car = GetCCData(0, (CCWrap756 &)record->m_carData);
+        int car = GetCCData(0, (sBrickCreationWrapper &)record->m_carData);
         if (gpRaceData->m_gameMode != 4 || gpRaceData->m_world != 0)
             gpGameData->m_curCar[player] = car;
         break;

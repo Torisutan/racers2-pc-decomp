@@ -163,7 +163,6 @@ void BroadcastMyName(int dest);                           // 0x004940c0 (PS2 0x0
     virtual int UpdateObject(float dt);   // 0x00493a40 (vtable slot 6)
     void ProcessClient(float dt);      // 0x00493dd0 (PS2 0x304640) 
     void MaintainPlayerData(float dt); // 0x00494670 (PS2 0x305260)
-    int  Fn4949a0(float dt);           // 0x004949a0 [inferred: case-3 loading/ready progress check] (declared-only)
     void LoadingComplete();            // 0x00494a50
     void BroadcastSyncPulse();         // 0x00494ae0
     void ThatsItManGameOverManGameOver();      // 0x00494de0

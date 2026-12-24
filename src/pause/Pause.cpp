@@ -8,13 +8,11 @@
 //   +0x58 active flag         +0x5c pauseCb valid   +0x60 unpauseCb valid   +0x64 pauseCb obj
 //   +0x68 unpauseCb obj       +0x6c snapshot time   +0x70 time-block expiry  +0x74 interface ptr
 
+#include "Timing.h"
 #include "InputManager.h"   // g_inputManager @0x00549e80 (Reset = slot 0)
 #include "Pause.h"   // cPauseMode spine (this TU owns the pause-mode methods; bodies below)
 #include "MathsConstants.h"
 
-// FUN_00434150 -- global "current time in seconds" clock (returns on the x87 stack). The OG passes
-// the caller's `this` in ECX at the callsite (fastcall-shaped), so model it with a void* arg.
-extern float __fastcall GetGameTime_00434150(void *self);
 
 // The shared 0.0f pool constant @0x0052f2f0. Kept as an EXTERNAL scalar (not a literal 0.0f) so the
 // compare emits FCOMP [mem] exactly as the OG does, not an FLDZ/FTST fold.
@@ -125,21 +123,21 @@ void cPauseMode::UpdatePauseMode()
         return;
 
     // `fld st0` duplicates the clock read so ONE call feeds both the delta and the new snapshot.
-    float now = GetGameTime_00434150(this);
+    float now = GetCurrentTimeInSeconds();
     float delta = now - m_lastTime;
     m_lastTime = now;
 
     if (m_controller != 0)
         m_controller->UpdatePauseMode(delta);
 
-    static cGameLoopTimeController s_timer(0);
+    cGameLoopTimeController::GetLoopTimeController();
 
     cSoundInterface::GetSoundSystem(1)->UpdateSoundSystem(g_frameCounter);
 }
 
 void cPauseMode::SetTimeBlock(float dt)
 {
-    m_timeBlock = GetGameTime_00434150(this) + dt;
+    m_timeBlock = GetCurrentTimeInSeconds() + dt;
 }
 
 // FUN_004bb910 -- is the time block still active? Expires (and disarms) once now passes the window.
@@ -147,7 +145,7 @@ int cPauseMode::IsPauseTimeBlockOn()
 {
     if (m_timeBlock < g_zero52f2f0)
         return 0;
-    float now = GetGameTime_00434150(this);
+    float now = GetCurrentTimeInSeconds();
     if (now < m_lastTime) {
         m_timeBlock = -1.0f;
         return 0;
@@ -211,7 +209,7 @@ void cPauseModeController::UpdatePauseMode(float dt)
 
 void cPauseMode::Fn4bb7a0()
 {
-    m_lastTime = GetGameTime_00434150(this);
+    m_lastTime = GetCurrentTimeInSeconds();
 
     if (m_controller != 0)
         m_controller->BeginPauseMode(m_pausingObj);
@@ -238,7 +236,7 @@ void cPauseMode::Fn4bb7a0()
 // The clock snapshot into +0x6c and the trailing `[esi+0x58] = 0` are the only parts that mirror exactly.
 void cPauseMode::Fn4bb7f0()
 {
-    m_lastTime = GetGameTime_00434150(this);
+    m_lastTime = GetCurrentTimeInSeconds();
 
     if (m_controller != 0)
         m_controller->EndPauseMode();
@@ -253,3 +251,11 @@ void cPauseMode::Fn4bb7f0()
     m_active = 0;
 }
 
+
+// PS2 0x002da580. The same code as cLegoCheatDetector::GetCurrentTimeInSeconds, both are at 0x00434150.
+float cPauseMode::GetCurrentTimeInSeconds()
+{
+    unsigned int sec, usec;
+    gpTimer()->GetTimeInMicroSeconds(&sec, &usec);
+    return (int)(sec * 1000000 + usec) / 1000000.0f;
+}

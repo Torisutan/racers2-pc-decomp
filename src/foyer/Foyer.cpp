@@ -290,7 +290,7 @@ int cFoyerManager::UpdateObject(float dt)
         SetBossGate();
         if (gpRaceData->m_world == 0)
             SetChallengePositions(gTheGameManager.m_storyMgr->m_current.m_scriptSel);
-        GetLoopTimeController().ResetTimer(0);
+        cGameLoopTimeController::GetLoopTimeController().ResetTimer(0);
         break;
     }
 

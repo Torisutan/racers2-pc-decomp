@@ -167,12 +167,6 @@ void cObject::StoreSubFrameState(const Vector &pos, const Quaternion &rot)
     m_renderObject->SetOrientation(rot);
 }
 
-// The engine's global "is-shutting-down" gate (a Meyers-singleton @0x578c70 reached via FUN_004a3ed0);
-// while its +0xc flag is clear, a dying object stops its own 3D sound. Getter modelled declared-only (its
-// PS2 identity is unconfirmed; local name, address is evidence).
-struct sEngineRunGate { char _pad0[0xc]; int shuttingDown; };   // +0xc flag
-extern sEngineRunGate *GetEngineRunGate();          // FUN_004a3ed0 [inferred/local]
-
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 
 // cObject's scalar deleting destructor ??_GcObject@@UAEPAXI@Z (OG 0x004534e0, 0x1e bytes) is COMPILER-GENERATED
@@ -192,7 +186,7 @@ extern sEngineRunGate *GetEngineRunGate();          // FUN_004a3ed0 [inferred/lo
 // Placed BEFORE GetpObjList's definition so that call stays out-of-line (matching the OG `call 0x4a2dd0`).
 cObject::~cObject()
 {
-    if (GetEngineRunGate()->shuttingDown == 0) {
+    if (cMemorySystem::GetMemorySys()->field0c == 0) {
         cSoundInterface *snd = cSoundInterface::GetSoundSystem(0);
         if (snd != 0)
             snd->SfxRemoveAllFromObj(this);   // slot 16 (PAL SfxRemoveAllFromObj)

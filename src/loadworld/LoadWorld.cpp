@@ -110,7 +110,7 @@ struct sConfigRecord {
 #include "InitCObject.h"    // cObjectControl, the control word of a world file record
 #include "Renderer.h"       // gpRenderer -- the detail level
 #pragma intrinsic(strcmp, memcpy)
-extern "C" HINSTANCE ghInstance;   // DAT_0067a4a8 (module instance; same global DInput.cpp declares)
+#include "WindowsInfo.h"
 
 // cApplication::~cApplication() [scalar deleting destructor]  (??_G, OG 0x0049a6b0, 0x20 bytes) --
 // slot 2 of the base vtable 0x00534a2c. Anchored by the SELF-VERIFYING vtable test: the vtable this
@@ -350,7 +350,7 @@ static BOOL CALLBACK RenderingOptionsProc(HWND window, UINT message, WPARAM wPar
 // DialogBoxParam from <windows.h> (dllimport -> `call dword ptr [__imp__DialogBoxParamA]`, ff 15, as the OG).
 void cLegoRacer2Application::RenderingOptions()
 {
-    DialogBoxParam(ghInstance, MAKEINTRESOURCE(0x66), NULL, RenderingOptionsProc, 0);
+    DialogBoxParam(gWindowsInfo.instance, MAKEINTRESOURCE(0x66), NULL, RenderingOptionsProc, 0);
 }
 
 // cFile::UserFunc_GetFileSysMode()  (OG 0x0049ada0, 6 bytes; PS2 0x0026A280) -- the title's answer to
