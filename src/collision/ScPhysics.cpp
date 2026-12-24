@@ -2,15 +2,16 @@
 #include "CollisionSystem.h"
 #include "MathsConstants.h"
 
-// [inferred] A diagonal matrix with the same value in all three places, as in MaterialPoint.cpp.
+// [inferred] A diagonal matrix with the same value in all three places; the same text stands in ScShell.cpp, ScPhysics.cpp and
+// MaterialPoint.cpp. Matrix::Set here: [inferred, known only from the bytes (owner OK 24.12.2026)].
 inline void SetDiagonal(Matrix &matrix, float value)
 {
     for (unsigned int row = 0; row < 3; row++)
         for (unsigned int column = 0; column < 3; column++)
             if (row == column)
-                matrix.m[row * 3 + column] = value;
+                matrix.Set(row, column, value);
             else
-                matrix.m[row * 3 + column] = 0.0f;
+                matrix.Set(row, column, 0.0f);
 }
 
 scPhysics::scPhysics()

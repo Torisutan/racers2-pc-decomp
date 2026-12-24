@@ -23,13 +23,13 @@ matcher compares against.
 *Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
 
 Byte-identical: **91.1 %** of game code bytes `###########################...`  
-Byte-identical: **98.4 %** of game functions `##############################`
+Byte-identical: **98.5 %** of game functions `##############################`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,360 (98.4 %) | 916,686 (91.1 %) |
-| Reimplemented, accepted near-match | 28 | 32,959 |
-| Written, not yet byte-identical | 26 | 40,107 |
+| Byte-identical with the original | 6,362 (98.5 %) | 917,215 (91.1 %) |
+| Reimplemented, accepted near-match | 27 | 32,836 |
+| Written, not yet byte-identical | 25 | 39,701 |
 | Not yet written | 48 | 16,950 |
 | **Game code total** | **6,462** | **1,006,702** |
 
@@ -109,7 +109,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/collision/ScOBBox.cpp` | 15/17 | 57.3 % |
 | `src/collision/ScPhysics.cpp` | 3/3 | 100.0 % |
 | `src/collision/ScShape.cpp` | 11/13 | 52.5 % |
-| `src/collision/ScShell.cpp` | 15/17 | 73.3 % |
+| `src/collision/ScShell.cpp` | 16/17 | 81.2 % |
 | `src/collision/ScSphere.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
 | `src/collision/ScTriangle.cpp` | 21/21 | 100.0 % |
@@ -134,7 +134,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/effects/FlareFX.cpp` | 11/11 | 100.0 % |
 | `src/effects/Skidmark.cpp` | 23/23 | 100.0 % |
 | `src/effects/Sparkles.cpp` | 8/8 | 100.0 % |
-| `src/effects/Wind.cpp` | 4/5 | 66.8 % |
+| `src/effects/Wind.cpp` | 5/5 | 100.0 % |
 | `src/engine/EngineLinking.cpp` | 3/3 | 100.0 % |
 | `src/engine/EnsureObjectsLinked.cpp` | 3/3 | 100.0 % |
 | `src/engine/InitEngine.cpp` | 4/4 | 100.0 % |
