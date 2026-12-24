@@ -132,7 +132,8 @@ struct scList16 {
     // where this is expanded (0x0050a470, 0x0050a8b0, 0x0050b090) it has a stack slot of its own, the first one shares.
     void InsertSortedArray(const unsigned short *values, int num)
     {
-        if (count + num > capacity) {
+        int total = count + num;    // local known only from the bytes (owner OK 24.12.2026)
+        if (total > capacity) {
             num = capacity - count;
             if (num <= 0)
                 return;
@@ -147,7 +148,8 @@ struct scList16 {
         Node *cursor = &head;
         const unsigned short *source = values;
         for (int i = 0; i < num; i++) {
-            InsertSorted(*source, cursor);
+            unsigned short value = *source;     // as in scTestList::AddNewTest 0x00507910
+            InsertSorted(value, cursor);
             source++;
         }
     }
