@@ -37,7 +37,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 
 - Last full byte-accuracy gate: PASS (2026-12-24)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432
+- PS2 functions paired with their PC counterpart: 3,435 of 5,646 (60.8 %)
 
 <details><summary>Per source file</summary>
 
@@ -95,7 +95,6 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/circularthing/CircularThing.cpp` | 32/32 | 100.0 % |
 | `src/classregister/ClassRegister.cpp` | 8/8 | 100.0 % |
 | `src/clouds/Clouds.cpp` | 12/13 | 70.8 % |
-| `src/collision/BoundingBox.cpp` | 5/5 | 100.0 % |
 | `src/collision/CollisionPhysics.cpp` | 6/8 | 34.9 % |
 | `src/collision/CollisionSFXHolder.cpp` | 14/14 | 100.0 % |
 | `src/collision/ScAABBtree.cpp` | 9/9 | 100.0 % |
@@ -108,7 +107,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/collision/ScMesh.cpp` | 11/11 | 100.0 % |
 | `src/collision/ScOBBox.cpp` | 16/17 | 66.2 % |
 | `src/collision/ScPhysics.cpp` | 3/3 | 100.0 % |
-| `src/collision/ScShape.cpp` | 11/13 | 52.5 % |
+| `src/collision/ScShape.cpp` | 16/18 | 54.1 % |
 | `src/collision/ScShell.cpp` | 16/17 | 81.2 % |
 | `src/collision/ScSphere.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |

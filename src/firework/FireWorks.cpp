@@ -653,54 +653,15 @@ void cFireWorkManager::SwitchFireWorks(int enable)
         (*p++)->m_active = (enable != 0);
 }
 
-// RegisterFireWork's file-scope dynamic initializer  (OG 0x004742e0, 0x1a bytes; `ret` at 0x004742f9,
-// then SIX `90` before the factory at 0x00474300 -- the +0x20 spacing, CONFIRMED FROM THE BYTES.)
-//
-// ORACLE: LR2.MAP 3052 places `RegisterFireWork` in `FireWorks.cpp`, this TU; 3054 names
-// __vt__17cRegisterFireWork and 3055 MakeGameObj__17cRegisterFireWorkFiPv there too.
-// **The object has NO `g` prefix** -- the second registry naming family (37r/37s); the object below
-// carries the oracle's spelling exactly.
-//
-// **THE OWNING .obj WAS RESOLVED BY ADDRESS BEFORE WRITING (37r's rule).** The nearest preceding rowed
-// address is 0x00474280 (src/explosion/ExplosionManager.cpp -- this comment said Explosion.cpp, which
-// was wrong about the FILE as well as stale after t1252's rename; checked against the row, t1252),
-// whose pc_size 0x21 ends it at 0x004742a1 -- clear
-// of this initialiser. This TU's own rowed cluster is 0x00474db0..0x00475b80, and the file header above
-// already attributes cFireWork::Initialise @0x00474350 to this same .obj, which sits between the
-// initialiser and that cluster. Oracle TU and address cluster agree.
-//
-// The sixteenth instance of the 0x1a registration idiom and the FIFTEENTH in the absolute-addressing
-// encoding: `b9 <imm32>` receiver (5B) + `c7 05 <abs32> <imm32>` store (10B). 5+5+5+10+1 == 0x1a.
-// The call displacement is forward (0x004742ef + 0x48f11 == 0x004bd200); direction carries no meaning.
-//
-// The pushed literal at 0x005475d4 was READ FROM THE BYTES and decodes to "cFireWork" (9 chars, distinct
-// from the cFireWorkManager the TU also defines -- RECORDED, NOT INTERPRETED).
-// **The match cannot confirm that string, nor WHICH FUNCTION this is: four of the five instructions are
-// masked relocs (37m). Identity rests on the string search, the oracle TU, the decoded operands and the
-// COFF relocation table.**
-//
-// The runtime object address 0x00572180 is taken from `mov ecx,<imm32>`. The stored vtable 0x00532ed4 is
-// the REGISTRY's own; NO SLOTS WERE READ.
-//
-// **THE FACTORY AT +0x20 (0x00474300, UNROWED) AGAIN DOES NOT OPEN WITH `push <sizeof>`:**
-// `8b 44 24 08` mov eax,[esp+8] / `8b 15 9c 44 55 00` mov edx,[0x0055449c] / `8b 48 40` mov ecx,[eax+0x40]
-// / `83 c0 34` add eax,0x34 -- it unpacks initData (and reads a global) before any allocation. **THIS IS
-// THE SECOND CASE OF THE SHAPE 37s FIRST SAW AT 0x00477520, so it is a recurring form, not a one-off.
-// TERMINATOR NOT READ; STILL NOT CLASSIFIED, AND NO SIZE IS CLAIMED FOR cFireWork.**
-#include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
+// The registry entry of this file, constructed at start-up by 0x004742e0.
+#include "ClassRegistration.h"
 
-
-struct cRegisterFireWorkReg : cClassRegistration {
-    cRegisterFireWorkReg();
-    void *MakeGameObj(int version, void *initData);   // vtable slot 1 [declared-only; body not yet reconstructed]
+struct cRegisterFireWork : cClassRegistration {
+    cRegisterFireWork() : cClassRegistration("cFireWork") {}
+    void *MakeGameObj(int version, void *initData);   // slot 1, 0x00474300, 0x25
 };
 
-inline cRegisterFireWorkReg::cRegisterFireWorkReg()
-    : cClassRegistration((char *)"cFireWork")
-{
-}
-
-cRegisterFireWorkReg RegisterFireWork;    // 0x00572180
+cRegisterFireWork RegisterFireWork;    // 0x00572180
 cClassRegistration *pRegisterFireWork = &RegisterFireWork;   // 0x005475d0
 
 // cRegisterFireWork::MakeGameObj(int, void *)  (OG 0x00474300, 0x25 bytes; terminator `c2 08 00` ret 8 at
@@ -750,10 +711,6 @@ struct cFireWorkMgrView {
 struct sInitFireWork : sInitCObject {
     Vector pos;     // +0x34  launch position (MakeFireWork arg 1, by reference)
     float  scale;   // +0x40  MakeFireWork arg 2 (stamped into cFireWork::m_field46c)
-};
-
-struct cRegisterFireWork {
-    void *MakeGameObj(int version, void *initData);   // 0x00474300
 };
 
 void *cRegisterFireWork::MakeGameObj(int version, void *initData)

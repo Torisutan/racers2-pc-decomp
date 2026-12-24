@@ -164,14 +164,6 @@ void cWorldSnowManager::ShutDownObject()
     cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
-// cRegisterWorldSnow::MakeGameObj(type, pInit)  (OG 0x0046eb70; PS2 cRegisterWorldSnow @0x26d030) -- allocate
-// and construct the snow manager from the spawn descriptor.
-cWorldSnowManager *cRegisterWorldSnow::MakeGameObj(int type, void *pInit)
-{
-    (void)type;
-    return new cWorldSnowManager((sInitSnow *)pInit);
-}
-
 // The three .rdata float constants the detail interpolation uses. Addresses read from the OG's masked
 // operands; g_one52f2d0 (= 1.0f) is the same constant already named in PoolConstants.h/BuilderCommon.h.
 
@@ -246,49 +238,23 @@ void cWorldSnowManager::InitialiseObject()
     }
 }
 
-// gRegisterWorldSnow's file-scope dynamic initializer  (OG 0x0046eb50, 0x1a bytes; `ret` at 0x0046eb69,
-// then SIX `90` before cRegisterWorldSnow::MakeGameObj at 0x0046eb70 -- the +0x20 spacing, CONFIRMED FROM
-// THE BYTES.)
-// ORACLE: LR2.MAP 2127 places gRegisterWorldSnow in `Snow.cpp`, this TU; the .bss line at 23837 gives the
-// object 0x1c bytes, exactly sizeof(cClassRegistration).
-//
-// The twenty-first instance of the 0x1a registration idiom and the TWELFTH in the absolute-addressing
-// encoding: `b9 <imm32>` receiver (5B) + `c7 05 <abs32> <imm32>` store (10B). 5+5+5+10+1 == 0x1a.
-// The call displacement is forward (0x0046eb5f + 0x4e6a1 == 0x004bd200); direction carries no meaning.
-//
-// The pushed literal is at 0x00547194 and READS "cWorldSnow" -- as with Rain, the registry registers under
-// the effect name while its factory at +0x20 builds a cWorldSnowManager. Recorded, not interpreted.
-// **The match cannot confirm the string, nor WHICH FUNCTION this is: four of the five instructions are
-// masked relocs (37m). Identity rests on FACTORY-0x20, the oracle TU, the decoded operands and the COFF
-// relocation table.**
-//
-// The runtime object address 0x00571ba0 is taken from `mov ecx,<imm32>`. The stored vtable 0x00532b44 is
-// the REGISTRY's own -- distinct from the cWorldSnowManager vtable ~0x532b1c this header records. NO SLOTS
-// OF EITHER WERE READ.
-//
-// **SAME `virtual` OBSTRUCTION AS Rain (37o), SO THE SAME LOCAL-TYPE WORKAROUND.** include/Snow.h:63
-// declares `virtual cWorldSnowManager *MakeGameObj(int, void *)` on cRegisterWorldSnow. Deriving a
-// polymorphic struct from the non-polymorphic cClassRegistration would put the compiler vptr at offset 0
-// and displace m_vt to +4 -- a wrong store the matcher CANNOT see, because that operand is a masked reloc.
-// **37o called Rain "the only registry struct with a virtual"; THIS TICK FALSIFIES THAT -- there are at
-// least two, and the pattern tracks the Rain/Snow effect-manager pair rather than being a one-off.**
-// Dropping the `virtual` would re-mangle the byte-matched factory 0x0046eb70 and force a golden re-bless,
-// so it is RAISED rather than done here.
-#include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
+// The registry entry of this file, constructed at start-up by 0x0046eb50.
+#include "ClassRegistration.h"
 
-
-struct cRegisterWorldSnowReg : cClassRegistration {
-    cRegisterWorldSnowReg();
-    void *MakeGameObj(int version, void *initData);   // vtable slot 1 [declared-only; body not yet reconstructed]
+struct cRegisterWorldSnow : cClassRegistration {
+    cRegisterWorldSnow() : cClassRegistration("cWorldSnow") {}
+    void *MakeGameObj(int version, void *initData);   // slot 1, 0x0046eb70
 };
 
-inline cRegisterWorldSnowReg::cRegisterWorldSnowReg()
-    : cClassRegistration((char *)"cWorldSnow")
-{
-}
-
-cRegisterWorldSnowReg gRegisterWorldSnow;    // 0x00571ba0
+cRegisterWorldSnow gRegisterWorldSnow;    // 0x00571ba0
 cClassRegistration *pRegisterWorldSnow = &gRegisterWorldSnow;   // 0x0054714c
+
+// cRegisterWorldSnow::MakeGameObj(int, void *)  (OG 0x0046eb70; PS2 cRegisterWorldSnow @0x26d030) -- allocate
+// and construct the snow manager from the spawn descriptor.
+void *cRegisterWorldSnow::MakeGameObj(int version, void *initData)
+{
+    return new cWorldSnowManager((sInitSnow *)initData);
+}
 
 // cScreenSnow::Regenerate(float)  (OG 0x0046d880, 0x152 bytes; name from the PS2 link map) -- put a flake somewhere new on the screen
 // with a new size, angle, life and turning speed. `aspect` keeps it square.

@@ -13,7 +13,7 @@
 #include "Raytracing.h"   // Rasterise 0x004f8da0
 
 extern void *operator new(unsigned int size);   // 0x004a4190
-int HighestSetBitIndex(int x);                  // 0x004f90e0, BoundingBox.cpp
+int FindPowerOfTwo(int x);                      // 0x004f90e0, scShape.cpp
 
 
 // PC 0x00508a10, PAL 0x002cd2c0. Append contacts for one object pair.
@@ -268,7 +268,7 @@ scPartitionerStatic::scPartitionerStatic(int width, const Vector &centre, float 
     origin = centre;
     origin.x -= half;
     origin.z -= half;
-    shift = HighestSetBitIndex(width);
+    shift = FindPowerOfTwo(width);
     this->pool = pool;
     voxels = new scVoxel[this->width * this->width];
 }

@@ -12,6 +12,7 @@
 
 #include "Object.h"            // eObjType (+ its declared-only copy ctor, for the by-value arg)
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
+#include "LegoBricks.h"          // cGeneralStatic
 #include "Patches.h"
 #include "MathsConstants.h"
 #include "MobilePhysics.h"       // sInitAtomPhysics
@@ -30,36 +31,11 @@ struct cRegisterPatch : cClassRegistration {
     void *MakeGameObj(int version, void *initData);   // 0x004c2f80
 };
 
-struct sInitPatch;
-
-// cPatch — declared-only. Its ctor signature is READ OFF MakeGameObj's call site below, not guessed:
-// the OG builds an eObjType BY VALUE in the outgoing argument slot (`push ecx; mov ecx,esp; push 9;
-// call`) and pushes initData as the other argument, so the ctor takes (eObjType, sInitPatch*).
-struct cPatch {
-    cPatch(eObjType type, sInitPatch *init);
-};
-
-extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
-inline void *operator new(unsigned int, void *p) { return p; } // placement new
-
-// cRegisterPatch::MakeGameObj(int, void*)  (OG 0x004c2f80, 0x34 bytes; PS2 0x00219f10, 120 bytes) --
-// allocate a cPatch (0xb4 = the object size, read from the OG's `push 0b4h`) and construct it from the
-// init data; return null when the allocation fails.
-//
-// UNLIKE the cWheel/cTerrain2 factories, this one passes TWO ctor arguments. Args push RIGHT-TO-LEFT, so
-// `mov eax,[esp+12]; push eax` is the LAST parameter (initData, passed as a raw pointer) and the
-// eObjType(9) built by value in the outgoing slot is the FIRST -- the same by-value eObjType idiom as
-// cCar::cCar's base call, which the declared-only copy ctor on eObjType in include/Object.h reproduces.
-// The tag 9 is ATTESTED: the OG encodes it literally as `6a 09`.
-//
-// The `jz` skips straight to `xor eax,eax`, so the null path is the branch and the construct path is the
-// fall-through; both exits are their own `pop esi; ret 8`.
+// cRegisterPatch::MakeGameObj(int, void*)  (OG 0x004c2f80, 0x34 bytes; PS2 0x00219f10) -- a patch is a plain cGeneralStatic: both
+// builds allocate its 0xb4 bytes and call its constructor (PC 0x004a3cd0, PS2 0x00302f10).
 void *cRegisterPatch::MakeGameObj(int version, void *initData)
 {
-    cPatch *obj = (cPatch *)::operator new(0xb4);
-    if (obj != 0)
-        return new (obj) cPatch(9, (sInitPatch *)initData);
-    return 0;
+    return new cGeneralStatic(9, (sInitGeneralStatic *)initData);
 }
 
 // cRegisterPatch::cRegisterPatch()  (OG 0x004c2f60, 0x1a bytes; `ret` at 0x004c2f79, then SIX 0x90 onto

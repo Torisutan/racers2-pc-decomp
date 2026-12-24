@@ -238,6 +238,7 @@ void cSpline::MakeInitialVertices(int &idx) const
 #include "Maths.h"
 #include "RenderGroup.h"
 #include "VertexBuffer.h"
+#include "TextureStage.h"
 
 // The preview material and texture, LR2.MAP 9322.
 void LoadSplineMaterial(short &materialIndex, short &bitMapNum);   // 0x004d18c0
@@ -246,7 +247,6 @@ short cSpline::MaterialIndex;                      // 0x0067b798 (LR2.MAP 23190)
 short cSpline::BitMapNum;                          // 0x0067b7c4 (LR2.MAP 23191)
 
 // The stage writer 0x004b5fd0 belongs to AISystem.cpp, where it is described; its real name is not known.
-struct cSplTexStage { void Fn4b5fd0(unsigned a, int b, int c, int d); };
 
 // The helpers below are header inlines in the original. cAIQuad::MakeModel in AISystem.cpp and Models.cpp use the same
 // ones; LR2.MAP names GetNumIndices(ePrimitiveType) for this file, the other names are [inferred].
@@ -266,7 +266,7 @@ static inline void SetRadius(cModel *model, float radius) // retail passes the r
 static inline void AddBlend(cTextureBlends &blends, int mapType, int texture, int b6, int b7)
 {
     if (blends.m_count < 4) {
-        ((cSplTexStage *)&blends.m_blends[blends.m_count++])->Fn4b5fd0(mapType, texture, b6, b7);
+        ((cTextureStage *)&blends.m_blends[blends.m_count++])->Set(mapType, texture, b6, b7);
         blends.m_mapTypes |= 1 << mapType;
     }
 }

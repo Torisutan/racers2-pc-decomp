@@ -265,6 +265,26 @@ void cGoldenBrick::StartFade(int fade)
     }
 }
 
+// cGoldenBrick::SwitchVisOnOff(int)  (PS2 0x00352400; PC 0x00439b50, folded with the same function of cBonusVortex, whose
+// source file has the row) -- sets the three bits that keep an object from being drawn, updated and hit.
+void cGoldenBrick::SwitchVisOnOff(int on)
+{
+    unsigned int *f = &m_State.m_flags;
+    unsigned int v = (on == 0);
+
+    if (((*f >> 1) & 1) != v)
+        *f = (*f & 0xfffffffd) | ((v & 1) << 1);
+
+    if (((*f >> 3) & 1) != v) {
+        *f = (*f & 0xfffffff7) | ((v & 1) << 3);
+        if ((*f & 8) == 0)
+            *f = *f | 0x2000000;
+    }
+
+    if (((*f >> 2) & 1) != v)
+        *f = (*f & 0xfffffffb) | ((v & 1) << 2);
+}
+
 #include "LegoObjectMessages.h"   // LRMSG_HitGoldenBrick
 
 // cGoldenBrick::Render()  (OG 0x0043bce0, 0x1f4; PS2 0x00351d90) -- the brick, and the ring of six shards that

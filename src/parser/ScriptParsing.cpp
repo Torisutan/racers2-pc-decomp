@@ -148,6 +148,12 @@ float cEventList::GetNextEventTime(float t, int type) const
     return m_endTime;
 }
 
+// cEventList::Barf()  (PS2 0x002dbe20, 8 bytes; PC 0x00479030, folded with the other empty functions) -- the script has a
+// word that nobody knows.
+void cEventList::Barf()
+{
+}
+
 // [inferred] cEventList::GetVector  (OG FUN_0047d040, 0x0047d040, 0x27 bytes; inlined on PS2 — no name)
 // Read three consecutive float tokens into out[0..2].
 void cEventList::GetVector(Vector &out)
@@ -294,7 +300,7 @@ void cEventList::KeywordCinematic()
             GetVector(init.targetOffset);
             break;
         default:
-            UnknownKeyword();
+            Barf();
             break;
         }
     }
@@ -351,7 +357,7 @@ void cEventList::KeywordMobile()
             break;
         }
         default:
-            UnknownKeyword();
+            Barf();
             break;
         }
     }
@@ -446,7 +452,7 @@ void cEventList::KeywordGlobal()
             m_fadeOnEnd = 0;
             break;
         default:
-            UnknownKeyword();
+            Barf();
             break;
         }
     }
@@ -478,7 +484,7 @@ void cEventList::KeywordSetSound()
             sound->fileName = sFileName(cEventList::m_Keyword);
             break;
         default:
-            UnknownKeyword();
+            Barf();
             break;
         }
     }
@@ -551,7 +557,7 @@ void cEventList::Build()
         case 0x26: KeywordJibber();      break;   // $jibber
         case 0x28: KeywordRenderSleep(); break;   // $rendersleep
         case 0x29: KeywordSparkyMenu();  break;   // $sparkymenu
-        default:   UnknownKeyword();     break;
+        default:   Barf();     break;
         }
         cAsciiParser::GetNextString(cEventList::m_pCurrent, cEventList::m_pEnd, cEventList::m_Keyword, 0, 1, 1);
     }
@@ -641,7 +647,7 @@ void cEventList::KeywordActor()
             break;
         }
         default:
-            UnknownKeyword();
+            Barf();
             break;
         }
     }

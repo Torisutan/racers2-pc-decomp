@@ -17,7 +17,7 @@ void operator delete(void *p);        // 0x004a41b0
 struct sLegoFontInit {
     char         *name;       // +0x00  font name passed to cFont::Load
     int           dupSource;  // +0x04  -1 = load from file; otherwise duplicate the font in slot N
-    int           dataIndex;  // +0x08  index into LegoFontData[]; also cached in m_fontDataIndex
+    int           dataIndex;  // +0x08  index into FontCharOrder; also cached in m_fontDataIndex
     int           a;          // +0x0c  } passed through to cFont::Load
     int           b;          // +0x10  }
     float         mode;       // +0x14  stored to cFont+0x2c. TYPE-ATTESTED 2026-10-15: the table holds
@@ -27,8 +27,8 @@ struct sLegoFontInit {
 };
 
 extern sLegoFontInit  LegoFontInitData[];   // 0x0053fa20  (PS2-attested name)
-extern unsigned char *LegoFontData[];       // 0x0053fa18  font data blobs, indexed by dataIndex
-                                            //   [name repo-local: the PS2 symbol is gp-relative, unattested]
+extern const char    *FontCharOrder[];      // 0x0053fa18  the characters of each font file, in the order of its pictures
+                                            //   (LR2.MAP name; local to Font.cpp there)
 
 struct cLegoFontManager {
     cFont    *m_fonts[4];   // +0x00..+0x0c  four cFont* slots (null until loaded)

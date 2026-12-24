@@ -353,6 +353,5 @@ extern int cHUD_vtable;                          // 0x00530788 (cHUD::__vt); rel
 extern int cHUDManager_vtable;                  // 0x00530940 (cHUDManager::__vt)
 
 extern const char *BonusMapTexture;   // 0x0053fc4c
-extern char g_hudLapText[16];   // 0x0056bd24
 
 #endif // LR2_HUD_H

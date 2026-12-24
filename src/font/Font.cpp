@@ -7,6 +7,13 @@
 
 extern void *operator new(unsigned int size);   // engine op-new wrapper (OG 0x004a4190)
 
+// The characters of each font file in the order of its pictures: small_font.tga, then normal_font.tga. LR2.MAP: FontCharOrder,
+// (object,local), 8 bytes in .sdata.
+const char *FontCharOrder[2] = {   // 0x0053fa18
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890!\"?,.+=()[]#*\\'`;-/:\xc0\xc1\xc2\xc4\xc5\xc6\xdf\xc7\xc8\xc9\xca\xcb\xcc\xcd\xce\xcf\xd1\xd2\xd3\xd4\xd6\xd8\x8c\xd9\xda\xdb\xdc\xa1\xbf\xba\xbd\xb4\xa8^<$&\xb2_@\xa7",
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890!\"?,.+=()[]#*\\'`;-/:\xc0\xc1\xc2\xc4\xc5\xc6\xdf\xc7\xc8\xc9\xca\xcb\xcc\xcd\xce\xcf\xd1\xd2\xd3\xd4\xd6\xd8\x8c\xd9\xda\xdb\xdc\xa1\xbf\xba"
+};
+
 // THE FONT TABLE. ORACLE-NAMED: LR2.MAP `LegoFontInitData (object,global) found in Font.cpp`,
 // `.data` 112 bytes = 4 rows of stride 0x1c -- the same 4 slots cLegoFontManager owns. The VALUES
 // are read out of the image at 0x0053fa20 and the table has no WRITE xref, so they are genuine
@@ -128,7 +135,7 @@ void cLegoFontManager::LoadFonts(int mode)
         if (m_fonts[i] == 0) {
             sLegoFontInit &row = LegoFontInitData[i];
             if (row.dupSource == -1) {
-                m_fonts[i] = new cFont(i, row.name, LegoFontData[row.dataIndex], row.a, row.b);
+                m_fonts[i] = new cFont(i, row.name, (unsigned char *)FontCharOrder[row.dataIndex], row.a, row.b);
                 m_fontDataIndex[i] = row.dataIndex;
             } else {
                 m_fonts[i] = new cFont(2, *m_fonts[row.dupSource]);

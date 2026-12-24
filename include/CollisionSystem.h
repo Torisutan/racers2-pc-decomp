@@ -244,8 +244,7 @@ struct scShape {
     int         m_numSpheres; // +0x10
     int         m_numBoxes;   // +0x14
 
-    scShape();                // 0x004f9100 (PS2 scShape::scShape() = Reset; rowed in BoundingBox.cpp as
-                              //             cBoundingBox::cBoundingBox -- same body, see that file)
+    scShape();                // 0x004f9100 (PS2 0x002617a0)
     scShape(cTerrain2 *terrain);   // 0x004f9110
     // PS2 ~cCollisionShell inlines `if (&m_shape) Delete()` for this member: an inline dtor calling Delete.
     ~scShape() { Delete(); }

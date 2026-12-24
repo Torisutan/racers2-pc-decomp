@@ -770,7 +770,7 @@ void *cRegisterLayerManager::MakeGameObj(int version, void *initData)
 {
     cLayerManager *obj = (cLayerManager *)::operator new(0x288);
     if (obj != 0)
-        return new (obj) cLayerManager(*(sInitLayerManager *)initData);
+        return new (obj) cLayerManager((sInitLayerManager *)initData);
     return 0;
 }
 

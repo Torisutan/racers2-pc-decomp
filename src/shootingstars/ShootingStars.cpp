@@ -46,49 +46,15 @@ void cShootingStars::Render()
     gpRenderer->AddSorted(5, 0, this, (gpRenderer->device->field1c - 1) << gpRenderer->device->field14);
 }
 
-// gRegisterShootingStars' file-scope dynamic initializer  (OG 0x00479b50, 0x1a bytes; `ret` at 0x00479b69,
-// then SIX `90` before the factory at 0x00479b70 -- the +0x20 spacing, CONFIRMED FROM THE BYTES.)
-// ORACLE: LR2.MAP 8804 places gRegisterShootingStars in `Shooting Stars.cpp`, this TU; the .bss line at
-// 24191 gives the object 0x1c bytes, exactly sizeof(cClassRegistration).
-//
-// **FIRST OF THE NINE STRUCT-LESS REGISTRIES.** There is no cRegisterShootingStars anywhere in include/ or
-// src/, so FACTORY-0x20 had nothing to anchor on. It was found the other way round: STRING search for
-// "cShootingStars" (-> 0x0054790c), then a hex search for `68 0c 79 54 00`, which landed here -- and the
-// +0x20 spacing then CONFIRMED the factory rather than locating it. The string is the entry point when the
-// factory is unknown.
-//
-// The twenty-second instance of the 0x1a registration idiom and the THIRTEENTH in the absolute-addressing
-// encoding: `b9 <imm32>` receiver (5B) + `c7 05 <abs32> <imm32>` store (10B). 5+5+5+10+1 == 0x1a.
-// The call displacement is forward (0x00479b5f + 0x436a1 == 0x004bd200); direction carries no meaning.
-//
-// The pushed literal is at 0x0054790c and READS "cShootingStars".
-// **The match cannot confirm the string, nor WHICH FUNCTION this is: four of the five instructions are
-// masked relocs (37m). Identity rests on the string search that found it, the oracle TU, the decoded
-// operands and the COFF relocation table.**
-//
-// The runtime object address 0x00572710 is taken from `mov ecx,<imm32>`. The stored vtable 0x005330e4 is
-// the REGISTRY's own; NO SLOTS WERE READ.
-//
-// The factory at +0x20 (0x00479b70, UNROWED) opens `push 0xb4`, so cShootingStars is 0xb4 bytes.
-// **THAT SIZE IS SHARED WITH cThePits, SO IT CORROBORATES NOTHING ON ITS OWN (37k)** -- it is recorded as
-// an observation, not as identification.
-//
-// Written .cpp-LOCAL because the registry class exists in NO header (37a's case, not 37o/37p's virtual
-// one); the object carries the oracle-attested name.
-#include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
+// The registry entry of this file, constructed at start-up by 0x00479b50.
+#include "ClassRegistration.h"
 
-
-struct cRegisterShootingStarsReg : cClassRegistration {
-    cRegisterShootingStarsReg();
-    void *MakeGameObj(int version, void *initData);   // vtable slot 1 [declared-only; body not yet reconstructed]
+struct cRegisterShootingStars : cClassRegistration {
+    cRegisterShootingStars() : cClassRegistration("cShootingStars") {}
+    void *MakeGameObj(int version, void *initData);   // slot 1, 0x00479b70, 0x25
 };
 
-inline cRegisterShootingStarsReg::cRegisterShootingStarsReg()
-    : cClassRegistration((char *)"cShootingStars")
-{
-}
-
-cRegisterShootingStarsReg gRegisterShootingStars;    // 0x00572710
+cRegisterShootingStars gRegisterShootingStars;    // 0x00572710
 cClassRegistration *pRegisterShootingStars = &gRegisterShootingStars;   // 0x005478f8
 
 // cRegisterShootingStars::MakeGameObj(int, void *)  (OG 0x00479b70, 0x25 bytes; the `ret 8` of the NULL
@@ -109,10 +75,6 @@ cClassRegistration *pRegisterShootingStars = &gRegisterShootingStars;   // 0x005
 //
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
-
-struct cRegisterShootingStars {
-    void *MakeGameObj(int version, void *initData);   // 0x00479b70
-};
 
 void *cRegisterShootingStars::MakeGameObj(int version, void *initData)
 {

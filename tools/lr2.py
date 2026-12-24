@@ -254,7 +254,7 @@ def cmd_claims(a):
         try:
             sh = coord.list_claims()
             print(f'-- shared ({len(sh)}) --')
-            out([f"{r['target']} {r['person']}/{r['agent']} until {r['expires']} {r.get('purpose', '')}" for r in sh], a.n)
+            out([f"{r['target']} {r['person']}/{r['agent']} until {coord.until(r)} {r.get('purpose', '')}" for r in sh], a.n)
         except RuntimeError as e:
             print(f'-- shared: OFFLINE/ERROR {e}')
 

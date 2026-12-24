@@ -56,6 +56,18 @@ cVideoInterface *cVideoInterface::GetVideoPlayer()
     return &VideoInterface;
 }
 
+// cVideoInterface::StopVideo()  (PC 0x00479030, folded; PS2 0x00365f60, 8 bytes)
+void cVideoInterface::StopVideo()
+{
+}
+
+// cVideoInterface::IsVideoPlaying() const  (PC 0x00473140, folded; PS2 0x00365cd0, 8 bytes) -- PlayVideo returns when the
+// video is over.
+int cVideoInterface::IsVideoPlaying() const
+{
+    return 0;
+}
+
 // ================================================================================================
 // PlayVideo scaffolding. **THREE OF THE FIVE CALLEES WERE ALREADY IN THE TREE** -- grepping every
 // absolute address before declaring anything is what made this a one-tick write.

@@ -124,7 +124,7 @@ cController *cControlInterface::GetController(void *owner, void *mode, int creat
 // Spin until the device layer is ready (LockControlInterface() != 0), reset the frame/timer accumulators, then re-arm
 // every controller (device 0/1 by pause state), and on a full restart (arg==0) invalidate the
 // last-used indices. Finish via UnlockControlInterface with the lock token.
-// PAL 0x21c9a0 and PC 0x4b7c70 re-read the controller array after Stub.
+// PAL 0x21c9a0 and PC 0x4b7c70 re-read the controller array after ResetBuffer.
 // Do not retain a controller pointer across that call: it can invalidate the slot.
 int cControlInterface::Restart(int arg)
 {
@@ -142,7 +142,7 @@ int cControlInterface::Restart(int arg)
         } else {
             controllers[i]->deviceId = 1;
         }
-        controllers[i]->Stub();
+        controllers[i]->ResetBuffer();
         controllers[i]->state = 1;
     }
     if (arg == 0) {
@@ -153,6 +153,12 @@ int cControlInterface::Restart(int arg)
     }
     UnlockControlInterface(r);
     return 1;
+}
+
+// cController::ResetBuffer()  (PC 0x00479030, folded with the other empty functions). LR2.MAP has it without an address: on
+// PS2 Restart 0x0021c9a0 expands it to nothing but reads the controller again.
+void cController::ResetBuffer()
+{
 }
 
 // sEdgeControlData::MergeControlData(const sEdgeControlData&)  (OG FUN_004b9370, 0x004b9370, 0x32 bytes;

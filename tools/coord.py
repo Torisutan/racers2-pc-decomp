@@ -97,7 +97,19 @@ def whoami():
 
 
 def now():
-    return datetime.datetime.now().replace(microsecond=0)
+    """UTC, without a zone. Collaborators sit in different time zones: a local time in a shared record was hours off for the other side."""
+    return datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0, tzinfo=None)
+
+
+def expires_utc(rec):
+    """Records marked "utc" hold UTC; older ones hold the writer's local time, read as ours, as before."""
+    t = datetime.datetime.fromisoformat(rec["expires"])
+    return t if rec.get("utc") else t.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+
+
+def until(rec):
+    """The end of a claim in this machine's local time, for messages."""
+    return expires_utc(rec).replace(tzinfo=datetime.timezone.utc).astimezone().replace(tzinfo=None).isoformat()
 
 
 def slug(target):
@@ -121,7 +133,7 @@ def _read(path):
 
 
 def active(rec):
-    return rec and datetime.datetime.fromisoformat(rec["expires"]) > now()
+    return rec and expires_utc(rec) > now()
 
 
 def _commit_push(msg):
@@ -140,7 +152,7 @@ def claim(target, agent, purpose="", ttl=90):
             _sync()
             cur = _read(path)
             if active(cur) and (cur["person"], cur["agent"]) != (me, agent):
-                return 3, f"BUSY {target} held by {cur['person']}/{cur['agent']} until {cur['expires']} ({cur.get('purpose', '')})"
+                return 3, f"BUSY {target} held by {cur['person']}/{cur['agent']} until {until(cur)} ({cur.get('purpose', '')})"
             if not active(cur):
                 d = os.path.join(REPO, DIR)
                 mine = [r for r in (_read(f"{DIR}/{f}") for f in (os.listdir(d) if os.path.isdir(d) else []))
@@ -154,11 +166,11 @@ def claim(target, agent, purpose="", ttl=90):
                     return 3, (f"CAP {me}/{agent} already holds {held} claims (LR2_CLAIM_CAP={CLAIM_CAP}): "
                                f"finish and release work before claiming {target}")
             rec = {"target": target, "person": me, "agent": agent, "purpose": purpose,
-                   "ts": now().isoformat(), "expires": (now() + datetime.timedelta(minutes=ttl)).isoformat()}
+                   "ts": now().isoformat(), "expires": (now() + datetime.timedelta(minutes=ttl)).isoformat(), "utc": True}
             os.makedirs(os.path.join(REPO, DIR), exist_ok=True)
             json.dump(rec, open(os.path.join(REPO, path), "w", encoding="utf-8"), indent=1)
             if _commit_push(f"claim {target} ({me}/{agent})"):
-                return 0, f"SHARED-CLAIMED {target} by {me}/{agent} until {rec['expires']}"
+                return 0, f"SHARED-CLAIMED {target} by {me}/{agent} until {until(rec)}"
             time.sleep(1 + attempt)          # lost the push race: re-sync and re-check
     return 4, f"ERROR could not register shared claim for {target} (push kept failing)"
 
@@ -207,7 +219,7 @@ def main():
             print("person =", a.name.strip())
         elif a.cmd == "list":
             for r in list_claims():
-                print(f"{r['target']}  {r['person']}/{r['agent']}  until {r['expires']}  {r.get('purpose', '')}")
+                print(f"{r['target']}  {r['person']}/{r['agent']}  until {until(r)}  {r.get('purpose', '')}")
         elif a.cmd == "claim":
             rc, msg = claim(a.target, a.agent, a.purpose, a.ttl)
             print(msg)

@@ -75,7 +75,7 @@ inline cRegisterGenStatic::cRegisterGenStatic()
 
 struct cRegisterMergedGenStatic : cClassRegistration {
     cRegisterMergedGenStatic();
-    void *MakeGameObj(int version, void *initData);   // NOT YET LOCATED / WRITTEN
+    void *MakeGameObj(int version, void *initData);   // 0x004a3e60, the same body folded (PS2 0x003031a0)
 };
 
 inline cRegisterMergedGenStatic::cRegisterMergedGenStatic()
@@ -101,6 +101,16 @@ cGeneralStatic::cGeneralStatic(eObjType type, sInitGeneralStatic *init)
 // cRegisterGenStatic::MakeGameObj(int, void *)  (PC 0x004a3e60, PAL 0x003033b0) -- object type 9. Bit 2 of the
 // control word is forced on for every object this factory spawns.
 void *cRegisterGenStatic::MakeGameObj(int version, void *initData)
+{
+    sInitGeneralStatic *init = (sInitGeneralStatic *)initData;
+    if ((init->ctl & 4) != 4)
+        init->ctl |= 4;
+    return new cGeneralStatic(9, init);
+}
+
+// cRegisterMergedGenStatic::MakeGameObj(int, void *)  (PAL 0x003031a0) -- the same statements; the PC linker folded it with
+// the one above: both vtables, 0x0053533c and 0x0053534c, hold 0x004a3e60.
+void *cRegisterMergedGenStatic::MakeGameObj(int version, void *initData)
 {
     sInitGeneralStatic *init = (sInitGeneralStatic *)initData;
     if ((init->ctl & 4) != 4)

@@ -57,7 +57,7 @@ struct cShockwaveRing : cEffectRenderer {
 
     virtual void Initialise();          // slot 0  0x0048a7a0
     virtual int  Update();              // slot 1  0x0048aa00 — reset the ring's counter @+0x10, return 1 (kept alive)
-    virtual void Render();              // slot 2  0x004038d0 (shared empty stub)
+    virtual void Render() {}            // slot 2  0x004038d0
     virtual void RenderDirectly(void *ctx);  // slot 3  0x0048aa10
     virtual void Shutdown();            // slot 4  0x0048ab40 — delete the render group + free its texture/material
 
@@ -93,9 +93,9 @@ struct cShockwaveParticles : cEffectRenderer {
     // Inline ctor: the cWeaponShockwave ctor 0x00489ae0 inlines it (+0x584 = -1, +0x580 = 0, vptr).
     cShockwaveParticles() : m_numParticles(0), m_texture(-1) {}
 
-    virtual void Initialise();          // slot 0  0x004038d0 (shared stub)
-    virtual int  Update();              // slot 1  0x00403920 (shared stub)
-    virtual void Render();              // slot 2  0x004038d0 (shared stub)
+    virtual void Initialise() {}        // slot 0  0x004038d0
+    virtual int  Update() { return 1; } // slot 1  0x00403920
+    virtual void Render() {}            // slot 2  0x004038d0
     virtual void RenderDirectly(void *ctx);  // slot 3  0x0048b330
     virtual void Shutdown();            // slot 4  0x0048b440 — free all live particles back to gParticleManager, zero count
 

@@ -79,12 +79,12 @@ struct __declspec(novtable) cLegoAIObject : cAIObject {
     int        m_reachedTarget;     // +0x2a4  HasAIReachedTarget
 
     virtual void ResetObject();                          // slot 20
-    virtual int GetObjectSize();                         // slot 21
+    virtual int GetObjectSize() { return sizeof(cLegoAIObject); }   // slot 21
     // PAL cLegoAIObject, cCarAIObject and cMechAIObject share this extension to cAIObject.
-    virtual void SwitchingToAIControl();                 // slot 22
-    virtual void StartSequenceInitiated();               // slot 23
+    virtual void SwitchingToAIControl() {}               // slot 22, empty: 0x004038d0 in the table of cBonusAIObject
+    virtual void StartSequenceInitiated() {}             // slot 23, the same
     virtual void PinkMe();                               // slot 24
-    virtual void BeginCutScene(Vector &from, Vector &to); // slot 25
+    virtual void BeginCutScene(Vector &from, Vector &to) {} // slot 25, empty: 0x004038e0 there
     virtual void EndCutScene();                          // slot 26
     virtual int HasAIReachedTarget();                    // slot 27
 };

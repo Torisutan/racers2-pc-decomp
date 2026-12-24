@@ -3,7 +3,6 @@
 
 // Load World.cpp — cLayerManager (world layer manager, a cObject-derived game object). PS2 oracle:
 // Load World.cpp / cLayerManager (LR2.MAP). Opened 2026-07-15 (GetObjectSize leaf-harvest).
-struct sInitLayerManager;
 struct String24;   // 24-byte fixed name (full definition below)
 struct sFileName;  // 128-byte source-file name buffer (FileName.h); the cLegoWorld ctor copies it in
 
@@ -16,8 +15,15 @@ struct sFileName;  // 128-byte source-file name buffer (FileName.h); the cLegoWo
 // + `delete`.
 #include "Object.h"
 #include "String24.h"   // 24-byte fixed name buffer (cLayerManager::m_layerNames; spine value type)
+// Names of the members [inferred]; the constructor 0x004e6540 copies both arrays.
+struct sInitLayerManager : sInitCObject {
+    char       _unk34[0x2f8 - 0x34];   // no code reads it
+    cLayerMask layerMasks[10];         // +0x2f8
+    String24   layerNames[10];         // +0x438
+};
+
 struct cLayerManager : cObject {
-    cLayerManager(sInitLayerManager &init);   // 0x004e6540 [declared-only ctor; masked reloc]
+    cLayerManager(sInitLayerManager *init);   // 0x004e6540 (PS2 0x002ca260)
     virtual int GetObjectSize();   // 0x004e6600
     int  GetLayerMask(const String24 &name, cLayerMask &out);   // 0x004e6610 (returns 1 if found)
 

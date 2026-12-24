@@ -62,7 +62,7 @@ struct cSpotLightLinker : cObject {
     virtual void InitialiseObject();                // slot 4  0x00501ba0 (PS2 0x00333eb0; discovery SpotLightLinker.md)
     virtual int  UpdateObject(float dt);            // 0x00501c40 (PS2 0x00333fb0)
     void FollowSpline(cSpline *spline, cSpotLight *light, float dt);   // 0x00501c70 (PS2 0x00333ff0)
-    virtual ~cSpotLightLinker();          // override -> own vtable @0x5374a8 (declared-only here)
+    virtual ~cSpotLightLinker() {}        // slot 0 of 0x005374a8 is the shared 0x004534e0
 };
 
 // sInitSpotLightLinker — spawn descriptor. InitialiseObject copies the light's name from +0x34. Names [inferred].

@@ -55,6 +55,7 @@ struct cBonusAIObject : cLegoAIObject {
 
     virtual int  UpdateObject(float dt);     // slot 6   0x00454eb0 (PS2 0x002d2570)
     virtual void InitialiseObject();   // slot 4, 0x00455d60 (folded with cCarAIObject)
+    virtual int GetObjectSize() { return sizeof(cBonusAIObject); }   // slot 21  0x0041c3f0 (PS2 0x002d3580)
     virtual void ResetObject();              // slot 20  0x00454d80 (PS2 ResetObject__14cBonusAIObjectFv 0x2d2440)
     virtual void PinkMe();                   // slot 24  0x00455900 (PS2 PinkMe__14cBonusAIObjectFv 0x2d32c0)
     void DecideWhereToGo(float dt);          // 0x00455070 (PS2 DecideWhereToGo__14cBonusAIObjectFf 0x2d27c0)

@@ -266,15 +266,34 @@ int scShape::Intersect(scShape *other)
 
 // Delete's `delete m_terrain` / `delete m_tree` use the real non-virtual dtors declared in scFileRead.h
 // (~scTerrain 0x004fae20, ~scAABBtree 0x00508ec0): MSVC inlines the scalar delete into dtor call + op-delete.
-// Reset (0x004f9150) ICF-folds with cBoundingBox::Reset.
+
+// FindPowerOfTwo(int)  (OG 0x004f90e0, 0x19 bytes; PS2 0x00261760) -- which power of two x is, or -1 for 0.
+int FindPowerOfTwo(int x)
+{
+    int idx = -1;
+    int i = 0;
+    do {
+        if (x == 1)
+            idx = i;
+        i++;
+        x >>= 1;
+    } while (i < 0x20);
+    return idx;
+}
+
+// scShape::scShape()  (OG 0x004f9100, 0xc bytes; PS2 0x002617a0)
+scShape::scShape()
+{
+    Reset();
+}
 
 // scShape::scShape(cTerrain2*)  (OG 0x004f9110, 0x3d; PS2 0x70) -- construct a collision shape over a
 // terrain: reset the six fields, allocate the shape with a single terrain slot, reset the owned scTerrain's
 // embedded scMesh (@terrain+4), clear the terrain's first field, then hand the cTerrain2 to
 // scTerrain::Build. Returns `this` (`mov eax,esi`), and `ret 4` = ONE stack argument.
 //
-// NAME PINNED WITHOUT USING THE FOLDER, WHICH WOULD HAVE MISLED. The address sits beside cBoundingBox rows
-// in src/collision/BoundingBox.cpp, and the oracle files cBoundingBox under Models.cpp -- neither owns it.
+// NAME PINNED WITHOUT USING THE FOLDER, WHICH WOULD HAVE MISLED. The address sits beside rows once named cBoundingBox
+// (in a file of their own until 24.12.2026), and the oracle files cBoundingBox under Models.cpp -- neither owns it.
 // The class comes from the CALLEES: the first two calls take ecx = this and resolve to scShape::Reset and
 // scShape::Allocate, so `this` IS an scShape. LR2.MAP's scShape.cpp then supplies the exact overload --
 // it lists BOTH `scShape::scShape()` (0x28) and `scShape::scShape(cTerrain2*)` (0x70), and `ret 4` selects
@@ -286,6 +305,40 @@ scShape::scShape(cTerrain2 *terrain)
 
     m_terrain->Reset();
     m_terrain->Build(terrain);
+}
+
+// scShape::Reset()  (OG 0x004f9150, 0x14 bytes; PS2 0x00261840)
+void scShape::Reset()
+{
+    m_tree = 0;
+    m_terrain = 0;
+    m_spheres = 0;
+    m_boxes = 0;
+    m_numBoxes = 0;
+    m_numSpheres = 0;
+}
+
+// GetMinVector(Vector&, const Vector&)  (OG 0x004f9170, 0x3e bytes; LR2.MAP: scShape.cpp, inlined on PS2) -- pull `out` down
+// to the smaller of the two in each component.
+void GetMinVector(Vector &out, const Vector &v)
+{
+    if (v.x < out.x)
+        out.x = v.x;
+    if (v.y < out.y)
+        out.y = v.y;
+    if (v.z < out.z)
+        out.z = v.z;
+}
+
+// GetMaxVector(Vector&, const Vector&)  (OG 0x004f91b0, 0x3e bytes; LR2.MAP: scShape.cpp, inlined on PS2)
+void GetMaxVector(Vector &out, const Vector &v)
+{
+    if (v.x > out.x)
+        out.x = v.x;
+    if (v.y > out.y)
+        out.y = v.y;
+    if (v.z > out.z)
+        out.z = v.z;
 }
 
 // scShape::Allocate(int,int,int,int)  (OG 0x004f9490, 0x1b0; PS2 0x00261ce0) -- throw the old parts away and make room for
@@ -329,13 +382,6 @@ void scShape::Delete()
     Reset();
 }
 
-#include "Maths.h"   // Vector
-
-// The component-wise AABB accumulators, defined in src/collision/BoundingBox.cpp. The PS2 twin
-// INLINES these comparisons; the PC outlines them into these two helpers.
-void AABB_ExpandMin(Vector *dst, const Vector *src);   // 0x004f9170
-void AABB_ExpandMax(Vector *dst, const Vector *src);   // 0x004f91b0
-
 // scShape::GetPmin() const  (OG 0x004f91f0, 0x14a bytes; PS2 0x00261860) -- the minimum corner of everything the
 // shape owns.
 Vector scShape::GetPmin() const
@@ -346,14 +392,14 @@ Vector scShape::GetPmin() const
         const scSphere &sphere = m_spheres[i];
         Vector corner(sphere.centre.x - sphere.radius, sphere.centre.y - sphere.radius,
                       sphere.centre.z - sphere.radius);
-        AABB_ExpandMin(&out, &corner);
+        GetMinVector(out, corner);
     }
     for (i = 0; i < m_numBoxes; i++)
-        AABB_ExpandMin(&out, &m_boxes[i].GetPmin());
+        GetMinVector(out, m_boxes[i].GetPmin());
     if (m_tree)
-        AABB_ExpandMin(&out, &m_tree->GetPmin());
+        GetMinVector(out, m_tree->GetPmin());
     if (m_terrain)
-        AABB_ExpandMin(&out, &m_terrain->GetPmin());
+        GetMinVector(out, m_terrain->GetPmin());
     return out;
 }
 
@@ -367,14 +413,14 @@ Vector scShape::GetPmax() const
         const scSphere &sphere = m_spheres[i];
         Vector corner(sphere.centre.x + sphere.radius, sphere.centre.y + sphere.radius,
                       sphere.centre.z + sphere.radius);
-        AABB_ExpandMax(&out, &corner);
+        GetMaxVector(out, corner);
     }
     for (i = 0; i < m_numBoxes; i++)
-        AABB_ExpandMax(&out, &m_boxes[i].GetPmax());
+        GetMaxVector(out, m_boxes[i].GetPmax());
     if (m_tree)
-        AABB_ExpandMax(&out, &m_tree->GetPmax());
+        GetMaxVector(out, m_tree->GetPmax());
     if (m_terrain)
-        AABB_ExpandMax(&out, &m_terrain->GetPmax());
+        GetMaxVector(out, m_terrain->GetPmax());
     return out;
 }
 

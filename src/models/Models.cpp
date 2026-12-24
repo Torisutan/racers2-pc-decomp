@@ -479,7 +479,6 @@ void cDetailLevel::Delete()
 // PS2 cModel::ReadModel 0x0020ae70). The last and by far the largest cModel::Read callee.
 // ============================================================================
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys/GetMemory/FreeMemory — the temp texture/vertex tables
-extern void *operator new[](unsigned int size);   // engine array op-new (aliases 0x004a4190)
 #include <math.h>
 
 // The render/resource god-object viewed through ITS vtable (the same singleton @0x549dfc as gpRenderer /

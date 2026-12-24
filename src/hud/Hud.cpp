@@ -1017,7 +1017,8 @@ void cHUD::UpdateBonusTimer()
 // the function's end (0x00430ac3).
 int cHUD::UpdateLap()
 {
-    char *p = g_hudLapText;
+    static char lapText[16];   // 0x0056bd24
+    char *p = lapText;
     int lap = trackedEntity->m_lap;
     int n = 2;
     if (RaceData()->m_gameMode == 5)
@@ -1063,7 +1064,7 @@ int cHUD::UpdateLap()
     }
 
     *p = 0;
-    m_texts[10]->SetText((unsigned char *)g_hudLapText, 0xc, 0.0f);
+    m_texts[10]->SetText((unsigned char *)lapText, 0xc, 0.0f);
     return lap;
 }
 

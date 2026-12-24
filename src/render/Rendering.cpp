@@ -796,6 +796,11 @@ void cPS2Renderer::SetTextureCoordModifier(cTextureBlend *blend, eTextureModifie
 static sGraphicsPerformance g_graphicsPerformance; // 0x0067bc78
 static unsigned long g_performanceSampleTime;     // 0x0067bd5c
 
+// Empty: 0x00479030, called at 0x004ab54c.
+cPCPerformanceCounters::~cPCPerformanceCounters()
+{
+}
+
 void cPCPerformanceCounters::Read(sGraphicsPerformance &stats)
 {
     unsigned long now = timeGetTime();
@@ -1936,6 +1941,11 @@ void cPS2Renderer::ApplyTextureTransform(cTextureBlend *blend, int stage)
 }
 
 // 0x004dff90 [inferred name].
+// [inferred] name. Empty: 0x00479030, called by BuildRenderSetup.
+void cPS2Renderer::PrepareStageFactorColour()
+{
+}
+
 DWord cPS2Renderer::GetStageFactorColour()
 {
     return stageFactorColour;

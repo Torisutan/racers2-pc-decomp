@@ -613,42 +613,20 @@ void *cAISupervisor::RegisterObject(cGeneralMobile *mobile, String24 name, int f
     return m_objects[m_i888 - 1];
 }
 
+#include "TextureStage.h"
 #include "Splines.h"   // cSourceVertexBuffer -- LR2.MAP puts it in Splines.cpp, but its PC address
                       // lands in THIS .obj cluster, so it is defined here (audited by address).
 
-// 0x004b5fd0, 0x20 = 32 bytes, terminator `c2 10 00` at 0x004b5fed -- SIZE VERIFIED AT THE TERMINATOR
-// FROM THE PE. `ret 10h` pins FOUR stack arguments.
-//
-// **THE NAME Fn4b5fd0 IS OURS.** No oracle symbol could be matched to it, and that is stated rather than
-// papered over. What IS pinned:
-//   * FOUR arguments, written into an EIGHT-BYTE record with narrowing: dword -> +0x00, low WORD -> +0x04,
-//     low BYTE -> +0x06, low BYTE -> +0x07.
-//   * Its two callers, found by references_to. One is cAIQuad::MakeModel (0x004b5a60, this TU); the other
-//     (0x004d277a) lies in an unmapped region between Waterfalls.cpp and TerrainOcclusion.cpp.
-//   * The MakeModel call site shows what the record is: `lea ecx,[esi+ecx*8+8]` against a count at
-//     [esi+4] guarded by `cmp ax,4 / jge`, i.e. it APPENDS to a max-4 array of 8-byte entries and the
-//     caller bumps the count itself. It passes (0, <word>, 0, 0).
-// The oracle's AI System.cpp table names no 4-argument 8-byte setter, and this address is a COMDAT
-// region (this TU emits several, including cSourceVertexBuffer's), so the symbol may belong to a class
-// whose PS2 copy was inlined or emitted elsewhere. Not guessed.
+// cTextureStage::Set(int, int, int, int)  (OG 0x004b5fd0, 0x20 bytes) -- fills one texture stage. LR2.MAP has no name for it.
 //
 // OWNED BY THIS TU BY BOTH BRACKETING ROWS: cSourceVertexBuffer::Setup (0x004b5f10) below and
 // cAISupervisor::GetObjectSize (0x004b6050) above are both rowed to src/ai/AISystem.cpp.
-// 8-byte record, field widths read off the stores (dword, word, byte, byte). Names [inferred].
-struct sAIRecord4 {
-    unsigned int   m_a;   // +0x00
-    unsigned short m_b;   // +0x04
-    unsigned char  m_c;   // +0x06
-    unsigned char  m_d;   // +0x07
-    void Fn4b5fd0(unsigned int a, int b, int c, int d);   // 0x004b5fd0
-};
-
-void sAIRecord4::Fn4b5fd0(unsigned int a, int b, int c, int d)
+void cTextureStage::Set(int mapType, int texture, int b6, int b7)
 {
-    m_a = a;
-    m_b = (unsigned short)b;
-    m_c = (unsigned char)c;
-    m_d = (unsigned char)d;
+    m_mapType = mapType;
+    m_state.m_texture = (short)texture;
+    m_state.m_b6 = (unsigned char)b6;
+    m_state.m_b7 = (unsigned char)b7;
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -712,7 +690,7 @@ static inline void SetRadius(cModel *model, float radius) // retail passes the r
 static inline void AddBlend(cTextureBlends &blends, int mapType, int texture, int b6, int b7)
 {
     if (blends.m_count < 4) {
-        ((sAIRecord4 *)&blends.m_blends[blends.m_count++])->Fn4b5fd0(mapType, texture, b6, b7);
+        ((cTextureStage *)&blends.m_blends[blends.m_count++])->Set(mapType, texture, b6, b7);
         blends.m_mapTypes |= 1 << mapType;
     }
 }

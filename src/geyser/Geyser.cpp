@@ -442,53 +442,15 @@ void cGeyserObject::GetParticles(const Vector &pos, cBGRA colour, float t)
     }
 }
 
-// RegisterGeyser's file-scope dynamic initializer  (OG 0x00477500, 0x1a bytes; `ret` at 0x00477519, then
-// SIX `90` before the factory at 0x00477520 -- the +0x20 spacing, CONFIRMED FROM THE BYTES.)
-//
-// ORACLE: LR2.MAP 3061 places `RegisterGeyser` in `Geyser.cpp`, this TU; 3063 names __vt__15cRegisterGeyser
-// there too; the .bss line 24091 gives the object 0x1c bytes, exactly sizeof(cClassRegistration).
-//
-// **NOTE THE NAME: `RegisterGeyser`, with NO `g` PREFIX.** It belongs to the second registry naming family
-// the 37r census turned up -- 38 `Register*` objects alongside 32 `gRegister*`, against 76 distinct
-// `cRegisterX` classes in the oracle. The object below therefore carries the oracle's spelling exactly.
-//
-// **THE OWNING .obj WAS RESOLVED BY ADDRESS BEFORE WRITING (the 37r lesson).** This TU's rowed cluster runs
-// 0x004777a0..0x00478070, and the file header above already attributes cGeyserObject::Initialise @0x4775a0
-// to this same .obj -- so 0x00477500 sits at the .obj's head, 0xa0 before that, not in the neighbour
-// (the previous rowed address is 0x00477350, src/flare/cFlare.cpp). Oracle TU and address cluster agree.
-//
-// The fifteenth instance of the 0x1a registration idiom and the FOURTEENTH in the absolute-addressing
-// encoding: `b9 <imm32>` receiver (5B) + `c7 05 <abs32> <imm32>` store (10B). 5+5+5+10+1 == 0x1a.
-// The call displacement is forward (0x0047750f + 0x45cf1 == 0x004bd200); direction carries no meaning.
-//
-// The pushed literal at 0x005477e4 was READ FROM THE BYTES and decodes to "cGeyser".
-// **The match cannot confirm that string, nor WHICH FUNCTION this is: four of the five instructions are
-// masked relocs (37m). Identity rests on the string search, the oracle TU, the decoded operands and the
-// COFF relocation table.**
-//
-// The runtime object address 0x005726a8 is taken from `mov ecx,<imm32>`. The stored vtable 0x00532f70 is
-// the REGISTRY's own; NO SLOTS WERE READ.
-//
-// **THE FACTORY AT +0x20 (0x00477520, UNROWED) DOES NOT OPEN WITH `push <sizeof>` AT ALL** -- it begins
-// `mov eax,[esp+8]` / `mov ecx,[eax+0x40]` / `lea edx,[eax+0x44]` / `push ecx` / `add eax,0x34` / `push edx`
-// / `push eax`, i.e. it unpacks the initData block into arguments.
-// **CLASSIFIED 37v, by reading the terminator: there is no allocation AT ALL** -- see the factory at the
-// bottom of this file. No object size is claimed for cGeyser, and none can be: the factory never allocates
-// one.
-#include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
+// The registry entry of this file, constructed at start-up by 0x00477500.
+#include "ClassRegistration.h"
 
-
-struct cRegisterGeyserReg : cClassRegistration {
-    cRegisterGeyserReg();
-    void *MakeGameObj(int version, void *initData);   // vtable slot 1 [declared-only; body not yet reconstructed]
+struct cRegisterGeyser : cClassRegistration {
+    cRegisterGeyser() : cClassRegistration("cGeyser") {}
+    void *MakeGameObj(int version, void *initData);   // slot 1, 0x00477520, 0x25
 };
 
-inline cRegisterGeyserReg::cRegisterGeyserReg()
-    : cClassRegistration((char *)"cGeyser")
-{
-}
-
-cRegisterGeyserReg RegisterGeyser;    // 0x005726a8
+cRegisterGeyser RegisterGeyser;    // 0x005726a8
 cClassRegistration *pRegisterGeyser = &RegisterGeyser;   // 0x005477e0
 
 // cRegisterGeyser::MakeGameObj(int, void *)  (OG 0x00477520, 0x25 bytes; terminator `c2 08 00` at
@@ -517,10 +479,6 @@ cClassRegistration *pRegisterGeyser = &RegisterGeyser;   // 0x005477e0
 //
 // PS2's cRegisterGeyser::MakeGameObj is 0x88 bytes (LR2.MAP 18474) against this 0x25 -- the PS2 build
 // inlined MakeGeyser, which is why LR2.MAP carries it in the `.mwcats_` list as well as as a plain symbol.
-struct cRegisterGeyser {
-    void *MakeGameObj(int version, void *initData);   // 0x00477520
-};
-
 #include "EffectsManager.h"   // g_effectsManager @0x0055449c (cEffectsManager*)
 
 // The geyser spawn descriptor: the shared sInitCObject header (0x34) + the three MakeGeyser arguments,
