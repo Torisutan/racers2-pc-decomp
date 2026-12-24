@@ -1,6 +1,7 @@
 // Lego Car Bricks.cpp - cLegoCarBrick. PS2 twin Lego Car Bricks.cpp / cLegoCarBrick. Backend base.
 
 #include "LegoCarBricks.h"
+#include "ObjectControlInline.h"   // PS2 calls that constructor for DefaultBrick
 #include "RenderObject.h"
 #include "Maths.h"   // Vector (override fields are Vectors)
 #include "LegoRacer.h" // cLegoRacer::m_i60 (the racer physics group the bricks follow)
@@ -60,6 +61,36 @@ cCarBrickManager::cCarBrickManager(sInitCarBrickManager *init)
 {
 }
 
+// [inferred] The last brick of a saved car is its chassis. Used in InitialiseObject and ShutDownObject; BrickBuilder.cpp has one too.
+static inline sBrickCreationBrick *GetChassis(sBrickCreationWrapper *car)
+{
+    return &car->m_bricks[car->m_lead - 1];
+}
+
+// [inferred] The horizontal size of a box. The same text as the first half of cBoundingBox::CalculateCircular
+// (RenderObject.h), on both platforms. Retail calls Vector::Min 0x0043f1c0 and Max 0x0043f200 here; VC6 calls Max only when
+// the loop stands in an inline of its own. OPEN: Min is still expanded; two more inline calls after this one would keep it.
+static inline void GetDimensions(const cBoundingBox &box, float &width, float &depth)
+{
+    Vector low(2147483647.0f, 2147483647.0f, 2147483647.0f);
+    Vector high(-2147483647.0f, -2147483647.0f, -2147483647.0f);
+    for (int i = 0; i < 8; ++i) {
+        low.Min(box.m_corners[i]);
+        high.Max(box.m_corners[i]);
+    }
+    width = high.x - low.x;
+    depth = high.z - low.z;
+}
+
+// [inferred] Both sizes go through it; by reference, by value VC6 orders the code differently.
+static inline void Clamp(float &value, float low, float high)
+{
+    if (value < low)
+        value = low;
+    else if (value > high)
+        value = high;
+}
+
 // cCarBrickManager::InitialiseObject()  (OG 0x0043eb90, 0x622 bytes; PS2 0x00292360, slot 4) -- the last brick of the
 // creation is the chassis: its model replaces the car's own and gets a shadow that fits its size. Every other brick
 // becomes an object of its own and is attached to the car.
@@ -67,7 +98,7 @@ void cCarBrickManager::InitialiseObject()
 {
     gDetachedBricksManager.Reset();
     static sInitLegoCarBrick DefaultBrick(
-        sInitGeneralMobile(sInitCObject(0, String24("LegoBrick"), String24(DAT_553888)),
+        sInitGeneralMobile(sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("LegoBrick"), String24(DAT_553888)),
                            sInitMobilePhysics(sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f),
                                                                Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f),
                                                                1.5f, 0.8f, 0),
@@ -86,7 +117,7 @@ void cCarBrickManager::InitialiseObject()
         int count = m_brickSource->m_lead;
         for (int i = 0; i < count; i++, brickSlot++) {
             sBrickCreationBrick *placed = &m_brickSource->m_bricks[i];
-            if (placed == &m_brickSource->m_bricks[m_brickSource->m_lead - 1]) {
+            if (placed == GetChassis(m_brickSource)) {
                 cModel *model = blocks->GetUniqueModel(placed->uniqueId, 0);
                 int type;
                 char *name = blocks->GetName(placed->uniqueId, type);
@@ -121,23 +152,11 @@ void cCarBrickManager::InitialiseObject()
                 }
                 render->SetShadowable(1, shadow, 1);
 
-                Vector low(2147483648.0f, 2147483648.0f, 2147483648.0f);
-                Vector *corner = model->m_boundingBox->m_corners;
-                Vector high(-2147483648.0f, -2147483648.0f, -2147483648.0f);
-                for (int c = 0; c < 8; c++, corner++) {
-                    low.Min(*corner);
-                    high.Max(*corner);
-                }
-                float sizeX = high.x - low.x;
-                float sizeZ = high.z - low.z;
-                if (sizeX < 2.0f)
-                    sizeX = 2.0f;
-                else if (sizeX > 5.0f)
-                    sizeX = 5.0f;
-                if (sizeZ < 2.0f)
-                    sizeZ = 2.0f;
-                else if (sizeZ > 5.0f)
-                    sizeZ = 5.0f;
+                float sizeX;
+                float sizeZ;
+                GetDimensions(*model->m_boundingBox, sizeX, sizeZ);
+                Clamp(sizeX, 2.0f, 5.0f);
+                Clamp(sizeZ, 2.0f, 5.0f);
                 model->m_shadowInfo->SetDimensions(*model->m_boundingBox, 2.0f - (sizeX - 2.0f) / 3.0f,
                                                    1.5f - 0.5f * ((sizeZ - 2.0f) / 3.0f));
             } else {
@@ -148,7 +167,7 @@ void cCarBrickManager::InitialiseObject()
                 strcpy(DefaultBrick.name.d, name);
                 cLegoCarBrick *brick = new cLegoCarBrick(DefaultBrick);
                 *brickSlot = brick;
-                brick->cObject::m_objControl |= 0x400000;
+                brick->cObject::m_control.SetFlag22(1);
                 int id = placed->uniqueId;
                 cModel *model = blocks->GetUniqueModel(id, 0);
                 brick->cObject::m_renderObject->m_model = model;
@@ -167,7 +186,7 @@ void cCarBrickManager::InitialiseObject()
     int count = m_brickSource->m_lead;
     cLegoCarBrick **bricks = m_bricks;
     for (int i = 0; i < count; i++, bricks++) {
-        if (&m_brickSource->m_bricks[i] != &m_brickSource->m_bricks[m_brickSource->m_lead - 1]) {
+        if (&m_brickSource->m_bricks[i] != GetChassis(m_brickSource)) {
             cLegoCarBrick *brick = *bricks;
             brick->InitialiseObject();
             brick->m_state = 0;
@@ -282,7 +301,7 @@ void cCarBrickManager::ShutDownObject()
     cLegoCarBrick **bricks = m_bricks;
     int i;
     for (i = count - 1; i >= 0; i--) {
-        if (&m_brickSource->m_bricks[i] != &m_brickSource->m_bricks[m_brickSource->m_lead - 1]) {
+        if (&m_brickSource->m_bricks[i] != GetChassis(m_brickSource)) {
             cLegoCarBrick *brick = bricks[i];
             cRenderObject *render = brick->cObject::m_renderObject;
             cModel *model = render->m_model;
@@ -307,7 +326,7 @@ void cCarBrickManager::ShutDownObject()
         cLegoUniqueBlocks *blocks = gTheGameManager.m_uniqueBlocks;
         for (i = count - 1; i >= 0; i--, brick--) {
             sBrickCreationBrick *placed = &m_brickSource->m_bricks[i];
-            if (placed == &m_brickSource->m_bricks[m_brickSource->m_lead - 1]) {
+            if (placed == GetChassis(m_brickSource)) {
                 int id = placed->uniqueId;
                 cModel *model = blocks->GetUniqueModel(id, 0);
                 model->SetShadowable(0, 0, 1);
