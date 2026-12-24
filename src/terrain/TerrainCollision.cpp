@@ -20,13 +20,14 @@
 static int TerrainCollisionHollowedPoints[90]; // 0x0067a51c
 
 // PC 0x004c46e0, PAL 0x00310b00.
+// OPEN: same frame, one instruction short. Retail keeps x in ecx, z in ebx and mip in edi; ours eax, edi and ebx.
 int cTerrain2::BuildCollisionVertices(scTerrain &terrain, int minX, int minZ, int maxX, int maxZ,
                                       float minHeight)
 {
     static signed char NullMip[4] = {0, 0, 0, 0}; // 0x0067a68c
     float highest = (float)INT_MIN;
     int *hollow = TerrainCollisionHollowedPoints;
-    terrain.m_mesh.m_numVertices = (maxZ - minZ + 1) * (maxX - minX + 1);
+    terrain.m_mesh.m_numVertices = (maxX - minX + 1) * (maxZ - minZ + 1);
     scVertex *vertex = terrain.m_mesh.m_vertices;
     float scaleX = m_scale.x;
     float scaleY = m_scale.y;
