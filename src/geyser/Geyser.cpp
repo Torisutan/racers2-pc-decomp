@@ -102,6 +102,7 @@ void cGeyserObject::Initialise()
 // cGeyserObject::Update()  (OG 0x00477830, 0x635 bytes; PS2 0x0032e110) -- one step of the jet. It waits, builds up to
 // full strength, blows for a while with random dips, dies down and waits again. At most one particle starts per step;
 // those in the air fade, stretch along their way, drift with the wind and spread out at the top.
+// OPEN (97.7): only operand order is left, at four random draws and in the sum for pos.z (0x00477a46).
 int cGeyserObject::Update()
 {
     static int TextureIndex = 0;   // 0x005726c4  PS2 TextureIndex$1686
@@ -165,8 +166,8 @@ int cGeyserObject::Update()
                 p->m_tint = tint;
 
                 Vector old = p->m_pos;
-                p->m_pos += p->m_vel;
                 Vector &pos = p->m_pos;
+                pos += p->m_vel;
                 Vector way = pos;
                 way -= old;
                 p->m_pos = pos;
