@@ -372,6 +372,7 @@ struct cMobilePhysics : cAtomPhysics {
         m_linMomentum *= m_mass;
         UpdateVelAndw();
     }
+    void SetAngVel(const Vector &angVel);   // [inferred] name; the twin for the spin, defined in ExplosionEffects.cpp
     // The base mobile-physics step methods (Rigid Physics.cpp), reached non-virtually. ATTESTED by
     // LR2.MAP (InitMobilePhysics__14cMobilePhysicsFP7cObject / StandardPreparePhysics__14cMobilePhysicsFv
     // / StandardUpdatePhysics__14cMobilePhysicsFv). cGeneralMobile's InitialiseObject/Prepare/Update

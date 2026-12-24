@@ -297,16 +297,22 @@ static inline float CriticalRand(cRandomWrapper *random, float range)
     return random->m_randomEnabled == 0 ? 0.0f : random->a0.rand() * range;
 }
 
-// [inferred] The twin of cMobilePhysics::SetVel: retail keeps one physics pointer in edi over all four steps, and
-// RigidPhysics.cpp has the same sequence. Kept here because as a member in MobilePhysics.h it swaps two instructions of
-// cLegoMiniFig::SetupLegodudeFootsteps 0x00450e70, which is byte-identical without it.
-static inline void SetAngVel(cBoulderObject *body, const Vector &angVel)
+// [inferred] The twin of cMobilePhysics::SetVel: PS2 and retail keep one physics pointer over all four steps, and
+// RigidPhysics.cpp has the same sequence.
+inline void cMobilePhysics::SetAngVel(const Vector &angVel)
 {
-    body->m_angMomentum = angVel;
+    m_angMomentum = angVel;
     Matrix inverse;
-    inverse.Invert(body->m_matD8);
-    body->m_angMomentum *= inverse;
-    body->UpdateVelAndw();
+    inverse.Invert(m_matD8);
+    m_angMomentum *= inverse;
+    UpdateVelAndw();
+}
+
+// [inferred, inlining evidence only] A step before cMobilePhysics::SetVel: retail calls Vector::operator*=(float) from it here
+// (0x004727c6), and expands it in the five other SetVel (0x00447e50).
+static inline void SetVel(cBoulderObject *body, const Vector &vel)
+{
+    body->SetVel(vel);
 }
 
 // cExplosionSmokingDebris::Initiate(const Vector&,cModel*,float,int,int,float,float)
@@ -321,9 +327,6 @@ static inline void SetAngVel(cBoulderObject *body, const Vector &angVel)
 // jitter at all. `lifetime` is turned into a count of physics STEPS via PhysicsDeltaMS, and the step
 // count selects one of two regimes: stepping debris spins at -1 with a 50.0f ceiling, non-stepping
 // debris uses 0xffff8000 and 10.0f. `spin` is packed as (spin << 16) - 1 at +0x1e0.
-//
-// Open: retail calls Vector::operator*= out of line inside SetVel; what spends its inline budget before that is not
-// known. See the journal.
 void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float lifetime,
                                        int spin, int count, float scale, float spread)
 {
@@ -357,15 +360,18 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
     float azim = CriticalRand(gRandom(), g_pi532d3c + g_pi532d3c);
     float polar = CriticalRand(gRandom(), spread) + g_pi532d3c;
     Vector jitterVel(CriticalRand(gRandom(), jitter), CriticalRand(gRandom(), jitter), CriticalRand(gRandom(), jitter));
-    Vector vel(sinf(azim) * sinf(polar) * scale, -(cosf(polar) * scale), cosf(azim) * sinf(polar) * scale);
+    Vector vel;
+    vel.x = sinf(azim) * sinf(polar) * scale;
+    vel.y = -(cosf(polar) * scale);
+    vel.z = cosf(azim) * sinf(polar) * scale;
     vel += jitterVel;
-    m_debris->SetVel(vel);
+    SetVel(GetDebrisObject(), vel);
 
-    SetAngVel(m_debris, Vector(CriticalRand(gRandom(), 10.0f), CriticalRand(gRandom(), 10.0f), CriticalRand(gRandom(), 10.0f)));
+    GetDebrisObject()->SetAngVel(Vector(CriticalRand(gRandom(), 10.0f), CriticalRand(gRandom(), 10.0f), CriticalRand(gRandom(), 10.0f)));
 
-    m_debris->SetPosition(pos);
-    m_debris->m_renderObject->m_model = model;
-    m_debris->m_occlRadius = m_debris->m_renderObject->m_model->GetRadius();
+    GetDebrisObject()->SetPosition(pos);
+    GetDebrisObject()->m_renderObject->m_model = model;
+    GetDebrisObject()->m_occlRadius = GetDebrisObject()->m_renderObject->m_model->GetRadius();
     ToggleDebrisObject(1);
 
     for (int i = 0; i < 110; i++)
@@ -721,6 +727,14 @@ void cExplosionHotFragments::Reinitialise()
     count = 0;
 }
 
+// [inferred] 0 up to `scale` from the second stream. Clouds.cpp and WeaponShockwave.cpp (which draws the same two angles) have the
+// helper with the same arguments; `value` as in Clouds.cpp.
+static inline float NonCriticalRand(cRandomWrapper *random, float scale)
+{
+    float value = random->GetNonCriticalRandFloat(scale);
+    return value;
+}
+
 // cExplosionHotFragments::Initiate(const Vector&,float,float,int,int,cBGRA,float)  (OG 0x004718d0, 0x2a3;
 // PS2 0x002ec5a0) -- arm the burst: centre, tint (forced opaque), lifetime and shimmer rate, then claim up to
 // `count` particles (fewer below detail level 8, never over the 1000 slots). Each fragment is a `size` quad at
@@ -758,10 +772,8 @@ void cExplosionHotFragments::Initiate(const Vector &pos, float speed, float life
         (*slot)->m_pos = m_pos;
         (*slot)->m_tex = cTextureRect(host, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
         (*slot)->m_mode = TRANSPARENCY_ADDITIVE;
-        cRandomWrapper *random = cRandomWrapper::GetRandomWrapper();
-        float azim = random->GetNonCriticalRandFloat(PI + PI);
-        random = cRandomWrapper::GetRandomWrapper();
-        float polar = random->GetNonCriticalRandFloat(PI + PI);
+        float azim = NonCriticalRand(gRandom(), PI + PI);
+        float polar = NonCriticalRand(gRandom(), PI + PI);
         Vector vel;
         vel.x = speed * (sinf(azim) * sinf(polar));
         vel.y = speed * -cosf(polar);

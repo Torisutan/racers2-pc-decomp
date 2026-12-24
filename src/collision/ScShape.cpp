@@ -112,10 +112,12 @@ static inline void AddContacts(scColl &coll, const Vector &centre)
     int visited;
     int &count = pCollisionManager->numContacts;
     cCollisionInfo *contacts = pCollisionManager->contacts;
-    int total = coll.edgeCount + coll.pointCount + coll.planeCount;
+    // PS2 loads the planes once, adds planes, edges and points in this order, and tests the loaded count again below.
+    int planes = coll.planeCount;
+    int total = planes + coll.edgeCount + coll.pointCount;
     if (total && count + total <= 256) {
         int firstContact = count;
-        if (coll.planeCount) {
+        if (planes) {
             i = 0;
             visited = 0;
             for (; visited < coll.planeCount && i < 16; ++i) {
@@ -145,8 +147,10 @@ static inline void AddContacts(scColl &coll, const Vector &centre)
             for (; visited < coll.edgeCount && i < 32; ++i) {
                 scEdge &edge = coll.edges[i];
                 if (edge.nextFree0 > 32) {
-                    if (edge.ComputeDepthAndNormal(coll.box, coll.GetEdgeRecord(i))) {
-                        contacts[count] = *coll.GetEdgeRecord(i);
+                    // [inferred, known only from the bytes (owner OK 24.12.2026)]
+                    cCollisionInfo *record = coll.GetEdgeRecord(i);
+                    if (edge.ComputeDepthAndNormal(coll.box, record)) {
+                        contacts[count] = *record;
                         contacts[count].normalSide = centre.Dot(contacts[count].normal) > contacts[count].hitPoint.Dot(contacts[count].normal);
                         ++count;
                     }

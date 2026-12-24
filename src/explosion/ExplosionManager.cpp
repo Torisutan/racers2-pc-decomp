@@ -67,46 +67,59 @@ cExplosionManager::cExplosionManager()
     m_sparks.base         = 0;     // +0x6c
 }
 
+// [inferred] Two small inlines for the start values of a body: PS2 copies the zero vector and the unit quaternion once more here
+// than for the descriptors with the values written out (Camera.cpp, Weapon Pickups.cpp), as for a value returned by an inline.
+// Retail's inline budget needs the second one [inferred, inlining evidence only].
+static inline Vector ZeroVector() { return Vector(0.0f, 0.0f, 0.0f); }
+static inline Quaternion IdentityQuaternion() { return Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f); }
+
 // cExplosionManager::Initialise() -- PC 0x00473250, PS2 0x002eee00. The first call builds the seven pools, loads the
 // textures and gives every smoking-debris element its boulder and sound; later calls only reset the pools. LR2.MAP names
 // the three statics, and the PS2 body names the class of every pool: 3 is cExplosionCampFire, 6 is cExplosionSparks.
-// Two instructions differ: 0x00473451 and 0x00473456 multiply index by stride, ours stride by index.
 void cExplosionManager::Initialise()
 {
-    int i;
     char fileName[0x80];
+
+    // The pool sizes: names and locals [inferred, known only from the bytes (owner OK 24.12.2026)].
+    const int fireballCount = 0x20;
+    const int hotFragmentCount = 8;
+    const int blastRingCount = 8;
+    const int campFireCount = 0x10;
+    const int debrisCount = 0x20;
+    const int screenFlashCount = 1;
+    const int sparkCount = 8;
 
     m_reskinned = 0;
     if (active == 0) {
         static sInitGeneralMobile ExplosionObjectGM(
             sInitCObject(cObjectControl(1), String24("Explosion Object")),
             sInitMobilePhysics(
-                sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f), Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 2.0f, 0.8f, 0),
+                sInitAtomPhysics(ZeroVector(), IdentityQuaternion(), 2.0f, 0.8f, 0),
                 1000.0f, MatDiag(1.0f, 1.0f, 1.0f)),
             "game data\\common\\effects\\explosions\\models\\rock.md2");
 
         activeCount = 0;
-        activeCap = 0x20;
-        activeCap += 8;
-        activeCap += 8;
-        activeCap += 0x10;
-        activeCap += 0x20;
-        activeCap += 1;
-        activeCap += 8;
+        activeCap = fireballCount;
+        activeCap += hotFragmentCount;
+        activeCap += blastRingCount;
+        activeCap += campFireCount;
+        activeCap += debrisCount;
+        activeCap += screenFlashCount;
+        activeCap += sparkCount;
         active = new sActiveEntry[activeCap];
 
-        m_fireballs.Create(new cExplosionFireball[0x20], sizeof(cExplosionFireball), 0x20);
-        m_hotFragments.Create(new cExplosionHotFragments[8], sizeof(cExplosionHotFragments), 8);
-        m_blastRings.Create(new cExplosionBlastRing[8], sizeof(cExplosionBlastRing), 8);
-        m_campFires.Create(new cExplosionCampFire[0x10], sizeof(cExplosionCampFire), 0x10);
-        m_smokingDebris.Create(new cExplosionSmokingDebris[0x20], sizeof(cExplosionSmokingDebris), 0x20);
-        m_screenFlash.Create(new cExplosionScreenFlash[1], sizeof(cExplosionScreenFlash), 1);
-        m_sparks.Create(new cExplosionSparks[8], sizeof(cExplosionSparks), 8);
+        m_fireballs.Create(new cExplosionFireball[fireballCount], sizeof(cExplosionFireball), fireballCount);
+        m_hotFragments.Create(new cExplosionHotFragments[hotFragmentCount], sizeof(cExplosionHotFragments), hotFragmentCount);
+        m_blastRings.Create(new cExplosionBlastRing[blastRingCount], sizeof(cExplosionBlastRing), blastRingCount);
+        m_campFires.Create(new cExplosionCampFire[campFireCount], sizeof(cExplosionCampFire), campFireCount);
+        m_smokingDebris.Create(new cExplosionSmokingDebris[debrisCount], sizeof(cExplosionSmokingDebris), debrisCount);
+        m_screenFlash.Create(new cExplosionScreenFlash[screenFlashCount], sizeof(cExplosionScreenFlash), screenFlashCount);
+        m_sparks.Create(new cExplosionSparks[sparkCount], sizeof(cExplosionSparks), sparkCount);
 
         m_texExplosion = gpRenderer->LoadTexture("game data\\common\\textures\\explosion2\\combined.tga", 0, -1, 1, 1);
         m_texFireball = gpRenderer->LoadTexture("game data\\common\\effects\\common\\textures\\fireball\\combined.tga", 0, -1, 1, 1);
         m_texSnowflake = gpRenderer->LoadTexture("game data\\arctic\\textures\\snowflakes\\snowflake2.tga", 0, -1, 1, 1);
-        for (i = 0; i < 0x10; i++) {
+        for (int i = 0; i < 0x10; i++) {
             sprintf(fileName, "game data\\common\\effects\\explosions\\textures\\ring%02d.tga", i + 1);
             m_ringTex[i] = gpRenderer->LoadTexture(fileName, 0, -1, 1, 1);
         }
@@ -114,10 +127,10 @@ void cExplosionManager::Initialise()
         static String24 SoundName("Lava Fire");
         static sFileName SoundFileName("Game Data\\sounds\\common\\lavashot.vag");
         cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
-        for (i = 0; i < 0x20; i++) {
-            cExplosionSmokingDebris *debris = (cExplosionSmokingDebris *)m_smokingDebris.GetElementByIndex(i);
+        for (int j = 0; j < debrisCount; j++) {
+            cExplosionSmokingDebris *debris = (cExplosionSmokingDebris *)m_smokingDebris.GetElementByIndex(j);
 
-            sprintf(ExplosionObjectGM.name.d, "Explosion Boulder %d", i);
+            sprintf(ExplosionObjectGM.name.d, "Explosion Boulder %d", j);
             debris->SetDebrisObject(new cBoulderObject(8, &ExplosionObjectGM));
             debris->GetDebrisObject()->InitialiseObject();
             debris->GetDebrisObject()->m_State.SetFlag22(1);
@@ -131,13 +144,13 @@ void cExplosionManager::Initialise()
         }
         m_debrisModel = ((cExplosionSmokingDebris *)m_smokingDebris.GetElementByIndex(0))->GetDebrisObject()->m_renderObject->m_model;
     } else {
-        ReinitialiseElements(0x20, &m_fireballs);
-        ReinitialiseElements(8,    &m_hotFragments);
-        ReinitialiseElements(8,    &m_blastRings);
-        ReinitialiseElements(0x10, &m_campFires);
-        ReinitialiseElements(0x20, &m_smokingDebris);
-        ReinitialiseElements(1,    &m_screenFlash);
-        ReinitialiseElements(8,    &m_sparks);
+        ReinitialiseElements(fireballCount, &m_fireballs);
+        ReinitialiseElements(hotFragmentCount, &m_hotFragments);
+        ReinitialiseElements(blastRingCount, &m_blastRings);
+        ReinitialiseElements(campFireCount, &m_campFires);
+        ReinitialiseElements(debrisCount, &m_smokingDebris);
+        ReinitialiseElements(screenFlashCount, &m_screenFlash);
+        ReinitialiseElements(sparkCount, &m_sparks);
 
         sActiveEntry *entry = active;
         sActiveEntry *end = active + activeCount;

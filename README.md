@@ -22,22 +22,22 @@ matcher compares against.
 
 *Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **90.7 %** of game code bytes `###########################...`  
-Byte-identical: **98.3 %** of game functions `#############################.`
+Byte-identical: **91.1 %** of game code bytes `###########################...`  
+Byte-identical: **98.4 %** of game functions `##############################`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,353 (98.3 %) | 913,077 (90.7 %) |
-| Reimplemented, accepted near-match | 30 | 35,752 |
-| Written, not yet byte-identical | 27 | 40,919 |
-| Not yet written | 52 | 16,954 |
+| Byte-identical with the original | 6,360 (98.4 %) | 916,686 (91.1 %) |
+| Reimplemented, accepted near-match | 28 | 32,959 |
+| Written, not yet byte-identical | 26 | 40,107 |
+| Not yet written | 48 | 16,950 |
 | **Game code total** | **6,462** | **1,006,702** |
 
 Excluded from the totals: 107 blocks of statically linked library code (169,407 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-24)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -83,7 +83,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/car/CarBuilderMenu.cpp` | 4/4 | 100.0 % |
 | `src/car/CarBuilderOverlays.cpp` | 4/4 | 100.0 % |
 | `src/car/LegoCar.cpp` | 86/87 | 96.1 % |
-| `src/car/LegoCarBricks.cpp` | 45/46 | 76.8 % |
+| `src/car/LegoCarBricks.cpp` | 46/47 | 76.9 % |
 | `src/car/LegoWheel.cpp` | 30/31 | 57.4 % |
 | `src/car/Wheel.cpp` | 20/20 | 100.0 % |
 | `src/carbuilder/CarBuilderManager.cpp` | 84/84 | 100.0 % |
@@ -141,8 +141,8 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/events/ScriptActor.cpp` | 26/26 | 100.0 % |
 | `src/events/ScriptedEventList.cpp` | 46/48 | 86.9 % |
 | `src/events2/ScriptedEvents.cpp` | 56/56 | 100.0 % |
-| `src/explosion/ExplosionEffects.cpp` | 34/37 | 71.5 % |
-| `src/explosion/ExplosionManager.cpp` | 28/29 | 48.5 % |
+| `src/explosion/ExplosionEffects.cpp` | 36/37 | 90.2 % |
+| `src/explosion/ExplosionManager.cpp` | 32/32 | 100.0 % |
 | `src/file/FileSupport.cpp` | 22/22 | 100.0 % |
 | `src/file/FileSupportGeneric.cpp` | 28/30 | 96.4 % |
 | `src/file/IDXFileSystem.cpp` | 1/1 | 100.0 % |
