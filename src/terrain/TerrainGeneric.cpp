@@ -143,7 +143,7 @@ cTerrain2::cTerrain2(sInitTerrain2 &init)
     m_gridRows = init.gridRows;
     m_gridCols = init.gridCols;
     m_numGrids = m_gridRows * m_gridCols;
-    m_unknown49f8 = init.unknown49f8;
+    m_textureArea = init.textureArea;
     dataDir = init.dataDir;
     m_shade = init.shade;
     m_shade.f00 = m_shade.f18 != 0.0f;

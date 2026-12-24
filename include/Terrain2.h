@@ -15,8 +15,8 @@ struct cFile;
 // Fields from the cTerrain2 ctor 0x004c81e0, which copies them one after the other. Names [inferred].
 #include "InitCObject.h"
 #include "Textures.h"   // cShadeProps
-struct sTerrainUnknown49f8 {      // copied as one block of four words (0x004c841a)
-    int unknown[4];
+struct sTerrainTextureArea {      // [inferred] the part of the texture the terrain covers: RenderTerrain 0x004ea690 takes the
+    float x0, y0, x1, y1;         // differences for its texture scale. Copied as one block (0x004c841a)
 };
 struct sInitTerrain2 : sInitCObject {
     sInitAtomPhysics    atomPhysics;            // +0x34
@@ -24,7 +24,7 @@ struct sInitTerrain2 : sInitCObject {
     int                 _unkdc;
     Vector              scale;                  // +0xe0
     int                 gridRows, gridCols;     // +0xec
-    sTerrainUnknown49f8 unknown49f8;            // +0xf4
+    sTerrainTextureArea textureArea;            // +0xf4
     cShadeProps         shade;                  // +0x104  copied as one block of seven words (0x004c844c)
     unsigned int        useTemporaryName : 1;   // +0x120 bit 0
     unsigned int        _bit1 : 1;
@@ -158,7 +158,7 @@ struct cTerrain2 : cObject, cAtomPhysics {
     float          m_mipMaxDiag;                  // +0x1f0 largest 3D grid diagonal (SetupMipDists)
     float          m_mipMaxFlat;                  // +0x1f4 largest XZ grid diagonal (SetupMipDists)
     sTerrMip4Accel m_mips[0x100];                 // +0x1f8 .. +0x49f8 16x16 blocks (CreateMip4Accels)
-    sTerrainUnknown49f8 m_unknown49f8;
+    sTerrainTextureArea m_textureArea;
     struct cRenderGroup *m_renderGroup;           // +0x4a08 (ShutDownObject: ~cRenderGroup + delete)
     int            m_groupMaterial;               // +0x4a0c UnloadMaterial (last)
     int            m_baseMaterial;                // +0x4a10 UnloadMaterial (first)

@@ -672,6 +672,39 @@ void cPS2Renderer::ClampTextureSize(int *width, int *height, int)
         *width = *height = *width > *height ? *width : *height;
 }
 
+// 0x004d9b70 [inferred name], no PS2 counterpart. Bring an image to 32 bits in place, from its last pixel to the first.
+// OPEN. Retail has both pixel loops in assembler (it stores and reloads their pointers), they are C++ here.
+void cPS2Renderer::PrepareBitmap(cTGABitmap &bitmap)
+{
+    switch (bitmap.GetBitsPerPixel()) {
+    case 24: {
+        int count = bitmap.GetRequiredMemory(1);
+        unsigned char *src = (unsigned char *)bitmap.GetMipMapData() + count * 3 - 3;
+        DWORD *dest = (DWORD *)bitmap.GetMipMapData() + count - 1;
+        do {
+            *dest = *(DWORD *)src | 0xff000000;
+            src -= 3;
+            dest--;
+        } while (--count);
+        break;
+    }
+    case 16: {
+        int count = bitmap.GetRequiredMemory(1);
+        short *src = (short *)bitmap.GetMipMapData() + count - 1;
+        DWORD *dest = (DWORD *)bitmap.GetMipMapData() + count - 1;
+        do {
+            int pixel = *src;
+            src--;
+            *dest = ((pixel << 9) & 0xf80000) | ((pixel << 6) & 0xf800) | ((pixel << 3) & 0xf8) | (~pixel & 0xff000000);
+            dest--;
+        } while (--count);
+        break;
+    }
+    }
+    if (bitmap.bitsPerPixel != 8)
+        bitmap.bitsPerPixel = 32;
+}
+
 // 0x004d9cb0 (slot 56).
 int cPS2Renderer::UploadTexture(int texture, cTGABitmap &bitmap, eMapType, const char *)
 {

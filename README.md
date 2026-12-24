@@ -29,8 +29,8 @@ Byte-identical: **98.5 %** of game functions `##############################`
 |---|---:|---:|
 | Byte-identical with the original | 6,364 (98.5 %) | 918,420 (91.2 %) |
 | Reimplemented, accepted near-match | 27 | 32,836 |
-| Written, not yet byte-identical | 24 | 39,691 |
-| Not yet written | 47 | 15,755 |
+| Written, not yet byte-identical | 25 | 40,008 |
+| Not yet written | 46 | 15,438 |
 | **Game code total** | **6,462** | **1,006,702** |
 
 Excluded from the totals: 107 blocks of statically linked library code (169,407 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -252,7 +252,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/render/DeviceMaterial.cpp` | 3/3 | 100.0 % |
 | `src/render/OverlayRenderer.cpp` | 3/3 | 100.0 % |
 | `src/render/PCRendererSetup.cpp` | 93/93 | 100.0 % |
-| `src/render/PCTextures.cpp` | 36/37 | 96.1 % |
+| `src/render/PCTextures.cpp` | 36/38 | 93.9 % |
 | `src/render/Renderer.cpp` | 27/28 | 78.3 % |
 | `src/render/Rendering.cpp` | 65/70 | 80.3 % |
 | `src/render/TerrainRendering.cpp` | 4/4 | 100.0 % |
