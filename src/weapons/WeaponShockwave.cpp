@@ -535,22 +535,24 @@ void cParticle::SetTint(cBGRA tint)
 
 // cShockwaveParticles::Update(float,float)  (OG 0x0048b0d0, 0x209; PS2 0x002e72a0) -- fade the cloud in over the first
 // quarter and out over the last tenth, turn it faster and faster, and draw every particle inwards.
-// Residual (99.1%): one fxch before the first product of the x sum.
+// left is [inferred, known only from the bytes (owner OK 24.12.2026)]; fade is its own variable on PS2, too, and each loop has its own counter.
 int cShockwaveParticles::Update(float time, float totalTime)
 {
     if (m_numParticles > 0) {
         cBGRA colours[4] = { 0xffff3000u, 0xffff4000u, 0xffff5000u, 0xffff6000u };
         float fadeIn = totalTime * 0.25f;
         float fadeOut = totalTime * 0.9f;
+        float fade;
         if (time < fadeIn)
-            time = time / fadeIn;
+            fade = time / fadeIn;
         else if (time < fadeOut)
-            time = 1.0f;
-        else
-            time = (totalTime - time) / (totalTime - fadeOut);
-        int i;
-        for (i = 0; i < 4; i++)
-            colours[i] *= time;
+            fade = 1.0f;
+        else {
+            float left = totalTime - time;
+            fade = left / (totalTime - fadeOut);
+        }
+        for (int i = 0; i < 4; i++)
+            colours[i] *= fade;
 
         m_angles.y += m_spin;
         m_spin += 0.0025f;
@@ -560,14 +562,14 @@ int cShockwaveParticles::Update(float time, float totalTime)
         rotation.GetColumn(0, xAxis);
         rotation.GetColumn(2, zAxis);
         cParticle **slot = m_particles;
-        for (i = 0; i < m_numParticles; i++, slot++) {
+        for (int n = 0; n < m_numParticles; n++, slot++) {
             cParticle *p = *slot;
             Vector &offset = CloudOffset(p);
             offset -= p->m_vel;
             p->m_pos.x = offset.Dot(xAxis);
             p->m_pos.y = offset.y;
             p->m_pos.z = offset.Dot(zAxis);
-            (*slot)->m_tint = colours[i & 3];
+            (*slot)->m_tint = colours[n & 3];
         }
         m_lastMove = Vector(0.0f, 0.0f, 0.0f);
     }

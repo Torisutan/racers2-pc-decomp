@@ -823,7 +823,7 @@ void cWaterFall::FindWaterfallEdges(int)
     orientation = attachA->m_renderObject->m_orientation;
     float bestDistance = 0.0f;
     Vector position = attachA->m_renderObject->m_position;
-    Vector normal;
+    Vector normal, gap;   // one gap for both loops: [inferred, known only from the bytes (owner OK 24.12.2026)]
     int numVertices = vertices->GetNumVertices();
     recordCount = 0;
     minYAccumulator = 2147483648.0f;
@@ -882,7 +882,7 @@ void cWaterFall::FindWaterfallEdges(int)
             best = 0;
             bestDistance = 2147483648.0f;
             for (i = j + 1; i < recordCount; i++) {
-                Vector gap = edge[j].m_pos;
+                gap = edge[j].m_pos;
                 gap -= edge[i].m_pos;
                 if (bestDistance > gap.GetLengthSquared()) {
                     bestDistance = gap.GetLengthSquared();
@@ -904,7 +904,7 @@ void cWaterFall::FindWaterfallEdges(int)
             edge[i].m_pos += position;
             edge[i].dist = 0.0f;
             if (i > 0) {
-                Vector gap = edge[i].m_pos;
+                gap = edge[i].m_pos;
                 gap -= edge[i - 1].m_pos;
                 edge[i].dist = gap.GetLength();
                 totalEdgeLength += edge[i].dist;

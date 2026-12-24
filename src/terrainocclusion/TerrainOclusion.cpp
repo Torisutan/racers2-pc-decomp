@@ -1017,8 +1017,10 @@ int cOcclusionDeterminer::GetOcclusionLink(const Vector &pos, float radius, cOcc
         p *= m_rotation;
     }
     p -= m_offset;
-    int x = FloatToInt(p.x * m_invCellX - 0.5f);
-    int z = FloatToInt(p.z * m_invCellZ - 0.5f);
+    float gridX = p.x * m_invCellX - 0.5f;   // [inferred, known only from the bytes (owner OK 24.12.2026)]; gridZ too
+    int x = FloatToInt(gridX);
+    float gridZ = p.z * m_invCellZ - 0.5f;
+    int z = FloatToInt(gridZ);
     if (x < 0 || z < 0 || x >= m_width || z >= m_depth)
         return 0;
 
@@ -1066,8 +1068,10 @@ int cOcclusionDeterminer::SetViewpoint(cCamera &cam)
         p *= m_rotation;
     }
     p -= m_offset;
-    int x = FloatToInt(p.x * m_invCellX - 0.5f);
-    int z = FloatToInt(p.z * m_invCellZ - 0.5f);
+    float gridX = p.x * m_invCellX - 0.5f;   // [inferred, known only from the bytes (owner OK 24.12.2026)]; gridZ too
+    int x = FloatToInt(gridX);
+    float gridZ = p.z * m_invCellZ - 0.5f;
+    int z = FloatToInt(gridZ);
     if (x < 0 || z < 0 || x >= m_width || z >= m_depth) {
         CreateViewingFrustumInformation(cam);
         return 0;

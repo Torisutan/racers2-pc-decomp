@@ -2624,6 +2624,7 @@ const float MenuTabTextScale = 0.5f;   // 0x005302ac  [inferred]
 // cMenuManager::SetUpMenuTab(int, eMenuType, int, const sPoint &, sPoint &)  (OG 0x0041d360, 0x80f bytes + tables; PS2
 // 0x00298400) -- the box beside the menu: what the highlighted entry stands for (world picture, game mode, track, best
 // time, league list). `size` grows to the space the texts need; the picture itself is placed for the selected tab only.
+// The locals halfWidth are [inferred, known only from the bytes (owner OK 24.12.2026)].
 void cMenuManager::SetUpMenuTab(int selected, int menuType, int tab, const sPoint &pos, sPoint &size)
 {
     if (m_unk1dc == 0)
@@ -2642,7 +2643,8 @@ void cMenuManager::SetUpMenuTab(int selected, int menuType, int tab, const sPoin
     switch (m_currentMenu) {
     case 0x1c: {
         sPoint position = pos;
-        position.x += size.x * 0.5f;
+        float halfWidth = size.x * 0.5f;
+        position.x += halfWidth;
         cTextString *text = m_text[numTexts++];
         switch (gpRaceData->m_gameMode) {
         case -1: id = 0x69; break;
@@ -2663,7 +2665,8 @@ void cMenuManager::SetUpMenuTab(int selected, int menuType, int tab, const sPoin
         drop = 0.02f;
         if ((gpRaceData->m_gameMode == 5 || gpRaceData->m_gameMode == -1) && tab >= 0 && tab <= 4) {
             position = pos;
-            position.x += size.x * 0.5f;
+            halfWidth = size.x * 0.5f;
+            position.x += halfWidth;
             position.y += pictureSize.y + drop;
             text = m_text[numTexts++];
             text->SetText(0xa6, 5, 0.0f);
@@ -2698,7 +2701,8 @@ void cMenuManager::SetUpMenuTab(int selected, int menuType, int tab, const sPoin
         drop = 0.0f;
         if (tab >= 0 && tab <= 4) {
             sPoint position = pos;
-            position.x += size.x * 0.5f;
+            float halfWidth = size.x * 0.5f;
+            position.x += halfWidth;
             position.y += pictureSize.y + drop;
             sBestTime best = *gpGameData->m_bestTimes.GetBestBonusTime(gpRaceData->m_world, tab);
             cTimerText time(best.time, ':');
@@ -2720,13 +2724,15 @@ void cMenuManager::SetUpMenuTab(int selected, int menuType, int tab, const sPoin
         size -= low;
         bottom = pos.y + size.y;
         sPoint position = pos;
-        position.x += size.x * 0.5f;
+        float halfWidth = size.x * 0.5f;
+        position.x += halfWidth;
         tracks->SetNewPosition(position);
         break;
     }
     case 0x22: {
         sPoint position = pos;
-        position.x += size.x * 0.5f;
+        float halfWidth = size.x * 0.5f;
+        position.x += halfWidth;
         cTextString *text = m_text[numTexts++];
         switch (gpRaceData->m_gameMode) {
         case -1: id = 0x69; break;
@@ -2745,7 +2751,8 @@ void cMenuManager::SetUpMenuTab(int selected, int menuType, int tab, const sPoin
         pictureSize = sPoint(0.125f, 0.16666667f);
         drop = 0.02f;
         position = pos;
-        position.x += size.x * 0.5f;
+        halfWidth = size.x * 0.5f;
+        position.x += halfWidth;
         position.y += pictureSize.y + drop;
         if (gpRaceData->m_gameMode != 3) {
             char laps[3];
@@ -2792,7 +2799,8 @@ void cMenuManager::SetUpMenuTab(int selected, int menuType, int tab, const sPoin
         sPoint position = pos;
         position.y += drop;
         if (selected != 0) {
-            position.x += size.x * 0.5f;
+            float halfWidth = size.x * 0.5f;
+            position.x += halfWidth;
             position.y += pictureSize.y * 0.5f;
             m_overlay->SetPosition(position);
             m_overlay->SetSize(pictureSize);

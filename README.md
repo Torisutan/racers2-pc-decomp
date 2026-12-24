@@ -22,14 +22,14 @@ matcher compares against.
 
 *Generated 2026-12-24 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **90.0 %** of game code bytes `###########################...`  
+Byte-identical: **90.3 %** of game code bytes `###########################...`  
 Byte-identical: **98.2 %** of game functions `#############################.`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,344 (98.2 %) | 905,946 (90.0 %) |
-| Reimplemented, accepted near-match | 34 | 38,807 |
-| Written, not yet byte-identical | 30 | 43,397 |
+| Byte-identical with the original | 6,347 (98.2 %) | 909,093 (90.3 %) |
+| Reimplemented, accepted near-match | 32 | 37,674 |
+| Written, not yet byte-identical | 29 | 41,383 |
 | Not yet written | 54 | 18,552 |
 | **Game code total** | **6,462** | **1,006,702** |
 
@@ -37,7 +37,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 
 - Last full byte-accuracy gate: PASS (2026-12-24)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
-- PS2 functions paired with their PC counterpart: 3,432 of 5,646 (60.8 %)
+- PS2 functions paired with their PC counterpart: 3,430
 
 <details><summary>Per source file</summary>
 
@@ -192,7 +192,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/maths/Maths.cpp` | 29/30 | 85.5 % |
 | `src/mech/StomperMech.cpp` | 30/30 | 100.0 % |
 | `src/memory/Memory.cpp` | 19/20 | 97.9 % |
-| `src/menu/Menu.cpp` | 90/92 | 72.5 % |
+| `src/menu/Menu.cpp` | 91/92 | 79.7 % |
 | `src/menu/MenuCtor.cpp` | 6/6 | 100.0 % |
 | `src/menu_box/MenuBox.cpp` | 55/55 | 100.0 % |
 | `src/menu_items/MenuItems.cpp` | 64/64 | 100.0 % |
@@ -302,7 +302,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/terrain/TerrainCollision.cpp` | 11/11 | 100.0 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 39/40 | 85.8 % |
-| `src/terrainocclusion/TerrainOclusion.cpp` | 28/31 | 78.6 % |
+| `src/terrainocclusion/TerrainOclusion.cpp` | 29/31 | 82.9 % |
 | `src/text/WideString.cpp` | 4/4 | 100.0 % |
 | `src/textbox/TextBox.cpp` | 49/49 | 100.0 % |
 | `src/textures/Textures.cpp` | 39/39 | 100.0 % |
@@ -331,7 +331,7 @@ Excluded from the totals: 107 blocks of statically linked library code (169,407 
 | `src/weapons/WeaponNemesis.cpp` | 38/38 | 100.0 % |
 | `src/weapons/WeaponOilslick.cpp` | 19/19 | 100.0 % |
 | `src/weapons/WeaponPickups.cpp` | 22/22 | 100.0 % |
-| `src/weapons/WeaponShockwave.cpp` | 41/42 | 91.9 % |
+| `src/weapons/WeaponShockwave.cpp` | 42/42 | 100.0 % |
 | `src/weapons/WeaponSlizer.cpp` | 69/70 | 88.8 % |
 | `src/weapons/WeaponStealth.cpp` | 30/30 | 100.0 % |
 | `src/weapons/WeaponThunderBall.cpp` | 28/28 | 100.0 % |
