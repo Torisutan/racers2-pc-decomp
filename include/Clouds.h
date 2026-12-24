@@ -14,7 +14,6 @@
 #include "InitCObject.h"
 #include "ObjectControlWord.h"   // cObjectControl
 #include "FileName.h"
-#include "ScratchName.h"          // DAT_553888
 
 // The clouds of a world, in three layers. Field names [inferred] from cClouds::InitialiseObject 0x0046aab0, which
 // reads every one of them except m_unk64.
@@ -30,7 +29,7 @@ struct sInitClouds : sInitCObject {
     int       m_additive;          // +0x170
     float     m_layerOpacity[3];   // +0x174
 
-    sInitClouds() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888)) {}
+    sInitClouds() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24("")) {}
 };
 LR2_CHECK(sizeof(sInitClouds) == 0x180);
 // [inferred] quad member of cCloud. PC InitialiseObject 0x0046aba2

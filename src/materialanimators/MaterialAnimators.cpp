@@ -13,6 +13,9 @@
 #include "RaceStartConstants.h"
 #include "MaterialAnimators.h"   // sShieldLink + ShieldLinks / NumShieldLinks / NumTankTrackLinks
 
+int NumShieldLinks;   // 0x00570c20
+int NumTankTrackLinks;   // 0x00570c2c
+
 
 // The TANK-TRACK link table: a 16-entry array of 16-byte records at 0x00570b18, live count at 0x00570c2c.
 // The stride is proven by the OG's `shl eax,4`; the field offsets by its four stores. +0x08 is written zero

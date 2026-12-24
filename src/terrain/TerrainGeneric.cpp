@@ -18,7 +18,6 @@
 // 2026-07-18 keystone fix. The ctor calls stay reloc-masked (declared-only in the header).
 #include "File.h"
 #include "Application.h"
-#include "StringConstants.h"
 int FileExists(const char *name);                                        // FUN_004a2300 (free fn, File.cpp)
 
 #include "Maths.h"   // Vector - spine type (was a local POD copy; the OG Vector has ctors)
@@ -32,7 +31,6 @@ int FileExists(const char *name);                                        // FUN_
 #include "Terrain2.h"   // cTerrain2 spine (god-object split across Terrain Generic.cpp / Terrain Collision.cpp)
 
 #include "ClassRegistration.h"   // cClassRegistration base + its ctor 0x004bd200 (declared-only)
-#include "TerrainGeneric.h"
 
 // cRenderTerrain -- the terrain's render object (discovery docs/ai/discovery/TerrainGeneric.md). All its
 // symbols are LR2.MAP multidef under cTerrain2::InitialiseObject and no other compiland names it, so it is a
@@ -41,13 +39,12 @@ int FileExists(const char *name);                                        // FUN_
 // Vtable 0x005367f0 = PS2 0x0039ede0 (sib #39900), 2 slots; slot 0 ICF-folds onto ??_GcRenderObject, so no
 // user-declared dtor.
 #include "RenderObject.h"
-#include "ScratchName.h"   // DAT_553888
 #include "TimerBars.h"     // TimeBar_Start / TimeBar_Stop (Render)
 #include "Renderer.h"      // gpRenderer->RenderTerrain (Render)
 struct cRenderTerrain : cRenderObject {
     cTerrain2 *m_terrain;   // +0xe4 [name inferred]
     cRenderTerrain(cTerrain2 *terrain)
-        : cRenderObject(terrain, sFileName(DAT_553888), &Vector(0.0f, 0.0f, 0.0f),
+        : cRenderObject(terrain, sFileName(""), &Vector(0.0f, 0.0f, 0.0f),
                         &Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0),
           m_terrain(terrain) {}
     // slot 1, 0x004c8f90 (PS2 0x0030c340; multidef = in-class): h = TimeBar_Start(String24(<m_terrain name>));
@@ -573,7 +570,8 @@ unsigned short *cTerrain2::GetHeightmapPoint(int a, int b) const
     int dx = a - g->originX;
     int dz = b - g->originZ;
     sMapGrid *m = &g->mip[0];
-    m->SetMipEdges((signed char *)&gTerrainEdgeParam);
+    static signed char NullMip[4] = {0, 0, 0, 0};   // 0x0067b68c
+    m->SetMipEdges(NullMip);
     return (unsigned short *)(m->points + (m->width * dz + dx) * 8);
 }
 
@@ -1039,7 +1037,7 @@ void cTerrain2::ShutDownObject()
             m_occlusion = 0;
         }
         if (m_collShell == 0)
-            Fatal(g_terrNoCollShell54a858);
+            Fatal("Terrain should have a collision shell.");
         cCollisionSystem::Delete(m_physics->m_collObj);
         cCollisionSystem::FreeMemory(m_collShell);
 
@@ -1147,7 +1145,7 @@ void cTerrain2::SetupDynamicMipDists()
 void cTerrain2::ApplyOffsetHeights()
 {
     sFileName name;
-    dataDir.GetFileName(name, s_ModData_hmd);
+    dataDir.GetFileName(name, "ModData.hmd");
     if (m_useTemporaryName)
         name.MakeNameTemporary();
     int size = m_dimX * m_dimZ * sizeof(*m_heightOffsets);

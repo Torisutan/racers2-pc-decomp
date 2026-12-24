@@ -9,7 +9,6 @@
 #include "Renderer.h"   // cRenderer::UnloadMaterial (0x4c1050)
 #include "RenderGroup.h"
 #include "Maths.h"
-#include "ScratchName.h"   // DAT_553888, the shared empty name
 #include "VisualizationObjects.h"
 
 // ORACLE-ATTESTED init-block type: LR2.MAP 13393 carries
@@ -19,7 +18,7 @@ struct sInitShootingStars : sInitCObject {
     int numStars; // +34, ctor copy and InitialiseObject allocation [inferred]
     float rate;   // +38, InitialiseObject spawn threshold [inferred]
 
-    sInitShootingStars() : sInitCObject(0, String24("NoName"), String24(DAT_553888)) {}
+    sInitShootingStars() : sInitCObject(0, String24("NoName"), String24("")) {}
 };
 
 // PAL 0x36cfe0 constructor; UpdateObject at 0x36d060 supplies the field roles.

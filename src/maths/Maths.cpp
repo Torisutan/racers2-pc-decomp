@@ -9,6 +9,9 @@
 #include "MathsConstants.h"
 #include "FloatToInt.h"
 
+float Lut[256];   // 0x00578cc0
+int TableInited;   // 0x005790c0
+
 // PC 0x004a4ce0, PAL 0x002e3980.
 void Vector::LinearInterpolation(const Vector &from, const Vector &to, float t)
 {

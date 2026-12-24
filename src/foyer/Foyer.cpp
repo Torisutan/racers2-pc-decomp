@@ -19,6 +19,50 @@
 cRegisterFoyerStartPos RegisterFoyerStartPos;   // 0x0056cb90
 #include "foyer.h"
 
+char *Positions[8] = {   // 0x00530c7c
+    "intro3_workman2pos",
+    "default_workman2pos",
+    "intro3_postmanpos",
+    "default_postmanpos",
+    "intro3_firemanpos",
+    "default_firemanpos",
+    "intro3_policemanpos",
+    "default_policemanpos"
+};
+char *ScriptNames[5] = {   // 0x00541c0c
+    "jump short",
+    "jump full",
+    "go away",
+    "no jump",
+    "defeat bosses"
+};
+char *ScriptNamePrefixes[5] = {   // 0x00541c20
+    "sandy",
+    "arctic",
+    "dino",
+    "lom",
+    "cc"
+};
+char *ScriptNameDirs[5] = {   // 0x00541c34
+    "sandy island",
+    "arctic",
+    "adventurers",
+    "mars",
+    "carcraze"
+};
+char *Triggers[4] = {   // 0x00541c48
+    "workmanchallenge",
+    "postmanchallenge",
+    "firemanchallenge",
+    "policemanchallenge"
+};
+char *Racers[4] = {   // 0x00541c58
+    "workman2",
+    "postman",
+    "fireman",
+    "policeman"
+};
+
 // Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
 static const float gFadeTime = 0.7f;   // 0x00530c78
 

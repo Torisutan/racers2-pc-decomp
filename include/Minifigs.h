@@ -170,6 +170,10 @@ struct sInitLegoMiniFig : sInitCObject {
 };                        // 0x64
 
 struct cLegoMiniFig : cObject {
+    static const float m_FigRunSpeedDefault;   // 0x00531b30  these three: LR2.MAP
+    static const float m_FigRunSpeedHigh;      // 0x00531b34
+    static const float m_FigRunSpeedHighest;   // 0x00531b38
+
     int        mode;                    // +0x58  ChangeMiniFigMode mode (1 driving .. 6 standing)
     cLegoRacer *racer;                  // +0x5c  the racer this figure sits in (sInitLegoMiniFig::racer); 0 if none
     int        _unk60;                  // +0x60  zeroed by InitialiseObject
@@ -325,7 +329,5 @@ LR2_CHECK(sizeof(cLegoMiniFig) == 0x198);
 LR2_CHECK((unsigned)&((cLegoMiniFig *)0)->skeleton == 0x64);
 LR2_CHECK((unsigned)&((cLegoMiniFig *)0)->shieldTimer == 0x170);
 
-extern char g_shieldMatName[];          // 0x005434fc  (SetAnimName)
-extern char g_shieldTexName[];          // 0x00542ea8  (LoadTexture) -- a DIFFERENT string
 
 #endif // LR2_MINIFIGS_H

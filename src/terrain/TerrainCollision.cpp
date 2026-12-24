@@ -14,7 +14,6 @@
 
 #include <limits.h>
 #include <math.h>
-#include "TerrainCollision.h"
 #pragma intrinsic(sqrt)
 
 static int TerrainCollisionHollowedPoints[90]; // 0x0067a51c
@@ -394,7 +393,8 @@ int cTerrain2::GetCornerPoints(int gx, int gz, Vector *out)
         gx -= grid->originX;
         gz -= grid->originZ;
         sMapGrid *map = &grid->mip[0];
-        map->SetMipEdges(DAT_0067a688);
+        static signed char NullMip[4] = {0, 0, 0, 0};   // 0x0067a688
+        map->SetMipEdges(NullMip);
         points[0][0] = (sHMapPoint *)map->points + map->width * gz + gx;
         points[0][1] = (sHMapPoint *)map->points + map->width * (gz + 1) + gx;
         points[1][0] = (sHMapPoint *)map->points + map->width * gz + gx + 1;

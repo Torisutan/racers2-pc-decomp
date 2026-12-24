@@ -8,11 +8,10 @@
 // the object with the controller manager g_theInputManager (@0x653080), else runs the inlined 32x array-dtor.
 //
 // Reuses CheckHR + the same string/GUID/DIDATAFORMAT objects as the DI init. Those were raw ADDRESSES
-// until 2026-07-30; they are now symbols (StringConstants.h, DInputGuids.cpp, DInputFormats.cpp).
+// until 2026-07-30; they are now symbols (DInputGuids.cpp, DInputFormats.cpp).
 
 #include "DirectInput.h"
 #include "WindowsInfo.h"
-#include "StringConstants.h"   // the CheckHR API-name strings @0x00549e84..
 
 #include "FMemset.h"   // fmemset -- the engine's fast fill
 #include "FloatToInt.h"
@@ -97,9 +96,7 @@ LR2_CHECK(sizeof(cGameController) == 0x2124);
 // The EnumObjects thunk Init() passes below; defined further down, next to the member it forwards to.
 int __stdcall ControllerObjectEnumCallback(const void *lpddoi, cGameController *pvRef);  // FUN_004edbd0
 
-extern "C" IDirectInput8 *gControllerDI;   // DAT_00653084 (2nd IDirectInput8 object)
-extern "C" HRESULT        g_lastHR;         // 0x006e4634  (shared last-HRESULT scratch)
-extern "C" void          *gActiveController;// DAT_006e47d0 (last-initialised controller)
+static cGameController *gActiveController;   // 0x006e47d0  (last-initialised controller)
 
 // Init(lpddi)  (OG FUN_004ed9a0, 0x004ed9a0, 428B; [inferred])
 // Set up the DirectInput 8 device for an enumerated joystick: CreateDevice / SetDataFormat /
@@ -117,24 +114,24 @@ int cGameController::Init(const DIDEVICEINSTANCEA *lpddi)
     m_feedbackOn = 0;
 
     DIDEVCAPS *dst = &caps;
-    g_lastHR = gControllerDI->CreateDevice(lpddi->guidInstance, &localDev, 0);
-    CheckHR(localDev, g_lastHR, s_diCreateDevice);
+    g_lastHR = g_theInputManager.di->CreateDevice(lpddi->guidInstance, &localDev, 0);
+    CheckHR(localDev, g_lastHR, "CreateDevice");
     diDevice = localDev;
     g_lastHR = diDevice->SetDataFormat(&c_dfDIJoystick);
-    CheckHR(diDevice, g_lastHR, s_diSetDataFormat);
+    CheckHR(diDevice, g_lastHR, "IDirectInputDevice8_SetDataFormat");
     g_lastHR = diDevice->SetCooperativeLevel(gWindowsInfo.hwnd, 5);
-    CheckHR(diDevice, g_lastHR, s_diSetCoopLevel);
+    CheckHR(diDevice, g_lastHR, "IDirectInputDevice8_SetCooperativeLevel");
 
     fmemset(dst, 0, sizeof(*dst));
     dst->dwSize = 0x2c;
     g_lastHR = diDevice->GetCapabilities(dst);
-    CheckHR(diDevice, g_lastHR, s_diGetCapabilities);
+    CheckHR(diDevice, g_lastHR, "IDirectInputDevice8_GetCapabilities");
 
     m_numAxes = 0;
     m_numActuators = 0;
     Acquire();
     g_lastHR = diDevice->EnumObjects((LPDIENUMDEVICEOBJECTSCALLBACKA)ControllerObjectEnumCallback, this, 3);
-    CheckHR(diDevice, g_lastHR, s_diEnumObjects);
+    CheckHR(diDevice, g_lastHR, "IDirectInputDevice8_EnumObjects");
 
     gActiveController = this;
     InitialiseAxes();

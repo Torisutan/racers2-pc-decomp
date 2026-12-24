@@ -39,7 +39,6 @@ struct cMatPropBlock {
 
 // Shared zero-initialised scratch buffer @0x00553888 (hundreds of xrefs across the image; a global
 // temp string buffer). Exact identity unconfirmed -> address-tagged, not a guessed semantic name.
-#include "ScratchName.h"   // the shared staging name buffer @0x00553888
 // cMultiFrameTexture — an animated (.IFL) texture: a frame table @+0x88 (i16) with count @+0x188 (i32);
 // field4 @+4 (i16) = texture id, playback position @+0x18c, per-frame threshold table @+0x108 (i16).
 struct cMultiFrameTexture : cBaseTexture {

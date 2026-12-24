@@ -24,6 +24,27 @@ struct sCheatCodeRec {
 
 struct cSecondaryControls;   // SecondaryControls.h — the multi-controller aggregator Update() polls
 
+// The cheats, in the order of cLegoCheatDetector::m_pLegoCheatInits. The type is LR2.MAP's (11eLegoCheats); the value names are
+// [inferred] from the names of the button sequences (LegoCheatAwardEverything ...).
+enum eLegoCheats {
+    eCheatAwardEverything,
+    eCheatUnlockAllTracks,
+    eCheatUnlockBonusGames,
+    eCheatAwardCarUpgrades,
+    eCheatFindAllHiddenGoldenBricks,
+    eCheatUnlockArctic,
+    eCheatUnlockDino,
+    eCheatUnlockMars,
+    eCheatUnlockXalax,
+    eCheatBeMartian,
+    eCheatTopDown,
+    eCheatMirrorMode,
+    eCheatWideAngleCam,
+    eCheatSuperSpeed,
+    eCheatEnableStreamReplay,
+    eCheatEnableStreamStore
+};
+
 struct cLegoCheatDetector {
     static const float m_TotalTimeLimit;       // 0x005301b8  seconds; these three: LR2.MAP, unused
     static const float m_PressTimeLimit;       // 0x005301bc
@@ -50,11 +71,10 @@ struct cLegoCheatDetector {
     void  StoreButtonPress(int button, int player);   // 0x00417700 (PS2 StoreButtonPress__18cLegoCheatDetectorFii)
     float GetCurrentTimeInSeconds();                  // 0x00434150 (PS2 GetCurrentTimeInSeconds__18cLegoCheatDetector; thiscall, st0)
     void  CheckForCheatsActivated();                  // 0x00417790 (PS2 0x00372500)
-    // 0x004178a0 (PS2 ActivateCheat__18cLegoCheatDetectorF11eLegoCheats). Param kept `int`: the
-    // eLegoCheats enumerators are not attested anywhere (same treatment as eDeviceType / eMapType).
-    void  ActivateCheat(int cheat);
+    // 0x004178a0 (PS2 ActivateCheat__18cLegoCheatDetectorF11eLegoCheats).
+    void  ActivateCheat(eLegoCheats cheat);
     // 1 while a cheat is on. Name [inferred]; expanded everywhere: the PS2 twins make a 0 or 1 of the bit before they test it.
-    int   IsCheatActive(int cheat) const { return (activeCheats & (1 << cheat)) ? 1 : 0; }
+    int   IsCheatActive(eLegoCheats cheat) const { return (activeCheats & (1 << cheat)) ? 1 : 0; }
 
     // The 16 cheat-code sequences. NAME ATTESTED: LR2.MAP cLegoCheatDetector::m_pLegoCheatInits, .data 64 B
     // (= 16 pointers; PC 0x0053ec88..0x0053ecc8). Declared, defined with the LegoCheatX tables (not yet).

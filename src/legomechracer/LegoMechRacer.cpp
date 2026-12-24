@@ -9,7 +9,6 @@
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
 #include "Skeleton.h"         // sInitSkeleton
-#include "StringConstants.h"
 #include "Models.h"           // cModel (m_boundingBox, m_shadowInfo)
 #include "ShadowInfo.h"
 #include "CollisionSystem.h"
@@ -392,7 +391,7 @@ void cLegoMechRacer::InitialiseObject()
     if (created == 1) {
         cRenderObject *ro = m_mobile->m_renderObject;
         cModel *model = ro->m_model;
-        ro->SetShadowable(1, g_miniShadow542348, 0);
+        ro->SetShadowable(1, "game data\\common\\effects\\shadow\\mini_shadow.tga", 0);
         model->m_shadowInfo->SetDimensions(*model->m_boundingBox, 1.5f, 1.25f);
         model->m_shadowInfo->SetNoOffset();
     }

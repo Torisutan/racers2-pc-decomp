@@ -34,6 +34,9 @@ struct cGoldenBrick : cGeneralStatic {
     static const float m_ShardRadius;      // 0x00530ec8
     static const float m_ShardOffsetY;     // 0x00530ecc
     static const float m_ShardTiltAngle;   // 0x0056cc00
+    static const float m_ShardBounceFreq;       // LR2.MAP, unused
+    static const float m_ShardBounceSize;       // LR2.MAP, unused
+    static const float m_ShardBounceDeltaAng;   // LR2.MAP, unused
     int  m_state;                           // +0xb4  fade state (StartFade)
     float m_alpha;                          // +0xb8  fade alpha (StartFade: 1.0 in, 0 out)
     cModel *m_models[2];                    // +0xbc  cached models (ShutDownObject deletes [1] then [0], PS2 shape)

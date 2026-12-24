@@ -266,6 +266,5 @@ LR2_CHECK(offsetof(cLegoUniqueBlocks, m_blocks) == 0x1fc);
 LR2_CHECK(offsetof(cLegoUniqueBlocks, m_collision) == 0x27a04);
 LR2_CHECK(sizeof(cLegoUniqueBlocks) == 0x27a10);
 
-extern char g_strTempUbNames[];   // 0x0053e308  "temp buffer for ubnames"
 
 #endif // LR2_UNIQUEBLOCKS_H

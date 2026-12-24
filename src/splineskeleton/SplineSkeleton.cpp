@@ -15,7 +15,6 @@ struct cLayerMask;
 // The 32-byte all-zero .data global the OG passes to String24::String24(const char*) when it builds the
 // "is this name unset?" comparison temp. Its SOURCE NAME IS UNKNOWN (not in LR2.MAP), so it is named after
 // its address; all that is established is that it reads as an empty C string.
-#include "ScratchName.h"   // the shared staging name buffer @0x00553888
 
 // cSplineSkeleton::cSplineSkeleton(sInitSplineSkeleton *)  (OG 0x004d62b0, 0x9a bytes; PS2 0x002c60a0) - copy the
 // motion parameters out of the spawn blob; the spline and skeleton are looked up later by InitialiseObject.
@@ -181,7 +180,7 @@ void cSplineSkeleton::InitialiseObject()
     m_skeleton = 0;
     m_spline = 0;
     {
-        String24 none(DAT_553888);
+        String24 none("");
         if (!(m_splineName == none)) {
             m_spline = (cSpline *)cObject::GetcObject(m_splineName, 1, 0);
         } else {
@@ -190,7 +189,7 @@ void cSplineSkeleton::InitialiseObject()
         }
     }
     {
-        String24 none(DAT_553888);
+        String24 none("");
         if (!(m_skeletonName == none)) {
             m_skeleton = (cSkeleton *)cObject::GetcObject(m_skeletonName, 1, 0);
         } else {

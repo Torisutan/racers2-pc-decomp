@@ -27,7 +27,6 @@ struct cGeneralMobile;
 #include "LoadWorld.h"   // cClassRegister + g_classRegister @0x0067a1cc (no cycle: LoadWorld.h pulls only LayerMask/String24/Object) // 0x004bd1b0
 
 // The AI-object type name the init record carries (a global name buffer @0x00553888).
-#include "ScratchName.h"   // the shared staging name buffer @0x00553888
 
 
 // cAIQuad::ShutDownObject callees — uniquely-named declared-only views (stay clear of the dup-type ratchet;
@@ -413,6 +412,5 @@ extern int cRegisterKillBox_vt;               // 0x00535efc
 extern int cRegisterKillSphereSupervisor_vt;  // 0x00535f60
 
 // cKillBox::UpdateObject's editor box mesh: 12 triangles over the 8 corners (PS2 .data 0x0037e320, 72 B).
-extern unsigned short pIndices[];             // 0x0054a14c
 
 #endif // AISYSTEM_H

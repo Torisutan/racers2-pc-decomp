@@ -10,7 +10,6 @@
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
 #include "Skeleton.h"         // sInitSkeleton
-#include "StringConstants.h"
 
 // Run animation speed limits, change per frame and blend rate.
 const float cLegoBergRacer::m_MinRunScale = 0.3f;   // 0x00531310
@@ -32,7 +31,7 @@ static sInitSkeleton BergInitSkel = sInitSkeleton(   // 0x0056cdb8
 
                               // g_zero52f2f0 (0x0052f2f0) comes in via LegoRacer.h
 
-// The shadow texture SetShadowable asks the renderer for, homed in src/data/StringConstants.cpp. This
+// The shadow texture SetShadowable asks the renderer for. This
 // file used to pass the truncated prefix "game data\\common\\effects"; the OG pushes 0x00542348 at
 // 0x0043e180, the full path to mini_shadow.tga (its only occurrence in the image), so bergs shadow onto a
 // file that does not exist as written. Repo-local name, like every pooled literal here.
@@ -273,7 +272,7 @@ void cLegoBergRacer::InitialiseObject()
     if (created == 1) {
         cRenderObject *ro = m_mobile->m_renderObject;
         cModel *model = ro->m_model;
-        ro->SetShadowable(1, g_miniShadow542348, 0);
+        ro->SetShadowable(1, "game data\\common\\effects\\shadow\\mini_shadow.tga", 0);
         model->m_shadowInfo->SetDimensions(*model->m_boundingBox, 0.8f, 1.25f);
         model->m_shadowInfo->SetNoOffset();
     }

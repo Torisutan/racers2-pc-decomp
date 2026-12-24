@@ -27,6 +27,8 @@ void operator delete(void *p);                   // @0x004a41b0
 #include <math.h>
 #include "Renderer.h"   // cRenderer (SetViewMatrix slot 14, SetProjectionMatrix slot 10) + gpRenderer 0x00549dfc
 
+cCamera *gCurrentCamera = 0;   // 0x00679ef0
+
 // cRenderObject::SetDistanceScalar(float,float) — STATIC on PS2 (the twin passes no `this`), so a free
 // function here; that is what emits the OG's bare `call` + `add esp,8`. [declared-only]
 extern void SetDistanceScalar(float scalar, float ref);   // 0x004aa3c0

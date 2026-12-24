@@ -23,7 +23,6 @@
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
 #include "Skeleton.h"   // sInitSkeleton
-#include "StringConstants.h"
 #include "ShadowInfo.h"
 #include "InitSoundEffect.h"
 #include "SoundEffect.h"
@@ -85,10 +84,10 @@ struct cCamera;
 #include "LegoRacer.h"   // cLegoRacer::ProcessNormalRacerCamera 0x00449750 (declared-only; masked reloc)
 
 // Speed of the run animations: normal, the limits with some rage and with full rage, and the offset that turns the speed
-// into the length of a step. Names [inferred].
-static const float RunSpeedNormal = 1.25f;      // 0x00531b30
-static const float RunSpeedRage = 3.0f;         // 0x00531b34
-static const float RunSpeedFullRage = 4.0f;     // 0x00531b38
+// into the length of a step. The first three names are in LR2.MAP, the last one is [inferred].
+const float cLegoMiniFig::m_FigRunSpeedDefault = 1.25f;      // 0x00531b30
+const float cLegoMiniFig::m_FigRunSpeedHigh = 3.0f;         // 0x00531b34
+const float cLegoMiniFig::m_FigRunSpeedHighest = 4.0f;     // 0x00531b38
 static const float RunSpeedOffset = 1.75f;      // 0x00531b3c
 #include <math.h>
 #pragma intrinsic(sqrt)
@@ -270,7 +269,7 @@ void cLegoMiniFig::InitialiseObject()
     if (created == 1) {
         cRenderObject *ro = skeleton->m_renderObject;
         cModel *model = ro->m_model;
-        ro->SetShadowable(1, g_miniShadow542348, 0);
+        ro->SetShadowable(1, "game data\\common\\effects\\shadow\\mini_shadow.tga", 0);
         model->m_shadowInfo->SetDimensions(*model->m_boundingBox, 1.75f, 3.5f);
         InitialiseShield();
     }
@@ -954,7 +953,7 @@ void cLegoMiniFig::ModeOnFoot(float dt)
             footState = 2;
             runBlend = 0.0f;
             footBlend = 0.0f;
-            runSpeed = RunSpeedNormal;
+            runSpeed = m_FigRunSpeedDefault;
         }
         break;
 
@@ -1007,11 +1006,11 @@ void cLegoMiniFig::ModeOnFoot(float dt)
         if (rage != 0.0f) {
             runSpeed += dt * 2.0f;
             if (rage == 0.25f) {
-                if (runSpeed > RunSpeedRage)
-                    runSpeed = RunSpeedRage;
+                if (runSpeed > m_FigRunSpeedHigh)
+                    runSpeed = m_FigRunSpeedHigh;
             } else {
-                if (runSpeed > RunSpeedFullRage)
-                    runSpeed = RunSpeedFullRage;
+                if (runSpeed > m_FigRunSpeedHighest)
+                    runSpeed = m_FigRunSpeedHighest;
             }
             Matrix matrix;
             matrix = skeleton->m_renderObject->m_orientation;
@@ -1023,13 +1022,13 @@ void cLegoMiniFig::ModeOnFoot(float dt)
             }
         } else {
             runSpeed -= dt * 5.0f;
-            if (runSpeed < RunSpeedNormal)
-                runSpeed = RunSpeedNormal;
+            if (runSpeed < m_FigRunSpeedDefault)
+                runSpeed = m_FigRunSpeedDefault;
         }
         am->SetManualSpeed(1, runSpeed);
         am->SetManualSpeed(2, runSpeed);
         am->SetManualSpeed(3, runSpeed);
-        skeleton->MoveWalkerSkeleton((RunSpeedOffset + RunSpeedNormal) / (RunSpeedOffset + runSpeed) * 5.0f, 1);
+        skeleton->MoveWalkerSkeleton((RunSpeedOffset + m_FigRunSpeedDefault) / (RunSpeedOffset + runSpeed) * 5.0f, 1);
         if (runBlend > 0.05f)
             skeleton->ProcessFootsteps(1);
         break;
@@ -1042,9 +1041,9 @@ void cLegoMiniFig::ModeOnFoot(float dt)
             am->InitAnimIDIntoSlot(animRunLoop, 1);
             am->InitAnimIDIntoSlot(animRunLeft, 2);
             am->InitAnimIDIntoSlot(animRunRight, 3);
-            am->SetManualParameters(1, RunSpeedNormal, 0.0f, 0.0f);
-            am->SetManualParameters(2, RunSpeedNormal, 0.0f, 0.0f);
-            am->SetManualParameters(3, RunSpeedNormal, 0.0f, 0.0f);
+            am->SetManualParameters(1, m_FigRunSpeedDefault, 0.0f, 0.0f);
+            am->SetManualParameters(2, m_FigRunSpeedDefault, 0.0f, 0.0f);
+            am->SetManualParameters(3, m_FigRunSpeedDefault, 0.0f, 0.0f);
             am->SetManualBlend(1.0f);
             footState = 3;
             footBlend = 0.0f;
@@ -1295,10 +1294,10 @@ void cLegoMiniFig::InitialiseShield()
     props.props.m_unknown40   = 0.0f;
     props.props.m_unknown44   = 0.5f;
     props.props.m_blendMode   = 1;
-    props.SetAnimName(g_shieldMatName);
+    props.SetAnimName("SHIELD");
 
     shieldMat = gpRenderer->LoadMaterial(&props, 1);
-    shieldTex = gpRenderer->LoadTexture(g_shieldTexName, 1, -1, 1, 1);
+    shieldTex = gpRenderer->LoadTexture("game data\\common\\textures\\shield\\shield.tga", 1, -1, 1, 1);
     shieldTimer = 0;
     shieldDuration = 0;
 

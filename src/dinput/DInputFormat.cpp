@@ -22,7 +22,8 @@ char *BuildCurveFormat()
     return 0;
 }
 
-extern "C" char           gFmtSpec;    // DAT @0x0054b0fc (format-spec / GUID)
+// The axes every effect uses. Name [inferred].
+static DWORD EffectAxes[2] = { DIJOFS_X, DIJOFS_Y };   // 0x0054b0fc
 
 // ---- Button builder (OG FUN_004ecbe0, 0x004ecbe0, 400B; [inferred]) ----
 // The effect, its condition and the direction lie one behind the other in one static block. `coefficient` is the strength
@@ -45,7 +46,7 @@ DIEFFECT *BuildButtonFormat(int axes, float coefficient)
         effect->dwTriggerButton = DIEB_NOTRIGGER;
         effect->dwTriggerRepeatInterval = 0;
         effect->rglDirection = direction;
-        effect->rgdwAxes = (DWORD *)&gFmtSpec;
+        effect->rgdwAxes = EffectAxes;
         effect->cAxes = axes;
         effect->lpEnvelope = 0;
         effect->dwStartDelay = 0;
@@ -84,7 +85,7 @@ DIEFFECT *BuildPovFormat(int axes, float coefficient)
         effect->dwTriggerButton = DIEB_NOTRIGGER;
         effect->dwTriggerRepeatInterval = 0;
         effect->rglDirection = direction;
-        effect->rgdwAxes = (DWORD *)&gFmtSpec;
+        effect->rgdwAxes = EffectAxes;
         effect->cAxes = axes;
         effect->lpEnvelope = 0;
         effect->dwStartDelay = 0;
@@ -122,7 +123,7 @@ DIEFFECT *BuildScaledFormat(int axes, float frequency, float magnitude)
         effect->dwTriggerButton = DIEB_NOTRIGGER;
         effect->dwTriggerRepeatInterval = 0;
         effect->rglDirection = direction;
-        effect->rgdwAxes = (DWORD *)&gFmtSpec;
+        effect->rgdwAxes = EffectAxes;
         effect->cAxes = axes;
         effect->lpEnvelope = 0;
         effect->dwStartDelay = 0;
@@ -166,7 +167,7 @@ DIEFFECT *BuildDualFormat(int axes, float frequency, float magnitude, float seco
         effect->dwTriggerButton = DIEB_NOTRIGGER;
         effect->dwTriggerRepeatInterval = 0;
         effect->rglDirection = direction;
-        effect->rgdwAxes = (DWORD *)&gFmtSpec;
+        effect->rgdwAxes = EffectAxes;
         effect->cAxes = axes;
         effect->dwStartDelay = 0;
         effect->lpEnvelope = 0;
@@ -230,7 +231,7 @@ DIEFFECT *BuildAxisFormat(int axes, float x, float y)
         effect->dwStartDelay = 0;
         effect->lpvTypeSpecificParams = force;
         effect->cbTypeSpecificParams = sizeof(DICONSTANTFORCE);
-        effect->rgdwAxes = (DWORD *)&gFmtSpec;
+        effect->rgdwAxes = EffectAxes;
         effect->cAxes = 0;
         effect->rglDirection = direction;
     }
@@ -279,7 +280,7 @@ DIEFFECT *BuildRelFormat(int axes, float x, float y)
         effect->dwStartDelay = 0;
         effect->lpvTypeSpecificParams = force;
         effect->cbTypeSpecificParams = sizeof(DICONSTANTFORCE);
-        effect->rgdwAxes = (DWORD *)&gFmtSpec;
+        effect->rgdwAxes = EffectAxes;
         effect->cAxes = 0;
         effect->rglDirection = direction;
         fmemset(envelope, 0, sizeof(DIENVELOPE));

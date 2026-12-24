@@ -1,10 +1,10 @@
 // Game Control.cpp — cGameManager (PC reconstruction). PS2 oracle: Game Control.cpp / cGameManager.
 // See include/GameControl.h for layout/anchors. Backend: TBD (sweep the batch).
 
-#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "CmdLine.h"          // CmdLine_HasArg
 #include "SoundInterface.h"   // cSoundInterface::GetSoundSystem(int) @0x004af2f0 -- the canonical getter
 #include "GameControl.h"
+#include "ControlInterface.h"   // cControlInterface::ReassignController 0x004b8010
 #include "NetworkControl.h"   // cNetworkControl::m_netMode / LoadingComplete (LoadTrack)
 #include "RaceControl.h"
 #include "GameLoopTimeController.h"
@@ -68,7 +68,6 @@ sGameData *gpGameData = &gTheGameManager.m_gameData;                       // 0x
 sRaceData *gpRaceData = &gTheGameManager.m_raceData;                       // 0x0053e3c0
 
 #include "Random.h"   // cRandomWrapper::GetRandomWrapper() @0x004b99b0 -- the canonical static getter
-#include "StringConstants.h"
 
 
 // DestroyTrack helpers (declared-only; addresses masked): the CRT sprintf, the cRaceManager deferred-sound
@@ -96,19 +95,19 @@ sRaceData *gpRaceData = &gTheGameManager.m_raceData;                       // 0x
 char *cGameManager::GetWorldName(int world)
 {
     char local[0x40];
-    if (CmdLine_HasArg(s_levelname) != 0) {
-        CmdLine_GetArgValue(s_levelname, local, 0x40);
+    if (CmdLine_HasArg("/levelname") != 0) {
+        CmdLine_GetArgValue("/levelname", local, 0x40);
     } else {
         switch (world) {
-        case 1: strcpy(local, s_world1); break;
-        case 2: strcpy(local, s_world2); break;
-        case 3: strcpy(local, s_world3); break;
-        case 4: strcpy(local, s_world4); break;
-        default: strcpy(local, s_world0);
+        case 1: strcpy(local, "arctic"); break;
+        case 2: strcpy(local, "dino"); break;
+        case 3: strcpy(local, "mars"); break;
+        case 4: strcpy(local, "carcraze"); break;
+        default: strcpy(local, "sandy");
         }
     }
     static sDirectoryName worldPath;               // 0x0055e060 (guard 0x0055e108)
-    sprintf(worldPath.path, s_worldFmt, local);
+    sprintf(worldPath.path, "Game Data\\Saved Worlds\\%s.wrl", local);
     return worldPath.path;
 }
 
@@ -182,9 +181,9 @@ void cGameManager::DestroyFoyer()
     m_world->ShutdownGameObjects();
 
     if (m_foyerMgr->m_committed != 0)
-        m_world->RemoveLayerMask(String24(s_exploreLayer));
+        m_world->RemoveLayerMask(String24("Explore"));
     else
-        m_world->RemoveLayerMask(String24(s_foyerLayer));
+        m_world->RemoveLayerMask(String24("Foyer"));
 }
 
 // cGameManager::DestroyInGameManagers()  (OG 0x004091e0, 0xea bytes; PS2 0x2b9360) -- shut down + delete the
@@ -258,13 +257,13 @@ void cGameManager::DestroyTrack()
 
     char buf[20];
     if (m_gameMode == 4)
-        sprintf(buf, s_TrackFmt, gpRaceData->m_track);
+        sprintf(buf, "Track %d", gpRaceData->m_track);
     else if (m_gameMode == 5)
-        sprintf(buf, s_Battle);
+        sprintf(buf, "Battle");
     else
-        sprintf(buf, s_Bonus);
+        sprintf(buf, "Bonus");
     m_world->RemoveLayerMask(String24(buf));
-    m_world->RemoveLayerMask(String24(s_Static));
+    m_world->RemoveLayerMask(String24("Static"));
 
     if (m_raceMgr != 0) {
         m_raceMgr->ShutDownObject();   // ShutDownObject
@@ -564,7 +563,7 @@ void cGameManager::UnassignController(cLegoRacer *racer)
 // the always-loaded sub-systems (menu/text-box/sounds/special-char/fonts).
 void cGameManager::DestroyEverPresentThings(int keep)
 {
-    m_menuMgr->ModeShutDown(keep == 0);
+    m_menuMgr->ModeShutDown(keep ? eMenuModeFrontEnd : eMenuModePause);
     gTheGameManager.m_overlayTextureMgr->RemoveTextBoxTextures();
     m_secondaryMgr->RemoveSounds();
     m_specialCharMgr->UnloadTextures();
@@ -588,7 +587,7 @@ void cGameManager::LoadEverPresentThings(int keep)
     m_specialCharMgr->LoadTextures();
     m_secondaryMgr->LoadSounds(keep);
     gTheGameManager.m_overlayTextureMgr->LoadTextBoxTextures();
-    m_menuMgr->ModeInitialise(keep == 0);
+    m_menuMgr->ModeInitialise(keep ? eMenuModeFrontEnd : eMenuModePause);
 }
 
 // cGameManager::CreateCamera(int, const cRect &, int, int) [inferred]  (OG 0x00408a10, 0x1d6 bytes) -- make viewport
@@ -729,7 +728,7 @@ void cGameManager::PlayBootVideos()
     paths[1] = "Game Data\\Movies\\LEGO splash.mpg";
     paths[2] = "Game Data\\Movies\\ATD splash.mpg";
     paths[3] = "Game Data\\Movies\\LR2 splash.mpg";
-    paths[0] = DAT_553888;
+    paths[0] = "";
     GetInstallPath(paths, 0);
 
     cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
@@ -760,16 +759,16 @@ void cGameManager::PlayMusic(int type, int track)
     cSoundInterface *snd = cSoundInterface::GetSoundSystem(1);
     sFileName file;
     const char *path[1];
-    path[0] = DAT_553888;
+    path[0] = "";
     GetInstallPath(path, 0);
     const char *name;
     switch (type) {
     case 1:
     case 4:
         switch (gpRaceData->m_world) {
-        case 1: name = s_world1; break;
-        case 2: name = s_world2; break;
-        case 3: name = s_world3; break;
+        case 1: name = "arctic"; break;
+        case 2: name = "dino"; break;
+        case 3: name = "mars"; break;
         case 4: name = "xalax"; break;
         default: name = "sandybay"; break;
         }
@@ -964,7 +963,7 @@ void cGameManager::LoadTrack()
     random->m_randomEnabled = 0;
 
     if (m_gameMode == 4) {
-        sInitRaceManager init(sInitCObject(2, String24(s_raceManagerName), String24(DAT_553888)));
+        sInitRaceManager init(sInitCObject(2, String24("Race Manager"), String24("")));
         m_raceMgr = new cRaceManager(&init);
         m_raceMgr->m_State.SetFlag22(1);
         m_raceMgr->InitialiseObject();
@@ -972,7 +971,7 @@ void cGameManager::LoadTrack()
 
     m_loadingScreensMgr->SetLoadingProgress(0.23f);
     m_loadingScreensMgr->Update(0);
-    m_world->LoadLayerMask(String24(s_Static), 1);
+    m_world->LoadLayerMask(String24("Static"), 1);
     m_loadingScreensMgr->SetLoadingProgress(0.24f);
     m_loadingScreensMgr->Update(0);
 
@@ -980,11 +979,11 @@ void cGameManager::LoadTrack()
     // the OG really does hand String24 an uninitialised buffer in that case, so no default is written.
     char buf[20];
     if (m_gameMode == 4)
-        sprintf(buf, s_TrackFmt, gpRaceData->m_track);
+        sprintf(buf, "Track %d", gpRaceData->m_track);
     else if (m_gameMode == 5)
-        sprintf(buf, s_Battle);
+        sprintf(buf, "Battle");
     else if (m_gameMode == 6)
-        sprintf(buf, s_Bonus);
+        sprintf(buf, "Bonus");
     m_world->LoadLayerMask(String24(buf), 0);
 
     m_loadingScreensMgr->SetLoadingProgress(0.25f);
@@ -1004,9 +1003,9 @@ void cGameManager::LoadTrack()
     if (m_gameMode != 5) {
         // The AI supervisor is looked up under the BONUS name and only re-named for a track; the
         // buffer is the String24 itself, so the sprintf overwrites what the ctor just wrote.
-        String24 aiName(s_aiSupervisorBonus);
+        String24 aiName("AI Supervisor Bonus");
         if (m_gameMode == 4)
-            sprintf((char *)&aiName, s_aiSupervisorFmt, gpRaceData->m_track);
+            sprintf((char *)&aiName, "AI Supervisor Track %d", gpRaceData->m_track);
         cObject *ai = cObject::GetcObject(aiName, 1, 0);
         if (m_raceMgr != 0)
             m_raceMgr->m_aiSupervisor = ai;
@@ -1014,7 +1013,7 @@ void cGameManager::LoadTrack()
 
     if (m_gameMode == 4) {
         String24 cpName;
-        sprintf((char *)&cpName, s_cpSupervisorFmt, gpRaceData->m_track);
+        sprintf((char *)&cpName, "CP Supervisor Track %d", gpRaceData->m_track);
         cCheckPointSupervisor *cp = (cCheckPointSupervisor *)cObject::GetcObject(cpName, 1, 0);
         m_raceMgr->m_checkPoints = cp;
         cp->SetLaps(gpRaceData->m_numLaps, gpRaceData->m_gameMode == 5);

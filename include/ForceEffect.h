@@ -44,4 +44,6 @@ struct cForceEffect {
 };
 LR2_CHECK(sizeof(cForceEffect) == 0xe4);
 
+extern HRESULT g_lastHR;   // 0x006e4634  [inferred name] result of the last call on a controller or an effect
+
 #endif // LR2_FORCEEFFECT_H

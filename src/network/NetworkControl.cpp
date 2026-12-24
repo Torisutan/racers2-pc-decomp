@@ -15,9 +15,8 @@
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "LegoRacer.h"     // cLegoRacer::m_networkPlayerId / SetRacerControl
 #include "MenuCtor.h"      // cMenuManager::PopMenu
-#include "StringConstants.h"
 #include "DebugHandling.h"
-// The lap-count trace is a pooled literal, homed in src/data/StringConstants.cpp. Ours carried a
+// The lap-count trace. Ours carried a
 // TRAILING NEWLINE the image does not have: "Server thinks there are %d laps\n" occurs 0 times,
 // "Server thinks there are %d laps" exactly once at 0x005491d0 (pushed at 0x00494c07).
 
@@ -66,7 +65,7 @@ void cNetworkControl::GetMyDataFromGameManager()
         m_raceSetting27f8 = gpRaceData->m_track;
         m_raceSetting27f4 = gpRaceData->m_world;
         m_laps = gpGameData->m_laps[gpRaceData->m_world][gpRaceData->m_track - 1];
-        MyPrintf(g_lapsCountFmt5491d0, m_laps);
+        MyPrintf("Server thinks there are %d laps", m_laps);
         if (m_gameMode == 2) {
             m_numEntries = gpRaceData->m_numLeagueRaces;
             for (int i = 0; i < m_numEntries; i++) {
@@ -564,14 +563,14 @@ void cNetworkControl::ServerStartingPreRace()
 int cNetworkControl::StartServer()
 {
     gpNetworkManager->ServerIsReady(0);
-    m_serverName = String24(g_serverNameSeed);
+    m_serverName = String24("xxx's Game");
     m_serverName.d[0] = ((char *)gpGameData)[4];
     m_serverName.d[1] = ((char *)gpGameData)[6];
     m_serverName.d[2] = ((char *)gpGameData)[8];
     int r = gpNetworkManager->CreateSession((unsigned char *)m_serverName.d);
     if (r != 0) {
         m_serverState = 1;
-        gpNetworkManager->SetPlayerInfo((unsigned char *)g_serverTestName);
+        gpNetworkManager->SetPlayerInfo((unsigned char *)"TESTNAME");
         m_chat.ClearLines();
         m_chat.ClearEditLine();
         gpNetworkManager->SetDeadPlayerCallback(DeadPlayerCallbackPassthrough);

@@ -406,7 +406,8 @@ void cTextString::SetText(int id, int flags, float f)
 void cTextString::CatText(unsigned short *text, int flags)
 {
     unsigned short *p = this->text;
-    unsigned short *out = g_scratchW655020;
+    static unsigned short TextBuffer[256];   // 0x00655020
+    unsigned short *out = TextBuffer;
     unsigned short *t = text;
     int k = 0;
     int i = 0;
@@ -442,19 +443,20 @@ void cTextString::CatText(unsigned short *text, int flags)
         *out = *t;
         out++;
     } while (*t++ != 0);
-    SetText(g_scratchW655020, props.styleFlags, props.charPeriod);
+    SetText(TextBuffer, props.styleFlags, props.charPeriod);
 }
 
 // cTextString::CatText(unsigned char*,int) — OG FUN_004b3d00; PS2 0x22ee50. Widen ASCII into the CatText
 // scratch, then append via the widechar CatText.
 void cTextString::CatText(unsigned char *s, int flags)
 {
-    unsigned short *w = gCatScratchW;
+    static unsigned short CopiedText[256];   // 0x00654c20
+    unsigned short *w = CopiedText;
     do {
         *w = *s;
         w++;
     } while (*s++ != 0);
-    CatText(gCatScratchW, flags);
+    CatText(CopiedText, flags);
 }
 
 // cTextString::CatText(int,int) — OG FUN_004b3cc0; PS2 0x22edf0. Resolve a string id and append it; ignore -1.
@@ -474,12 +476,13 @@ void cTextString::CatText(int id, int flags)
 // the ASCII string (including its terminator) into the shared scratch, then hand it to the widechar SetText.
 void cTextString::SetText(unsigned char *s, int flags, float f)
 {
-    unsigned short *w = gTextScratchW;
+    static unsigned short CopiedText[256];   // 0x00654e20
+    unsigned short *w = CopiedText;
     do {
         *w = *s;
         w++;
     } while (*s++ != 0);
-    SetText(gTextScratchW, flags, f);
+    SetText(CopiedText, flags, f);
 }
 
 // cTextString::SetPosition(const sPoint&, int) — OG FUN_004b3d40. Store the anchor position @+0x210, set

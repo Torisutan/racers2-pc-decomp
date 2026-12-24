@@ -18,6 +18,12 @@
 #include "Camera.h"   // g_screenSize
 #include "MathsConstants.h"   // TWOPI: this compiland's copy is 0x0067bb64
 
+D3DCUBEMAP_FACES gCubeFaces[6] = {   // 0x0054acdc
+    D3DCUBEMAP_FACE_POSITIVE_X, D3DCUBEMAP_FACE_NEGATIVE_X, D3DCUBEMAP_FACE_POSITIVE_Y,
+    D3DCUBEMAP_FACE_NEGATIVE_Y, D3DCUBEMAP_FACE_POSITIVE_Z, D3DCUBEMAP_FACE_NEGATIVE_Z
+};
+HRESULT gTextureResult;   // 0x0067bb6c
+
 // 0x004d8800. Append one format the device accepts.
 void cPS2Renderer::AddTextureFormat(D3DFORMAT format)
 {

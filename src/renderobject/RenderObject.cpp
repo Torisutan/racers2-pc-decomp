@@ -7,6 +7,8 @@
 #include "Renderer.h"
 #include "MathsConstants.h"
 
+float cRenderObject::DistanceScalar = 1.0f;   // 0x00549c7c
+
 // cRenderObject::~cRenderObject()  (OG 0x004a9870, 0x07 bytes) — store the vtable (0x00530f98) @+0 and
 // return; no cObject base dtor call (cRenderObject is a lightweight root). VC6 keeps the body
 // out-of-line so the ??_G thunk emits a real masked-reloc CALL.

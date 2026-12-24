@@ -10,7 +10,6 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 extern void  operator delete(void *p);   // 0x004a41b0
 #include "Object.h"   // cObject::RenderDirectly(void*) -- vtable slot 13 at +0x34
 #include "Renderer.h"
-#include "ScratchName.h"
 
 // [inferred] A setter of cMaterialProps (Textures.h); as a member it changes the accepted near row 0x004c5bb0. In both
 // sInitWaterCourse's constructor 0x00500290 and cRenderer::RenderLink 0x004bda20 the store of the mode stands in retail's place
@@ -19,7 +18,7 @@ static inline void SetBlendMode(cMaterialProps &material, int blendMode) { mater
 
 // sInitWaterCourse::sInitWaterCourse()  (OG 0x00500290, 0x24c bytes; PS2 0x003457e0) -- eight points in a straight line along x.
 sInitWaterCourse::sInitWaterCourse()
-    : sInitCObject(0, String24("NoName"), String24(DAT_553888)), m_position(0.0f, 0.0f, 0.0f)
+    : sInitCObject(0, String24("NoName"), String24("")), m_position(0.0f, 0.0f, 0.0f)
 {
     count = 8;
     Vector pos(-15.0f, 0.0f, 0.0f);

@@ -3,7 +3,6 @@
 #include "LayoutCheck.h"
 
 #include "Object.h"
-#include "ScratchName.h"
 #include "ClassRegistration.h"
 #include "Maths.h"
 
@@ -16,7 +15,7 @@ struct Vector;
 struct sInitRain : sInitCObject {
     int dropCount;  // +0x34
 
-    sInitRain() : sInitCObject(0, String24("NoName"), String24(DAT_553888)) {}
+    sInitRain() : sInitCObject(0, String24("NoName"), String24("")) {}
 };
 
 // PAL Rain.cpp names cScreenRain::Regenerate(float). Field names are [inferred]

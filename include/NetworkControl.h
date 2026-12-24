@@ -21,8 +21,6 @@
 // This header used to declare its own `char *g_serverNamePrefix` for 0x0053e3bc -- a second symbol on the
 // same pointer. Collapsed 2026-07-30; StartServer now indexes ((char *)gpGameData).
 #include "GameData.h"   // sGameData + gpGameData @0x0053e3bc (ORACLE-ATTESTED name; LR2.MAP .sdata)
-extern const char g_serverNameSeed[];// 0x005491c4 (String24 ctor source for the default server name)
-extern const char g_serverTestName[];// 0x005491b8 ("TESTNAME")
 void DeadPlayerCallbackPassthrough(int player, unsigned int time);   // 0x00493740 (PS2 DeadPlayerCallbackPassthrough__FiUi)
 
 #include "ControlInterface.h"   // g_controlInterface + its input delay (DeadPlayerCallback, RemoveDeadPlayers)

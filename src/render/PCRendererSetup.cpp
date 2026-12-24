@@ -50,6 +50,8 @@ RND_AT(tssShadow, 0xc7624);   RND_AT(field_c7a2c, 0xc7a2c); RND_AT(field_c7eec, 
 
 #include "VertexBuffers.h"   // gDirectVertexAccess @0x00653010 (SetDirectAccess)
 #include "Camera.h"   // g_screenSize @0x0065307c -- the display-settings block
+#include "WindowsInfo.h"
+sScreenSize *g_screenSize = 0;   // 0x0065307c
 #include "RenderQuad.h"   // cPolygon and its records
 
 void (cPS2Renderer::* g_keepSetRenderState)(DWord, DWord) = &cPS2Renderer::SetRenderState;
@@ -732,7 +734,6 @@ cRenderer *gpRenderer = &gMDRenderer;         // 0x00549dfc
 
 #include "Application.h" // cApplication::GetApp(): GetGraphicsSettings/GetAppName/IsEditor/RenderingOptions
 #include "RenderGroup.h" // cRenderGroup + sRenderGroupRec (canonical spine header)
-#include "ScratchName.h" // DAT_553888 -- the shared staging name buffer
 #include "TGAReader.h"   // cBitmap -- the white 4 x 4 texture
 
 #include "FPUControl.h"   // FPUSaveState / FPUSetLowPrecisionMode / FPURestoreState
@@ -810,7 +811,7 @@ int cPS2Renderer::Initialise()
     field_81c = memory.dwTotalPhys;
 
     g_screenSize = new sScreenSettings;
-    strcpy(DAT_0067a4ac, cApplication::GetApp()->GetAppName());
+    strcpy(gWindowsInfo.title, cApplication::GetApp()->GetAppName());
 
     if (CmdLine_HasArg("/width"))
         Width = CmdLine_GetArgInt("/width");
@@ -867,7 +868,7 @@ int cPS2Renderer::Initialise()
         Hz = mode.RefreshRate;
         FindDisplayMode(&Width, &Height, &BPP, &Hz);
         RECT area;
-        GetClientRect(DAT_0067a4a4, &area);
+        GetClientRect(gWindowsInfo.viewHwnd, &area);
         displayMode.Width = area.right;
         displayMode.Height = area.bottom;
         if (cApplication::GetApp()->IsEditor() == 0)
@@ -895,7 +896,7 @@ int cPS2Renderer::Initialise()
     fmemclear(&presentParameters, sizeof(presentParameters));
     presentParameters.Windowed = windowed;
     presentParameters.EnableAutoDepthStencil = TRUE;
-    presentParameters.hDeviceWindow = DAT_0067a4a4;
+    presentParameters.hDeviceWindow = gWindowsInfo.viewHwnd;
     presentParameters.SwapEffect = D3DSWAPEFFECT_DISCARD;
     presentParameters.MultiSampleType = D3DMULTISAMPLE_NONE;
     presentParameters.BackBufferWidth = displayMode.Width;
@@ -906,7 +907,7 @@ int cPS2Renderer::Initialise()
     if (windowed == 1) {
         field_7f4 = 0;
         presentParameters.BackBufferCount = 1;
-        g_hr = pD3D->CreateDevice(pCurObject->adapter, D3DDEVTYPE_HAL, DAT_0067a4a4, field_7f0, &presentParameters, &pDevice);
+        g_hr = pD3D->CreateDevice(pCurObject->adapter, D3DDEVTYPE_HAL, gWindowsInfo.viewHwnd, field_7f0, &presentParameters, &pDevice);
         if (g_hr != D3D_OK)
             return 0;
     } else {
@@ -925,7 +926,7 @@ int cPS2Renderer::Initialise()
             presentParameters.BackBufferCount = 2;
         else
             presentParameters.BackBufferCount = 1;
-        g_hr = pD3D->CreateDevice(pCurObject->adapter, D3DDEVTYPE_HAL, DAT_0067a4a4, field_7f0, &presentParameters, &pDevice);
+        g_hr = pD3D->CreateDevice(pCurObject->adapter, D3DDEVTYPE_HAL, gWindowsInfo.viewHwnd, field_7f0, &presentParameters, &pDevice);
         if (g_hr != D3D_OK) {
             // The mode did not work: fall back to 640 x 480 in 16 bits.
             Width = 640;
@@ -937,7 +938,7 @@ int cPS2Renderer::Initialise()
             presentParameters.BackBufferWidth = displayMode.Width;
             presentParameters.BackBufferHeight = displayMode.Height;
             presentParameters.BackBufferFormat = displayMode.Format;
-            g_hr = pD3D->CreateDevice(pCurObject->adapter, D3DDEVTYPE_HAL, DAT_0067a4a4, field_7f0, &presentParameters, &pDevice);
+            g_hr = pD3D->CreateDevice(pCurObject->adapter, D3DDEVTYPE_HAL, gWindowsInfo.viewHwnd, field_7f0, &presentParameters, &pDevice);
             if (g_hr != D3D_OK)
                 return 0;
         }
@@ -974,7 +975,7 @@ int cPS2Renderer::Initialise()
     // Texture 0 is a white 4 x 4 bitmap.
     cBitmap bitmap;
     int hasAlpha;
-    stageTexPool[0] = LoadTexture(DAT_553888, 0, -1, 0, 1);
+    stageTexPool[0] = LoadTexture("", 0, -1, 0, 1);
     CreateTexture(BITMAP_TYPE_1, stageTexPool[0], 4, 4, 1, hasAlpha, 0);
     unsigned char pixels[4 * 4 * 4];
     bitmap.m_unk10 = 1;

@@ -61,6 +61,8 @@ void operator delete(void *p);  // 0x004a41b0
 #include "MenuCtor.h"
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys (cEventList::Destroy)
 
+int cEventList::m_bAnyScriptActive;   // 0x00572f94
+
 // The PAL link map places the loaded-list registry and parser state in Scripted Event List.cpp.
 cEventList *cEventList::m_pListsLoaded[64];
 int   cEventList::m_numLoaded;

@@ -6,6 +6,89 @@
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
 
+const sCheatCodeRec LegoCheatAwardEverything[9] = {   // 0x0052fb78
+    { 0, 3, 1 }, { 2, 3, 1 }, { 1, 3, 1 }, { 3, 3, 1 }, { 0, 1, 1 }, { 2, 1, 1 },
+    { 1, 1, 1 }, { 3, 1, 1 }, { -1, -1, 0 },
+};
+const sCheatCodeRec LegoCheatUnlockAllTracks[7] = {   // 0x0052fbe8
+    { 1, 1, 1 }, { 2, 2, 1 }, { 1, 1, 1 }, { 0, 1, 1 }, { 3, 2, 1 }, { 0, 1, 1 },
+    { -1, -1, 0 },
+};
+const sCheatCodeRec LegoCheatUnlockBonusGames[7] = {   // 0x0052fc40
+    { 2, 1, 1 }, { 1, 2, 1 }, { 2, 1, 1 }, { 3, 1, 1 }, { 0, 2, 1 }, { 3, 1, 1 },
+    { -1, -1, 0 },
+};
+const sCheatCodeRec LegoCheatAwardCarUpgrades[7] = {   // 0x0052fc98
+    { 3, 1, 1 }, { 0, 1, 1 }, { 2, 3, 1 }, { 3, 1, 1 }, { 1, 1, 1 }, { 2, 3, 1 },
+    { -1, -1, 0 },
+};
+const sCheatCodeRec LegoCheatFindAllHiddenGoldenBricks[13] = {   // 0x0052fcf0
+    { 0, 1, 1 }, { 1, 1, 1 }, { 0, 1, 1 }, { 1, 1, 1 }, { 0, 1, 1 }, { 1, 1, 1 },
+    { 0, 1, 1 }, { 1, 1, 1 }, { 2, 1, 1 }, { 0, 1, 1 }, { 3, 1, 1 }, { 1, 1, 1 },
+    { -1, -1, 0 },
+};
+const sCheatCodeRec LegoCheatUnlockDino[8] = {   // 0x0052fd90
+    { 0, 2, 1 }, { 1, 2, 1 }, { 0, 2, 1 }, { 1, 2, 1 }, { 2, 1, 1 }, { 0, 1, 1 },
+    { 1, 1, 1 }, { -1, -1, 0 },
+};
+const sCheatCodeRec LegoCheatUnlockMars[8] = {   // 0x0052fdf0
+    { 0, 2, 1 }, { 1, 2, 1 }, { 0, 2, 1 }, { 1, 2, 1 }, { 3, 1, 1 }, { 0, 1, 1 },
+    { 1, 1, 1 }, { -1, -1, 0 },
+};
+const sCheatCodeRec LegoCheatUnlockArctic[8] = {   // 0x0052fe50
+    { 0, 2, 1 }, { 1, 2, 1 }, { 0, 2, 1 }, { 1, 2, 1 }, { 2, 1, 1 }, { 1, 1, 1 },
+    { 0, 1, 1 }, { -1, -1, 0 },
+};
+const sCheatCodeRec LegoCheatUnlockXalax[8] = {   // 0x0052feb0
+    { 0, 2, 1 }, { 1, 2, 1 }, { 0, 2, 1 }, { 1, 2, 1 }, { 3, 1, 1 }, { 1, 1, 1 },
+    { 0, 1, 1 }, { -1, -1, 0 },
+};
+const sCheatCodeRec LegoCheatBeMartian[9] = {   // 0x0052ff10
+    { 1, 1, 1 }, { 0, 1, 1 }, { 1, 1, 1 }, { 2, 1, 1 }, { 3, 1, 1 }, { 0, 1, 1 },
+    { 1, 1, 1 }, { 2, 2, 1 }, { -1, -1, 0 },
+};
+const sCheatCodeRec LegoCheatTopDown[9] = {   // 0x0052ff80
+    { 0, 1, 1 }, { 2, 3, 1 }, { 1, 1, 1 }, { 2, 3, 1 }, { 0, 1, 1 }, { 2, 3, 1 },
+    { 1, 1, 1 }, { 2, 3, 1 }, { -1, -1, 0 },
+};
+const sCheatCodeRec LegoCheatMirrorMode[5] = {   // 0x0052fff0
+    { 0, 4, 1 }, { 1, 4, 1 }, { 2, 4, 1 }, { 3, 4, 1 }, { -1, -1, 0 },
+};
+const sCheatCodeRec LegoCheatWideAngleCam[7] = {   // 0x00530030
+    { 0, 3, 1 }, { 1, 3, 1 }, { 2, 3, 1 }, { 3, 3, 1 }, { 0, 3, 1 }, { 1, 3, 1 },
+    { -1, -1, 0 },
+};
+const sCheatCodeRec LegoCheatSuperSpeed[21] = {   // 0x00530088
+    { 0, 1, 1 }, { 1, 1, 1 }, { 2, 1, 1 }, { 3, 1, 1 }, { 1, 1, 1 }, { 0, 1, 1 },
+    { 2, 1, 1 }, { 3, 1, 1 }, { 0, 1, 1 }, { 1, 1, 1 }, { 2, 1, 1 }, { 3, 1, 1 },
+    { 1, 1, 1 }, { 0, 1, 1 }, { 2, 1, 1 }, { 3, 1, 1 }, { 0, 1, 1 }, { 1, 1, 1 },
+    { 2, 1, 1 }, { 3, 1, 1 }, { -1, -1, 0 },
+};
+const sCheatCodeRec LegoCheatEnableStreamReplay[2] = {   // 0x00530188
+    { 0, 10, 1 }, { -1, -1, 0 },
+};
+const sCheatCodeRec LegoCheatEnableStreamStore[2] = {   // 0x005301a0
+    { 1, 10, 1 }, { -1, -1, 0 },
+};
+const sCheatCodeRec *cLegoCheatDetector::m_pLegoCheatInits[16] = {   // 0x0053ec88
+    LegoCheatAwardEverything,
+    LegoCheatUnlockAllTracks,
+    LegoCheatUnlockBonusGames,
+    LegoCheatAwardCarUpgrades,
+    LegoCheatFindAllHiddenGoldenBricks,
+    LegoCheatUnlockArctic,
+    LegoCheatUnlockDino,
+    LegoCheatUnlockMars,
+    LegoCheatUnlockXalax,
+    LegoCheatBeMartian,
+    LegoCheatTopDown,
+    LegoCheatMirrorMode,
+    LegoCheatWideAngleCam,
+    LegoCheatSuperSpeed,
+    LegoCheatEnableStreamReplay,
+    LegoCheatEnableStreamStore,
+};
+
 const float cLegoCheatDetector::m_TotalTimeLimit = 10.0f;      // 0x005301b8
 const float cLegoCheatDetector::m_PressTimeLimit = 2.0f;       // 0x005301bc
 const float cLegoCheatDetector::m_QuickPressTimeLimit = 0.3f;  // 0x005301c0
@@ -133,7 +216,7 @@ void cLegoCheatDetector::CheckForCheatsActivated()
                     idx = 19;
             }
             if (found) {
-                ActivateCheat(c);
+                ActivateCheat((eLegoCheats)c);
                 return;
             }
         }
@@ -153,7 +236,7 @@ void cLegoCheatDetector::CheckForCheatsActivated()
 //        cSecondaryControls::IsControllerActive -- the same bit-test bytes under two names);
 //   9-13 pure TOGGLES of the corresponding bit, with 0x0b additionally gated behind a command-line switch.
 // Any cheat that actually took effect ends with the refresh pair on the secondary manager's +0x164 object.
-void cLegoCheatDetector::ActivateCheat(int cheat)
+void cLegoCheatDetector::ActivateCheat(eLegoCheats cheat)
 {
     int changed = 0;
 

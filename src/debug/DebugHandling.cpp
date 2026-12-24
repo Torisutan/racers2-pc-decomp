@@ -14,6 +14,8 @@
 #pragma intrinsic(strlen)
 
 #include <stdio.h>
+
+int gLogInited;   // 0x0058b138
 extern "C" void __break(void);                                     // FUN_004e7b80 (int 3 abort)
 
 // MessageBoxA via the import table (CALL dword ptr [__imp__MessageBoxA]).

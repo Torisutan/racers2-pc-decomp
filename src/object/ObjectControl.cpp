@@ -18,8 +18,7 @@ struct Quaternion;   // 4 floats (orientation)
 #include "RenderObject.h"   // cRenderObject spine (SetFading/SetPosition/SetOrientation + dtors)
 #include "Models.h"         // cModel::m_collShell (+0x40) -- InitialiseObject's collision registration
 
-// EnsureHeirarchyOrder()s failure text is a pooled literal, homed in
-// src/data/StringConstants.cpp. Ours was TRUNCATED: "failed to find the parent object" is only a
+// EnsureHeirarchyOrder()s failure text. Ours was TRUNCATED: "failed to find the parent object" is only a
 // PREFIX of the image entry -- the whole-image NUL-terminated count of the short form is 0 (it
 // matches only as a substring), while "failed to find the parent object in the list!" counts 1 at
 // 0x00549a04, pushed at 0x004a3441.
@@ -45,7 +44,6 @@ struct String24Init { void Construct(); };   // FUN_004a2170 (String24::String24
 
 #include "TerrainOcclusion.h"   // cOcclusionDeterminer -- the arg type and the 0x004d3fc0 callee
 #include "GameControl.h"
-#include "StringConstants.h"
 
 // cObject::LinkToOcclusion(cOcclusionDeterminer*)  (OG 0x004a30e0, 0x35 bytes; PS2 0x00216540, 0x4C)
 // -- register this object with the terrain occlusion determiner. Bails out unless the render object at
@@ -178,6 +176,18 @@ void cObject::StoreSubFrameState(const Vector &pos, const Quaternion &rot)
 // with two zeroed dwords; the element array + count + the derived active/collidable lists live in the
 // separate file-scope globals below (the engine keeps the list metadata in globals).
 #include "ObjectList.h"   // cObjectList spine (master object list; method bodies owned by this TU)
+
+static cObject *StaticObjList[32];   // 0x00578b68
+int cObjectList::StaticBuff = 1;   // 0x005499ac
+cObject **cObjectList::MainpObjectList = StaticObjList;   // 0x005499b0
+int cObjectList::MaxObjects = 32;   // 0x005499b4
+int cObject::ObjectsNeedOccluding = 1;   // 0x005499b8
+unsigned int cObjectList::NumOfWorldObjects;   // 0x00578bf8
+unsigned int cObjectList::NumCollidableObjects;   // 0x00578bfc
+unsigned int cObjectList::NumPhysicalObjects;   // 0x00578c00
+cObject **cObjectList::MainpPhysicalList;   // 0x00578c04
+cObject **cObjectList::MainpCollidableList;   // 0x00578c08
+int cObjectList::PhysicalAndCollidablesValid;   // 0x00578c0c
 
 // cObject::~cObject()  (OG 0x004a2ed0, 0x40 bytes) — the ROOT engine-object destructor. The compiler
 // re-installs cObject's vtable (0x00535240 @+0) on entry; unless the engine is shutting down (gate +0xc), stop this object's 3D sound via
@@ -505,7 +515,7 @@ void cObjectList::EnsureHeirarchyOrder()
                         break;
                     }
                 if (!found)
-                    Fatal(g_parentMissing549a04);
+                    Fatal("failed to find the parent object in the list!");
                 MainpObjectList[i] = parent;
                 MainpObjectList[k] = obj;
                 i--;

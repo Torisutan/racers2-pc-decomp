@@ -16,6 +16,13 @@
 struct cRaceManager;   // fwd -- the real class @0x00554474 (RaceControl.h owns it;
                        // forward-declared here to avoid an include cycle)
 
+// The second argument of SetLightColour (LR2.MAP: 18eStartLightsColour). Value names [inferred].
+enum eStartLightsColour {
+    StartLightsOff,
+    StartLightsRed,
+    StartLightsGreen
+};
+
 // cStartLights -- the six start-light particles, EMBEDDED in cStartLightsManager at +0x5c (vtable 0x0052f900:
 // cStartLights::Render 0x0040ef50 is its slot 2). PS2 Race Start.cpp / cStartLights. Polymorphic but with a
 // TRIVIAL dtor: ~cStartLightsManager (0x0040f3c0, 0xb bytes) does no vptr restore for it.
@@ -81,7 +88,7 @@ struct cStartLightsManager : cObject {
     // both wrong: the body dispatches the second argument against 0 and 2, so it is an ENUM, not a flag
     // (0 = off, 2 = green, else red). The parameter TYPE stays `int` -- no placeholder enum is invented
     // here [[placeholder-enum-cast-convention]]; only the misleading spelling is fixed.
-    void SetLightColour(int index, int colour);
+    void SetLightColour(int index, eStartLightsColour colour);
     void End();                             // 0x00410040 cStartLightsManager::End() (ORACLE-NAMED t1080)
     void Begin(int mode);                   // 0x0040fbc0 (PAL 0x002b4780)
     float CalcCurrPossStartLinePower();     // 0x00410280

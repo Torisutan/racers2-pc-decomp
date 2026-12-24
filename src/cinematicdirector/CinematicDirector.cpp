@@ -4,10 +4,17 @@
 #include "CinematicDirectorImp.h"   // cCinematicDirector + its 0xc20 imp block @+0x58
 #include "MathsConstants.h"
 
+int g_cinematicZoomTable[9] = {   // 0x00543610
+    7, 7, 7,
+    7, 7, 7,
+    7, 7, 7,
+};
+cCinematicGameInterface *g_dirShotPool;   // 0x0056fb34
+
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 void operator delete(void *p);                                 // 0x004a41b0
-cCinematicDirector *g_cinematicDirector;                       // 0x0056f988
+cCinematicDirector *cCinematicDirector::m_pInstance;                       // 0x0056f988
 
 // The director's cObject init block: PS2 LR2.MAP:23844 names it `init` (.bss, 0x34, CinematicDirector.cpp);
 // PC 0x0056f950, built at load time by the dynamic initializer 0x0045b8c0 (thunk 0x0045b8b0): control 10,
@@ -49,23 +56,23 @@ void cCinematicDirector::ShutDownObject()
 // (0x5c) + construct the director, then virtually InitialiseObject() it and set the "created" flag @+8.
 cCinematicDirector *cCinematicDirector::Instance()
 {
-    if (g_cinematicDirector == 0) {
+    if (m_pInstance == 0) {
         cCinematicDirector *d = new cCinematicDirector();
-        g_cinematicDirector = d;
+        m_pInstance = d;
         d->InitialiseObject();                                   // vtable slot 4
-        g_cinematicDirector->m_State.m_flags |= 0x400000;
+        m_pInstance->m_State.m_flags |= 0x400000;
     }
-    return g_cinematicDirector;
+    return m_pInstance;
 }
 
 // cCinematicDirector::Delete()  (OG 0x0045ba70, 0x2b bytes) — tear the singleton down: ShutDownObject()
 // (slot 7), then the scalar-deleting dtor (slot 0, flag 1 = free), then null the global.
 void cCinematicDirector::Delete()
 {
-    if (g_cinematicDirector != 0) {
-        g_cinematicDirector->ShutDownObject();                   // vtable slot 7
-        delete g_cinematicDirector;                              // vtable slot 0 (??_G), null-checked
-        g_cinematicDirector = 0;
+    if (m_pInstance != 0) {
+        m_pInstance->ShutDownObject();                   // vtable slot 7
+        delete m_pInstance;                              // vtable slot 0 (??_G), null-checked
+        m_pInstance = 0;
     }
 }
 

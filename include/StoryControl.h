@@ -87,11 +87,11 @@ struct cRaceManager;   // fwd -- the real class @0x00554474 (RaceControl.h owns 
 // g_raceMgr: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
 
 // Per-world teleport intro-video filename table (const char*[]) indexed by world.
-extern const char* g_teleportVideoNames[];  // 0x0053eb08
+extern const char *TeleportVideoNames[5];  // 0x0053eb08
 
 // Per-world jump-point unlock thresholds (PS2 rodata "WorldAccess"): 3 ints per world
 // (race-brick / total-brick / car-upgrade counts required).
-extern int g_worldAccess[];                 // 0x0052f9d0
+extern const int WorldAccess[15];                 // 0x0052f9d0
 
 // cTrackLockData (embedded at cStoryManager+0x1e04) + the per-car cCarLockData bitfield (at +0x1e24) both
 // live in Game Data.cpp; unified to the owner header 2026-07-18 (was a thin cTrackLockData copy here).

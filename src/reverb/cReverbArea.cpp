@@ -9,6 +9,8 @@
 #include "MiniFigConstants.h"
 #include "Camera.h"
 
+static int g_reverbValue = 1;   // 0x0054225c
+
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
@@ -30,8 +32,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 // cRegisterReverbInit -- the object-registry factory for cReverbInit. ORACLE-ATTESTED: LR2.MAP lists
 // `gRegisterReverbInit` as a file-scope object in cReverbArea.cpp alongside __vt__19cRegisterReverbInit and
-// MakeGameObj__19cRegisterReverbInitFiPv. Declared TU-LOCAL so include/ReverbArea.h -- which reaches
-// src/camera and include/ScratchName.h as well -- is not disturbed for one TU's factory.
+// MakeGameObj__19cRegisterReverbInitFiPv.
 struct cRegisterReverbInit : cClassRegistration {
     cRegisterReverbInit();   // file-scope global's ctor, inlined into this .cpp's $E init
     void *MakeGameObj(int version, void *initData);   // 0x0043dd20 (PS2 MakeGameObj__19cRegisterReverbInitFiPv)

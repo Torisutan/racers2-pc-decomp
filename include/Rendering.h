@@ -3,8 +3,6 @@
 #ifndef LR2_RENDERING_H
 #define LR2_RENDERING_H
 
-extern HWND         DAT_0067a4a4;   // 0x0067a4a4 the focus window handle        [unnamed]
-extern char         DAT_0067a4ac[]; // 0x0067a4ac the render-device name buffer   [unnamed]
 
 
 void MultiplyMatrix(D3DMATRIX &a, const D3DMATRIX &b);         // 0x004ddeb0 [inferred] a = a * b

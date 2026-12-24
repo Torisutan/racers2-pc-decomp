@@ -7,6 +7,17 @@
 #include "VisualizationObjects.h"   // cRGBA + vizSetOutline/vizSetColour/vizAddSphere (cKillSphere::UpdateObject)
 #include "MathsConstants.h"
 
+static unsigned short pIndices[36] = {   // 0x0054a14c
+    0, 1, 2, 2, 3, 0,
+    6, 5, 4, 7, 6, 4,
+    2, 6, 7, 2, 7, 3,
+    4, 5, 1, 0, 4, 1,
+    5, 6, 2, 5, 2, 1,
+    4, 3, 7, 0, 3, 4,
+};
+short g_AIQuadMaterial;   // 0x00679bc4
+short g_AIQuadTexture;   // 0x00679c44
+
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
@@ -589,7 +600,7 @@ void *cAISupervisor::RegisterObject(cGeneralMobile *mobile, String24 name, int f
 {
     // PS2 0x2c3c80: an sInitCObject built from two String24 temporaries (type name first, right-to-left),
     // then its name overwritten by the caller's.
-    sInitCObject init(0, String24("NoName"), String24(DAT_553888));
+    sInitCObject init(0, String24("NoName"), String24(""));
     init.name = name;
 
     // `name`, not `&name`: ObjectFactory's first parameter is the oracle's `const String24&`

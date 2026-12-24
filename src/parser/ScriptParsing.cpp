@@ -24,7 +24,6 @@ extern void *operator new(unsigned int size);
 #include "Foyer.h"         // cDirectionalObj (KeywordGlobal: the racer/mobile start markers)
 #include "SoundInterface.h"  // cSoundInterface::GetSoundSystem, SfxAddSound / SfxGetSound (KeywordSetSound)
 #include "InitSoundEffect.h" // sInitSoundEffect (KeywordSetSound)
-#include "ScratchName.h"    // DAT_553888, the shared scratch name buffer (the init record's owner name)
 
 #include <string.h>
 #pragma intrinsic(strcmp)
@@ -485,7 +484,7 @@ void cEventList::KeywordSetSound()
     }
 
     cSoundInterface *sys = cSoundInterface::GetSoundSystem(1);
-    sInitSoundEffect init(sound->name, sound->fileName, String24(DAT_553888), 1);
+    sInitSoundEffect init(sound->name, sound->fileName, String24(""), 1);
     init.m_flagsD8 = sound->hasOwner;
     init.m_flagsF0 = sound->loaded;
     sys->SfxAddSound(&init, sound->owner, 0);

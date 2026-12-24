@@ -14,7 +14,8 @@
 #include "DirectInput.h"        // CheckHR
 #include "DInputFormat.h"       // the DIEFFECT builders
 
-extern "C" HRESULT g_lastHR;   // 0x006e4634  (shared last-HRESULT scratch; C linkage, as DInput*.cpp)
+HRESULT g_lastHR;   // 0x006e4634
+
 
 #define FE_SETP "IDirectInputEffect_SetParameters"
 

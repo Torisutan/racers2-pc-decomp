@@ -151,6 +151,11 @@ struct sInitLegoRacer : sInitCObject {
     }
 };
 struct cLegoRacer : cObject {
+    // The CD music is turned down while a racer sound plays (LR2.MAP names; types [inferred]).
+    static float m_CDMutedForFanfare;             // 0x0056ec44  time left, 0 = music at full volume
+    static float m_CDOrigVolBeforeMute;           // 0x0056ec48  volume to go back to
+    static const cLegoRacer *m_CDMuteLastRacer;   // 0x0056ec4c  the racer that counts the time down
+
     // PC vtable 0x005318b0; cObject supplies slots 0..19. These declarations recover the named racer
     // slots directly from the reviewed hierarchy and race call-site evidence.
     virtual int GetObjectSize() { return 0x1f4; }
@@ -393,13 +398,7 @@ struct cRacerGhostCar {
 LR2_CHECK(offsetof(cRacerGhostCar, m_mode) == 0x46530);
 LR2_CHECK(sizeof(cRacerGhostCar) == 0x46538);
 
-// The music is turned down while a racer sound plays. Names [inferred]; users 0x0044abd0, cLegoRacer's
-// InitialiseObject and UpdateObject.
 extern char *RacerSoundFiles[6];      // 0x00542c98 [inferred] indexed by eRacerSounds
-extern float             gRacerSoundTime;      // 0x0056ec44  time left, 0 = music at full volume
-extern float             gRacerMusicVolume;    // 0x0056ec48  volume to go back to
-extern const cLegoRacer *gRacerSoundOwner;     // 0x0056ec4c  the racer that counts the time down
 
-extern const char g_racerNameFmt[];                                // 0x00542d98  "Player %d"
 
 #endif // LR2_LEGORACER_H

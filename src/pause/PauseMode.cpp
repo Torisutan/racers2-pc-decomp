@@ -153,7 +153,7 @@ void cLegoPauseController::EndPauseMode()
         m_overlay = 0;
     }
     g_pauseMode.SetTimeBlock(0.3f);
-    int mirrored = gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(11);
+    int mirrored = gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(eCheatMirrorMode);
     gpRenderer->SetMirrored(mirrored);
     g_controlInterface->field68 = mirrored;
     cPauseModeController::EndPauseMode();

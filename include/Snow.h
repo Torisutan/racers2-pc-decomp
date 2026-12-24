@@ -10,13 +10,12 @@
 #include "LayoutCheck.h"
 
 #include "Object.h"        // cObject, sInitCObject
-#include "ScratchName.h"
 
 struct sInitSnow : sInitCObject {  // 0x3c; same shape as Rain's sInitRain
     int  f34;                      // +0x34  (-> +0xc, masked ~1)
     int  f38;                      // +0x38  (-> +0x4c)
 
-    sInitSnow() : sInitCObject(0, String24("NoName"), String24(DAT_553888)) {}
+    sInitSnow() : sInitCObject(0, String24("NoName"), String24("")) {}
 };
 struct cCamera;                    // opaque owning camera (cWorldSnow+0x4)
 

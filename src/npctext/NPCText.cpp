@@ -52,8 +52,6 @@ struct sColourPair {
 // the returned record (an 8-byte colour pair) is retained as a cast: the record's field meaning is still
 // open, since cHUD::UpdateBonusTimer reads its first dword as a float scale instead.
 #include "Hud.h"   // cHUDManager (+ cHUDPositions @+0x64) + g_hudManager @0x00554480
-#include "IntConstants.h"
-#include "StringConstants.h"
 
 // The Localisation strings manager singleton (cLocalisationStringsManager*). StartNPCText resolves the
 // String24 key to a wide string via GetString(const String24&, unsigned short*&) 0x004b7910.
@@ -331,7 +329,7 @@ void cNPCTextManager::DestroyNPCs(int ctx)
         if ((mask & (1 << bit)) != 0) {
             int n = gJibberInfo[bit].count;
             while (--n >= 0) {
-                sprintf(tmp.d, gJibberFmt, gJibberInfo[bit].fmtName, n + 1);
+                sprintf(tmp.d, "%s%d", gJibberInfo[bit].fmtName, n + 1);
                 cSoundEffect *sound = snd->SfxGetSound(this, &tmp);
                 if (sound != 0)
                     snd->SfxRemoveSound(sound);
@@ -356,11 +354,11 @@ void cNPCTextManager::LoadNPCs(int ctx)
         if ((mask & (1 << bit)) != 0) {
             int count = gJibberInfo[bit].count;
             for (int i = 0; i < count; i++) {
-                sprintf(nameBuf.d, gJibberFmt, gJibberInfo[bit].fmtName, i + 1);
+                sprintf(nameBuf.d, "%s%d", gJibberInfo[bit].fmtName, i + 1);
                 if (i + 1 < 10)
-                    sprintf(pathBuf.name, gVoiceFmtLo, gJibberInfo[bit].altName, i + 1);
+                    sprintf(pathBuf.name, "Game Data\\Sounds\\Voices\\%s0%d.vag", gJibberInfo[bit].altName, i + 1);
                 else
-                    sprintf(pathBuf.name, gVoiceFmtHi, gJibberInfo[bit].altName, i + 1);
+                    sprintf(pathBuf.name, "Game Data\\Sounds\\Voices\\%s%d.vag", gJibberInfo[bit].altName, i + 1);
                 sInitSoundEffect desc(nameBuf, pathBuf, m_objName);
                 snd->SfxAddSound(&desc, this, 0);
             }

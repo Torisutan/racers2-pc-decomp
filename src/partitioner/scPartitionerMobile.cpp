@@ -9,10 +9,8 @@
 #include "Partitioner.h"      // the complete scInfoList type: scTestList::GetObject/GetInfo forward to it
 #include "MathsConstants.h"
 #include "MobilePhysics.h"   // cAtomPhysics::m_collObj
-#include "StringConstants.h"
 
-// The GetMemoryHigh() tag of the scTestList node buffer is a pooled literal, homed in
-// src/data/StringConstants.cpp. ONE CHARACTER differs: ours ended in a COLON ("New scList32:",
+// The GetMemoryHigh() tag of the scTestList node buffer. ONE CHARACTER differs: ours ended in a COLON ("New scList32:",
 // 0 occurrences image-wide), the image ends in a FULL STOP at 0x0054c0f0 (1 occurrence, pushed at
 // 0x005078d2).
 
@@ -165,7 +163,7 @@ scTestList::scTestList(int capacity, scInfoList *master)
 {
     this->capacity = capacity;
     cMemorySystem *sys = cMemorySystem::GetMemorySys();
-    nodes = (scNode32 *)sys->GetMemoryHigh(this->capacity << 3, g_newScList32_54c0f0);
+    nodes = (scNode32 *)sys->GetMemoryHigh(this->capacity << 3, "New scList32.");
     head.next = 0xffff;
     sentinel = nodes + 0xffff;
     unique = 0;

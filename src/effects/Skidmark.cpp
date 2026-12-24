@@ -106,7 +106,7 @@ float cEffectSkidmarks::GetTextureAspectRatio() const
 void cEffectSkidmarks::Shutdown()
 {
     if (!IsInitialised())
-        Fatal(g_skidmarkShutMsg);
+        Fatal("Skidmark Effect already shut down.");
     delete m_renderGroup;
     m_renderGroup = 0;
     switch (type) {

@@ -7,14 +7,18 @@
 #include "MathsConstants.h"
 
 // The malloc-failure format is ONE pooled entry shared by BOTH callers (the OG pushes 0x00549af8 at
-// 0x004a40b2 and again at 0x004a4132). Homed in src/data/StringConstants.cpp. Our text had a SPACE
+// 0x004a40b2 and again at 0x004a4132).. Our text had a SPACE
 // where the image has a COLON -- "Out of memory mallocing %d bytes" occurs 0 times in the whole
 // image, "Out of memory mallocing:%d bytes" exactly once at 0x00549af8.
 
 // CRT free (OG FUN_0051aca8, __cdecl) — used when the engine heap is shut down.
 #include <stdlib.h>
 #include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
-#include "StringConstants.h"
+
+header *gpHeaders = 0;   // 0x00578c58
+header *gpHighHeaders = 0;   // 0x00578c5c
+header *gpCurr = 0;   // 0x00578c98
+int cMemorySystem::MemorySystemOK = 0;   // 0x00578c9c
 
 
 // Cached singleton pointer (OG DAT_00578ca0). File-scope, zero-initialized.
@@ -326,7 +330,7 @@ void *cMemorySystem::GetMemory(unsigned size, char *name)
     if (cApplication::GetApp()->IsEditor() && p == 0)
         Fatal("Out of memory");
     if (p == 0)
-        MyPrintf(g_oomMallocFmt549af8, aligned);
+        MyPrintf("Out of memory mallocing:%d bytes", aligned);
     ExitFunction();
     return p;
 }
@@ -424,7 +428,7 @@ void *cMemorySystem::GetMemoryHigh(unsigned size, char *name)
     if (cApplication::GetApp()->IsEditor() && p == 0)
         Fatal("Out of memory");
     if (p == 0)
-        MyPrintf(g_oomMallocFmt549af8, aligned);
+        MyPrintf("Out of memory mallocing:%d bytes", aligned);
     ExitFunction();
     return p;
 }

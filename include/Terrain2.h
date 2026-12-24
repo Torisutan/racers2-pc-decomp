@@ -231,6 +231,16 @@ struct cTerrain2 : cObject, cAtomPhysics {
     int GetTerrainCoverage(const Vector &pos, float radius, int &minX, int &minZ,
                             int &maxX, int &maxZ); // PC 0x004c4d30, PAL 0x00311220
     int GetSupportPoint(const Vector &pos, Vector &support, Vector &normal); // 0x004c4200, PAL 0x00310530
+    // LR2.MAP, unused (Terrain Generic.cpp, and the editor's in Terrain Editor.cpp); return types [inferred]
+    void GetSurfaceProps(int x, int z, sPhysicalSurfaceProps &props);
+    void eGetClosestPoint(const Vector &pos, int &x, int &z);
+    void eGetHeight(int x, int z, unsigned short &height);
+    void eSetHeight(int x, int z, const unsigned short &height);
+    void eSetOffset(int x, int z, short offset);
+    void eGetVertPosition(int x, int z, Vector &pos);
+    void eSetVertPosition(int x, int z, const Vector &pos);
+    void eResetOffsetFlags();
+    void eCreateOcclusion();
     virtual void GetSurfacePropsAtPos(sPhysicalSurfaceProps &out, const Vector &pos, float radius);
     void GetSurfacePropsCoverage(int minX, int minZ, int maxX, int maxZ, sPhysicalSurfaceProps &out);
     // Both methods use terrain-local coordinates. The mesh builder takes grid bounds.

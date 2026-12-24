@@ -10,7 +10,6 @@
 #include "MiniFigConstants.h"
 #include <stdio.h>
 #include <string.h>
-#include "ScratchName.h"     // DAT_553888
 #include "ShadowInfo.h"      // sShadowInfo::SetDimensions
 #include "Renderer.h"        // gpRenderer->UsesShadowVolumes()
 #include "Models.h"          // cModel::SetShadowable
@@ -110,7 +109,7 @@ void cCarBrickManager::InitialiseObject()
 {
     gDetachedBricksManager.Reset();
     static sInitLegoCarBrick DefaultBrick(
-        sInitGeneralMobile(sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("LegoBrick"), String24(DAT_553888)),
+        sInitGeneralMobile(sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("LegoBrick"), String24("")),
                            sInitMobilePhysics(sInitAtomPhysics(Vector(0.0f, 0.0f, 0.0f),
                                                                Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f),
                                                                1.5f, 0.8f, 0),

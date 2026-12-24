@@ -39,6 +39,9 @@ struct sAnimSlot {
 LR2_CHECK(sizeof(sAnimSlot) == 0x148);
 
 struct cAnimHandler {
+    static int           m_ActiveHandlers;   // 0x006e4e98  uses of the handler (LR2.MAP names)
+    static cAnimHandler *m_pHandler;         // 0x006e4e9c
+
     // 2026-11-27 (raw cleanup, matcher-11): the former `char _pad[0xa404]` split into the two members it
     // always covered -- LAYOUT-IDENTICAL (4 + 0x80*0x148 = 0xa404, asserted below), so `new cAnimHandler()`
     // still emits operator new(0xa404). cAnimMaster indexes m_slots[id] (the old `handler + id*0x148 + 4`).
@@ -55,12 +58,5 @@ struct cAnimHandler {
     void ActivateAnim(int idx);            // 0x004f6610 (PS2 0x2d21f0)
 };
 LR2_CHECK(sizeof(cAnimHandler) == 0xa404);
-
-// The singleton's global state: the use/reference counter and the handler pointer. Promoted here from
-// src/animhandler/AnimHandler.cpp during the link-closure alias collapse (2026-07-30) -- src/anim/
-// AnimMaster.cpp had re-declared this same pair as `g_animHandlerRefs` / `g_animHandlerObj`, minting a
-// second symbol on each address. Both names are repo-local (LR2.MAP attests no data symbol here). TODO.
-extern int           g_animHandlerCount;   // 0x006e4e98
-extern cAnimHandler *g_animHandler;        // 0x006e4e9c
 
 #endif // LR2_ANIMHANDLER_H

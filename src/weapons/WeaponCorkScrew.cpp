@@ -11,7 +11,6 @@
 #include "RenderContext.h"   // sRenderContext::DrawBatch (slot 0) -- the shared effect-batch entry
 #include "Maths.h"           // complete Vector -- GetZOrder takes const Vector*
 #include "Spinner.h"         // sInitSpinner
-#include "ScratchName.h"     // DAT_553888
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "Skidmark.h"         // cEffectSkidmarks
@@ -25,7 +24,7 @@ const float cWeaponCorkScrew::m_CorkBuildTime = 4.5f;   // 0x0053365c
 const float cWeaponCorkScrew::m_CorkFireTime = 0.0f;    // 0x00533660
 
 // Spins the drill tip about its long axis, 600 turns a minute.
-static sInitSpinner MyInitSpinnerCO(sInitCObject(0, String24("NoName"), String24(DAT_553888)),   // 0x00573a80
+static sInitSpinner MyInitSpinnerCO(sInitCObject(0, String24("NoName"), String24("")),   // 0x00573a80
                                     Vector(0.0f, 0.0f, 1.0f), 600.0f, Vector(0.0f, 0.0f, 0.0f), 0.0f, 0.0f, 0.0f);
 
 // The drill tip and the corkscrew itself (LR2.MAP names).

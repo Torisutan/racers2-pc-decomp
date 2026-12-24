@@ -7,7 +7,6 @@
 
 struct cAmbientLight;
 struct cDirectionalLight;
-#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "ControlData.h"
 #include "Lighting.h"   // cLight spine (SwitchLight 0x004bed30, PS2-attested)
 #include "Skeleton.h"   // cSkeleton spine (HeadOverride)
@@ -38,6 +37,72 @@ static const sPoint MemCardMessageBoxPos(0.5f, 0.5f);   // 0x00561b30
 
 #include "Secondaries.h"   // cSecondaryManager spine (this TU owns most methods + the hand-managed dtor)
 
+static int LoadSaveDataBuffer[0x9df0 / 4];   // 0x00561b60
+static cNVRInterface::sResource *pNVRResource;   // 0x0056b950
+
+// The files of the ten front-end sounds, in the order of cSecondaryManager::m_sounds.
+static const char *SecSoundFileNames[10] = {   // 0x0053ed54
+    "Game Data\\sounds\\front end\\Select.vag",
+    "Game Data\\sounds\\front end\\Cancel.vag",
+    "Game Data\\sounds\\front end\\Invalid.vag",
+    "Game Data\\sounds\\front end\\Horizont.vag",
+    "Game Data\\sounds\\voices\\special\\1LAUGH1.vag",
+    "Game Data\\sounds\\front end\\Updown.vag",
+    "Game Data\\sounds\\front end\\Rotate.vag",
+    "Game Data\\sounds\\front end\\Newbrick.vag",
+    "Game Data\\sounds\\front end\\Delete.vag",
+    "Game Data\\sounds\\front end\\Cycle.vag"
+};
+
+const char *DefaultCarNames[46] = {   // 0x0053ed7c
+    "Game Data\\Car Builder\\Sandy\\Police car.ccd",
+    "Game Data\\Car Builder\\Sandy\\Beach Buggy.ccd",
+    "Game Data\\Car Builder\\Sandy\\CG4x4.ccd",
+    "Game Data\\Car Builder\\Sandy\\Dump Truck.ccd",
+    "Game Data\\Car Builder\\Sandy\\Fire Truck.ccd",
+    "Game Data\\Car Builder\\Sandy\\Post Van.ccd",
+    "Game Data\\Car Builder\\Sandy\\Digger.ccd",
+    "Game Data\\Car Builder\\Arctic\\Snow buggy.ccd",
+    "Game Data\\Car Builder\\Arctic\\Polar Scout.ccd",
+    "Game Data\\Car Builder\\Arctic\\Small skidoo.ccd",
+    "Game Data\\Car Builder\\Arctic\\Mid skidoo.ccd",
+    "Game Data\\Car Builder\\Arctic\\Outpost Vehicle.ccd",
+    "Game Data\\Car Builder\\Arctic\\Snow Plough.ccd",
+    "Game Data\\Car Builder\\Arctic\\Arm Vehicle.ccd",
+    "Game Data\\Car Builder\\Arctic\\Arctic surfer.ccd",
+    "Game Data\\Car Builder\\Adventure\\Bugatti.ccd",
+    "Game Data\\Car Builder\\Adventure\\Brown Pickup.ccd",
+    "Game Data\\Car Builder\\Adventure\\Dino Catcher.ccd",
+    "Game Data\\Car Builder\\Adventure\\Jeep.ccd",
+    "Game Data\\Car Builder\\Adventure\\Cat Truck.ccd",
+    "Game Data\\Car Builder\\Adventure\\Dino Chase Car.ccd",
+    "Game Data\\Car Builder\\Adventure\\Truck.ccd",
+    "Game Data\\Car Builder\\Adventure\\TriTruck.ccd",
+    "Game Data\\Car Builder\\Mars\\ATV.ccd",
+    "Game Data\\Car Builder\\Mars\\Buggy1.ccd",
+    "Game Data\\Car Builder\\Mars\\Buggy2.ccd",
+    "Game Data\\Car Builder\\Mars\\Hover1.ccd",
+    "Game Data\\Car Builder\\Mars\\Hover2.ccd",
+    "Game Data\\Car Builder\\Mars\\Hover3.ccd",
+    "Game Data\\Car Builder\\Mars\\Moon Rover.ccd",
+    "Game Data\\Car Builder\\Mars\\Moon Rover2.ccd",
+    "Game Data\\Car Builder\\CarCraze\\Xalax1.ccd",
+    "Game Data\\Car Builder\\CarCraze\\Xalax2.ccd",
+    "Game Data\\Car Builder\\CarCraze\\Xalax3.ccd",
+    "Game Data\\Car Builder\\CarCraze\\Xalax4.ccd",
+    "Game Data\\Car Builder\\CarCraze\\Xalax5.ccd",
+    "Game Data\\Car Builder\\CarCraze\\Xalax6.ccd",
+    "Game Data\\Car Builder\\CarCraze\\Rocket Racer.ccd",
+    "Game Data\\Car Builder\\CarCraze\\Chill.ccd",
+    "Game Data\\Car Builder\\CarCraze\\Duster.ccd",
+    "Game Data\\Car Builder\\CarCraze\\Freeze.ccd",
+    "Game Data\\Car Builder\\CarCraze\\Ghost.ccd",
+    "Game Data\\Car Builder\\CarCraze\\Lightor.ccd",
+    "Game Data\\Car Builder\\CarCraze\\Snake.ccd",
+    "Game Data\\Car Builder\\CarCraze\\Warrior.ccd",
+    "Game Data\\Car Builder\\Sandy\\Bonus Car.ccd"
+};
+
 // THE PER-WORLD CAR COUNT TABLES, ORACLE-NAMED. LR2.MAP attests both as objects of THIS compiland:
 //   0037D650 20 .data  NumCarsPerWorld   (Secondaries.cpp)
 //   0037D670 20 .data  FirstCarsPerWorld (Secondaries.cpp)
@@ -59,8 +124,8 @@ int DefaultNumberOfLapsPerTrack[5][5] = {          // 0x0053ee68  (values read f
     { 3, 3, 3, 3, 3 },
     { 3, 4, 3, 4, 3 },
 };
-const char *SavedGamesFolder = "Saved Games";
-const char *SavedGameFile = "GameSave";
+const char *SaveGameFileDirName = "Saved Games";
+const char *SaveGameFileName = "GameSave";
 #include "SecondaryControls.h"   // cSecondaryControls sub-object @this+0x78 (cross-TU input aggregator)
 #include "MouseControl.h"        // cMouseControl @this+0x7c (inline ctor + Initialise in B7)
 #include "EdgeControlData.h"     // sEdgeControlData -- what GetEdgeControlData(n) points at (16 B, 4 masks)
@@ -171,7 +236,6 @@ void *operator new(unsigned int n);   // 0x004a4190 (the OG's only allocator; 10
 #include "DemoMode.h"       // cDemoManager::Sleep
 #include "SoundInterface.h" // cSoundInterface::GetSoundSystem
 
-#include "IntConstants.h"   // g_cdCheckDone @0x00554460 (was a raw VA below -- unmapped in this build)
 
 #include "InitSoundEffect.h"
 #include <stdio.h>
@@ -214,6 +278,7 @@ void *operator new(unsigned int n);   // 0x004a4190 (the OG's only allocator; 10
 #include "GameLoopTimeController.h"   // GetLoopTimeController
 
 #include "PlayMovie.h"   // cVideoInterface
+#include "WindowsInfo.h"
 
 // cSecondaryManager::cSecondaryManager(sInitSecondaryManager*)  (OG 0x00426f20, 0x13d bytes; PS2 0x002a0e20) -- the
 // front-end manager starts in state 9 with every pool handle free (-1), every pointer and table cleared, the
@@ -324,7 +389,7 @@ void cSecondaryManager::InitialiseObject()
     for (int i = 0; i < 46; i++) {
         m_carCreationData[i] = (sBrickCreationWrapper *)cMemorySystem::GetMemorySys()->GetMemoryHigh(
             sizeof(sBrickCreationWrapper), "Secondaries CCD Store");
-        cBrickManager::LoadInCarCreationData(sFileName(g_defaultCarNames[i]), m_carCreationData[i]);
+        cBrickManager::LoadInCarCreationData(sFileName(DefaultCarNames[i]), m_carCreationData[i]);
     }
 
     m_charBuilder = new cCharacterBuilderManager;
@@ -433,7 +498,7 @@ void cSecondaryManager::LoadSounds(int mode)
         if (load == 0) {
             m_sounds[i] = 0;
         } else {
-            sFileName file(SecSoundFiles[i]);
+            sFileName file(SecSoundFileNames[i]);
             sInitSoundEffect init(SecSoundNames[i], file, m_objName);
             init.m_flags114 = 1;
             ss->SfxAddSound(&init, this, 0);
@@ -523,7 +588,7 @@ void cSecondaryManager::SetSoundSettings()
 void cSecondaryManager::SetSoundQuality()
 {
     int q = gpGameData->m_soundQuality;
-    if (CmdLine_HasArg(g_swSoundQuality_53f9c8))
+    if (CmdLine_HasArg("/nosfx"))
         q = 3;
     cSoundInterface::GetSoundSystem(1)->SetQuality((cSoundInterface::SoundQuality)q);
 }
@@ -901,10 +966,10 @@ void cSecondaryManager::UpdateLoadSave(float dt)
             sDirectoryName path;
             gTheGameManager.GetLR2DirectoryPath(path, 0);
             strcat(path.path, "\\");
-            strcat(path.path, SavedGamesFolder);
+            strcat(path.path, SaveGameFileDirName);
             CreateDirectoryA(path.path, 0);
             strcat(path.path, "\\");
-            strcat(path.path, SavedGameFile);
+            strcat(path.path, SaveGameFileName);
             cFile file(path.path, kFileWrite, 0);
             m_loadSaveResult = file.Write(LoadSaveDataBuffer, 0x9df0);
             file.CloseFile();
@@ -1188,7 +1253,7 @@ void cSecondaryManager::SetRaceData()
                 player.m_upgrades[1] = 0.0f;
                 player.m_upgrades[2] = 0.0f;
             }
-            if (m_cheatDetector->IsCheatActive(13)) {
+            if (m_cheatDetector->IsCheatActive(eCheatSuperSpeed)) {
                 player.m_upgrades[2] = 1.0f;
                 player.m_upgrades[0] = 1.0f;
             }
@@ -1251,8 +1316,8 @@ int cSecondaryManager::GetNumberOfRacersForANormalRace()
         n = 4;
     else if (setting <= 4)
         n = 6;
-    if (CmdLine_HasArg(g_swCars_53f9e8)) {
-        int v = CmdLine_GetArgInt(g_swCars_53f9e8);
+    if (CmdLine_HasArg("/cars")) {
+        int v = CmdLine_GetArgInt("/cars");
         if (v == 4 || v == 6 || v == 8)
             return v;
     }
@@ -1354,7 +1419,7 @@ int cSecondaryManager::ChooseAIPlayers(sCharacterInfo *characters, int *cars)
     }
 
     int cheat = -1;
-    if (gpRaceData->m_world == 3 && m_cheatDetector->IsCheatActive(9))
+    if (gpRaceData->m_world == 3 && m_cheatDetector->IsCheatActive(eCheatBeMartian))
         cheat = 9;
     int cheatNpc = -1;
     int cheatCar = -1;
@@ -1555,9 +1620,9 @@ int cSecondaryManager::BeginLoadGame()
     sDirectoryName path;
     gTheGameManager.GetLR2DirectoryPath(path, 0);
     strcat(path.path, "\\");
-    strcat(path.path, SavedGamesFolder);
+    strcat(path.path, SaveGameFileDirName);
     strcat(path.path, "\\");
-    strcat(path.path, SavedGameFile);
+    strcat(path.path, SaveGameFileName);
     if (FileExists(path.path)) {
         cFile file(path.path, kFileRead, 0);
         int size = file.Size();
@@ -1677,7 +1742,7 @@ void cSecondaryManager::StartCarBuilder(int a, int b)
 void cSecondaryManager::SetVideoToPlay(const char *video)
 {
     const char *path;
-    path = DAT_553888;
+    path = "";
     gTheGameManager.GetInstallPath(&path, 0);
     sprintf(m_videoToPlay.name, "%s%s", path, video);
 }
@@ -2025,7 +2090,7 @@ cLegoRacer *cSecondaryManager::InformRaceHasFinished()
 
 // cSecondaryManager::RequestExitGame() — OG FUN_0042a860 [MEDIUM: bare exit-flag setter, read by
 // the app/main-loop; map's only matching method].
-void cSecondaryManager::RequestExitGame() { gExitGameRequested = 1; }
+void cSecondaryManager::RequestExitGame() { gWindowsInfo.exitRequested = 1; }
 
 // cSecondaryManager::FindAndStoreAvailableScreenReses()  (OG 0x0042a870, 0x245; PS2 0x002a7670) -- build the
 // options menu's screen-resolution table (+0x264, 50 entries, count +0x4bc): every 16/32-bit display mode the

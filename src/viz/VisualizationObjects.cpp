@@ -23,6 +23,12 @@
 #include "FMemset.h"
 #include "MathsConstants.h"
 
+int vizOutline;   // 0x006844c8
+int vizCulling;   // 0x006844cc
+cModel *pvizModel;   // 0x006844d4
+int vizDefaultOutline;   // 0x006844d8
+int vizDefaultCulling;   // 0x006844dc
+
 
 // A matrix that starts as the identity. Every identity built in this file has this inlined form. [inferred]
 struct cIdentityMatrix : Matrix {

@@ -9,7 +9,6 @@
 #include "Renderer.h"   // cRenderer::UnloadTexture (0x4c0ee0) + UnloadMaterial (0x4c1050)
 
 #include "FileName.h"
-#include "ScratchName.h"             // DAT_553888
 #include "VisualizationObjects.h"    // cRGBA
 #include "BGRA.h"
 #include "TextureUV.h"
@@ -27,7 +26,7 @@ struct sInitSea : sInitCObject {
     cRGBA     colour;             // +0x158  converted to vertex colour during initialisation
 
     // Inlined into cSea::cSea 0x004fdd30: the base's temporaries, then one String24() and two sFileName().
-    sInitSea() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888)) {}
+    sInitSea() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24("")) {}
 };
 LR2_CHECK(sizeof(sInitSea) == 0x15c);
 

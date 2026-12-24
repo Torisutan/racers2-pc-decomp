@@ -9339,7 +9339,7 @@
 ["0x00420c80", "floor_class", "\"switch-table\""]
 ["0x00420c80", "match", "\"NEAR-MATCH 82.9% (pack). Switch-table-form FLOOR: OG direct jmp-table vs MSVC compressed two-level (invariant 5 backends). Behaviorally exact.\""]
 ["0x00420c80", "notes", "\"Tier 2. [inferred]. Switch-lowering floor (NPC GetNPCList class).\""]
-["0x00420c80", "obj_label", "\"?GetMenuItem@cMenuManager@@QAEHH@Z\""]
+["0x00420c80", "obj_label", "\"?GetMenuItem@cMenuManager@@QAEPAUcMenuItem@@W4eMenuItems@@@Z\""]
 ["0x00420c80", "pc_addr", "\"0x00420c80\""]
 ["0x00420c80", "pc_size", "\"0x5f\""]
 ["0x00420c80", "ps2_addr", "\"0x0029bd40\""]

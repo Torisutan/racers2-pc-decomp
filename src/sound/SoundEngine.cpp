@@ -20,9 +20,12 @@
 #include "FloatToInt.h"
 #include "CommentaryStream.h"
 #include "File.h"               // cFile
-#include "IntConstants.h"
 #include "MathsConstants.h"
 #include "InitSoundEffect.h"
+
+void *g_soundInit;   // 0x00653128
+static int g_soundAtexitOnce = 1;   // 0x00549f50
+cSoundInterface *g_soundSystem = 0;   // 0x0065312c
 
 
 extern "C" int  atexit(void (*func)());    // 0x00519f5e (CRT atexit)

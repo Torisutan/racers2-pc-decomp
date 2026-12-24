@@ -6,6 +6,9 @@
 #include "File.h"           // cFile
 #include "MathsConstants.h"
 
+int cAnimHandler::m_ActiveHandlers;   // 0x006e4e98
+cAnimHandler *cAnimHandler::m_pHandler;   // 0x006e4e9c
+
 // The singleton's global state (counter @0x006e4e98, handler ptr @0x006e4e9c) now lives in
 // include/AnimHandler.h, so src/anim/AnimMaster.cpp reaches the SAME two symbols through the header
 // instead of re-declaring them under its own names.
@@ -16,14 +19,14 @@
 // just bump the counter and return the cached ptr. Body-confirmed vs PS2 0x2d1eb0.
 cAnimHandler *cAnimHandler::GetHandler()
 {
-    if (g_animHandlerCount == 0) {
+    if (m_ActiveHandlers == 0) {
         cAnimHandler *p = new cAnimHandler();
-        g_animHandler = p;
-        g_animHandlerCount++;
+        m_pHandler = p;
+        m_ActiveHandlers++;
         return p;
     }
-    g_animHandlerCount++;
-    return g_animHandler;
+    m_ActiveHandlers++;
+    return m_pHandler;
 }
 
 // cAnimHandler::FreeAnim(int idx)  (OG 0x004f67e0, 0x36 bytes) — drop one reference on anim-cache entry `idx`
@@ -167,9 +170,9 @@ void cAnimHandler::ActivateAnim(int idx)
 // The handler is loaded inside the count guard (nested ifs, not &&).
 void cAnimHandler::FreeHandler()
 {
-    g_animHandlerCount--;
-    if (g_animHandlerCount == 0) {
-        cAnimHandler *h = g_animHandler;
+    m_ActiveHandlers--;
+    if (m_ActiveHandlers == 0) {
+        cAnimHandler *h = m_pHandler;
         if (h != 0)
             delete h;
     }

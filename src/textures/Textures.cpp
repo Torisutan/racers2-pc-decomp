@@ -234,7 +234,7 @@ void cTexture::Remove()
 int cMultiFrameTexture::Initialise(const char *name)
 {
     strcpy(m_name, name);
-    field4 = gpRenderer->LoadTexture(DAT_553888, 0, 0, 0, 0);
+    field4 = gpRenderer->LoadTexture("", 0, 0, 0, 0);
     return 1;
 }
 

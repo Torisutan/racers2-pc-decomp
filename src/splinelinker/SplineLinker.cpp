@@ -10,7 +10,6 @@
 #include "SplineLinker.h"
 #include "MathsConstants.h"
 #include "Spline.h"       // cSpline::m_length @+0x68
-#include "ScratchName.h"   // DAT_553888
 #include "ReverbArea.h"    // cObject::GetcObject 0x004a37f0
 #include "GenMobile.h"     // cGeneralMobile: the cMobilePhysics flags (m_immobile)
 
@@ -112,7 +111,7 @@ int cRegisterSplineLinker::ConvertInitDataToNewFormat(void *data, unsigned int &
 // [inferred] helper: both names are compared through a reference with a fresh empty name
 static inline int IsEmptyName(const String24 &name)
 {
-    String24 empty(DAT_553888);
+    String24 empty("");
     return name == empty;
 }
 

@@ -29,7 +29,6 @@ struct cMobilePhysics; // opaque here; only ever held as a pointer (tank-track a
 
 // The control interface singleton (OG @0x0054a330). ReassignController reroutes a racer's controller
 // object; Assign/Unassign call it with mirrored (obj-a, obj-b, c, d) argument order.
-#include "ControlInterface.h"   // cControlInterface spine (ReassignController = 0x004b8010)
 
 // (The former `cMenuManager2` view is gone: GameControl.cpp calls the real cMenuManager, MenuCtor.h.)
 
@@ -340,12 +339,5 @@ extern sDirectoryName LocalisationFileRootName;    // 0x0055dfe0
 extern char LocalisationFileExtensions[9][4];      // 0x0053e3c4 (PS2 0x37d9e0, 36 B)
 
 // String literals this compiland names objects/layers with (.rdata; names [inferred]).
-extern char s_hudManagerName[];   // 0x0053e7c8 "HUD Manager"
-extern char s_foyerLayer[];       // 0x0053e7d4 "Foyer"
-extern char s_exploreLayer[];     // 0x0053e7dc "Explore"
-extern char s_raceManagerName[];     // 0x0053e84c "Race Manager"
-extern char s_aiSupervisorBonus[];   // 0x0053e814 "AI Supervisor Bonus"
-extern char s_aiSupervisorFmt[];     // 0x0053e7fc "AI Supervisor Track %d"
-extern char s_cpSupervisorFmt[];     // 0x0053e7e4 "CP Supervisor Track %d"
 
 #endif // LR2_GAMECONTROL_H

@@ -113,7 +113,7 @@ void cMenuBox::Initialise()
 {
     boxMode = -1;
     owner = 0;
-    fadeMode = 0;
+    fadeMode = eMenuBoxFadeNone;
     rate = sPoint(0.0f, 0.0f);
     timer = 0;
     cachedMenuType = -1;
@@ -164,7 +164,7 @@ void cMenuBox::ShutDown()
 void cMenuBox::End()
 {
     boxMode = -1;
-    fadeMode = 0;
+    fadeMode = eMenuBoxFadeNone;
     ClearMenuBox();
 }
 
@@ -235,7 +235,7 @@ void cMenuBoxManager::ShutDown()
 
 // cMenuBoxManager::Begin(int)  (OG 0x004194c0, 0x2e bytes) — open the manager in `mode` (once): record the
 // mode @+0x1c, acquire the handle through the global target, and switch the boxes on.
-void cMenuBoxManager::Begin(int mode)
+void cMenuBoxManager::Begin(eMBMMode mode)
 {
     if (m_field1c == 0 && mode != 0) {
         m_field1c = mode;
@@ -266,7 +266,7 @@ void cMenuBoxManager::SwitchOnOff(int on)
     if (m_field1c != 0 || on != 0) {
         m_field18 = on;
         if (on != 0) {
-            m_boxes[0]->Begin(0, gTheGameManager.m_menuMgr);
+            m_boxes[0]->Begin(eMenuBoxModeMenu, gTheGameManager.m_menuMgr);
         } else {
             for (int i = 0; i < 6; i++)
                 m_boxes[i]->End();
@@ -296,7 +296,7 @@ void cMenuBoxManager::Update(float dt)
         for (i = 0; i < 18; i++) {
             cMenuItem *item = menu->m_items[i];
             if (item != 0 && item->enabled != 0 && item->f1c != 0) {
-                m_boxes[box++]->Begin(1, item);
+                m_boxes[box++]->Begin(eMenuBoxModeItem, item);
             }
         }
         for (; box <= 5; box++)
@@ -311,7 +311,7 @@ void cMenuBoxManager::Update(float dt)
     cMenuBox *popup = m_boxes[2];
     if (menu->m_yesNoActive != 0) {
         if (popup->boxMode == -1)
-            popup->Begin(2, menu->m_yesNo);
+            popup->Begin(eMenuBoxModeYesNo, menu->m_yesNo);
     } else if (popup->boxMode != -1) {
         popup->End();
     }
@@ -321,7 +321,7 @@ void cMenuBoxManager::Update(float dt)
     int mode = m_boxes[1]->boxMode;
     if (text != 0) {
         if (mode == -1)
-            m_boxes[1]->Begin(3, message);
+            m_boxes[1]->Begin(eMenuBoxModeMessage, message);
     } else {
         int fade = m_boxes[1]->fadeMode;
         if (mode != -1 && fade != 1 && fade != 2)
@@ -373,45 +373,45 @@ void cMenuBox::Fade()
     int mode = boxMode;
     if (mode == -1)
         return;
-    fadeMode = 1;
+    fadeMode = eMenuBoxFadeShrinkTab;
     if (mode != 0) {
-        fadeMode = 1;
+        fadeMode = eMenuBoxFadeShrinkTab;
         timer = g_flt5611d0;
-        SetUpShrinkGrow(1);
+        SetUpShrinkGrow(eMenuBoxFadeShrinkTab);
     }
 }
 
 // cMenuBox::Begin(eMenuBoxMode, void*)  (OG 0x00417e40, 0x188; PS2 0x00318a30) -- open the box for a menu item (1) or
 // in one of the two fixed styles (2, 3): pick style, tab and layer, start the shrink/grow fade and take the overlays.
-void cMenuBox::Begin(int mode, void *arg)
+void cMenuBox::Begin(eMenuBoxMode mode, void *arg)
 {
     boxMode = mode;
     owner = arg;
     int grab = 0;
     int param = 0;
     switch (boxMode) {
-    case 3:
+    case eMenuBoxModeMessage:
         pendingStyle = 0;
         tabEnabledTarget = 0;
         GetMenuBoxPosAndSize(pendingStyle, posTarget, sizeTarget, tabOriginTarget, tabSizeTarget, intTarget);
         timer = g_flt5611a0;
-        fadeMode = 3;
-        SetUpShrinkGrow(3);
+        fadeMode = eMenuBoxFadeGrowBox;
+        SetUpShrinkGrow(eMenuBoxFadeGrowBox);
         grab = 1;
         param = 0;
         break;
-    case 2:
+    case eMenuBoxModeYesNo:
         pendingStyle = 0;
         tabEnabledTarget = 0;
         overlayLayerForBankA = 10;
         GetMenuBoxPosAndSize(pendingStyle, posTarget, sizeTarget, tabOriginTarget, tabSizeTarget, intTarget);
         timer = g_flt5611a0;
-        fadeMode = 3;
-        SetUpShrinkGrow(3);
+        fadeMode = eMenuBoxFadeGrowBox;
+        SetUpShrinkGrow(eMenuBoxFadeGrowBox);
         grab = 1;
         param = 0;
         break;
-    case 1: {
+    case eMenuBoxModeItem: {
         int a = ((cMenuItem *)arg)->f24;
         cMenuManager *menu = gTheGameManager.m_menuMgr;
         if (a == 0)
@@ -427,8 +427,8 @@ void cMenuBox::Begin(int mode, void *arg)
         overlayLayerForBankA = layer;
         GetMenuBoxPosAndSize(pendingStyle, posTarget, sizeTarget, tabOriginTarget, tabSizeTarget, intTarget);
         timer = g_flt5611a0;
-        fadeMode = 3;
-        SetUpShrinkGrow(3);
+        fadeMode = eMenuBoxFadeGrowBox;
+        SetUpShrinkGrow(eMenuBoxFadeGrowBox);
         grab = 1;
         param = tabEnabledTarget;
         break;
@@ -442,23 +442,23 @@ void cMenuBox::Begin(int mode, void *arg)
 // target/current size pair and speed for the fade mode, then rate = (target - current) * speed. Modes 3/4 first
 // snap a collapsed axis to its target; mode 3 also promotes the pending box state. Switch shape from the PS2
 // twin; the 0.01f compare constant is inline there (literal-float-pool lever).
-void cMenuBox::SetUpShrinkGrow(int mode)
+void cMenuBox::SetUpShrinkGrow(eMenuBoxFadeMode mode)
 {
     sPoint target;
     sPoint current;
     float speed;
     switch (mode) {
-    case 1:
+    case eMenuBoxFadeShrinkTab:
         target = sPoint(0.0f, tabSizeCur.y);
         current = tabSizeCur;
         speed = 1.0f / g_flt561170;
         break;
-    case 2:
+    case eMenuBoxFadeShrinkBox:
         target = sPoint(sizeCur.x, 0.0f);
         current = sizeCur;
         speed = 1.0f / g_flt56118c;
         break;
-    case 3:
+    case eMenuBoxFadeGrowBox:
         if (sizeCur.y < 0.01f)
             sizeCur.x = sizeTarget.x;
         target = sizeTarget;
@@ -470,7 +470,7 @@ void cMenuBox::SetUpShrinkGrow(int mode)
         tabEnabled = tabEnabledTarget;
         tabOriginCur = tabOriginTarget;
         break;
-    case 4:
+    case eMenuBoxFadeGrowTab:
         if (tabSizeCur.x < 0.01f)
             tabSizeCur.y = tabSizeTarget.y;
         target = tabSizeTarget;
@@ -537,7 +537,7 @@ void cMenuBox::SetClipWindow()
     bottomRight -= border;
 
     switch (boxMode) {
-    case 0: {
+    case eMenuBoxModeMenu: {
         cMenuManager *menu = (cMenuManager *)owner;
         menu->SetMenuClipWindow(topLeft, bottomRight);
         if (tabEnabled != 0) {
@@ -583,7 +583,7 @@ int cMenuBox::GetMenuBoxPosAndSize(int style, sPoint &pos, sPoint &size, sPoint 
         sPoint tabBottomRight(0.0f, 0.0f);
         int hasTab = 0;
         switch (boxMode) {
-        case 0: {
+        case eMenuBoxModeMenu: {
             cMenuManager *menu = (cMenuManager *)owner;
             if (menu->GetMenuBounds(topLeft, bottomRight) == 0)
                 return 0;
@@ -789,22 +789,22 @@ void cMenuBox::Update(float dt)
     if (boxMode == -1)
         return;
 
-    if (boxMode == 0) {
+    if (boxMode == eMenuBoxModeMenu) {
         int next = GetNextMenuType(pendingStyle, tabEnabledTarget);
         if (next != cachedMenuType && gTheGameManager.m_menuMgr->m_selection != 0) {
             cachedMenuType = next;
-            fadeMode = 1;
+            fadeMode = eMenuBoxFadeShrinkTab;
             timer = g_flt5611d0;
-            SetUpShrinkGrow(1);
+            SetUpShrinkGrow(eMenuBoxFadeShrinkTab);
         }
-    } else if (boxMode == 3 || boxMode == 2) {
+    } else if (boxMode == eMenuBoxModeMessage || boxMode == eMenuBoxModeYesNo) {
         if (((cMessageBox *)owner)->m_str[0] != 0) {
             sPoint newPos;
             sPoint newSize;
             GetMenuBoxPosAndSize(pendingStyle, newPos, newSize, tabOriginTarget, tabSizeTarget, intTarget);
             sPoint pos;
             sPoint size;
-            if (fadeMode == 0) {
+            if (fadeMode == eMenuBoxFadeNone) {
                 pos = posCur;
                 size = sizeCur;
             } else {
@@ -816,8 +816,8 @@ void cMenuBox::Update(float dt)
                 posTarget = newPos;
                 sizeTarget = newSize;
                 timer = g_flt5611a0;
-                fadeMode = 3;
-                SetUpShrinkGrow(3);
+                fadeMode = eMenuBoxFadeGrowBox;
+                SetUpShrinkGrow(eMenuBoxFadeGrowBox);
             }
         }
     }
@@ -826,7 +826,7 @@ void cMenuBox::Update(float dt)
     int oldFadeMode = fadeMode;
     float time;
 
-    if (fadeMode == 1) {
+    if (fadeMode == eMenuBoxFadeShrinkTab) {
         time = dt;
         if (timer < g_flt561188)
             time = timer - g_flt561188 + dt;
@@ -842,12 +842,12 @@ void cMenuBox::Update(float dt)
         }
         dt -= time;
         if (timer <= g_flt561188) {
-            fadeMode = 2;
-            SetUpShrinkGrow(2);
+            fadeMode = eMenuBoxFadeShrinkBox;
+            SetUpShrinkGrow(eMenuBoxFadeShrinkBox);
         }
     }
 
-    if (fadeMode == 2) {
+    if (fadeMode == eMenuBoxFadeShrinkBox) {
         time = dt;
         if (timer < g_flt5611a0)
             time = timer - g_flt5611a0 + dt;
@@ -863,10 +863,10 @@ void cMenuBox::Update(float dt)
         }
         dt -= time;
         if (timer <= g_flt5611a0) {
-            if (boxMode == 0) {
+            if (boxMode == eMenuBoxModeMenu) {
                 if (GetMenuBoxPosAndSize(pendingStyle, posTarget, sizeTarget, tabOriginTarget, tabSizeTarget, intTarget) != 0) {
-                    fadeMode = 3;
-                    SetUpShrinkGrow(3);
+                    fadeMode = eMenuBoxFadeGrowBox;
+                    SetUpShrinkGrow(eMenuBoxFadeGrowBox);
                     ReturnOverlays();
                     GrabOverlays(pendingStyle != -1, tabEnabledTarget);
                 }
@@ -876,7 +876,7 @@ void cMenuBox::Update(float dt)
         }
     }
 
-    if (fadeMode == 3) {
+    if (fadeMode == eMenuBoxFadeGrowBox) {
         time = dt;
         if (timer < g_flt5611b0)
             time = timer - g_flt5611b0 + dt;
@@ -888,12 +888,12 @@ void cMenuBox::Update(float dt)
         }
         dt -= time;
         if (timer <= g_flt5611b0) {
-            fadeMode = 4;
-            SetUpShrinkGrow(4);
+            fadeMode = eMenuBoxFadeGrowTab;
+            SetUpShrinkGrow(eMenuBoxFadeGrowTab);
         }
     }
 
-    if (fadeMode == 4) {
+    if (fadeMode == eMenuBoxFadeGrowTab) {
         time = dt;
         if (timer < 0.0f)
             time = dt + timer;
@@ -904,7 +904,7 @@ void cMenuBox::Update(float dt)
             SetUpMenuBoxOverlays(activeStyle, tabOriginCur, tabSizeCur, 1);
         }
         if (timer <= 0.0f)
-            fadeMode = 0;
+            fadeMode = eMenuBoxFadeNone;
     }
 
     if (oldFadeMode != 0)

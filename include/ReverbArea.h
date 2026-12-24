@@ -176,7 +176,6 @@ LR2_CHECK((unsigned)&((cReverbAreaManager *)0)->m_curType == 0x88);
 LR2_CHECK((unsigned)&((cReverbAreaManager *)0)->m_listeners == 0xac);
 LR2_CHECK((unsigned)&((cReverbAreaManager *)0)->m_listenerCut == 0xb4);
 // g_reverbState: storage is a cGameManager member -- reached as gTheGameManager.<member> (split-variable fix 2026-12-04)
-#include "IntConstants.h"   // g_reverbValue (canonical declaration, rule 9)
 // The init params object @cReverbInit+0x44 (fields +0x4c/+0x50/+0x54 fed to SetReverbParams).
 // t545: f50/f54 retyped int -> float to match the oracle's `Fiff`. This is REQUIRED for byte-neutrality,
 // not cosmetic: if the callee takes floats while these stay int, the call site gains an int-to-float
@@ -196,11 +195,6 @@ struct cReverbInit : cObject {
 // but left them declared in this header and defined in src/reverb/ReverbArea.cpp [renamed-from]
 // (that file is cReverbArea.cpp from t1296).
 // Nothing in this header refers to them any more.
-//
-// The `extern String24 g_reverbDefaultName;` that went with them did NOT move: it was a
-// FIFTH per-TU view of 0x00553888, declared here and DEFINED NOWHERE IN THE TREE, and
-// include/ScratchName.h already owns that address as `char DAT_553888[]`. The moved ctor
-// now uses ScratchName.h. See the note there.
 
 // Registration pointer(s) the engine/game link pass calls GetVersionNum (vtable slot 2) through.
 // NAMES ATTESTED: LR2.MAP .sdata pRegisterX; PC slot value read from the image = &gRegisterX.

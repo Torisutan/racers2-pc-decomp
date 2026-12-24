@@ -52,7 +52,6 @@ extern void *operator new(unsigned int size);   // engine op-new (0x004a4190)
 // cRenderSkin — canonical definition lives in SkinProcess.h (its own TU's home). This was a .cpp-LOCAL
 // duplicate until 2026-08-01; the spine ratchet flagged it as soon as the real header appeared.
 #include "SkinProcess.h"   // cRenderSkin (ctor 0x004e7f10 parses the SKN0 chunk against the model)
-#include "StringConstants.h"
 
 // MyPrintf — global debug printf (declared-only, cdecl varargs).
 void MyPrintf(const char *fmt, ...);   // 0x004ab3b0
@@ -239,7 +238,7 @@ cModel *cModel::Read(const char *name, int a, int b, int c)
     gpRenderer->SetDelayedTextureLoading(0);
     m->FinaliseRenderGroups();
     if (colFail) {
-        MyPrintf(gRegenCollisionFmt, name);
+        MyPrintf("Regenerate Collision for Model %s.", name);
         cApplication::GetApp()->RegenerateCollisionData(name, m);
     }
     if (b == 0)

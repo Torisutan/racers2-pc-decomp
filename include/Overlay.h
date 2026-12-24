@@ -305,9 +305,6 @@ LR2_CHECK(offsetof(cOverlayManager, textBank) == 0x711c &&
 extern cOverlayManager gOverlayManager;   // 0x00655228
 
 // Overlay.cpp scratch buffers and .rdata floats [inferred names].
-extern unsigned short gTextScratchW[];       // 0x00654e20
-extern unsigned short gCatScratchW[];        // 0x00654c20
-extern unsigned short g_scratchW655020[];    // 0x00655020
 extern float g_pi535c94;         // 0x00535c94 = 3.14159274f   [UNNAMED pool -- address-based name]
 extern float g_95_0f535d04;      // 0x00535d04 = 95.0f          [UNNAMED pool -- address-based name]
 extern float g_160_0f535d00;     // 0x00535d00 = 160.0f         [UNNAMED pool -- address-based name]

@@ -38,7 +38,9 @@
 // read here is a bit-copy: the tick length is passed around opaquely as a dword. Unified 2026-07-31.
 #include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaTime @0x005790d0
 #include "ObjectControl.h"
-#include "IntConstants.h"
+
+static int g_frameStarted = 1;   // 0x005499c0
+unsigned int g_frameCounter;   // 0x006ff530
 
 // AppMainLoop()  (OG FUN_004a3aa0) -- profile the whole frame, run the fixed-timestep move/update
 // loop, then sound + pause + render, and clear the frame-start flag.

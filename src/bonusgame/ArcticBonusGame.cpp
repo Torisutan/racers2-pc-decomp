@@ -20,12 +20,11 @@
 const float GravityMultiplier[6] = { 1.0f, 1.0f, 0.8f, 0.6f, 0.5f, -0.2f };   // 0x0054927c
 static const float DropDistanceSq = 500.0f;   // 0x005343d4  [inferred]
 
-// The two HUD indicator textures LoadTextures() opens, homed in src/data/StringConstants.cpp at the
+// The two HUD indicator textures LoadTextures() opens at the
 // image VAs in the comments (text read out of docs/reference/LR2/'LEGO Racers 2.exe'; LR2.MAP has no
 // symbol for a pooled literal, so the names are repo-local). The TEXT matters at runtime: an earlier
 // draft passed "ball1.tga"/"ball0.tga", and a whole-image scan for those two returns 0 hits -- the OG
 // opens neither, so the HUD indicator would never have appeared.
-#include "StringConstants.h"   // g_balloon5492f8 (balloon.tga), g_balloonGrey5492c8 (balloon_grey.tga)
 
 
 // cArcticBonusGame::cArcticBonusGame()  (OG FUN_00495680, 0x1c) -- base-construct, install vtable, point
@@ -86,8 +85,8 @@ void cArcticBonusGame::Restart()
 void cArcticBonusGame::LoadTextures()
 {
     cBonusGameManager::LoadTextures();
-    texA = gpRenderer->LoadTexture(g_balloon5492f8, 0, -1, 1, 1);
-    texB = gpRenderer->LoadTexture(g_balloonGrey5492c8, 0, -1, 1, 1);
+    texA = gpRenderer->LoadTexture("Game Data\\HUD\\Bonus Games\\PC\\balloon.tga", 0, -1, 1, 1);
+    texB = gpRenderer->LoadTexture("Game Data\\HUD\\Bonus Games\\PC\\balloon_grey.tga", 0, -1, 1, 1);
 }
 
 // cArcticBonusGame::ProcessPickup(pickup)  (OG FUN_004957d0, PS2 0x312670) -- as Mars, but when the last

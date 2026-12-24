@@ -12,6 +12,8 @@
 #include "Camera.h"             // g_screenSize
 #include "DebugHandling.h"
 
+HWND g_resizeTarget;   // 0x00679b80
+
 int  Window_ScreenRectToClient(HWND hwnd, RECT *r);  // FUN_004b4e80 (defined below)
 int  Window_SetWidth(HWND hwnd, int width);          // FUN_004b4c40 (defined below)
 int  Window_SetHeight(HWND hwnd, int height);        // FUN_004b4cd0 (defined below)

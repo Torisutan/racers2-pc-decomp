@@ -7,11 +7,10 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
-// The barrel HUD indicator LoadTextures() opens is homed in src/data/StringConstants.cpp. The TEXT
+// The barrel HUD indicator LoadTextures() opens is. The TEXT
 // matters at runtime: this file used to pass "Game Data\HUD\Bonus Games\PC\barrel1.tga", and the
 // substring "barrel1" occurs 0 times in the whole image -- the OG pushes 0x00549250 ("barrel.tga") at
 // 0x004955a6, read straight out of the retail bytes. Repo-local name, like every pooled literal here.
-#include "StringConstants.h"   // g_barrel549250 (barrel.tga), g_barrel0_549224 (barrel0.tga)
 
 // cAdventurersBonusGame::cAdventurersBonusGame()  (OG FUN_00495480, 0x1c) -- base-construct, install vtable,
 // point modelPath at the pickup model.
@@ -65,8 +64,8 @@ void cAdventurersBonusGame::Restart()
 void cAdventurersBonusGame::LoadTextures()
 {
     cBonusGameManager::LoadTextures();
-    texA = gpRenderer->LoadTexture(g_barrel549250, 0, -1, 1, 1);
-    texB = gpRenderer->LoadTexture(g_barrel0_549224, 0, -1, 1, 1);
+    texA = gpRenderer->LoadTexture("Game Data\\HUD\\Bonus Games\\PC\\barrel.tga", 0, -1, 1, 1);
+    texB = gpRenderer->LoadTexture("Game Data\\HUD\\Bonus Games\\PC\\barrel0.tga", 0, -1, 1, 1);
 }
 
 // cAdventurersBonusGame::ProcessPickup(pickup)  (PS2 0x3174c0, 0x90 B -- same size and body as cMarsBonusGame::ProcessPickup;

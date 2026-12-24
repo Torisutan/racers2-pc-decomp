@@ -15,6 +15,8 @@
 #include "SandyBonusGame.h"
 #include "BonusGamesCommon.h"
 
+const int MyNPCs[7] = { 30, 18, 23, 12, 14, 29, 26 };   // 0x00534760
+
 // The passenger object itself (not its +0x58 node). 0x00452a40 is a shared helper also called from
 // cLegoBergRacer::UpdateObject (0x0043e4d1) and cLegoMechRacer::UpdateObject (0x004463e1), so it is a
 // real engine method, not Sandy-specific. The old note ended "but nothing attests its name, so it stays
@@ -268,7 +270,7 @@ void cSandyBonusGame::StatePickingUp(float dt)
                 m_pickupEvent->Activate(racer, 1);
                 gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(1, 0);
                 int idx = f1f8;
-                gTheGameManager.m_npcTextMgr->StartNPCText(g_sandyPickupNpcType[idx], idx + 0x121, g_7pt5_534758, 0);
+                gTheGameManager.m_npcTextMgr->StartNPCText(MyNPCs[idx], idx + 0x121, g_7pt5_534758, 0);
                 MakeThePassengerSitDown();
                 racer->FreezePlayer(1);
                 m_subState = 1;
@@ -312,7 +314,7 @@ void cSandyBonusGame::StateDroppingOff(float dt)
                 m_dropOffEvent->Activate(racer, 1);
                 gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(1, 0);
                 int idx = f1f8;
-                gTheGameManager.m_npcTextMgr->StartNPCText(g_sandyPickupNpcType[idx], 0x128, g_4_53475c, 0);
+                gTheGameManager.m_npcTextMgr->StartNPCText(MyNPCs[idx], 0x128, g_4_53475c, 0);
                 MakeThePassengerStandUpAgain();
                 PutThePassengerByTheStopSign();
                 racer->FreezePlayer(1);

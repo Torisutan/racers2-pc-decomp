@@ -11,12 +11,21 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
-#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 
 // Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
 static const float g_pt01_534564 = 0.01f;   // 0x00534564
 static const float g_pt5_53456c = 0.5f;   // 0x0053456c
 #include "BonusGamesCommon.h"   // TimeGateValues + the intro-script name strings
+
+float TimeGateValues[21] = {   // 0x0054934c
+    30.0f, 25.0f, 20.0f,
+    15.0f, 13.0f, 11.0f,
+    9.0f, 7.0f, 5.0f,
+    4.0f, 3.0f, 2.5f,
+    2.0f, 1.66f, 1.33f,
+    1.0f, 0.75f, 0.5f,
+    0.25f, 0.0f, -1.0f,
+};
 
 // Every bonus game manager is built from the same spawn record.
 const float BonusFadeTime = 1.0f;       // 0x00534558  [inferred]
@@ -24,7 +33,7 @@ const float BonusEndPauseTime = 5.0f;   // 0x0053455c  [inferred]
 const float BonusAwardPauseTime = 3.0f; // 0x00534560  [inferred]
 const float BonusDropSpeed = 10.0f;     // 0x00534570  [inferred]
 
-static sInitCObject init(2, String24("NoName"), String24(DAT_553888));   // 0x00578218
+static sInitCObject init(2, String24("NoName"), String24(""));   // 0x00578218
 
 // Tints of the three kinds of dot on the bonus game's map: all opaque white. Names from LR2.MAP.
 static const sPoint MAP_DOT_SIZE(0.02f, 0.026666665f);      // 0x005784a8
@@ -421,17 +430,17 @@ void cBonusGameManager::Begin(int arg)
     racer->FreezePlayer(1);
 
     if (gpRaceData->m_storyActive != 0) {
-        char *name = s_bonusIntro2;
+        char *name = "bonus_intro_2";
         if (arg == 0)
-            name = s_bonusIntro1;
+            name = "bonus_intro_1";
         eventList = cEventList::GetEventList(name);
     } else {
         eventList = 0;
     }
 
     char buf[0x20];
-    if (CmdLine_HasArg(s_scriptOpt)) {
-        CmdLine_GetArgValue(s_scriptOpt, buf, 0x1f);
+    if (CmdLine_HasArg("/script")) {
+        CmdLine_GetArgValue("/script", buf, 0x1f);
         eventList = cEventList::GetEventList(buf);
     }
 

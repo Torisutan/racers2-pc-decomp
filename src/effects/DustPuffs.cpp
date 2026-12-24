@@ -2,14 +2,12 @@
 
 #include "DustPuffs.h"
 #include "MathsConstants.h"
-#include "StringConstants.h"
 
-// The dust smoke texture, homed in src/data/StringConstants.cpp. This file used to pass
+// The dust smoke texture. This file used to pass
 // "game_data/common/textures/Smoke", which occurs 0 times in the whole image; the OG pushes 0x005473dc at
 // 0x00470783 and so opens Smoke\smoke001.tga. Repo-local name, like every pooled literal here.
 
-// The three Fatal() arguments of Initialise() are pooled literals too, homed in
-// src/data/StringConstants.cpp. Our format string and our __FILE__ literal were BOTH wrong: the
+// The three Fatal() arguments of Initialise() are pooled literals too. Our format string and our __FILE__ literal were BOTH wrong: the
 // single-backslash spelling drops every backslash under MSVC 6.0 (C4129), so the file used to pass
 // "C:DevLego Racers 2Game CodeEffectsDust Puffs.cpp", which occurs 0 times in the whole image, while
 // the image holds "C:\Dev\Lego Racers 2\Game Code\Effects\Dust Puffs.cpp" exactly once at 0x00547434.
@@ -140,8 +138,8 @@ void cEffectDustPuffs::Initialise()
     for (int i = 0; i < 512; i++)
         particles[i] = 0;
     if (IsInitialised())
-        Fatal(g_fatalFmt54740c, 0x2f, g_dustPuffsPath547434, g_alreadyInitialised54746c);
-    tex = gpRenderer->LoadTexture(g_smoke001_5473dc, 0, -1, 1, 1);
+        Fatal("Line : %d\nFile : \"%s\"\nERROR : \"%s\"\n\n", 0x2f, "C:\\Dev\\Lego Racers 2\\Game Code\\Effects\\Dust Puffs.cpp", "Object Already Initialised");
+    tex = gpRenderer->LoadTexture("game data\\common\\textures\\Smoke\\smoke001.tga", 0, -1, 1, 1);
     field804 = 0;
     field808 = 0;
     gParticleManager.RegisterRenderer((cEffectRenderer *)this);

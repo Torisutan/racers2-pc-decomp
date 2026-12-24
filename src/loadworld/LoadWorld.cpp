@@ -13,9 +13,10 @@
 #include "FileName.h"       // sFileName value type (128B name buffer) — the ctor's source-name copy
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
-#include "StringConstants.h"
-#include "ScratchName.h"     // DAT_553888
 #include "Camera.h"          // g_screenSize, the display settings
+
+char *g_savedGamesDir = "Saved Games";   // 0x00549788
+char *g_configFileName = "LR2.cfg";   // 0x0054978c
 
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
@@ -273,7 +274,7 @@ static BOOL CALLBACK RenderingOptionsProc(HWND window, UINT message, WPARAM wPar
 
     switch (message) {
     case WM_INITDIALOG:
-        RegCreateKeyEx(HKEY_LOCAL_MACHINE, "Software\\Attention To Detail\\Rendering Options", 0, DAT_553888, 0,
+        RegCreateKeyEx(HKEY_LOCAL_MACHINE, "Software\\Attention To Detail\\Rendering Options", 0, "", 0,
                        KEY_ALL_ACCESS, 0, &key, &disposition);
         size = sizeof(value);
         if (RegQueryValueEx(key, "Dithering", 0, 0, (BYTE *)&value, &size) == ERROR_SUCCESS)
@@ -305,7 +306,7 @@ static BOOL CALLBACK RenderingOptionsProc(HWND window, UINT message, WPARAM wPar
 
     case WM_COMMAND:
         if (LOWORD(wParam) == IDOK) {
-            RegCreateKeyEx(HKEY_LOCAL_MACHINE, "Software\\Attention To Detail\\Rendering Options", 0, DAT_553888, 0,
+            RegCreateKeyEx(HKEY_LOCAL_MACHINE, "Software\\Attention To Detail\\Rendering Options", 0, "", 0,
                            KEY_ALL_ACCESS, 0, &key, &disposition);
             g_screenSize->ditherEnable = SendDlgItemMessage(window, IDC_DITHERING, BM_GETCHECK, 0, 0) == BST_CHECKED;
             g_screenSize->antiAliasing = SendDlgItemMessage(window, IDC_ANTIALIASING, BM_GETCHECK, 0, 0) == BST_CHECKED;
@@ -677,9 +678,9 @@ void cLegoRacer2Application::LoadConfigFile()
 
     sDirectoryName dir;
     gTheGameManager.GetLR2DirectoryPath(dir, 0);
-    strcat(dir.path, g_backslash53f9d0);
+    strcat(dir.path, "\\");
     strcat(dir.path, g_savedGamesDir);
-    strcat(dir.path, g_backslash53f9d0);
+    strcat(dir.path, "\\");
     strcat(dir.path, g_configFileName);
 
     if (FileExists(dir.path)) {
@@ -714,22 +715,22 @@ void cLegoRacer2Application::SaveConfigFile()
 
     sDirectoryName dir;
     gTheGameManager.GetLR2DirectoryPath(dir, 0);
-    strcat(dir.path, g_backslash53f9d0);
+    strcat(dir.path, "\\");
     strcat(dir.path, g_savedGamesDir);
     CreateDirectory(dir.path, NULL);
-    strcat(dir.path, g_backslash53f9d0);
+    strcat(dir.path, "\\");
     strcat(dir.path, g_configFileName);
 
     // First-call default (640x480x32); a guarded function-local static of class type -> the ctor call +
     // atexit(dtor thunk) the OG emits.  Its fields are then overwritten with the live display settings.
-    static sAppGraphicsSettings settings(0x280, 0x1e0, 0x20);
-    g_configMagic = (int)0xc0f1c0f1;
+    static sConfigRecord record;   // 0x00578760
+    record.magic = (int)0xc0f1c0f1;
     // Memberwise copy of the live display triple @this+4 -> OG advances the this-base (add ebx,4) and
     // copies [ebx]/[ebx+4]/[ebx+8]; a field-by-field read folds the +4 into each disp instead.
-    settings = m_graphicsSettings;
+    record.settings = m_graphicsSettings;
 
     cFile f(dir.path, kFileWrite, 0);
-    f.Write(&g_configMagic, 0x10);
+    f.Write(&record, sizeof(record));
     f.CloseFile();
 
     cFileCat::GetFileCat()->SetFlags(1, 0);
@@ -774,7 +775,7 @@ void *cRegisterLayerManager::MakeGameObj(int version, void *initData)
 }
 
 // The path separator is ONE pooled 2-byte entry at 0x0053f9d0 in the image (nine measured
-// references; see src/file/FileSupportGeneric.cpp). Homed in src/data/StringConstants.cpp so
+// references; see src/file/FileSupportGeneric.cpp). so
 // the text is defined once instead of minting a TU-private copy here.
 
 // cWorld / cLegoWorld are real classes now (include/World.h, include/LoadWorld.h): the ctor's two vptr

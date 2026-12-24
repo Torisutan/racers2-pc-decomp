@@ -142,7 +142,6 @@ struct sBrickCreationWrapper;   // opaque -- the LoadInCarCreationData sink embe
 
 
 // Per-player default car-creation file paths, indexed by player slot ("Game Data\\Car Builder\\...").
-extern const char *g_defaultCarNames[];   // 0x0053ed7c
 #include "WheelData.h"   // WheelData @0x00570e08 -- every player starts on the first record
 
 

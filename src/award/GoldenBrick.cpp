@@ -20,7 +20,6 @@ extern void *operator new(unsigned int size);                  // engine op-new 
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
 #include "MathsConstants.h"
 #include "RaceStartConstants.h"
-#include "ScratchName.h"
 #include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaTime
 
 // Fade, shard tilt and bobbing values. Names [inferred].
@@ -65,7 +64,7 @@ void cGoldenBrick::InitialiseObject()
     if ((m_State.m_flags & 0x800000) == 0) {
         if (gTheGameManager.m_storyMgr->RegisterGoldenBrick(this)) {
             StartFade(1);
-            m_shardObject = new cRenderObject(this, DAT_553888);
+            m_shardObject = new cRenderObject(this, "");
             char name[] = "game data\\common\\models\\Pickups\\gbshard_01.MD2";
             for (int i = 0; i < 2; i++) {
                 name[40] = (i + 1) / 10 + '0';

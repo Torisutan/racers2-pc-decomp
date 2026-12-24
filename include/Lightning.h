@@ -5,7 +5,6 @@
 #include "Maths.h"
 #include "Object.h"
 #include "ClassRegistration.h"
-#include "ScratchName.h"   // DAT_553888
 
 struct cParticle;
 struct cRenderGroup;
@@ -24,7 +23,7 @@ struct sInitLightning : sInitCObject {
     float toggleChance;
     float particleSize;
 
-    sInitLightning() : sInitCObject(0, String24("NoName"), String24(DAT_553888)) {}
+    sInitLightning() : sInitCObject(0, String24("NoName"), String24("")) {}
 };
 
 struct cLightningThread {

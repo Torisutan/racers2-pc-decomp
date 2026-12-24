@@ -250,45 +250,36 @@ float cMenuManager::GetMaxTrackNameWidth(int which, cTextString *text)
     return widest;
 }
 
-// cMenuManager::GetMenuItem(eMenuItems)  (OG FUN_00420c80, 95B; [inferred])
-// BYTE-IDENTICAL 2026-12-04 (pack). The old 'switch-table-form floor' (OG direct jump table vs our compressed
-// two-level one) was SOURCE SHAPE: one `case X: span = N; break;` PER item kind gives VC6 distinct case labels at
-// switch-lowering time (direct table; the identical bodies are merged afterwards), where stacked
-// `case 0: case 1: ...` labels collapse into 4 targets and get the byte-index table. PS2 0x0029bd40 is likewise a
-// full 18-entry table. Also `e > end` (not `end < e`) fixes the cmp operand order.
-// TODO: PS2 returns the item pointer (cMenuItem*); the int return stays until CreateMenu's ~30 int-typed
-// call sites are de-rawed.
-int cMenuManager::GetMenuItem(int e)
+// cMenuManager::GetMenuItem(eMenuItems)  (OG 0x00420c80, 0x5f; PS2 0x0029bd40) -- the first free item of a kind, or 0. One case
+// per kind, as in the PS2 twin's 18-entry table: stacked labels would give VC6 a two-level table.
+cMenuItem *cMenuManager::GetMenuItem(eMenuItems kind)
 {
-    int span;
-    switch (e) {
-    case 0:  span = 1; break;
-    case 1:  span = 1; break;
-    case 2:  span = 1; break;
-    case 3:  span = 4; break;
-    case 7:  span = 1; break;
-    case 8:  span = 1; break;
-    case 9:  span = 1; break;
-    case 10: span = 1; break;
-    case 11: span = 1; break;
-    case 12: span = 1; break;
-    case 13: span = 1; break;
-    case 14: span = 3; break;
-    case 17: span = 1; break;
+    int count;
+    switch (kind) {
+    case eMenuItemDial: count = 1; break;
+    case eMenuItemYesNo: count = 1; break;
+    case eMenuItemPostRaceInfo: count = 1; break;
+    case eMenuItemSlider: count = 4; break;
+    case eMenuItemOnOff: count = 1; break;
+    case eMenuItemNumberSelect: count = 1; break;
+    case eMenuItemStringSelect: count = 1; break;
+    case eMenuItemMiniFigSelect: count = 1; break;
+    case eMenuItemCarSelect: count = 1; break;
+    case eMenuItemNameEntry: count = 1; break;
+    case eMenuItemControllerConfig: count = 1; break;
+    case eMenuItemLobbyDetails: count = 3; break;
+    case eMenuItemLeagueTracks: count = 1; break;
     default: return 0;
     }
-    int end = span - 1 + e;
-    if (e <= end) {
-        cMenuItem **p = &m_items[e];
-        do {
-            if ((*p)->enabled == 0) {
-                if (e > end) return 0;
-                return (int)m_items[e];
-            }
-            e++; p++;
-        } while (e <= end);
+    int last = kind + count - 1;
+    int i;
+    for (i = kind; i <= last; i++) {
+        if (m_items[i]->enabled == 0)
+            break;
     }
-    return 0;
+    if (i > last)
+        return 0;
+    return m_items[i];
 }
 
 // cMenuManager::SetActivePlayers(int)  (OG FUN_00422fd0, 26B; [inferred])
@@ -880,7 +871,7 @@ void cMenuManager::FixUpFonts()
 // @0x00296a40, 108B) -- tear down the active menu mode: free the scrolling overlay @+0x268, shut down the
 // secondary-manager sub-object (@*(0x554470)+0x84), run the per-mode teardown dispatch, then drop the
 // mode's overlay-texture fonts on g_overlayTexMgr (@0x554488).
-void cMenuManager::ModeShutDown(int mode)
+void cMenuManager::ModeShutDown(eMenuMode mode)
 {
     cOverlay *ov = m_overlay;
     if (ov != 0) {
@@ -894,18 +885,18 @@ void cMenuManager::ModeShutDown(int mode)
 
 // cMenuManager::CreateMenuItems(eMenuMode)  (OG FUN_0041c710, 0x1b + pad; PS2 @0x00296b50, 64B) -- build
 // the always-present (ubiquitous) menu items, plus the secondary-player-only items in mode 0.
-void cMenuManager::CreateMenuItems(int mode)
+void cMenuManager::CreateMenuItems(eMenuMode mode)
 {
     CreateUbiquitousMenuItems();
-    if (mode == 0)
+    if (mode == eMenuModeFrontEnd)
         CreateSecondaryOnlyMenuItems();
 }
 
 // cMenuManager::DestroyMenuItems(eMenuMode)  (OG FUN_0041c730, 0x1b + pad; PS2 @0x00296b90, 52B) -- mirror
 // of CreateMenuItems: destroy the secondary-only items first (mode 0), then the ubiquitous items.
-void cMenuManager::DestroyMenuItems(int mode)
+void cMenuManager::DestroyMenuItems(eMenuMode mode)
 {
-    if (mode == 0)
+    if (mode == eMenuModeFrontEnd)
         DestroySecondaryOnlyMenuItems();
     DestroyUbiquitousMenuItems();
 }
@@ -3062,11 +3053,11 @@ void cMenuManager::SetUpNetworkSessionsMenu()
 // cMenuManager::ModeInitialise(eMenuMode)  (OG 0x0041c500, 0x172 bytes) -- bring up a menu mode: load the
 // mode's overlay textures, build its items, start the menu box, then create the scrolling overlay @+0x268
 // from a local sOverlayProps and hide it.
-void cMenuManager::ModeInitialise(int mode)
+void cMenuManager::ModeInitialise(eMenuMode mode)
 {
     gTheGameManager.m_overlayTextureMgr->LoadMenuTextures(mode);
     CreateMenuItems(mode);
-    gTheGameManager.m_secondaryMgr->m_menuBox->Begin((mode != 0) + 1);
+    gTheGameManager.m_secondaryMgr->m_menuBox->Begin(mode == eMenuModeFrontEnd ? eMBMModeFrontEnd : eMBMModePause);
 
     sOverlayProps props;
     props.corner[0] = sPoint(0.0f, 0.0f);
@@ -3267,19 +3258,19 @@ void cMenuManager::CreateMenu(int type, int option)
         sPoint position = m_menuPos;
         position.x += FindMenuMaxStringWidth(titleScale, 1.0f) * 0.5f - 0.08f;
         position.y = position.y + titleHeight + titleOffset + 0.06f;
-        cSlider *slider = (cSlider *)GetMenuItem(3);
+        cSlider *slider = (cSlider *)GetMenuItem(eMenuItemSlider);
         if (slider != 0)
             slider->Begin(0, position, (gpGameData->m_numRacersSetting - 1) * (1.0f / 9.0f), 1.0f / 9.0f, 0, 0x398, 0x399, 0.3f);
         position.y += 0.12f;
-        slider = (cSlider *)GetMenuItem(3);
+        slider = (cSlider *)GetMenuItem(eMenuItemSlider);
         if (slider != 0)
             slider->Begin(1, position, (gpGameData->m_i210 - 1) * (1.0f / 9.0f), 1.0f / 9.0f, 0, 0x20d, 0x20f, 0.3f);
         position.y += 0.12f;
-        slider = (cSlider *)GetMenuItem(3);
+        slider = (cSlider *)GetMenuItem(eMenuItemSlider);
         if (slider != 0)
             slider->Begin(2, position, (gpGameData->m_i214 - 1) * 0.25f, 0.25f, 0, 0x20d, 0x20f, 0.3f);
         position.y += 0.12f;
-        slider = (cSlider *)GetMenuItem(3);
+        slider = (cSlider *)GetMenuItem(eMenuItemSlider);
         if (slider != 0) {
             static String24 names[50];   // 0x00561250
             cSecondaryManager *secondary = gTheGameManager.m_secondaryMgr;
@@ -3311,7 +3302,7 @@ void cMenuManager::CreateMenu(int type, int option)
         m_text[0]->SetText(0x23d, 0, 0.0f);
         int text = GetRootMenuType() == 0xb ? 0xb7 : 0xb2;
         m_text[8]->SetText(text, 0, 0.0f);
-        cStringSelect *select = (cStringSelect *)GetMenuItem(9);
+        cStringSelect *select = (cStringSelect *)GetMenuItem(eMenuItemStringSelect);
         if (select != 0) {
             const int (*languages)[2] = cApplication::GetApp()->IsNTSCBuild() ? LanguageTableNTSC : LanguageTablePAL;
             int numLanguages = cApplication::GetApp()->IsNTSCBuild() ? 1 : 8;
@@ -3331,7 +3322,7 @@ void cMenuManager::CreateMenu(int type, int option)
         m_menuPos = sPoint(0.5f, 0.5f);
         m_text[0]->SetText(0xa, 0, 0.0f);
         m_text[8]->SetText(0xb2, 0, 0.0f);
-        cOnOff *onOff = (cOnOff *)GetMenuItem(7);
+        cOnOff *onOff = (cOnOff *)GetMenuItem(eMenuItemOnOff);
         if (onOff != 0)
             onOff->Begin(0, sPoint(0.5f, 0.44f), gpGameData->m_iA4, 1, 1);
         break;
@@ -3341,7 +3332,7 @@ void cMenuManager::CreateMenu(int type, int option)
         m_unk1dc = 1;
         m_text[0]->SetText(9, 0, 0.0f);
         m_text[8]->SetText(0x1c, 0, 0.0f);
-        cDial *dial = (cDial *)GetMenuItem(0);
+        cDial *dial = (cDial *)GetMenuItem(eMenuItemDial);
         if (dial != 0) {
             sPoint position = m_menuPos;
             position.y += optionHeight + titleHeight + titleOffset;
@@ -3354,7 +3345,7 @@ void cMenuManager::CreateMenu(int type, int option)
         m_unk1dc = 1;
         m_text[0]->SetText(8, 0, 0.0f);
         m_text[8]->SetText(0x1c, 0, 0.0f);
-        cDial *dial = (cDial *)GetMenuItem(0);
+        cDial *dial = (cDial *)GetMenuItem(eMenuItemDial);
         if (dial != 0) {
             sPoint position = m_menuPos;
             position.y += optionHeight + titleHeight + titleOffset;
@@ -3366,7 +3357,7 @@ void cMenuManager::CreateMenu(int type, int option)
         m_menuPos = sPoint(0.5f, 0.5f);
         m_text[0]->SetText(0x20c, 0, 0.0f);
         m_text[8]->SetText(0xb2, 0, 0.0f);
-        cStringSelect *select = (cStringSelect *)GetMenuItem(9);
+        cStringSelect *select = (cStringSelect *)GetMenuItem(eMenuItemStringSelect);
         if (select != 0) {
             int texts[3] = { 0x20d, 0x20e, 0x20f };
             select->Begin(0, sPoint(0.5f, 0.44f), texts, 3, gpGameData->m_soundQuality, 0, 1, 1.0f, -1.0f, 1);
@@ -3386,7 +3377,7 @@ void cMenuManager::CreateMenu(int type, int option)
         m_canCancel = 0;
         m_menuPos = sPoint(0.5f, 0.37f);
         m_text[0]->SetText(0x7d, 0, 0.0f);
-        cControllerConfig *config = (cControllerConfig *)GetMenuItem(0xd);
+        cControllerConfig *config = (cControllerConfig *)GetMenuItem(eMenuItemControllerConfig);
         if (config != 0) {
             sPoint position = m_menuPos;
             position.y -= 0.11f;
@@ -3399,7 +3390,7 @@ void cMenuManager::CreateMenu(int type, int option)
         m_menuPos = sPoint(0.5f, 0.5f);
         m_text[0]->SetText(0xab, 0, 0.0f);
         m_text[8]->SetText(0xb2, 0, 0.0f);
-        cOnOff *onOff = (cOnOff *)GetMenuItem(7);
+        cOnOff *onOff = (cOnOff *)GetMenuItem(eMenuItemOnOff);
         if (onOff != 0) {
             int player = (m_activePlayers & 1) == 0;
             onOff->Begin(0, sPoint(0.5f, 0.44f), gpGameData->m_playerFlagA8[player], 1, 1);
@@ -3471,20 +3462,20 @@ void cMenuManager::CreateMenu(int type, int option)
         m_text[2]->SetText(0xf4, 0, 0.0f);
         m_text[5]->SetText(6, 0, 0.0f);
         m_text[8]->SetText(0xa8, 0, 0.0f);
-        cLobbyDetailsDisplay *lobby = (cLobbyDetailsDisplay *)GetMenuItem(0xe);
+        cLobbyDetailsDisplay *lobby = (cLobbyDetailsDisplay *)GetMenuItem(eMenuItemLobbyDetails);
         if (lobby != 0) {
             lobby->Begin(-1, sPoint(0.68f, 0.07f), LOBBYDETAILS_RACE);
             lobby->f1c = 1;
             lobby->f20 = 1;
             lobby->f24 = 1;
         }
-        lobby = (cLobbyDetailsDisplay *)GetMenuItem(0xe);
+        lobby = (cLobbyDetailsDisplay *)GetMenuItem(eMenuItemLobbyDetails);
         if (lobby != 0) {
             lobby->Begin(-1, sPoint(0.07f, 0.84f), LOBBYDETAILS_SERVER);
             lobby->f1c = 1;
             lobby->f24 = 1;
         }
-        lobby = (cLobbyDetailsDisplay *)GetMenuItem(0xe);
+        lobby = (cLobbyDetailsDisplay *)GetMenuItem(eMenuItemLobbyDetails);
         if (lobby != 0) {
             lobby->Begin(-1, sPoint(0.07f, 0.22f), LOBBYDETAILS_PLAYERS);
             lobby->f1c = 1;
@@ -3536,7 +3527,7 @@ void cMenuManager::CreateMenu(int type, int option)
             m_optionDisabled[4] = 1;
             option = 0;
         }
-        cLeagueTracks *tracks = (cLeagueTracks *)GetMenuItem(0x11);
+        cLeagueTracks *tracks = (cLeagueTracks *)GetMenuItem(eMenuItemLeagueTracks);
         if (tracks != 0) {
             tracks->Begin(-1, sPoint(0.73f, 0.35f), 1);
             tracks->f24 = 1;
@@ -3642,7 +3633,7 @@ void cMenuManager::CreateMenu(int type, int option)
         m_menuPos = sPoint(0.5f, 0.5f);
         m_text[0]->SetText(0xb, 0, 0.0f);
         m_text[8]->SetText(0xb2, 0, 0.0f);
-        cNumberSelect *laps = (cNumberSelect *)GetMenuItem(8);
+        cNumberSelect *laps = (cNumberSelect *)GetMenuItem(eMenuItemNumberSelect);
         if (laps != 0) {
             int world, track;
             if (gpRaceData->m_gameMode == 2) {
@@ -3676,7 +3667,7 @@ void cMenuManager::CreateMenu(int type, int option)
         m_menuPos = sPoint(0.5f, 0.36f);
         m_text[0]->SetText(0xb6, 0, 0.0f);
         m_text[8]->SetText(0xb1, 0, 0.0f);
-        cNameEntry *entry = (cNameEntry *)GetMenuItem(0xc);
+        cNameEntry *entry = (cNameEntry *)GetMenuItem(eMenuItemNameEntry);
         if (entry != 0) {
             int player = (m_activePlayers & 1) == 0;
             entry->Begin(0, sPoint(0.5f, 0.25f), gpGameData->m_names[player].name, 1);
@@ -3687,7 +3678,7 @@ void cMenuManager::CreateMenu(int type, int option)
         m_menuPos = sPoint(0.5f, 0.36f);
         m_text[0]->SetText(0x6e, 0, 0.0f);
         m_text[8]->SetText(0xb2, 0, 0.0f);
-        cMiniFigSelect *select = (cMiniFigSelect *)GetMenuItem(0xa);
+        cMiniFigSelect *select = (cMiniFigSelect *)GetMenuItem(eMenuItemMiniFigSelect);
         if (select != 0) {
             select->Begin(0, sPoint(0.5f, 0.3f), 1.0f, 0, 1, 1);
             select->f1c = 1;
@@ -3709,7 +3700,7 @@ void cMenuManager::CreateMenu(int type, int option)
         m_menuPos = sPoint(0.5f, 0.36f);
         m_text[0]->SetText(0x6d, 0, 0.0f);
         m_text[8]->SetText(0xb2, 0, 0.0f);
-        cCarSelect *select = (cCarSelect *)GetMenuItem(0xb);
+        cCarSelect *select = (cCarSelect *)GetMenuItem(eMenuItemCarSelect);
         if (select != 0) {
             int numCars = 0;
             int savedCars = 1;
@@ -3776,7 +3767,7 @@ void cMenuManager::CreateMenu(int type, int option)
         m_text[0]->SetText(gpGameData->m_names[player].name, 0, 0.0f);
         m_text[8]->SetText(0xb7, 0, 0.0f);
         sRacePlayerRecord *record = &gpRaceData->m_players[player];
-        cMiniFigSelect *miniFig = (cMiniFigSelect *)GetMenuItem(0xa);
+        cMiniFigSelect *miniFig = (cMiniFigSelect *)GetMenuItem(eMenuItemMiniFigSelect);
         if (miniFig != 0) {
             sPoint position = m_menuPos;
             position.x += 0.125f;
@@ -3786,7 +3777,7 @@ void cMenuManager::CreateMenu(int type, int option)
             miniFig->SetCurrMiniFig(0);
             miniFig->f1c = 1;
         }
-        cCarSelect *car = (cCarSelect *)GetMenuItem(0xb);
+        cCarSelect *car = (cCarSelect *)GetMenuItem(eMenuItemCarSelect);
         if (car != 0) {
             sPoint position = m_menuPos;
             position.x -= 0.1f;
@@ -3796,7 +3787,7 @@ void cMenuManager::CreateMenu(int type, int option)
             car->SetCurrCar(0);
             car->f1c = 1;
         }
-        cYesNo *yesNo = (cYesNo *)GetMenuItem(1);
+        cYesNo *yesNo = (cYesNo *)GetMenuItem(eMenuItemYesNo);
         if (yesNo != 0) {
             sPoint position(0.5f, m_menuPos.y + 0.44f);
             yesNo->Begin(0, position, 1, -1, -1, 0xb8, -1, 0.8f, 0, 1);
@@ -3844,7 +3835,7 @@ void cMenuManager::CreateMenu(int type, int option)
         m_text[6]->SetText(0x16, 0, 0.0f);
         m_text[0]->SetText(0x18, 0, 0.0f);
         m_text[7]->SetText(0x1c, 0, 0.0f);
-        cYesNo *yesNo = (cYesNo *)GetMenuItem(1);
+        cYesNo *yesNo = (cYesNo *)GetMenuItem(eMenuItemYesNo);
         if (yesNo != 0) {
             sPoint position = m_menuPos;
             position.y += optionHeight + titleHeight + titleOffset;
@@ -3861,7 +3852,7 @@ void cMenuManager::CreateMenu(int type, int option)
         m_text[6]->SetText(0x16, 0, 0.0f);
         m_text[0]->SetText(8, 0, 0.0f);
         m_text[7]->SetText(0x1c, 0, 0.0f);
-        cDial *dial = (cDial *)GetMenuItem(0);
+        cDial *dial = (cDial *)GetMenuItem(eMenuItemDial);
         if (dial != 0) {
             sPoint position = m_menuPos;
             position.y += optionHeight + titleHeight + titleOffset;
@@ -3877,7 +3868,7 @@ void cMenuManager::CreateMenu(int type, int option)
         m_text[6]->SetText(0x16, 0, 0.0f);
         m_text[0]->SetText(9, 0, 0.0f);
         m_text[7]->SetText(0x1c, 0, 0.0f);
-        cDial *dial = (cDial *)GetMenuItem(0);
+        cDial *dial = (cDial *)GetMenuItem(eMenuItemDial);
         if (dial != 0) {
             sPoint position = m_menuPos;
             position.y += optionHeight + titleHeight + titleOffset;
@@ -3912,7 +3903,7 @@ void cMenuManager::CreateMenu(int type, int option)
         }
         m_text[0]->SetText(text, 0, 0.0f);
         m_text[7]->SetText(0x1c, 0, 0.0f);
-        cYesNo *yesNo = (cYesNo *)GetMenuItem(1);
+        cYesNo *yesNo = (cYesNo *)GetMenuItem(eMenuItemYesNo);
         if (yesNo != 0) {
             sPoint position = m_menuPos;
             position.y += optionHeight + titleHeight + titleOffset;
@@ -3951,7 +3942,7 @@ void cMenuManager::CreateMenu(int type, int option)
         else
             item = 8;
         m_text[item]->SetText(0x1c, 0, 0.0f);
-        cYesNo *yesNo = (cYesNo *)GetMenuItem(1);
+        cYesNo *yesNo = (cYesNo *)GetMenuItem(eMenuItemYesNo);
         if (yesNo != 0) {
             sPoint position = m_menuPos;
             position.y += optionHeight + titleHeight + titleOffset;
@@ -3966,7 +3957,7 @@ void cMenuManager::CreateMenu(int type, int option)
     case 0x2b: {
         m_menuPos = sPoint(0.5f, 0.5f);
         m_text[0]->SetText(0x83, 0, 0.0f);
-        cYesNo *yesNo = (cYesNo *)GetMenuItem(1);
+        cYesNo *yesNo = (cYesNo *)GetMenuItem(eMenuItemYesNo);
         if (yesNo != 0) {
             sPoint position = m_menuPos;
             position.y += titleHeight + titleOffset;
@@ -3992,7 +3983,7 @@ void cMenuManager::CreateMenu(int type, int option)
         if (gpRaceData->m_gameMode == 2) {
             if (gpRaceData->m_leagueRace < gpRaceData->m_numLeagueRaces)
                 m_text[0]->SetText(0x13f, 0, 0.0f);
-            cPostRaceInfo *info = (cPostRaceInfo *)GetMenuItem(2);
+            cPostRaceInfo *info = (cPostRaceInfo *)GetMenuItem(eMenuItemPostRaceInfo);
             if (info != 0) {
                 sPoint position = m_menuPos;
                 position.y += optionHeight * 3.0f + titleHeight + titleOffset;
@@ -4036,7 +4027,7 @@ void cMenuManager::CreateMenu(int type, int option)
     case 0x2e: {
         m_menuPos = sPoint(0.5f, 0.5f);
         m_text[0]->SetText(0x19, 0, 0.0f);
-        cYesNo *yesNo = (cYesNo *)GetMenuItem(1);
+        cYesNo *yesNo = (cYesNo *)GetMenuItem(eMenuItemYesNo);
         if (yesNo != 0) {
             sPoint position = m_menuPos;
             position.y += titleHeight + titleOffset;

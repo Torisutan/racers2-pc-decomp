@@ -33,6 +33,7 @@ struct cAmbientLight;
 // sub-objects are ATTESTED by the ctor (placement-constructed at +0xc / +0x410) and by the PS2 dtor; the
 // borrowed-resource slots are PS2=PC (header comment above). Other names [inferred] from the PC bodies.
 struct cCharacterBuilderManager {
+    static const float SCROLL_DELAY_TIME;   // LR2.MAP, unused; type [inferred]
     int                    m_mode;            // +0x0000  -1 = inactive (ctor/End)
     int                    m_world;           // +0x0004  Begin(world): saved-part row / NPC intro arg
     struct cFont          *m_font;            // +0x0008  Initialise(font)

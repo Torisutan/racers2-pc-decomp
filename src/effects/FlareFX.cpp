@@ -7,10 +7,9 @@
 #include "RenderObject.h" // cRenderObject::m_orientation (+0x8c) / m_position (+0x9c)
 #include "Random.h"     // cRandomWrapper -- the flare rotation seed draws from full stream a1 (@+0x14)
 #include "MathsConstants.h"
-#include "StringConstants.h"
 #include "FloatToInt.h"
 
-// The three flare textures, homed in src/data/StringConstants.cpp. The case -> texture mapping was READ
+// The three flare textures. The case -> texture mapping was READ
 // off the OG switch at 0x004770d0 rather than derived from our source: `sub eax,0 / jz 0x0047712e` is
 // case 0 (push 0x00547734, store +0x1808), `dec eax / jz 0x0047710c` is case 1 (push 0x0054775c,
 // +0x180c), and the fallthrough is case 2 (push 0x0054779c, +0x1810) -- the store offsets already matched
@@ -90,13 +89,13 @@ void cEffectFlares::LoadFlareTexture(int type, int load)
     if (load != 0) {
         switch (type) {
         case 0:
-            textures[0] = gpRenderer->LoadTexture(g_bhFlare547734, 0, -1, 1, 1);
+            textures[0] = gpRenderer->LoadTexture("game data\\common\\textures\\bh_flare.tga", 0, -1, 1, 1);
             break;
         case 1:
-            textures[1] = gpRenderer->LoadTexture(g_lightFlare54775c, 0, -1, 1, 1);
+            textures[1] = gpRenderer->LoadTexture("Game Data\\Common\\Effects\\Common\\Textures\\flares\\light_flare.tga", 0, -1, 1, 1);
             break;
         case 2:
-            textures[2] = gpRenderer->LoadTexture(g_floatyFlare54779c, 0, -1, 1, 1);
+            textures[2] = gpRenderer->LoadTexture("Game Data\\Common\\Effects\\Common\\Textures\\flares\\floaty_flare.tga", 0, -1, 1, 1);
             break;
         }
     } else {

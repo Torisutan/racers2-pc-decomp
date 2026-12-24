@@ -1,7 +1,6 @@
 // CheckPoint.cpp — race checkpoint / lap-counting (PC reconstruction). PS2 oracle: CheckPoint.cpp.
 // See include/CheckPoint.h for layout/anchors. Backend: base.
 
-#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "Application.h"
 // Local extern (same name+type mangles identically; avoids pulling PoolConstants.h into this TU).
 #include "LegoBricks.h"   // cGeneralStatic spine -- the real base teardown @0x004bcef0
@@ -588,7 +587,7 @@ void cCheckPointSupervisor::InitialiseObject()
 {
     if ((((cObject *)this)->m_State.m_flags & 0x800000) == 0) {
         if (cApplication::GetApp()->IsEditor() == 0) {
-            sInitCObject init(0, String24("Lap Timer Manager"), String24(DAT_553888));
+            sInitCObject init(0, String24("Lap Timer Manager"), String24(""));
             void *mem = ::operator new(0x80);
             cLapTimerManager *mgr = mem ? new (mem) cLapTimerManager(&init) : 0;
             m_lapTimers = mgr;

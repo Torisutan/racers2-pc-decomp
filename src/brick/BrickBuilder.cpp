@@ -34,7 +34,6 @@
 // BrickBuilder.cpp - cBrickManager grid/brick helpers (PC reconstruction).
 // PS2 oracle: Brick Builder.cpp. See include/BrickBuilder.h for layout/anchors. Backend: base /O2.
 
-#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "BrickBuilder.h"
 #include "LegoBrickUtils.h" // cLegoBrickUtils::DestroyALegoBrick
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->GetMemoryHigh / FreeMemory
@@ -87,7 +86,7 @@ void cBrickManager::InitialiseObject()
     int i;
     for (i = 0; i < 5; i++) {
         if (worldMask & (1 << i))
-            uniqueBlocks->SetWorldMask(i, UniqueBrickNamesGeneric, UniqueBrickNamesWorldSpecific[i], sFileName(DAT_553888));
+            uniqueBlocks->SetWorldMask(i, UniqueBrickNamesGeneric, UniqueBrickNamesWorldSpecific[i], sFileName(""));
     }
 
     numActiveBricks = 0;

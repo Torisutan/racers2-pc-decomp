@@ -46,6 +46,30 @@
 enum eMenuType { eMenuType_unreconstructed };
 enum eMenuControllers { eMenuControllers_unreconstructed };
 
+// The front end's menu or the pause menu. Type from LR2.MAP (9eMenuMode), values from CreateMenuItems 0x0041c710; value names [inferred].
+enum eMenuMode {
+    eMenuModeFrontEnd,
+    eMenuModePause
+};
+
+// The kinds of menu item, each with its first slot in cMenuManager::m_items. The type is LR2.MAP's (10eMenuItems), the values are the
+// cases of GetMenuItem 0x00420c80; the value names are [inferred] from the class in the slot (sliders have four, lobby details three).
+enum eMenuItems {
+    eMenuItemDial = 0,
+    eMenuItemYesNo = 1,
+    eMenuItemPostRaceInfo = 2,
+    eMenuItemSlider = 3,
+    eMenuItemOnOff = 7,
+    eMenuItemNumberSelect = 8,
+    eMenuItemStringSelect = 9,
+    eMenuItemMiniFigSelect = 10,
+    eMenuItemCarSelect = 11,
+    eMenuItemNameEntry = 12,
+    eMenuItemControllerConfig = 13,
+    eMenuItemLobbyDetails = 14,
+    eMenuItemLeagueTracks = 17
+};
+
 #include "LayoutCheck.h"
 
 #include "Object.h"                          // cObject spine base (0x58, polymorphic)
@@ -141,7 +165,7 @@ struct cMenuManager : cObject {
     // 0x0041d360 (PS2 SetUpMenuTab__12cMenuManagerFi9eMenuTypeiRC6sPointR6sPoint); eMenuType carried as int
     void SetUpMenuTab(int selected, int menuType, int tab, const sPoint &pos, sPoint &size);
     void SetMenuClipWindow(const sPoint &mn, const sPoint &mx);  // 0x004236a0 (PS2 0x002a0900)
-    int  GetMenuItem(int e);                 // 0x00420c80 (PS2 0x0029bd40; returns cMenuItem* there -- TODO)
+    cMenuItem *GetMenuItem(eMenuItems kind);  // 0x00420c80 (PS2 0x0029bd40) the first free item of a kind
     void SetActivePlayers(int v);            // 0x00422fd0
     void SetNextActivePlayers(int v);        // 0x00422ff0
     void FindNumMenuOptions();               // 0x00423060
@@ -176,8 +200,8 @@ struct cMenuManager : cObject {
     void SetWaitForKeyPress(int p2);         // 0x00422fa0 (PS2 0x002A0000)
     void FinishMenu(int a);                  // 0x0041de70 (PS2 0x298bc0)
     void FixUpFonts();                       // 0x0041c6d0 (PS2 0x00296ab0)
-    void ModeInitialise(int mode);           // 0x0041c500 (PS2 0x00296840)
-    void ModeShutDown(int mode);             // 0x0041c680 (PS2 0x00296a40)
+    void ModeInitialise(eMenuMode mode);           // 0x0041c500 (PS2 0x00296840)
+    void ModeShutDown(eMenuMode mode);             // 0x0041c680 (PS2 0x00296a40)
     int  SelectMenuItem();                   // 0x00420d30 (PS2 0x0029be40)
     void PushMenu(int type, int ctrl, int a);              // 0x0041dbf0
     void PlayMenuSound(int s);                             // 0x00423000
@@ -195,8 +219,8 @@ struct cMenuManager : cObject {
     int  GetCCData(int key, sBrickCreationWrapper &out);               // 0x004238e0
     void SaveMenuData();                                   // 0x00422710
     void NotifyLoadSaveHasFinished(int result);            // 0x00422620
-    void CreateMenuItems(int mode);          // 0x0041c710 (PS2 0x00296b50)
-    void DestroyMenuItems(int mode);         // 0x0041c730 (PS2 0x00296b90)
+    void CreateMenuItems(eMenuMode mode);          // 0x0041c710 (PS2 0x00296b50)
+    void DestroyMenuItems(eMenuMode mode);         // 0x0041c730 (PS2 0x00296b90)
     void CreateUbiquitousMenuItems();        // 0x0041c750 (PS2 0x00296bd0)
     void CreateSecondaryOnlyMenuItems();     // 0x0041c890 (PS2 0x00296df0)
     void DestroyUbiquitousMenuItems();       // 0x0041c810 (PS2 0x00296d40)

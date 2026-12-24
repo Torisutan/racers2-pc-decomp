@@ -18,6 +18,7 @@ struct cCinematicDirectorImp;   // the 0xc20 block @+0x58 (include/CinematicDire
 // makes the compiler emit the vtable restore (was a hand-written vptr store). Vtable slot vcalls
 // (Instance/Delete) still go through cDirVtblView: cObject names its slots objSlotN.
 struct cCinematicDirector : cObject {
+    static cCinematicDirector *m_pInstance;         // 0x0056f988 (LR2.MAP name)
     cCinematicDirectorImp *m_imp;                   // +0x58
     cCinematicDirector();                           // 0x0045b920 (cObject(9, &init, 0) + new imp block)
     virtual ~cCinematicDirector();                  // 0x0045b9d0 (vtable 0x0053241c; compiler-generated ??_G 0x0045b9b0)
@@ -38,7 +39,6 @@ struct cCinematicDirector : cObject {
 };
 
 
-extern cCinematicDirector *g_cinematicDirector;     // 0x0056f988 (the singleton)
 LR2_CHECK((unsigned)&((cCinematicDirector *)0)->m_imp == 0x58);
 LR2_CHECK(sizeof(cCinematicDirector) == 0x5c);
 

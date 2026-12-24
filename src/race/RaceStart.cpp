@@ -1,6 +1,5 @@
 // Race Start.cpp — cStartLightsManager. PS2 twin Race Start.cpp. Backend base.
 
-#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "GameLoopTimeController.h"
 #include "RaceStart.h"
 #include "LegoRacer.h"
@@ -137,9 +136,9 @@ void cStartLightsManager::Render()
 void cStartLightsManager::End()
 {
     m_sequence = -1;
-    SetLightColour(0, 0);
-    SetLightColour(1, 0);
-    SetLightColour(2, 0);
+    SetLightColour(0, StartLightsOff);
+    SetLightColour(1, StartLightsOff);
+    SetLightColour(2, StartLightsOff);
     cStartLights *lights = &m_lights;
     lights->Shutdown();
     m_sound321->StopSound();
@@ -157,14 +156,14 @@ static inline void SetDiffuse(cPointLight &light, const sColour &colour) { light
 
 // PC 0x00410090 / PAL 0x002b4c50. The material handles come from GetMaterial
 // in Begin (PAL 0x2b4780); its fourth RGBA group is the light-bank colour.
-void cStartLightsManager::SetLightColour(int index, int colour)
+void cStartLightsManager::SetLightColour(int index, eStartLightsColour colour)
 {
     sColour col;
-    if (colour == 0) {
+    if (colour == StartLightsOff) {
         col = sColour(0.1f, 0.1f, 0.1f, 0.0f);
         static_cast<cPointLight *>(m_lightObject)->SwitchLight(0);
     } else {
-        if (colour == 2) {
+        if (colour == StartLightsGreen) {
             col = sColour(0.0f, 1.0f, 0.0f, 0.0f);
             SetDiffuse(*static_cast<cPointLight *>(m_lightObject), sColour(0.0f, kStartLightIntensity, 0.0f, 0.0f));
         } else {
@@ -221,9 +220,9 @@ int cStartLightsManager::UpdateObject(float dt)
         if (checkPoints == 0)
             return 0;
         m_checkPoint = checkPoints->m_checkPoints[checkPoints->m_lapCheckPoint - 1];
-        SetLightColour(0, 0);
-        SetLightColour(1, 0);
-        SetLightColour(2, 0);
+        SetLightColour(0, StartLightsOff);
+        SetLightColour(1, StartLightsOff);
+        SetLightColour(2, StartLightsOff);
         m_coloursInitialised = 1;
     }
 
@@ -243,21 +242,21 @@ int cStartLightsManager::UpdateObject(float dt)
         switch (m_sequence) {
         case 1:
             sound = m_sound321;
-            SetLightColour(0, 1);
+            SetLightColour(0, StartLightsRed);
             break;
         case 2:
             sound = m_sound321;
-            SetLightColour(1, 1);
+            SetLightColour(1, StartLightsRed);
             break;
         case 3:
             sound = m_sound321;
-            SetLightColour(2, 1);
+            SetLightColour(2, StartLightsRed);
             break;
         case 4:
             sound = m_soundGo;
-            SetLightColour(0, 2);
-            SetLightColour(1, 2);
-            SetLightColour(2, 2);
+            SetLightColour(0, StartLightsGreen);
+            SetLightColour(1, StartLightsGreen);
+            SetLightColour(2, StartLightsGreen);
             m_sequenceTimeRemaining = kStartGreenDuration;
             break;
         case 5:
@@ -280,9 +279,9 @@ int cStartLightsManager::UpdateObject(float dt)
         SetDiffuse(*static_cast<cPointLight *>(m_lightObject), colour);
         static_cast<cPointLight *>(m_lightObject)->SetLightInfo();
         m_brightness /= kStartLightIntensity;
-        SetLightColour(0, 2);
-        SetLightColour(1, 2);
-        SetLightColour(2, 2);
+        SetLightColour(0, StartLightsGreen);
+        SetLightColour(1, StartLightsGreen);
+        SetLightColour(2, StartLightsGreen);
     }
     m_lights.SetBrightness(m_brightness);
     m_lights.Update();
@@ -624,7 +623,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 void cStartOfRace::InitialiseObject()
 {
     if ((m_State.m_flags & 0x800000) == 0) {
-        sInitCObject init(2, String24("Start Lights Manager"), String24(DAT_553888));
+        sInitCObject init(2, String24("Start Lights Manager"), String24(""));
         sInitCObject arg = init;
         void *mem = ::operator new(0xb8);
         cStartLightsManager *mgr = mem ? new (mem) cStartLightsManager(&arg) : 0;

@@ -32,6 +32,10 @@
 #include "Textures.h"        // cMaterialProps
 #include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaTime @0x005790d0 (the physics tick length)
 
+float cLegoRacer::m_CDMutedForFanfare;   // 0x0056ec44
+float cLegoRacer::m_CDOrigVolBeforeMute;   // 0x0056ec48
+const cLegoRacer *cLegoRacer::m_CDMuteLastRacer;   // 0x0056ec4c
+
 
 // cLegoRacer::BeginCutScene() — OG 0x44a4c0. Save the control mode@+0xdc into +0xe0, then force mode 5 (cutscene).
 void cLegoRacer::BeginCutScene()
@@ -448,20 +452,20 @@ void cLegoRacer::PlaySound(eRacerSounds snd) const
     default:
         return;
     }
-    if (gRacerSoundTime == 0.0f) {
-        gRacerSoundTime = length;
+    if (m_CDMutedForFanfare == 0.0f) {
+        m_CDMutedForFanfare = length;
         cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
         float volume;
         ss->CdGetVol(volume, volume);
-        gRacerMusicVolume = volume;
+        m_CDOrigVolBeforeMute = volume;
         float quiet = 0.11f;
         if (volume < 0.11f)
             quiet = volume;
-        gRacerSoundOwner = this;
+        m_CDMuteLastRacer = this;
         ss->CdSetVol(quiet, quiet);
-    } else if (length > gRacerSoundTime) {
-        gRacerSoundTime = length;
-        gRacerSoundOwner = this;
+    } else if (length > m_CDMutedForFanfare) {
+        m_CDMutedForFanfare = length;
+        m_CDMuteLastRacer = this;
     }
 }
 
@@ -491,7 +495,7 @@ cLegoRacer *cLegoRacer::CreateARacer(int idx)
 {
     sRacePlayerRecord *rec = &gpRaceData->m_players[idx];
     char buf[24];
-    sprintf(buf, g_racerNameFmt, idx);
+    sprintf(buf, "Player %d", idx);
 
     cCamera *camera = 0;
     if (rec->m_viewport != -1)
@@ -696,9 +700,9 @@ void cLegoRacer::InitialiseObject()
     m_camPos = Vector(0.0f, 200.0f, 0.0f);
     m_cutCamState = 1;
     m_cutCamCounter = 0;
-    gRacerSoundTime = 0.0f;
-    gRacerMusicVolume = 0.0f;
-    gRacerSoundOwner = 0;
+    m_CDMutedForFanfare = 0.0f;
+    m_CDOrigVolBeforeMute = 0.0f;
+    m_CDMuteLastRacer = 0;
     if (m_ghostCar != 0)
         m_ghostCar->ResetGhostCar(this);
     m_feedback.SetDevice(GetForceFeedbackDevice());
@@ -808,13 +812,13 @@ int cLegoRacer::UpdateObject(float dt)
     else
         m_flags &= ~0x100;
 
-    if (gRacerSoundTime > 0.0f && this == gRacerSoundOwner) {
-        gRacerSoundTime -= dt;
-        if (gRacerSoundTime <= 0.0f) {
-            gRacerSoundTime = 0.0f;
-            cSoundInterface::GetSoundSystem(1)->CdSetVol(gRacerMusicVolume, gRacerMusicVolume);
-            gRacerMusicVolume = 0.0f;
-            gRacerSoundOwner = 0;
+    if (m_CDMutedForFanfare > 0.0f && this == m_CDMuteLastRacer) {
+        m_CDMutedForFanfare -= dt;
+        if (m_CDMutedForFanfare <= 0.0f) {
+            m_CDMutedForFanfare = 0.0f;
+            cSoundInterface::GetSoundSystem(1)->CdSetVol(m_CDOrigVolBeforeMute, m_CDOrigVolBeforeMute);
+            m_CDOrigVolBeforeMute = 0.0f;
+            m_CDMuteLastRacer = 0;
         }
     }
 
@@ -933,7 +937,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance
     if (cCinematicDirector::Instance()->GetViewportState(m_playerSlot) == 1)
         return 0;
 
-    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(10)) {
+    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(eCheatTopDown)) {
         // The camera high above the car. It is left for the chase camera inside a tunnel or on a magna track, after
         // five frames that agree.
         Vector position = *m_mobile->GetPosition();
@@ -1086,8 +1090,8 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera *cam, int &mode, float distance
         cam->PointAtThereFromHere(offset, target, up);
     }
 
-    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(12) &&
-        !gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(10)) {
+    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(eCheatWideAngleCam) &&
+        !gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(eCheatTopDown)) {
         float fast = m_mobile->GetVel().GetLength() * MPS_TO_MPH / 130.0f;
         if (1.0f < fast)
             fast = 1.0f;

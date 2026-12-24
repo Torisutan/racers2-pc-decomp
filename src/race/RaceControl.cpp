@@ -1,6 +1,5 @@
 // Race Control.cpp — cRaceManager. PS2 twin Race Control.cpp / cRaceManager. Backend base.
 
-#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "RaceControl.h"
 #include "Overlay.h"     // cTextString::Free (0x004b3920)
 #include "LegoRacer.h"   // cLegoRacer::FreezePlayer and the primary racer virtuals
@@ -594,7 +593,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 void cRaceManager::InitialiseObject()
 {
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10
-    sInitCObject init(2, String24("Start of Race Manager"), String24(DAT_553888));
+    sInitCObject init(2, String24("Start of Race Manager"), String24(""));
     sInitStartOfRace arg(init);
     void *mem = ::operator new(0x68);
     cStartOfRace *sor = mem ? new (mem) cStartOfRace(&arg) : 0;

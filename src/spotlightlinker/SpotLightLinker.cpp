@@ -22,13 +22,6 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // cObject base ctor (type tag 9), copy the staged default name into the String24 name field, then
 // seed two dwords out of the init descriptor (the other two of the four-dword block are zeroed).
 //
-// t1295: the name source was spelled `g_reverbDefaultName.d` — a String24 view of 0x00553888
-// declared in ReverbArea.h and DEFINED NOWHERE IN THE TREE. include/ScratchName.h already owns
-// that address as `char DAT_553888[]` and exists precisely to stop per-TU views of it from
-// multiplying. Both spellings are the same address (String24::d is at offset 0), so this is
-// byte-neutral — and the byte gate could never have caught the difference either way, because
-// the matcher masks reloc operands. A dangling extern is invisible to a green golden.
-//
 // **BYTE-IDENTICAL 2026-08-14 (tick 20u). THE "FLOOR" ONCE RECORDED HERE WAS WRONG ON BOTH COUNTS**
 // (it claimed ~70.6% skel / 85.7% CF from the base ctor's by-value eObjType(9) argument):
 //   1. the eObjType-byval argument stopped being a floor when eObjType got a declared-only copy
@@ -41,7 +34,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // store, which is the init-list position (20r's rule; 20t was the second confirmation).
 cSpotLightLinker::cSpotLightLinker(sInitSpotLightLinker *init)
     : cObject(9, init, 0),
-      m_name(DAT_553888),
+      m_name(""),
       m_speed(init->speed),
       m_distance(0),
       m_startPercent(init->startPercent),
@@ -58,7 +51,7 @@ void cSpotLightLinker::InitialiseObject()
 {
     cObject::InitialiseObject();
     m_name = ((sInitSpotLightLinker *)m_objInit)->lightName;
-    String24 noLight(DAT_553888);
+    String24 noLight("");
     if (m_name == noLight) {
         m_flags |= 0x80;
         return;

@@ -283,7 +283,7 @@ extern void Fatal(const char *fmt, ...);
 // cCollisionSystem::UpdatePosition -- see CollisionSystem.h.)
 // The global itself is `pCollisionSystem` (include/CollisionSystem.h), which src/collision/
 // ScInterface.cpp defines. This header used to declare its own `g_csmCollisionSys` for the SAME
-// address, and src/data/SingletonPointers.cpp DEFINED that too -- so the standalone build allocated TWO
+// address, and a second file DEFINED that too -- so the standalone build allocated TWO
 // pointers where the OG has one, and whichever TU wrote its copy, the other never saw it. Both link, so the
 // unresolved count never showed it (found + fixed 2026-07-30 by the new duplicate-definition detector in
 // link_gaps.py --aliases).

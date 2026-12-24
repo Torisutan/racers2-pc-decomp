@@ -219,6 +219,6 @@ struct cRegisterCamera : cClassRegistration {
                                      unsigned int avail);   // 0x004b9ae0 (PS2 0x00209810)
 };
 
-extern cCamera *gCurrentCamera;   // 0x00679ef0 (defined src/data/SingletonPointers.cpp; set by cCamera::Use 0x004ba280)
+extern cCamera *gCurrentCamera;   // 0x00679ef0 (set by cCamera::Use 0x004ba280)
 
 #endif // LR2_CAMERA_H

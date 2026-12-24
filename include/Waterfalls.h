@@ -14,7 +14,6 @@
 // and three state slots @+0x4bc/+0x4c0/+0x4c4 zeroed on teardown.
 #include "Renderer.h"      // cRenderer::LoadTexture (0x4c0b70)
 #include "Application.h"   // GetApp (0x49a760)
-#include "ScratchName.h"   // DAT_553888 -- the descriptor's default owner name
 // sInitWaterFall -- cWaterFall's spawn descriptor (LR2.MAP __ct__10cWaterFallFP14sInitWaterFall). The object keeps
 // a VERBATIM copy at +0x58 (the ctor's `mov ecx,0x1f / rep movsd`, 0x7c bytes), so the field offsets below are
 // the object's minus 0x58. Same embedded-descriptor shape as sInitSea / cSea::initData. Names [inferred].
@@ -29,7 +28,7 @@ struct sInitWaterFall : sInitCObject {
     float    scale;         // +0x78 (object +0xd0)  particle size scale
 
     // Inlined into cWaterFall::cWaterFall 0x004ce3c0: the base's temporaries, then the two String24().
-    sInitWaterFall() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888)) {}
+    sInitWaterFall() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24("")) {}
 };
 LR2_CHECK(sizeof(sInitWaterFall) == 0x7c);
 struct cParticle;
@@ -177,7 +176,7 @@ struct sInitSteamPoint : sInitCObject {
     int        m_enabled;        // +0x9c
 
     // The copy a cSteamPoint keeps (0x004cfe60) and cThrusterMobile's (0x00451d80).
-    sInitSteamPoint() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888)) {}
+    sInitSteamPoint() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24("")) {}
 };
 LR2_CHECK(sizeof(sInitSteamPoint) == 0xa0);
 

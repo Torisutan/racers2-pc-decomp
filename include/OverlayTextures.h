@@ -8,7 +8,6 @@
 // Located via the texture-path string "Game Data\Frontend\Frontend bits\Misc\Cursors.tga" @0x0054197c.
 
 #include "Renderer.h"                    // cRenderer::LoadTexture (0x4c0b70) / UnloadTexture (0x4c0ee0)
-extern const char g_frontendCursorPath[];// 0x0054197c
 
 struct sCharacterInfo;                            // opaque; RemovePlayerFaceTextures uses only its (non-)null-ness
 struct sFileName;                                 // 128-byte path holder (include/FileName.h); GetPlayerFaceFileName out-param

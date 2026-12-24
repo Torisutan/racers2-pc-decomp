@@ -38,6 +38,8 @@
 #include "DebugHandling.h"  // MyPrintf
 #include "NetSessionRecord.h"
 #include "MathsConstants.h"
+
+cNetworkManager *gpNetworkManager = &NetworkManager;   // 0x00549fbc
 #pragma intrinsic(strlen)   // the OG inlines strlen as repne scasb
 #pragma intrinsic(strcpy)   // and the strlen + rep-movs copy
 

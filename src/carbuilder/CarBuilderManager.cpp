@@ -59,6 +59,50 @@ static const float CarDisplayInfo[76] = {
 #include "UniqueBlocks.h"   // sBCDGridVector
 #include "WheelData.h"
 
+const char *g_chassisNames[41] = {   // 0x00546b94
+    "sandy police chassis",
+    "Chassis beach bug",
+    "Chassis CG4x4",
+    "Chassis digger",
+    "Chassis dumptruck",
+    "Chassis firetruck",
+    "Chassis postvan",
+    "Sandy Bonus Car",
+    "arctic utility chassis",
+    "arctic skidoo chassis",
+    "arctic buggy chassis",
+    "arctic arm vehicle chassis",
+    "arctic outpost chassis",
+    "arctic small skidoo chassis",
+    "arctic surfer",
+    "arctic snow plough chassis",
+    "adventures brown pickup chassis",
+    "Chassis Bugatti",
+    "Chassis Cattruck",
+    "Chassis dino catcher",
+    "chassis dino chasecar",
+    "Chassis Jeep",
+    "Chassis Tritruck",
+    "Chassis Truck",
+    "LOM buggy chassis",
+    "LOM buggy2 chassis",
+    "LOM buggy3 chassis",
+    "LOM buggy4 chassis",
+    "lom_hover chassis",
+    "lom_hover2 chassis",
+    "lom_hover3 chassis",
+    "lom ATV chassis",
+    "chill_chassis",
+    "duster_chassis",
+    "freeze_chassis",
+    "ghost chassis",
+    "lightor_chassis",
+    "snake_chassis",
+    "warrior_chassis",
+    "Rocket Racer Chassis",
+    0
+};
+
 // One record per chassis; the last one has no data of its own.
 sWheelData WheelData[41] = {   // 0x00570e08
     sWheelData( 0, Vector(0.0f, 0.0f, 0.0f), Vector(0.8f, 0.0f, 1.2f), Vector(0.0f, 0.0f, 0.0f)),

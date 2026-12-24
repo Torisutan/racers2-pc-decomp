@@ -12,7 +12,6 @@
 
 #include "VertexBuffer.h"   // cVertexBuffer: Open/Close, SetVertex/SetNextVertex, GetVector() (slot 22)
 #include "Renderer.h"
-#include "StringConstants.h"
 #include "Texture.h"          // cTexture::m_name
 
 // cLegoUniqueBlocks::FindSeatPosition(int, int, Vector &, int)  (OG 0x00405cf0, 0x1db bytes; PS2 0x002bd770) -- where the
@@ -208,9 +207,9 @@ int cLegoUniqueBlocks::UniquePinTypeTextureExists(cRenderGroup *group)
     cTextureBlend *blend = group->m_textureBlends.GetBlend(0);
     int texture = blend != 0 ? blend->m_state.m_texture : -1;
     char *name = gpRenderer->GetTexture(texture)->m_name;
-    if ((FindStringInString(g_strPIN, name) && !FindStringInString(g_strPINK, name))
-        || FindStringInString(g_strHOLE, name)
-        || FindStringInString(g_strUND, name))
+    if ((FindStringInString("PIN", name) && !FindStringInString("PINK", name))
+        || FindStringInString("HOLE", name)
+        || FindStringInString("UND", name))
         return group->GetVertexBuffer()->GetNumVertices();
     return 0;
 }
@@ -221,7 +220,7 @@ int cLegoUniqueBlocks::UniqueSeatPosTextureExists(cRenderGroup *group)
 {
     cTextureBlend *blend = group->m_textureBlends.GetBlend(0);
     int texture = blend != 0 ? blend->m_state.m_texture : -1;
-    if (FindStringInString(g_strSEAT_POS, gpRenderer->GetTexture(texture)->m_name))
+    if (FindStringInString("SEAT_POS", gpRenderer->GetTexture(texture)->m_name))
         return group->GetVertexBuffer()->GetNumVertices();
     return 0;
 }

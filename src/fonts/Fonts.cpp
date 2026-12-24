@@ -10,7 +10,6 @@
 #include "FMemset.h"
 #include "Maths.h"          // Power2
 #include "MemorySystem.h"
-#include "ScratchName.h"    // DAT_553888
 #include "Texture.h"        // cPS2Texture::UploadBitmap
 #include "TGAReader.h"
 #include <math.h>
@@ -79,7 +78,7 @@ int cFont::Load(int fontSlot, char *name, unsigned char *charOrder, int charWidt
         }
     }
     m_numTextures = 0;
-    int texture = gpRenderer->LoadTexture(DAT_553888, 0, 0, 0, 1);
+    int texture = gpRenderer->LoadTexture("", 0, 0, 0, 1);
     int y = 0;
     int x = 0;
     m_textures[m_numTextures++] = texture;
@@ -139,7 +138,7 @@ int cFont::Load(int fontSlot, char *name, unsigned char *charOrder, int charWidt
                 return 0;
             ((cPS2Texture *)gpRenderer->GetTexture(texture))->UploadBitmap((cTGABitmap &)texturePage);
             fmemset(page, 0, m_textureSize * m_textureSize * bytes);
-            texture = gpRenderer->LoadTexture(DAT_553888, 0, 0, 0, 1);
+            texture = gpRenderer->LoadTexture("", 0, 0, 0, 1);
             y = 0;
             x = 0;
             m_textures[m_numTextures++] = texture;

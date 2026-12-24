@@ -10,6 +10,23 @@
 
 struct cOverlay;   // pointer-only here (Overlay.h owns it); the 4 overlay banks below
 
+// What a menu box frames, and which way it is growing or shrinking. Types from LR2.MAP (12eMenuBoxMode, 16eMenuBoxFadeMode), values
+// from the switches of Begin 0x00417e40 and SetUpShrinkGrow 0x00418a10; value names [inferred].
+enum eMenuBoxMode {
+    eMenuBoxModeMenu,
+    eMenuBoxModeItem,
+    eMenuBoxModeYesNo,
+    eMenuBoxModeMessage
+};
+
+enum eMenuBoxFadeMode {
+    eMenuBoxFadeNone,
+    eMenuBoxFadeShrinkTab,
+    eMenuBoxFadeShrinkBox,
+    eMenuBoxFadeGrowBox,
+    eMenuBoxFadeGrowTab
+};
+
 // cMenuBox — opaque 0x108-byte box widget; ctor + methods declared-only so callers emit clean relocs.
 struct cMenuBox {
     // LAYOUT APPLIED 2026-10-17 from the lay2 doc. sizeof == 0x108 CONFIRMED FROM RETAIL:
@@ -65,10 +82,10 @@ struct cMenuBox {
     void ShutDown();     // 0x00417e30 [DONE base — tail-call to ReturnOverlays]
     // NAME ATTESTED 2026-07-29 (was the placeholder `Fn417e40`): the PS2 twin of
     // cMenuBoxManager::Update (0x0031a4e0) calls Begin__8cMenuBoxF12eMenuBoxModePv here.
-    void Begin(int mode, void *arg);  // 0x00417e40  (PS2 cMenuBox::Begin(eMenuBoxMode, void*))
+    void Begin(eMenuBoxMode mode, void *arg);  // 0x00417e40  (PS2 cMenuBox::Begin(eMenuBoxMode, void*))
     void Update(float dt);            // 0x00418280  (PS2 cMenuBox::Update(float))
     void SetUpMenuBoxOverlays(int style, const sPoint &centre, const sPoint &size, int tab);   // 0x00418ba0 (PS2 0x003199a0)
-    void SetUpShrinkGrow(int mode);   // 0x00418a10  (PS2 cMenuBox::SetUpShrinkGrow(eMenuBoxFadeMode))
+    void SetUpShrinkGrow(eMenuBoxFadeMode mode);   // 0x00418a10  (PS2 cMenuBox::SetUpShrinkGrow(eMenuBoxFadeMode))
     int  GetNextMenuType(int &type, int &arg);   // 0x00418fd0  (PS2 GetNextMenuType__8cMenuBoxFRiRi 0x00319df0)
                                                  // returns the next menu type: Update 0x004182a3 compares eax with +0x64
     void End();          // 0x00418260 (LR2.MAP; PS2 inlines it) +0x4c=-1, +0x54=0, tail-call ClearMenuBox
@@ -92,6 +109,13 @@ struct cMenuBox {
 
 void operator delete(void *p);   // 0x004a41b0
 
+// Which set of menu box textures is loaded. Type from LR2.MAP (8eMBMMode), values from LoadMenuBoxTextures 0x004360d0; value names [inferred].
+enum eMBMMode {
+    eMBMModeNone,
+    eMBMModeFrontEnd,
+    eMBMModePause
+};
+
 // cMenuBoxManager — owns a fixed array of 6 cMenuBox*, plus a few scalar state fields.
 struct cMenuBoxManager {
     cMenuBox *m_boxes[6];   // +0x00
@@ -104,7 +128,7 @@ struct cMenuBoxManager {
     ~cMenuBoxManager();     // 0x00479030 [declared-only]: empty, ICF-folded (cSecondaryManager::ShutDownObject 0x004275c1)
     void Initialise();      // 0x00419410
     void ShutDown();        // 0x00419470
-    void Begin(int mode);   // 0x004194c0
+    void Begin(eMBMMode mode);   // 0x004194c0
     void End();             // 0x004194f0
     void SwitchOnOff(int on);  // 0x00419680
     void Update(float dt);     // 0x00419520  (PS2 cMenuBoxManager::Update(float) 0x0031a4e0)

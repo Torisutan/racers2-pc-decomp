@@ -1,7 +1,6 @@
 // TextBox.cpp — cTextBoxManager value accessors (PC reconstruction). PS2 oracle: Text Box.cpp.
 // See include/TextBox.h for layout/anchors. Backend: base.
 
-#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "TextBox.h"
 #include <float.h>   // FLT_MAX
 #include "GameData.h"   // gpGameData @0x0053e3bc — the per-player controller-mappings table base
@@ -12,7 +11,6 @@
 #include "LegoRacer.h"   // cLegoRacer::GetEdgeControlData
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
-#include "StringConstants.h"
 #include "NPC.h"               // NPCInfo
 #include "RaceData.h"          // gpRaceData
 #include "OverlayTextures.h"
@@ -392,7 +390,7 @@ void cTextBox::Begin(unsigned short *text, const sPoint &position, const sPoint 
 // While redirected (`inButton`) the chunk is NOT refilled and a NUL means "end of substitution, resume",
 // not "end of text" -- which is why both of those tests are guarded by the flag.
 //
-// Words accumulate into g_tbWord and are flushed to the current line on a space or a forced break; the
+// Words accumulate into Word and are flushed to the current line on a space or a forced break; the
 // break test compares the running LINE width against the available width while the WORD still fits, so a
 // word too long to ever fit is not spun on forever.
 float cTextBox::SplitUpText(unsigned short *text, const sPoint &size)
@@ -405,15 +403,17 @@ float cTextBox::SplitUpText(unsigned short *text, const sPoint &size)
     float lineHeight = font->charHeight * font->scaleY + g_tbLineGap;
     float spaceWidth = font->spaceWidth * font->scaleX;
 
+    static unsigned short CharBuffer[256];   // 0x0056c030
+    static unsigned short Word[32];   // 0x0056bfd8
     int consumed, written;
-    CopyOverText(text, g_tbCharBuffer, 0x100, consumed, written);
+    CopyOverText(text, CharBuffer, 0x100, consumed, written);
 
     int numWords = 0;
     m_numLines = 0;
     unsigned short *next = text + consumed;
     unsigned short *line = m_lines[0];
-    unsigned short *word = g_tbWord;
-    unsigned short *from = g_tbCharBuffer;
+    unsigned short *word = Word;
+    unsigned short *from = CharBuffer;
     float lineWidth = 0.0f;
     float wordWidth = 0.0f;
     float charWidth = 0.0f;
@@ -456,14 +456,14 @@ float cTextBox::SplitUpText(unsigned short *text, const sPoint &size)
                 if (numWords > 0)
                     *line++ = ' ';
                 *word = 0;
-                unsigned short *copy = g_tbWord;
+                unsigned short *copy = Word;
                 while (1) {
                     if (*copy == 0)
                         break;
                     *line++ = *copy++;
                 }
                 lineWidth += spaceWidth;
-                word = g_tbWord;
+                word = Word;
                 numWords++;
                 wordWidth = 0.0f;
             } else {
@@ -494,9 +494,9 @@ float cTextBox::SplitUpText(unsigned short *text, const sPoint &size)
                 }
             }
             from++;
-            if (from - g_tbCharBuffer >= written && !done && !inserted) {
-                CopyOverText(next, g_tbCharBuffer, 0x100, consumed, written);
-                from = g_tbCharBuffer;
+            if (from - CharBuffer >= written && !done && !inserted) {
+                CopyOverText(next, CharBuffer, 0x100, consumed, written);
+                from = CharBuffer;
                 next += consumed;
             }
         }
@@ -546,7 +546,7 @@ inline void *operator new(unsigned int, void *p) { return p; }     // placement 
 void cTextBoxManager::InitialiseObject()
 {
     if ((m_State.m_flags & 0x800000) == 0) {
-        sInitCObject init(2, String24("NoName"), String24(DAT_553888));
+        sInitCObject init(2, String24("NoName"), String24(""));
         sInitCObject arg = init;
         int i = 0;
         do {
@@ -661,7 +661,7 @@ cSoundEffect *cTextBox::GetRandomJibber(int idx, int &io)
     io = v;
 
     String24 name;
-    sprintf(name.d, gJibberFmt, gJibberInfo[jib].fmtName, io + 1);
+    sprintf(name.d, "%s%d", gJibberInfo[jib].fmtName, io + 1);
     void *owner = gTheGameManager.m_npcTextMgr;
     return snd->SfxGetSound(owner, &name);
 }
@@ -746,12 +746,13 @@ void cTextBox::CopyOverText(unsigned short *src, unsigned short *dst, int max, i
                 if (!full)
                     consumed += len;
             } else {
-                unsigned short *out = g_tbSpecialString;
+                static unsigned short CharBuffer[64];   // 0x0056c234
+                unsigned short *out = CharBuffer;
                 if (specialChars->IsCharASpecialCharString(s, len, out)) {
                     inSpecial = 1;
                     *out = 0;
                     resume = s + len;
-                    s = g_tbSpecialString;
+                    s = CharBuffer;
                     if (!full)
                         consumed += len;
                 }

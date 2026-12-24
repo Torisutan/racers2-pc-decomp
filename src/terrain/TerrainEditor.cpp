@@ -3,7 +3,6 @@
 #include "Application.h"
 #include "File.h"
 #include "MemorySystem.h"
-#include "StringConstants.h"
 #include "MathsConstants.h"
 
 // cTerrain2::eInitEditorData (OG 0x004f6df0, PAL 0x00306460).
@@ -11,7 +10,7 @@ void cTerrain2::eInitEditorData()
 {
     if (cApplication::GetApp()->IsEditor()) {
         m_preOffsetHeights = static_cast<unsigned short *>(cMemorySystem::GetMemorySys()->GetMemoryHigh(
-            m_dimX * m_dimZ * sizeof(*m_preOffsetHeights), s_PreOffsetTerrainHeightData));
+            m_dimX * m_dimZ * sizeof(*m_preOffsetHeights), "Pre Offset Terrain Height Data"));
         for (int x = 0; x < m_dimX; ++x) {
             for (int z = 0; z < m_dimZ; ++z) {
                 int rowStart = z * m_dimX;
@@ -32,7 +31,7 @@ void cTerrain2::eWriteDataToDisk(int mode)
     if (mode)
         m_useTemporaryName = 0;
     sFileName name;
-    dataDir.GetFileName(name, s_ModData_hmd);
+    dataDir.GetFileName(name, "ModData.hmd");
     if (m_useTemporaryName)
         name.MakeNameTemporary();
     int size = m_dimX * m_dimZ * sizeof(*m_heightOffsets);

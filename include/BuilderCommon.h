@@ -350,6 +350,7 @@ void *operator new(unsigned int n);          // 0x004a4190
 LR2_CHECK(sizeof(cCarDisplay) == 0xa0);
 
 class cScrollingTextString {
+    static const float TEXT_SCROLL_SPEED;   // LR2.MAP, unused; type [inferred]
 public:
     cTextString* m_textString;   // +0x00
     float        m_width;        // +0x04  (string width; read via FLD in ScrollBy)

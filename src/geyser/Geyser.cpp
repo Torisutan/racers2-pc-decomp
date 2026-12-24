@@ -15,7 +15,7 @@
 #include "GameControl.h"
 #include "MathsConstants.h"
 extern void Fatal(const char *fmt, ...);   // 0x004ab2a0 (Debug Handling.cpp)
-// The starvation message is a pooled literal, homed in src/data/StringConstants.cpp. Our text was
+// The starvation message. Our text was
 // "Not enough Particals to generate a Geyser\n" (0 occurrences in the whole image); the OG pushes
 // 0x0054788c at 0x00477ed0, i.e. "...the Geyser effect\r\n" -- a CR+LF terminator, not a bare LF.
 
@@ -234,7 +234,6 @@ void cGeyserObject::Render()
     }
 }
 
-#include "StringConstants.h"
 
 
 // cGeyserObject::RenderDirectly(void *)  (OG 0x00477f50, 0x76 bytes; vtable slot 3 -- VTABLE-ATTESTED at
@@ -429,7 +428,7 @@ void cGeyserObject::GetParticles(const Vector &pos, cBGRA colour, float t)
     for (int i = 0; i < 0x80; i++) {
         cParticle *p = gParticleManager.GetParticle();
         if (p == 0)
-            Fatal(g_geyserParticals54788c);
+            Fatal("Not enough Particals to generate the Geyser effect\r\n");
         m_particles[i] = p;
         p->m_age = 0;
         p->m_live = 0;

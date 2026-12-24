@@ -11,6 +11,8 @@
 #include "Camera.h"          // g_screenSize
 #include "RenderGroup.h"     // cRenderGroup (FinaliseRenderGroup)
 
+int gDirectVertexAccess;   // 0x00653010
+
 // 0x004e9ef0 [inferred PC-only name, after sPCVertexStorage::CreateHardwareBuffer]. Create the 16-bit
 // write-only index buffer on first use; always reports success.
 int cPS2PrimitiveBuffer::CreateHardwareBuffer()

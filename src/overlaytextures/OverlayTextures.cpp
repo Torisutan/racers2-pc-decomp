@@ -5,10 +5,6 @@
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 
-// Shared array-construct helpers for the ctor (reloc-masked): ArrayConstruct (0x00401020) calls the element
-// ctor `count` times; TrivialElementCtor (0x00409190) is the per-slot POD ctor passed to it.
-#include "ArrayConstruct.h"
-
 #include "FileName.h"                    // sFileName (128-byte path buffer) — GetPlayerFaceFileName out-param
 #include <string.h>                     // strcpy; strlen -- VC6 /Oi inlines it as the OG repne scasb (PS2 0x343e90 calls strlen)
 #include "Bodyparts.h"      // cBodypartManager
@@ -900,7 +896,7 @@ void cOverlayTextureManager::LoadMouseCursorTextures()
 {
     if ((m_loaded & 0x100) == 0) {
         m_loaded |= 0x100;
-        int handle = gpRenderer->LoadTexture(g_frontendCursorPath, 0, -1, 1, 1);
+        int handle = gpRenderer->LoadTexture("Game Data\\Frontend\\Frontend bits\\Misc\\Cursors.tga", 0, -1, 1, 1);
         m_tex[0x10c].m_handle = handle;
         Fn434d90(9, 0, 59, 63, 0x10c, 1.0f / 128.0f, 1.0f / 64.0f);
         m_tex[0x10d].m_handle = handle;

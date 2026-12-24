@@ -1,6 +1,5 @@
 // Waterfalls.cpp — cWaterFall / cSteamPoint object-registry factories. PS2 twin Waterfalls.cpp. Backend base.
 
-#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "Camera.h"   // gCurrentCamera @0x00679ef0 + cCamera::GetZOrder 0x004ba370
 #include "Application.h"   // cApplication::GetApp() @0x0049a760 -- the canonical static getter
 #include "Waterfalls.h"
@@ -20,10 +19,9 @@
 #include "Models.h"         // cModel / cDetailLevel (FindWaterfallEdges)
 #include "RenderGroup.h"    // cRenderGroup::m_flag5 / fc
 #include "RenderObject.h"   // cRenderObject::m_position (cWaterFall::Render depth key)
-#include "StringConstants.h"
 
 
-// The effect textures, homed in src/data/StringConstants.cpp. cWaterFall used to pass
+// The effect textures. cWaterFall used to pass
 // "game_data/common/effects/common/waterfalltop" and ".../waterfall"; neither text occurs in the whole
 // image. The OG pushes 0x005473a8 (smoke1.tga) at 0x004ce517 for the +0x4a4 handle and 0x0054aaa8
 // (waterfall_effects\water_droplet.tga) at 0x004ce535 for +0x4a0. smoke1.tga is ONE pool entry shared by
@@ -58,8 +56,8 @@ cWaterFall::cWaterFall(sInitWaterFall *init) : cObject(9, init, 0)
 void cWaterFall::InitialiseObject()
 {
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10 (real base init)
-    textureHandleB = gpRenderer->LoadTexture(g_smoke1_5473a8, 0, -1, 1, 1);
-    textureHandleA = gpRenderer->LoadTexture(g_waterDroplet54aaa8, 0, -1, 1, 1);
+    textureHandleB = gpRenderer->LoadTexture("game data\\common\\effects\\common\\textures\\smoke1.tga", 0, -1, 1, 1);
+    textureHandleA = gpRenderer->LoadTexture("game data\\common\\effects\\common\\textures\\waterfall_effects\\water_droplet.tga", 0, -1, 1, 1);
     cParticle **p;
     int i;
     p = particlesA;
@@ -541,14 +539,14 @@ void cWaterFall::UpdateWaterDrops()
 void cSteamPoint::InitialiseObject()
 {
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10
-    m_texture = gpRenderer->LoadTexture(g_smoke1_5473a8, 0, -1, 1, 1);
+    m_texture = gpRenderer->LoadTexture("game data\\common\\effects\\common\\textures\\smoke1.tga", 0, -1, 1, 1);
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
     cParticle **p = (cParticle **)ms->GetMemoryHigh(m_numParticles << 2,
                                                     (char *)"Steam point particles");
     m_particles = p;
     for (int i = 0; i < m_numParticles; i++, p++)
         *p = 0;
-    String24 def(DAT_553888);
+    String24 def("");
     if ((m_init.m_attachName == def) == 0)
         m_attachPhysics = cObject::GetcObject(m_init.m_attachName, 1, 0)->m_physics;
 

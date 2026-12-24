@@ -14,6 +14,7 @@
 #include "ControlGeneric.h"   // cController::AddNewMapping (sLegoControllerMappings::MapController)
 #include "BrickBuilder.h"   // cBrickManager::LoadInCarCreationData
 
+
 // sGameData::SetPlayerName(const sPlayerName& name, int i)  (OG 0x0040ad30, 0x30 bytes; PS2 0x00325xxx) —
 // copy the 20-byte name into the table slot @+0x04+i*0x14 (rep movsd), then, if a special-char manager is
 // registered (gOverlayManager.specialMgr, 0x00679b74), forward the name to it. PS2 0x00324cc4 loads
@@ -139,7 +140,7 @@ void cGameManager::InitialiseInitRaceData()
         r.m_playerFlag = 0;
         if (i == 0)
             r.m_unk18 = 9;
-        cBrickManager::LoadInCarCreationData(sFileName(g_defaultCarNames[i]), (sBrickCreationWrapper *)&r.m_carData);
+        cBrickManager::LoadInCarCreationData(sFileName(DefaultCarNames[i]), (sBrickCreationWrapper *)&r.m_carData);
         // Flat sequential tail, in the oracle's source order (PS2 +0x360..+0x38c == PC +0x314..+0x340).
         r.m_seat = startOffset;                // +0x314  (0.0f, 0.1f, -0.4f)
         r.m_wheelData = &WheelData[0];   // +0x320

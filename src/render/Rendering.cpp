@@ -65,6 +65,23 @@
 #include "Camera.h"   // g_screenSize @0x0065307c -- the display-settings block
 #include "RenderQuad.h"   // cPolygon and its records
 
+D3DTRANSFORMSTATETYPE gTextureTransforms[8] = {   // 0x0054ae10
+    D3DTS_TEXTURE0, D3DTS_TEXTURE1, D3DTS_TEXTURE2, D3DTS_TEXTURE3,
+    D3DTS_TEXTURE4, D3DTS_TEXTURE5, D3DTS_TEXTURE6, D3DTS_TEXTURE7
+};
+D3DMATRIX gSphereMapTransform = {   // 0x0054ae30
+    0.25f, 0.0f, 0.0f, 0.0f,
+    0.0f, 0.25f, 0.0f, 0.0f,
+    0.0f, 0.0f, 1.0f, 0.0f,
+    0.5f, 0.5f, 0.0f, 1.0f,
+};
+D3DMATRIX gSphereMapTransform2 = {   // 0x0054ae70
+    0.5f, 0.0f, 0.0f, 0.0f,
+    0.0f, 0.5f, 0.0f, 0.0f,
+    0.0f, 0.0f, 1.0f, 0.0f,
+    0.5f, 0.5f, 0.0f, 1.0f,
+};
+
 // [inferred] Cotangent of a half view angle; both projection scales go through it.
 inline float Cot(float angle)
 {
@@ -956,7 +973,6 @@ void cPS2Renderer::SetAmbientColour(const sColour &colour)
 
 #include "Application.h" // cApplication::GetApp(): GetGraphicsSettings/GetAppName/IsEditor/RenderingOptions
 #include "RenderGroup.h" // cRenderGroup + sRenderGroupRec (canonical spine header)
-#include "ScratchName.h" // DAT_553888 -- the shared staging name buffer
 #include "TGAReader.h"   // cBitmap -- the white 4 x 4 texture
 
 #include "Particles.h"

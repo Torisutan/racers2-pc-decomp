@@ -239,19 +239,12 @@ extern int NumUnlockableCars;    // 0x0053ee64
 // kind*5+track is laps[kind][track-1] folded into the displacement (SelectMenuItem 0x00421974, 0x004287a2).
 extern int DefaultNumberOfLapsPerTrack[5][5];   // 0x0053ee68
 
-// The files of the ten front-end sounds, in the order of cSecondaryManager::m_sounds. Name [inferred].
-extern const char *SecSoundFiles[10];   // 0x0053ed54
+extern const char *DefaultCarNames[46];   // 0x0053ed7c  one car per chassis (LR2.MAP name)
 
-// The saved game's folder and file below "<My Documents>\Games\LEGO Racers 2". Names [inferred].
-extern const char *SavedGamesFolder;   // 0x0053eecc
-extern const char *SavedGameFile;      // 0x0053eed0
+// The saved game's folder and file below "<My Documents>\Games\LEGO Racers 2" (LR2.MAP names).
+extern const char *SaveGameFileDirName;   // 0x0053eecc
+extern const char *SaveGameFileName;      // 0x0053eed0
 
 // Secondaries.cpp globals. LoadSaveDataBuffer NAME ATTESTED (LR2.MAP .bss 40432 B = 0x277c dwords); the rest [inferred].
-extern int LoadSaveDataBuffer[];   // 0x00561b60 (LoadSaveDataBuffer — 0x277c-dword save-data staging area)
-extern int gExitGameRequested;                  // 0x0067a500 [inferred name] (set by app/main-loop too)
-extern cNVRInterface::sResource *pNVRResource;   // 0x0056b950 (PS2 .sbss 0x003a2a24, Secondaries.cpp; sib #39878)
-extern char  g_secCcdStore53f974[];     // 0x0053f974 "Secondaries CCD Store"
-extern char g_swSoundQuality_53f9c8[];           // 0x0053f9c8 -- the switch string this setter tests
-extern char g_swCars_53f9e8[];                      // 0x0053f9e8 = "/cars" (same idiom as the switch above)
 
 #endif // LR2_SECONDARIES_H

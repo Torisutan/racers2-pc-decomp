@@ -42,7 +42,6 @@
 #include "Object.h"       // cObject spine base (0x58, polymorphic; ctor FUN_004a2e20)
 #include "String24.h"     // String24 name buffer (ctor-from-const-char* = FUN_004a2130)
 #include "ClassRegistration.h"   // cClassRegistration base of cRegisterSpotLightLinker
-#include "ScratchName.h"  // DAT_553888 — the shared staging name buffer the ctor copies from
 
 struct cSpline;
 struct cSpotLight;

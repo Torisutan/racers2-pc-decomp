@@ -7,7 +7,6 @@
 // NOTE: the PC DX8 HUD implementation diverges heavily from the PS2 one (see memory camera-hud-scout) — only
 // the destructor pair is reconstructed here so far.
 
-#include "ScratchName.h"   // DAT_553888 @0x00553888 (the shared scratch name buffer)
 #include "FloatToInt.h"   // FloatToInt (attested header inline)
 #include "RenderObject.h"
 #include "Models.h"
@@ -666,7 +665,7 @@ int cHUD::CalcScreenPosOfObject(cObject *obj, sPoint &pt, float &dist)
     if (fabs(v.z) < 0.001f)
         return 0;
     float invZ = 1.0f / v.z;
-    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(11))
+    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(eCheatMirrorMode))
         v.x *= -1.0f;
     pt.x = v.x * m_screenScaleX * invZ + 0.5f;
     pt.y = 0.5f - v.y * m_screenScaleY * invZ;
@@ -1215,7 +1214,7 @@ void cHUDManager::InitialiseObject()
     if (m_mapMode == 0)
         CalcMapParameters();                        // 0x0042d270
 
-    sInitCObject init(6, String24("NoName"), String24(DAT_553888));
+    sInitCObject init(6, String24("NoName"), String24(""));
     sInitHUD arg(init, this);
 
     if (RaceData()->m_mode == 1)
@@ -1602,7 +1601,7 @@ void cHUD::UpdateCPArrow(float dt)
 {
     Matrix cameraMatrix;
     Vector cameraPos;
-    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(10)) {
+    if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(eCheatTopDown)) {
         cameraMatrix = *ownerRacer->m_mobile->GetRotationMat();
         cameraPos = *ownerRacer->m_mobile->GetPosition();
     } else {
@@ -1661,7 +1660,7 @@ void cHUD::UpdateCPArrow(float dt)
     int mode;
     if (gTheGameManager.m_gameMode == 4 && gTheGameManager.m_raceMgr->m_state != 2) {
         mode = 0;
-    } else if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(10)) {
+    } else if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(eCheatTopDown)) {
         mode = 0;
     } else if (distance > 100.0f) {
         mode = 0;
@@ -1715,7 +1714,7 @@ void cHUD::UpdateCPArrow(float dt)
             pos = CPArrowCamOffsetSingle;
             break;
         }
-        if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(10)) {
+        if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(eCheatTopDown)) {
             pos.x = cameraMatrix.Get(0, 2);
             pos.y = 0.0f;
             pos.z = cameraMatrix.Get(2, 2);
@@ -1728,7 +1727,7 @@ void cHUD::UpdateCPArrow(float dt)
             pos *= cameraMatrix;
             pos += cameraPos;
         }
-        if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(10))
+        if (gTheGameManager.m_secondaryMgr->m_cheatDetector->IsCheatActive(eCheatTopDown))
             up = Vector(0.0f, 1.0f, 0.0f);
         else
             cameraMatrix.GetColumn(1, up);

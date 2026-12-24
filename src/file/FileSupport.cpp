@@ -124,7 +124,7 @@ int cFile::Seek(int offset)
 // archive UNLESS the app is in editor mode (cApplication::IsEditor, slot 5; 0 => game => redirect).
 #include "Application.h"   // cApplication::GetApp()->IsEditor() (slot 5)
 #include <string.h>
-extern "C" int gGtcRedirectEnabled;                          // DAT_00549b58
+static int gGtcRedirectEnabled = 1;   // 0x00549b58
 
 // cFile::OpenFileForReading  (OG FUN_004a4570, 0xac bytes)
 // Open for read; if the GTC redirect is enabled and we're not in the editor, a "GameData.dat"

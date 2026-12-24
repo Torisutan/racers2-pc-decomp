@@ -7,7 +7,6 @@
 #include "Maths.h"    // Vector members
 #include "Object.h"   // cObject spine -- the real base teardown (cObject::ShutDownObject 0x004a2fe0)
 #include "FileName.h"          // sFileName (the two texture paths of sInitWaterSheet)
-#include "ScratchName.h"       // DAT_553888
 #include "Textures.h"          // cMaterialProps
 #include "PrimitiveBuffer.h"   // cPrimitiveBuffer (one index buffer per LOD)
 #include "TextureUV.h"         // cTextureUV
@@ -38,7 +37,7 @@ struct sInitWaterSheet : sInitCObject {
     cMaterialProps m_materialProps;  // +0x174  m_blendMode 0 = opaque, drawn at once; else the sorted pass
     float          m_reflection;     // +0x1cc  reflection strength; RenderDirectly draws with alpha 1 - this
     float          m_stiffness;      // +0x1d0  ripple acceleration factor
-    sInitWaterSheet() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24(DAT_553888)) {}   // inlined in the cWaterSheet ctor
+    sInitWaterSheet() : sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), String24("NoName"), String24("")) {}   // inlined in the cWaterSheet ctor
 };
 LR2_CHECK(sizeof(sInitWaterSheet) == 0x1d4);
 

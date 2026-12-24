@@ -12,7 +12,6 @@
 #include "WindowsInfo.h"
 #include "FMemset.h"   // fmemset -- the engine's fast fill
 #include "InputManager.h"   // g_inputManager @0x00549e80 (the shared singleton)
-#include "StringConstants.h"   // the CheckHR API-name strings @0x00549e84..
 #include "MathsConstants.h"
 
 // THE OG'S INPUT-MANAGER SINGLETON, AND THE POINTER TO IT -- defined here because this TU owns the layout.
@@ -27,7 +26,7 @@
 cInputManager  g_theInputManager;                     // 0x00653080
 cInputManager *g_inputManager = &g_theInputManager;   // 0x00549e80
 
-extern "C" HRESULT gInputLastHR;      // DAT_00653114 (last DirectInput HRESULT)
+static HRESULT gInputLastHR;   // 0x00653114  result of the last DirectInput call
 #include <string.h>
 #pragma intrinsic(memset)
 #pragma intrinsic(strcpy)
@@ -106,7 +105,7 @@ void cInputManager::AddDevice(cDirectInputDevice *device)
     fmemset(dst, 0, sizeof(*dst));
     dst->dwSize = sizeof(*dst);
     gInputLastHR = device->diDevice->GetCapabilities(dst);
-    CheckHR(device->diDevice, gInputLastHR, s_diGetCapabilities);
+    CheckHR(device->diDevice, gInputLastHR, "IDirectInputDevice8_GetCapabilities");
     device->GetDeviceInfo();
     devices[count] = device;
     ++count;
@@ -138,28 +137,28 @@ int cInputManager::Initialise()
     keyboard = new cKeyboardDevice;
     gInputLastHR = (*ppdi)->CreateDevice(GUID_SysKeyboard, &localDev, 0);
     keyboard->diDevice = localDev;
-    CheckHR(localDev, gInputLastHR, s_diCreateDevice);
+    CheckHR(localDev, gInputLastHR, "CreateDevice");
     gInputLastHR = keyboard->diDevice->SetCooperativeLevel(gWindowsInfo.hwnd, 6);
-    CheckHR(localDev, gInputLastHR, s_diSetCoopLevel);
+    CheckHR(localDev, gInputLastHR, "IDirectInputDevice8_SetCooperativeLevel");
     gInputLastHR = keyboard->diDevice->SetDataFormat(&c_dfDIKeyboard);
-    CheckHR(localDev, gInputLastHR, s_diSetDataFormat);
+    CheckHR(localDev, gInputLastHR, "IDirectInputDevice8_SetDataFormat");
     AddDevice(keyboard);
 
     // --- mouse ---
     mouse = new cMouseDevice;
     gInputLastHR = (*ppdi)->CreateDevice(GUID_SysMouse, &localDev, 0);
     mouse->diDevice = localDev;
-    CheckHR(localDev, gInputLastHR, s_diSetDeviceObject);
+    CheckHR(localDev, gInputLastHR, "SetDeviceObject");
     gInputLastHR = mouse->diDevice->SetCooperativeLevel(gWindowsInfo.hwnd, 6);
-    CheckHR(localDev, gInputLastHR, s_diSetCoopLevel);
+    CheckHR(localDev, gInputLastHR, "IDirectInputDevice8_SetCooperativeLevel");
     gInputLastHR = mouse->diDevice->SetDataFormat(&c_dfDIMouse);
-    CheckHR(localDev, gInputLastHR, s_diSetDataFormat);
+    CheckHR(localDev, gInputLastHR, "IDirectInputDevice8_SetDataFormat");
     AddDevice(mouse);
     gInputLastHR = mouse->diDevice->EnumObjects((LPDIENUMDEVICEOBJECTSCALLBACKA)MouseAxisEnumCallback, mouse, 0);
-    CheckHR(localDev, gInputLastHR, s_diEnumObjects);
+    CheckHR(localDev, gInputLastHR, "IDirectInputDevice8_EnumObjects");
 
     gInputLastHR = (*ppdi)->EnumDevices(4, (LPDIENUMDEVICESCALLBACKA)DeviceEnumCallback, 0, 1);
-    CheckHR(localDev, gInputLastHR, s_diEnumDevices);
+    CheckHR(localDev, gInputLastHR, "IDirectInput_EnumDevices");
 
     keyboard->enabled = 1;
     mouse->enabled = 1;

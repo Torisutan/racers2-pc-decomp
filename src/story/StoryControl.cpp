@@ -27,6 +27,19 @@ String24 SandyStoryScriptNames[7] = {   // 0x0055e568
 };
 
 #include <string.h>
+
+const int WorldAccess[15] = {   // 0x0052f9d0
+    0, 0, 0, 4, 9,
+    0, 4, 4, 0, 4,
+    8, 0, 4, 16, 3,
+};
+const char *TeleportVideoNames[5] = {   // 0x0053eb08
+    "Game Data\\Movies\\test2.mpg",
+    "Game Data\\Movies\\ARCTIC.mpg",
+    "Game Data\\Movies\\DINO.mpg",
+    "Game Data\\Movies\\MARS.mpg",
+    "Game Data\\Movies\\XALAX.mpg"
+};
 #pragma intrinsic(memset)
 
 // ===================== cGoldenBrickAwards =====================
@@ -439,8 +452,8 @@ void cStoryManager::InformRaceResult(cLegoRacer* racer)
                 int minVal = 999999;
                 int minWorld = -1;
                 for (int w = 1; w < 5; w++) {
-                    if (HasBossBeenDefeated(w) == 0 && g_worldAccess[w * 3 + 1] < minVal) {
-                        minVal = g_worldAccess[w * 3 + 1];
+                    if (HasBossBeenDefeated(w) == 0 && WorldAccess[w * 3 + 1] < minVal) {
+                        minVal = WorldAccess[w * 3 + 1];
                         minWorld = w;
                     }
                 }
@@ -632,11 +645,11 @@ int cStoryManager::GetStartOfFoyerScript(int world)
 int cStoryManager::GetJumpPointScript(int world)
 {
     cGoldenBrickAwards* g = &m_current.m_goldenBricks;
-    if (g->GetNumGoldenBricksRace() < g_worldAccess[world * 3 + 0])
+    if (g->GetNumGoldenBricksRace() < WorldAccess[world * 3 + 0])
         return 9;
-    if (g->GetNumGoldenBricks() < g_worldAccess[world * 3 + 1])
+    if (g->GetNumGoldenBricks() < WorldAccess[world * 3 + 1])
         return 10;
-    if (m_current.m_carUpgrades.GetNumCarUpgrades() < g_worldAccess[world * 3 + 2])
+    if (m_current.m_carUpgrades.GetNumCarUpgrades() < WorldAccess[world * 3 + 2])
         return 11;
     return m_current.m_trackLock.HasWorldBeenVisited(world) ? 7 : 8;
 }
@@ -652,7 +665,7 @@ void cStoryManager::TeleportToWorld(int world)
     if (world != 0) {
         gTheGameManager.m_gameMode = 2;
         gTheGameManager.m_stateStarted = 0;
-        gTheGameManager.m_secondaryMgr->SetVideoToPlay(g_teleportVideoNames[world]);
+        gTheGameManager.m_secondaryMgr->SetVideoToPlay(TeleportVideoNames[world]);
         if (m_current.m_trackLock.HasWorldBeenVisited(world) != 0)
             m_current.m_scriptState = 2;
         else
@@ -860,7 +873,7 @@ void cStoryManager::GoldenBrickCollected(cGoldenBrick* brick)
 //
 // One flag drives TWO blocks: `worlds` guards both the per-world unlock loop and AwardAllRace, exactly as
 // the twin does (its iVar12 is tested twice). Cheats 5-8 instead select a world index and award race bricks
-// up to that world's threshold in g_worldAccess[idx*3 + 1].
+// up to that world's threshold in WorldAccess[idx*3 + 1].
 int cStoryManager::ActivateCheat(int cheat)
 {
     int result = 1;
@@ -948,7 +961,7 @@ int cStoryManager::ActivateCheat(int cheat)
     if (worldIdx != -1) {
         for (int t = 1; t < 4; t++) {
             for (int s = 1; s < 5; s++) {
-                if (m_current.m_goldenBricks.GetNumGoldenBricks() < g_worldAccess[worldIdx * 3 + 1])
+                if (m_current.m_goldenBricks.GetNumGoldenBricks() < WorldAccess[worldIdx * 3 + 1])
                     m_current.m_goldenBricks.AwardGoldenBrickRace(t, s);
             }
         }
@@ -958,7 +971,7 @@ int cStoryManager::ActivateCheat(int cheat)
 
 // cStoryManager::SetNewUnlockedTracks()  (OG 0x00411520, 0x14c; PS2 SetNewUnlockedTracks__13cStoryManagerFv
 // 0x0034cb30) -- recompute story progress (story games only). A world opens once the race-brick, total-brick
-// and car-upgrade counts reach its g_worldAccess row. Inside an open world, track 1 is free; in world 0 each
+// and car-upgrade counts reach its WorldAccess row. Inside an open world, track 1 is free; in world 0 each
 // later track needs the previous track's race golden brick (world 0 has no fifth track); in the other worlds
 // tracks 2-4 are free and track 5 needs the race golden brick of all four. The result is merged into the
 // game data's runtime track lock, which then opens the tracks of every unlocked world.
@@ -970,8 +983,8 @@ void cStoryManager::SetNewUnlockedTracks()
     int bricks = m_current.m_goldenBricks.GetNumGoldenBricks();
     int upgrades = m_current.m_carUpgrades.GetNumCarUpgrades();
     for (int world = 0; world < 5; world++) {
-        if (!m_current.m_trackLock.IsWorldUnlocked(world) && raceBricks >= g_worldAccess[world * 3]
-            && bricks >= g_worldAccess[world * 3 + 1] && upgrades >= g_worldAccess[world * 3 + 2])
+        if (!m_current.m_trackLock.IsWorldUnlocked(world) && raceBricks >= WorldAccess[world * 3]
+            && bricks >= WorldAccess[world * 3 + 1] && upgrades >= WorldAccess[world * 3 + 2])
             m_current.m_trackLock.UnlockWorld(world);
         for (int track = 1; track <= 5; track++) {
             if (world == 0 && track == 5)

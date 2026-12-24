@@ -2,7 +2,6 @@
 
 #include "LegoCar.h"
 #include "RenderGroup.h"   // ManageTextureAnimation model walk
-#include "StringConstants.h"   // s_Empty (0x0053ea54, shared "Empty")
 #include "CollisionSystem.h"   // cCollisionSystem::{FreeMemory,Delete,ChangeShell}, pCollisionSystem
 #include "Models.h"            // cModel::m_collShell (cCarShellManager::InitialiseObject)
 #include "LegoCarBricks.h"   // cLegoCarBrick -- the real class behind the cCSMBrick view
@@ -15,8 +14,7 @@
 #include "RaceStartConstants.h"
 
 // The bounds-check Fatal() text is ONE pooled entry shared by BOTH callers -- the OG pushes
-// 0x00542ad0 at 0x00445463 (DetachBrick) and again at 0x004454c8 (AttachBrick). Homed in
-// src/data/StringConstants.cpp. AttachBrick used to pass "Bad Brick Index!" (with an EXCLAMATION
+// 0x00542ad0 at 0x00445463 (DetachBrick) and again at 0x004454c8 (AttachBrick).. AttachBrick used to pass "Bad Brick Index!" (with an EXCLAMATION
 // MARK), which occurs 0 times in the whole image; the image holds "Bad Brick Index." (a FULL STOP)
 // exactly once, at 0x00542ad0.
 
@@ -83,7 +81,6 @@ cLegoCar::~cLegoCar()
 #include "RenderObject.h"
 #include "Terrain2.h"
 #include "MobilePhysics.h"
-#include "ScratchName.h"
 #include "CarBuilderManager.h"
 
 #include <math.h>
@@ -1134,7 +1131,7 @@ void cCarShellManager::ShutDownObject()
 void cCarShellManager::DetachBrick(int idx)
 {
     if (idx < 0 || idx > m_numObjects + 1)
-        Fatal(g_badBrickIndex542ad0);
+        Fatal("Bad Brick Index.");
     m_objects[idx] = 0;
     cCollisionSystem::GenerateBoundingBox(m_shell, m_objects, m_numObjects, &m_boxMin, &m_boxMax);
     SetShellSize();
@@ -1270,7 +1267,7 @@ void cCarShellManager::InitialiseObject(cLegoCar *car)
 void cCarShellManager::AttachBrick(int idx, cLegoCarBrick *brick)
 {
     if (idx < 0 || idx > m_numObjects + 1)
-        Fatal(g_badBrickIndex542ad0);
+        Fatal("Bad Brick Index.");
 
     m_objects[idx] = brick->m_collObj;
 

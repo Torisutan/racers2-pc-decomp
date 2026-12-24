@@ -6,6 +6,8 @@
 #include "InitSoundEffect.h"  // sInitSoundEffect
 #include "MathsConstants.h"
 
+cTriggerManager *g_triggerManager = 0;   // 0x00572d08
+
 // The fast-forward sound, the marker texture and the manager's own descriptor. All three names are in LR2.MAP.
 static char *FF_SOUND_FILE = "game data\\sounds\\common\\looped\\fastfwrd.vag";       // 0x00548620
 static char *TRIGGER_TEXTURE_FILE = "game data\\common\\textures\\speech bubble.ifl"; // 0x00548624 [inferred] name

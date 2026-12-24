@@ -12,14 +12,13 @@ struct cModel;
 
 // The spawn record: cObject's header and 0x2c bytes of settings, copied whole by the ctor. Names [inferred].
 #include "InitCObject.h"
-#include "ScratchName.h"   // DAT_553888
 struct sInitBoulderSpitter : sInitCObject {
     char   _unk34[0x44 - 0x34];   // +0x34
     Vector m_direction;           // +0x44  PS2 UpdateObject reads a Vector
     float  m_unk50[3];            // +0x50  PS2 UpdateObject reads three floats
     float  m_spawnInterval;       // +0x5c  seconds; scaled by 5/n on low renderer detail
 
-    sInitBoulderSpitter() : sInitCObject(0, String24("NoName"), String24(DAT_553888)) {}
+    sInitBoulderSpitter() : sInitCObject(0, String24("NoName"), String24("")) {}
 };
 LR2_CHECK(sizeof(sInitBoulderSpitter) == 0x60);
 // Members from PS2 InitialiseObject__15cBoulderSpitterFv / UpdateObject__15cBoulderSpitterFf (0x36c6a0):

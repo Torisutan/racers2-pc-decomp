@@ -21,7 +21,6 @@
 #include "MemorySystem.h"   // cMemorySystem::GetMemorySys()->GetMemoryHigh / FreeMemory (archive transfer buffer)
 #include "MathsConstants.h"
 #include "FileSupportGeneric.h"
-#include "StringConstants.h"
 
 // CRT string helpers, used as MSVC intrinsics so the compiler inlines them
 // (memset -> rep stosd, strcpy -> repne scasb + rep movs) exactly as the OG does.
@@ -55,15 +54,14 @@ sDirectoryName::sDirectoryName(const char *s)
 // The path separator is a POOLED literal: ONE 2-byte entry at 0x0053f9d0 (a single backslash
 // byte + NUL), referenced by the image from four different TUs -- measured `mov edi,0x0053f9d0`
 // at 0x004283c5, 0x0042842c, 0x0042943b, 0x00429497, 0x0049b624, 0x0049b680, 0x0049b7b7,
-// 0x0049b81e and 0x004a24a9, the last one inside THIS very function (FUN_004a2480). Homed in
-// src/data/StringConstants.cpp so the text is defined once instead of per TU.
+// 0x0049b81e and 0x004a24a9, the last one inside THIS very function (FUN_004a2480)..
 
 // sDirectoryName::GetFileName  (OG FUN_004a2480, 0x004a2480, 0x7a bytes)
 // Build a full path in `out`: the directory `path`, a '\\' separator, then the file `name`.
 void sDirectoryName::GetFileName(sFileName &out, const char *name)
 {
     strcpy(out.name, path);
-    strcat(out.name, g_backslash53f9d0);
+    strcat(out.name, "\\");
     strcat(out.name, name);
 }
 
@@ -305,7 +303,7 @@ int cFileCat::OpenReleaseFile(const char *name, int &slot, cFile *f)
 }
 
 
-// File-scope name scratch (OG DAT_00578908): RegisterFileForReading copies the incoming name here
+// File-scope name scratch (OG fileName): RegisterFileForReading copies the incoming name here
 // (inline strcpy) before building the sDirectoryName lookup key. True symbol name unrecovered.
 
 // On-disk catalog record written to FileList.Inf: a 128-byte directory-name followed by the file's
@@ -353,8 +351,9 @@ void cFileCat::RegisterFileForReading(const char *name, cFile *f)
         return;
     case 1:
         if (name != archiveName && name != catalogName) {
-            strcpy(DAT_00578908, name);
-            sDirectoryName dir(DAT_00578908);
+            static char fileName[128];   // 0x00578908 [inferred name]
+            strcpy(fileName, name);
+            sDirectoryName dir(fileName);
 
             // Case-insensitive search of the RAM name list (0x80-byte records at field18).
             int i;

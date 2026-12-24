@@ -62,9 +62,6 @@ struct sLegoControllerMappings;             // opaque; only passed by const-ref
 // --- cTextBox::SplitUpText support -------------------------------------------------------------
 // Layout constants and the two scratch buffers the word-wrapper works through. Names are the PS2
 // oracle's (LR2.MAP rodata/bss labels), addresses are PC.
-extern unsigned short g_tbWord[];           // 0x0056bfd8  the word being accumulated  (PS2 "Word")
-extern unsigned short g_tbSpecialString[];  // 0x0056c234  the special string being copied [inferred]
-extern unsigned short g_tbCharBuffer[];     // 0x0056c030  the 0x100-wide read chunk    (PS2 "CharBuffer")
 // The per-character name table gpGameData indexes (stride 0x14, wide name at +4) -- what "XXX" expands to.
 #include "GameData.h"   // gpGameData @0x0053e3bc -- CANONICAL; do NOT re-declare (it is not a char*)
 #include "Font.h"    // cLegoFontManager + g_legoFontMgr @0x005544c4 (m_fonts[4] @ +0x00)

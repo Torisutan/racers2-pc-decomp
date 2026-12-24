@@ -3,9 +3,8 @@
 #include "Sparkles.h"
 #include "MobilePhysics.h"   // cAtomPhysics::PhysicsDeltaTime
 #include "MathsConstants.h"
-#include "StringConstants.h"
 
-// The sparkle particle texture, homed in src/data/StringConstants.cpp. This file used to pass
+// The sparkle particle texture. This file used to pass
 // "...common\\textures\\sparkle.tga", which occurs 0 times in the whole image: the OG pushes 0x00547a74 at
 // 0x0047a9f1, i.e. it loads star.tga. The class therefore draws the star sprite, not a sparkle one.
 
@@ -13,7 +12,7 @@
 // sparkle particle texture and clear the live count.
 void cEffectSparkles::Initialise()
 {
-    tex = gpRenderer->LoadTexture(g_star547a74, 0, -1, 1, 1);
+    tex = gpRenderer->LoadTexture("game data\\common\\effects\\common\\textures\\star.tga", 0, -1, 1, 1);
     count = 0;
 }
 
