@@ -60,26 +60,26 @@ int VizSphereGeneric(Vector *v, int &numVerts, unsigned short *indices, int &num
 int VizArrowGeneric(Vector *v, int &numVerts, unsigned short *indices, int &numIndices);      // 0x00502340
 int VizCylinderGeneric(Vector *v, int &numVerts, unsigned short *indices, int &numIndices);   // 0x00502550
 
-// The generic unit meshes, built once at start-up: vertex and index arrays with their counts. Names [inferred].
-extern Vector *vizCubeVertices;            // 0x0054bab4
-extern unsigned short *vizCubeIndices;     // 0x0054bab8
-extern int vizCubeNumVertices;              // 0x006fc170
-extern int vizCubeNumIndices;               // 0x006fc174
-extern Vector *vizCylinderVertices;            // 0x0054baa4
-extern unsigned short *vizCylinderIndices;     // 0x0054baa8
-extern int vizCylinderNumVertices;              // 0x006fc160
-extern int vizCylinderNumIndices;               // 0x006fc164
-extern Vector *vizSphereVertices;            // 0x0054babc
-extern unsigned short *vizSphereIndices;     // 0x0054bac0
-extern int vizSphereNumVertices;              // 0x006fc178
-extern int vizSphereNumIndices;               // 0x006fc17c
-extern Vector *vizConeVertices;            // 0x0054bac4
-extern unsigned short *vizConeIndices;     // 0x0054bac8
-extern int vizConeNumVertices;              // 0x006fc180
-extern int vizConeNumIndices;               // 0x006fc184
-extern Vector *vizArrowVertices;            // 0x0054baac
-extern unsigned short *vizArrowIndices;     // 0x0054bab0
-extern int vizArrowNumVertices;              // 0x006fc168
-extern int vizArrowNumIndices;               // 0x006fc16c
+// The generic unit meshes, built once at start-up: vertex and index arrays with their counts. Names from LR2.MAP.
+extern Vector *vzCubeV;            // 0x0054bab4
+extern unsigned short *vzCubeI;     // 0x0054bab8
+extern int vzCubeVnum;              // 0x006fc170
+extern int vzCubeInum;               // 0x006fc174
+extern Vector *vzCylinderV;            // 0x0054baa4
+extern unsigned short *vzCylinderI;     // 0x0054baa8
+extern int vzCylinderVnum;              // 0x006fc160
+extern int vzCylinderInum;               // 0x006fc164
+extern Vector *vzSphereV;            // 0x0054babc
+extern unsigned short *vzSphereI;     // 0x0054bac0
+extern int vzSphereVnum;              // 0x006fc178
+extern int vzSphereInum;               // 0x006fc17c
+extern Vector *vzConeV;            // 0x0054bac4
+extern unsigned short *vzConeI;     // 0x0054bac8
+extern int vzConeVnum;              // 0x006fc180
+extern int vzConeInum;               // 0x006fc184
+extern Vector *vzArrowV;            // 0x0054baac
+extern unsigned short *vzArrowI;     // 0x0054bab0
+extern int vzArrowVnum;              // 0x006fc168
+extern int vzArrowInum;               // 0x006fc16c
 
 #endif // LR2_VISUALIZATIONOBJECTSINTERNAL_H

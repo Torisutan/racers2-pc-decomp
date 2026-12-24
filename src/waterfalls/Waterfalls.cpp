@@ -804,6 +804,8 @@ inline int SameVector(const Vector &a, const Vector &b)
     return WFAbs(a.x - b.x) <= 0.0001f && WFAbs(a.y - b.y) <= 0.0001f && WFAbs(a.z - b.z) <= 0.0001f;
 }
 
+inline cRenderGroup *cDetailLevel::GetRenderGroups() { return groups; }
+
 void cWaterFall::FindWaterfallEdges(int)
 {
     if (attachA == 0)
@@ -829,7 +831,7 @@ void cWaterFall::FindWaterfallEdges(int)
     for (i = 0; i < model->m_detailCount; i++) {
         cDetailLevel &level = model->m_detailLevels[i];
         for (j = 0; j < level.groupCount; j++)
-            level.groups[j].SetFlag5(1);
+            level.GetRenderGroups()[j].SetFlag5(1);
     }
 
     if (vertices->Open(0, 0, 1, 0) == 1) {

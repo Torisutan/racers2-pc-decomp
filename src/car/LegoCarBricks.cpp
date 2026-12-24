@@ -460,7 +460,7 @@ void cCarBrickManager::DetatchBrickFromCar(int idx, float dt)
     b->m_state = (b->m_state & ~1) | 4;
     b->m_looseTime = 0.0f;
     cCollisionSystem::EnableCollisions(b->GetCollisionObject());
-    b->m_physGroup = ((cLegoRacer *)m_car->racer)->m_i60 + 2;
+    b->SetPhysicsGroup(((cLegoRacer *)m_car->racer)->m_i60 + 2);
 
     Vector push;
     push.x = cRandomWrapper::GetRandomWrapper()->GetCriticalRandFloat() - 0.5f;

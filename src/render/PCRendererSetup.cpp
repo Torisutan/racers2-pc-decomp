@@ -123,6 +123,44 @@ void cPS2Renderer::FlushRenderStates()
     SetRenderPipeline(eRenderPipeline(0));
 }
 
+// 0x004acd00 [inferred name; no PS2 counterpart]. Set field_c7ec4 when the adapter in use is one of the NVidia chips from
+// the TNT to the GeForce 3, and the "NVidia" setting is on. Those chips get readable vertex buffers.
+// The stack holds three records of the identifier's size and only the middle one is used; why is not known.
+void cPS2Renderer::DetectNVidia()
+{
+    D3DADAPTER_IDENTIFIER8 identifier[3];
+
+    field_c7ec4 = 0;
+    if (pD3D->GetAdapterIdentifier(deviceOrdinal, D3DENUM_NO_WHQL_LEVEL, &identifier[1]) == D3D_OK &&
+        identifier[1].VendorId == 0x10de) {
+        switch (identifier[1].DeviceId) {
+        case 0x0020:    // TNT
+        case 0x0028:    // TNT2
+        case 0x0029:
+        case 0x002c:
+        case 0x002d:
+        case 0x00a0:
+        case 0x0100:    // GeForce 256
+        case 0x0101:
+        case 0x0103:
+        case 0x0110:    // GeForce 2
+        case 0x0111:
+        case 0x0113:
+        case 0x0150:
+        case 0x0151:
+        case 0x0152:
+        case 0x0153:
+        case 0x0200:    // GeForce 3
+            field_c7ec4 = 1;
+            break;
+        }
+    }
+    if (field_c7ec4 == 1)
+        vertexBufferUsage = 0;
+    if (g_screenSize->nVidia == 0)
+        field_c7ec4 = 0;
+}
+
 // 0x004acfb0 [inferred name]. The write-only vertex buffers the renderer fills afresh every frame: for particles and,
 // in one of two formats, for terrain. They live in video memory, so they are made again after a device reset.
 int cPS2Renderer::CreateDynamicBuffers()
