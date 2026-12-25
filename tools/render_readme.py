@@ -60,6 +60,14 @@ def _num(v):
     return int(v, 0) if isinstance(v, str) else v
 
 
+# Pieces the compiler makes by itself, with nothing of their own to write; checked one by one against the exe 25.12.2026.
+# Owner 25.12.2026: they do not count as "not yet written". One that becomes a finished row counts as before.
+GENERATED = frozenset(
+    [0x403430, 0x403440]                       # start-up jump and initialiser of a header constant (2 * pi)
+    + list(range(0x4e5d90, 0x4e5e70, 0x10))    # 14 empty exit functions (one ret) of local static objects, passed to atexit
+    + list(range(0x4f8e20, 0x4f8f20, 0x10)))   # 8 start-up jumps and 8 empty initialisers
+
+
 def game_functions(root):
     """{pc: size} of the game's own functions. A function inside a VENDORED block (one ledger row covers a whole
     static library: LIBCMT, D3DX8, strmbase, ogg/vorbis) is library code, not unwritten game code. The ledger's size
@@ -70,13 +78,17 @@ def game_functions(root):
     blocks = [(a, a + (r.get("size") or 0)) for a, r in fn.items() if r.get("state") == "VENDORED"]
     own = {a for a in ghidra if not any(lo <= a < hi for lo, hi in blocks) and fn.get(a, {}).get("state") != "VENDORED"}
     done = {a: a + (r.get("size") or 0) for a, r in fn.items() if r.get("state") in ("DONE", "REIMPLEMENTED")}
-    own |= set(done)
-    # a Ghidra start in the middle of a finished function is a piece of it, not a second function
-    inside, end = set(), 0
+    own = (own - GENERATED) | set(done)
+    # a Ghidra start without a ledger row in the middle of a finished or written function is a piece of it, not a second
+    # function (0x49a1c0 in DoRenderSample 0x499d30)
+    ends = dict(done)
+    ends.update((a, a + (r.get("size") or 0)) for a, r in fn.items() if r.get("src") and r.get("state") != "VENDORED")
+    inside, end, done_end = set(), 0, 0
     for a in sorted(own):
-        if a < end and a not in done:
+        if a < end and a not in done and (a not in fn or a < done_end):
             inside.add(a)
-        end = max(end, done.get(a, 0))
+        end = max(end, ends.get(a, 0))
+        done_end = max(done_end, done.get(a, 0))
     own -= inside
     return {a: (fn.get(a, {}).get("size") or ghidra.get(a) or 0) for a in own}
 
@@ -105,6 +117,7 @@ def render_status(root, facts):
 
     vend_n, vend_b = by.get("VENDORED", (0, 0))
     game = game_functions(root)
+    gen = GENERATED - set(game)
     game_n, game_b = len(game), sum(game.values())
     done_n, done_b = by.get("DONE", (0, 0))
     reimpl_n, reimpl_b = by.get("REIMPLEMENTED", (0, 0))
@@ -139,7 +152,8 @@ def render_status(root, facts):
          f"| **Game code total** | **{game_n:,}** | **{game_b:,}** |",
          "",
          f"Excluded from the totals: {vend_n} blocks of statically linked library code ({vend_b:,} bytes: C runtime, "
-         f"third-party SDKs), which are not reimplemented.",
+         f"third-party SDKs), which are not reimplemented, and {len(gen)} pieces of start-up and exit code that the "
+         f"compiler generates by itself.",
          "",
          f"- Last full byte-accuracy gate: {facts.get('gate', 'n/a')}",
          f"- Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): "
