@@ -178,6 +178,7 @@ LR2_CHECK(offsetof(cAIObject, m_targets) == 0x74);
 // byte-identical afterwards) -- it reads no member and so never touches the layout.
 struct cRegisterAISupervisor : cClassRegistration {
     cRegisterAISupervisor();                          // 0x004b6c60  the file-scope initializer
+    int   GetVersionNum() { return 3; }               // folded onto 0x004ba110 (PS2 multidef)
     void *MakeGameObj(int version, void *initData);   // 0x004b6c80  new(0x90c) + cAISupervisor ctor
     int   ConvertInitDataToNewFormat(void *data, unsigned int &size, int version,
                                      unsigned int avail);   // 0x004b6cb0  slot 3

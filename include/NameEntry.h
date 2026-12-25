@@ -14,6 +14,8 @@ struct cMouseControl;   // Mouse Control.cpp — the cursor hit-test helper (ful
 struct cNameEntry : cMenuItem {
     cNameEntry();   // 0x004243b0 (PS2 __ct__10cNameEntryFv 0x31f870)
     // Lay out the name line, the keys and the buttons around `position`, starting from the name given.
+    void Initialise(cFont *f);                              // folded onto 0x00416b80 (PS2 0x0031f980)
+    void ShutDown();                                        // folded onto 0x00479030 (PS2 0x0031f990)
     void Begin(int id, const sPoint &position, unsigned short *name, int wrap);   // 0x00424430 (PS2 0x0031f9a0)
     // find the char-grid cell (or special button, row 5) the mouse cursor is over; outputs -1/-1 if none.
     void GetMouseActiveChar(int &row, int &col, const cMouseControl *mouse);   // 0x00425480 (PS2 0x320ce0)

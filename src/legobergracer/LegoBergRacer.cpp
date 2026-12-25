@@ -288,7 +288,8 @@ void cLegoBergRacer::InitialiseObject()
     // A NAMED local in its own block: the OG re-takes the local's address for the copy source
     // (`lea esi,[esp+0Ch]`) and its 0x18-byte frame is the name buffer alone (reused below).
     {
-        String24 aiName("cBergAIObject");
+        static char AIName[] = "cBergAIObject";   // LR2.MAP AIName, a function static
+        String24 aiName(AIName);
         m_aiName = aiName;
     }
 

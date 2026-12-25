@@ -189,6 +189,16 @@ cYesNo::~cYesNo()
 {
 }
 
+// cSlider::Initialise(cFont *) (folded onto 0x00416b80; PS2 0x002a8b10), ShutDown() (folded onto 0x00479030; PS2 0x002a8b20)
+void cSlider::Initialise(cFont *f)
+{
+    font = f;
+}
+
+void cSlider::ShutDown()
+{
+}
+
 // cSlider::End()  (OG 0x0041a760, 0x56 bytes) — retire the slider: drop the base arrow overlays, free
 // its 3 text strings (from @+0x74 backward) and 4 overlays (from @+0x84 backward), then the base.
 void cSlider::End()
@@ -277,6 +287,16 @@ void cSlider::SetClipWindow(const sPoint &a, const sPoint &b)
         o++;
         j--;
     } while (j != 0);
+}
+
+// cYesNo::Initialise(cFont *) (folded onto 0x00416b80; PS2 0x002a9ac0), ShutDown() (folded onto 0x00479030; PS2 0x002a9ad0)
+void cYesNo::Initialise(cFont *f)
+{
+    font = f;
+}
+
+void cYesNo::ShutDown()
+{
 }
 
 // cYesNo::Begin(int,const sPoint&,int,int,int,int,int,float,int,int)  (OG 0x0041b0d0, 0x440 bytes; PS2 0x2a9ae0)
@@ -1040,6 +1060,16 @@ float cSlider::FindMouseSliderVal()
 cMenuItem::~cMenuItem()
 {
 }
+
+// cStringSelect::Initialise(cFont *) (folded onto 0x00416b80; PS2 0x002aac50), ShutDown() (folded onto 0x00479030; PS2 0x002aac60)
+void cStringSelect::Initialise(cFont *f)
+{
+    font = f;
+}
+
+void cStringSelect::ShutDown()
+{
+}
 // cStringSelect::Begin(...)  (OG 0x0041bc20, 0x1d4; PS2 Begin__13cStringSelectFiRC6sPointPiiiPiiffi
 // @0x2aac70) -- arm a string-select widget: copy the caller's entry table in, build its cTextString, place
 // it, and (for multi-entry widgets) put the up/down arrows either side.
@@ -1288,6 +1318,16 @@ void cStringSelect::FindMenuItemBounds()
     SetText(m_selected);
 }
 
+// cNumberSelect::Initialise(cFont *) (folded onto 0x00416b80; PS2 0x002aa5c0), ShutDown() (folded onto 0x00479030; PS2 0x002aa5d0)
+void cNumberSelect::Initialise(cFont *f)
+{
+    font = f;
+}
+
+void cNumberSelect::ShutDown()
+{
+}
+
 // cNumberSelect::Begin(int, const sPoint &, int, int, int, int)  (OG 0x0041b8a0, 0x152 bytes; PS2 0x002aa5e0)
 // The arrows appear only when there is more than one value to choose from.
 void cNumberSelect::Begin(int item, const sPoint &position, int value, int lo, int hi, int wrap)
@@ -1314,6 +1354,16 @@ void cNumberSelect::Begin(int item, const sPoint &position, int value, int lo, i
         SetUpArrowOverlays(centre, centre.x - boundsMin.x, -1, 1.0f);
     }
     FindMenuItemBounds();
+}
+
+// cOnOff::Initialise(cFont *) (folded onto 0x00416b80; PS2 0x002a93f0), ShutDown() (folded onto 0x00479030; PS2 0x002a9400)
+void cOnOff::Initialise(cFont *f)
+{
+    font = f;
+}
+
+void cOnOff::ShutDown()
+{
 }
 
 // cOnOff::Begin(int, const sPoint &, int, int, int)  (OG 0x0041acd0, 0x16b bytes; PS2 0x002a9410) -- `centred`
@@ -1415,6 +1465,16 @@ int cYesNo::Update(int &result, const sEdgeControlData &ec)
         result = 3;
     }
     return status;
+}
+
+// cDial::Initialise(cFont *) (folded onto 0x00416b80; PS2 0x002a8160), ShutDown() (folded onto 0x00479030; PS2 0x002a8170)
+void cDial::Initialise(cFont *f)
+{
+    font = f;
+}
+
+void cDial::ShutDown()
+{
 }
 
 // cDial::Begin(int, const sPoint &, float, int, float)  (OG 0x00419cb0, 0x2ee; PS2 0x002a8180) -- the caption, the four

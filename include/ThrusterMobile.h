@@ -38,6 +38,7 @@ struct cThrusterMobile : cGeneralMobile {
     void ShutDownObject();       // 0x004520d0 (PS2 ShutDownObject__15cThrusterMobileFv, slot 7)
     void InitialiseObject();     // 0x00451d80 (slot 4) 
     int  GetEffectPosition(Vector &position, char *name);   // 0x00452110 (PS2 0x00355980)
+    int  UpdateObject(float dt); // folded onto 0x004047a0 (PS2 0x00355970)
     virtual ~cThrusterMobile();  // 0x00451d60 (+ ??_G 0x00451d40 + adjustor thunk 0x00452350)
 };
 LR2_CHECK(offsetof(cThrusterMobile, m_thrusterFlareColour) == 0x18c);

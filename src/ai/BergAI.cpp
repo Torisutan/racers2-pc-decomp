@@ -1,6 +1,7 @@
 // Berg AI.cpp - cBergAIObject. PS2 twin Berg AI.cpp / cBergAIObject. Backend base.
 
 #include "BergAI.h"
+#include "RaceData.h"   // gpRaceData
 #include "MathsConstants.h"
 #include "MiniFigConstants.h"
 #include "RaceStartConstants.h"
@@ -28,7 +29,18 @@ void *cRegisterBergAIObject::MakeGameObj(int version, void *initData)
     return 0;
 }
 
-#include "RaceData.h"   // gpRaceData
+// cBergAIObject::InitialiseObject() (PS2 0x0035df80; the linker folded it onto cMechAIObject's 0x00459950)
+void cBergAIObject::InitialiseObject()
+{
+    cObject::InitialiseObject();
+    m_f240 = gpRaceData->m_difficulty;
+    m_skill = gpRaceData->m_difficulty;
+    m_targetDist = 0.3f;
+    m_f250 = 1.0f;
+    m_f248 = 1.0f;
+    ResetObject();
+}
+
 
 // [inferred names] Named in the source: retail loads them from memory where a plain number is folded or stored directly.
 const float DAT_00531edc = 0.8f;   // 0x00531edc

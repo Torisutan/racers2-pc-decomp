@@ -72,13 +72,15 @@ void cLegoNormalRacer::InitialiseObject()
     m_wheelieTime = 0.0f;
     m_wheelieAngle = 0.0f;
 
+    static char AIName[] = "cCarAIObject";       // LR2.MAP AIName and AIName2, function statics
+    static char AIName2[] = "cBonusAIObject";
     if (m_i64 != 1 && m_i64 != 5 && m_i64 != 6) {
         if (m_i64 == 3) {
-            String24 aiName("cBonusAIObject");
+            String24 aiName(AIName2);
             m_aiName = aiName;
         }
     } else {
-        String24 aiName("cCarAIObject");
+        String24 aiName(AIName);
         m_aiName = aiName;
     }
 

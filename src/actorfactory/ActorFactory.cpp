@@ -1,7 +1,7 @@
 // Actor Factory.cpp — cActorFactory. PS2 twin Actor Factory.cpp / cActorFactory. Backend base.
 
 #include "ActorFactory.h"
-#include "LegoMechRacer.h"   // g_bossMechInit
+#include "LegoMechRacer.h"   // MechInitSkel
 #include "Bodyparts.h"   // cBodypartManager + gBodypartMgr (0x00554494)
 #include "Maths.h"      // Vector -- the value type NewRocketRacer stages
 #include "GameControl.h"   // gTheGameManager -- owns the sub-manager pointers (split-variable fix)
@@ -96,7 +96,7 @@ void cActorFactory::DeleteActor(int actorId)
 cSkeleton *cActorFactory::NewBossMech()
 {
     if (m_bossMech == 0) {
-        m_bossMech = new cSkeleton(g_bossMechInit);
+        m_bossMech = new cSkeleton(MechInitSkel);
         m_bossMech->m_State.m_flags |= 0x400000;
         m_bossMech->InitialiseObject();   // InitialiseObject
         unsigned int *pf = &m_bossMech->m_State.m_flags;

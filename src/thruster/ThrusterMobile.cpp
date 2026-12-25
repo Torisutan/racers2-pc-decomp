@@ -58,6 +58,12 @@ cThrusterMobile::~cThrusterMobile()
 {
 }
 
+// cThrusterMobile::UpdateObject(float) (PS2 0x00355970; folded onto 0x004047a0)
+int cThrusterMobile::UpdateObject(float dt)
+{
+    return 0;
+}
+
 #include <string.h>
 #include "Renderer.h"
 #include "RenderObject.h"

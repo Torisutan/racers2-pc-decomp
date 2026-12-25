@@ -51,6 +51,14 @@ void cMarsBonusGame::Restart()
     f94 = 1;
 }
 
+// cMarsBonusGame::LoadTextures()  (PS2 0x315da0; the linker folded it onto cCarCrazeBonusGame's 0x004983b0)
+void cMarsBonusGame::LoadTextures()
+{
+    cBonusGameManager::LoadTextures();
+    texA = gpRenderer->LoadTexture("Game Data\\HUD\\Bonus Games\\PC\\power crystals full.tga", 0, -1, 1, 1);
+    texB = gpRenderer->LoadTexture("Game Data\\HUD\\Bonus Games\\PC\\power crystals grey.tga", 0, -1, 1, 1);
+}
+
 // cMarsBonusGame::ProcessPickup(pickup)  (OG FUN_004984f0, PS2 0x315e10) -- when a pickup with state==1 is
 // collected and the per-world count isn't full, bump the collected counter, collect it, and notify the owner.
 void cMarsBonusGame::ProcessPickup(void *pickupV)

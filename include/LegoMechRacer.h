@@ -79,6 +79,7 @@ struct String24;
 // twin -- its ctor 0x00445ec0 calls cWalkerSkeleton::cWalkerSkeleton 0x00452460 and installs primary 0x00531708
 // + MI secondary 0x005316b8 (+0x58), which a derived ctor emits by itself.
 struct cMechSkeleton : cWalkerSkeleton {
+    virtual int  GetObjectSize() { return 0x3a0; }       // folded onto 0x00445ee0 (PS2 multidef)
     cMechSkeleton(sInitSkeleton &init);                         // 0x00445ec0
     // 0x004466c0 (PS2 ProcessMessage__13cMechSkeletonFR8String24Pv 0x330790). cObject slot 15 override.
     void ProcessMessage(String24 &msg, void *param);            // 0x004466c0
@@ -90,6 +91,6 @@ struct cMechSkeleton : cWalkerSkeleton {
 LR2_CHECK(sizeof(cMechSkeleton) == 0x3a0);
 LR2_CHECK(sizeof(cLegoMechRacer) == 0x228);   // GetObjectSize 0x00445f30
 
-extern sInitSkeleton g_bossMechInit;   // 0x0056e2a0 (also the Boss-Mech actor's spawn descriptor)
+extern sInitSkeleton MechInitSkel;   // 0x0056e2a0 (also the Boss-Mech actor's spawn descriptor)
 
 #endif // LR2_LEGOMECHRACER_H

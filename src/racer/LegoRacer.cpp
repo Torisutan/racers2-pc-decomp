@@ -63,7 +63,8 @@ cLegoRacer::cLegoRacer(sInitLegoRacer *init)
     m_seatOrient.Normalise();
     m_i60 = (m_playerSlot + 8) << 7;
     {
-        String24 aiName("cINVALIDAIObject");
+        static char defaultAIName[] = "cINVALIDAIObject";   // LR2.MAP, a function static
+        String24 aiName(defaultAIName);
         m_aiName = aiName;
     }
     for (int i = 0; i < 6; i++)

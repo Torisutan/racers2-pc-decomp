@@ -91,7 +91,6 @@ struct cFoyerHotSpot : cPositionalObj {
 // MakeGameObj stores the cPositionalObj (0x0052f848), cDirectionalObj (0x00530e00) and cFoyerStartPos (0x00530dac)
 // vtables in turn, and the PS2 dtor unwinds cFoyerStartPos -> cDirectionalObj -> cPositionalObj -> cObject.
 // No PS2 ctor symbol exists = inline header ctor. Record/field names [inferred].
-// NB: src/foyer/FoyerCtor.cpp still re-defines this type as `: cObject` (journal foyer-ctor-merge).
 struct sInitFoyerStartPos : sInitDirectionalObj {
     int slot;                                       // +0x50 -> m_slot
 };
@@ -126,17 +125,14 @@ struct cRegisterFoyerStartPos : cClassRegistration {
 // 0x00554484 is ONE object; the `((char *)g_storyMgr)` view is kept as a CAST (a cast-only view adds no symbol).
 #include "RaceControl.h"   // g_storyMgr @0x00554484
 
-// struct, not class: src/foyer/FoyerCtor.cpp defines this same type as a struct, and MSVC mangles
-// the class-key (struct=U, class=V), so a mismatch splits every member and global into TWO symbols.
-//
-// Layout (PC == PS2 offsets; same model as the ctor TU src/foyer/FoyerCtor.cpp). Every field below is
+// Layout (PC == PS2 offsets). Every field below is
 // read or written by a method of this TU; names are behavioural (no oracle field names exist).
 struct sInitFoyerManager : sInitCObject {
     sInitFoyerManager(const sInitCObject &base) : sInitCObject(base) {}
 };
 
 struct cFoyerManager : cObject {
-    cFoyerManager(sInitFoyerManager *init);   // 0x0043a2f0 (PS2 0x00294a70), src/foyer/FoyerCtor.cpp
+    cFoyerManager(sInitFoyerManager *init);   // 0x0043a2f0 (PS2 0x00294a70)
     int         m_state;              // +0x58  eFoyerStateType (2 script, 3 fading, 4 race, 5 world, 9 exit)
     int         m_stateParam;         // +0x5c  state to enter once the fade completes
     int         m_exitPoint;          // +0x60  jump-point exit code (world + 8), set by ActivateJumpPointScript
@@ -148,7 +144,7 @@ struct cFoyerManager : cObject {
     int         m_targetWorld;        // +0xe0
     int         m_committed;          // +0xe4  non-zero: a foyer target is committed (blocks SetTargetPos)
     int         m_pending;            // +0xe8  rolled into m_committed by Begin()
-    cEventList *m_jumpScripts[5][5];  // +0xec  [world][jump type] script handles
+    cEventList *m_jumpScripts[25];    // +0xec  [world * 5 + jump type] script handles
     cEventList *m_activeScript;       // +0x150
     int         m_activeScriptId;     // +0x154
     float       m_textTime;           // +0x158  seconds left of the text state 7 shows [name inferred] (0x0043a93d)

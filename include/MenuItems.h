@@ -121,6 +121,8 @@ struct cSlider : cMenuItem {
     cSlider();                                           // 0x0041a2f0
     // 0x0041a340 (PS2 Begin__7cSliderFiRC6sPointffP8String24iif)
     void Begin(int id, const sPoint &pos, float value, float step, struct String24 *messages, int leftText, int rightText, float width);
+    void Initialise(cFont *f);                              // folded onto 0x00416b80 (PS2 0x002a8b10)
+    void ShutDown();                                        // folded onto 0x00479030 (PS2 0x002a8b20)
     void End();                                             // 0x0041a760
     void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x0041aa50
     // 0x0041aab0, 0xaa bytes. Bare `ret` = no args, and its FIRST call resolves to 0x00419a30 =
@@ -174,6 +176,8 @@ struct cDial : cMenuItem {
     sPoint    m_centre;           // +0x58  dial centre (dot orbits it)
     cOverlay *m_overlay[4];       // +0x60..+0x6f  four overlays; [1] (+0x64) is the dot. sizeof == 0x70 (attested)
     cDial();                                                // 0x00419c80 (PS2 __ct__5cDialFv 0x002a80f0)
+    void Initialise(cFont *f);                              // folded onto 0x00416b80 (PS2 0x002a8160)
+    void ShutDown();                                        // folded onto 0x00479030 (PS2 0x002a8170)
     void Begin(int item, const sPoint &position, float value, int soundFlags, float step);   // 0x00419cb0 (PS2 0x002a8180)
     // Overrides, in retail vtable 0x00530220 slot order: 0 FindMenuItemBounds 0x0041a170, 1/2 inherited
     // (Initialise/ShutDown), 3 End, 4 Update 0x00419ff0, 5 SetClipWindow.
@@ -201,6 +205,8 @@ struct cYesNo : cMenuItem {
     // 0x0041b0d0, 0x440 bytes; PS2 Begin__6cYesNoFiRC6sPointiiiiifii @0x2a9ae0. __thiscall, this in ECX,
     // TEN stack dwords, callee-cleaned RET 0x28 (proven from the retail epilogue). The POSITIONS are
     // proven from callee+offset; the ROLE of a3..a7/a10 is [inferred] and kept neutral on purpose.
+    void Initialise(cFont *f);                              // folded onto 0x00416b80 (PS2 0x002a9ac0)
+    void ShutDown();                                        // folded onto 0x00479030 (PS2 0x002a9ad0)
     void Begin(int id, const sPoint &pos, int t3, int t4, int t5, int t6, int t7,
                float maxWidth, int layerSelect, int t10);   // 0x0041b0d0
     void End();                                             // 0x0041b510
@@ -219,6 +225,8 @@ struct cOnOff : cMenuItem {
     // 0x00296df0 expands it as __ct__9cMenuItemFi(-1) + vtable + `+0x4c = 0`; the PC copy (0x0041c890) stores
     // +0x4c BEFORE the vtable, which is where MSVC6 puts member-initializer stores.
     cOnOff() : cMenuItem(-1), m_text(0) {}
+    void Initialise(cFont *f);                              // folded onto 0x00416b80 (PS2 0x002a93f0)
+    void ShutDown();                                        // folded onto 0x00479030 (PS2 0x002a9400)
     void Begin(int item, const sPoint &position, int state, int centred, int wrap);   // 0x0041acd0 (PS2 0x002a9410)
     // 0x0041ae70, 0x64 bytes (PS2 Update__6cOnOffFRiRC16sEdgeControlData 0x002a9680). `ret 8`, eax = 0.
     int  Update(int &result, const sEdgeControlData &ec);
@@ -244,6 +252,8 @@ struct cNumberSelect : cMenuItem {
     cTextString *m_text;          // +0x58
     // INLINE ctor (no __ct__13cNumberSelect in LR2.MAP); PS2 0x00296df0 expands it: base(-1), vtable, +0x58 = 0.
     cNumberSelect() : cMenuItem(-1), m_text(0) {}
+    void Initialise(cFont *f);                              // folded onto 0x00416b80 (PS2 0x002aa5c0)
+    void ShutDown();                                        // folded onto 0x00479030 (PS2 0x002aa5d0)
     void Begin(int item, const sPoint &position, int value, int lo, int hi, int wrap);   // 0x0041b8a0 (PS2 0x002aa5e0)
     void End();                                            // 0x0041ba00
     void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x0041bab0
@@ -299,6 +309,8 @@ struct cStringSelect : cMenuItem {
     void SetText(int index);
     // 0x0041bc20 (PS2 Begin__13cStringSelectFiRC6sPointPiiiPiiffi). Text ids @+0x48, per-entry numeric
     // values @+0x70 (-1 = none), entry count @+0x98, selected index @+0x9c, the cTextString @+0xa0.
+    void Initialise(cFont *f);                              // folded onto 0x00416b80 (PS2 0x002aac50)
+    void ShutDown();                                        // folded onto 0x00479030 (PS2 0x002aac60)
     void Begin(int a, const sPoint &pos, int *texts, int count, int b, int *values,
                int centred, float c, float d, int e);
 };

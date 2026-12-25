@@ -34,6 +34,16 @@ cLobbyDetailsDisplay::cLobbyDetailsDisplay() : cMenuItem(-1)
     m_overlay = 0;
 }
 
+// cLobbyDetailsDisplay::Initialise(cFont *) (folded onto 0x00416b80; PS2 0x0032ce50), ShutDown() (folded onto 0x00479030; PS2 0x0032ce60)
+void cLobbyDetailsDisplay::Initialise(cFont *f)
+{
+    font = f;
+}
+
+void cLobbyDetailsDisplay::ShutDown()
+{
+}
+
 // cLobbyDetailsDisplay::Begin(int, const sPoint &, eLobbyDetailsMode)  (OG 0x00425900, 0x465 bytes) -- take twelve
 // strings and the track picture, then lay out the panel: the eight players with the track and the race type beside them,
 // the two lines of the server panel, or the ten chat lines.

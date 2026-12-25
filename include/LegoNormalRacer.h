@@ -43,6 +43,7 @@ struct cLegoNormalRacer : cLegoRacer {
     static const float m_WheelieInvUpTime;   // 0x0056eb50 (= 1 / m_WheelieUpTime, dynamic init 0x004472a0)
 
     cLegoNormalRacer(sInitLegoRacer *init);   // 0x004472c0 (PS2 __ct__16cLegoNormalRacerFP14sInitLegoRacer 0x0032b8c0)
+    virtual int  GetObjectSize() { return 0x208; }       // folded onto 0x004472f0 (PS2 multidef)
     void InitialiseObject();             // 0x00447300 (PS2 0x0032b900) cObject vtable slot 4
     int  UpdateObject(float dt);         // 0x00447540 (PS2 0x0032bc60) cObject vtable slot 6
     void SetModeStanding();              // 0x00447a00 (PS2 0x0032c2b0)

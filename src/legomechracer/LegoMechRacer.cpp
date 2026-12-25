@@ -22,7 +22,7 @@ const float cLegoMechRacer::m_RunScaleAddition = 0.05f;   // 0x005316b0
 const float cLegoMechRacer::m_IdleToRunFade = 1.2f;   // 0x005316b4
 
 // The mech skeleton's init descriptor, the twin of BergInitSkel. cActorFactory::NewBossMech uses it too.
-sInitSkeleton g_bossMechInit = sInitSkeleton(   // 0x0056e2a0
+sInitSkeleton MechInitSkel = sInitSkeleton(   // 0x0056e2a0
     sInitGeneralMobile(
         sInitCObject(0, String24("BIG STOMPY MECH RACER")),
         sInitMobilePhysics(
@@ -379,7 +379,7 @@ void cLegoMechRacer::InitialiseObject()
 
     if ((m_State.m_flags & 0x800000) == 0) {
         created = 1;
-        m_skeleton = new cMechSkeleton(g_bossMechInit);
+        m_skeleton = new cMechSkeleton(MechInitSkel);
         m_skeleton->m_State.m_flags |= 0x400000;
         m_skeleton->m_racer = this;
         SetupFootsteps();
@@ -401,7 +401,8 @@ void cLegoMechRacer::InitialiseObject()
     cCollisionSystem::EnableCollisions(m_skeleton->m_collObj);
 
     {
-        String24 aiName("cMechAIObject");
+        static char AIName[] = "cMechAIObject";   // LR2.MAP AIName, a function static
+        String24 aiName(AIName);
         m_aiName = aiName;
     }
 

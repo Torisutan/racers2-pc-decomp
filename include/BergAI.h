@@ -34,6 +34,7 @@ struct cBergAIObject : cLegoAIObject {
     void DecideWhereToGo(float dt); // 0x00453a60
     void Recovering();             // 0x0045a4e0, folded with the Mech one
     void ResetObject();            // 0x00453500 (PS2 0x35dff0)
+    virtual void InitialiseObject();                        // folded onto 0x00459950 (PS2 0x0035df80)
     virtual int  GetObjectSize() { return 0x2e8; }          // 0x004534d0 (PS2 cBergAIObject::GetObjectSize) -- return 0x2e8
     void StartSequenceInitiated(); // 0x00453620 (PS2 0x35e100)  arm start-sequence timers @+0x2a8=0.8f, +0x2e4=2.0f
     void CheckpointTest(float dt); // 0x00454990 (PS2 CheckpointTest__13cBergAIObjectFf)

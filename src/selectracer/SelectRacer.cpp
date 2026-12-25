@@ -36,6 +36,12 @@ static const Vector MiniFigDirLight2Dir(-0.707f, 0.0f, -0.707f);     // 0x0056ba
 #include "Minifigs.h"
 #include "GameControl.h"
 
+// cMiniFigSelect::Initialise(cFont *) (folded onto 0x00416b80; PS2 0x0031eb30)
+void cMiniFigSelect::Initialise(cFont *f)
+{
+    font = f;
+}
+
 // cMiniFigSelect::Begin(int,const sPoint&,float,int,int,int)  (OG 0x0042c510, 0x15f; PS2 0x0031ebc0) -- borrow a figure and a
 // camera, set the picture up below `position`, and put the arrows around it unless this is part of another item.
 void cMiniFigSelect::Begin(int item, const sPoint &position, float scale, int isSubItem, int lit, int wrap)

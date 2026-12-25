@@ -41,6 +41,7 @@ struct cMiniFigSelect : cMenuItem {
 
     cMiniFigSelect();                              // 0x0042c410  (PS2 0x0031ea70)
     int  Update(int &out, const sEdgeControlData &ec);  // 0x0042c6d0  (PS2 0x0031ee00)
+    void Initialise(cFont *f);                              // folded onto 0x00416b80 (PS2 0x0031eb30)
     void Begin(int item, const sPoint &position, float scale, int isSubItem, int lit, int wrap);   // 0x0042c510 (PS2 0x0031ebc0)
     void SetClipWindow(const sPoint &mn, const sPoint &mx);          // 0x0042c880
     void FindMenuItemBounds();                                       // 0x0042c910

@@ -127,6 +127,7 @@ LR2_CHECK(sizeof(sInitWaterSheetVersion1) == 0x194);
 struct cRegisterWaterSheet : cClassRegistration {
     int  ConvertInitDataToNewFormat(void *data, unsigned int &size, int version, unsigned int bufferSize);  // 0x004f82c0 (PS2 0x002c94f0)
     cRegisterWaterSheet();                            // 0x004f8270  the file-scope initializer
+    int  GetVersionNum() { return 2; }                // folded onto 0x0049a730 (PS2 multidef)
     void *MakeGameObj(int version, void *initData);   // 0x4f8290  new(0x3a8) + cWaterSheet ctor
 };
 

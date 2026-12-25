@@ -603,6 +603,16 @@ void cNameEntry::CheckForKeyboardTyping(int &result, int &row, int &col)
     }
 }
 
+// cNameEntry::Initialise(cFont *) (folded onto 0x00416b80; PS2 0x0031f980), ShutDown() (folded onto 0x00479030; PS2 0x0031f990)
+void cNameEntry::Initialise(cFont *f)
+{
+    font = f;
+}
+
+void cNameEntry::ShutDown()
+{
+}
+
 // cNameEntry::Begin(int, const sPoint&, unsigned short*, int)  (OG 0x00424430, 0x6d9; PS2 0x0031f9a0) -- claim the strings and
 // the three buttons and lay them out: up to four rows of letters centred on the position (the alphabet is a localised string, split
 // evenly over the rows), the digits, the buttons, then the name so far with a dash under every place.

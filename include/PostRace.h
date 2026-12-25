@@ -14,6 +14,8 @@ struct cPostRaceInfo : cMenuItem {
     cTextString *m_texts[6];     // +0x48..+0x5f   roles per index unattested
     cPostRaceInfo();             // 0x00426430 (PS2 __ct__13cPostRaceInfoFv 0x00355d10)
     void FindMenuItemBounds();                              // 0x004266d0 (PS2 0x00356160)
+    void Initialise(cFont *f);                              // folded onto 0x00416b80 (PS2 0x00355d70)
+    void ShutDown();                                        // folded onto 0x00479030 (PS2 0x00355d80)
     void Begin(int id, const sPoint &position);             // 0x00426460 (PS2 0x00355d90)
     void End();                                             // 0x00426660 (PS2 0x00356070)
     void SetClipWindow(const sPoint &a, const sPoint &b);   // 0x00426690 (PS2 0x003560e0)

@@ -196,6 +196,11 @@ void cLeagueTracks::SetTrackStrings()
     }
 }
 
+// cLeagueTracks::ShutDown() (folded onto 0x00479030; PS2 0x00334f50)
+void cLeagueTracks::ShutDown()
+{
+}
+
 // cLeagueTracks::Begin(int, const sPoint &, int)  (OG 0x00416b90, 0x20c bytes; PS2 0x00334f60) -- measure the
 // two columns, then build the ten rows of two strings each.
 void cLeagueTracks::Begin(int item, const sPoint &position, int wrap)

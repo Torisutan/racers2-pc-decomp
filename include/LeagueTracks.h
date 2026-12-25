@@ -38,6 +38,7 @@ struct cLeagueTracks : cMenuItem {
 
     cLeagueTracks();                                                 // 0x00416b20
     void Initialise(cFont *f);                                       // 0x00416b80  slot 1 of the vtable 0x0052fb44
+    void ShutDown();                                                 // folded onto 0x00479030 (PS2 0x00334f50)
     void Begin(int item, const sPoint &position, int wrap);          // 0x00416b90 (PS2 0x00334f60)
     void End();                                                      // 0x00416da0 (PS2 0x00335220)
     int  Update(int &result, const sEdgeControlData &ec);            // 0x00416df0 (PS2 0x003352a0)

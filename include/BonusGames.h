@@ -392,6 +392,6 @@ struct cCarCrazeBonusGame    : cBonusGameManager { cCarCrazeBonusGame();    virt
     virtual void Begin(int arg); virtual void Restart(); virtual void LoadTextures();
     virtual void ProcessPickup(void *pickup); }; // 0x00534610 (slot 26 ICF-folded with Mars/Adventurers onto 0x004984f0)
 struct cMarsBonusGame        : cBonusGameManager { cMarsBonusGame();        virtual ~cMarsBonusGame();
-    virtual void Begin(int arg); virtual void Restart(); virtual void ProcessPickup(void *pickup); }; // 0x005346ac
+    virtual void Begin(int arg); virtual void Restart(); virtual void LoadTextures(); virtual void ProcessPickup(void *pickup); }; // 0x005346ac
 
 #endif // BONUSGAMES_H

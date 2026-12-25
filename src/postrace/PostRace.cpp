@@ -21,6 +21,16 @@ cPostRaceInfo::cPostRaceInfo() : cMenuItem(-1)
         m_texts[i] = 0;
 }
 
+// cPostRaceInfo::Initialise(cFont *) (folded onto 0x00416b80; PS2 0x00355d70), ShutDown() (folded onto 0x00479030; PS2 0x00355d80)
+void cPostRaceInfo::Initialise(cFont *f)
+{
+    font = f;
+}
+
+void cPostRaceInfo::ShutDown()
+{
+}
+
 // cPostRaceInfo::Begin(int, const sPoint &)  (OG 0x00426460, 0x1fe bytes; PS2 0x00355d90) -- after a league race:
 // the title (0x143 while races remain, else 0x142), then per player a row with the name and the races won.
 void cPostRaceInfo::Begin(int id, const sPoint &position)

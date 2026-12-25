@@ -56,6 +56,7 @@ struct cLegoBergRacer : cLegoRacer {
     int  UpdateObject(float dt);   // 0x0043e370
     // 0x0043e100 (oracle InitialiseObject, Lego Berg Racer.cpp) -- cObject bring-up: create the berg
     // skeleton on first call, wire it up, resolve the two animations, and run the base racer init.
+    virtual int  GetObjectSize() { return 0x228; }       // folded onto 0x00445f30 (PS2 multidef)
     void InitialiseObject();       // 0x0043e100
 
     void SetOrientation(const Quaternion &q, int update);  // 0x0043e710 (PS2 0x00360b90)
@@ -87,6 +88,7 @@ void ShutDownObject();        // 0x0043e330 (PS2 0x00360490) cObject vtable slot
 // primary (+0x00) and MI secondary (+0x58) vtables, which is exactly what a derived ctor emits. Size 0x3a0
 // (InitialiseObject's `push 3a0h` new) = cWalkerSkeleton 0x39c + the racer back-link. Twin of cMechSkeleton.
 struct cBergSkeleton : cWalkerSkeleton {
+    virtual int  GetObjectSize() { return 0x3a0; }       // folded onto 0x00445ee0 (PS2 multidef)
     // 0x0043e0c0 (oracle __ct__13cBergSkeletonFR13sInitSkeleton) -- takes the descriptor by REFERENCE.
     cBergSkeleton(sInitSkeleton &init);                         // 0x0043e0c0
     // 0x0043e450 (PS2 SpecialCameraControl__13cBergSkeletonFP7cCameraRi 0x00360740, 0x30). `ret 8`,

@@ -150,7 +150,7 @@ void cFoyerManager::NotifyScriptHasStarted(int idx)
 void cFoyerManager::ActivateJumpPointScript(int world)
 {
     int jps = gTheGameManager.m_storyMgr->GetJumpPointScript(world);
-    cEventList* script = m_jumpScripts[world][jps - 7];   // jump-point script ids start at 7
+    cEventList* script = m_jumpScripts[world * 5 + jps - 7];   // jump-point script ids start at 7
     if (script != 0 && script->IsRunning() == 0) {
         script->Activate(m_racer, 1);
         m_activeScriptId = jps;
@@ -225,6 +225,63 @@ void cFoyerManager::SetFoyerTargetHotSpot(int type)
     } else {
         m_hasTarget = 0;
     }
+}
+
+// cFoyerStartPos::InitialiseObject()  (OG FUN_0043a2b0, 0x0043a2b0, 0x1c bytes)
+// Register this start-pos with the manager (if any), then chain the base Init.
+void cFoyerStartPos::InitialiseObject()
+{
+    if (gTheGameManager.m_foyerMgr)
+        gTheGameManager.m_foyerMgr->RegisterStartPos(this);
+    cObject::InitialiseObject();
+}
+
+// cFoyerStartPos::ShutDownObject()  (OG FUN_0043a2d0, 0x0043a2d0, 0x1c bytes)
+// Unregister from the manager (if any), then chain the base ShutDown.
+void cFoyerStartPos::ShutDownObject()
+{
+    if (gTheGameManager.m_foyerMgr)
+        gTheGameManager.m_foyerMgr->UnregisterStartPos(this);
+    cObject::ShutDownObject();
+}
+
+// cFoyerManager::cFoyerManager(sInitFoyerManager*)  (OG FUN_0043a2f0, 0x0043a2f0, 0x9d bytes)
+// Construct with object type tag 9, seed the state fields, then zero the three child-object arrays.
+// The scalars are member initializers (they are stored before the vtable pointer), the target position is built by
+// the Vector constructor, the three arrays are cleared by loops in the body.
+cFoyerManager::cFoyerManager(sInitFoyerManager *init)
+    : cObject(9, (sInitCObject *)init, 0)
+    , m_state(9)
+    , m_stateParam(9)
+    , m_exitPoint(-1)
+    , m_racer(0)
+    , m_targetPos(0.0f, 0.0f, 0.0f)
+    , m_hasTarget(0)
+    , m_targetWorld(-1)
+    , m_committed(0)
+    , m_pending(0)
+    , m_activeScript(0)
+    , m_activeScriptId(-1)
+{
+    int i;
+    for (i = 0; i < 13; i++)
+        m_hotSpots[i] = 0;
+    for (i = 0; i < 13; i++)
+        m_startPos[i] = 0;
+    for (i = 0; i < 25; i++)
+        m_jumpScripts[i] = 0;
+}
+
+// cFoyerManager::~cFoyerManager()  (OG FUN_0043a3b0, 0x0043a3b0, 0x0b bytes)
+// Trivial: reset the vtable and tail-call the base destructor.
+cFoyerManager::~cFoyerManager()
+{
+}
+
+// cFoyerManager::InitialiseObject()  (0x0043a3c0, PS2 0x00294c90): slot 4, only chains to the base
+void cFoyerManager::InitialiseObject()
+{
+    cObject::InitialiseObject();
 }
 
 // ---- child-object registries: hotspots @+0x68[13], start positions @+0x9c[13] -------------------
@@ -369,7 +426,7 @@ int cFoyerManager::UpdateObject(float dt)
                 break;
             case 8: {
                 int script = gTheGameManager.m_storyMgr->GetJumpPointScript(0);
-                cEventList *list = m_jumpScripts[0][script - 7];
+                cEventList *list = m_jumpScripts[script - 7];
                 if (list != 0) {
                     list->Activate(m_racer, 1);
                     m_activeScriptId = script;
@@ -516,7 +573,7 @@ void cFoyerManager::LoadJumpPointScripts(int world)
             }
             for (int col = 0; col < count; col++) {
                 GetJumpPointScriptFileName(name, world, row, col);
-                m_jumpScripts[row][col] = cEventList::Create(name);
+                m_jumpScripts[row * 5 + col] = cEventList::Create(name);
             }
         }
     }
@@ -533,7 +590,7 @@ void cFoyerManager::DestroyJumpPointScripts(int world)
     int row = (world != 0) ? 1 : 5;
     row--;
     if (row >= 0) {
-        cEventList **rowEnd = &m_jumpScripts[row][4];
+        cEventList **rowEnd = &m_jumpScripts[row * 5 + 4];
         do {
             if (row != world) {
                 int col = 4;
