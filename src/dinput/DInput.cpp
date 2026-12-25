@@ -165,11 +165,9 @@ int cInputManager::Initialise()
 
     int i = 0;
     cInputDevice *d = g_inputManager->GetDevice(i, 3);
-    if (d != 0) {
-        do {
-            d->enabled = 1;
-            d = g_inputManager->GetDevice(++i, 3);
-        } while (d != 0);
+    while (d != 0) {
+        d->enabled = 1;
+        d = g_inputManager->GetDevice(++i, 3);
     }
     AcquireAll();
     return 1;

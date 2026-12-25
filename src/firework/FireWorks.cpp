@@ -230,13 +230,8 @@ cFireWorkManager::cFireWorkManager()
 // FUN_00475a90 -- free the 4 fireworks (back to front).
 cFireWorkManager::~cFireWorkManager()
 {
-    cFireWork **p = &m_fireworks[3];
-    int i = 4;
-    do {
-        delete *p;
-        p--;
-        i--;
-    } while (i != 0);
+    for (int i = 3; i >= 0; i--)
+        delete m_fireworks[i];
 }
 
 // FUN_00475ab0 -- clear the running flag, then Initialise() each firework.

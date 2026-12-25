@@ -122,12 +122,9 @@ void cEffectCarSmoke::Shutdown()
 {
     cParticle **p = particles;
     int n = count;
-    if (n > 0) {
-        do {
-            gParticleManager.FreeParticle(*p);
-            *p = 0;
-            p++;
-        } while (--n);
+    for (int i = 0; i < n; i++) {
+        gParticleManager.FreeParticle(p[i]);
+        p[i] = 0;
     }
     count = 0;
     gpRenderer->UnloadTexture(tex, 1);

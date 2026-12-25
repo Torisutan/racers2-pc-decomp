@@ -55,16 +55,12 @@ void cLoadingScreensManager::ShutDown()
 void cLoadingScreensManager::End()
 {
     m_active = 0;
-    cOverlay **p = &m_overlays[17];
-    int i = 18;
-    do {
-        if (*p != 0) {
-            (*p)->Free();
-            *p = 0;
+    for (int i = 17; i >= 0; i--) {
+        if (m_overlays[i] != 0) {
+            m_overlays[i]->Free();
+            m_overlays[i] = 0;
         }
-        p = p - 1;
-        i = i - 1;
-    } while (i != 0);
+    }
     gTheGameManager.m_overlayTextureMgr->RemoveLoadingScreenTextures(m_screen);
 }
 

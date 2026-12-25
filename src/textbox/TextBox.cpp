@@ -109,22 +109,11 @@ void cTextBox::InitialiseObject()
 // text string @+0xa8, and the 11 overlays @+0xa4..+0x78 (walked backward). Each slot is Free()'d and nulled iff set.
 void cTextBox::ShutDownObject()
 {
-    cTextString **ts = &m_strings[3];
-    int i = 4;
-    do {
-        if (*ts) { (*ts)->Free(); *ts = 0; }
-        ts--;
-        i--;
-    } while (i != 0);
-    cTextString **one = &m_extraString;
-    if (*one) { (*one)->Free(); *one = 0; }
-    cOverlay **ov = &m_overlays[10];
-    int j = 11;
-    do {
-        if (*ov) { (*ov)->Free(); *ov = 0; }
-        ov--;
-        j--;
-    } while (j != 0);
+    for (int i = 3; i >= 0; i--)
+        if (m_strings[i]) { m_strings[i]->Free(); m_strings[i] = 0; }
+    if (m_extraString) { m_extraString->Free(); m_extraString = 0; }
+    for (i = 10; i >= 0; i--)
+        if (m_overlays[i]) { m_overlays[i]->Free(); m_overlays[i] = 0; }
     cObject::ShutDownObject();
 }
 
@@ -170,22 +159,11 @@ void cTextBox::End()
 {
     m_active = 0;
     EndJibber();
-    cTextString **ts = &m_strings[3];
-    int i = 4;
-    do {
-        if (*ts) { (*ts)->Free(); *ts = 0; }
-        ts--;
-        i--;
-    } while (i != 0);
-    cTextString **one = &m_extraString;
-    if (*one) { (*one)->Free(); *one = 0; }
-    cOverlay **ov = &m_overlays[10];
-    int j = 11;
-    do {
-        if (*ov) { (*ov)->Free(); *ov = 0; }
-        ov--;
-        j--;
-    } while (j != 0);
+    for (int i = 3; i >= 0; i--)
+        if (m_strings[i]) { m_strings[i]->Free(); m_strings[i] = 0; }
+    if (m_extraString) { m_extraString->Free(); m_extraString = 0; }
+    for (i = 10; i >= 0; i--)
+        if (m_overlays[i]) { m_overlays[i]->Free(); m_overlays[i] = 0; }
 }
 
 // cTextBoxManager::StartTextBox(wstr, p1, p2, type, flags, a, b)  (OG 0x00438fd0, 0x57 bytes)

@@ -287,13 +287,10 @@ void cGeyserObject::RenderDirectly(void *ctx)
 // then unregister as a particle renderer.
 void cGeyserObject::Shutdown()
 {
-    cParticle **p = m_particles;
-    int i = 0x80;
-    do {
-        gParticleManager.FreeParticle(*p);
-        *p = 0;
-        p++;
-    } while (--i);
+    for (int i = 0; i < 0x80; i++) {
+        gParticleManager.FreeParticle(m_particles[i]);
+        m_particles[i] = 0;
+    }
     gpRenderer->UnloadTexture(m_textures[3], 1);
     gpRenderer->UnloadTexture(m_textures[2], 1);
     gpRenderer->UnloadTexture(m_textures[1], 1);
@@ -312,13 +309,8 @@ cEffectGeyser::cEffectGeyser()
 // FUN_00478010 -- free the 8 geyser objects (back to front).
 cEffectGeyser::~cEffectGeyser()
 {
-    cGeyserObject **p = &m_geysers[7];
-    int i = 8;
-    do {
-        delete *p;
-        p--;
-        i--;
-    } while (i != 0);
+    for (int i = 7; i >= 0; i--)
+        delete m_geysers[i];
 }
 
 // FUN_00478030 -- clear the running flag, then Initialise() each geyser.
@@ -326,14 +318,10 @@ cEffectGeyser::~cEffectGeyser()
 // 2-instruction scheduling as cFireWorkManager::Initialise). Behaviourally exact.
 void cEffectGeyser::Initialise()
 {
-    cGeyserObject **p = m_geysers;   // lea esi,[ecx+4] first, keeping this in ecx for the store
-    m_running = 0;                    // mov [ecx],0
-    int i = 8;
-    do {
-        (*p)->Initialise();
-        p++;
-        i--;
-    } while (i != 0);
+    cGeyserObject **p = m_geysers;
+    m_running = 0;
+    for (int i = 0; i < 8; i++)
+        p[i]->Initialise();
 }
 
 // FUN_00478050 -- Shutdown() each geyser, BACK TO FRONT (0x1a; PS2 0x0032ee20, 0x50).

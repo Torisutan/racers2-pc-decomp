@@ -183,17 +183,13 @@ void cMenuManager::DestroyUbiquitousMenuItems()
         delete m_yesNo;
         m_yesNo = 0;
     }
-    cMenuItem **p = &m_items[2];
-    int i = 3;
-    do {
-        if (*p != 0) {
-            (*p)->ShutDown();
-            delete *p;
-            *p = 0;
+    for (int i = 2; i >= 0; i--) {
+        if (m_items[i] != 0) {
+            m_items[i]->ShutDown();
+            delete m_items[i];
+            m_items[i] = 0;
         }
-        p--;
-        i--;
-    } while (i != 0);
+    }
 }
 
 // cMenuManager::DestroySecondaryOnlyMenuItems()  (OG FUN_0041cab0, 0x3f; PS2 @0x00297160, 108B) -- tear
@@ -201,17 +197,13 @@ void cMenuManager::DestroyUbiquitousMenuItems()
 // (vtable slot 2), then delete it and null the slot.
 void cMenuManager::DestroySecondaryOnlyMenuItems()
 {
-    cMenuItem **p = &m_items[17];
-    int i = 15;
-    do {
-        if (*p != 0) {
-            (*p)->ShutDown();
-            delete *p;
-            *p = 0;
+    for (int i = 17; i >= 3; i--) {
+        if (m_items[i] != 0) {
+            m_items[i]->ShutDown();
+            delete m_items[i];
+            m_items[i] = 0;
         }
-        p--;
-        i--;
-    } while (i != 0);
+    }
 }
 
 // Was `extern "C" float gFloat_52f2f0;`. Same SPELLING as LegoCar.cpp's, but C linkage made it a genuinely
@@ -2222,13 +2214,8 @@ void cMenuManager::HighlightItem(int index, int selected)
 // when it exists, its +0xc field is set, and its +0x24/+0x1c/+0x20 fields are all clear.
 void cMenuManager::SetMenuClipWindow(const sPoint &mn, const sPoint &mx)
 {
-    cTextString **t = &m_text[0];
-    int i = 8;
-    do {
-        (*t)->SetClipWindow(mn, mx);
-        t++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 8; i++)
+        m_text[i]->SetClipWindow(mn, mx);
 
     for (i = 0; i < 0x12; i++) {
         cMenuItem *it = m_items[i];

@@ -53,21 +53,11 @@ cLapTimerManager::cLapTimerManager(sInitCObject *init)
 void cLapTimerManager::ShutDownObject()
 {
     // Each timer through its cObject vtable: slot 7 (ShutDownObject), then `delete` = null test + slot 0.
-    cLapTimer **p = &m_timers[7];
-    int i = 8;
-    do {
-        (*p)->ShutDownObject();
-        p--;
-        i--;
-    } while (i != 0);
+    for (int i = 7; i >= 0; i--)
+        m_timers[i]->ShutDownObject();
     cObject::ShutDownObject();
-    p = &m_timers[7];
-    i = 8;
-    do {
-        delete *p;
-        p--;
-        i--;
-    } while (i != 0);
+    for (i = 7; i >= 0; i--)
+        delete m_timers[i];
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
     ms->FreeMemory(m_memStore);
 }

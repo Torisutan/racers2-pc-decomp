@@ -137,20 +137,14 @@ void cMenuBox::Initialise()
 // slot holds two overlay pointers (@slot+0x24 and @slot+0), walked back-to-front; Free each non-null one and null it.
 void cMenuBox::ReturnOverlays()
 {
-    cOverlay **p = &overlaysB[8];   // last slot of bank B; shadow = p[9] (shadowsB)
-    int i = 9;
-    do {
-        if (p[9] != 0) { p[9]->Free(); p[9] = 0; }
-        if (*p != 0) { (*p)->Free(); *p = 0; }
-        p--;
-    } while (--i != 0);
-    p = &overlaysA[8];                // last slot of bank A; shadow = p[9] (shadowsA)
-    i = 9;
-    do {
-        if (p[9] != 0) { p[9]->Free(); p[9] = 0; }
-        if (*p != 0) { (*p)->Free(); *p = 0; }
-        p--;
-    } while (--i != 0);
+    for (int i = 8; i >= 0; i--) {
+        if (shadowsB[i] != 0) { shadowsB[i]->Free(); shadowsB[i] = 0; }
+        if (overlaysB[i] != 0) { overlaysB[i]->Free(); overlaysB[i] = 0; }
+    }
+    for (i = 8; i >= 0; i--) {
+        if (shadowsA[i] != 0) { shadowsA[i]->Free(); shadowsA[i] = 0; }
+        if (overlaysA[i] != 0) { overlaysA[i]->Free(); overlaysA[i] = 0; }
+    }
 }
 
 // cMenuBox::ShutDown()  (OG 0x00417e30, 0x5 bytes) -- tail-call (jmp) to ReturnOverlays: free the overlay banks.
@@ -215,18 +209,13 @@ void cMenuBoxManager::ShutDown()
     int h = m_field1c;
     if (h != 0)
         gTheGameManager.m_overlayTextureMgr->RemoveMenuBoxTextures(h);
-    cMenuBox **p = &m_boxes[5];
-    int i = 6;
-    do {
-        if (*p != 0) {
-            (*p)->ShutDown();
-            if (*p != 0)
-                operator delete(*p);
-            *p = 0;
+    for (int i = 5; i >= 0; i--)
+        if (m_boxes[i] != 0) {
+            m_boxes[i]->ShutDown();
+            if (m_boxes[i] != 0)
+                operator delete(m_boxes[i]);
+            m_boxes[i] = 0;
         }
-        p--;
-        i--;
-    } while (i != 0);
 }
 
 // cMenuBoxManager::Begin(int)  (OG 0x004194c0, 0x2e bytes) — open the manager in `mode` (once): record the

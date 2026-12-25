@@ -353,22 +353,17 @@ void cCarBrickManager::ShutDownObject()
 int cCarBrickManager::UpdateObject(float dt)
 {
     int count = m_brickCount;
-    cLegoCarBrick **pb = m_bricks;
-    if (count > 0) {
-        int i = count;
-        do {
-            cLegoCarBrick *b = *pb;
-            if (b->m_state & 2) {
-                float t = b->m_timer - dt;
-                b->m_timer = t;
-                if (t < 0.0f) {
-                    b->m_state = b->m_state & ~2u | 1;
-                    m_car->PlayAttatchBrickSound();
-                }
+    cLegoCarBrick **bricks = m_bricks;
+    for (int i = 0; i < count; i++) {
+        cLegoCarBrick *b = bricks[i];
+        if (b->m_state & 2) {
+            float t = b->m_timer - dt;
+            b->m_timer = t;
+            if (t < 0.0f) {
+                b->m_state = b->m_state & ~2u | 1;
+                m_car->PlayAttatchBrickSound();
             }
-            ++pb;
-            --i;
-        } while (i != 0);
+        }
     }
     return 1;
 }

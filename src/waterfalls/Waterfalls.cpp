@@ -175,27 +175,18 @@ void *cRegisterSteamPoint::MakeGameObj(int version, void *initData)
 // particle manager and null each slot. Forward-walking do-while loops.
 void cWaterFall::FreeParticles()
 {
-    cParticle **p = particlesA;
-    int i = 0x20;
-    do {
-        gParticleManager.FreeParticle(*p);
-        *p = 0;
-        p++;
-    } while (--i != 0);
-    p = particlesB;
-    i = 0x20;
-    do {
-        gParticleManager.FreeParticle(*p);
-        *p = 0;
-        p++;
-    } while (--i != 0);
-    p = particlesC;
-    i = 0x40;
-    do {
-        gParticleManager.FreeParticle(*p);
-        *p = 0;
-        p++;
-    } while (--i != 0);
+    for (int i = 0; i < 0x20; i++) {
+        gParticleManager.FreeParticle(particlesA[i]);
+        particlesA[i] = 0;
+    }
+    for (i = 0; i < 0x20; i++) {
+        gParticleManager.FreeParticle(particlesB[i]);
+        particlesB[i] = 0;
+    }
+    for (i = 0; i < 0x40; i++) {
+        gParticleManager.FreeParticle(particlesC[i]);
+        particlesC[i] = 0;
+    }
 }
 
 // cWaterFall::ShutDownObject()  (OG 0x004ce5f0, 0x4d bytes; PS2 0x00325c70) — release the particle

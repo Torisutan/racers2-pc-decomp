@@ -35,14 +35,9 @@ void cSecondaryBackGroundManager::SetMode(int mode)
 // SetVisibility(int), not a Free overload; corrected 2026-07-30) then reset the primary handle (+0x20) to -1.
 void cSecondaryBackGroundManager::ClearBackGround()
 {
-    cOverlay **slot = m_overlays;
-    int i = 8;
-    do {
-        if (*slot)
-            (*slot)->SetVisibility(0);
-        slot++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 8; i++)
+        if (m_overlays[i])
+            m_overlays[i]->SetVisibility(0);
     m_current = -1;
 }
 
@@ -153,16 +148,11 @@ void cSecondaryBackGroundManager::Begin()
 void cSecondaryBackGroundManager::End()
 {
     if (m_texturesLoaded != 0) {
-        cOverlay **slot = &m_overlays[7];
-        int i = 8;
-        do {
-            if (*slot) {
-                (*slot)->Free();
-                *slot = 0;
+        for (int i = 7; i >= 0; i--)
+            if (m_overlays[i]) {
+                m_overlays[i]->Free();
+                m_overlays[i] = 0;
             }
-            slot--;
-            i--;
-        } while (i != 0);
         m_texturesLoaded = 0;
         gTheGameManager.m_overlayTextureMgr->RemoveSecondaryBackGroundTextures();
     }

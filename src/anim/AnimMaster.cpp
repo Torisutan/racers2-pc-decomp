@@ -190,14 +190,8 @@ void cAnimMaster::ActivateAllAnims()
 void cAnimMaster::FreeAllAnims()
 {
     int i = m_numAnims - 1;
-    if (i >= 0) {
-        int *p = &m_animIds[i];
-        int cnt = i + 1;
-        do {
-            m_handler->FreeAnim(*p);
-            p--;
-        } while (--cnt != 0);
-    }
+    for (; i >= 0; i--)
+        m_handler->FreeAnim(m_animIds[i]);
 }
 
 // cAnimMaster::ShutDownObject()  (OG 0x004c52e0, 0x53 bytes; PS2 0x002d0bf0, vtable slot 7) — free every
@@ -208,13 +202,8 @@ void cAnimMaster::ShutDownObject()
 {
     FreeAllAnims();
     cAnimHandler::FreeHandler();
-    cAnimPlayer **p = &m_elems[3];
-    int i = 4;
-    do {
-        delete *p;
-        p--;
-        i--;
-    } while (i != 0);
+    for (int i = 3; i >= 0; i--)
+        delete m_elems[i];
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
     ms->FreeMemory(m_frame.quats);
     cObject::ShutDownObject();                      // cObject::ShutDownObject 0x004a2fe0 (real base teardown)

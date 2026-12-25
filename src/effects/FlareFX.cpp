@@ -25,13 +25,11 @@ void cEffectFlares::Initialise()
         LoadFlareTexture(i, 1);
     field1804 = 0;
     field1814 = 0;
-    sFlareContainer *r = flares;
-    int n = 256;
-    do {
+    for (i = 0; i < 256; i++) {
+        sFlareContainer *r = &flares[i];
         r->particle = 0;
         r->parent = 0;
-        r++;
-    } while (--n);
+    }
 }
 
 // cEffectFlares::Update()  (OG 0x00476fc0, 0x28 bytes; vtable slot 1 -- VTABLE-ATTESTED at 0x00532cdc;

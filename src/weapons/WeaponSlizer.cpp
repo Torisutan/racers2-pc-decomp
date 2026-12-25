@@ -104,14 +104,10 @@ void cWeaponSlizer::InitTrailPolys()
 // (@+0x1e0) back to gParticleManager and null the slot.
 void cWeaponSlizer::FreeTrailParticles()
 {
-    cParticle **p = m_trailParticles;
-    int i = 0x30;
-    do {
-        gParticleManager.FreeParticle(*p);
-        *p = 0;
-        p++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 0x30; i++) {
+        gParticleManager.FreeParticle(m_trailParticles[i]);
+        m_trailParticles[i] = 0;
+    }
 }
 
 // cWeaponSlizer::UpdateTrail(float)  (OG 0x0048ca50, 0x3f4; PS2 0x2fcd00) -- advance to the next trail slot and

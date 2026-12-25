@@ -111,24 +111,13 @@ void cScrollingMenu::Hide()
     int n = 0x20;
     do { (*ov)->SetVisibility(0); ov++; n--; } while (n != 0);
 
-    cObject** pa = m_poolA;
-    n = 0x32;
-    do {
-        cObject* item = *pa;
-        if (item != 0)
-            item->m_State.SetSleepingRender(1);
-        pa++;
-        n--;
-    } while (n != 0);
+    for (n = 0; n < 0x32; n++)
+        if (m_poolA[n] != 0)
+            m_poolA[n]->m_State.SetSleepingRender(1);
 
-    cCarDisplay** cd = m_poolB;
-    n = 8;
-    do {
-        if (*cd != 0)
-            (*cd)->DestroyCar();
-        cd++;
-        n--;
-    } while (n != 0);
+    for (n = 0; n < 8; n++)
+        if (m_poolB[n] != 0)
+            m_poolB[n]->DestroyCar();
 
     cOverlay** ic = m_arrows;
     n = 2;

@@ -89,12 +89,8 @@ void cEffectSparkles::RenderDirectly(void *ctx)
     gpRenderer->SetupParticleRendering(p->m_tex.m_handle, (eTransparencyType)p->m_mode, a, b);
 
     int n = count;
-    if (n > 0) {
-        do {
-            gpRenderer->RenderParticle(**slot);
-            slot++;
-        } while (--n);
-    }
+    for (int i = 0; i < n; i++)
+        gpRenderer->RenderParticle(*slot[i]);
 
     gpRenderer->SetRenderPipeline(RENDER_PIPELINE_END_PARTICLES);
 }

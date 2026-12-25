@@ -69,14 +69,10 @@ void cQuadRing::SetAlpha(unsigned char a)
 // not a source-order statement.
 void cQuadRing::Render()
 {
-    sLaserQuad *q = m_quads;
-    int n = 8;
-    do {
-        int v = gpRenderer->GetZOrder(&q->v[0].pos);
-        gpRenderer->AddSorted(3, 0, q, v);
-        q++;
-        n = n - 1;
-    } while (n != 0);
+    for (int i = 0; i < 8; i++) {
+        int v = gpRenderer->GetZOrder(&m_quads[i].v[0].pos);
+        gpRenderer->AddSorted(3, 0, &m_quads[i], v);
+    }
 }
 
 // The material and texture corners of every laser quad: untextured, whole texture. Type and names [inferred]; the

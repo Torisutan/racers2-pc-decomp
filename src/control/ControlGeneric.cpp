@@ -73,17 +73,9 @@ void cControlInterface::Shutdown()
 {
     ShutdownThread();
     int i = count - 1;
-    if (i >= 0) {
-        cController **p = &controllers[i];
-        int n = i + 1;
-        do {
-            cController *c = *p;
-            if (c) {
-                delete c;   // ~cController + operator delete
-            }
-            *p = 0;
-            --p;
-        } while (--n != 0);
+    for (; i >= 0; i--) {
+        delete controllers[i];   // ~cController + operator delete
+        controllers[i] = 0;
     }
 }
 

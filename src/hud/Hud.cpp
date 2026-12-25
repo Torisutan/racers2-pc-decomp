@@ -487,15 +487,9 @@ void cHUDManager::ClearAllHUDs()
 void cHUDManager::ShutDownObject()
 {
     int i = m_numHUDs - 1;
-    if (i >= 0) {
-        cHUD **p = &m_huds[i];
-        int n = i + 1;
-        do {
-            (*p)->ShutDownObject();   // cObject slot 7 = ShutDownObject (virtual)
-            delete *p;          // virtual dtor: the ??_G slot-0 call, null-guarded
-            p--;
-            n--;
-        } while (n != 0);
+    for (; i >= 0; i--) {
+        m_huds[i]->ShutDownObject();   // cObject slot 7 = ShutDownObject (virtual)
+        delete m_huds[i];          // virtual dtor: the ??_G slot-0 call, null-guarded
     }
     gTheGameManager.m_overlayTextureMgr->RemoveHUDTextures(m_mapMode);
     cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)

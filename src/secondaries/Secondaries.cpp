@@ -534,15 +534,12 @@ void cSecondaryManager::LoadSounds(int mode)
 void cSecondaryManager::RemoveSounds()
 {
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    cSoundEffect **p = &m_sounds[9];   // +0x178, walked down
-    int i = 10;
-    do {
-        if (*p != 0) {
-            ss->SfxRemoveSound(*p);
-            *p = 0;
+    for (int i = 9; i >= 0; i--) {
+        if (m_sounds[i] != 0) {
+            ss->SfxRemoveSound(m_sounds[i]);
+            m_sounds[i] = 0;
         }
-        p--;
-    } while (--i != 0);
+    }
 }
 
 // The cSecondaryManager singleton pointer @0x00554470. This TU is LR2.MAP's owner of the class

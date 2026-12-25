@@ -59,15 +59,8 @@ void cLegoFontManager::ShutDown()
         cFont *font = m_fonts[j];
         if (font != 0) {
             int i = font->m_numTextures - 1;
-            if (i >= 0) {
-                int *tex = &font->m_textures[i];
-                int n = i + 1;
-                do {
-                    gpRenderer->UnloadTexture(*tex, 1);
-                    tex--;
-                    n--;
-                } while (n != 0);
-            }
+            for (; i >= 0; i--)
+                gpRenderer->UnloadTexture(font->m_textures[i], 1);
             operator delete(font);
             m_fonts[j] = 0;
         }
