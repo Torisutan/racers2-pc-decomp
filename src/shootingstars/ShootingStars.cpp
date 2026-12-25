@@ -78,10 +78,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 void *cRegisterShootingStars::MakeGameObj(int version, void *initData)
 {
-    cShootingStars *obj = (cShootingStars *)::operator new(0xb4);
-    if (obj != 0)
-        return new (obj) cShootingStars((sInitShootingStars *)initData);
-    return 0;
+    return new cShootingStars((sInitShootingStars *)initData);
 }
 
 #include "Textures.h"

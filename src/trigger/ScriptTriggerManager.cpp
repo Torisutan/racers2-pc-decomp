@@ -26,13 +26,8 @@ void operator delete(void *p);                                 // 0x004a41b0
 void cTriggerManager::SetFFEffectEnabled(int enabled)
 {
     m_ffEnabled = enabled;
-    cOverlay **p = m_overlays;
-    int i = 3;
-    do {
-        (*p)->SetVisibility(enabled);
-        p++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 3; i++)
+        m_overlays[i]->SetVisibility(enabled);
     if (enabled)
         m_ffSub->StartSound();
     else
@@ -126,13 +121,8 @@ void cTriggerManager::InitialiseObject()
 void cTriggerManager::ShutDownObject()
 {
     cObject::ShutDownObject();                      // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
-    cOverlay **p = m_overlays;
-    int i = 3;
-    do {
-        (*p)->Free();
-        p++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 3; i++)
+        m_overlays[i]->Free();
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
     ss->SfxRemoveAllFromObj(this);
     gpRenderer->UnloadTexture(m_texture, 1);
@@ -194,19 +184,15 @@ int cTriggerManager::UpdateObject(float dt)
             m_ripplePhase = a - 1.0f;
 
         float v = m_ripplePhase;
-        cOverlay **p = m_overlays;
-        int i = 3;
-        do {
+        for (int i = 0; i < 3; i++) {
             sPoint pt;
             pt.x = 0.0f;
             pt.y = v;
-            (*p)->SetPosition(pt);
+            m_overlays[i]->SetPosition(pt);
             v = v + 0.33333334f;
             if (v > 1.0f)
                 v = v - 1.0f;
-            p++;
-            i--;
-        } while (i != 0);
+        }
     }
     return 1;
 }

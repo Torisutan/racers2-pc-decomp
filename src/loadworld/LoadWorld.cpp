@@ -765,10 +765,7 @@ float cApplication::GetVersionNumber() const
 // = its GetObjectSize) and construct from init data; null on alloc fail. Correlated to PS2 by unique size 0x288.
 void *cRegisterLayerManager::MakeGameObj(int version, void *initData)
 {
-    cLayerManager *obj = (cLayerManager *)::operator new(0x288);
-    if (obj != 0)
-        return new (obj) cLayerManager((sInitLayerManager *)initData);
-    return 0;
+    return new cLayerManager((sInitLayerManager *)initData);
 }
 
 // The path separator is ONE pooled 2-byte entry at 0x0053f9d0 in the image (nine measured

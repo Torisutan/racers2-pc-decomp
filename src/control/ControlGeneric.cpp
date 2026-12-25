@@ -204,16 +204,11 @@ void sEdgeControlData::CalculateEdgeValues(cControlData &rawFrame)
 // scans all controllers with no early-out (a stuck 0 just latches the result).
 int cControlInterface::ReplayAllowed()
 {
-    int n = count;
     int result = 1;
-    if (n > 0) {
-        cController **p = controllers;
-        do {
-            if ((*p)->state == 0) {
-                result = 0;
-            }
-            ++p;
-        } while (--n != 0);
+    for (int i = 0; i < count; i++) {
+        if (controllers[i]->state == 0) {
+            result = 0;
+        }
     }
     return result;
 }

@@ -84,10 +84,7 @@ void operator delete(void *p);                    // @0x004a41b0
 // factory's ctor 0x004c81e0 == cTerrain2::cTerrain2 (status.json IDENTIFIED).
 void *cRegisterTerrain2::MakeGameObj(int version, void *initData)
 {
-    cTerrain2 *obj = (cTerrain2 *)::operator new(0x4af0);
-    if (obj != 0)
-        return new (obj) cTerrain2(*(sInitTerrain2 *)initData);
-    return 0;
+    return new cTerrain2(*(sInitTerrain2 *)initData);
 }
 
 // File-scope 2*PI global with a DYNAMIC initializer (OG 0x004c8170, 0xf bytes:

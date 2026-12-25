@@ -95,13 +95,8 @@ void cWeaponSlizer::InitialiseObject()
 // +0x2d8 with stride 0x38, then clear the trail-poly count @+0x2ca4.
 void cWeaponSlizer::InitTrailPolys()
 {
-    sSlizerTrailPoly *p = m_trailPolys;
-    int i = 0x40;
-    do {
-        p->m_alpha = 0.0f;
-        p++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 0x40; i++)
+        m_trailPolys[i].m_alpha = 0.0f;
     m_curTrailPoly = 0;
 }
 

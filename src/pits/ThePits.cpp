@@ -71,10 +71,7 @@ void *cRegisterThePits::MakeGameObj(int version, void *initData)
     unsigned int *flags = (unsigned int *)initData;
     if ((*flags & 4) != 4)
         *flags = *flags | 4;
-    cThePits *obj = (cThePits *)::operator new(0xb4);
-    if (obj != 0)
-        return new (obj) cThePits((sInitThePits *)initData);
-    return 0;
+    return new cThePits((sInitThePits *)initData);
 }
 
 // cRegisterThePits::cRegisterThePits()  (OG 0x00451c40, 0x1a bytes; `ret` at 0x00451c59, then SIX `90`

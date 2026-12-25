@@ -17,14 +17,11 @@ struct cRegisterBonusPickup : cClassRegistration {
 // init data; null on alloc fail. Size-collision assignment disambiguated by: object-type tag 0xa (== PS2 objType 0xa00) + cGeneralMobile base ctor + secondary vptr; size 0x1c4 collides with cAwardDisplay (a cGeneralStatic subtype).
 void *cRegisterBonusPickup::MakeGameObj(int version, void *initData)
 {
-    cBonusPickup *obj = (cBonusPickup *)::operator new(0x1c4);
-    if (obj != 0)
-        // t287: the parameter is a POINTER to sInitGeneralMobile, not a reference to an invented
-        // `sInitBonusPickup` -- LR2.MAP's __ct__12cBonusPickupFP18sInitGeneralMobile settles it. The
-        // emitted bytes are unchanged (a reference argument is passed as the same pointer value); this
-        // row was re-measured after the change and is still byte-identical.
-        return new (obj) cBonusPickup((sInitGeneralMobile *)initData);
-    return 0;
+    // t287: the parameter is a POINTER to sInitGeneralMobile, not a reference to an invented
+    // `sInitBonusPickup` -- LR2.MAP's __ct__12cBonusPickupFP18sInitGeneralMobile settles it. The
+    // emitted bytes are unchanged (a reference argument is passed as the same pointer value); this
+    // row was re-measured after the change and is still byte-identical.
+    return new cBonusPickup((sInitGeneralMobile *)initData);
 }
 
 cRegisterBonusPickup theBonusPickupRegistration;   // 0x005781f8  [ORACLE NAME]

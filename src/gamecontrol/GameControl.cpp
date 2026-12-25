@@ -792,14 +792,9 @@ void cGameManager::PlayMusic(int type, int track)
 // 3 viewport cameras @+0xe4..+0xec that is present.
 void cGameManager::SetCamerasActive()
 {
-    cCamera **p = m_cameras;
-    int i = 3;
-    do {
-        if (*p != 0)
-            (*p)->SetCameraActive();
-        p++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 3; i++)
+        if (m_cameras[i] != 0)
+            m_cameras[i]->SetCameraActive();
 }
 
 // cGameManager::ResetInGameManagers()  (OG 0x004091a0, 0x34 bytes; PS2 0x2b92f0) -- reset the two

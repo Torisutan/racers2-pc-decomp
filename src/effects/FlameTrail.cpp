@@ -52,12 +52,8 @@ void cEffectFlameTrails::Shutdown()
         delete prim;
         primitive = 0;
     }
-    int *p = &textures[7];
-    int n = 8;
-    do {
-        gpRenderer->UnloadTexture(*p, 1);
-        p--;
-    } while (--n);
+    for (int i = 7; i >= 0; i--)
+        gpRenderer->UnloadTexture(textures[i], 1);
     gpRenderer->UnloadMaterial(material);
 }
 

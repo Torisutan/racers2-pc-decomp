@@ -305,13 +305,8 @@ void cGeyserObject::Shutdown()
 // FUN_00477fd0 -- construct the 8 geyser objects (0x298 bytes each).
 cEffectGeyser::cEffectGeyser()
 {
-    cGeyserObject **p = m_geysers;
-    int i = 8;
-    do {
-        *p = new cGeyserObject;
-        p++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 8; i++)
+        m_geysers[i] = new cGeyserObject;
 }
 
 // FUN_00478010 -- free the 8 geyser objects (back to front).
@@ -357,13 +352,8 @@ void cEffectGeyser::Initialise()
 // child vtable directly rather than infer the slot map) is what t539 closed.
 void cEffectGeyser::Shutdown()
 {
-    cGeyserObject **p = &m_geysers[7];
-    int i = 8;
-    do {
-        (*p)->Shutdown();
-        p--;
-        i--;
-    } while (i != 0);
+    for (int i = 7; i >= 0; i--)
+        m_geysers[i]->Shutdown();
 }
 
 // FUN_00478070 -- Update() each geyser, front to back; always returns 1 (0x1f; PS2 0x0032ee70, 0x54).
@@ -371,13 +361,8 @@ void cEffectGeyser::Shutdown()
 // trailing `b8 01 00 00 00` MOV EAX,1 is a bool return -- a Render in this codebase returns void.
 int cEffectGeyser::Update()
 {
-    cGeyserObject **p = m_geysers;
-    int i = 8;
-    do {
-        (*p)->Update();
-        p++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 8; i++)
+        m_geysers[i]->Update();
     return 1;
 }
 
@@ -389,13 +374,8 @@ int cEffectGeyser::Update()
 // 0x004780b0. `ff 50 08` = child slot 2 = cGeyserObject::Render; forward; returns void.
 void cEffectGeyser::Render()
 {
-    cGeyserObject **p = m_geysers;
-    int i = 8;
-    do {
-        (*p)->Render();
-        p++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 8; i++)
+        m_geysers[i]->Render();
 }
 
 // cEffectGeyser::MakeGeyser(const Vector &, const cBGRA &, float)  (PC 0x004780b0) -- start the next geyser. The

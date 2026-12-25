@@ -512,14 +512,10 @@ void cWeaponsManager::InitialiseObject()
     for (i = 0; i < m_numWeapons; i++) {
         m_weapons[i]->InitialiseObject();
     }
-    sActiveWeapon *a = m_active;
-    int n = 16;
-    do {
-        a->racer = 0;
-        a->weapon = 0;
-        a++;
-        n--;
-    } while (n != 0);
+    for (i = 0; i < 16; i++) {
+        m_active[i].racer = 0;
+        m_active[i].weapon = 0;
+    }
 }
 
 #include "String24.h"        // String24 + its INLINED operator== -- the whole ProcessMessage compare

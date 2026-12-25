@@ -69,15 +69,12 @@ int cEffectFlares::Update()
 // channels (high->low).
 void cEffectFlares::Shutdown()
 {
-    sFlareContainer *r = flares;
-    int n = 256;
-    do {
-        gParticleManager.FreeParticle((cParticle *)r->particle);
-        r->particle = 0;
-        r++;
-    } while (--n);
+    for (int i = 0; i < 256; i++) {
+        gParticleManager.FreeParticle((cParticle *)flares[i].particle);
+        flares[i].particle = 0;
+    }
     field1804 = 0;
-    for (int i = 2; i >= 0; i--)
+    for (i = 2; i >= 0; i--)
         LoadFlareTexture(i, 0);
 }
 

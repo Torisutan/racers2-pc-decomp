@@ -113,10 +113,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // 0x004d6b00 (eObjType 9, vtable 0x536ac0), the same-size cSplineLinker (SplineLinker.cpp).
 void *cRegisterSplineSkeleton::MakeGameObj(int version, void *initData)
 {
-    cSplineSkeleton *obj = (cSplineSkeleton *)::operator new(0xc0);
-    if (obj != 0)
-        return new (obj) cSplineSkeleton((sInitSplineSkeleton *)initData);
-    return 0;
+    return new cSplineSkeleton((sInitSplineSkeleton *)initData);
 }
 
 // cRegisterSplineSkeleton::ConvertInitDataToNewFormat(void*, unsigned&, int, unsigned)

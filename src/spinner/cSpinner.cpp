@@ -13,10 +13,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // init data; null on alloc fail. Size-collision assignment disambiguated by: object-type tag 0xd (== PS2 objType 0xd00, unique to cSpinner in the 0x90 pair with cAmbientLight).
 void *cRegisterSpinner::MakeGameObj(int version, void *initData)
 {
-    cSpinner *obj = (cSpinner *)::operator new(0x90);
-    if (obj != 0)
-        return new (obj) cSpinner(*(sInitSpinner *)initData);
-    return 0;
+    return new cSpinner(*(sInitSpinner *)initData);
 }
 // cSpinner::ShutDownObject()  (OG 0x004ba270, 0x05 bytes; PS2 0x002fea90, vtable slot 7) — cSpinner owns no
 // teardown of its own, so it tail-calls (jmp) the cObject base ShutDownObject.

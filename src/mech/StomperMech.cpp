@@ -220,10 +220,7 @@ void cLegoStomperMech::ShutDownObject()
 // (0x31c = its GetObjectSize) and construct from init data; null on alloc fail. Correlated to PS2 by unique size 0x31c.
 void *cRegisterLegoStomperMech::MakeGameObj(int version, void *initData)
 {
-    cLegoStomperMech *obj = (cLegoStomperMech *)::operator new(0x31c);
-    if (obj != 0)
-        return new (obj) cLegoStomperMech(*(sInitLegoStomperMech *)initData);
-    return 0;
+    return new cLegoStomperMech(*(sInitLegoStomperMech *)initData);
 }
 
 #include "Maths.h"          // Vector -- the shake origin is copied by value out of a vcall

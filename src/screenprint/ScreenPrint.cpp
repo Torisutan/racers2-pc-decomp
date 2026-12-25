@@ -14,13 +14,8 @@
 // text strings (@+0x58..+0x64, walked BACKWARD from +0x64, null-checked, nulled) then run the cObject base teardown.
 void cScreenPrint::ShutDownObject()
 {
-    cTextString **p = &m_strings[3];
-    int i = 4;
-    do {
-        if (*p != 0) { (*p)->Free(); *p = 0; }
-        p--;
-        i--;
-    } while (i != 0);
+    for (int i = 3; i >= 0; i--)
+        if (m_strings[i] != 0) { m_strings[i]->Free(); m_strings[i] = 0; }
     cObject::ShutDownObject();                      // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }
 
@@ -103,16 +98,12 @@ void cScreenPrint::InitialiseObject()
     props.layer = 0xe;
     acc = 0.0f;
 
-    cTextString **p = m_strings;
-    int i = 4;
-    do {
+    for (int i = 0; i < 4; i++) {
         pt2.y = acc + 0.7f;
         props.position = pt2;
-        *p = gOverlayManager.GetTextString(props, -1);
+        m_strings[i] = gOverlayManager.GetTextString(props, -1);
         acc = acc + 0.04f;
-        p++;
-        i--;
-    } while (i != 0);
+    }
 }
 
 // PC 0x0045f770, PS2 0x00278280.

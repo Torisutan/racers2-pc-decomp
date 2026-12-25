@@ -122,10 +122,7 @@ cClouds::~cClouds()
 // the init data; null on allocation failure. Correlated to PS2 cRegisterClouds::MakeGameObj by unique object size 0x1e8.
 void *cRegisterClouds::MakeGameObj(int version, void *initData)
 {
-    cClouds *obj = (cClouds *)::operator new(0x1e8);
-    if (obj != 0)
-        return new (obj) cClouds(*(sInitClouds *)initData);
-    return 0;
+    return new cClouds(*(sInitClouds *)initData);
 }
 // cClouds::UpdateObject(float)  (OG 0x0046af00, 0xc1 bytes; PS2 UpdateObject__7cCloudsFf 0x2f59f0, slot 6) --
 // drift every cloud by its velocity, then wrap x and z (NOT y) back inside [-halfWidth, +halfWidth] by one

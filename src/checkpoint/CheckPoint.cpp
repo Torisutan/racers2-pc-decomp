@@ -37,10 +37,7 @@ cCheckPoint::cCheckPoint(sInitCheckPoint &init)
 // construct it from the init data; null on allocation failure.
 void *cRegisterCheckPoint::MakeGameObj(int version, void *initData)
 {
-    cCheckPoint *obj = (cCheckPoint *)::operator new(0x180);
-    if (obj != 0)
-        return new (obj) cCheckPoint(*(sInitCheckPoint *)initData);
-    return 0;
+    return new cCheckPoint(*(sInitCheckPoint *)initData);
 }
 
 // 0x004bbf60 (PAL 0x00264850). The eight record constructors are compiler-generated.
@@ -58,10 +55,7 @@ cCheckPointSupervisor::cCheckPointSupervisor(sInitCheckPointSupervisor &init)
 // cCheckPointSupervisor.
 void *cRegisterCheckPointSupervisor::MakeGameObj(int version, void *initData)
 {
-    cCheckPointSupervisor *obj = (cCheckPointSupervisor *)::operator new(0x368);
-    if (obj != 0)
-        return new (obj) cCheckPointSupervisor(*(sInitCheckPointSupervisor *)initData);
-    return 0;
+    return new cCheckPointSupervisor(*(sInitCheckPointSupervisor *)initData);
 }
 
 // cCheckPointSupervisor::ShutDownObject()  (OG 0x004bc110, 0x41 bytes; PS2 0x00264bb0, vtable slot 7) — outside

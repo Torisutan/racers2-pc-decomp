@@ -419,21 +419,13 @@ void cHUD::EndHUD()
 //      quirk in the OG is REPRODUCED, not corrected.
 void cHUD::ClearHUD()
 {
-    cTextString **t = m_texts;
-    int i = 17;
-    do {
-        if (*t != 0)
-            (*t)->SetText(-1, 0, 0.0f);
-        t++;
-    } while (--i);
+    for (int i = 0; i < 17; i++)
+        if (m_texts[i] != 0)
+            m_texts[i]->SetText(-1, 0, 0.0f);
 
-    cOverlay **o = m_overlays;
-    int j = 59;
-    do {
-        if (*o != 0)
-            (*o)->SetVisibility(0);
-        o++;
-    } while (--j);
+    for (int j = 0; j < 59; j++)
+        if (m_overlays[j] != 0)
+            m_overlays[j]->SetVisibility(0);
 
     cObject *obj = m_arrow;
     if (obj != 0)
@@ -448,21 +440,13 @@ void cHUD::ClearHUD()
 // The loop shape is copied from the byte-matched ClearHUD rather than re-derived.
 void cHUD::SetOverlayCameraType(int type)
 {
-    cOverlay **o = m_overlays;
-    int i = 59;
-    do {
-        if (*o != 0)
-            (*o)->props.cameraType = type;
-        o++;
-    } while (--i);
+    for (int i = 0; i < 59; i++)
+        if (m_overlays[i] != 0)
+            m_overlays[i]->props.cameraType = type;
 
-    cTextString **t = m_texts;
-    int j = 17;
-    do {
-        if (*t != 0)
-            (*t)->props.scalingEnabled = type;   // the same camera-type word; cTextString::Render doubles a scale when != 0
-        t++;
-    } while (--j);
+    for (int j = 0; j < 17; j++)
+        if (m_texts[j] != 0)
+            m_texts[j]->props.scalingEnabled = type;   // the same camera-type word; cTextString::Render doubles a scale when != 0
 }
 
 // cHUDManager::ClearAllHUDs()  (OG 0x00433090, 0x2d = 22 insns, no padding -- CONFIRMED by byte
@@ -527,21 +511,12 @@ void cHUD::ShutDownObject()
         ss->SfxRemoveSound(m_sound);
         m_sound = 0;
     }
-    cOverlay **p1 = &m_overlays[58];
-    int i = 0x3b;
-    do {
-        if (*p1 != 0) { (*p1)->Free(); *p1 = 0; }
-        p1--;
-        i--;
-    } while (i != 0);
-    cTextString **p2 = &m_texts[16];
-    int j = 0x11;
-    do {
-        (*p2)->Free();
-        *p2 = 0;
-        p2--;
-        j--;
-    } while (j != 0);
+    for (int i = 58; i >= 0; i--)
+        if (m_overlays[i] != 0) { m_overlays[i]->Free(); m_overlays[i] = 0; }
+    for (int j = 16; j >= 0; j--) {
+        m_texts[j]->Free();
+        m_texts[j] = 0;
+    }
     cObject *sub = m_arrow;
     if (sub != 0) {
         sub->ShutDownObject();

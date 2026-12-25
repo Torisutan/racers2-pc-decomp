@@ -21,10 +21,7 @@ cLegoTerrain::cLegoTerrain(sInitLegoTerrain &init)
 // factory's ctor 0x0044b170 (the derived cLegoTerrain ctor, which calls the cTerrain2 base ctor 0x004c81e0).
 void *cRegisterLegoTerrain::MakeGameObj(int version, void *initData)
 {
-    cLegoTerrain *obj = (cLegoTerrain *)::operator new(0x4af0);
-    if (obj != 0)
-        return new (obj) cLegoTerrain(*(sInitLegoTerrain *)initData);
-    return 0;
+    return new cLegoTerrain(*(sInitLegoTerrain *)initData);
 }
 
 // cLegoTerrain::InitialiseObject()  (OG 0x0044b1b0, 0x12 bytes; PS2 0x002f5fb0, vtable slot 4) — run the

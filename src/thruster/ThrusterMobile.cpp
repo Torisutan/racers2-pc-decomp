@@ -36,10 +36,7 @@ cThrusterMobile::cThrusterMobile(sInitThrusterMobile &init)
 // the init data; null on allocation failure. Correlated to PS2 cRegisterThrusterMobile::MakeGameObj by unique object size 0x19c.
 void *cRegisterThrusterMobile::MakeGameObj(int version, void *initData)
 {
-    cThrusterMobile *obj = (cThrusterMobile *)::operator new(0x19c);
-    if (obj != 0)
-        return new (obj) cThrusterMobile(*(sInitThrusterMobile *)initData);
-    return 0;
+    return new cThrusterMobile(*(sInitThrusterMobile *)initData);
 }
 
 // cThrusterMobile::~cThrusterMobile()  (OG 0x00451d60, 0x12 bytes) -- install cThrusterMobile's own two

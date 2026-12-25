@@ -50,12 +50,8 @@ cMenuManager::~cMenuManager()
 // the cObject base teardown.
 void cMenuManager::ShutDownObject()   // = ShutDownObject (cObject vtable slot 7)
 {
-    cTextString **p = &handles[13];
-    int n = 14;
-    do {
-        (*p)->Free();
-        p--;
-    } while (--n);
+    for (int i = 13; i >= 0; i--)
+        handles[i]->Free();
     cObject::ShutDownObject();
 }
 
@@ -84,10 +80,6 @@ void cMenuManager::InitialiseObject()   // = InitialiseObject (cObject vtable sl
     props.font = 0;
     props.layer = 9;
 
-    cTextString **p = &handles[0];
-    int n = 14;
-    do {
-        *p = gOverlayManager.GetTextString(props, -1);
-        p++;
-    } while (--n);
+    for (int i = 0; i < 14; i++)
+        handles[i] = gOverlayManager.GetTextString(props, -1);
 }

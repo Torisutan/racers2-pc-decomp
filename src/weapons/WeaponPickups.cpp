@@ -74,10 +74,7 @@ void cWeaponPickup::ShutDownObject()
 // = its GetObjectSize) and construct from init data; null on alloc fail. Correlated to PS2 by unique size 0xd0.
 void *cRegisterWeaponPickup::MakeGameObj(int version, void *initData)
 {
-    cWeaponPickup *obj = (cWeaponPickup *)::operator new(0xd0);
-    if (obj != 0)
-        return new (obj) cWeaponPickup((sInitWeaponPickup *)initData);
-    return 0;
+    return new cWeaponPickup((sInitWeaponPickup *)initData);
 }
 
 // The file-scope object-registry global `RegisterWeaponPickup` and its DYNAMIC INITIALIZER (OG 0x004899b0,

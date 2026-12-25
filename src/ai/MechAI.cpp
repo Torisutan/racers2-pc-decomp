@@ -21,10 +21,7 @@ cClassRegistration *pMechAIObj = &gRegisterMechAIObject;   // 0x005435a8
 // = its GetObjectSize) and construct from init data; null on alloc fail. Correlated to PS2 by unique size 0x2e0.
 void *cRegisterMechAIObject::MakeGameObj(int version, void *initData)
 {
-    cMechAIObject *obj = (cMechAIObject *)::operator new(sizeof(cMechAIObject));
-    if (obj != 0)
-        return new (obj) cMechAIObject(*(sInitCObject *)initData);
-    return 0;
+    return new cMechAIObject(*(sInitCObject *)initData);
 }
 
 // cMechAIObject::cMechAIObject(sInitCObject&)  (OG 0x00459910, 0x2f; PS2 __ct__13cMechAIObjectFR12sInitCObject) -- an AI object of type 9.

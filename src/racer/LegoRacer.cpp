@@ -423,17 +423,13 @@ void cLegoRacer::LoadSounds()
 void cLegoRacer::RemoveSounds()
 {
     cSoundInterface *ss = cSoundInterface::GetSoundSystem(1);
-    cSoundEffect **p = &m_sounds[5];
-    int i = 6;
-    do {
-        cSoundEffect *h = *p;
+    for (int i = 5; i >= 0; i--) {
+        cSoundEffect *h = m_sounds[i];
         if (h != 0) {
             ss->SfxRemoveSound(h);
-            *p = 0;
+            m_sounds[i] = 0;
         }
-        p--;
-        i--;
-    } while (i != 0);
+    }
 }
 
 // cLegoRacer::PlaySound(eRacerSounds) const  (OG 0x0044abd0, 0xf1 bytes; PS2 0x0028bd80) -- start the sound and

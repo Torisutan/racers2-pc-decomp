@@ -115,8 +115,5 @@ cClassRegistration *pRegisterSpotLightLinker = &RegisterSpotLightLinker;   // 0x
 // allocates 0x8c and calls the cReverbArea ctor at 0x0043ce00 instead.
 void *cRegisterSpotLightLinker::MakeGameObj(int version, void *initData)
 {
-    cSpotLightLinker *obj = (cSpotLightLinker *)::operator new(0x8c);
-    if (obj != 0)
-        return new (obj) cSpotLightLinker((sInitSpotLightLinker *)initData);
-    return 0;
+    return new cSpotLightLinker((sInitSpotLightLinker *)initData);
 }

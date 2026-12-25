@@ -160,20 +160,14 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // construct from init data; null on alloc fail. Correlated to PS2 by unique object size 0x4dc.
 void *cRegisterWaterFall::MakeGameObj(int version, void *initData)
 {
-    cWaterFall *obj = (cWaterFall *)::operator new(0x4dc);
-    if (obj != 0)
-        return new (obj) cWaterFall((sInitWaterFall *)initData);
-    return 0;
+    return new cWaterFall((sInitWaterFall *)initData);
 }
 
 // cRegisterSteamPoint::MakeGameObj(int, void*)  (OG 0x004d0b10, 0x25 bytes) — allocate a cSteamPoint (0x150) and
 // construct from init data; null on alloc fail. Correlated to PS2 by unique object size 0x150.
 void *cRegisterSteamPoint::MakeGameObj(int version, void *initData)
 {
-    cSteamPoint *obj = (cSteamPoint *)::operator new(0x150);
-    if (obj != 0)
-        return new (obj) cSteamPoint((sInitSteamPoint *)initData);
-    return 0;
+    return new cSteamPoint((sInitSteamPoint *)initData);
 }
 
 // cWaterFall::FreeParticles()  (OG 0x004ce640, 0x75 bytes; PS2 FreeParticles__10cWaterFallFv) — return

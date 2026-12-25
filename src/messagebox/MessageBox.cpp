@@ -65,15 +65,12 @@ void cMessageBox::Initialise()
 // `--i != 0` as the condition, which is what produces the backward walk with the count in edi.
 void cMessageBox::ShutDown()
 {
-    cTextString **p = &m_str[1];
-    int i = 2;
-    do {
-        if (*p != 0) {
-            (*p)->Free();
-            *p = 0;
+    for (int i = 1; i >= 0; i--) {
+        if (m_str[i] != 0) {
+            m_str[i]->Free();
+            m_str[i] = 0;
         }
-        p--;
-    } while (--i != 0);
+    }
 }
 
 // cMessageBox::SetClipWindow(const sPoint&, const sPoint&)  (OG 0x00423d00, 0x2d; PS2 0x00336950, 0x6c)
@@ -94,13 +91,9 @@ void cMessageBox::ShutDown()
 // through in declaration order reproduces it.
 void cMessageBox::SetClipWindow(const sPoint &mn, const sPoint &mx)
 {
-    cTextString **p = &m_str[0];
-    int i = 2;
-    do {
-        if (*p != 0)
-            (*p)->SetClipWindow(mn, mx);
-        p++;
-    } while (--i != 0);
+    for (int i = 0; i < 2; i++)
+        if (m_str[i] != 0)
+            m_str[i]->SetClipWindow(mn, mx);
 }
 
 // cMessageBox::GetBounds(sPoint&, sPoint&)  (OG 0x00423d30, 0xe0; PS2 0x003369C0, 0x11c) -- expand the
@@ -128,10 +121,8 @@ void cMessageBox::GetBounds(sPoint &mn, sPoint &mx)
         return;
     }
 
-    cTextString **p = &m_str[0];
-    int i = 2;
-    do {
-        cTextString *s = *p;
+    for (int i = 0; i < 2; i++) {
+        cTextString *s = m_str[i];
         if (s != 0 && s->text[0] != 0) {
             sPoint a, b;
             s->GetStringBounds(a, b);
@@ -140,8 +131,7 @@ void cMessageBox::GetBounds(sPoint &mn, sPoint &mx)
             if (b.x > mx.x) mx.x = b.x;
             if (b.y > mx.y) mx.y = b.y;
         }
-        p++;
-    } while (--i != 0);
+    }
 }
 
 // cMessageBox::Begin(int, const sPoint &, float)  (OG 0x00423a30, 0x2ca; PS2 0x003364e0) -- show a text. One that is too
@@ -223,13 +213,10 @@ void cMessageBox::Begin(int text, const sPoint &centre, float maxWidth)
 // PS2 0x00336900. The same body as ShutDown, both are at 0x00423a00.
 void cMessageBox::End()
 {
-    cTextString **p = &m_str[1];
-    int i = 2;
-    do {
-        if (*p != 0) {
-            (*p)->Free();
-            *p = 0;
+    for (int i = 1; i >= 0; i--) {
+        if (m_str[i] != 0) {
+            m_str[i]->Free();
+            m_str[i] = 0;
         }
-        p--;
-    } while (--i != 0);
+    }
 }

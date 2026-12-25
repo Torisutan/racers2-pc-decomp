@@ -27,10 +27,8 @@ sInitSkeleton g_bergInit = sInitSkeleton(   // 0x00572850
 cSkeleton *cActorFactory::NewBerg()
 {
     if (m_berg == 0) {
-        cSkeleton *obj = (cSkeleton *)::operator new(0x2a4);
-        obj = obj != 0 ? new (obj) cSkeleton(g_bergInit) : 0;
-        m_berg = obj;
-        obj->InitialiseObject();   // InitialiseObject (vtable slot 4)
+        m_berg = new cSkeleton(g_bergInit);
+        m_berg->InitialiseObject();   // InitialiseObject (vtable slot 4)
         m_berg->m_State.SetFlag22(1);
     }
     m_refCount++;

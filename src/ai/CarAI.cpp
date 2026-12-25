@@ -80,10 +80,7 @@ int cCarAIObject::RefCount; // 0x0056f818; PS2 LR2.MAP names cCarAIObject::RefCo
 // = its GetObjectSize) and construct from init data; null on alloc fail. Correlated to PS2 by unique size 0x32c.
 void *cRegisterCarAIObject::MakeGameObj(int version, void *initData)
 {
-    cCarAIObject *obj = (cCarAIObject *)::operator new(0x32c);
-    if (obj != 0)
-        return new (obj) cCarAIObject(*(sInitCObject *)initData);
-    return 0;
+    return new cCarAIObject(*(sInitCObject *)initData);
 }
 
 // cCarAIObject::cCarAIObject(sInitCObject&) (PC 0x00455ca0, 0x40 bytes). The shared AI bases forward

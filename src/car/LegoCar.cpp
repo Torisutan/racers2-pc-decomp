@@ -880,13 +880,8 @@ void cLegoCar::ZeroKineticEnergy()
 {
     cCar::ZeroKineticEnergy();
 
-    cLegoWheel **pp = wheels;
-    int n = 4;
-    do {
-        (*pp)->ZeroKineticEnergy();
-        pp++;
-        n--;
-    } while (n != 0);
+    for (int i = 0; i < 4; i++)
+        wheels[i]->ZeroKineticEnergy();
 
     f_1f4 = 0;
 }
@@ -966,16 +961,12 @@ void cLegoCar::SndCalcBestWheelSlip()
         bestSlip = 0.0f;
         return;
     }
-    cLegoWheel **p = &wheels[2];   // the two back wheels
-    int   i    = 2;
     float best = 0.0f;
-    do {
-        float slip = (*p)->m_f284;
+    for (int i = 0; i < 2; i++) {
+        float slip = wheels[i + 2]->m_f284;
         if (slip > best)
             best = slip;
-        p++;
-        i--;
-    } while (i != 0);
+    }
     bestSlip = best;
 }
 
@@ -1102,7 +1093,7 @@ cCarShellManager::~cCarShellManager()
 void cCarShellManager::SetBricks(cLegoCarBrick **bricks, int count)
 {
     m_numObjects = count + 1;
-    m_objects = (cCollisionObject **)::operator new((count + 1) * 4);
+    m_objects = new cCollisionObject *[count + 1];
     // The trailing slot holds the car's own collision object, not a brick's.
     m_objects[count] = m_shellObj;
 
@@ -1823,10 +1814,7 @@ void *cRegisterLegoCar::MakeGameObj(int version, void *initData)
 {
     ((sInitLegoCar *)initData)->mobilePhysics.inertia = MatDiag(0.440366954f, 0.352941155f, 1.066666603f);
     ((sInitLegoCar *)initData)->m_f8 = 0.5f;
-    cLegoCar *obj = (cLegoCar *)::operator new(0x2d0);
-    if (obj != 0)
-        return new (obj) cLegoCar((sInitLegoCar *)initData);
-    return 0;
+    return new cLegoCar((sInitLegoCar *)initData);
 }
 
 #include "String24.h"   // String24 + its INLINED operator== -- the whole of ProcessMessage below

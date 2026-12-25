@@ -152,16 +152,12 @@ void cMenuItem::SetUpArrowOverlays(const sPoint &p, float halfWidth, int layer, 
 // out-of-line so the already-blessed End goldens still emit a CALL here, not an inline.
 void cMenuItem::RemoveArrowOverlays()
 {
-    cOverlay **p = &arrows[1];
-    int i = 2;
-    do {
-        if (*p != 0) {
-            (*p)->Free();
-            *p = 0;
+    for (int i = 1; i >= 0; i--) {
+        if (arrows[i] != 0) {
+            arrows[i]->Free();
+            arrows[i] = 0;
         }
-        p--;
-        i--;
-    } while (i != 0);
+    }
 }
 
 // cSlider::cSlider()  (OG 0x0041a2f0, 0x4b bytes) -- base cMenuItem(-1), then everything empty.
@@ -204,26 +200,18 @@ void cSlider::ShutDown()
 void cSlider::End()
 {
     cMenuItem::RemoveArrowOverlays();
-    cTextString **t = &texts[2];
-    int i = 3;
-    do {
-        if (*t != 0) {
-            (*t)->Free();
-            *t = 0;
+    for (int i = 2; i >= 0; i--) {
+        if (texts[i] != 0) {
+            texts[i]->Free();
+            texts[i] = 0;
         }
-        t--;
-        i--;
-    } while (i != 0);
-    cOverlay **o = &overlay[3];
-    int j = 4;
-    do {
-        if (*o != 0) {
-            (*o)->Free();
-            *o = 0;
+    }
+    for (int j = 3; j >= 0; j--) {
+        if (overlay[j] != 0) {
+            overlay[j]->Free();
+            overlay[j] = 0;
         }
-        o--;
-        j--;
-    } while (j != 0);
+    }
     cMenuItem::End();
 }
 
@@ -271,22 +259,12 @@ void cSlider::FindMenuItemBounds()
 void cSlider::SetClipWindow(const sPoint &a, const sPoint &b)
 {
     cMenuItem::SetClipWindow(a, b);
-    cTextString **t = texts;
-    int i = 3;
-    do {
-        if (*t != 0)
-            (*t)->SetClipWindow(a, b);
-        t++;
-        i--;
-    } while (i != 0);
-    cOverlay **o = overlay;
-    int j = 4;
-    do {
-        if (*o != 0)
-            (*o)->SetClipWindow(a, b);
-        o++;
-        j--;
-    } while (j != 0);
+    for (int i = 0; i < 3; i++)
+        if (texts[i] != 0)
+            texts[i]->SetClipWindow(a, b);
+    for (int j = 0; j < 4; j++)
+        if (overlay[j] != 0)
+            overlay[j]->SetClipWindow(a, b);
 }
 
 // cYesNo::Initialise(cFont *) (folded onto 0x00416b80; PS2 0x002a9ac0), ShutDown() (folded onto 0x00479030; PS2 0x002a9ad0)
@@ -404,16 +382,12 @@ void cYesNo::Begin(int id, const sPoint &pos, int t3, int t4, int t5, int t6, in
 void cYesNo::End()
 {
     cMenuItem::RemoveArrowOverlays();
-    cTextString **t = &texts[4];
-    int i = 5;
-    do {
-        if (*t != 0) {
-            (*t)->Free();
-            *t = 0;
+    for (int i = 4; i >= 0; i--) {
+        if (texts[i] != 0) {
+            texts[i]->Free();
+            texts[i] = 0;
         }
-        t--;
-        i--;
-    } while (i != 0);
+    }
     cMenuItem::End();
 }
 
@@ -437,14 +411,9 @@ void cYesNo::GetMouseActiveOption(int &out, const cMouseControl *mouse)
 void cYesNo::SetClipWindow(const sPoint &a, const sPoint &b)
 {
     cMenuItem::SetClipWindow(a, b);
-    cTextString **t = &texts[0];
-    int i = 5;
-    do {
-        if (*t != 0)
-            (*t)->SetClipWindow(a, b);
-        t++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 5; i++)
+        if (texts[i] != 0)
+            texts[i]->SetClipWindow(a, b);
 }
 
 // cOnOff::End()  (OG 0x0041ae40, 0x24 bytes) — drop base arrows, free the single text string (@+0x4c),
@@ -585,16 +554,12 @@ void cDial::End()
         m_text->Free();
         m_text = 0;
     }
-    cOverlay **o = m_overlay;
-    int i = 4;
-    do {
-        if (*o != 0) {
-            (*o)->Free();
-            *o = 0;
+    for (int i = 0; i < 4; i++) {
+        if (m_overlay[i] != 0) {
+            m_overlay[i]->Free();
+            m_overlay[i] = 0;
         }
-        o++;
-        i--;
-    } while (i != 0);
+    }
     cMenuItem::End();
 }
 
@@ -661,14 +626,9 @@ void cDial::SetClipWindow(const sPoint &a, const sPoint &b)
     cMenuItem::SetClipWindow(a, b);
     if (m_text != 0)
         m_text->SetClipWindow(a, b);
-    cOverlay **o = m_overlay;
-    int i = 4;
-    do {
-        if (*o != 0)
-            (*o)->SetClipWindow(a, b);
-        o++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 4; i++)
+        if (m_overlay[i] != 0)
+            m_overlay[i]->SetClipWindow(a, b);
 }
 
 // cNumberSelect::End()  (OG 0x0041ba00, 0x24 bytes) — free the single text string (@+0x58).
@@ -1200,10 +1160,8 @@ void cMenuItem::FindMenuItemBounds()
     bounds2Min = sPoint(1.0f, 1.0f);
     bounds2Max = sPoint(0.0f, 0.0f);
 
-    int n = 2;
-    cOverlay **slot = arrows;
-    do {
-        cOverlay *ov = *slot;
+    for (int i = 0; i < 2; i++) {
+        cOverlay *ov = arrows[i];
         if (ov != 0) {
             sPoint pos = ov->props.corner[0];
             sPoint size;
@@ -1219,9 +1177,7 @@ void cMenuItem::FindMenuItemBounds()
             if (end.y > boundsMax.y)
                 boundsMax.y = end.y;
         }
-        slot++;
-        n--;
-    } while (n != 0);
+    }
 }
 
 // cYesNo::FindMenuItemBounds()  (OG 0x0041b780) -- extend the item's bounding box over all FIVE of the

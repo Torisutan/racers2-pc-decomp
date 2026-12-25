@@ -271,14 +271,10 @@ void cExplosionSmokingDebris::Initialise()
 // particle slots (fixed-count down-counter do-while). PS2 twin 0x002ed9b0.
 void cExplosionSmokingDebris::Shutdown()
 {
-    cParticle **p = particles;
-    int i = 110;
-    do {
-        gParticleManager.FreeParticle((cParticle *)*p);
-        *p = 0;
-        p++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 110; i++) {
+        gParticleManager.FreeParticle((cParticle *)particles[i]);
+        particles[i] = 0;
+    }
 }
 
 // Three TU-local views for call shapes THIS function makes that no shared header models. They are
@@ -383,22 +379,18 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
 // register, matching OG's `mov ecx,0x3f800000` + reuse. PS2 twin 0x002ec9e0.
 void cExplosionBlastRing::Initialise()
 {
-    sRenderQuad *q = m_quads;
-    int i = 0x18;
-    do {
-        q->m_material = -1;
-        q->v[0].u = 0.0f;
-        q->v[1].u = 1.0f;
-        q->v[2].u = 0.0f;
-        q->v[3].u = 1.0f;
-        q->v[0].v = 0.0f;
-        q->v[1].v = 0.0f;
-        q->v[2].v = 1.0f;
-        q->v[3].v = 1.0f;
-        q->m_mode = 4;
-        q++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 0x18; i++) {
+        m_quads[i].m_material = -1;
+        m_quads[i].v[0].u = 0.0f;
+        m_quads[i].v[1].u = 1.0f;
+        m_quads[i].v[2].u = 0.0f;
+        m_quads[i].v[3].u = 1.0f;
+        m_quads[i].v[0].v = 0.0f;
+        m_quads[i].v[1].v = 0.0f;
+        m_quads[i].v[2].v = 1.0f;
+        m_quads[i].v[3].v = 1.0f;
+        m_quads[i].m_mode = 4;
+    }
 }
 
 // cExplosionBlastRing::Update()  (OG 0x00471bc0, 0x62 bytes; PS2 0x002ecab0) — per-frame ring advance:
@@ -796,14 +788,10 @@ void cExplosionHotFragments::Initiate(const Vector &pos, float speed, float life
 // re-init it (vtable slot 4), reset its timers (@+0x180/+0x184), mark it dirty (bit22 @+0x8), and re-toggle it on.
 void cExplosionSmokingDebris::Reinitialise()
 {
-    cParticle **p = particles;
-    int i = 0x6e;
-    do {
-        gParticleManager.FreeParticle((cParticle *)*p);
-        *p = 0;
-        p++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 0x6e; i++) {
+        gParticleManager.FreeParticle((cParticle *)particles[i]);
+        particles[i] = 0;
+    }
     m_debris->m_State.SetActive(1);
     m_debris->InitialiseObject();
     cBoulderObject *obj = m_debris;

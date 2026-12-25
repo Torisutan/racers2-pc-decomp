@@ -129,10 +129,7 @@ void cGoldenBrick::ShutDownObject()
 // the PS2 cRegisterGoldenBrick::MakeGameObj by unique object size 0x128 (== cGoldenBrick::GetObjectSize).
 void *cRegisterGoldenBrick::MakeGameObj(int version, void *initData)
 {
-    cGoldenBrick *obj = (cGoldenBrick *)::operator new(0x128);
-    if (obj != 0)
-        return new (obj) cGoldenBrick(*(sInitGoldenBrick *)initData);
-    return 0;
+    return new cGoldenBrick(*(sInitGoldenBrick *)initData);
 }
 
 cRegisterGoldenBrick RegisterGoldenBrick;   // 0x0056cbd0

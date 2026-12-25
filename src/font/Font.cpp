@@ -55,10 +55,8 @@ void cLegoFontManager::Initialise()
 // renderer (backward), then operator-delete the font and null the slot.
 void cLegoFontManager::ShutDown()
 {
-    cFont **slot = &m_fonts[3];
-    int count = 4;
-    do {
-        cFont *font = *slot;
+    for (int j = 3; j >= 0; j--) {
+        cFont *font = m_fonts[j];
         if (font != 0) {
             int i = font->m_numTextures - 1;
             if (i >= 0) {
@@ -71,11 +69,9 @@ void cLegoFontManager::ShutDown()
                 } while (n != 0);
             }
             operator delete(font);
-            *slot = 0;
+            m_fonts[j] = 0;
         }
-        slot--;
-        count--;
-    } while (count != 0);
+    }
 }
 
 // cLegoFontManager::DestroyFonts(eLegoFontMode mode)  (OG 0x0042d020, 0x8e bytes; PS2 0x0035de70) — free the fonts

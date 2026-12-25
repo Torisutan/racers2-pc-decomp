@@ -72,10 +72,7 @@ cAISupervisor::cAISupervisor(sInitAISupervisor &init)
 // = its GetObjectSize) and construct from init data; null on alloc fail. Correlated to PS2 by unique size 0x90c.
 void *cRegisterAISupervisor::MakeGameObj(int version, void *initData)
 {
-    cAISupervisor *obj = (cAISupervisor *)::operator new(0x90c);
-    if (obj != 0)
-        return new (obj) cAISupervisor(*(sInitAISupervisor *)initData);
-    return 0;
+    return new cAISupervisor(*(sInitAISupervisor *)initData);
 }
 
 // cRegisterKillSphereSupervisor::MakeGameObj(int, void*)  (OG 0x004b6f70, 0x25 bytes) — allocate a
@@ -83,10 +80,7 @@ void *cRegisterAISupervisor::MakeGameObj(int version, void *initData)
 // object size 0x258.
 void *cRegisterKillSphereSupervisor::MakeGameObj(int version, void *initData)
 {
-    cKillSphereSupervisor *obj = (cKillSphereSupervisor *)::operator new(0x258);
-    if (obj != 0)
-        return new (obj) cKillSphereSupervisor(*(sInitCObject *)initData);
-    return 0;
+    return new cKillSphereSupervisor(*(sInitCObject *)initData);
 }
 
 // cAIQuad::ShutDownObject()  (OG 0x004b59f0, 0x57 bytes; PS2 0x002c3540, vtable slot 7) — when running in the
@@ -115,10 +109,7 @@ void cAIQuad::ShutDownObject()
 // cSplineLinker; disambiguated by the factory's ctor 0x004b57f0 == cAIQuad's ctor.
 void *cRegisterAIQuad::MakeGameObj(int version, void *initData)
 {
-    cAIQuad *obj = (cAIQuad *)::operator new(0xc0);
-    if (obj != 0)
-        return new (obj) cAIQuad((sInitAIQuad *)initData);
-    return 0;
+    return new cAIQuad((sInitAIQuad *)initData);
 }
 
 // cAIQuad::~cAIQuad()  (OG 0x004b5a50, 0x0b bytes) — restore the vtable (0x00535dc0) @+0 then tail-call
@@ -153,20 +144,12 @@ void cKillSphereSupervisor::InitialiseObject()
 // entry run its ShutDownObject (vtable slot 7); then the cObject base teardown. PS2 @0x2c2e70.
 void cKillSphereSupervisor::ShutDownObject()
 {
-    cKillSphere **p = m_spheres;
-    int n = 0x40;
-    do {
-        if (*p != 0)
-            (*p)->ShutDownObject();   // cObject slot 7 = ShutDownObject (virtual)
-        p++;
-    } while (--n);
-    cKillBox **q = m_boxes;
-    n = 0x40;
-    do {
-        if (*q != 0)
-            (*q)->ShutDownObject();   // cObject slot 7 = ShutDownObject (virtual)
-        q++;
-    } while (--n);
+    for (int i = 0; i < 0x40; i++)
+        if (m_spheres[i] != 0)
+            m_spheres[i]->ShutDownObject();   // cObject slot 7 = ShutDownObject (virtual)
+    for (i = 0; i < 0x40; i++)
+        if (m_boxes[i] != 0)
+            m_boxes[i]->ShutDownObject();   // cObject slot 7 = ShutDownObject (virtual)
     cObject::ShutDownObject();
 }
 
@@ -197,25 +180,17 @@ void cKillSphereSupervisor::AddBox(void *b)
 // that matches. PS2 RemoveSphere__21cKillSphereSupervisor @0x2c2fc0 (walking pointer + down-counter).
 void cKillSphereSupervisor::RemoveSphere(void *s)
 {
-    cKillSphere **p = m_spheres;
-    int n = 0x40;
-    do {
-        if (*p == s)
-            *p = 0;
-        p++;
-    } while (--n);
+    for (int i = 0; i < 0x40; i++)
+        if (m_spheres[i] == s)
+            m_spheres[i] = 0;
 }
 
 // cKillSphereSupervisor::RemoveBox(cKillBox*)  (OG 0x004b5590, 0x1f bytes) — twin of RemoveSphere for boxes[].
 void cKillSphereSupervisor::RemoveBox(void *b)
 {
-    cKillBox **p = m_boxes;
-    int n = 0x40;
-    do {
-        if (*p == b)
-            *p = 0;
-        p++;
-    } while (--n);
+    for (int i = 0; i < 0x40; i++)
+        if (m_boxes[i] == b)
+            m_boxes[i] = 0;
 }
 
 // cKillSphereSupervisor::TestPosition(const Vector&)  (OG 0x004b55c0, 0xb1 bytes; PS2 0x2c3020
@@ -753,10 +728,7 @@ void *cRegisterAISection::MakeGameObj(int version, void *initData)
     unsigned int *flags = (unsigned int *)initData;
     if ((*flags & 4) != 4)
         *flags = *flags | 4;
-    cAISection *obj = (cAISection *)::operator new(0x1c8);
-    if (obj != 0)
-        return new (obj) cAISection(*(sInitAISection *)initData);
-    return 0;
+    return new cAISection(*(sInitAISection *)initData);
 }
 
 // cAISupervisor::AdvanceSection(cAISection *&, const Vector &, Vector &, int, int, cGeneralMobile *)

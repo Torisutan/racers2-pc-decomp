@@ -189,11 +189,9 @@ void cFireWork::GetParticles(const Vector &pos)
     m_f30 = 0;
 
     if (m_trail[0] == 0) {
-        cParticle **slot = m_trail;
-        int n = 0x100;
-        do {
+        for (int i = 0; i < 0x100; i++) {
             cParticle *p = gParticleManager.GetParticle();
-            *slot = p;
+            m_trail[i] = p;
             if (p != 0) {
                 p->m_f4c = 0.0f;
                 p->m_live = 0;
@@ -204,9 +202,7 @@ void cFireWork::GetParticles(const Vector &pos)
                 p->m_size = 1.0f;
                 p->m_tex = m_trailTex;
             }
-            slot++;
-            n--;
-        } while (n != 0);
+        }
     }
 }
 
@@ -227,13 +223,8 @@ cFireWork::cFireWork()
 // FUN_00475a50 -- construct the 4 fireworks (0x470 bytes each).
 cFireWorkManager::cFireWorkManager()
 {
-    cFireWork **p = m_fireworks;
-    int i = 4;
-    do {
-        *p = new cFireWork;
-        p++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 4; i++)
+        m_fireworks[i] = new cFireWork;
 }
 
 // FUN_00475a90 -- free the 4 fireworks (back to front).
@@ -267,13 +258,8 @@ void cFireWorkManager::Initialise()
 // emitted bytes are unchanged.)
 void cFireWorkManager::Shutdown()
 {
-    cFireWork **p = m_fireworks;
-    int i = 4;
-    do {
-        (*p)->Shutdown();
-        p++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 4; i++)
+        m_fireworks[i]->Shutdown();
 }
 
 // 0x00475af0, 0x2b -- if running, Update() each firework; returns 1 either way.
@@ -292,13 +278,8 @@ int cFireWorkManager::Update()
 {
     if (m_running == 0)
         return 1;
-    cFireWork **p = m_fireworks;
-    int i = 4;
-    do {
-        (*p)->Update();
-        p++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 4; i++)
+        m_fireworks[i]->Update();
     return 1;
 }
 
@@ -306,13 +287,8 @@ int cFireWorkManager::Update()
 void cFireWorkManager::Render()
 {
     if (m_running != 0) {
-        cFireWork **p = m_fireworks;
-        int i = 4;
-        do {
-            (*p)->Render();
-            p++;
-            i--;
-        } while (i != 0);
+        for (int i = 0; i < 4; i++)
+            m_fireworks[i]->Render();
     }
 }
 

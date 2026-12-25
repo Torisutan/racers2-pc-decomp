@@ -49,18 +49,10 @@ cBonusVortex::~cBonusVortex()
 void cBonusVortex::ShutDownObject()   // = ShutDownObject (cObject vtable slot 7)
 {
     cGeneralStatic::ShutDownObject();   // cGeneralStatic::ShutDownObject PC 0x004bcef0 / PS2 0x00303170
-    int *p = &texA[5];
-    int n = 6;
-    do {
-        gpRenderer->UnloadTexture(*p, 1);
-        p--;
-    } while (--n);
-    p = &texB[15];
-    n = 16;
-    do {
-        gpRenderer->UnloadTexture(*p, 1);
-        p--;
-    } while (--n);
+    for (int i = 5; i >= 0; i--)
+        gpRenderer->UnloadTexture(texA[i], 1);
+    for (i = 15; i >= 0; i--)
+        gpRenderer->UnloadTexture(texB[i], 1);
 }
 
 // cRegisterBonusVortex::MakeGameObj(version, pInit)  (OG 0x00439580; PS2 @0x362e00) -- the factory hook: allocate

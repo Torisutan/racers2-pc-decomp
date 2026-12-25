@@ -301,14 +301,9 @@ void cMenuManager::SetNextActivePlayers(int v)
 void cMenuManager::FindNumMenuOptions()
 {
     m_numMenuOptions = 0;
-    cTextString **p = &m_text[0];
-    int n = 6;
-    do {
-        if ((*p)->text[0] != 0)
+    for (int i = 0; i < 6; i++)
+        if (m_text[i]->text[0] != 0)
             m_numMenuOptions = m_numMenuOptions + 1;
-        p++;
-        n--;
-    } while (n != 0);
 }
 
 // cMenuManager::GetParentMenuType()  (OG FUN_004231d0, 40B; [inferred])
@@ -1022,13 +1017,8 @@ struct cRaceManager;
 // through in source order.
 void cMenuManager::SetTabClipWindow(const sPoint &mn, const sPoint &mx)
 {
-    cTextString **line = &m_text[9];
-    int n = 5;
-    do {
-        (*line)->SetClipWindow(mn, mx);
-        line++;
-        n--;
-    } while (n != 0);
+    for (int i = 0; i < 5; i++)
+        m_text[i + 9]->SetClipWindow(mn, mx);
 
     m_overlay->SetClipWindow(mn, mx);
 
@@ -2240,19 +2230,15 @@ void cMenuManager::SetMenuClipWindow(const sPoint &mn, const sPoint &mx)
         i--;
     } while (i != 0);
 
-    cMenuItem **p = &m_items[0];
-    i = 0x12;
-    do {
-        cMenuItem *it = *p;
+    for (i = 0; i < 0x12; i++) {
+        cMenuItem *it = m_items[i];
         if (it != 0 &&
             it->enabled != 0 &&
             it->f24 == 0 &&
             it->f1c == 0 &&
             it->f20 == 0)
             it->SetClipWindow(mn, mx);
-        p++;
-        i--;
-    } while (i != 0);
+    }
 }
 
 #include "MouseControl.h"
@@ -2843,14 +2829,12 @@ int cMenuManager::UpdateLeftRightMenuItems(const sEdgeControlData &edge, int &fl
     cMenuItem **p;
     int i;
 
-    p = &m_items[0];
-    i = 18;
     flagOut = 0;
     sEdgeControlData data;
     valueOut = -1;
 
-    do {
-        cMenuItem *item = *p;
+    for (i = 0; i < 18; i++) {
+        cMenuItem *item = m_items[i];
         if (item != 0 && item->enabled != 0) {
             // The OG skips a missing/disabled widget to the loop-tail increment (p++/i--), i.e. it SKIPS the item and
             // keeps walking: both guards are a continue, NOT a break/return (measured 2026-10-18 -- the old reak
@@ -2882,9 +2866,7 @@ int cMenuManager::UpdateLeftRightMenuItems(const sEdgeControlData &edge, int &fl
             if (result != -1)
                 valueOut = result;
         }
-        p++;
-        i--;
-    } while (i != 0);
+    }
     return ret;
 }
 
@@ -2926,14 +2908,9 @@ void cMenuManager::UpdateDynamicMenuOptions(const sEdgeControlData &edge)
             break;
         case 0x17: {
             int sound;
-            cMenuItem **p = &m_items[14];
-            int n = 3;
-            do {
-                if ((*p)->enabled != 0)
-                    (*p)->Update(sound, edge);
-                p++;
-                n--;
-            } while (n != 0);
+            for (int i = 0; i < 3; i++)
+                if (m_items[i + 14]->enabled != 0)
+                    m_items[i + 14]->Update(sound, edge);
             if ((m_controlFlags & 1) != 0 &&
                 ((((sNetStateView *)gTheGameManager.m_networkControl)->m_60 != 2 &&
                   ((sNetStateView *)gTheGameManager.m_networkControl)->m_64 != 4) ||

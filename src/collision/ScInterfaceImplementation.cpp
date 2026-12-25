@@ -31,8 +31,7 @@ void *ciCollisionSystem::AddTerrainInternal(cTerrain2 *terrain)
     if (terrain == 0)
         return 0;
     char *block = (char *)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x1894, "Creating a new terrain.");   // 0x4a4050 (was mislabeled GetMemory)
-    void *raw = ::operator new(0x50);
-    cCollisionShell *shell = raw ? new (raw) cCollisionShell(terrain) : 0;
+    cCollisionShell *shell = new cCollisionShell(terrain);
     int err = 0;
     shell->Write(block, err, 0x1894);
     ((cCollisionShell *)block)->Read(block);
@@ -61,8 +60,7 @@ void ciCollisionSystem::GenerateBoundingBoxInternal(cCollisionShell *&shell, cCo
     box.BuildBoundingBox(objs, count, mn, mx);
     if (shell == 0) {
         char *block = (char *)cMemorySystem::GetMemorySys()->GetMemoryHigh(0x8c, "Creating a new Bounding box shell.");
-        void *raw = ::operator new(0x50);
-        cCollisionShell *tmp = raw ? new (raw) cCollisionShell(box) : 0;
+        cCollisionShell *tmp = new cCollisionShell(box);
         shell = tmp;
         int err = 0;
         tmp->Write(block, err, 0x8c);
@@ -88,11 +86,8 @@ void *ciCollisionSystem::FixUpPointersInternal(cCollisionShell *shell)
 // Allocate + construct a cCollisionObject wrapping the shell/physics; null on failure.
 void *ciCollisionSystem::AddInternal(cCollisionShell *shell, cAtomPhysics *atom)
 {
-    if (shell != 0) {
-        cCollisionObject *obj = (cCollisionObject *)::operator new(0x98);
-        if (obj != 0)
-            return new (obj) cCollisionObject(shell, atom);
-    }
+    if (shell != 0)
+        return new cCollisionObject(shell, atom);
     return 0;
 }
 

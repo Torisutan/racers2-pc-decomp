@@ -21,10 +21,7 @@ cBoulderSpitter::cBoulderSpitter(sInitBoulderSpitter &init) : cObject(9, &init, 
 // the init data; null on allocation failure. Correlated to PS2 cRegisterBoulderSpitter::MakeGameObj by unique object size 0xc4.
 void *cRegisterBoulderSpitter::MakeGameObj(int version, void *initData)
 {
-    cBoulderSpitter *obj = (cBoulderSpitter *)::operator new(0xc4);
-    if (obj != 0)
-        return new (obj) cBoulderSpitter(*(sInitBoulderSpitter *)initData);
-    return 0;
+    return new cBoulderSpitter(*(sInitBoulderSpitter *)initData);
 }
 #include "Renderer.h"        // cRenderer -- the +0x4d0 counter the spawn rate scales against
 

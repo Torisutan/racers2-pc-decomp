@@ -187,13 +187,8 @@ void cWeaponBloodhound::ShutDownObject()
     ss->SfxRemoveSound(m_soundB);
     ss->SfxRemoveSound(m_trail);
     ss->SfxRemoveSound(m_soundA);
-    int *p = &m_textures[2];
-    int i = 3;
-    do {
-        gpRenderer->UnloadTexture(*p, 1);
-        --p;
-        --i;
-    } while (i != 0);
+    for (int i = 2; i >= 0; i--)
+        gpRenderer->UnloadTexture(m_textures[i], 1);
 }
 
 #include "Maths.h"   // Vector

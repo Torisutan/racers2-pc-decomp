@@ -457,13 +457,8 @@ void cScrollingMenu::ReturnCamera()
 // EDI-- loop calling cOverlay::SetVisibility(0) on each.
 void cScrollingMenu::HideIcons()
 {
-    cOverlay** p = m_arrows;
-    int n = 2;
-    do {
-        (*p)->SetVisibility(0);
-        p++;
-        n--;
-    } while (n != 0);
+    for (int i = 0; i < 2; i++)
+        m_arrows[i]->SetVisibility(0);
     m_iconsHidden = 1;
 }
 

@@ -444,26 +444,18 @@ void cCarBuilderManager::End()
     m_carDisplay->DestroyCar();
     m_overlays.Hide();
     m_menu.Hide();
-    cTextString **p = &m_texts[5];
-    int n = 2;
-    do {
-        if (*p != 0) {
-            (*p)->Free();
-            *p = 0;
+    for (int i = 1; i >= 0; i--) {
+        if (m_texts[i + 4] != 0) {
+            m_texts[i + 4]->Free();
+            m_texts[i + 4] = 0;
         }
-        p--;
-        n--;
-    } while (n != 0);
-    p = &m_texts[3];
-    n = 4;
-    do {
-        if (*p != 0) {
-            (*p)->Free();
-            *p = 0;
+    }
+    for (i = 3; i >= 0; i--) {
+        if (m_texts[i] != 0) {
+            m_texts[i]->Free();
+            m_texts[i] = 0;
         }
-        p--;
-        n--;
-    } while (n != 0);
+    }
     ReturnMiniFig();
     ReturnLights();
     ReturnCameras();

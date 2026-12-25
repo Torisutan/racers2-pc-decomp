@@ -95,10 +95,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // GetObjectSize) and construct from init data; null on alloc fail. Correlated to PS2 by unique size 0x2a4.
 void *cRegisterSkeleton::MakeGameObj(int version, void *initData)
 {
-    cSkeleton *obj = (cSkeleton *)::operator new(0x2a4);
-    if (obj != 0)
-        return new (obj) cSkeleton(*(sInitSkeleton *)initData);
-    return 0;
+    return new cSkeleton(*(sInitSkeleton *)initData);
 }
 
 // PS2 0x00220b70

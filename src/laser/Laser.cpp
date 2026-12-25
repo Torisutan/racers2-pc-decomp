@@ -41,16 +41,12 @@ cLaserEffect::cLaserEffect(sInitLaser *init)
 // alpha @+0x380. Body-confirmed vs PS2 0x35c7c0. PC walks a byte ptr from +0x37 with relative offsets.
 void cQuadRing::SetAlpha(unsigned char a)
 {
-    sLaserQuad *q = m_quads;
-    int i = 8;
-    do {
-        q->v[0].colour.a = a;   // +0x1f
-        q->v[1].colour.a = a;   // +0x37
-        q->v[2].colour.a = a;   // +0x4f
-        q->v[3].colour.a = a;   // +0x67
-        q++;
-        i = i - 1;
-    } while (i != 0);
+    for (int i = 0; i < 8; i++) {
+        m_quads[i].v[0].colour.a = a;   // +0x1f
+        m_quads[i].v[1].colour.a = a;   // +0x37
+        m_quads[i].v[2].colour.a = a;   // +0x4f
+        m_quads[i].v[3].colour.a = a;   // +0x67
+    }
     m_alpha = a;
 }
 
@@ -284,10 +280,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
 void *cRegisterLaser::MakeGameObj(int version, void *initData)
 {
-    cLaserEffect *obj = (cLaserEffect *)::operator new(0xc8);
-    if (obj != 0)
-        return new (obj) cLaserEffect((sInitLaser *)initData);
-    return 0;
+    return new cLaserEffect((sInitLaser *)initData);
 }
 
 // The file-scope registry object for "cLaserEffect"'s class name "cLaser" (string @0x005478f0) and its

@@ -20,13 +20,8 @@ void cAnimMaster::InitialiseObject()
     m_animBufSize = m_owner->m_animBufSize;
     cMemorySystem *ms = cMemorySystem::GetMemorySys();
     m_frame.quats = (Quaternion *)ms->GetMemoryHigh(m_animBufSize << 4, "QSpace for anim master");
-    cAnimPlayer **slot = m_elems;
-    int i = 4;
-    do {
-        *slot = new cAnimPlayer(m_animBufSize);
-        slot++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 4; i++)
+        m_elems[i] = new cAnimPlayer(m_animBufSize);
     m_handler = cAnimHandler::GetHandler();
     SetupAllAnimsInSkeleton();
     ActivateAllAnims();
@@ -73,14 +68,9 @@ int cAnimMaster::UpdateObject(float dt)
 // it is written as that sibling's shape. (PS2 0x002d1260.)
 void cAnimMaster::ProcessActiveAnims(float dt, int reset)
 {
-    cAnimPlayer **slot = m_elems;
-    int i = 4;
-    do {
-        if ((*slot)->m_active != 0)
-            (*slot)->UpdateAnim(dt, reset);
-        slot++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 4; i++)
+        if (m_elems[i]->m_active != 0)
+            m_elems[i]->UpdateAnim(dt, reset);
 }
 
 // cAnimMaster::ProcessAutoAnimation(float)  (OG 0x004c5b50, 0x36 bytes, `ret 4` at 0x004c5b83 then TEN `90`) --
@@ -119,14 +109,9 @@ void cAnimMaster::ProcessAutoAnimation(float dt)
 // mode (+0x84) is 2.
 void cAnimMaster::ResetAnimations()
 {
-    cAnimPlayer **slot = m_elems;
-    int i = 4;
-    do {
-        if ((*slot)->m_active != 0)
-            (*slot)->ResetAnim();
-        slot++;
-        i--;
-    } while (i != 0);
+    for (int i = 0; i < 4; i++)
+        if (m_elems[i]->m_active != 0)
+            m_elems[i]->ResetAnim();
     if (m_mode == 2)
         m_runState = 0;
 }

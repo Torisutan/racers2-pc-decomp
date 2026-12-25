@@ -175,10 +175,7 @@ cClassRegistration *pRegisterScriptTrigger = &gRegisterScriptTrigger;   // 0x005
 // the init data; null on allocation failure. Correlated to PS2 cRegisterScriptTrigger::MakeGameObj by unique object size 0x188.
 void *cRegisterScriptTrigger::MakeGameObj(int version, void *initData)
 {
-    cScriptTrigger *obj = (cScriptTrigger *)::operator new(0x188);
-    if (obj != 0)
-        return new (obj) cScriptTrigger((sInitScriptTrigger *)initData);
-    return 0;
+    return new cScriptTrigger((sInitScriptTrigger *)initData);
 }
 // cScriptTrigger::ShutDownObject()  (OG 0x0047ea80, 0x22 bytes; slot 7; PS2 0x002d61a0) — run the cObject
 // base teardown, then destroy the trigger's two named event-lists (sFileName buffers @+0xec and @+0x68) by

@@ -653,13 +653,8 @@ void cEventList::DeActivate()
     gTheGameManager.m_npcTextMgr->RemoveNPCText();
     End();
 
-    cSplineLinker **linker = m_linkers;
-    int n = 2;
-    do {
-        (*linker)->StopMotion();
-        linker++;
-        n--;
-    } while (n != 0);
+    for (int i = 0; i < 2; i++)
+        m_linkers[i]->StopMotion();
 
     if (m_racer->m_camera != 0)
         m_racer->m_camOneShot = 1;

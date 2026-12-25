@@ -279,10 +279,7 @@ int cWaterCourse::UpdateObject(float dt)
 // the init data; null on allocation failure. Correlated to PS2 cRegisterWaterCourse::MakeGameObj by unique object size 0x4b0.
 void *cRegisterWaterCourse::MakeGameObj(int version, void *initData)
 {
-    cWaterCourse *obj = (cWaterCourse *)::operator new(0x4b0);
-    if (obj != 0)
-        return new (obj) cWaterCourse(*(sInitWaterCourse *)initData);
-    return 0;
+    return new cWaterCourse(*(sInitWaterCourse *)initData);
 }
 
 // cWaterCourseGrid::cWaterCourseGrid()  (OG 0x00500d20, 0x1b; PS2 __ct__16cWaterCourseGridFv 0x346340) —

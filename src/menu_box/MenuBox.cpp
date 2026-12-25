@@ -198,16 +198,13 @@ void cMenuBoxManager::Initialise()
     m_field20 = -1;
     m_field24 = -1;
     m_field1c = 0;
-    cMenuBox **p = m_boxes;
-    int i = 6;
-    do {
-        if (*p == 0) {
+    for (int i = 0; i < 6; i++) {
+        if (m_boxes[i] == 0) {
             cMenuBox *b = new cMenuBox;
-            *p = b;
+            m_boxes[i] = b;
             b->Initialise();
         }
-        p++;
-    } while (--i);
+    }
     *(int *)m_boxes[1] = 10;
 }
 

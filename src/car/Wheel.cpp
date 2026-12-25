@@ -316,10 +316,7 @@ void cWheel::InitialiseObject()
 // GetObjectSize) and construct from init data; null on alloc fail. Correlated to PS2 by unique size 0x294.
 void *cRegisterWheel::MakeGameObj(int version, void *initData)
 {
-    cWheel *obj = (cWheel *)::operator new(0x294);
-    if (obj != 0)
-        return new (obj) cWheel(*(sInitWheel *)initData);
-    return 0;
+    return new cWheel(*(sInitWheel *)initData);
 }
 
 // cWheel::cWheel(sInitWheel&)  (OG 0x004cc820, 0x107; PS2 0x00221bb0) -- byte-matched 2026-12-15. Build both

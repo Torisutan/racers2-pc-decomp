@@ -23,10 +23,7 @@ cBergAIObject::cBergAIObject(sInitCObject &init) : cLegoAIObject(9, &init)
 // = its GetObjectSize) and construct from init data; null on alloc fail. Correlated to PS2 by unique size 0x2e8.
 void *cRegisterBergAIObject::MakeGameObj(int version, void *initData)
 {
-    cBergAIObject *obj = (cBergAIObject *)::operator new(0x2e8);
-    if (obj != 0)
-        return new (obj) cBergAIObject(*(sInitCObject *)initData);
-    return 0;
+    return new cBergAIObject(*(sInitCObject *)initData);
 }
 
 // cBergAIObject::InitialiseObject() (PS2 0x0035df80; the linker folded it onto cMechAIObject's 0x00459950)

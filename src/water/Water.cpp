@@ -17,10 +17,7 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // the init data; null on allocation failure. Correlated to PS2 cRegisterWaterSheet::MakeGameObj by unique object size 0x3a8.
 void *cRegisterWaterSheet::MakeGameObj(int version, void *initData)
 {
-    cWaterSheet *obj = (cWaterSheet *)::operator new(0x3a8);
-    if (obj != 0)
-        return new (obj) cWaterSheet(*(sInitWaterSheet *)initData);
-    return 0;
+    return new cWaterSheet(*(sInitWaterSheet *)initData);
 }
 
 // cWaterSheet::cWaterSheet(sInitWaterSheet&)  (OG 0x004f6f70, 0x243 bytes; PS2 0x002c74d0) -- keep a copy of the
@@ -152,16 +149,12 @@ void cWaterSheet::ShutDownObject()
         if (buf != 0)
             operator delete(buf);
         m_cells = 0;
-        cPrimitiveBuffer **p = &m_buffers[3];
-        int i = 4;
-        do {
-            if (*p != 0) {
-                (*p)->Delete();
-                *p = 0;
+        for (int i = 3; i >= 0; i--) {
+            if (m_buffers[i] != 0) {
+                m_buffers[i]->Delete();
+                m_buffers[i] = 0;
             }
-            p--;
-            i--;
-        } while (i != 0);
+        }
     }
     cObject::ShutDownObject();            // cObject::ShutDownObject 0x004a2fe0 (real base teardown)
 }

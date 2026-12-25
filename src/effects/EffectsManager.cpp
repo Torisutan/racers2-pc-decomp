@@ -42,51 +42,42 @@ void cEffectsManager::InitialiseObject()
         if (((cObject *)&gParticleManager)->m_State.active)   // cParticleManager is a cObject (EngineLinking.cpp spelling)
             gParticleManager.InitialiseObject();
 
-        cEffectWind *wd = (cEffectWind *)::operator new(0x3c);
-        wind = wd != 0 ? new (wd) cEffectWind() : 0;
+        wind = new cEffectWind;
 
-        cEffectCarSmoke *cs = (cEffectCarSmoke *)::operator new(0x40c);
-        carSmoke = cs != 0 ? new (cs) cEffectCarSmoke() : 0;
+        carSmoke = new cEffectCarSmoke;
         carSmoke->Initialise();
 
-        cEffectSparkles *sp = (cEffectSparkles *)::operator new(0x7dc);
-        sparkles = sp != 0 ? new (sp) cEffectSparkles() : 0;
+        sparkles = new cEffectSparkles;
         sparkles->Initialise();
 
         camShaker = new cEffectCameraShaker;
         camShaker->Initialise();
 
-        cEffectSkidmarks *sk = (cEffectSkidmarks *)::operator new(0x34);
-        skidmarks = sk != 0 ? new (sk) cEffectSkidmarks(0, 0x200, 0x20) : 0;
+        skidmarks = new cEffectSkidmarks(0, 0x200, 0x20);
         skidmarks->Initialise();
 
-        cEffectCorkFurrow *cf = (cEffectCorkFurrow *)::operator new(0x34);
-        corkFurrow = cf != 0 ? new (cf) cEffectCorkFurrow() : 0;
+        corkFurrow = new cEffectCorkFurrow;
         corkFurrow->Initialise();
 
-        cEffectIceCracks *ic = (cEffectIceCracks *)::operator new(0x34);
-        iceCracks = ic != 0 ? new (ic) cEffectIceCracks() : 0;
+        iceCracks = new cEffectIceCracks;
         iceCracks->Initialise();
 
-        cEffectDustPuffs *dp = (cEffectDustPuffs *)::operator new(0x810);
-        dustPuffs = dp != 0 ? new (dp) cEffectDustPuffs() : 0;
+        dustPuffs = new cEffectDustPuffs;
         dustPuffs->Initialise();
 
-                geyser = new cEffectGeyser;
+        geyser = new cEffectGeyser;
         geyser->Initialise();
 
                 firework = new cFireWorkManager;
         firework->Initialise();
 
-        cEffectFlares *fl = (cEffectFlares *)::operator new(0x1818);
-        flares = fl != 0 ? new (fl) cEffectFlares() : 0;
+        flares = new cEffectFlares;
         flares->Initialise();
 
-        cEffectFlameTrails *ft = (cEffectFlameTrails *)::operator new(0x4440);
-        flameTrails = ft != 0 ? new (ft) cEffectFlameTrails() : 0;
+        flameTrails = new cEffectFlameTrails;
         flameTrails->Initialise();
 
-                explosion = new cExplosionManager;
+        explosion = new cExplosionManager;
     }
     cObject::InitialiseObject();
     explosion->Initialise();
