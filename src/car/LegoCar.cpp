@@ -1367,14 +1367,16 @@ void cLegoCar::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &coll)
     else if (s < 0.2f)
         s = 0.2f;
 
-    float mag = 1.0f;
     coll.v14 *= s;
     coll.v20 *= s;
 
+    // Both masses are locals, as in CollisionEffectCallBack; the sum is written out twice (no local for it).
+    float mag = 1.0f;
     if (other->IsMobile(0)) {
-        float sum = m_mass + ((cMobilePhysics *)other)->m_mass;
-        if (sum > 0.1f)
-            mag = ((cMobilePhysics *)other)->m_mass / sum;
+        float mm = m_mass;
+        float om = ((cMobilePhysics *)other)->m_mass;
+        if (mm + om > 0.1f)
+            mag = om / (mm + om);
     }
 
     float impact = info->impulse.GetLength() * mag;
@@ -1394,7 +1396,7 @@ void cLegoCar::CollisionCallBack(cCollisionInfo *info, cPhysicsCollInfo &coll)
 
     Vector dir = info->normal;
     Vector nrm = m_vel;
-    float len = nrm.GetLength();
+    float len = sqrtf(nrm.GetLengthSquared());
     if (len < 0.001f)
         return;
 
