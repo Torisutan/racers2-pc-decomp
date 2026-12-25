@@ -255,8 +255,8 @@ HRESULT CTextureRenderer::SetMediaType(const CMediaType *type)
 
 // 0x00499d30. One picture arrives: copied into the textures in system memory, drawn from those of the last picture
 // over the whole screen, then handed on to the card.
-// OPEN (journal movie-sample-asm): the two loops that copy the pixels are assembler in retail and C++ here. With them as
-// assembler all other statements match a throwaway build, except for stack slots and the registers of `line * m_columns`.
+// The two loops that copy the pixels are assembler in retail too (tools/user_rulings.py, movie-sample-asm). Still open: stack
+// slots and the registers of `line * m_columns`.
 HRESULT CTextureRenderer::DoRenderSample(IMediaSample *sample)
 {
     if (m_systemTextures[0] != 0) {
@@ -289,35 +289,64 @@ HRESULT CTextureRenderer::DoRenderSample(IMediaSample *sample)
                         width--;
                         sourceSkip += m_bytesPerPixel;
                         targetSkip += format.bytesPerPixel;
-                        do {
-                            DWord pixel;
-                            int left = width;
-                            do {
-                                pixel = *(DWord *)source;
-                                source += sampleSize;
-                                *(DWord *)target = pixel;
-                                target += 4;
-                            } while (--left != 0);
-                            pixel = (((pixel & 0xff00) | source[2]) << 16) | *(unsigned short *)source;
-                            source += sourceSkip;
-                            *(DWord *)target = pixel;
-                            target += targetSkip;
-                        } while (--height != 0);
+                        __asm {
+                            mov  esi, source
+                            mov  edi, target
+                            mov  ebx, sampleSize
+                            mov  edx, height
+                            mov  ecx, width
+                        pixel32:
+                            mov  eax, [esi]
+                            add  esi, ebx
+                            mov  [edi], eax
+                            add  edi, 4
+                            dec  ecx
+                            jnz  pixel32
+                            mov  al, [esi + 2]
+                            mov  ecx, width
+                            shl  eax, 16
+                            mov  ax, [esi]
+                            add  esi, sourceSkip
+                            mov  [edi], eax
+                            add  edi, targetSkip
+                            dec  edx
+                            jnz  pixel32
+                        }
                     } else if (format.bytesPerPixel == 2) {
                         // A pixel of the sample is blue, green, red.
-                        do {
-                            int left = width;
-                            do {
-                                DWord pixel = (source[0] >> format.blueLoss) << format.blueShift;
-                                pixel |= (source[1] >> format.greenLoss) << format.greenShift;
-                                pixel |= (source[2] >> format.redLoss) << format.redShift;
-                                source += sampleSize;
-                                *(unsigned short *)target = (unsigned short)pixel;
-                                target += 2;
-                            } while (--left != 0);
-                            source += sourceSkip;
-                            target += targetSkip;
-                        } while (--height != 0);
+                        __asm {
+                            mov  esi, source
+                            mov  edi, target
+                            mov  edx, width
+                        pixel16:
+                            movzx ebx, byte ptr [esi]
+                            mov  cl, format.blueLoss
+                            shr  ebx, cl
+                            mov  cl, format.blueShift
+                            movzx eax, byte ptr [esi + 1]
+                            shl  ebx, cl
+                            mov  cl, format.greenLoss
+                            shr  eax, cl
+                            mov  cl, format.greenShift
+                            shl  eax, cl
+                            or   ebx, eax
+                            movzx eax, byte ptr [esi + 2]
+                            mov  cl, format.redLoss
+                            add  esi, sampleSize
+                            shr  eax, cl
+                            mov  cl, format.redShift
+                            shl  eax, cl
+                            or   ebx, eax
+                            mov  [edi], bx
+                            add  edi, 2
+                            dec  edx
+                            jnz  pixel16
+                            mov  edx, width
+                            add  esi, sourceSkip
+                            add  edi, targetSkip
+                            dec  height
+                            jnz  pixel16
+                        }
                     }
                 }
                 if (m_systemTextures[index]->UnlockRect(0) != 0)

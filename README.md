@@ -22,18 +22,18 @@ matcher compares against.
 
 *Generated 2026-12-25 from the project ledger by `tools/render_readme.py`.*
 
-Byte-identical: **92.2 %** of game code bytes `############################..`  
+Byte-identical: **92.3 %** of game code bytes `############################..`  
 Byte-identical: **98.7 %** of game functions `##############################`
 
 | Stage | Functions | Code bytes |
 |---|---:|---:|
-| Byte-identical with the original | 6,376 (98.7 %) | 928,692 (92.2 %) |
-| Reimplemented, accepted near-match | 26 | 33,378 |
-| Written, not yet byte-identical | 20 | 35,887 |
+| Byte-identical with the original | 6,368 (98.7 %) | 929,690 (92.3 %) |
+| Reimplemented, accepted near-match | 27 | 35,987 |
+| Written, not yet byte-identical | 18 | 32,063 |
 | Not yet written | 41 | 9,042 |
-| **Game code total** | **6,463** | **1,006,999** |
+| **Game code total** | **6,454** | **1,006,782** |
 
-Excluded from the totals: 106 blocks of statically linked library code (169,110 bytes: C runtime, third-party SDKs), which are not reimplemented.
+Excluded from the totals: 115 blocks of statically linked library code (169,327 bytes: C runtime, third-party SDKs), which are not reimplemented.
 
 - Last full byte-accuracy gate: PASS (2026-12-25)
 - Remaining raw constructs to remove (inline asm / hard-coded addresses / raw offsets): 1 / 0 / 0
@@ -177,7 +177,6 @@ Excluded from the totals: 106 blocks of statically linked library code (169,110 
 | `src/lighting/Lighting.cpp` | 26/26 | 100.0 % |
 | `src/lighting/PS2Lighting.cpp` | 19/19 | 100.0 % |
 | `src/lightning/Lightning.cpp` | 18/18 | 100.0 % |
-| `src/list/IntrusiveList.cpp` | 9/9 | 100.0 % |
 | `src/loadingscreens/LoadingScreens.cpp` | 21/21 | 100.0 % |
 | `src/loadworld/Layers.cpp` | 6/6 | 100.0 % |
 | `src/loadworld/LoadWorld.cpp` | 44/44 | 100.0 % |
@@ -251,7 +250,7 @@ Excluded from the totals: 106 blocks of statically linked library code (169,110 
 | `src/render/OverlayRenderer.cpp` | 3/3 | 100.0 % |
 | `src/render/PCRendererSetup.cpp` | 93/93 | 100.0 % |
 | `src/render/PCTextures.cpp` | 36/38 | 93.9 % |
-| `src/render/Renderer.cpp` | 27/28 | 78.3 % |
+| `src/render/Renderer.cpp` | 28/28 | 100.0 % |
 | `src/render/Rendering.cpp` | 66/70 | 83.6 % |
 | `src/render/TerrainRendering.cpp` | 5/6 | 32.0 % |
 | `src/render/VertexBuffers.cpp` | 34/34 | 100.0 % |

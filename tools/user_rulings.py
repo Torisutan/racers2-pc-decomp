@@ -245,6 +245,16 @@ RULINGS = [
             "tools/user_rulings.py": ['"id": "render-terrain-asm"'],
         },
     },
+    {
+        "id": "movie-sample-asm",
+        "date": "25.12.2026 (asked whether the two pixel loops of DoRenderSample may be assembler; owner: \"do what you would suggest, evidence based, atd code style\"; the lead decided yes under that); evidence: journal movie-sample-asm",
+        "ruling": "0x00499d30 CTextureRenderer::DoRenderSample: only the 32 bit and the 16 bit pixel loop. Inline asm for this and nothing else.",
+        "pins": {
+            "src/video/MovieTextureRenderer.cpp": ["mov  al, [esi + 2]", "movzx ebx, byte ptr [esi]"],
+            "tools/audit_no_asm_raw.py": ["'movzx', ('CTextureRenderer::DoRenderSample',)"],
+            "tools/user_rulings.py": ['"id": "movie-sample-asm"'],
+        },
+    },
 ]
 
 

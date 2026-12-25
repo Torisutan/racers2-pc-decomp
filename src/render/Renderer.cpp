@@ -619,10 +619,19 @@ static inline void EndFade(cMaterial &material, int oldBlendMode, const float &o
     material.props.m_unknown44 = oldAlpha;
 }
 
+// [inferred] Close the pipeline phase that is open. The block stands four times in RenderLink, its only user (inlining evidence:
+// RenderLink is byte-identical only with this level).
+static inline void EndPipeline(cRenderer &renderer)
+{
+    if (renderer._unk4c8 != 0) {
+        renderer._unk4c8 = 0;
+        renderer.SetRenderPipeline(RENDER_PIPELINE_END_CURRENT);
+    }
+}
+
 // cRenderer::RenderLink(cRenderLink&)  (0x004bda20, PS2 0x002f6650). Draw one queued entry: 0 a render group of an object,
 // with its fade and forced material/texture, 1 an object's whole model, 2 a particle, 3 a polygon, 4 an effect renderer,
 // 5 an effect object. _unk4c8 holds the pipeline phase that is open, so it is only switched between unlike entries.
-// OPEN: retail calls the constructor of cTextureBlend for the old blends, here it is expanded (the inline budget).
 // The forced texture is named once, where the old blends are made: PS2 takes its address there, and in the twin of 0x004a7510.
 void cRenderer::RenderLink(cRenderLink &link)
 {
@@ -630,10 +639,7 @@ void cRenderer::RenderLink(cRenderLink &link)
         cRenderObject *object = (cRenderObject *)link.object;
         cRenderGroup *group = (cRenderGroup *)link.context;
         group->m_flags.m_flag8 = !object->m_sphereClip;
-        if (_unk4c8 != 0) {
-            _unk4c8 = 0;
-            SetRenderPipeline(RENDER_PIPELINE_END_CURRENT);
-        }
+        EndPipeline(*this);
         if (currentObject != object) {
             currentObject = object;
             SetWorldMatrix(&object->m_orientation, &object->m_position);
@@ -691,10 +697,7 @@ void cRenderer::RenderLink(cRenderLink &link)
                 float depth = object->m_depth;
                 float radius = model->m_radius;
                 object->m_shadowSignificance = GetProjectedSize(radius, depth);
-                if (_unk4c8 != 0) {
-                    _unk4c8 = 0;
-                    SetRenderPipeline(RENDER_PIPELINE_END_CURRENT);
-                }
+                EndPipeline(*this);
                 model->RenderDirectly(*object);
                 currentObject = object;
                 break;
@@ -712,10 +715,7 @@ void cRenderer::RenderLink(cRenderLink &link)
             }
             case 4: {
                 cEffectRenderer *effect = (cEffectRenderer *)link.context;
-                if (_unk4c8 != 0) {
-                    _unk4c8 = 0;
-                    SetRenderPipeline(RENDER_PIPELINE_END_CURRENT);
-                }
+                EndPipeline(*this);
                 currentObject = 0;
                 effect->RenderDirectly(link.object);
                 _unk4c8 = 0;
@@ -734,10 +734,7 @@ void cRenderer::RenderLink(cRenderLink &link)
             }
             case 5: {
                 cObject *effect = (cObject *)link.context;
-                if (_unk4c8 != 0) {
-                    _unk4c8 = 0;
-                    SetRenderPipeline(RENDER_PIPELINE_END_CURRENT);
-                }
+                EndPipeline(*this);
                 currentObject = 0;
                 effect->RenderDirectly(link.object);
                 break;

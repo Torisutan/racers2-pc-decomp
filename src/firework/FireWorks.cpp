@@ -341,8 +341,10 @@ void cFireWork::SetNextTrailParticle(Vector pos)
 // cFireWork::Update()  (OG 0x00474e70, 0xa31; PS2 0x00348880; slot 1) -- wait for the delay, launch the rocket in one of four
 // colours, let it rise and fall with a trail behind it, blow it up in one of three ways in turn, and fade the particles.
 // Returns 0 while there is nothing to draw.
-// OPEN (98%): 770 of 783. Left are the operand order of the squares in way.GetLength() and of one sum in m_rocketPos += m_rocketVel,
-// and the place of three moves before the first switch.
+// OPEN: 777 of 783. Left are the place of one constant before the first switch, the operand order of one sum in
+// m_rocketPos += m_rocketVel, and how the first draw in the trail loop addresses the stream.
+// The random values are drawn, scaled and shifted in separate steps: only that gives retail's order at the start and in
+// way.GetLength().
 // As in the PS2 twin: the explosion sets `p` itself and copies the colour once, the direction is scaled by 1.0, the life is
 // drawn with its scale, and the last loop writes the colours through the address of the tint.
 // The jump into case 0: cases 0 and 2 run one copy of the explosion and every other value skips it, on both platforms.
@@ -354,7 +356,11 @@ int cFireWork::Update()
 
     float x = gRandom()->GetNonCriticalRandFloat();
     float z = gRandom()->GetNonCriticalRandFloat();
-    Vector speed(x * 0.3f - 0.15f, 0.0f, z * 0.3f - 0.15f);
+    x *= 0.3f;
+    x -= 0.15f;
+    z *= 0.3f;
+    z -= 0.15f;
+    Vector speed(x, 0.0f, z);
 
     int i;
     switch (m_active) {
@@ -458,14 +464,21 @@ int cFireWork::Update()
         m_rocketVel.y -= 0.025f;
         m_rocketPos += m_rocketVel;
         Vector trail = m_rocketPos;
+        x = gRandom()->GetNonCriticalRandFloat();
+        x *= 0.3f;
+        x += 0.2f;
         gTheGameManager.m_effectsMgr->dustPuffs->MakeDustParticle(trail, cBGRA(0x80, 0x80, 0x80, 0x80), 0.1f,
-            gRandom()->GetNonCriticalRandFloat() * 0.3f + 0.2f);
+            x);
         way -= m_rocketPos;
         float length = way.GetLength();
         way.Normalise();
         for (float distance = 0.0f; distance < length; distance += length / 4.0f) {
-            float x = gRandom()->GetNonCriticalRandFloat() * 0.3f - 0.15f;
-            float z = gRandom()->GetNonCriticalRandFloat() * 0.3f - 0.15f;
+            float x = gRandom()->GetNonCriticalRandFloat();
+            float z = gRandom()->GetNonCriticalRandFloat();
+            x *= 0.3f;
+            x -= 0.15f;
+            z *= 0.3f;
+            z -= 0.15f;
             SetNextTrailParticle(trail);
             trail.x += x;
             trail.z += z;
