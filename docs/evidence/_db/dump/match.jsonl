@@ -7211,6 +7211,8 @@
 [4502480, "src/car/LegoWheel.cpp", "sp5", null, null, 27.1, 91.4, "FLOOR-NEAR-REJECT", null, "2026-12-05T14:15:52", "PC/PAL grounded and free-wheel paths. Three distinct shapes measured against verified 0x9cf body. Kept two PC length evaluations and actual force application. See scratch/lap-p4/lego-wheel-contact-v4.txt."]
 [4502480, "src/car/LegoWheel.cpp", "sp5", null, null, 60.3, null, "REQUEUE", "match_function_2", "2026-12-22T14:58:04", null]
 [4502480, "src/car/LegoWheel.cpp", "sp5", null, null, 59.4, null, "REQUEUE", "match_function_2", "2026-12-22T15:07:39", null]
+[4502480, "src/car/LegoWheel.cpp", "sp5", null, null, 99.4, 100.0, "NEAR-OK", "accept_near", "2026-12-25T06:43:27", "NEAR-OK policy 27.11.2026: skel 99.4 regnorm 99.4 cf 100.0 changed 4/656 comp {'REGISTER_ALLOC': 0, 'CONTROL_FLOW': 0, 'LOGIC': 4, 'INSERT(ours)': 0, 'DELETE(og)': 0}"]
+[4504992, "src/car/LegoWheel.cpp", "sp5", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-25T06:52:06", null]
 [4505024, "src/car/LegoWheel.cpp", null, null, null, null, null, "FLOOR-RAW", "demote_asm_raw: src/car/LegoWheel.cpp:17 cLegoWheel::InitialiseObject", "2026-11-27T09:05:49", null]
 [4505024, "src/car/LegoWheel.cpp", "base", "/nologo /c /O2 /Gd /Gy- /GF- /Zl", null, 100.0, 100.0, "BYTE-OK", "rematch_rows", "2026-12-03T19:18:19", null]
 [4505056, "src/car/LegoWheel.cpp", "sp5", null, null, 100.0, 100.0, "BYTE-OK", "match_function_2.py", "2026-12-21T23:37:58", null]

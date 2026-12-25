@@ -197,6 +197,8 @@ struct cLegoRacer : cObject {
     // [inferred] cLegoCar::InitialiseObject 0x00440d13 reads the whole number before it makes a digit of it.
     int GetPlayerSlot() const { return m_playerSlot; }
     // [inferred] cLegoCar::InitialiseObject 0x004423de copies these two to the car through x87.
+    // [inferred, inlining evidence only] cLegoWheel::UpdatePhysics 0x0044bac5.
+    float GetDriveAndBrakeScale() const { return m_driveAndBrakeScale; }
     float GetGrip() const { return m_f74; }
     float GetArmour() const { return m_f78; }
     float m_f70;                                   // +0x70  ResetGhostCar sets 1.0f for a playback ghost. TODO

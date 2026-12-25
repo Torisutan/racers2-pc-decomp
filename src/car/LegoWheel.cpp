@@ -158,9 +158,8 @@ int cLegoWheel::PreparePhysics()
 }
 
 // PC 0x0044b3d0, PAL 0x003528f0. Resolve the suspension load and tyre slip at the wheel's contact.
-// Not matched. Retail calls the four-channel colour constructor (0x0044bda0) and, inside the first two GetLength()
-// calls, Vector::Dot (0x00431ef0); here VC6 has inline budget left and expands all three. With that budget used up this
-// text gives retail's frame, blocks and registers; about 29 small inline calls after the surface test are missing.
+// OPEN: two pairs of factors in the cross product are swapped (0x0044b981, 0x0044b9ab), all else is equal. The order hangs on the
+// number of compiler temporaries modulo 4 (why_c2.py --keys); no spelling tried so far adds the missing one.
 int cLegoWheel::UpdatePhysics()
 {
     cLegoCar *car = static_cast<cLegoCar *>(m_objParent);
@@ -263,9 +262,7 @@ int cLegoWheel::UpdatePhysics()
     GetWorldVelocityDiff(slip);
     slip *= -1.0f;
     Vector tread;
-    tread.z = m_axleAxis.x * m_suspensionAxis.y - m_axleAxis.y * m_suspensionAxis.x;
-    tread.x = m_axleAxis.y * m_suspensionAxis.z - m_axleAxis.z * m_suspensionAxis.y;
-    tread.y = m_axleAxis.z * m_suspensionAxis.x - m_axleAxis.x * m_suspensionAxis.z;
+    tread.CrossProduct(m_axleAxis, m_suspensionAxis);
     tread *= wheelRotation;
     m_treadVelocity = tread;
     m_treadVelocity *= m_f260 * m_radius;
@@ -278,18 +275,20 @@ int cLegoWheel::UpdatePhysics()
     float roadTorque = 0.0f;
     float slipSpeed = slip.GetLength();
     if (slipSpeed > 0.0001f) {
-        float driveScale = car->racer->m_driveAndBrakeScale;
-        grip = grip * load * driveScale * car->GetSurfaceGrip();
+        float driveScale = car->racer->GetDriveAndBrakeScale();
+        float surfaceGrip = car->GetSurfaceGrip();
+        grip *= load;
+        grip *= driveScale;
+        grip *= surfaceGrip;
         if (slipSpeed < 2.0f)
-            grip *= slipSpeed / 2.0f;
-        grip /= slipSpeed;
-        friction.SetScaled(slip, grip);
+            grip = grip * (slipSpeed / 2.0f);
+        friction.SetScaled(slip, grip / slipSpeed);
         roadTorque = -(friction.Dot(tread) * m_radius);
     }
 
-    Vector lever = wheel.m_pos;
+    Vector lever = wheel.GetPos();
     lever.y *= m_forceLeverScale;
-    wheel.m_pos = lever;
+    wheel.SetPos(lever);
     wheel.CacheWorldRelPos();
 
     int rear = m_i238 == 0x40 || m_i238 == 0x80;

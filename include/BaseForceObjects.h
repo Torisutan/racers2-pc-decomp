@@ -29,6 +29,9 @@ struct cMaterialPoint {
     int           f28;         // +0x28  1 = inert/detached (not mobile); record ends at 0x2c
     // Inline ctor: PS2 __ct__19cPassiveForceObjectFv 0x212390 runs it as the pts[2] array-ctor loop
     // (+0x00..+0x0c zeroed, +0x28 = 1) before the owner's own body.
+    // [inferred] cLegoWheel::UpdatePhysics 0x0044bb51 (PS2 0x35317c) takes the whole position out, scales y and writes all three back.
+    const Vector &GetPos() const { return m_pos; }
+    void SetPos(const Vector &pos) { m_pos = pos; }
     cMaterialPoint() : m_body(0), m_pos(0.0f, 0.0f, 0.0f), f28(1) {}
     void Initialise(sInitMaterialPoint *init);     // 0x004cde00 (PS2 cMaterialPoint::Initialise)
     // 0x004cdd70 -- ADDITIVE, non-virtual, layout-inert. NAME AND SIGNATURE ORACLE-ATTESTED:
