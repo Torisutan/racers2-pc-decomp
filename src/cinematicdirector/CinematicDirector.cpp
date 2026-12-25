@@ -60,7 +60,7 @@ cCinematicDirector *cCinematicDirector::Instance()
         cCinematicDirector *d = new cCinematicDirector();
         m_pInstance = d;
         d->InitialiseObject();                                   // vtable slot 4
-        m_pInstance->m_State.m_flags |= 0x400000;
+        m_pInstance->m_State.SetFlag22(1);
     }
     return m_pInstance;
 }
@@ -97,17 +97,13 @@ void cCinematicDirector::SetViewportState(int viewport, int state)
     if (p->m_viewportState != state) {
         p->m_viewportState = state;
         if (state == 0) {
-            unsigned int *q = &p->m_camera->m_State.m_flags;
-            if (*q & 4)
-                *q &= ~4;
+            p->m_camera->m_State.SetSleepingUpdate(0);
             float fov = p->m_fov;
             p->m_camera->m_fov = fov;
             return;
         }
-        unsigned int *q = &p->m_camera->m_State.m_flags;
         p->m_fov = 100.0f;
-        if ((*q & 4) != 4)
-            *q |= 4;
+        p->m_camera->m_State.SetSleepingUpdate(1);
         p->m_shot = cCinematicOperator::m_ClearShot;
         p->m_shot.type = 0;
         p->m_cut = 1;
@@ -123,7 +119,7 @@ void cCinematicDirector::SetViewportState(int viewport, int state)
 // on the modelled imp block is byte-identical (03.12.2026).
 void cCinematicDirector::InitialiseObject()
 {
-    if (!(m_State.m_flags & 0x800000)) {
+    if (!m_State.flag23) {
         m_imp->m_gameInterface = new cCinematicGameInterfaceLR2;
         m_imp->m_gameInterface->InitGameInterface();      // slot 1
         g_dirShotPool = m_imp->m_gameInterface;

@@ -161,9 +161,7 @@ void cMobilePhysics::CheckIfObjectCanSleepNow()
             float wy = m_angVel.y;
             float wx = m_angVel.x;
             if (wx * wx + wy * wy + wz * wz < 0.5f) {
-                unsigned &control = m_owner->m_State.m_flags;
-                if ((control & 2) != 2)
-                    control |= 2;
+                m_owner->m_State.SetFlag1(1);
             }
         }
     }

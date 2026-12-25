@@ -1557,7 +1557,7 @@ int cGameManager::UpdateObject(float dt)
 // as long as the game does. Stops at once when the game runs straight off the CD.
 void cGameManager::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         m_notRunningOffCD = !cSecondaryManager::CheckGameIsNotRunningStraightOffCDCosThatWouldBeVeryNaughtyAccordingToLego();
         if (m_notRunningOffCD == 0)
             return;

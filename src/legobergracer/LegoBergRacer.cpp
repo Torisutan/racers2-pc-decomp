@@ -258,10 +258,10 @@ void cLegoBergRacer::InitialiseObject()
 {
     int created = 0;
 
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         created = 1;
         m_skeleton = new cBergSkeleton(BergInitSkel);
-        m_skeleton->m_State.m_flags |= 0x400000;
+        m_skeleton->m_State.SetFlag22(1);
         m_skeleton->m_racer = this;
         SetupFootsteps();
     }
@@ -281,8 +281,7 @@ void cLegoBergRacer::InitialiseObject()
     // The OG forms &m_State.m_flags first (`add eax,8`) and edits through it -- the codegen of an inline
     // cObjectControl member (LR2.MAP: Object Control.cpp) on the word; a reference
     // stands in for it. PS2 mask = the 8-bit field at bits 13..20 := 6.
-    unsigned &ctl = m_skeleton->m_State.m_flags;
-    ctl = (ctl & 0xffe01fff) | 0xc000;
+    m_skeleton->m_State.SetFlags13_20(6);
     cCollisionSystem::EnableCollisions(m_skeleton->m_collObj);
 
     // A NAMED local in its own block: the OG re-takes the local's address for the copy source

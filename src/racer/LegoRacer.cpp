@@ -578,7 +578,7 @@ cLegoRacer *cLegoRacer::CreateARacer(int idx)
 // put it on its start position.
 void cLegoRacer::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         m_aiSupervisor = 0;
         if (gTheGameManager.m_gameMode == 4) {
             m_aiSupervisor = (cAISupervisor *)gTheGameManager.m_raceMgr->m_aiSupervisor;

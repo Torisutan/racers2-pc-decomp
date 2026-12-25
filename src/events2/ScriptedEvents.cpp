@@ -249,9 +249,7 @@ void cMobilePositionEvent::Execute()
 {
     m_target->SetPosition(m_source->m_position);
     m_target->SetOrientation(m_source->m_orientation);
-    unsigned int *p = &m_target->m_State.m_flags;
-    if ((*p & 2) != 2)
-        *p |= 2;
+    m_target->m_State.SetFlag1(1);
     cCollisionSystem::DisableCollisions(m_target->m_collObj);
 }
 

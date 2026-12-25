@@ -38,7 +38,7 @@ void cLegoStomperMech::InitialiseObject()
 {
     int created = 0;
 
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         created = 1;
         cSoundInterface *sfx = cSoundInterface::GetSoundSystem(1);
 

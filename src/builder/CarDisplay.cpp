@@ -44,8 +44,7 @@ void cCarDisplay::Initialise()
         for (int j = 0; j < 4; j++) {
             m_wheels[row][j] = new cGeneralStatic(9, &init);
             m_wheels[row][j]->InitialiseObject();
-            unsigned int &ctl = m_wheels[row][j]->m_State.m_flags;
-            ctl |= 0x400000;
+            m_wheels[row][j]->m_State.SetFlag22(1);
         }
     }
 }
@@ -170,12 +169,7 @@ void cCarDisplay::DestroyCar()
 {
     for (int i = 0; i < 9; i++)
         for (int j = 0; j < 4; j++) {
-            unsigned int &ctl = m_wheels[i][j]->m_State.m_flags;   // the cObjectControl word (bitfields: journal objcontrol-bitfields)
-            if ((ctl & 8) != 8) {
-                ctl = (ctl & 0xfffffff7) | 8;
-                if ((ctl & 8) == 0)
-                    ctl = ctl | 0x2000000;
-            }
+            m_wheels[i][j]->m_State.SetSleepingRender(1);
         }
 
     for (int k = m_numBricks - 1; k >= 0; k--)

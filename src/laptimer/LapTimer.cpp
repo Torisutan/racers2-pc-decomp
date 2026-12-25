@@ -172,7 +172,7 @@ extern void *operator new(unsigned int size);                      // engine op-
 // cLapTimerManager::InitialiseObject() (PC 0x004c1a60, PAL 0x00263c70)
 void cLapTimerManager::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         m_memStore = (float *)
             cMemorySystem::GetMemorySys()->GetMemoryHigh(0x1e0, (char *)"LapTimesMemStore");
         sInitCObject init(0xe, String24(""),
@@ -184,7 +184,7 @@ void cLapTimerManager::InitialiseObject()
             arg.name = String24(buf);
             cLapTimer *t = new cLapTimer(&arg);
             m_timers[i] = t;
-            t->m_State.m_flags |= 0x400000;
+            t->m_State.SetFlag22(1);
         }
     }
     cObject::InitialiseObject();

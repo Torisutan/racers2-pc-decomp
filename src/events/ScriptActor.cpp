@@ -132,9 +132,7 @@ void cScriptActor::StartScript()
     m_skeleton->HeadOverride(0);
 
     m_linked = 0;
-    unsigned int *pflags = &m_splineSkeleton->m_State.m_flags;
-    if ((*pflags & 4) != 0)
-        *pflags = *pflags & 0xfffffffb;
+    m_splineSkeleton->m_State.SetSleepingUpdate(0);
 }
 
 // cScriptActor::EndScript()  (OG 0x0047c370, 0x5d bytes; PS2 0x2ea7f0) -- end the actor's script: the mirror of
@@ -260,9 +258,7 @@ void cScriptActor::EndScript()
     am->SetManualSpeed(0, m_manualSpeed0);   // raw-dword setter (see SetNextAnim note)
     am->SetManualSpeed(1, m_manualSpeed1);
 
-    unsigned int *pflags = &m_splineSkeleton->m_State.m_flags;
-    if ((*pflags & 4) != 4)
-        *pflags |= 4;
+    m_splineSkeleton->m_State.SetSleepingUpdate(1);
 }
 
 // The racer objects found in the story-session list are cLegoNormalRacers; SetupPodiumActor stands the match up.

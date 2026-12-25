@@ -717,43 +717,23 @@ void cFoyerManager::SetBossGate()
 
     if (mgr->m_current.m_trackLock.IsTrackUnlocked(gpRaceData->m_world, 5)) {
         if (barrier != 0) {
-            unsigned int *f = &barrier->m_State.m_flags;
-            if ((*f & 8) != 8) {
-                *f = *f | 8;
-                if ((*f & 8) == 0)
-                    *f = *f | 0x2000000;
-            }
+            barrier->m_State.SetSleepingRender(1);
             cCollisionSystem::DisableCollisions(
                 barrier->m_physics->m_collObj);
         }
         if (barrier2 != 0) {
-            unsigned int *f = &barrier2->m_State.m_flags;
-            if ((*f & 8) != 0) {
-                *f = *f & 0xfffffff7;
-                if ((*f & 8) == 0)
-                    *f = *f | 0x2000000;
-            }
+            barrier2->m_State.SetSleepingRender(0);
             cCollisionSystem::EnableCollisions(
                 barrier2->m_physics->m_collObj);
         }
     } else {
         if (barrier2 != 0) {
-            unsigned int *f = &barrier2->m_State.m_flags;
-            if ((*f & 8) != 8) {
-                *f = *f | 8;
-                if ((*f & 8) == 0)
-                    *f = *f | 0x2000000;
-            }
+            barrier2->m_State.SetSleepingRender(1);
             cCollisionSystem::DisableCollisions(
                 barrier2->m_physics->m_collObj);
         }
         if (barrier != 0) {
-            unsigned int *f = &barrier->m_State.m_flags;
-            if ((*f & 8) != 0) {
-                *f = *f & 0xfffffff7;
-                if ((*f & 8) == 0)
-                    *f = *f | 0x2000000;
-            }
+            barrier->m_State.SetSleepingRender(0);
             cCollisionSystem::EnableCollisions(
                 barrier->m_physics->m_collObj);
         }

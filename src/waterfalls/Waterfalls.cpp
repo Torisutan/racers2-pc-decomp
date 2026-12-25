@@ -550,16 +550,8 @@ void cSteamPoint::InitialiseObject()
     if ((m_init.m_attachName == def) == 0)
         m_attachPhysics = cObject::GetcObject(m_init.m_attachName, 1, 0)->m_physics;
 
-    unsigned int *f = &m_State.m_flags;
-    int b = (m_init.m_enabled != 0);
-    if (((*f >> 3) & 1) != (unsigned int)b) {
-        *f = (*f & 0xfffffff7) | ((b & 1) << 3);
-        if ((*f & 8) == 0)
-            *f = *f | 0x2000000;
-    }
-    b = (m_init.m_enabled != 0);
-    if (((*f >> 2) & 1) != (unsigned int)b)
-        *f = (*f & 0xfffffffb) | ((b & 1) << 2);
+    m_State.SetSleepingRender(m_init.m_enabled != 0);
+    m_State.SetSleepingUpdate(m_init.m_enabled != 0);
 }
 
 #include "CullingPlanes.h"   // IsSphereInside -- INLINED by the PC (proven 15u on cWeaponThunderBall)

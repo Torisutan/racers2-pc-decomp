@@ -314,7 +314,7 @@ int cRegisterSkeleton::ConvertInitDataToNewFormat(void *, unsigned int &size, in
 // head bone looks.
 void cSkeleton::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         cFile file(m_skeletonFile.name, kFileRead, 0);
         int size = file.Size();
         unsigned char *data = (unsigned char *)cMemorySystem::GetMemorySys()->GetMemory(size, "skeleton buffer space");
@@ -335,8 +335,7 @@ void cSkeleton::InitialiseObject()
 
         m_animMaster = new cAnimMaster(this, data);
         m_animMaster->InitialiseObject();
-        unsigned &ctl = m_animMaster->m_State.m_flags;
-        ctl |= 0x400000;
+        m_animMaster->m_State.SetFlag22(1);
         cMemorySystem::GetMemorySys()->FreeMemory(data);
     }
 

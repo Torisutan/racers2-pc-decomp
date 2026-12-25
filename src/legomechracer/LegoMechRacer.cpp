@@ -377,10 +377,10 @@ void cLegoMechRacer::InitialiseObject()
 {
     int created = 0;
 
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         created = 1;
         m_skeleton = new cMechSkeleton(MechInitSkel);
-        m_skeleton->m_State.m_flags |= 0x400000;
+        m_skeleton->m_State.SetFlag22(1);
         m_skeleton->m_racer = this;
         SetupFootsteps();
     }
@@ -396,6 +396,7 @@ void cLegoMechRacer::InitialiseObject()
         model->m_shadowInfo->SetNoOffset();
     }
 
+    // SetFlags13_20(6); the call removes a local, which tips the declaration-count tie in SetupFootsteps.
     unsigned &ctl = m_skeleton->m_State.m_flags;
     ctl = (ctl & 0xffe01fff) | 0xc000;
     cCollisionSystem::EnableCollisions(m_skeleton->m_collObj);

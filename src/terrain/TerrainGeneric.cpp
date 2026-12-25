@@ -1507,7 +1507,7 @@ static inline void SetDifference(Vector &result, const Vector &a, const Vector &
 // maps and written back to the file.
 void cTerrain2::InitialiseObject()
 {
-    if (!(m_State.m_flags & 0x800000)) {
+    if (!m_State.flag23) {
         sFileName name;
         cObject::m_renderObject = new cRenderTerrain(this);
         m_groupMaterial = gpRenderer->LoadMaterial(m_shade, 1);

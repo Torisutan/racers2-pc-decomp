@@ -140,9 +140,9 @@ cWeaponPickup::~cWeaponPickup()
 
 void cWeaponPickup::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         m_spawn = new cGeneralMobile(8, &MyInitSpinBrickGM);   // 0x004bce10 (PS2 __ct__14cGeneralMobileF8eObjTypeP18sInitGeneralMobile)
-        m_spawn->m_State.m_flags = m_spawn->m_State.m_flags | 0x400000;
+        m_spawn->m_State.SetFlag22(1);
 
         cSoundInterface *sys = cSoundInterface::GetSoundSystem(1);
 
@@ -327,8 +327,6 @@ void cWeaponPickup::PlayPickupSound()
 void cWeaponPickup::SetStatus(int mode)
 {
     cCollisionObject *col = m_collObj;
-    unsigned int *f = &m_State.m_flags;
-
     switch (mode) {
     case 1:
         m_status = 1;
@@ -336,17 +334,8 @@ void cWeaponPickup::SetStatus(int mode)
         break;
 
     case 2: {
-        if ((*f & 8) != 0) {
-            *f = *f & 0xfffffff7;
-            if ((*f & 8) == 0)
-                *f = *f | 0x2000000;
-        }
-        unsigned int *sf = &m_spawn->m_State.m_flags;
-        if ((*sf & 8) != 0) {
-            *sf = *sf & 0xfffffff7;
-            if ((*sf & 8) == 0)
-                *sf = *sf | 0x2000000;
-        }
+        m_State.SetSleepingRender(0);
+        m_spawn->m_State.SetSleepingRender(0);
         m_stateTimer = 0.0f;
         m_status = 2;
         cCollisionSystem::EnableCollisions(col);
@@ -355,17 +344,8 @@ void cWeaponPickup::SetStatus(int mode)
     }
 
     case 3: {
-        if ((*f & 8) != 8) {
-            *f = (*f & 0xfffffff7) | 8;
-            if ((*f & 8) == 0)
-                *f = *f | 0x2000000;
-        }
-        unsigned int *sf = &m_spawn->m_State.m_flags;
-        if ((*sf & 8) != 8) {
-            *sf = (*sf & 0xfffffff7) | 8;
-            if ((*sf & 8) == 0)
-                *sf = *sf | 0x2000000;
-        }
+        m_State.SetSleepingRender(1);
+        m_spawn->m_State.SetSleepingRender(1);
         m_stateTimer = m_WaitTime;
         m_status = 3;
         cCollisionSystem::DisableCollisions(col);
@@ -375,17 +355,8 @@ void cWeaponPickup::SetStatus(int mode)
     default: {
         m_status = 0;
         m_stateTimer = 0.0f;
-        if ((*f & 8) != 8) {
-            *f = (*f & 0xfffffff7) | 8;
-            if ((*f & 8) == 0)
-                *f = *f | 0x2000000;
-        }
-        unsigned int *sf = &m_spawn->m_State.m_flags;
-        if ((*sf & 8) != 8) {
-            *sf = (*sf & 0xfffffff7) | 8;
-            if ((*sf & 8) == 0)
-                *sf = *sf | 0x2000000;
-        }
+        m_State.SetSleepingRender(1);
+        m_spawn->m_State.SetSleepingRender(1);
         cCollisionSystem::DisableCollisions(col);
         break;
     }

@@ -296,8 +296,7 @@ void cWheel::MoveTheWheel(float length, float roadTorque)
 void cWheel::InitialiseObject()
 {
     cGeneralMobile::InitialiseObject();
-    unsigned int *pf = &m_State.m_flags;
-    *pf = (*pf & 0xffe01fff) | 0x2000;   // control field @bits 13..20 = 1 (PS2 mask)
+    m_State.SetFlags13_20(1);
     m_contactNormal = Vector(0.0f, 0.0f, 0.0f);
     m_lastContactFrame = 0;
     m_contactDistance = 0.0f;

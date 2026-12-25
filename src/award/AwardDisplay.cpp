@@ -33,7 +33,7 @@ void *cRegisterAwardDisplay::MakeGameObj(int version, void *initData)
 // calls at once; that is VC6 coalescing two 4-argument cleanups, not one 8-argument call.
 void cAwardDisplay::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         m_model = cModel::Read(m_modelName.name, 1, 0, 0);
         m_awardModel = cModel::Read(m_awardModelName.name, 1, 0, 0);
     }

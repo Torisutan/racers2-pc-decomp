@@ -200,7 +200,7 @@ static sInitGeneralMobile myGenMobInit(   // 0x005780e0
 // sDirectoryName(const char*) are one folded body (0x004a2320); sFileName is the member's type.
 void cBonusPickup::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         sFileName file(gTheGameManager.m_bonusGameMgr->modelPath);
         myGenMobInit.modelFile = file;
 
@@ -209,7 +209,7 @@ void cBonusPickup::InitialiseObject()
         // &myGenMobInit (0x005780e0), the object's base.
         m_spawn = new cGeneralMobile(8, &myGenMobInit);
 
-        m_spawn->m_State.m_flags = m_spawn->m_State.m_flags | 0x400000;
+        m_spawn->m_State.SetFlag22(1);
 
         // The node is spelled INLINE at both call sites, not held in a local: the OG re-establishes
         // `mov ecx,esi` AND re-reads the vtable `mov edx,[esi]` before each of the two vcalls.
@@ -426,43 +426,21 @@ void cBonusPickup::StateInAir(float dt)
 // timer as a folded immediate (`c7 86 90 01 00 00 00 00 00 40`), the literal tell.
 void cBonusPickup::SetState(int newState, Vector *origin, Vector *target)
 {
-    unsigned int *f = &m_State.m_flags;
-
     switch (newState) {
     case 0:
     case 2: {
-        if ((*f & 8) != 8) {
-            *f = (*f & 0xfffffff7) | 8;
-            if ((*f & 8) == 0)
-                *f = *f | 0x2000000;
-        }
-        if ((*f & 2) != 2)
-            *f = *f | 2;
+        m_State.SetSleepingRender(1);
+        m_State.SetFlag1(1);
         cCollisionSystem::DisableCollisions(m_collObj);
-        unsigned int *sf = &m_spawn->m_State.m_flags;
-        if ((*sf & 8) != 8) {
-            *sf = (*sf & 0xfffffff7) | 8;
-            if ((*sf & 8) == 0)
-                *sf = *sf | 0x2000000;
-        }
+        m_spawn->m_State.SetSleepingRender(1);
         break;
     }
 
     case 1: {
-        if ((*f & 8) != 0) {
-            *f = *f & 0xfffffff7;
-            if ((*f & 8) == 0)
-                *f = *f | 0x2000000;
-        }
-        if ((*f & 2) != 0)
-            *f = *f & 0xfffffffd;
+        m_State.SetSleepingRender(0);
+        m_State.SetFlag1(0);
         cCollisionSystem::EnableCollisions(m_collObj);
-        unsigned int *sf = &m_spawn->m_State.m_flags;
-        if ((*sf & 8) != 0) {
-            *sf = *sf & 0xfffffff7;
-            if ((*sf & 8) == 0)
-                *sf = *sf | 0x2000000;
-        }
+        m_spawn->m_State.SetSleepingRender(0);
         break;
     }
 
@@ -474,38 +452,18 @@ void cBonusPickup::SetState(int newState, Vector *origin, Vector *target)
         vel->x = vel->x - pos->x;
         vel->y = vel->y - pos->y;
         vel->z = vel->z - pos->z;
-        if ((*f & 8) != 8) {
-            *f = (*f & 0xfffffff7) | 8;
-            if ((*f & 8) == 0)
-                *f = *f | 0x2000000;
-        }
-        if ((*f & 2) != 2)
-            *f = *f | 2;
+        m_State.SetSleepingRender(1);
+        m_State.SetFlag1(1);
         cCollisionSystem::DisableCollisions(m_collObj);
-        unsigned int *sf = &m_spawn->m_State.m_flags;
-        if ((*sf & 8) != 0) {
-            *sf = *sf & 0xfffffff7;
-            if ((*sf & 8) == 0)
-                *sf = *sf | 0x2000000;
-        }
+        m_spawn->m_State.SetSleepingRender(0);
         break;
     }
 
     case 4: {
-        if ((*f & 8) != 8) {
-            *f = (*f & 0xfffffff7) | 8;
-            if ((*f & 8) == 0)
-                *f = *f | 0x2000000;
-        }
-        if ((*f & 2) != 0)
-            *f = *f & 0xfffffffd;
+        m_State.SetSleepingRender(1);
+        m_State.SetFlag1(0);
         cCollisionSystem::EnableCollisions(m_collObj);
-        unsigned int *sf = &m_spawn->m_State.m_flags;
-        if ((*sf & 8) != 0) {
-            *sf = *sf & 0xfffffff7;
-            if ((*sf & 8) == 0)
-                *sf = *sf | 0x2000000;
-        }
+        m_spawn->m_State.SetSleepingRender(0);
         collectTimer = 2.0f;
         break;
     }

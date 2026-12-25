@@ -228,9 +228,8 @@ void cScriptTrigger::Render()
         return;
 
     // The OG MATERIALISES the +8 flag address (`add eax,8; mov eax,[eax]`) rather than folding it.
-    unsigned int *pf = &cTriggerManager::Instance()->m_State.m_flags;
-    unsigned int f = *pf;
-    if (((f & 8) | ((f >> 1) & 8)) != 0)
+    cObjectControl &state = cTriggerManager::Instance()->m_State;
+    if (state.sleepRender | state.editorSleepAll)
         return;
 
     cObject *trig = (cObject *)m_onEnter->GetTriggerObject();

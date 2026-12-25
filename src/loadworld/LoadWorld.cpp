@@ -419,7 +419,7 @@ cLegoWorld::cLegoWorld(sFileName &name)
 // layer manager from its own record. The objects themselves are spawned later, layer by layer (LoadLayerMask).
 void cLegoWorld::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         int listSize = cApplication::GetApp()->GetMaxcObjects() * sizeof(cObject *);
         m_objects = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(listSize, "cObject Pointer List");
         m_initOrder = (cObject **)cMemorySystem::GetMemorySys()->GetMemoryHigh(listSize, "cObject Pointer sorted List");

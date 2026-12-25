@@ -622,19 +622,14 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // single immediate store, exactly as in 13p (where (0,0,0,0,0,0,0) folded to 0).
 void cStartOfRace::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         sInitCObject init(2, String24("Start Lights Manager"), String24(""));
         sInitCObject arg = init;
-        void *mem = ::operator new(0xb8);
-        cStartLightsManager *mgr = mem ? new (mem) cStartLightsManager(&arg) : 0;
-        m_lightsMgr = mgr;
+        m_lightsMgr = new cStartLightsManager(&arg);
     }
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10
     m_lightsMgr->InitialiseObject();                        // manager vtable slot 4 (InitialiseObject)
-    {
-        unsigned int *f = &m_lightsMgr->m_State.m_flags;
-        *f = (*f & 0xffbfffff) | 0x400000;
-    }
+    m_lightsMgr->m_State.SetFlag22(1);
 }
 
 // PC 0x0040fbc0, PAL 0x002b4780. Bind the three authored materials, then
@@ -693,7 +688,7 @@ void cStartLightsManager::LoadStartSounds()
 // are inlined; C++ supplies their base calls, member copies, and vtable stores.
 void cStartLightsManager::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         m_texture = gpRenderer->LoadTexture("Game Data\\Common\\Effects\\Common\\Textures\\flare01.tga", 0, -1, 1, 1);
         sInitPointLight init(sColour(0.0f, 0.0f, 0.0f, 0.0f), sColour(0.0f, 0.0f, 0.0f, 0.0f),
                              sColour(0.0f, 0.0f, 0.0f, 0.0f), Vector(0.0f, 0.0f, 0.0f),

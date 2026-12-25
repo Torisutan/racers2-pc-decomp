@@ -87,19 +87,8 @@ void cLegoBrickObject::Activate()
     m_coveredCount = 0;
     m_stateFlags |= 0x30;
 
-    unsigned int *pf = &m_State.m_flags;
-    unsigned int f = *pf;
-    if (f & 8) {                      // plain truthiness: `== 8` compiles to and/cmp, not `test al,8`
-        f &= 0xfffffff7;
-        *pf = f;
-        if ((f & 8) == 0)
-            *pf = f | 0x2000000;
-    }
-    f = *pf;
-    if (f & 4) {                      // same: plain truthiness, matching `test al,4` / `jz`
-        f &= 0xfffffffb;
-        *pf = f;
-    }
+    m_State.SetSleepingRender(0);
+    m_State.SetSleepingUpdate(0);
 }
 
 // cLegoBrickObject::SelectBrick()  (OG 0x00403da0, 15 bytes; PS2 0x002c1720) -- mark the brick selected by
@@ -133,23 +122,11 @@ void cLegoBrickObject::SelectBrick()
 // branch. Writing the plain source reproduces both.
 void cLegoBrickObject::DeselectBrick()
 {
-    unsigned int *state = (unsigned int *)&m_stateFlags;
-    unsigned int *f = &m_State.m_flags;
-
-    *state = *state & 0xffffffdf;
-    if (*state & 0x10) {
-        if ((*f & 8) != 0) {
-            *f = *f & 0xfffffff7;
-            if ((*f & 8) == 0)
-                *f = *f | 0x2000000;
-        }
-    } else {
-        if ((*f & 8) != 8) {
-            *f = (*f & 0xfffffff7) | 8;
-            if ((*f & 8) == 0)
-                *f = *f | 0x2000000;
-        }
-    }
+    m_stateFlags &= 0xffffffdf;
+    if (m_stateFlags & 0x10)
+        m_State.SetSleepingRender(0);
+    else
+        m_State.SetSleepingRender(1);
 }
 
 // cLegoBrickObject::EndFadingWireframeEffect()  (OG 0x00403f90, 16 bytes; PS2 0x002c19a0) -- clear the
@@ -247,19 +224,8 @@ void cLegoBrickObject::Deactivate()
 {
     m_stateFlags &= 0xffffffef;
 
-    unsigned int *pf = &m_State.m_flags;
-    unsigned int f = *pf;
-    if ((f & 8) != 8) {
-        f |= 8;
-        *pf = f;
-        if ((f & 8) == 0)
-            *pf = f | 0x2000000;
-    }
-    f = *pf;
-    if ((f & 4) != 4) {
-        f |= 4;
-        *pf = f;
-    }
+    m_State.SetSleepingRender(1);
+    m_State.SetSleepingUpdate(1);
     DeselectBrick();
 }
 
@@ -314,24 +280,10 @@ void cLegoBrickObject::SetNewWireframeEffectPos(const Vector &from, const Vector
 // leg, m_wireframeCount legs) and keep the render object on the brick's model.
 int cLegoBrickObject::UpdateObject(float dt)
 {
-    unsigned int *pf = &m_State.m_flags;
-    if (m_stateFlags & 0x80) {
-        unsigned int f = *pf;
-        if ((f & 8) != 8) {
-            f |= 8;
-            *pf = f;
-            if ((f & 8) == 0)
-                *pf = f | 0x2000000;
-        }
-    } else {
-        unsigned int f = *pf;
-        if ((f & 8) != 0) {
-            f &= ~8;
-            *pf = f;
-            if ((f & 8) == 0)
-                *pf = f | 0x2000000;
-        }
-    }
+    if (m_stateFlags & 0x80)
+        m_State.SetSleepingRender(1);
+    else
+        m_State.SetSleepingRender(0);
 
     if (m_stateFlags & 0x100) {
         int snapped = m_wireframeFlag;

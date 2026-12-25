@@ -182,7 +182,7 @@ void cLaserEffect::ShutDownObject()
 // waveform that drives the alpha. With a trail decay the waveform sweeps over the rings instead.
 void cLaserEffect::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         m_rings = new cQuadRing[m_numRings];
         Vector beam = m_end;
         beam -= m_start;

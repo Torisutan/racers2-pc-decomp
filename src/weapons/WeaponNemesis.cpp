@@ -66,19 +66,8 @@ cWeaponNemesis::cWeaponNemesis(sInitLegoWeapon *init) : cLegoWeapon(init)
 void cWeaponNemesis::UseWeapon()
 {
     state = 5;
-    unsigned int *pf = &m_State.m_flags;
-    unsigned int f = *pf;
-    if ((f & 8) != 0) {
-        f &= ~8;
-        *pf = f;
-        if ((f & 8) == 0)
-            *pf = f | 0x2000000;
-    }
-    f = *pf;
-    if ((f & 2) != 0) {
-        f &= ~2;
-        *pf = f;
-    }
+    m_State.SetSleepingRender(0);
+    m_State.SetFlag1(0);
     f188 = 1;
     m_stateTime = 0;
     m_origin = *m_target->GetPosition();
@@ -124,19 +113,8 @@ void cWeaponNemesis::UseWeapon()
 // FOLDED into the addressing mode because the base is `this`.
 void cWeaponNemesis::DeactivateWeapon()
 {
-    unsigned int *pf = &m_State.m_flags;
-    unsigned int f = *pf;
-    if ((f & 8) != 8) {
-        f |= 8;
-        *pf = f;
-        if ((f & 8) == 0)
-            *pf = f | 0x2000000;
-    }
-    f = *pf;
-    if ((f & 2) != 2) {
-        f |= 2;
-        *pf = f;
-    }
+    m_State.SetSleepingRender(1);
+    m_State.SetFlag1(1);
     cLegoWeapon::DeactivateWeapon();   // cLegoWeapon::DeactivateWeapon 0x00481500
     m_sounds[1]->StopSound();               // vtable slot 14 (+0x38)
 }
@@ -145,7 +123,7 @@ void cWeaponNemesis::DeactivateWeapon()
 // pictures of the tornado and its whisps and the four sounds. Every time: hide the weapon and set up both quad banks.
 void cWeaponNemesis::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         char texName[60] = "game data\\common\\effects\\common\\textures\\tornado\\test01.tga";
         int i;
         for (i = 0; i < 16; i++) {

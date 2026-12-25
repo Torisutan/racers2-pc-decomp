@@ -50,7 +50,7 @@ cWeaponThunderBall::~cWeaponThunderBall()
 // render group (a sphere of 16 by 16 cells with a bubble texture and an environment map), its material and its three sounds.
 void cWeaponThunderBall::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         cMaterialProps material;
 
         m_kind = 6;
@@ -168,14 +168,7 @@ void cWeaponThunderBall::InitialiseObject()
 // The base call leaves ecx alone (`mov ecx,esi` / `call 0x00481500`), the same shape ActivateWeapon uses.
 void cWeaponThunderBall::DeactivateWeapon()
 {
-    unsigned int *pf = &m_State.m_flags;
-    unsigned int f = *pf;
-    if ((f & 8) != 8) {
-        f |= 8;
-        *pf = f;
-        if ((f & 8) == 0)
-            *pf = f | 0x2000000;
-    }
+    m_State.SetSleepingRender(1);
     cLegoWeapon::DeactivateWeapon();   // cLegoWeapon::DeactivateWeapon 0x00481500
     m_stage = 0;
 }

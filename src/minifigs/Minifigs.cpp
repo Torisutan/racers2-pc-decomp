@@ -198,7 +198,7 @@ void cLegoMiniFig::InitialiseObject()
     cBodypartManager *bpm = gTheGameManager.m_bodypartMgr;
     int created = 0;
 
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         created = 1;
         if (racer) {
             int i = racer->m_playerSlot;
@@ -228,12 +228,12 @@ void cLegoMiniFig::InitialiseObject()
         }
         skelInit->name = skelName;
         skeleton = new cLegoSkeleton(*skelInit);
-        skeleton->m_State.m_flags |= 0x400000;
+        skeleton->m_State.SetFlag22(1);
 
         sFileName headModel = *bpm->GetHeadModelName(curHead, figType);
         MyInitHeadGM.modelFile = headModel;
         head = new cGeneralMobileFadable(8, &MyInitHeadGM);
-        head->m_State.m_flags |= 0x400000;
+        head->m_State.SetFlag22(1);
         skeleton->SetHeadMaxViewAngle(70.0f);
 
         defTex[0] = -1;
@@ -1106,9 +1106,7 @@ void cLegoMiniFig::ModeInitStanding()
     int *nf = &node->flags;
     *nf = (*nf & ~1) | (on & 1);
 
-    unsigned int *sf = &skeleton->m_State.m_flags;
-    if ((*sf & 2) != 2)
-        *sf = *sf | 2;
+    skeleton->m_State.SetFlag1(1);
 
     skeleton->SetForwardDirFromQuat(startOrient);   // cWalkerSkeleton 0x00452a40
 }

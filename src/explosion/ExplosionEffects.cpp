@@ -804,15 +804,12 @@ void cExplosionSmokingDebris::Reinitialise()
         p++;
         i--;
     } while (i != 0);
-    unsigned *flag = &m_debris->m_State.m_flags;
-    if ((*flag & 1) != 1)
-        *flag = *flag & 0xfffffffe ^ 1;
+    m_debris->m_State.SetActive(1);
     m_debris->InitialiseObject();
     cBoulderObject *obj = m_debris;
     obj->m_hitGround = 0;
     obj->m_fadeAmount = 0;
-    unsigned *dirty = &m_debris->m_State.m_flags;
-    *dirty = *dirty | 0x400000;
+    m_debris->m_State.SetFlag22(1);
     ToggleDebrisObject(0);
 }
 
@@ -825,38 +822,18 @@ void cExplosionSmokingDebris::ToggleDebrisObject(int on)
     cBoulderObject *obj = m_debris;
     cCollisionObject *collObj = obj->m_collObj;
     if (on == 1) {
-        unsigned flag = obj->m_State.m_flags;
-        if (flag & 8) {
-            unsigned v = flag & 0xfffffff7;
-            obj->m_State.m_flags = v;
-            if ((v & 8) == 0)
-                obj->m_State.m_flags = v | 0x2000000;
-        }
-        unsigned *p = &m_debris->m_State.m_flags;
-        if (*p & 4)
-            *p = *p & 0xfffffffb;
-        p = &m_debris->m_State.m_flags;
-        if (*p & 2)
-            *p = *p & 0xfffffffd;
+        obj->m_State.SetSleepingRender(0);
+        m_debris->m_State.SetSleepingUpdate(0);
+        m_debris->m_State.SetFlag1(0);
         cCollisionSystem::EnableCollisions(collObj);
         cBoulderObject *o = m_debris;
         o->m_hitGround = 0;
         o->m_fadeAmount = 0;
         return;
     }
-    unsigned flag = obj->m_State.m_flags;
-    if ((flag & 8) != 8) {
-        unsigned v = flag | 8;
-        obj->m_State.m_flags = v;
-        if ((v & 8) == 0)
-            obj->m_State.m_flags = v | 0x2000000;
-    }
-    unsigned *p = &m_debris->m_State.m_flags;
-    if ((*p & 4) != 4)
-        *p = *p | 4;
-    p = &m_debris->m_State.m_flags;
-    if ((*p & 2) != 2)
-        *p = *p | 2;
+    obj->m_State.SetSleepingRender(1);
+    m_debris->m_State.SetSleepingUpdate(1);
+    m_debris->m_State.SetFlag1(1);
     cCollisionSystem::DisableCollisions(collObj);
 }
 

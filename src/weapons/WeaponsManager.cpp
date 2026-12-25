@@ -284,21 +284,21 @@ void cWeaponsManager::CreateAllWeaponsForThisGame()
     for (i = 0; i < 2; i++)
     {
         cLegoWeapon *weapon = new cWeaponNemesis(&DefaultWeaponInit);
-        weapon->m_State.m_flags |= 0x400000;
+        weapon->m_State.SetFlag22(1);
         m_weapons[m_numWeapons] = weapon;
         m_numWeapons++;
     }
     for (i = 0; i < 2; i++)
     {
         cLegoWeapon *weapon = new cWeaponShockwave(&DefaultWeaponInit);
-        weapon->m_State.m_flags |= 0x400000;
+        weapon->m_State.SetFlag22(1);
         m_weapons[m_numWeapons] = weapon;
         m_numWeapons++;
     }
     for (i = 0; i < 4; i++)
     {
         cLegoWeapon *weapon = new cWeaponThunderBall(&DefaultWeaponInit);
-        weapon->m_State.m_flags |= 0x400000;
+        weapon->m_State.SetFlag22(1);
         m_weapons[m_numWeapons] = weapon;
         m_numWeapons++;
     }
@@ -309,7 +309,7 @@ void cWeaponsManager::CreateAllWeaponsForThisGame()
         strcpy(DefaultLWCorkScrewInit.name.d, "CorkScrew");
         strcat(DefaultLWCorkScrewInit.name.d, numbers[i]);
         cLegoWeapon *weapon = new cWeaponCorkScrew(&DefaultLWCorkScrewInit);
-        weapon->m_State.m_flags |= 0x400000;
+        weapon->m_State.SetFlag22(1);
         m_weapons[m_numWeapons] = weapon;
         m_numWeapons++;
     }
@@ -317,35 +317,35 @@ void cWeaponsManager::CreateAllWeaponsForThisGame()
     for (i = 0; i < 8; i++)
     {
         cLegoWeapon *weapon = new cWeaponSlizer(&DefaultLWSlizerInit);
-        weapon->m_State.m_flags |= 0x400000;
+        weapon->m_State.SetFlag22(1);
         m_weapons[m_numWeapons] = weapon;
         m_numWeapons++;
     }
     for (i = 0; i < 4; i++)
     {
         cLegoWeapon *weapon = new cWeaponBloodhound(&DefaultLWBloodhoundInit);
-        weapon->m_State.m_flags |= 0x400000;
+        weapon->m_State.SetFlag22(1);
         m_weapons[m_numWeapons] = weapon;
         m_numWeapons++;
     }
     for (i = 0; i < 4; i++)
     {
         cLegoWeapon *weapon = new cWeaponStealth(&DefaultWeaponInit);
-        weapon->m_State.m_flags |= 0x400000;
+        weapon->m_State.SetFlag22(1);
         m_weapons[m_numWeapons] = weapon;
         m_numWeapons++;
     }
     for (i = 0; i < 8; i++)
     {
         cLegoWeapon *weapon = new cWeaponOilslick(&DefaultWeaponInit);
-        weapon->m_State.m_flags |= 0x400000;
+        weapon->m_State.SetFlag22(1);
         m_weapons[m_numWeapons] = weapon;
         m_numWeapons++;
     }
     for (i = 0; i < 8; i++)
     {
         cLegoWeapon *weapon = new cWeaponIcespikes(&DefaultLWIcespikesInit);
-        weapon->m_State.m_flags |= 0x400000;
+        weapon->m_State.SetFlag22(1);
         m_weapons[m_numWeapons] = weapon;
         m_numWeapons++;
     }

@@ -595,14 +595,9 @@ void cRaceManager::InitialiseObject()
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10
     sInitCObject init(2, String24("Start of Race Manager"), String24(""));
     sInitStartOfRace arg(init);
-    void *mem = ::operator new(0x68);
-    cStartOfRace *sor = mem ? new (mem) cStartOfRace(&arg) : 0;
-    m_startOfRace = sor;
-    sor->InitialiseObject();                                // cStartOfRace vtable slot 4 (0x004103c0)
-    {
-        unsigned int *f = &m_startOfRace->m_State.m_flags;
-        *f = (*f & 0xffbfffff) | 0x400000;
-    }
+    m_startOfRace = new cStartOfRace(&arg);
+    m_startOfRace->InitialiseObject();                                // cStartOfRace vtable slot 4 (0x004103c0)
+    m_startOfRace->m_State.SetFlag22(1);
 }
 
 // ---------------------------------------------------------------------------------------------------

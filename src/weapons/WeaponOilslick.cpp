@@ -21,19 +21,8 @@ cWeaponOilslick::cWeaponOilslick(sInitLegoWeapon *init) : cLegoWeapon(init)
 void cWeaponOilslick::DeactivateWeapon()
 {
     cLegoWeapon::DeactivateWeapon();
-    unsigned int *pf = &m_State.m_flags;
-    unsigned int f = *pf;
-    if ((f & 4) != 4) {
-        f |= 4;
-        *pf = f;
-    }
-    f = *pf;
-    if ((f & 8) != 8) {
-        f |= 8;
-        *pf = f;
-        if ((f & 8) == 0)
-            *pf = f | 0x2000000;
-    }
+    m_State.SetSleepingUpdate(1);
+    m_State.SetSleepingRender(1);
 }
 
 // cWeaponOilslick::ShutDownObject()  (OG 0x00485f90, **0x1e bytes** -- was recorded as 0x18; PS2 0x00361330,
@@ -114,7 +103,7 @@ void cWeaponOilslick::Render()
 // 0x2000000 follow-up; bits 2 and 1 do not. Same per-block asymmetry as 13w/13x/13y.
 void cWeaponOilslick::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0)
+    if (!m_State.flag23)
         m_texture = gpRenderer->LoadTexture(
             "game data\\common\\effects\\common\\textures\\oilslick.tga", 0, -1, 1, 1);
 
@@ -144,14 +133,8 @@ void cWeaponOilslick::UseWeapon()
 {
     state = 4;
     f188 = 1;
-    unsigned int *ctl = &m_State.m_flags;
-    if (*ctl & 4)
-        *ctl &= ~4;
-    if (*ctl & 8) {
-        *ctl &= ~8;
-        if ((*ctl & 8) == 0)
-            *ctl |= 0x2000000;
-    }
+    m_State.SetSleepingUpdate(0);
+    m_State.SetSleepingRender(0);
     if (DropASplat() == 0)
         DeactivateWeapon();
 }

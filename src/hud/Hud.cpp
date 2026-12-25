@@ -1227,12 +1227,9 @@ void cHUDManager::InitialiseObject()
         char buf[20];
         sprintf(buf, "HUD %d", i);
         arg.name = String24(buf);
-        void *mem = ::operator new(0x208);
-        cHUD *h = mem ? new (mem) cHUD(&arg) : 0;
-        m_huds[i] = h;
-        h->InitialiseObject();                              // cObject slot 4 = InitialiseObject (virtual)
-        unsigned int *f = &m_huds[i]->m_State.m_flags;
-        *f = (*f & 0xffbfffff) | 0x400000;
+        m_huds[i] = new cHUD(&arg);
+        m_huds[i]->InitialiseObject();                              // cObject slot 4 = InitialiseObject (virtual)
+        m_huds[i]->m_State.SetFlag22(1);
     }
 }
 

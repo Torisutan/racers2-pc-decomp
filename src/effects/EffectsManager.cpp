@@ -38,7 +38,7 @@ cEffectsManager::~cEffectsManager() {}
 // The compiler inlines the car smoke, sparkles and flares constructors as a field clear and a vptr store.
 void cEffectsManager::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         if (((cObject *)&gParticleManager)->m_State.active)   // cParticleManager is a cObject (EngineLinking.cpp spelling)
             gParticleManager.InitialiseObject();
 

@@ -117,7 +117,7 @@ void cCarBrickManager::InitialiseObject()
                            "game data\\objects\\bricks\\square\\1X1 black.MD2"),
         this, 0);
 
-    if (!(m_State.m_flags & 0x800000)) {
+    if (!m_State.flag23) {
         static int BrickID;   // 0x0056d2e8
         m_brickCount = 0;
         cMemorySystem *memory = cMemorySystem::GetMemorySys();
@@ -216,7 +216,7 @@ void cLegoCarBrick::InitialiseObject()
 {
     cGeneralMobile::InitialiseObject();   // cGeneralMobile::InitialiseObject 0x004bced0
     this->cObject::m_State.SetFlags13_20(1);
-    if ((this->cObject::m_State.m_flags & 0x800000) == 0
+    if (!this->cObject::m_State.flag23
         && m_manager->m_car->racer->CanHaveShield() == 1)
         gTheGameManager.AddToShieldAnimator(this->cObject::m_renderObject, 0.0f);
 }
@@ -323,7 +323,7 @@ void cCarBrickManager::ShutDownObject()
     m_car->cObject::m_renderObject->m_model = 0;
     cObject::ShutDownObject();
 
-    if (m_State.m_flags & 0x800000) {
+    if (m_State.flag23) {
         m_car->shellManager->ShutDownObject();
         delete m_car->shellManager;
         m_car->shellManager = 0;
@@ -529,19 +529,9 @@ void cCarBrickManager::AttatchBrickToCar(int idx, float dt)
 
     brick->m_state &= ~8;
 
-    unsigned int &ctl = brick->m_State.m_flags;
-    if (ctl & 2)
-        ctl = ctl & 0xfffffffd;
-
-    if (ctl & 8) {
-        unsigned int f = ctl & 0xfffffff7;
-        ctl = f;
-        if (!(f & 8))
-            ctl = f | 0x2000000;
-    }
-
-    if (ctl & 4)
-        ctl = ctl & 0xfffffffb;
+    brick->m_State.SetFlag1(0);
+    brick->m_State.SetSleepingRender(0);
+    brick->m_State.SetSleepingUpdate(0);
 
     brick->ClearOverrides();
 

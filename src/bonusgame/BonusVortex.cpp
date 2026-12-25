@@ -229,7 +229,7 @@ void cBonusVortex::Render()
 void cBonusVortex::InitialiseObject()   // = InitialiseObject (cObject vtable slot 4)
 {
     int i, j;
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         char tornadoName[] = "game data\\common\\effects\\common\\textures\\tornado\\test01.tga";
         for (i = 0; i < 16; i++) {
             tornadoName[0x35] = (char)((i + 1) / 10 + '0');
@@ -352,20 +352,11 @@ void cBonusVortex::InitialiseObject()   // = InitialiseObject (cObject vtable sl
 // preceding block may have stored to it; keep the reads separate rather than caching the word.
 void cBonusVortex::SwitchVisOnOff(int on)
 {
-    unsigned int *f = &m_State.m_flags;
-    unsigned int v = (on == 0);
+    m_State.SetFlag1(on == 0);
 
-    if (((*f >> 1) & 1) != v)
-        *f = (*f & 0xfffffffd) | ((v & 1) << 1);
+    m_State.SetSleepingRender(on == 0);
 
-    if (((*f >> 3) & 1) != v) {
-        *f = (*f & 0xfffffff7) | ((v & 1) << 3);
-        if ((*f & 8) == 0)
-            *f = *f | 0x2000000;
-    }
-
-    if (((*f >> 2) & 1) != v)
-        *f = (*f & 0xfffffffb) | ((v & 1) << 2);
+    m_State.SetSleepingUpdate(on == 0);
 }
 
 // cBonusVortex::PreventCollisionImpulse(cCollisionInfo*)  (OG 0x00439b10, 0x37;

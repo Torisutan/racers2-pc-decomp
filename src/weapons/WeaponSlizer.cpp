@@ -56,14 +56,14 @@ cWeaponSlizer::cWeaponSlizer(sInitWeaponSlizer *init) : cLegoWeapon(init)
 // trail quads.
 void cWeaponSlizer::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         if (m_ParticleTextureIndex == -1)
             m_ParticleTextureIndex = gpRenderer->LoadTexture(SlizerParticleTextureName, (eMapType)0, -1, 1, 1);
         if (m_PolygonTextureIndex == -1)
             m_PolygonTextureIndex = gpRenderer->LoadTexture(SlizerPolygonTextureName, (eMapType)0, -1, 1, 1);
         LoadSounds();
         m_sensor = new cWeaponSensor;
-        m_sensor->m_State.m_flags |= 0x400000;
+        m_sensor->m_State.SetFlag22(1);
     }
     cLegoWeapon::InitialiseObject();
     m_sensor->InitialiseObject();

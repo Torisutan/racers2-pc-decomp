@@ -48,7 +48,7 @@ void *cRegisterBoulderSpitter::MakeGameObj(int version, void *initData)
 // memory operand and PoolConstants.h already owns that address.
 void cBoulderSpitter::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         m_model = cModel::Read("game data\\common\\effects\\explosions\\models\\rock2.md2", 1, 0, 0);
         int n = gpRenderer->m_detailLevel;
         if (n < 5)

@@ -60,7 +60,7 @@ void cWeaponCorkScrew::InitialiseObject()
     strcpy(MyInitSpinnerCO.name.d, MyInitDrillTipGM.name.d);
     strcat(MyInitSpinnerCO.name.d, "SPN");
 
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         cSoundInterface *sound = cSoundInterface::GetSoundSystem(1);
         String24 launchName("Launch");
         String24 flyName("FlyLoop");

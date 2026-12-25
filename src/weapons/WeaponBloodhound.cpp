@@ -120,19 +120,8 @@ void cWeaponBloodhound::UseWeapon()
 {
     cLegoWeapon::UseWeapon();
     state = 4;
-    unsigned int *pf = &m_State.m_flags;
-    unsigned int f = *pf;
-    if ((f & 8) != 0) {
-        f &= ~8;
-        *pf = f;
-        if ((f & 8) == 0)
-            *pf = f | 0x2000000;
-    }
-    f = *pf;
-    if ((f & 2) != 0) {
-        f &= ~2;
-        *pf = f;
-    }
+    m_State.SetSleepingRender(0);
+    m_State.SetFlag1(0);
     m_time = 0;
     m_launchSpeed = 0;
     m_enginePower = 0;
@@ -169,19 +158,8 @@ void cWeaponBloodhound::DeactivateWeapon()
     // cached `unsigned int f` reproduces the OG's `or al,8; test al,8; mov [esi+8],eax; jnz` exactly.
     // Same correction as ticks 13v/13w/13x -- fourth instance of this floor class, fourth byte match.
     // Note the SECOND block carries NO re-test (`or al,2; mov [esi+8],eax`, fall through): per-block, always.
-    unsigned int *pf = &m_State.m_flags;
-    unsigned int f = *pf;
-    if ((f & 8) != 8) {
-        f |= 8;
-        *pf = f;
-        if ((f & 8) == 0)
-            *pf = f | 0x2000000;
-    }
-    f = *pf;
-    if ((f & 2) != 2) {
-        f |= 2;
-        *pf = f;
-    }
+    m_State.SetSleepingRender(1);
+    m_State.SetFlag1(1);
     m_trail->StopSound();
     if (m_flareSlot != -1) {
         gTheGameManager.m_effectsMgr->flares->StopFlare(m_flareSlot);
@@ -596,7 +574,7 @@ int cWeaponBloodhound::TrackTarget()
 void cWeaponBloodhound::InitialiseObject()
 {
     int first = 0;
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         first = 1;
         char name[] = "game data\\common\\textures\\bh_engburst_01.tga";
         for (int i = 0; i < 3; i++) {

@@ -359,16 +359,9 @@ void cWeaponIcespikes::UseWeapon()
         return;
     }
     f188 = 1;
-    unsigned int *ctl = &m_State.m_flags;
-    if (*ctl & 4)
-        *ctl &= ~4;
-    if (*ctl & 8) {
-        *ctl &= ~8;
-        if ((*ctl & 8) == 0)
-            *ctl |= 0x2000000;
-    }
-    if (*ctl & 2)
-        *ctl &= ~2;
+    m_State.SetSleepingUpdate(0);
+    m_State.SetSleepingRender(0);
+    m_State.SetFlag1(0);
     m_physGroup = m_target->m_i60;
     WakeWeaponCollision();
 }
@@ -412,7 +405,7 @@ int cWeaponIcespikes::DropASpike()
 // sleeps until the weapon is used.
 void cWeaponIcespikes::InitialiseObject()
 {
-    if (!(m_State.m_flags & 0x800000)) {
+    if (!m_State.flag23) {
         m_texture = gpRenderer->LoadTexture("game data\\arctic\\textures\\icecrystal.tga", 0, -1, 1, 1);
         unsigned char c = (unsigned char)FloatToInt(255.0f);
         cBGRA white;

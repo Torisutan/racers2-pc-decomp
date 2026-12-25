@@ -81,7 +81,7 @@ void cTriggerManager::Delete()
 // and the speech-bubble particle that marks the trigger.
 void cTriggerManager::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         sOverlayProps props;
         props.colour = cBGRA(0xff, 0xff, 0xff, 0x20);
         props.flags = 0;
