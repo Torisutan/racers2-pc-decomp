@@ -29,8 +29,8 @@ Byte-identical: **98.7 %** of game functions `##############################`
 |---|---:|---:|
 | Byte-identical with the original | 6,368 (98.7 %) | 929,690 (92.3 %) |
 | Reimplemented, accepted near-match | 27 | 35,987 |
-| Written, not yet byte-identical | 18 | 32,063 |
-| Not yet written | 41 | 9,042 |
+| Written, not yet byte-identical | 26 | 40,991 |
+| Not yet written | 33 | 114 |
 | **Game code total** | **6,454** | **1,006,782** |
 
 Excluded from the totals: 115 blocks of statically linked library code (169,327 bytes: C runtime, third-party SDKs), which are not reimplemented.
@@ -111,7 +111,7 @@ Excluded from the totals: 115 blocks of statically linked library code (169,327 
 | `src/collision/ScShell.cpp` | 16/17 | 81.2 % |
 | `src/collision/ScSphere.cpp` | 6/6 | 100.0 % |
 | `src/collision/ScTerrain.cpp` | 10/10 | 100.0 % |
-| `src/collision/ScTriangle.cpp` | 21/21 | 100.0 % |
+| `src/collision/ScTriangle.cpp` | 21/23 | 66.6 % |
 | `src/collision/ScVisualisation.cpp` | 2/2 | 100.0 % |
 | `src/control/ControlGeneric.cpp` | 35/35 | 100.0 % |
 | `src/control/ControlInterface.cpp` | 9/9 | 100.0 % |
@@ -248,11 +248,11 @@ Excluded from the totals: 115 blocks of statically linked library code (169,327 
 | `src/render/AVIVideoFile.cpp` | 4/4 | 100.0 % |
 | `src/render/DeviceMaterial.cpp` | 3/3 | 100.0 % |
 | `src/render/OverlayRenderer.cpp` | 3/3 | 100.0 % |
-| `src/render/PCRendererSetup.cpp` | 93/93 | 100.0 % |
-| `src/render/PCTextures.cpp` | 36/38 | 93.9 % |
+| `src/render/PCRendererSetup.cpp` | 93/94 | 98.5 % |
+| `src/render/PCTextures.cpp` | 36/39 | 88.5 % |
 | `src/render/Renderer.cpp` | 28/28 | 100.0 % |
-| `src/render/Rendering.cpp` | 66/70 | 83.6 % |
-| `src/render/TerrainRendering.cpp` | 5/6 | 32.0 % |
+| `src/render/Rendering.cpp` | 66/71 | 80.3 % |
+| `src/render/TerrainRendering.cpp` | 5/7 | 22.6 % |
 | `src/render/VertexBuffers.cpp` | 34/34 | 100.0 % |
 | `src/renderobject/RenderObject.cpp` | 17/17 | 100.0 % |
 | `src/reverb/cReverbArea.cpp` | 44/44 | 100.0 % |
@@ -299,7 +299,7 @@ Excluded from the totals: 115 blocks of statically linked library code (169,327 
 | `src/terrain/TerrainCollision.cpp` | 11/11 | 100.0 % |
 | `src/terrain/TerrainEditor.cpp` | 4/4 | 100.0 % |
 | `src/terrain/TerrainGeneric.cpp` | 39/40 | 85.8 % |
-| `src/terrainocclusion/TerrainOclusion.cpp` | 29/31 | 82.9 % |
+| `src/terrainocclusion/TerrainOclusion.cpp` | 29/32 | 79.4 % |
 | `src/text/WideString.cpp` | 4/4 | 100.0 % |
 | `src/textbox/TextBox.cpp` | 49/49 | 100.0 % |
 | `src/textures/Textures.cpp` | 39/39 | 100.0 % |
@@ -313,7 +313,7 @@ Excluded from the totals: 115 blocks of statically linked library code (169,327 
 | `src/uniqueblocks/UniqueBlocks.cpp` | 16/16 | 100.0 % |
 | `src/uniqueblocks/UniqueModifier.cpp` | 14/15 | 82.1 % |
 | `src/unknown/tu_004e2850.cpp` | 48/49 | 80.6 % |
-| `src/video/MovieTextureRenderer.cpp` | 10/10 | 100.0 % |
+| `src/video/MovieTextureRenderer.cpp` | 10/11 | 66.0 % |
 | `src/video/PlayMovie.cpp` | 4/4 | 100.0 % |
 | `src/viz/VisualizationObjects.cpp` | 36/36 | 100.0 % |
 | `src/viz/VisualizationObjectsInternal.cpp` | 39/39 | 100.0 % |
