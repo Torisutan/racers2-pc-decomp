@@ -235,6 +235,16 @@ RULINGS = [
             "tools/user_rulings.py": ['"id": "terrain-grid-asm"'],
         },
     },
+    {
+        "id": "render-terrain-asm",
+        "date": "24.12.2026 (about the three assembler pieces of RenderTerrain: \"do the asm if the evidence is there\"); evidence: journal render-terrain-4ea690",
+        "ruling": "0x004ea690 cPS2Renderer::RenderTerrain: only the depth of a grid (0x4eaaf6) and the layer weight as a grey level (0x4eaf97) and as an alpha value (0x4eb1fc). Inline asm for this and nothing else.",
+        "pins": {
+            "src/render/TerrainRendering.cpp": ["fadd nearDepth", "mov  eax, s_layerColours[eax * 4]", "mov  byte ptr [edx + 0x13], al"],
+            "tools/audit_no_asm_raw.py": ["'fxch', ('cPS2Renderer::RenderTerrain',)", "'shr', ('SetLayerColour', 'SetLayerAlpha')"],
+            "tools/user_rulings.py": ['"id": "render-terrain-asm"'],
+        },
+    },
 ]
 
 

@@ -70,20 +70,36 @@ static DWord s_layerGreys[16] = {
     0xff808080, 0xff909090, 0xffa0a0a0, 0xffb0b0b0, 0xffc0c0c0, 0xffd0d0d0, 0xffe0e0e0, 0xfff0f0f0
 };
 
-// [inferred] The weight of a texture layer at a point, 0 to 15.
-static inline int GetLayerWeight(const sHMapPoint &point, int layer)
+// [inferred] The weight of a layer out of a point, as a grey level or as an alpha value.
+static inline void SetLayerColour(sTerrainVertex *vertex, const sHMapPoint *point, int shift)
 {
-    switch (layer) {
-    case 0:  return point.weight0;
-    case 1:  return point.weight1;
-    case 2:  return point.weight2;
-    default: return point.weight3;
+    __asm {
+        mov  edx, point
+        mov  ecx, shift
+        mov  ax, word ptr [edx + 6]
+        mov  edx, vertex
+        shr  eax, cl
+        and  eax, 15
+        mov  eax, s_layerColours[eax * 4]
+        mov  dword ptr [edx + 0x18], eax
+    }
+}
+static inline void SetLayerAlpha(sTerrainScreenVertex *vertex, const sHMapPoint *point, int shift)
+{
+    __asm {
+        mov  edx, point
+        mov  ecx, shift
+        mov  ax, word ptr [edx + 6]
+        mov  edx, vertex
+        shr  eax, cl
+        shl  eax, 4
+        mov  byte ptr [edx + 0x13], al
     }
 }
 
 // cPS2Renderer::RenderTerrain(cTerrain2 *)  (OG 0x004ea690, 0xe9d; PS2 0x0025c0a0 and RenderTerrainNewMethod 0x0025c850)
-// OPEN. Retail has three pieces of this function in assembler (the depth of a grid and the layer weight as a grey level
-// and as an alpha value); they are C++ here until the rest is exact.
+// Three pieces are assembler in retail too (tools/user_rulings.py, render-terrain-asm): the depth of a grid and the layer
+// weight as a grey level and as an alpha value. Still open: the order of the locals in front of the second loop.
 void cPS2Renderer::RenderTerrain(cTerrain2 *terrain)
 {
     int i;
@@ -120,24 +136,20 @@ void cPS2Renderer::RenderTerrain(cTerrain2 *terrain)
     }
 
     s_terrainScale.Set(terrain->m_scale.x, terrain->m_scale.y, terrain->m_scale.z, 0.0f);
-    int width = terrain->m_gridSpanX - 1;
-    int depth = terrain->m_gridSpanZ - 1;
-    s_terrainUvScale.z = 0.0f;
-    s_terrainUvScale.w = 0.0f;
-    s_terrainUvScale.x = 1.0f / width;
-    s_terrainUvScale.y = 1.0f / depth;
-    int numDrawn = 0;
-    int bias = 0;
+    int width = terrain->m_gridSpanX;
+    int depth = terrain->m_gridSpanZ;
+    s_terrainUvScale.Set(1.0f / (width - 1), 1.0f / (depth - 1), 0.0f, 0.0f);
     s_terrainUvScale.x *= terrain->m_textureArea.x1 - terrain->m_textureArea.x0;
     s_terrainUvScale.y *= terrain->m_textureArea.y1 - terrain->m_textureArea.y0;
     s_normalScale.Set(1.0f / 127.0f, 1.0f / 127.0f, 1.0f / 127.0f, 0.0f);
 
+    int numDrawn = 0;
+    int bias = 0;
     int numIndices = field_c7ee8->GetNumIndices();
     sGridInfo *grid = terrain->m_grids;
-    const Vector *point = &grid->centre;
-    cOcclusionDeterminer *occlusion = terrain->m_occlusion;
     int maxLevel = terrain->m_maxMipLevels - 1;
     float *maxDist = &terrain->m_mipDists[maxLevel - 1];
+    cOcclusionDeterminer *occlusion = terrain->m_occlusion;
     float nearDepth = terrain->m_mipNegHalfDiag;
     nearDepth = transforms.worldView._43 - nearDepth;
     terrain->SetupDynamicMipDists();
@@ -147,10 +159,23 @@ void cPS2Renderer::RenderTerrain(cTerrain2 *terrain)
         bias = 1;
         numIndices >>= 3;
     }
-    for (i = 0; i < terrain->m_numGrids; i++, grid++, point = &grid->centre) {
-        float depth = point->x * transforms.worldView._13 + point->y * transforms.worldView._23
-            + point->z * transforms.worldView._33 + nearDepth;
-        if (depth >= 0.0f
+    for (i = 0; i < terrain->m_numGrids; i++, grid++) {
+        float depth;
+        __asm {
+            mov  edx, grid
+            fld  dword ptr [edx]
+            fmul dword ptr [gMDRenderer.transforms.worldView._13]
+            fld  dword ptr [edx + 4]
+            fmul dword ptr [gMDRenderer.transforms.worldView._23]
+            fld  dword ptr [edx + 8]
+            fmul dword ptr [gMDRenderer.transforms.worldView._33]
+            fxch st(1)
+            faddp st(2), st
+            faddp st(1), st
+            fadd nearDepth
+            fstp depth
+        }
+        if (!(*(unsigned int *)&depth & 0x80000000)
             && !(occlusion->GetTerrainGridVisibility(i >> occlusion->m_gridColShift, i & occlusion->m_gridColMask) & 7)) {
             int level = maxLevel;
             float *dist = maxDist;
@@ -172,11 +197,11 @@ void cPS2Renderer::RenderTerrain(cTerrain2 *terrain)
 
     if (numDrawn > 0) {
         SetGridMipEdges(terrain);
+        sGridInfo **gridList = terrain->m_gridList;
         int numGrids = terrain->m_numGrids;
         int halfX = terrain->m_dimX >> 1;
         int maxVertices = field_c7edc - 0x121;
         int halfZ = terrain->m_dimZ >> 1;
-        sGridInfo **gridList = terrain->m_gridList;
         int sameLayers = -1;
         int count = 0;
         int indices = 0;
@@ -184,6 +209,8 @@ void cPS2Renderer::RenderTerrain(cTerrain2 *terrain)
         int batchVertices = 0;
         sGridInfo *batch[32];
         int textures[16];
+        BYTE *data;
+        sTerrainVertex *vertex;
         for (i = 0; i < terrain->m_numTextures; i++)
             textures[i] = terrain->m_textures[i];
 
@@ -203,8 +230,6 @@ void cPS2Renderer::RenderTerrain(cTerrain2 *terrain)
                     sGridInfo **end = &batch[count];
                     if (field_c7ee8->Open(0, numIndices, 1) == 1) {
                         BindTextureHandle(0, stageTexPool[textures[batch[0]->terrainLayers[0]] + 1]);
-                        BYTE *data;
-                        sTerrainVertex *vertex;
                         if (terrainVB0->Lock(0, batchVertices * sizeof(sTerrainVertex), &data, D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK) == 0) {
                             vertex = (sTerrainVertex *)data;
                             for (sGridInfo **g = batch; g < end; g++) {
@@ -223,6 +248,7 @@ void cPS2Renderer::RenderTerrain(cTerrain2 *terrain)
                                 GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertices, 0, primitives);
                                 SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
                                 for (int layer = 1; layer < numLayers; layer++) {
+                                    int shift = layer * 4;
                                     BindTextureHandle(0, stageTexPool[textures[batch[0]->terrainLayers[layer]] + 1]);
                                     if (terrainVB0->Lock(0, batchVertices * sizeof(sTerrainVertex), &data, D3DLOCK_NOSYSLOCK) == 0) {
                                         vertex = (sTerrainVertex *)data;
@@ -231,7 +257,7 @@ void cPS2Renderer::RenderTerrain(cTerrain2 *terrain)
                                             sHMapPoint *point = (sHMapPoint *)mip->points;
                                             sTerrainVertex *last = vertex + mip->height * mip->width;
                                             for (; vertex < last; vertex++, point++)
-                                                vertex->diffuse = s_layerColours[GetLayerWeight(*point, layer)];
+                                                SetLayerColour(vertex, point, shift);
                                         }
                                         terrainVB0->Unlock();
                                         GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertices, 0, primitives);
@@ -244,6 +270,7 @@ void cPS2Renderer::RenderTerrain(cTerrain2 *terrain)
                                 GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertices, 0, primitives);
                                 SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
                                 for (int layer = 1; layer < numLayers; layer++) {
+                                    int shift = layer * 4;
                                     BindTextureHandle(0, stageTexPool[textures[batch[0]->terrainLayers[layer]] + 1]);
                                     if (terrainVB1->Lock(0, batchVertices * sizeof(sTerrainScreenVertex), &data, D3DLOCK_NOSYSLOCK) == 0) {
                                         sTerrainScreenVertex *out = (sTerrainScreenVertex *)data;
@@ -252,7 +279,7 @@ void cPS2Renderer::RenderTerrain(cTerrain2 *terrain)
                                             sHMapPoint *point = (sHMapPoint *)mip->points;
                                             sTerrainScreenVertex *last = out + mip->height * mip->width;
                                             for (; out < last; out++, point++)
-                                                out->diffuse.a = GetLayerWeight(*point, layer) << 4;
+                                                SetLayerAlpha(out, point, shift);
                                         }
                                         terrainVB1->Unlock();
                                         GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertices, 0, primitives);

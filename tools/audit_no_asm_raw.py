@@ -101,7 +101,10 @@ APPROVED_ASM_FUNCS = {
     'src/render/PCTextures.cpp': ('movzx', ('cPS2Renderer::CopyBitmap',),
                                   'sub', ('cPS2Renderer::PrepareBitmap',)),
     # 23./24.12.2026 owner OK per function (journal assembler-rows): row sums, vertices and the strip without holes
-    'src/render/TerrainRendering.cpp': ('fxch', ('cPS2Renderer::AddTerrainGrid',), 'movzx', ('cPS2Renderer::AddTerrainGrid',)),
+    'src/render/TerrainRendering.cpp': ('fxch', ('cPS2Renderer::AddTerrainGrid',), 'movzx', ('cPS2Renderer::AddTerrainGrid',),
+                                        # 24.12.2026 owner OK ("do the asm if the evidence is there"): render-terrain-asm
+                                        'fxch', ('cPS2Renderer::RenderTerrain',),
+                                        'shr', ('SetLayerColour', 'SetLayerAlpha')),
 }
 
 
