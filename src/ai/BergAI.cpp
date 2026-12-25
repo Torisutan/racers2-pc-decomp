@@ -43,7 +43,6 @@ void cBergAIObject::InitialiseObject()
 
 
 // [inferred names] Named in the source: retail loads them from memory where a plain number is folded or stored directly.
-const float DAT_00531edc = 0.8f;   // 0x00531edc
 const float DAT_00531f00 = 2.0f;   // 0x00531f00
 
 // Berg reset halves this speed before applying the race difficulty.
@@ -109,7 +108,7 @@ void cBergAIObject::ResetObject()
 // sequence timers: the wind-up time (@+0x2a8 = 0.8f) and the release time (@+0x2e4 = 2.0f), both pooled float consts.
 void cBergAIObject::StartSequenceInitiated()
 {
-    m_windUpTimer = DAT_00531edc;
+    m_windUpTimer = StartLightTime;
     m_smashCooldown = DAT_00531f00;
 }
 

@@ -143,10 +143,7 @@ void cTriggerManager::ShutDownObject()
 #pragma intrinsic(sin)
 #include "Point.h"     // sPoint -- the 8-byte {float x, y} pair cOverlay::SetPosition takes
 
-// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
-static const float g_3pt14159274_5331e4 = 3.1415927f;   // 0x005331e4
-
-// PI as a NAMED constant, not a literal. 0x005331e4 lives in THIS TU's own .rdata, immediately before the
+// PI is the shared header constant, not a literal. Its copy 0x005331e4 lives in THIS TU's own .rdata, immediately before the
 // cTriggerManager vtable at 0x005331f0 -- and writing it as the literal `3.1415927f` lets VC6 fold it into
 // the adjacent `* 0.25f` and emit ONE fmul where the OG emits two. An extern cannot be folded.
 
@@ -186,7 +183,7 @@ int cTriggerManager::UpdateObject(float dt)
         float s = dt + m_rippleClock;
         m_rippleClock = s;
 
-        float t = (float)sin(s * g_3pt14159274_5331e4 * 0.25f) * 0.05f;
+        float t = (float)sin(s * PI * 0.25f) * 0.05f;
         int   b = *(int *)&t & 0x7fffffff;              // |t|, done on the bits
 
         float a = *(float *)&b + m_ripplePhase;

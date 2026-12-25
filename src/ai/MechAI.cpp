@@ -10,9 +10,6 @@
 #include <math.h>        // sqrt
 #include "GenMobile.h"   // cGeneralMobile (m_mobile->m_State.m_flags in ExaminePerception)
 
-// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
-static const float g_pt8_53221c = 0.8f;   // 0x0053221c
-
 extern void *operator new(unsigned int size);                  // engine op-new wrapper (OG 0x004a4190)
 inline void *operator new(unsigned int, void *p) { return p; } // placement new
 
@@ -108,7 +105,7 @@ void cMechAIObject::ResetObject()
 // cMechAIObject::StartSequenceInitiated (OG 0x00459ab0; PAL 0x00331980).
 void cMechAIObject::StartSequenceInitiated()
 {
-    m_stateTime = 4.0f * g_pt8_53221c;
+    m_stateTime = 4.0f * StartLightTime;
 }
 
 // cMechAIObject::CheckpointTest (OG 0x0045b060; PAL 0x00333580).

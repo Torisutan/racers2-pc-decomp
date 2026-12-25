@@ -122,8 +122,6 @@ void cExplosionFireball::Render()
 #pragma intrinsic(sqrt)
 #include "Camera.h"   // gCurrentCamera (0x00679ef0) + cCamera::m_affectsWorld (+0x1cc)
 
-// Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
-static const float g_pi532d3c = 3.1415927f;   // 0x00532d3c
 // 0x0052f49c (= 0.25f, PoolConstants.h:56) is NOT declared as an extern here on purpose -- see the
 // commutation lever recorded on cExplosionFireball::Update below; this TU spells it as a LITERAL.
 
@@ -357,8 +355,8 @@ void cExplosionSmokingDebris::Initiate(const Vector &pos, cModel *model, float l
         m_lifetime = (float)cAtomPhysics::PhysicsFPS * 10.0f;
     }
 
-    float azim = CriticalRand(gRandom(), g_pi532d3c + g_pi532d3c);
-    float polar = CriticalRand(gRandom(), spread) + g_pi532d3c;
+    float azim = CriticalRand(gRandom(), PI + PI);
+    float polar = CriticalRand(gRandom(), spread) + PI;
     Vector jitterVel(CriticalRand(gRandom(), jitter), CriticalRand(gRandom(), jitter), CriticalRand(gRandom(), jitter));
     Vector vel;
     vel.x = sinf(azim) * sinf(polar) * scale;
