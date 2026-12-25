@@ -115,11 +115,8 @@ void cScrollingMenu::Hide()
     n = 0x32;
     do {
         cObject* item = *pa;
-        if (item != 0 && (item->m_State.m_flags & 8) != 8) {
-            item->m_State.m_flags |= 8;
-            if ((item->m_State.m_flags & 8) == 0)
-                item->m_State.m_flags |= 0x2000000;
-        }
+        if (item != 0)
+            item->m_State.SetSleepingRender(1);
         pa++;
         n--;
     } while (n != 0);
@@ -312,8 +309,7 @@ void cScrollingMenu::InitIconObjects()
         for (int i = 0; i < 0x32; i++) {
             m_poolA[i] = new cGeneralStatic(9, &init);
             m_poolA[i]->InitialiseObject();
-            unsigned int &ctl = m_poolA[i]->m_State.m_flags;
-            ctl |= 0x400000;
+            m_poolA[i]->m_State.SetFlag22(1);
         }
         m_f1ebc = m_poolA[0]->m_renderObject->m_model;
     }
@@ -880,14 +876,8 @@ int cScrollingMenu::Update(float dt)
             m_tierIcons[n]->SetVisibility(0);
         for (n = m_numIcons; n < 0x32; n++) {
             cObject *ic = m_poolA[n];
-            if (ic != 0) {
-                unsigned int sleep = 1;
-                if (ic->m_State.sleepRender != sleep) {
-                    ic->m_State.sleepRender = sleep;
-                    if (ic->m_State.sleepRender == 0)
-                        ic->m_State.m_flags |= 0x2000000;
-                }
-            }
+            if (ic != 0)
+                ic->m_State.SetSleepingRender(1);
         }
         for (n = m_numCarDisplays; n < 8; n++)
             if (m_poolB[n] != 0)

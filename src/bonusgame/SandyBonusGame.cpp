@@ -443,8 +443,7 @@ void cSandyBonusGame::PingThePassengerOutOfTheTaxi()
     cAnimMaster *anim = passenger->m_animMaster;
     cCollisionSystem::EnableCollisions(passenger->m_collObj);
 
-    if (passenger->m_State.m_flags & 2)
-        passenger->m_State.m_flags &= ~2;
+    passenger->m_State.SetFlag1(0);
 
     passenger->m_seed2e8.value = 1;
     cMobilePhysics *node = passenger->MobilePhysics();

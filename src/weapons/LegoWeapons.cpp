@@ -77,8 +77,7 @@ void cLegoWeapon::DeactivateWeapon()
 {
     state = 0;
     gTheGameManager.m_weaponsMgr->WeaponIsInactive(this, m_target);
-    if ((m_State.m_flags & 4) != 4)
-        m_State.m_flags |= 4;
+    m_State.SetSleepingUpdate(1);
     SleepWeaponCollision();
 }
 
@@ -94,8 +93,7 @@ void cLegoWeapon::InitialiseObject()
     cGeneralMobile::InitialiseObject();   // cGeneralMobile::InitialiseObject 0x004bced0
     state = 0;
     m_target = 0;
-    if ((m_State.m_flags & 4) != 4)
-        m_State.m_flags |= 4;
+    m_State.SetSleepingUpdate(1);
     SleepWeaponCollision();
 }
 
@@ -112,8 +110,7 @@ void cLegoWeapon::ActivateWeapon(cLegoRacer *racer)
     timer = WeaponEffectTime;
     m_target = racer;
     gTheGameManager.m_weaponsMgr->WeaponIsActive(this, racer);
-    if ((m_State.m_flags & 4) != 0)
-        m_State.m_flags &= ~4u;
+    m_State.SetSleepingUpdate(0);
 }
 
 // cLegoWeapon::StealWeapon()  (OG 0x00481540, 0x2f bytes; PS2 0x2e7c20) -- only a selected weapon (state 3) can

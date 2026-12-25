@@ -508,49 +508,6 @@ void cLegoCar::StopSounds()
     skidLevel = 0;
 }
 
-// The three-flag "go limp" block DisableCar applies to the car and then to each of its four wheels. The OG
-// INLINES it at both sites -- there is no call in the original.
-//
-// TWO DEAD BRANCHES, TRANSCRIBED LITERALLY -- they are the OG's, not slips. The bit-3 clause reads
-// `or al,8; test al,8; jnz` : after ORing bit 3 in, testing bit 3 can never be zero, so the
-// `or eax,0x2000000` that follows is UNREACHABLE. AttatchBrickToCar in LegoCarBricks.cpp has the mirror
-// image of this (`and al,0xf7; test al,8; jnz`, where the branch is never taken and the OR always runs) --
-// the same set/clear helper written once and used both ways round. Simplifying either would drop
-// instructions the OG has.
-//
-// The outer guards are spelled `(f & BIT) != BIT` rather than `!(f & BIT)`: the OG materialises the masked
-// value and compares it (`mov ecx,eax; and ecx,8; cmp cl,8`), which is what the == form emits. The INNER
-// test is the plain truth form (`test al,8`). Both spellings appear in one function; they are not
-// interchangeable.
-// A MACRO, NOT A static FUNCTION -- measured: as a `static void` helper VC6 declined to inline it and
-// emitted two CALLs, giving 22 instructions against the OG's 74 (25.0%). VC6 treats `inline` as a hint
-// only and has no __forceinline, so a macro is the sole way to guarantee the OG's shape. The subsystem
-// already uses macros this way (BRICK_FLAGS in LegoCarBricks.h).
-// `o` is any cGeneralMobile (the car itself or one of its cLegoWheels): +0x08 is cObject::m_State.m_flags and
-// +0x60 is the cMobilePhysics subobject's m_collObj (+0x58 + 0x08).
-#define GO_LIMP_FLAGS(o)                                                    \
-{                                                                           \
-    cGeneralMobile *o_ = (o);                                               \
-    unsigned int f = o_->m_State.m_flags;                                      \
-    if ((f & 8) != 8) {                                                     \
-        f = f | 8;                                                          \
-        o_->m_State.m_flags = f;                                               \
-        if (!(f & 8))                                                       \
-            o_->m_State.m_flags = f | 0x2000000;                               \
-    }                                                                       \
-    f = o_->m_State.m_flags;                                                   \
-    if ((f & 2) != 2) {                                                     \
-        f = f | 2;                                                          \
-        o_->m_State.m_flags = f;                                               \
-    }                                                                       \
-    f = o_->m_State.m_flags;                                                   \
-    if ((f & 4) != 4) {                                                     \
-        f = f | 4;                                                          \
-        o_->m_State.m_flags = f;                                               \
-    }                                                                       \
-    cCollisionSystem::DisableCollisions(o_->m_collObj);                     \
-}
-
 // cLegoCar::DisableCar()  (OG 0x00444370, 0xc4; PS2 DisableCar__8cLegoCarFv 0x002865c0, 0x1e0)
 // -- park the car: set the three "disabled" flag bits and kill collision on the chassis, then do the same
 // to each of the four wheels, then stop its sounds.
@@ -568,48 +525,20 @@ void cLegoCar::StopSounds()
 // immediately followed by 0x00445160), plus the no-arg call shape, plus the semantic fit.
 void cLegoCar::DisableCar()
 {
-    GO_LIMP_FLAGS(this);
+    m_State.SetSleepingRender(1);
+    m_State.SetFlag1(1);
+    m_State.SetSleepingUpdate(1);
+    cCollisionSystem::DisableCollisions(m_collObj);
 
-    cLegoWheel **pw = wheels;
-    int n = 4;
-    do {
-        GO_LIMP_FLAGS(*pw);
-        pw++;
-        n--;
-    } while (n != 0);
+    for (int i = 0; i < 4; i++) {
+        cLegoWheel *wheel = wheels[i];
+        wheel->m_State.SetSleepingRender(1);
+        wheel->m_State.SetFlag1(1);
+        wheel->m_State.SetSleepingUpdate(1);
+        cCollisionSystem::DisableCollisions(wheel->m_collObj);
+    }
 
     StopSounds();
-}
-
-// The CLEAR-form counterparts of GO_LIMP_FLAGS, split in two because EnableCar uses them differently at
-// its two sites: the car clears bit 3 unconditionally, each WHEEL only clears it when the object behind
-// +0x1d0 reads <= 8. Macros for the same reason as GO_LIMP_FLAGS -- VC6 will not reliably inline a static.
-//
-// UNLIMP_BIT3 is the THIRD sighting of the set/clear helper: `and al,0xf7; test al,8; jnz` leaves the
-// following `or 0x2000000` ALWAYS reachable (the branch can never be taken), the exact mirror of
-// DisableCar's `or al,8; test al,8; jnz` where it is never reachable. AttatchBrickToCar has the same clear
-// form. Transcribed literally at every site.
-// NOTE the guard spelling flips with the direction: CLEARING tests `if (f & BIT)` (plain `test al,8`),
-// SETTING tests `if ((f & BIT) != BIT)` (`mov r,eax; and r,8; cmp rl,8`). Both appear in this file.
-#define UNLIMP_BIT3(o)                                                      \
-{                                                                           \
-    unsigned int f = (o)->m_State.m_flags;                                     \
-    if (f & 8) {                                                            \
-        f = f & 0xfffffff7;                                                 \
-        (o)->m_State.m_flags = f;                                              \
-        if (!(f & 8))                                                       \
-            (o)->m_State.m_flags = f | 0x2000000;                              \
-    }                                                                       \
-}
-#define UNLIMP_TAIL(o)                                                      \
-{                                                                           \
-    unsigned int f = (o)->m_State.m_flags;                                     \
-    if (f & 2)                                                              \
-        (o)->m_State.m_flags = f & 0xfffffffd;                                 \
-    f = (o)->m_State.m_flags;                                                  \
-    if (f & 4)                                                              \
-        (o)->m_State.m_flags = f & 0xfffffffb;                                 \
-    cCollisionSystem::EnableCollisions((o)->m_collObj);                     \
 }
 
 // Vtable-slot views for EnableCar's tail. Only the slots actually reached are named; the leading dummies
@@ -643,19 +572,19 @@ struct sCarSelfSlots {  // cLegoCar itself, reached by cast so no virtual is add
 // `ret` with no immediate = ZERO stack args, matching the oracle's `Fv`.
 void cLegoCar::EnableCar()
 {
-    UNLIMP_BIT3(this);
-    UNLIMP_TAIL(this);
+    m_State.SetSleepingRender(0);
+    m_State.SetFlag1(0);
+    m_State.SetSleepingUpdate(0);
+    cCollisionSystem::EnableCollisions(m_collObj);
 
-    cLegoWheel **pw = wheels;
-    int n = 4;
-    do {
-        cLegoWheel *w = *pw;
+    for (int i = 0; i < 4; i++) {
+        cLegoWheel *wheel = wheels[i];
         if (kindDescriptor->m_kind <= 8)   // descriptor dword[0] = the vehicle-kind enum (U-2)
-            UNLIMP_BIT3(w);
-        UNLIMP_TAIL(w);
-        pw++;
-        n--;
-    } while (n != 0);
+            wheel->m_State.SetSleepingRender(0);
+        wheel->m_State.SetFlag1(0);
+        wheel->m_State.SetSleepingUpdate(0);
+        cCollisionSystem::EnableCollisions(wheel->m_collObj);
+    }
 
     // The physics subobject @+0x58 (cMobilePhysics slots 9 / 8), re-seated from the racer.
     MobilePhysics()->SetOrientation(*racer->GetOrientation());
@@ -2029,7 +1958,7 @@ void cLegoCar::InitialiseObject()
                 10.0f, MatDiag(1.0f, 1.0f, 1.0f)),
             gLegoWheelModelFileNames[0]));
 
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         created = 1;
         kindDescriptor = gpRaceData->m_players[racer->GetPlayerSlot()].m_wheelData;
         b_248 = 0;

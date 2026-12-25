@@ -140,9 +140,8 @@ void cObject::InitialiseObject()
         cObject *parent = cObject::GetcObject(m_objParentName, 1, 0);
         LinkToParent(parent, 0);
     }
-    m_State.m_flags |= 0x800000;
-    if (m_State.m_flags & 1)
-        m_State.m_flags &= 0xfffffffe;
+    m_State.flag23 = 1;
+    m_State.SetActive(0);
 }
 
 void operator delete(void *p);  // 0x004a41b0
@@ -364,7 +363,7 @@ void cObjectList::InitialiseAllObjects()
     if (i < cObjectList::NumOfWorldObjects) {
         do {
             cObject *obj = cObjectList::MainpObjectList[i];
-            if (obj->m_State.m_flags & 1) {
+            if (obj->m_State.active) {
                 cApplication::GetApp()->DisplayStatus(obj->m_objName.d);
                 obj->InitialiseObject();
             }
@@ -396,7 +395,7 @@ void cObjectList::ReInitialiseAllObjects()
                 int ok = 1;
                 if (obj->m_State.active)
                     ok = 0;
-                if (!(obj->m_State.m_flags & 0x800000))
+                if (!obj->m_State.flag23)
                     ok = 0;
                 if (obj->m_State.flag22)
                     ok = 0;
@@ -411,7 +410,7 @@ void cObjectList::ReInitialiseAllObjects()
     if ((int)cObjectList::NumOfWorldObjects > 0) {
         do {
             cObject *obj = cObjectList::MainpObjectList[i];
-            if ((obj->m_State.m_flags & 1) != 0 && obj->ReInitialisable() != 0) {
+            if (obj->m_State.active && obj->ReInitialisable() != 0) {
                 cApplication::GetApp()->DisplayStatus(obj->m_objName.d);
                 obj->InitialiseObject();
             }
@@ -458,7 +457,7 @@ void cObjectList::ShutDownAllObjects()
     for (unsigned int i = 0; i < cObjectList::NumOfWorldObjects; i++) {
         unsigned int prevCount = cObjectList::NumOfWorldObjects;
         cObject *obj = cObjectList::MainpObjectList[i];
-        if ((obj->m_State.m_flags & 0x400000) == 0)
+        if (!obj->m_State.flag22)
             obj->ShutDownObject();
         if (prevCount != cObjectList::NumOfWorldObjects) {
             int removed = prevCount - cObjectList::NumOfWorldObjects;

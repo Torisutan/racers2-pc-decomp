@@ -80,7 +80,7 @@ struct cEvEventObj { virtual void e0(); virtual void e1(); virtual void Teardown
 // game mode 6). The text-box events are initialised after all the others, then the actors.
 void cEventList::InitialiseObject()
 {
-    if ((m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         m_actors = new cScriptActor[12];
 
         static sInitSplineLinker linkerInit(sInitCObject(10), String24(""), String24(""));
@@ -88,9 +88,7 @@ void cEventList::InitialiseObject()
         for (i = 0; i < 2; i++) {
             m_linkers[i] = new cSplineLinker(&linkerInit);
             m_linkers[i]->InitialiseObject();
-            unsigned int *f = &m_linkers[i]->m_State.m_flags;
-            if ((*f & 4) != 4)
-                *f |= 4;
+            m_linkers[i]->m_State.SetSleepingUpdate(1);
         }
 
         if (gpRaceData->m_storyActive != 0 || gTheGameManager.m_gameMode == 6)
@@ -203,11 +201,8 @@ void cEventList::Start()
 
     for (int j = 0; j < 2; j++)
         m_linkerSpeed[j] = 0;
-    for (int k = 0; k < 2; k++) {
-        unsigned int *control = &m_linkers[k]->m_State.m_flags;
-        if (*control & 4)
-            *control &= ~4;
-    }
+    for (int k = 0; k < 2; k++)
+        m_linkers[k]->m_State.SetSleepingUpdate(0);
 }
 
 // cEventList::End()  (OG 0x0047fda0, 0x5e bytes; PS2 0x2d7d90) -- end playback: run every actor's EndScript()
@@ -216,24 +211,11 @@ void cEventList::Start()
 void cEventList::End()
 {
     cScriptActor *actor = &m_actors[m_numActors - 1];
-    int i = 0;
-    if (m_numActors > 0) {
-        do {
-            actor->EndScript();
-            i++;
-            actor--;
-        } while (i < m_numActors);
-    }
-    cSplineLinker **pp = m_linkers;
-    int n = 2;
-    do {
-        unsigned int *pf = &(*pp)->m_State.m_flags;
-        unsigned int f = *pf;
-        if ((f & 4) != 4)
-            *pf = f | 4;
-        pp++;
-        n--;
-    } while (n != 0);
+    int i;
+    for (i = 0; i < m_numActors; i++, actor--)
+        actor->EndScript();
+    for (i = 0; i < 2; i++)
+        m_linkers[i]->m_State.SetSleepingUpdate(1);
 }
 
 // cEventList::UpdateActors(float)  (OG 0x0047fe00, 0x30 bytes; PS2 0x2d7e60) -- tick every actor: walk the
@@ -385,11 +367,9 @@ cEventList *cEventList::Create(sFileName &name)
     }
 
     cEventList *e = new cEventList(name);
-    unsigned int *f = &e->m_State.m_flags;
-    *f |= 0x400000;
+    e->m_State.SetFlag22(1);
     e->InitialiseObject();
-    if ((*f & 4) != 4)
-        *f |= 4;
+    e->m_State.SetSleepingUpdate(1);
     m_pListsLoaded[m_numLoaded] = e;
     m_numLoaded++;
     return e;
@@ -611,8 +591,7 @@ void cEventList::Activate(cLegoRacer *racer, int a)
 
     cSkeleton *skel = ((cLegoNormalRacer *)racer)->m_miniFig->skeleton;
     m_actors->SetSkeleton(skel);
-    if (skel->m_State.flag1 != 1)
-        skel->m_State.flag1 = 1;
+    skel->m_State.SetFlag1(1);
 
     cCinematicDirector *dir = cCinematicDirector::Instance();
     int viewport = RaceData()->m_players[m_racer->m_playerSlot].m_viewport;   // [inferred, known only from the bytes (owner OK 24.12.2026)]
@@ -640,8 +619,7 @@ void cEventList::Activate(cLegoRacer *racer, int a)
     gTheGameManager.m_npcTextMgr->RemoveNPCText();
     m_bAnyScriptActive = 1;
 
-    if (m_State.sleepUpdate)
-        m_State.sleepUpdate = 0;
+    m_State.SetSleepingUpdate(0);
 }
 
 #include "LegoNormalRacer.h"   // cLegoNormalRacer::SetModeDriving (0x00447990)
@@ -699,12 +677,7 @@ void cEventList::DeActivate()
             gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(2, 0);
 
         if (m_restoreRacer != 0) {
-            unsigned int *pf = &m_racer->m_mobile->m_State.m_flags;
-            unsigned int f = *pf;
-            if ((f & 2) != 0) {
-                f &= ~2;
-                *pf = f;
-            }
+            m_racer->m_mobile->m_State.SetFlag1(0);
             if (m_racerMode != 2)
                 ((cLegoNormalRacer *)m_racer)->SetModeDriving();
             else
@@ -720,26 +693,11 @@ void cEventList::DeActivate()
     cTriggerManager::Instance()->SetFFEffectEnabled(0);
     m_state = 0;
 
-    unsigned int *tf = &((cObject *)cTriggerManager::Instance())->m_State.m_flags;
-    unsigned int tflags = *tf;
-    if ((tflags & 8) != 0) {
-        tflags &= ~8;
-        *tf = tflags;
-        // The mirror of Activate's dead arm -- and here it is the BRANCH that is dead, not the body: the
-        // `and` just cleared bit 3, so this test always succeeds and the `or` always runs.
-        if ((tflags & 8) == 0) {
-            tflags |= 0x2000000;
-            *tf = tflags;
-        }
-    }
+    cTriggerManager::Instance()->m_State.SetSleepingRender(0);
 
     m_bAnyScriptActive = 0;
 
-    int ef2 = *(int *)&((cObject *)this)->m_State.m_flags;
-    if ((ef2 & 4) != 4) {
-        ef2 |= 4;
-        *(int *)&((cObject *)this)->m_State.m_flags = ef2;
-    }
+    m_State.SetSleepingUpdate(1);
 }
 
 #include "AnimMaster.h"   // cAnimMaster::InitAnimIntoSlot (0x004c55f0)
@@ -893,8 +851,7 @@ int cEventList::ProcessStateActive(float dt)
             cGeneralMobile *mobile = m_racer->m_mobile;
             mobile->SetPosition(m_mobileStart->m_position);
             mobile->SetOrientation(m_mobileStart->m_orientation);
-            if ((mobile->m_State.m_flags & 2) != 2)
-                mobile->m_State.m_flags |= 2;
+            mobile->m_State.SetFlag1(1);
         }
         gTheGameManager.m_secondaryFxMgr->m_effect->ScreenFade(1, 0);
         m_state = 1;
