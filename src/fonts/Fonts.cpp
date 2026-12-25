@@ -136,7 +136,7 @@ int cFont::Load(int fontSlot, char *name, unsigned char *charOrder, int charWidt
             if (!gpRenderer->CreateTexture((eBitmapType)texturePage.GetType(), texture, texturePage.GetWidth(), texturePage.GetHeight(), 1,
                                            hasAlpha, 0))
                 return 0;
-            ((cPS2Texture *)gpRenderer->GetTexture(texture))->UploadBitmap((cTGABitmap &)texturePage);
+            ((cPS2Texture *)gpRenderer->GetTexture(texture))->UploadBitmap(texturePage);
             fmemset(page, 0, m_textureSize * m_textureSize * bytes);
             texture = gpRenderer->LoadTexture("", 0, 0, 0, 1);
             y = 0;
@@ -162,7 +162,7 @@ int cFont::Load(int fontSlot, char *name, unsigned char *charOrder, int charWidt
         if (!gpRenderer->CreateTexture((eBitmapType)texturePage.GetType(), texture, texturePage.GetWidth(), texturePage.GetHeight(), 1,
                                        hasAlpha, 0))
             return 0;
-        ((cPS2Texture *)gpRenderer->GetTexture(texture))->UploadBitmap((cTGABitmap &)texturePage);
+        ((cPS2Texture *)gpRenderer->GetTexture(texture))->UploadBitmap(texturePage);
     }
     cMemorySystem::GetMemorySys()->FreeMemory(page);
     bitmap.ReleaseBitmap();

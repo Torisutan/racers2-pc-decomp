@@ -488,7 +488,7 @@ struct cPS2Renderer : cRenderer {
     // 0x004eb530 [inferred]; RenderTerrain 0x004ea690 calls it with the renderer in ecx (0x004eae16)
     void AddTerrainGrid(sTerrainVertex *&vertex, struct sMapGrid *map, int level, int &numIndices, int &numVertices, int kind);
     void InitTerrainRendering();   // LR2.MAP (PS2 Render Terrain.cpp), no code in the PC program; return type [inferred]
-    void CopyBitmap(int convert, struct cTGABitmap &bitmap, sTextureFormat *format, D3DLOCKED_RECT &rect); // 0x004d8c90
+    void CopyBitmap(int level, struct cBitmap &bitmap, sTextureFormat *format, D3DLOCKED_RECT &rect); // 0x004d8c90
     int  LockSurface(const RECT *area, IDirect3DSurface8 *surface, D3DLOCKED_RECT *rect); // 0x004aeac0
     int  UnlockSurface(IDirect3DSurface8 *surface);       // 0x004aeaf0
     int  GetSurfaceDescription(D3DSURFACE_DESC *desc, IDirect3DSurface8 *surface); // 0x004aeb10

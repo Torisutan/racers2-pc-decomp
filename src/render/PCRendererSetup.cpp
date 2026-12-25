@@ -982,7 +982,7 @@ int cPS2Renderer::Initialise()
     bitmap.bitsPerPixel = 32;
     bitmap.buf4 = pixels;
     fmemset(pixels, -1, sizeof(pixels));
-    ((cPS2Texture *)GetTexture(stageTexPool[0]))->UploadBitmap((cTGABitmap &)bitmap);
+    ((cPS2Texture *)GetTexture(stageTexPool[0]))->UploadBitmap(bitmap);
 
     field_c7eec = (cPS2VertexBuffer *)CreateVertexBuffer(1, 12000, 0, 1);
     field_c7eec->SetDirectAccess(1);

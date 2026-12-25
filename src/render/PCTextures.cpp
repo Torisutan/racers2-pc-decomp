@@ -59,7 +59,7 @@ int cPS2Renderer::InitialiseTextureFormats()
 
 // 0x004d8c90 [inferred name]. Copy one level of an image into a locked surface, turning its colours into the surface's format.
 // The colour table and the six texel loops are inline assembler, everything else is C++.
-void cPS2Renderer::CopyBitmap(int level, cTGABitmap &bitmap, sTextureFormat *format, D3DLOCKED_RECT &rect)
+void cPS2Renderer::CopyBitmap(int level, cBitmap &bitmap, sTextureFormat *format, D3DLOCKED_RECT &rect)
 {
     int redLoss = format->pixels.redLoss;
     int greenLoss = format->pixels.greenLoss;
@@ -542,7 +542,7 @@ int cPS2Renderer::UploadMipLevels(cPS2Texture *texture, cTGABitmap &bitmap, int 
             D3DLOCKED_RECT rect;
             ((IDirect3DCubeTexture8 *)texture->m_d3dTextures[0])->GetCubeMapSurface(cubeFace, i, &surface);
             if (LockSurface(0, surface, &rect) == 1) {
-                CopyBitmap(first + i, (cTGABitmap &)scaled, textureFormats[texture->m_format], rect);
+                CopyBitmap(first + i, scaled, textureFormats[texture->m_format], rect);
                 UnlockSurface(surface);
             }
             surface->Release();
@@ -553,7 +553,7 @@ int cPS2Renderer::UploadMipLevels(cPS2Texture *texture, cTGABitmap &bitmap, int 
             D3DLOCKED_RECT rect;
             ((IDirect3DTexture8 *)texture->m_d3dTextures[0])->GetSurfaceLevel(i, &surface);
             if (LockSurface(0, surface, &rect) == 1) {
-                CopyBitmap(first + i, (cTGABitmap &)scaled, textureFormats[texture->m_format], rect);
+                CopyBitmap(first + i, scaled, textureFormats[texture->m_format], rect);
                 UnlockSurface(surface);
             }
             surface->Release();
@@ -981,7 +981,7 @@ int cPS2Renderer::ChooseTextureFormat(int type, int compressed, int hasCompresse
 }
 
 // 0x004da490 (slot 7). Lock the top level of the system copy.
-int cPS2Texture::Lock(void **pixels, int, int *pitch)
+int cPS2Texture::Lock(unsigned char *&pixels, cBGRA *, unsigned int &pitch)
 {
     IDirect3DSurface8 *surface;
     D3DLOCKED_RECT rect;
@@ -990,14 +990,14 @@ int cPS2Texture::Lock(void **pixels, int, int *pitch)
         surface->Release();
         return 0;
     }
-    *pixels = rect.pBits;
-    *pitch = rect.Pitch;
+    pixels = (unsigned char *)rect.pBits;
+    pitch = rect.Pitch;
     surface->Release();
     return 1;
 }
 
 // 0x004da500 (slot 8). Unlock and pass the change on to the video copy.
-void cPS2Texture::Unlock(int)
+void cPS2Texture::Unlock(cBGRA *)
 {
     IDirect3DSurface8 *surface;
     ((IDirect3DTexture8 *)m_d3dTextures[0])->GetSurfaceLevel(0, &surface);
@@ -1007,7 +1007,7 @@ void cPS2Texture::Unlock(int)
 }
 
 // 0x004da540 (slot 9). Copy a bitmap into the top level.
-void cPS2Texture::UploadBitmap(cTGABitmap &bitmap)
+void cPS2Texture::UploadBitmap(cBitmap &bitmap)
 {
     IDirect3DSurface8 *surface;
     D3DLOCKED_RECT rect;

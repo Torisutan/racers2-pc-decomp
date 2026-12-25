@@ -6,6 +6,8 @@
 
 struct IDirect3DTexture8;
 struct IDirect3DBaseTexture8;
+struct cBitmap;
+struct cBGRA;
 
 // cBaseTexture: seven virtuals shared by ordinary and animated textures.
 // The PC vptr is at +0; the renderer handle and packed flags follow at +4/+6.
@@ -106,10 +108,10 @@ struct cPS2Texture : cTexture {
     unsigned int       m_bit5 : 1;                     //        bit 5
     unsigned int       m_format : 16;                  //        bits 6..21 [inferred]
 
-    // PC slots 7..9, stubs in the PS2 cTexture table. Argument types from the PC bodies.
-    virtual int Lock(void **pixels, int mode, int *pitch);  // 0x004da490
-    virtual void Unlock(int mode);                          // 0x004da500
-    virtual void UploadBitmap(struct cTGABitmap &bitmap);   // 0x004da540
+    // Slots 7 to 9. Argument types from the names in LR2.MAP.
+    virtual int Lock(unsigned char *&pixels, cBGRA *palette, unsigned int &pitch); // 0x004da490
+    virtual void Unlock(cBGRA *palette);                    // 0x004da500
+    virtual void UploadBitmap(cBitmap &bitmap);             // 0x004da540
     void SelectFormat(struct cTGABitmap &bitmap, int videoMemory); // 0x004db920 [inferred]
     void HalveSize();                                       // 0x004d9610 [inferred]
     void ReleaseTexture(int index);                         // 0x004dbfb0 [inferred]
