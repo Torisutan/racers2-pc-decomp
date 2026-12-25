@@ -454,18 +454,19 @@ void cWorldRain::Initialise()
 // shelter, change the wind now and then, move the drops and keep them within 10 units of the origin, and run the drops on
 // the lens and the thunder.
 // The camera direction is read value by value, as in cWorldSnow::Update 0x0046dcd0 (byte-identical).
-// manager is a local as in SetupRainDrops below. occlusion and range: [inferred, known only from the bytes (owner OK 24.12.2026)].
+// manager is a local as in SetupRainDrops below.
 // NEAR-OK: the sum for drop->z (0x0046c6aa) has its operands the other way round.
 int cWorldRain::Update()
 {
     Vector move;
     int splash = 0;
-    Vector high = origin;
-    Vector low = origin;
+    Vector high;
+    Vector low;
+    high = origin;
+    low = origin;
 
-    cOcclusionDeterminer *occlusion = cOcclusionDeterminer::pOcclusionDeter;
-    if (occlusion != 0)
-        outside = occlusion->m_underground != 1;
+    if (cOcclusionDeterminer::pOcclusionDeter != 0)
+        outside = cOcclusionDeterminer::pOcclusionDeter->m_underground != 1;
     if (outside == 1) {
         cReverbAreaManager *manager = gTheGameManager.m_reverbAreaMgr;
         outside = manager->IsOutsideAllAreas(camera);
@@ -482,13 +483,12 @@ int cWorldRain::Update()
             intensity = 0.0f;
     }
 
-    float range = 10.0f;
-    high.x += range;
-    high.y += range;
-    high.z += range;
-    low.x -= range;
-    low.y -= range;
-    low.z -= range;
+    high.x += 10.0f;
+    high.y += 10.0f;
+    high.z += 10.0f;
+    low.x -= 10.0f;
+    low.y -= 10.0f;
+    low.z -= 10.0f;
 
     if (windTimer == -300) {
         if (gRandom()->GetNonCriticalRandFloat() > 0.995f) {
