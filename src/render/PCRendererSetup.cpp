@@ -738,9 +738,7 @@ cRenderer *gpRenderer = &gMDRenderer;         // 0x00549dfc
 #include "FPUControl.h"   // FPUSaveState / FPUSetLowPrecisionMode / FPURestoreState
 #include "WindowsInfo.h"
 #include "WindowUtil.h"
-
-int  CmdLine_HasArg(char *arg);                            // 0x004b4a60 (src/platform/CmdLine.cpp)
-int  CmdLine_GetArgInt(char *arg);                         // 0x004b4b30 (src/platform/CmdLine.cpp)
+#include "CmdLine.h"
 
 // [inferred names] The last member of sScreenSize and two of its inlines. They stand here because one more member or
 // inline in Camera.h changes cLegoMechRacer::SetupFootsteps 0x00446790 or cLegoMiniFig::SetupLegodudeFootsteps 0x00450e70.

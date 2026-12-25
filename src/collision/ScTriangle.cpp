@@ -167,7 +167,7 @@ int scTriangle::Intersect(const scSphere &sphere, float distance, scColl &coll) 
 }
 
 // [inferred] This TU's absolute value: the OG clears bit 31 of a by-value copy in its stack slot
-// (0x0050c888..0x0050c89b, nd eax,0x7fffffff) and compares against a float, not fabs()'s double.
+// (0x0050c888..0x0050c89b, and eax,0x7fffffff) and compares against a float, not fabs()'s double.
 static inline float TriangleFAbs(float value)
 {
     int bits = *(int *)&value & 0x7fffffff;

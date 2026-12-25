@@ -400,43 +400,48 @@ struct scColl {
     }
     cCollisionInfo *AddEdgeCollision(const scVertex *v0, const scVertex *v1,
                                      const scTriangle *triangle) { // PAL0x0022b380
-        // Shape from PAL 0x0022b380 and PC 0x0050c6e3..0x0050c7d5: the no-triangle and triangle cases are
-        // separate branches, each with its own allocation; a known edge met again by a triangle records
-        // that triangle as the edge's second one (+0x0c).
-        cCollisionInfo *contact = 0;
+        // As in PAL 0x0022b380 and AddPointCollision: every refusal returns at once. The no-triangle and triangle cases are
+        // separate branches, each with its own allocation; a known edge met again by a triangle records that triangle as the
+        // edge's second one (+0x0c).
         int slot = FindEdge(v0, v1);
         if (triangle == 0) {
-            if (slot < 0 && FindPlaneWithEdge(v0, v1) < 0 && edgeCount < 32) {
-                int newSlot = edgeCount;
-                if (edgeFreeHead >= 0) {
-                    newSlot = edgeFreeHead;
-                    edgeFreeHead = edges[newSlot].nextFree0;
-                }
-                ++edgeCount;
-                edges[newSlot].v0 = const_cast<scVertex *>(v0);
-                edges[newSlot].v1 = const_cast<scVertex *>(v1);
-                ReleasePointContacts(v0, v1);
-                contact = GetEdgeRecord(newSlot);
+            if (slot >= 0)
+                return 0;
+            if (FindPlaneWithEdge(v0, v1) >= 0)
+                return 0;
+            if (edgeCount >= 32)
+                return 0;
+            slot = edgeCount;
+            if (edgeFreeHead >= 0) {
+                slot = edgeFreeHead;
+                edgeFreeHead = edges[slot].nextFree0;
             }
-        } else if (FindPlaneWithEdge(v0, v1) < 0) {
-            if (slot >= 0) {
-                edges[slot].otherTriangle = const_cast<scTriangle *>(triangle);
-            } else if (edgeCount < 32) {
-                int newSlot = edgeCount;
-                if (edgeFreeHead >= 0) {
-                    newSlot = edgeFreeHead;
-                    edgeFreeHead = edges[newSlot].nextFree0;
-                }
-                ++edgeCount;
-                edges[newSlot].v0 = const_cast<scVertex *>(v0);
-                edges[newSlot].v1 = const_cast<scVertex *>(v1);
-                edges[newSlot].triangle = const_cast<scTriangle *>(triangle);
-                edges[newSlot].otherTriangle = 0;
-                ReleasePointContacts(v0, v1);
-                contact = GetEdgeRecord(newSlot);
-            }
+            ++edgeCount;
+            edges[slot].v0 = const_cast<scVertex *>(v0);
+            edges[slot].v1 = const_cast<scVertex *>(v1);
+            ReleasePointContacts(v0, v1);
+            return GetEdgeRecord(slot);
         }
-        return contact;
+        if (FindPlaneWithEdge(v0, v1) >= 0)
+            return 0;
+        if (slot >= 0) {
+            edges[slot].otherTriangle = const_cast<scTriangle *>(triangle);
+            return 0;
+        }
+        if (edgeCount >= 32)
+            return 0;
+        slot = edgeCount;
+        if (edgeFreeHead >= 0) {
+            slot = edgeFreeHead;
+            edgeFreeHead = edges[slot].nextFree0;
+        }
+        ++edgeCount;
+        edges[slot].v0 = const_cast<scVertex *>(v0);
+        edges[slot].v1 = const_cast<scVertex *>(v1);
+        edges[slot].triangle = const_cast<scTriangle *>(triangle);
+        edges[slot].otherTriangle = 0;
+        ReleasePointContacts(v0, v1);
+        return GetEdgeRecord(slot);
     }
     int FindCoplanarPlane(const Vector &normal) const { // 0x0050ca70, PAL0x0022c4f0
         scTriangle *const *plane = planes;

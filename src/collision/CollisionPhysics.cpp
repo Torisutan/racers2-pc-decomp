@@ -24,38 +24,38 @@ void cCollisionPhysics::TrackCollisionImpulse(cPhysicsCollInfo &body, cCollision
     }
 }
 
-// [inferred] The cross product by value: retail builds each lever-arm product in a temporary.
-static inline Vector Cross(const Vector &a, const Vector &b)
-{
-    Vector r;
-    r.z = a.x * b.y - a.y * b.x;
-    r.x = a.y * b.z - a.z * b.y;
-    r.y = a.z * b.x - a.x * b.z;
-    return r;
-}
-
 // PC 0x004fc1f0, PAL 0x00212df0 (Collision Physics.cpp).
+// OPEN (230 of 243 instructions): two products have their factors the other way round, and some loads stand elsewhere.
 void cCollisionPhysics::ObjectCollisionImpulse(cPhysicsCollInfo &a, cPhysicsCollInfo &b,
                                                cCollisionInfo &contact)
 {
-    Vector zero(0.0f, 0.0f, 0.0f);
-    a.v14 = zero;
-    a.v20 = zero;
-    b.v14 = zero;
-    b.v20 = zero;
+    // One vector for the zero and for both lever products: retail keeps them in one stack slot.
+    Vector lever(0.0f, 0.0f, 0.0f);
+    a.v14 = lever;
+    a.v20 = lever;
+    b.v14 = lever;
+    b.v20 = lever;
     float speed = contact.impulse.Dot(contact.normal);
     if (speed < 0.0f) {
         float magnitude = -((a.restitution * b.restitution + 1.0f) * speed);
+        lever.CrossProduct(contact.hitPoint, contact.normal);
         Vector spin;
-        spin = Cross(contact.hitPoint, contact.normal);
+        spin = lever;
         spin *= *a.inverseInertia;
-        float mass = Cross(spin, contact.hitPoint).Dot(contact.normal) + a.inverseMass;
-        spin = Cross(contact.secondHitPoint, contact.normal);
+        Vector arm;
+        arm.CrossProduct(spin, contact.hitPoint);
+        float mass = arm.Dot(contact.normal) + a.inverseMass;
+        lever.CrossProduct(contact.secondHitPoint, contact.normal);
+        spin = lever;
         spin *= *b.inverseInertia;
-        mass += Cross(spin, contact.secondHitPoint).Dot(contact.normal) + b.inverseMass;
+        arm.CrossProduct(spin, contact.secondHitPoint);
+        mass += arm.Dot(contact.normal) + b.inverseMass;
         magnitude /= mass;
         Vector impulse = contact.normal;
-        impulse *= magnitude;
+        // By component, as in MoveEmbeddedMobiles; [inferred]: with *= the last -= of this function would become a call.
+        impulse.x *= magnitude;
+        impulse.y *= magnitude;
+        impulse.z *= magnitude;
         a.v14 = impulse;
         a.v20.CrossProduct(contact.hitPoint, impulse);
         b.v14 -= impulse;
