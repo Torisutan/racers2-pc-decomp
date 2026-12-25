@@ -185,20 +185,10 @@ void cSkeleton::SetHeadMaxViewAngle(float degrees)
 void cSkeleton::SetSkeletonDisplayOff(int on)
 {
     if (on) {
-        unsigned int sleep = 1;
-        if (m_State.sleepRender != sleep) {
-            m_State.sleepRender = sleep;
-            if (m_State.sleepRender == 0)
-                m_State.m_flags |= 0x2000000;
-        }
+        m_State.SetSleepingRender(1);
         m_skelFlags |= 4;
     } else {
-        unsigned int sleep = 0;
-        if (m_State.sleepRender != sleep) {
-            m_State.sleepRender = sleep;
-            if (m_State.sleepRender == 0)
-                m_State.m_flags |= 0x2000000;
-        }
+        m_State.SetSleepingRender(0);
         m_skelFlags &= ~4u;
     }
 }

@@ -137,7 +137,7 @@ void cWaterSheet::InitialiseObject()
 // (@+0xbc..+0xc8, backward, vtable slot 0). Always run the cObject base teardown.
 void cWaterSheet::ShutDownObject()
 {
-    if ((*(char *)&((cObject *)this)->m_State.m_flags & 1) == 0) {
+    if (!m_State.active) {
         gpRenderer->UnloadTexture(m_texture0, 1);
         gpRenderer->UnloadTexture(m_texture1, 1);
         m_renderGroup->f10 = 0;

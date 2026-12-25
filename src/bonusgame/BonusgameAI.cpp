@@ -298,7 +298,7 @@ void cBonusAIObject::PinkMe()
     m_spawnOri.CreateLineOfSightOri(dir, Vector(0.0f, 0.0f, 0.0f), Vector(0.0f, 1.0f, 0.0f), 0);
     Vector pos = m_spawnPos;
     ori = m_spawnOri;
-    if ((unsigned char)(m_mobile->m_State.m_flags >> 13) != 3) {
+    if ((unsigned char)m_mobile->m_State.flags13_20 != 3) {
         m_mobile->SetPosition(pos);
         m_mobile->SetOrientation(ori);
         m_mobile->ZeroKineticEnergy();

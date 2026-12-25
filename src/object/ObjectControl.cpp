@@ -598,9 +598,7 @@ cObject::cObject(eObjType objType, sInitCObject *init, cAtomPhysics *physics)
         m_objName = init->name;
         m_objParentName = init->owner;
     }
-    unsigned int f = (unsigned int)m_State.m_flags;
-    if ((f & 1) != 1)
-        m_State.m_flags = (int)((f & 0xfffffffe) ^ 1);
+    m_State.SetActive(1);
     cObjectList::GetpObjList()->AddObjectToList(this);
 }
 

@@ -499,7 +499,7 @@ cWeaponsManager::~cWeaponsManager()
 // CreateAllWeaponsForThisGame (0x00490290) is declared on cWeaponsManager.
 void cWeaponsManager::InitialiseObject()
 {
-    if ((((cObject *)this)->m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         m_bandRenderer.Initialise();
         m_bonusRenderer.Initialise();
         m_numWeapons = 0;

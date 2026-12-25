@@ -26,7 +26,6 @@ inline void *operator new(unsigned int, void *p) { return p; } // placement new
 // one pushed argument and an `add esp,4`.
 struct sFileName;
 
-#define TF m_State.m_flags   // the cObject flags word this function rewrites
 
 // cScriptTrigger::cScriptTrigger(sInitScriptTrigger*)  (OG 0x0047e8d0, 0xf9 bytes; PS2 0x002d5e60) -- copy the
 // trigger sphere and the two event-list names from the spawn data, then the same control-word updates
@@ -71,7 +70,7 @@ cScriptTrigger::cScriptTrigger(sInitScriptTrigger *init)
 // would drop an instruction.
 void cScriptTrigger::InitialiseObject()
 {
-    if ((TF & 0x800000) == 0) {
+    if (!m_State.flag23) {
         cEventList *lst = cEventList::Create(m_onEnterName);
         m_onEnter = lst;
         if (lst->HasValidTriggerObject() == 0)
@@ -79,18 +78,9 @@ void cScriptTrigger::InitialiseObject()
         m_fallback = cEventList::Create(m_fallbackName);
     }
     cObject::InitialiseObject();          // cObject::InitialiseObject 0x004a2f10
-    if ((TF & 2) != 2)
-        TF = (TF & 0xfffffffd) | 2;
-    if ((TF & 8) != 0) {
-        TF = TF & 0xfffffff7;
-        if ((TF & 8) == 0)
-            TF = TF | 0x2000000;
-    }
-    {
-        int b = (m_enabled == 0);
-        if ((int)((TF >> 2) & 1) != b)
-            TF = (TF & 0xfffffffb) | ((b & 1) << 2);
-    }
+    m_State.SetFlag1(1);
+    m_State.SetSleepingRender(0);
+    m_State.SetSleepingUpdate(m_enabled == 0);
 }
 
 // cScriptTrigger::Activate()  (OG 0x0047ec70, 0xaf bytes; PS2 0x2d6420) — fire the trigger. Read the on-enter

@@ -405,7 +405,6 @@ int cWeaponSlizer::PreparePhysics()
 // Named constants of this file: retail keeps each at an address of its own, plain numbers are shared. Names [inferred].
 static const float g_10_533bd0 = 10.0f;   // 0x00533bd0
 
-#define SF (this->cObject::m_State.m_flags)   // the cObject flags word
 
 // cWeaponSensor::InitialiseObject()  (OG 0x0048d600, 0xb4 bytes; PS2 0x2fd510, vtable slot 4) -- run the
 // cGeneralMobile base init, set three bitfields on the flags word @+0x8, then disable the sensor's collision
@@ -430,20 +429,14 @@ static const float g_10_533bd0 = 10.0f;   // 0x00533bd0
 void cWeaponSensor::InitialiseObject()
 {
     cGeneralMobile::InitialiseObject();          // cGeneralMobile::InitialiseObject 0x004bced0
-    if ((SF & 2) != 2)
-        SF = (SF & 0xfffffffd) | 2;
-    if ((SF & 8) != 8) {
-        SF = (SF & 0xfffffff7) | 8;
-        if ((SF & 8) == 0)
-            SF = (SF & 0xfdffffff) | 0x2000000;
-    }
-    if ((SF & 4) != 4)
-        SF = (SF & 0xfffffffb) | 4;
+    m_State.SetFlag1(1);
+    m_State.SetSleepingRender(1);
+    m_State.SetSleepingUpdate(1);
     cCollisionSystem::DisableCollisions(m_collObj);
     Vector dir(0.0f, -1.0f, 0.0f);
     Vector origin(0.0f, 0.0f, 0.0f);
     m_collObj->SetupAsRay(origin, dir, g_10_533bd0);
-    SF = (SF & 0xffe01fff) | 0x2000;
+    m_State.SetFlags13_20(1);
 }
 
 // cWeaponSensor::ShutDownObject()  (vtable slot 7, folded at 0x00451be0)

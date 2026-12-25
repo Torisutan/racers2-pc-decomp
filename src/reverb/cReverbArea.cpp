@@ -118,10 +118,7 @@ void *cRegisterReverbArea::MakeGameObj(int version, void *initData)
 {
     sInitReverbArea *init = (sInitReverbArea *)initData;
     SetSleepingUpdate(*init, 1);
-    void *mem = ::operator new(0x8c);
-    if (mem != 0)
-        return new (mem) cReverbArea(init);
-    return 0;
+    return new cReverbArea(init);
 }
 cRegisterReverbGateway gRegisterReverbGateway;    // 0x0056cd38
 cClassRegistration *pRegisterReverbGateway = &gRegisterReverbGateway;   // 0x00542264
@@ -153,10 +150,7 @@ void *cRegisterReverbGateway::MakeGameObj(int version, void *initData)
 // `ret 8` = two arguments; the `version` one is DEAD, exactly as in the cRegisterReverbArea twin.
 void *cRegisterReverbInit::MakeGameObj(int version, void *initData)
 {
-    void *mem = ::operator new(0x58);
-    if (mem != 0)
-        return new (mem) cReverbInit((sInitCObject *)initData);
-    return 0;
+    return new cReverbInit((sInitCObject *)initData);
 }
 
 // cReverbInit::ShutDownObject()  (OG 0x0043dda0, 0x30 bytes; PS2 0x00357220, vtable slot 7) — run the cObject

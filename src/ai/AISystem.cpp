@@ -899,7 +899,7 @@ void cAIObject::PerceiveEnvironment()
     for (int n = list->NumCollidableObjects; n > 0; n--, objs++) {
         cObject *obj = *objs;
         cAtomPhysics *phys = obj->m_physics;
-        if (phys == 0 || (unsigned char)(obj->m_State.m_flags >> 13) == 1 || obj->m_renderObject == 0 || phys == myPhys)
+        if (phys == 0 || (unsigned char)obj->m_State.flags13_20 == 1 || obj->m_renderObject == 0 || phys == myPhys)
             continue;
         if (phys->GetpParentPhysics() == (int)myPhys)
             continue;

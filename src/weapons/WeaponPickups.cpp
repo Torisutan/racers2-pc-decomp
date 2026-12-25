@@ -170,7 +170,7 @@ void cWeaponPickup::InitialiseObject()
     cGeneralStatic::InitialiseObject();
     m_occlRadius = 1.0f;
     gTheGameManager.m_weaponsMgr->RegisterPickup(this);
-    m_State.m_flags = (m_State.m_flags & 0xffe05fff) | 0x4000;
+    m_State.SetFlags13_20(2);
 
     m_spawn->InitialiseObject();   // cObject slot 4 = InitialiseObject
     cCollisionSystem::DisableCollisions(

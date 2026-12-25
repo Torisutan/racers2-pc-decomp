@@ -436,14 +436,8 @@ void cHUD::ClearHUD()
     } while (--j);
 
     cObject *obj = m_arrow;
-    if (obj != 0) {
-        if ((obj->m_State.m_flags >> 3 & 1) != 1) {
-            unsigned v = 1u << 3 | obj->m_State.m_flags & 0xfffffff7;
-            obj->m_State.m_flags = v;
-            if ((v & 8) == 0)
-                obj->m_State.m_flags = v | 0x2000000;
-        }
-    }
+    if (obj != 0)
+        obj->m_State.SetSleepingRender(1);
 }
 
 // cHUD::SetOverlayCameraType(int)  (OG 0x004302c0, 0x40 bytes; PS2 SetOverlayCameraType__4cHUDFi
@@ -677,13 +671,6 @@ int cHUD::CalcScreenPosOfObject(cObject *obj, sPoint &pt, float &dist)
 
 #include "RaceControl.h"   // gTheGameManager.m_raceMgr->m_checkPoints
 
-// Clears one bit of a control word if it is set. Name [inferred].
-static inline void ClearFlag(unsigned int &flags, unsigned int bit)
-{
-    if (flags & bit)
-        flags &= ~bit;
-}
-
 // cHUD::StartHUD(cLegoRacer*)  (OG 0x0042f490, 0x168; PS2 0x00339320) -- attach the HUD to a racer: in a bonus
 // game on the race map, find the racer's checkpoint record (none -> do nothing); take the racer's camera and
 // its overlay type, point the arrow's fade test at it, reset the speedo, derive the projection scales from the
@@ -716,7 +703,7 @@ void cHUD::StartHUD(cLegoRacer *racer)
         m_recordTimer = -1.0f;
     }
     WeaponMode = -1;
-    ClearFlag(m_State.m_flags, 4);   // bit 2: update again
+    m_State.SetSleepingUpdate(0);
 }
 
 // cGreenHudArrowThing::Render()  (OG 0x004332d0, 0x126; PS2 0x0033e580) -- draw the arrow when it is
@@ -782,12 +769,7 @@ void cHUDManager::SetHUDArrowEnabled(cLegoRacer *racer, int enabled)
             cObject *obj = m_huds[i]->m_arrow;
             if (obj == 0)
                 return;
-            unsigned int sleep = (enabled == 0);
-            if (obj->m_State.sleepRender != sleep) {
-                obj->m_State.sleepRender = sleep;
-                if (obj->m_State.sleepRender == 0)
-                    obj->m_State.m_flags |= 0x2000000;
-            }
+            obj->m_State.SetSleepingRender(enabled == 0);
             return;
         }
     }

@@ -202,8 +202,7 @@ void cMenuBoxManager::Initialise()
     int i = 6;
     do {
         if (*p == 0) {
-            cMenuBox *mem = (cMenuBox *)::operator new(0x108);
-            cMenuBox *b = new (mem) cMenuBox();
+            cMenuBox *b = new cMenuBox;
             *p = b;
             b->Initialise();
         }

@@ -898,14 +898,8 @@ int cScrollingMenu::Update(float dt)
         m_tierIcons[n]->SetVisibility(0);
     for (n = m_numIcons; n < 0x32; n++) {
         cObject *ic = m_poolA[n];
-        if (ic != 0) {
-            unsigned int sleep = 1;
-            if (ic->m_State.sleepRender != sleep) {
-                ic->m_State.sleepRender = sleep;
-                if (ic->m_State.sleepRender == 0)
-                    ic->m_State.m_flags |= 0x2000000;
-            }
-        }
+        if (ic != 0)
+            ic->m_State.SetSleepingRender(1);
     }
     for (n = m_numCarDisplays; n < 8; n++)
         if (m_poolB[n] != 0)

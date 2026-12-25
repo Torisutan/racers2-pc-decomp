@@ -523,7 +523,7 @@ void cBergAIObject::Recovering()
 // handing the first in-range one to its interaction; if none takes, restore the tracked percept.
 void cBergAIObject::ExaminePerception()
 {
-    if ((unsigned char)(m_mobile->m_State.m_flags >> 13) == 3 && m_numTargets != 0) {
+    if ((unsigned char)m_mobile->m_State.flags13_20 == 3 && m_numTargets != 0) {
         if (m_numTargets > 1) {
             int swapped;
             do {

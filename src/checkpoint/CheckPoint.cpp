@@ -585,13 +585,11 @@ void cCheckPointSupervisor::VisualiseCPLinks()
 // manager and again after the base init. Both calls are re-issued, matching the twin.
 void cCheckPointSupervisor::InitialiseObject()
 {
-    if ((((cObject *)this)->m_State.m_flags & 0x800000) == 0) {
+    if (!m_State.flag23) {
         if (cApplication::GetApp()->IsEditor() == 0) {
             sInitCObject init(0, String24("Lap Timer Manager"), String24(""));
-            void *mem = ::operator new(0x80);
-            cLapTimerManager *mgr = mem ? new (mem) cLapTimerManager(&init) : 0;
-            m_lapTimers = mgr;
-            mgr->m_State.m_flags = (mgr->m_State.m_flags & 0xffbfffff) | 0x400000;
+            m_lapTimers = new cLapTimerManager(&init);
+            m_lapTimers->m_State.SetFlag22(1);
         }
     }
     cObject::InitialiseObject();                    // cObject::InitialiseObject 0x004a2f10

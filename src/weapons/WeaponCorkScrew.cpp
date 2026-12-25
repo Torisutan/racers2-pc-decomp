@@ -142,47 +142,12 @@ void cWeaponCorkScrew::DeactivateWeapon()
 {
     cCollisionSystem::DisableCollisions(m_collObj);
     cCollisionSystem::DisableCollisions(sub208->m_collObj);
-    unsigned int *pf = &m_State.m_flags;
-    unsigned int f = *pf;
-    if ((f & 8) != 8) {
-        f |= 8;
-        *pf = f;
-        if ((f & 8) == 0)
-            *pf = f | 0x2000000;
-    }
-    f = *pf;
-    if ((f & 2) != 2) {
-        f |= 2;
-        *pf = f;
-    }
-    pf = &sub1f4->m_State.m_flags;
-    f = *pf;
-    if ((f & 8) != 8) {
-        f |= 8;
-        *pf = f;
-        if ((f & 8) == 0)
-            *pf = f | 0x2000000;
-    }
-    pf = &sub1f4->m_State.m_flags;
-    f = *pf;
-    if ((f & 2) != 2) {
-        f |= 2;
-        *pf = f;
-    }
-    pf = &sub208->m_State.m_flags;
-    f = *pf;
-    if ((f & 8) != 8) {
-        f |= 8;
-        *pf = f;
-        if ((f & 8) == 0)
-            *pf = f | 0x2000000;
-    }
-    pf = &sub208->m_State.m_flags;
-    f = *pf;
-    if ((f & 2) != 2) {
-        f |= 2;
-        *pf = f;
-    }
+    m_State.SetSleepingRender(1);
+    m_State.SetFlag1(1);
+    sub1f4->m_State.SetSleepingRender(1);
+    sub1f4->m_State.SetFlag1(1);
+    sub208->m_State.SetSleepingRender(1);
+    sub208->m_State.SetFlag1(1);
     cLegoWeapon::DeactivateWeapon();
     snd5b0->StopSound();
     snd5b8->StopSound();

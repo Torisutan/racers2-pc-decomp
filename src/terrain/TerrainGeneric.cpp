@@ -1030,7 +1030,7 @@ int cTerrain2::DataFileExists()
 void cTerrain2::ShutDownObject()
 {
     cObject::ShutDownObject();
-    if ((m_State.m_flags & 1) == 0) {
+    if (!m_State.active) {
         gpRenderer->RemoveTerrainFromShadowList(this);
         if (m_occlusion != 0) {
             delete m_occlusion;

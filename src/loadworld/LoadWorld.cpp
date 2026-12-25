@@ -615,7 +615,7 @@ void cLegoWorld::InitialiseGameObjects(float from, float to)
         cObject **q = m_initOrder;
         for (int k = m_numObjects; k > 0; k--) {
             cObject *obj = *q;
-            if (mask.IsLayerOn((unsigned char)(obj->m_State.m_flags >> 5))) {
+            if (mask.IsLayerOn(obj->m_State.layer)) {
                 obj->InitialiseObject();                  // InitialiseObject (vtable slot 4)
                 progress = progress + to;
                 loading->SetLoadingProgress(progress);
@@ -646,7 +646,7 @@ void cLegoWorld::ShutdownGameObjects()
         cObject **p = &m_initOrder[n - 1];
         for (; n > 0; n--) {
             cObject *obj = *p;
-            if (mask.IsLayerOn((unsigned char)(obj->m_State.m_flags >> 5)))
+            if (mask.IsLayerOn(obj->m_State.layer))
                 obj->ShutDownObject();          // ShutDownObject (vtable slot 7)
             p--;
         }

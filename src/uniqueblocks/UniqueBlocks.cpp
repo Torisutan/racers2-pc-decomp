@@ -324,8 +324,7 @@ void cLegoUniqueBlocks::InitialiseObject()
     cMemorySystem::GetMemorySys()->FreeMemory(buf);
 
     if (m_useCollision != 0) {
-        void *mem = ::operator new(0x100c);
-        m_collision = mem ? new (mem) cBrickCollisionData(this) : 0;
+        m_collision = new cBrickCollisionData(this);
     } else {
         m_collision = 0;
     }
