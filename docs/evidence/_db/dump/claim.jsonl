@@ -1,8 +1,4 @@
 ["target", "agent", "purpose", "ts", "expires"]
-["src/ai/AISystem.cpp", "lead", null, "2026-12-25T02:34:25", "2026-12-25T05:04:25"]
-["src/ai/BergAI.cpp", "lead", null, "2026-12-25T02:34:30", "2026-12-25T05:04:30"]
-["src/ai/CarAI.cpp", "lead", null, "2026-12-25T02:34:35", "2026-12-25T05:04:35"]
-["src/ai/MechAI.cpp", "lead", null, "2026-12-25T02:34:41", "2026-12-25T05:04:41"]
 ["src/bonusgame/BonusgameAI.cpp", "lead", null, "2026-12-25T02:34:47", "2026-12-25T05:04:47"]
 ["src/builder/BuilderCommon.cpp", "lead", null, "2026-12-25T02:34:51", "2026-12-25T05:04:51"]
 ["src/checkpoint/CheckPoint.cpp", "lead", null, "2026-12-25T02:34:56", "2026-12-25T05:04:56"]
