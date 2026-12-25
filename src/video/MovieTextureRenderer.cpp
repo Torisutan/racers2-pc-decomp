@@ -255,7 +255,8 @@ HRESULT CTextureRenderer::SetMediaType(const CMediaType *type)
 
 // 0x00499d30. One picture arrives: copied into the textures in system memory, drawn from those of the last picture
 // over the whole screen, then handed on to the card.
-// OPEN: 24.8 %; the two loops that copy the pixels look like assembler in retail, written in C++ here
+// OPEN (journal movie-sample-asm): the two loops that copy the pixels are assembler in retail and C++ here. With them as
+// assembler all other statements match a throwaway build, except for stack slots and the registers of `line * m_columns`.
 HRESULT CTextureRenderer::DoRenderSample(IMediaSample *sample)
 {
     if (m_systemTextures[0] != 0) {
@@ -269,7 +270,7 @@ HRESULT CTextureRenderer::DoRenderSample(IMediaSample *sample)
         sample->GetPointer(&picture);
         int index = 0;
         for (row = 0; row < m_rows; row++) {
-            for (column = 0; column < m_columns; column++) {
+            for (column = 0; column < m_columns; column++, index++) {
                 D3DLOCKED_RECT rect;
                 if (m_systemTextures[index]->LockRect(0, &rect, 0, 0) != 0)
                     return E_FAIL;
@@ -321,7 +322,6 @@ HRESULT CTextureRenderer::DoRenderSample(IMediaSample *sample)
                 }
                 if (m_systemTextures[index]->UnlockRect(0) != 0)
                     return E_FAIL;
-                index++;
             }
         }
 
@@ -352,7 +352,8 @@ HRESULT CTextureRenderer::DoRenderSample(IMediaSample *sample)
                         u = (float)usedWidth / m_textureWidth;
                     else
                         u = 1.0f;
-                    float right = m_textureWidth * u * scaleX + x;
+                    float width = m_textureWidth * u * scaleX;
+                    float right = x + width;
                     float bottom = height + y;
 
                     m_vertices[0].x = m_vertices[2].x = x;
@@ -365,7 +366,7 @@ HRESULT CTextureRenderer::DoRenderSample(IMediaSample *sample)
                     m_vertices[2].uv.v = m_vertices[3].uv.v = 0.0f;
                     device->SetTexture(0, m_videoTextures[texture + column]);
                     device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, m_vertices, sizeof(sScreenVertex));
-                    x = right;
+                    x += width;
                 }
                 y += height;
             }
